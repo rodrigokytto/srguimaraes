@@ -204,7 +204,6 @@ describe("IA da onda 33: rotas", () => {
           fotos: [{ url: "https://exemplo.com.br/sala.jpg", ordem: 0 }],
         }),
       ],
-      creci: async () => "CRECI-MT 0000-J",
       taxasFinanciamento: async () => taxasEquipe,
     });
     registrarRotasResolveIa(app, base);
@@ -304,15 +303,16 @@ describe("IA da onda 33: rotas", () => {
     expect(r.iaReal).toBe(false);
   });
 
-  it("rede de parcerias sai do acervo à venda, com o CRECI da imobiliária", async () => {
-    const { app } = montar(["imobiliaria.lead.ler"]);
-    const r = (await post(app, "/api/imobiliaria/rede-parcerias/oportunidades")).json();
-    expect(r.totalOportunidades).toBe(1);
-    expect(r.oportunidades[0]).toMatchObject({
-      imovelCodigo: "CA-1",
-      valorHonorarioVendedor: 15000,
-      captadorCreci: "CRECI-MT 0000-J",
-    });
+  it("rotas antigas da rede (acervo próprio como 'MLS' com 6% fixo e termo sem assinatura) respondem 410", async () => {
+    const { app } = montar(["imobiliaria.lead.ler", "imobiliaria.lead.gravar"]);
+    for (const url of [
+      "/api/imobiliaria/rede-parcerias/oportunidades",
+      "/api/imobiliaria/rede-parcerias/termo-digital",
+    ]) {
+      const r = await post(app, url);
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("/api/mercado/parcerias");
+    }
   });
 
   it("fotos: analisa as fotos do imóvel pelo código, com o modelo de visão", async () => {

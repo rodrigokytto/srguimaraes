@@ -1285,10 +1285,6 @@ registrarRotasImobiliariaAvancada(app, {
   ia: iaOnda33,
   acervo: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa),
   registros: registros("dados"),
-  creci: async (tenant) => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return site && site.tenantId === tenant ? site.marca.creci : null;
-  },
   taxasFinanciamento: (tenant, empresa) =>
     listarTaxasVigentes(portal.repositorio, tenant, empresa, new Date().toISOString().slice(0, 10)),
   referenciasFinanciamento,

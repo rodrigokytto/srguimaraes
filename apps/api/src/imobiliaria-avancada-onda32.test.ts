@@ -5,7 +5,6 @@ import {
   analisarFotosAcervoIa,
   executarBuscaSemantica,
   gerarRoteiroVideoImovelIa,
-  gerarTermoParceriaMls,
   gerarVetorSemantico128,
   referenciasM2DoAcervo,
   similaridadeCosseno,
@@ -199,23 +198,6 @@ describe("Imobiliária Avançada - Onda v32", () => {
     expect(parecer.parecerFinal).toBe("Aprovado sem restrições");
     expect(parecer.avaliacao5Cs.capacidade.relacaoComprometimentoPct).toBeLessThanOrEqual(30);
     expect(parecer.garantiasValidadas.length).toBe(3);
-  });
-
-  it("deve gerar termo digital de parceria MLS 50/50 em conformidade com o CRECI-MT", () => {
-    const termo = gerarTermoParceriaMls({
-      imovelCodigo: "CA-1020",
-      imovelEndereco: "Rua 15, Jardim Europa, Tangará da Serra - MT",
-      captadorNome: "Rodrigo Gonçalves",
-      captadorCreci: "CRECI-MT 6949",
-      vendedorNome: "Renato Oliveira",
-      vendedorCreci: "CRECI-MT 14220",
-    });
-
-    expect(termo.numeroTermo).toMatch(/^MLS-TGA-/);
-    expect(termo.divisaoComissaoPct.captador).toBe(50);
-    expect(termo.divisaoComissaoPct.vendedor).toBe(50);
-    expect(termo.hashSha256.length).toBe(64);
-    expect(termo.clausulasRegulamentares.length).toBe(3);
   });
 
   it("deve curar fotos com IA identificando ambientes e sugerindo capa de maior impacto", () => {

@@ -6,13 +6,13 @@
  * 2. Busca Semântica por Embeddings de Alta Fidelidade (128 dimensões) com similaridade de cosseno ponderada e justificativa explicável;
  * 3. Esteira habitacional MCMV/SBPE: SAC e PRICE só com as taxas cadastradas pela equipe (fonte e vigência), sem protocolo gerado;
  * 4. Análise de Crédito Locatício e Imobiliário baseada nos 5 Cs de Crédito (Caráter, Capacidade, Capital, Condições e Colateral) com emissão de Parecer de Risco;
- * 5. Rede de Parcerias MLS 50/50 entre corretores com Termo Digital padronizado CRECI-MT / COFECI e controle de co-corretagem;
+ * 5. Rede de parcerias: as rotas antigas respondem 410 e apontam para /api/mercado/parcerias (convite, termo e indicação);
  * 6. Web-Push Nativo e Notificações Instantâneas do Corretor com persistência VAPID e alertas operacionais;
  * 7. Curadoria e Análise de Fotos de Imóveis por IA com detecção de cômodos, pontuação fotográfica e ordenação estratégica de capa;
  * 8. Gerador de Roteiros de Vídeo para Redes Sociais por IA com minutagem, sugestão de trilha e hashtags geolocalizadas de Tangará da Serra.
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { Imovel } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance } from "fastify";
@@ -803,72 +803,6 @@ export function analisarCreditoLocaticio5Cs(dados: {
 }
 
 // =============================================================================================================
-// 5. Rede MLS 50/50 e Termo Digital CRECI-MT
-// =============================================================================================================
-
-export interface TermoParceriaMls {
-  id: string;
-  numeroTermo: string;
-  imovelCodigo: string;
-  imovelEndereco: string;
-  corretorCaptador: { nome: string; creci: string; imobiliaria: string };
-  corretorVendedor: { nome: string; creci: string; imobiliaria: string };
-  divisaoComissaoPct: { captador: 50; vendedor: 50 };
-  comissaoTotalPct: number;
-  dataEmissaoIso: string;
-  validadeDias: number;
-  hashSha256: string;
-  status: "vigente" | "fechado" | "expirado";
-  clausulasRegulamentares: string[];
-}
-
-export function gerarTermoParceriaMls(dados: {
-  imovelCodigo: string;
-  imovelEndereco: string;
-  captadorNome: string;
-  captadorCreci: string;
-  vendedorNome: string;
-  vendedorCreci: string;
-  vendedorImobiliaria?: string;
-  comissaoTotalPct?: number;
-}): TermoParceriaMls {
-  const id = randomUUID();
-  const comissaoTotalPct = dados.comissaoTotalPct || 6.0;
-  const dataEmissao = new Date().toISOString();
-
-  const conteudoAssinatura = `${dados.imovelCodigo}|${dados.captadorCreci}|${dados.vendedorCreci}|50/50|${comissaoTotalPct}|${dataEmissao}`;
-  const hash = createHash("sha256").update(conteudoAssinatura).digest("hex");
-
-  return {
-    id,
-    numeroTermo: `MLS-TGA-${Date.now().toString().slice(-6)}`,
-    imovelCodigo: dados.imovelCodigo,
-    imovelEndereco: dados.imovelEndereco,
-    corretorCaptador: {
-      nome: dados.captadorNome,
-      creci: dados.captadorCreci,
-      imobiliaria: "Casa Nova Imobiliária (CRECI J 6949)",
-    },
-    corretorVendedor: {
-      nome: dados.vendedorNome,
-      creci: dados.vendedorCreci,
-      imobiliaria: dados.vendedorImobiliaria || "Corretor Parceiro Autônomo CRECI-MT",
-    },
-    divisaoComissaoPct: { captador: 50, vendedor: 50 },
-    comissaoTotalPct,
-    dataEmissaoIso: dataEmissao,
-    validadeDias: 90,
-    hashSha256: hash,
-    status: "vigente",
-    clausulasRegulamentares: [
-      "Cláusula 1ª - Da Co-Corretagem: As partes acordam expressamente a divisão dos honorários de corretagem na proporção paritária de 50% (cinquenta por cento) para o Corretor Captador e 50% (cinquenta por cento) para o Corretor Vendedor, em conformidade com o Código de Ética Profissional (Resolução COFECI nº 326/92).",
-      "Cláusula 2ª - Da Fidelidade e Proteção de Clientes: O Corretor Vendedor se compromete a apresentar a proposta exclusivamente através do Corretor Captador, sendo vedada qualquer negociação direta que contorne o captador credenciado.",
-      "Cláusula 3ª - Do Fechamento e Pagamento: A comissão será liquidada integralmente no ato do pagamento do sinal ou lavratura da escritura, com split automático via conta escrow bancária.",
-    ],
-  };
-}
-
-// =============================================================================================================
 // 6. Curadoria de Fotos de Imóveis por IA
 // =============================================================================================================
 
@@ -900,7 +834,7 @@ export function analisarFotosAcervoIa(fotos: Array<{ url: string; nomeArquivo?: 
   fotoCapaRecomendada: string;
   galeriaOrdenadaEstrategica: AnaliseFotoResultado[];
 } {
-  const resultados: AnaliseFotoResultado[] = fotos.map((f, idx) => {
+  const resultados: AnaliseFotoResultado[] = fotos.map((f, _idx) => {
     const nome = (f.nomeArquivo || f.url).toLowerCase();
     let comodo: AnaliseFotoResultado["comodoIdentificado"] = "Outro";
     let score = 82;
@@ -1130,8 +1064,6 @@ export interface DepsImobiliariaAvancada extends DepsProtecao {
   acervo?: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
   /** Inscrições de notificação dos corretores. */
   registros?: RepositorioRegistros;
-  /** CRECI da imobiliária, para a rede de parcerias. */
-  creci?: (tenantId: string, empresaId: string) => Promise<string | null>;
   /** Taxas vigentes da tabela mantida pela equipe (as mesmas de /api/financiamento/taxas). */
   taxasFinanciamento?: (tenantId: string, empresaId: string) => Promise<TaxaParaSimulacao[]>;
   /** Taxas de referência do BCB que o site já consulta (mesma função e cache). */
@@ -1264,53 +1196,17 @@ export function registrarRotasImobiliariaAvancada(app: FastifyInstance, deps?: D
     }),
   );
 
-  // 5. Rede de parcerias: oportunidades saem do acervo real à venda
-  app.post(
-    "/api/imobiliaria/rede-parcerias/oportunidades",
-    rota(LER, async (e, _req, reply) => {
-      const creci = deps?.creci ? await deps.creci(e.tenantId, e.empresaId) : null;
-      const comissaoPct = 6;
-      const oportunidades = (await acervo(e.tenantId, e.empresaId))
-        .filter((i) => i.status === "publicado" && (i.precoVenda ?? 0) > 0)
-        .map((i) => ({
-          id: `mls-${i.codigo}`,
-          imovelCodigo: i.codigo,
-          titulo: i.titulo,
-          bairro: i.bairro,
-          valorVenda: i.precoVenda ?? 0,
-          comissaoDisponivelPct: comissaoPct,
-          splitProposto: "50% Captador / 50% Vendedor",
-          valorHonorarioVendedor: Math.round(((i.precoVenda ?? 0) * comissaoPct) / 100 / 2),
-          captadorCreci: creci,
-          status: "aberto_para_parceria",
-        }));
-      return reply.send({
-        ok: true,
-        regra: `Comissão de ${comissaoPct}% dividida 50/50 entre captador e vendedor`,
-        totalOportunidades: oportunidades.length,
-        oportunidades,
-      });
+  // 5. Rede de parcerias: o fluxo real (convite por token, termo com aceite registrado, imóveis marcados para
+  // parceria e indicação que vira pedido) fica em /api/mercado/parcerias/*. Estas rotas antigas tratavam o
+  // acervo próprio como "MLS" com comissão fixa e termo "vigente" sem assinatura; agora só apontam o caminho.
+  const redeMovida = rota(LER, async (_e, _req, reply) =>
+    reply.code(410).send({
+      ok: false,
+      erro: "Rota desativada. Use a rede de parcerias: /api/mercado/parcerias/convites, /catalogo-compartilhado e /painel.",
     }),
   );
-
-  app.post(
-    "/api/imobiliaria/rede-parcerias/termo-digital",
-    rota(GRAVAR_LEAD, async (_e, req, reply) => {
-      const body = z
-        .object({
-          imovelCodigo: z.string(),
-          imovelEndereco: z.string(),
-          captadorNome: z.string(),
-          captadorCreci: z.string(),
-          vendedorNome: z.string(),
-          vendedorCreci: z.string(),
-          vendedorImobiliaria: z.string().optional(),
-          comissaoTotalPct: z.number().optional(),
-        })
-        .parse(req.body || {});
-      return reply.send({ ok: true, termo: gerarTermoParceriaMls(body) });
-    }),
-  );
+  app.post("/api/imobiliaria/rede-parcerias/oportunidades", redeMovida);
+  app.post("/api/imobiliaria/rede-parcerias/termo-digital", redeMovida);
 
   // 6. Curadoria das fotos do imóvel pelo modelo de visão
   app.post(

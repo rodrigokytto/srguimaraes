@@ -933,86 +933,49 @@ describe("rateio de comissão e parcerias", () => {
     expect(pago.json().rateio.split[1].statusPagamento).toBe("pago");
   });
 
-  it("radar de IA de particulares em Tangará da Serra capta oportunidade, gera roteiro e sincroniza com o ERP por evento interno", async () => {
+  it("imóvel do acervo liberado para parceria gera minuta do termo (não assinada) e sincroniza com o ERP", async () => {
     const m = await montar();
-    // 1. Radar de oportunidades IA
-    const radar = (
-      await m.app.inject({
-        method: "GET",
-        url: "/api/mercado/parcerias/oportunidades-ia",
-        headers: como("gestorA"),
-      })
-    ).json();
-    expect(radar.cidade).toBe("Tangará da Serra - MT");
-    expect(radar.oportunidades.length).toBeGreaterThan(0);
-    const op1 = radar.oportunidades[0];
-
-    // 2. Roteiro IA
-    const rot = (
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-ERP"));
+    // 1. A equipe marca um imóvel real do acervo como disponível para parceria
+    const marcado = (
       await m.app.inject({
         method: "POST",
-        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/roteiro-personalizado`,
+        url: "/api/mercado/parcerias/compartilhar-imovel",
         headers: como("gestorA"),
-        payload: { tom: "investidor" },
+        payload: { imovelCodigo: "PAR-ERP", percentualComissao: 6, splitCaptadorPct: 50 },
       })
     ).json();
-    expect(rot.roteiroPersonalizado.whatsapp).toContain("deságio");
-    expect(rot.roteiroPersonalizado.ligacao).toContain("Casa Nova Imóveis");
+    expect(marcado.ok).toBe(true);
+    const imovelId = marcado.item.id;
 
-    // 3. Captação de oportunidade
-    const captada = (
-      await m.app.inject({
-        method: "POST",
-        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/captar`,
-        headers: como("gestorA"),
-      })
-    ).json();
-    expect(captada.ok).toBe(true);
-    expect(captada.imovelCaptado.imovelCodigo).toBeDefined();
-    const imovelId = captada.imovelCaptado.id;
-
-    // 4. Upload seguro de foto com SHA-256
-    const fotoUpload = (
-      await m.app.inject({
-        method: "POST",
-        url: "/api/mercado/parcerias/upload-foto",
-        headers: como("gestorA"),
-        payload: {
-          nome: "fachada-principal.jpg",
-          fotoBase64: Buffer.from("conteudo-foto-tangara-segura").toString("base64"),
-        },
-      })
-    ).json();
-    expect(fotoUpload.ok).toBe(true);
-    expect(fotoUpload.hashSha256).toBeDefined();
-
-    // 5. Minuta Jurídica do Termo de Co-corretagem CRECI-MT
+    // 2. Minuta do termo de co-corretagem: sem rótulo de assinatura ICP que não houve
     const minuta = (
       await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/termo-juridico",
         headers: como("gestorA"),
         payload: {
-          imovelCodigo: captada.imovelCaptado.imovelCodigo,
-          tituloImovel: captada.imovelCaptado.titulo,
-          valorImovel: captada.imovelCaptado.valor,
+          imovelCodigo: marcado.item.imovelCodigo,
+          tituloImovel: marcado.item.titulo,
+          valorImovel: marcado.item.valor,
           percentualComissaoTotal: 6,
           splitCaptadorPct: 50,
           splitVendedorPct: 50,
-          captadorNome: "Ana Silva",
-          captadorCreci: "CRECI-MT 12345",
-          parceiroNome: "Carlos Santos",
-          parceiroCreci: "CRECI-MT 54321",
-          cidade: "Tangará da Serra",
+          captadorNome: faker.person.fullName(),
+          captadorCreci: "CRECI 12345",
+          parceiroNome: faker.person.fullName(),
+          parceiroCreci: "CRECI 54321",
+          cidade: "Cidade de Teste",
         },
       })
     ).json();
     expect(minuta.ok).toBe(true);
-    expect(minuta.minutaTexto).toContain("CRECI-MT");
-    expect(minuta.minutaTexto).toContain("Tangará da Serra");
+    expect(minuta.minutaTexto).toContain("CRECI 54321");
+    expect(minuta.minutaTexto).not.toMatch(/ICP-Brasil/);
+    expect(minuta.padraoAssinatura).toMatch(/não assinada/);
     expect(minuta.hashSha256).toBeDefined();
 
-    // 6. Sincronização por evento interno com ERP
+    // 3. Sincronização por evento interno com ERP
     const sinc = (
       await m.app.inject({
         method: "POST",
@@ -1027,8 +990,6 @@ describe("rateio de comissão e parcerias", () => {
     expect(sinc.ok).toBe(true);
     expect(sinc.eventoId).toBeDefined();
     expect(sinc.hashSha256).toBeDefined();
-    expect(sinc.padraoArquitetura).toContain("Event-Driven Internal Sync");
-    expect(sinc.registroErp.apuracaoReforma2026.aliquotaTotalPct).toBe(26.3);
   });
 });
 
@@ -2990,117 +2951,267 @@ NEWFILEUID:NONE
     });
   });
 
-  describe("rede de parcerias entre imobiliárias e corretores (Item 38)", () => {
-    it("convite, formalização com assinatura eletrônica Lei 14.063/2020 e indicação no funil", async () => {
-      const m = await montar();
+  describe("rede de parcerias entre imobiliárias (Item 38)", () => {
+    const convite = () => ({
+      nomeImobiliaria: `${faker.company.name()} Imóveis`,
+      creci: "CRECI 00000-J",
+      emailContato: faker.internet.email({ provider: "exemplo.com" }),
+      cidade: "Cidade de Teste",
+      percentualComissaoPadrao: 6,
+      splitCaptadorPct: 60,
+    });
+    const tokenDoLink = (link: string) => link.split("/parcerias/aceitar/")[1]!.split("?")[0]!;
 
-      // 1. Gera convite para Imobiliária Parceira de Tangará da Serra
-      const resConvite = await m.app.inject({
+    /** Convida, lê o termo e aceita; devolve o token de acesso da parceira. */
+    async function parceiraAceita(m: Montagem) {
+      const c = await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/convites",
         headers: como("gestorA"),
+        payload: convite(),
+      });
+      expect(c.statusCode).toBe(201);
+      const token = tokenDoLink(c.json().linkAceite);
+      const aberto = (
+        await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${token}?site=a` })
+      ).json();
+      const aceite = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
+        headers: { "user-agent": "teste" },
         payload: {
-          emailDestinatario: "contato@serraimoveis.com.br",
-          nomeParceiroOuImobiliaria: "Serra Imóveis Tangará LTDA",
-          creciProposto: "CRECI-MT 9821-J",
-          cidade: "Tangará da Serra",
-          splitPadraoCaptadorPct: 50,
-          splitPadraoVendedorPct: 50,
+          nomeResponsavel: faker.person.fullName(),
+          creci: "CRECI 00000-J",
+          hashTermo: aberto.termo.hashSha256,
+          concordo: true,
         },
       });
+      expect(aceite.statusCode).toBe(200);
+      return { token, aberto, aceite: aceite.json(), conviteId: c.json().convite.id as string };
+    }
 
-      expect(resConvite.statusCode).toBe(201);
-      const bodyConvite = resConvite.json();
-      expect(bodyConvite.ok).toBe(true);
-      const token = bodyConvite.convite.tokenConvite;
-      expect(token).toBeDefined();
-
-      // 2. Imobiliária Parceira aceita e assina eletronicamente o termo
-      const resAceite = await m.app.inject({
+    it("rotas da equipe exigem sessão (401) e o convite é só da gestão (403)", async () => {
+      const m = await montar();
+      for (const [method, url] of [
+        ["POST", "/api/mercado/parcerias/convites"],
+        ["GET", "/api/mercado/parcerias/convites"],
+        ["GET", "/api/mercado/parcerias/painel"],
+        ["GET", "/api/mercado/parcerias/catalogo-compartilhado"],
+        ["POST", "/api/mercado/parcerias/fechar-negocio"],
+      ] as const) {
+        const r = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+        expect(r.statusCode, `${method} ${url}`).toBe(401);
+      }
+      const corretor = await m.app.inject({
         method: "POST",
-        url: "/api/mercado/parcerias/aceitar-convite",
-        payload: {
-          tokenConvite: token,
-          razaoSocial: "Serra Imóveis e Empreendimentos LTDA",
-          nomeFantasia: "Serra Imóveis",
-          cnpjOuCpf: "12.345.678/0001-90",
-          creci: "CRECI-MT 9821-J",
-          cidade: "Tangará da Serra",
-          uf: "MT",
-          telefoneWhatsApp: "+5565999881122",
-          email: "contato@serraimoveis.com.br",
-          chavePixRepasse: "12.345.678/0001-90",
-          aceiteTermo: true,
-        },
-      });
-
-      expect(resAceite.statusCode).toBe(200);
-      const bodyAceite = resAceite.json();
-      expect(bodyAceite.ok).toBe(true);
-      expect(bodyAceite.termoAssinado.hashTermoSha256).toBeDefined();
-      const parceiroId = bodyAceite.parceiro.id;
-
-      // 3. Parceira indica cliente interessado em imóvel
-      const resIndicacao = await m.app.inject({
-        method: "POST",
-        url: "/api/mercado/parcerias/indicar-cliente",
+        url: "/api/mercado/parcerias/convites",
         headers: como("anaA"),
+        payload: convite(),
+      });
+      expect(corretor.statusCode).toBe(403);
+    });
+
+    it("token de convite inválido, de outra empresa ou já usado responde 404; acesso sem token, 401", async () => {
+      const m = await montar();
+      for (const t of ["curto", "A".repeat(32)]) {
+        expect(
+          (await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${t}?site=a` })).statusCode,
+        ).toBe(404);
+      }
+      const { token, aberto } = await parceiraAceita(m);
+      // O convite guarda só o hash do token
+      expect(
+        JSON.stringify(await m.crm.transacao(TENANT_A, (tx) => tx.listar("parceria_convite", EMPRESA_A))),
+      ).not.toContain(token);
+      // Mesmo token com o site de outra empresa não acha nada
+      expect(
+        (await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${token}?site=b` })).statusCode,
+      ).toBe(404);
+      // Já aceito: o link não serve mais
+      const deNovo = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
         payload: {
-          parceiroId,
-          imovelCodigo: "TGA-V-102",
-          imovelTitulo: "Casa no Jardim Europa",
-          nomeCliente: "Carlos Eduardo da Silva",
-          telefoneCliente: "+5565998774411",
-          observacoes: "Cliente com carta de crédito aprovada na Caixa",
+          nomeResponsavel: "Outra Pessoa",
+          creci: "CRECI 1111",
+          hashTermo: aberto.termo.hashSha256,
+          concordo: true,
         },
       });
+      expect(deNovo.statusCode).toBe(404);
+      expect((await m.app.inject({ method: "GET", url: "/api/publico/parcerias/imoveis?site=a" })).statusCode).toBe(
+        401,
+      );
+      expect(
+        (
+          await m.app.inject({
+            method: "GET",
+            url: "/api/publico/parcerias/imoveis?site=a",
+            headers: { "x-acesso-parceira": "B".repeat(32) },
+          })
+        ).statusCode,
+      ).toBe(401);
+    });
 
-      expect(resIndicacao.statusCode).toBe(201);
-      const bodyIndicacao = resIndicacao.json();
-      expect(bodyIndicacao.ok).toBe(true);
-      expect(bodyIndicacao.leadId).toBeDefined();
-      const indicacaoId = bodyIndicacao.indicacao.id;
+    it("aceite registra quem, quando, IP e SHA-256 do termo; termo alterado é recusado", async () => {
+      const m = await montar();
+      const c = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/convites",
+        headers: como("gestorA"),
+        payload: convite(),
+      });
+      const token = tokenDoLink(c.json().linkAceite);
+      const errado = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
+        payload: { nomeResponsavel: "Fulano de Teste", creci: "CRECI 0000", hashTermo: "0".repeat(64), concordo: true },
+      });
+      expect(errado.statusCode).toBe(409);
 
-      // 4. Fechamento de negócio em parceria e rateio com recibo SHA-256 mútuo
-      const resFechamento = await m.app.inject({
+      const { aberto, aceite } = await parceiraAceita(m);
+      expect(aberto.termo.texto).toContain("60% para a imobiliária captadora e 40% para a imobiliária parceira");
+      expect(aberto.termo.texto).not.toMatch(/MLS/);
+      const painel = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/painel", headers: como("gestorA") })
+      ).json();
+      const p = painel.parceiras.find((x: { id: string }) => x.id === aceite.parceiroId);
+      expect(p.aceite).toMatchObject({
+        hashTermoSha256: aberto.termo.hashSha256,
+        tipoAssinatura: "eletronica_simples",
+        ip: expect.any(String),
+        aceitoEm: AGORA.toISOString(),
+      });
+      expect(p.acessoTokenHash).toBeUndefined();
+    });
+
+    it("parceira só vê imóveis marcados para parceria, sem dados do proprietário", async () => {
+      const m = await montar();
+      const endereco = faker.location.streetAddress();
+      await m.repo.salvarImovel(
+        imovel(TENANT_A, EMPRESA_A, "PAR-1", -14.6, -57.4, {
+          enderecoPrivado: endereco,
+          proprietarioPessoaId: randomUUID(),
+          dossieProprietarios: { nome: "Proprietário Sigiloso" },
+        }),
+      );
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "NAO-MARCADO", -14.6, -57.4));
+      await m.repo.salvarImovel(imovel(TENANT_B, EMPRESA_B, "DA-B", -14.6, -57.4));
+      const marcar = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
+        headers: como("gestorA"),
+        payload: { imovelCodigo: "PAR-1", percentualComissao: 5, splitCaptadorPct: 70 },
+      });
+      expect(marcar.statusCode).toBe(200);
+      const { aceite } = await parceiraAceita(m);
+      const r = await m.app.inject({
+        method: "GET",
+        url: "/api/publico/parcerias/imoveis?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+      });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().imoveis.map((i: { codigo: string }) => i.codigo)).toEqual(["PAR-1"]);
+      expect(r.json().imoveis[0]).toMatchObject({ percentualComissao: 5, splitCaptadorPct: 70, splitParceiraPct: 30 });
+      const texto = JSON.stringify(r.json());
+      expect(texto).not.toContain(endereco);
+      expect(texto).not.toContain("Sigiloso");
+      expect(texto).not.toContain("proprietario");
+      // O token da parceira da empresa A não abre a empresa B
+      const b = await m.app.inject({
+        method: "GET",
+        url: "/api/publico/parcerias/imoveis?site=b",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+      });
+      expect(b.statusCode).toBe(401);
+    });
+
+    it("indicação da parceira vira lead com origem parceria e split registrado; imóvel não liberado, 404", async () => {
+      const m = await montar();
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-1", -14.6, -57.4));
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "NAO-MARCADO", -14.6, -57.4));
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
+        headers: como("gestorA"),
+        payload: { imovelCodigo: "PAR-1", percentualComissao: 5, splitCaptadorPct: 70 },
+      });
+      const { aceite } = await parceiraAceita(m);
+      const cliente = {
+        nomeCliente: faker.person.fullName(),
+        telefoneCliente: faker.phone.number({ style: "national" }).replace(/\D/g, ""),
+        consentimentoCliente: true,
+      };
+      const naoLiberado = await m.app.inject({
+        method: "POST",
+        url: "/api/publico/parcerias/indicacoes?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+        payload: { ...cliente, imovelCodigo: "NAO-MARCADO" },
+      });
+      expect(naoLiberado.statusCode).toBe(404);
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/publico/parcerias/indicacoes?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+        payload: { ...cliente, imovelCodigo: "PAR-1" },
+      });
+      expect(r.statusCode).toBe(201);
+      expect(r.json().split).toEqual({ splitCaptadorPct: 70, splitParceiraPct: 30, percentualComissao: 5 });
+      const leads = await m.repo.listarLeads(TENANT_A, EMPRESA_A);
+      const lead = leads.find((l) => l.protocolo === r.json().protocolo)!;
+      expect(lead.origem).toBe("parceria");
+      expect(lead.imovelCodigo).toBe("PAR-1");
+      expect(lead.utm).toMatchObject({ origem: "parceria", parceiroId: aceite.parceiroId, splitParceiraPct: "30" });
+      const painel = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/painel", headers: como("gestorA") })
+      ).json();
+      expect(painel.metricas.totalIndicacoes).toBe(1);
+      expect(painel.ultimasIndicacoes[0]).toMatchObject({ leadId: lead.id, splitParceiraPct: 30 });
+
+      // Fechamento com rateio e recibo; parceira inexistente, 404
+      const semParceira = await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/fechar-negocio",
         headers: como("gestorA"),
         payload: {
-          indicacaoId,
-          parceiroId,
-          imovelCodigo: "TGA-V-102",
-          imovelTitulo: "Casa no Jardim Europa",
-          tipoNegocio: "venda",
-          valorTransacaoCentavos: 80000000, // R$ 800.000,00
-          percentualComissaoTotal: 6, // 6% = R$ 48.000,00
-          splitCaptadorPct: 50, // R$ 24.000,00 Casa Nova
-          splitVendedorPct: 50, // R$ 24.000,00 Serra Imóveis
+          parceiroId: randomUUID(),
+          imovelCodigo: "PAR-1",
+          imovelTitulo: "Casa PAR-1",
+          valorTransacaoCentavos: 50_000_000,
+          percentualComissaoTotal: 5,
+          splitCaptadorPct: 70,
         },
       });
-
-      expect(resFechamento.statusCode).toBe(200);
-      const bodyFechamento = resFechamento.json();
-      expect(bodyFechamento.ok).toBe(true);
-      expect(bodyFechamento.fechamento.valorSplitCasaNovaCentavos).toBe(2400000);
-      expect(bodyFechamento.fechamento.valorSplitParceiroCentavos).toBe(2400000);
-      expect(bodyFechamento.reciboCasaNova.hashSha256).toBeDefined();
-      expect(bodyFechamento.reciboParceiro.hashSha256).toBeDefined();
-
-      // 5. Painel de parcerias reflete as métricas
-      const resPainel = await m.app.inject({
-        method: "GET",
-        url: "/api/mercado/parcerias/painel",
+      expect(semParceira.statusCode).toBe(404);
+      const fechou = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/fechar-negocio",
         headers: como("gestorA"),
+        payload: {
+          indicacaoId: painel.ultimasIndicacoes[0].id,
+          parceiroId: aceite.parceiroId,
+          imovelCodigo: "PAR-1",
+          imovelTitulo: "Casa PAR-1",
+          valorTransacaoCentavos: 50_000_000,
+          percentualComissaoTotal: 5,
+          splitCaptadorPct: 70,
+        },
       });
+      expect(fechou.statusCode).toBe(200);
+      expect(fechou.json().fechamento).toMatchObject({
+        comissaoTotalCentavos: 2_500_000,
+        valorSplitCaptadorCentavos: 1_750_000,
+        valorSplitParceiraCentavos: 750_000,
+      });
+    });
 
-      expect(resPainel.statusCode).toBe(200);
-      const bodyPainel = resPainel.json();
-      expect(bodyPainel.ok).toBe(true);
-      expect(bodyPainel.metricas.parceirasAtivas).toBe(1);
-      expect(bodyPainel.metricas.totalIndicacoes).toBe(1);
-      expect(bodyPainel.metricas.totalFechadas).toBe(1);
-      expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
+    it("radar de 'oportunidades IA' não traz anúncios nem telefones de terceiros", async () => {
+      const m = await montar();
+      const r = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/oportunidades-ia", headers: como("anaA") })
+      ).json();
+      expect(r.oportunidades).toEqual([]);
+      expect(r.fonte).toBeNull();
     });
   });
 });
