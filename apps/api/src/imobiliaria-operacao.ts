@@ -16,7 +16,6 @@ import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { CertificadoCarregado } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
-  acervoCasaNova,
   gerarCodigo,
   gerarFeedImovelweb,
   gerarFeedVrsync,
@@ -1931,20 +1930,12 @@ export async function registrarOperacaoImobiliaria(
       const tenantId = e.tenantId;
       const empresaId = e.empresaId;
       const todos = req.query.status === "todos";
-      let imoveis = await deps.imobiliaria.listarImoveis(
+      // Só o acervo da empresa da sessão: sem acervo de outra empresa nem imóveis ilustrativos.
+      const imoveis = await deps.imobiliaria.listarImoveis(
         tenantId,
         empresaId,
         todos ? ["publicado", "reservado", "vendido", "alugado"] : ["publicado", "reservado"],
       );
-      if (!imoveis || imoveis.length === 0) {
-        const site = await deps.site("casanova");
-        if (site) {
-          imoveis = await deps.imobiliaria.listarImoveis(site.tenantId, site.empresaId, ["publicado", "reservado"]);
-        }
-      }
-      if (!imoveis || imoveis.length === 0) {
-        imoveis = acervoCasaNova();
-      }
       return { ok: true, imoveis: imoveis.map(imovelResumo), total: imoveis.length };
     }),
   );
@@ -2051,17 +2042,7 @@ export async function registrarOperacaoImobiliaria(
       const imoveis: Imovel[] = [];
       const semCoordenada: string[] = [];
       for (const codigo of [...new Set(b.imoveisCodigos.map((c) => c.toUpperCase()))]) {
-        let i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
-        if (!i) {
-          const site = await deps.site("casanova");
-          if (site) {
-            i = await deps.imobiliaria.obterImovelPorChave(site.tenantId, site.empresaId, codigo);
-          }
-        }
-        if (!i) {
-          const acervo = acervoCasaNova();
-          i = acervo.find((item) => item.codigo.toUpperCase() === codigo || item.id === codigo) ?? null;
-        }
+        const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
         if (!i) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
         if (typeof i.latitude !== "number" || typeof i.longitude !== "number") {
           semCoordenada.push(codigo);

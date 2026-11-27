@@ -135,6 +135,8 @@ async function montar(
     apiKeyBiro?: string;
     consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
     emissorAsaas?: Parameters<typeof registrarOperacaoImobiliaria>[1]["emissorAsaas"];
+    /** Dependências extras (sobrepõem as padrão). */
+    extra?: Partial<Parameters<typeof registrarOperacaoImobiliaria>[1]>;
   } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
@@ -233,6 +235,7 @@ async function montar(
     apiKeyBiro: opcoes.apiKeyBiro,
     consultarBiroMockavel: opcoes.consultarBiroMockavel,
     agora: () => AGORA,
+    ...opcoes.extra,
   });
   await app.ready();
   return { app, repo, crm, portal, pushes, carteira, arquivos, lancamentosContabeis };
@@ -3050,5 +3053,53 @@ NEWFILEUID:NONE
       expect(bodyPainel.metricas.totalFechadas).toBe(1);
       expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
     });
+  });
+});
+
+describe("catálogo e roteiro só com o acervo da empresa da sessão", () => {
+  // "casanova" aponta para a empresa A: antes, a empresa B sem acervo caía no acervo da A ou no ilustrativo.
+  const siteComCasanova = async (chave: string) =>
+    chave === "a" || chave === "casanova"
+      ? { tenantId: TENANT_A, empresaId: EMPRESA_A }
+      : chave === "b"
+        ? { tenantId: TENANT_B, empresaId: EMPRESA_B }
+        : null;
+
+  it("empresa sem imóveis recebe lista vazia (sem acervo de outra empresa nem ilustrativo)", async () => {
+    const m = await montar({ extra: { site: siteComCasanova } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
+    const r = await m.app.inject({
+      method: "GET",
+      url: "/api/crm/visitas-roteiro/imoveis-catalogo",
+      headers: como("gestorB"),
+    });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().imoveis).toEqual([]);
+    expect(r.json().total).toBe(0);
+    const a = await m.app.inject({
+      method: "GET",
+      url: "/api/crm/visitas-roteiro/imoveis-catalogo",
+      headers: como("gestorA"),
+    });
+    expect(a.json().imoveis.map((i: { codigo: string }) => i.codigo)).toEqual(["SO-DA-A"]);
+  });
+
+  it("roteiro não acha imóvel de outra empresa nem do acervo ilustrativo", async () => {
+    const m = await montar({ extra: { site: siteComCasanova } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
+    for (const codigo of ["SO-DA-A", "CN-101"]) {
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/crm/visitas-roteiro/otimizar",
+        headers: como("gestorB"),
+        payload: {
+          clienteNome: "Cliente Teste",
+          dataVisita: "2026-11-20",
+          pontoPartida: { descricao: "Sede", latitude: -14.6, longitude: -57.5 },
+          imoveisCodigos: [codigo],
+        },
+      });
+      expect(r.statusCode, codigo).toBe(404);
+    }
   });
 });

@@ -111,7 +111,7 @@ import {
   ServicoPortal,
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
-import { usarAcervoDemonstracao } from "./acervo-config.ts";
+import { usarAcervoDemonstracao, usarPessoasExemplo } from "./acervo-config.ts";
 import { criarAcervoParaPessoas } from "./acervo-pessoas.ts";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
@@ -1625,10 +1625,7 @@ export const credito = criarModuloCredito({
  */
 export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
-  exemplo:
-    (process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0") ||
-    process.env.IMOB_DEMONSTRACAO_CONFIRMADA === "1" ||
-    process.env.PESSOAS_EXEMPLO === "1",
+  exemplo: usarPessoasExemplo(process.env),
   municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
   referenciaBairro: (nome) => {
     const r = referenciaBairroTga(nome);
