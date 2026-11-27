@@ -417,7 +417,7 @@ export const PainelConsorciosSite: React.FC = () => {
             position: "fixed",
             bottom: "24px",
             right: "24px",
-            background: "#064e3b",
+            background: "#121212",
             color: "#ffffff",
             padding: "14px 22px",
             borderRadius: "10px",
@@ -439,7 +439,7 @@ export const PainelConsorciosSite: React.FC = () => {
       <header className="consorcios-topo">
         <div className="consorcios-titulo-bloco">
           <h1>
-            <Landmark size={28} color="#0e6b57" />
+            <Landmark size={28} color="#a88440" />
             {ehGama ? "Gama Patrimonial · Unidade de Negócios Consórcios" : `${site.marca.nome} · Gestão de Consórcios`}
           </h1>
           <p className="consorcios-subtitulo">
@@ -479,7 +479,7 @@ export const PainelConsorciosSite: React.FC = () => {
         <div className="consorcios-kpi-card">
           <div className="consorcios-kpi-cabecalho">
             <span className="consorcios-kpi-rotulo">Volume sob Gestão</span>
-            <div className="consorcios-kpi-icone" style={{ background: "#e6f4f1", color: "#0e6b57" }}>
+            <div className="consorcios-kpi-icone" style={{ background: "#faf6ee", color: "#a88440" }}>
               <Landmark size={18} />
             </div>
           </div>
@@ -490,11 +490,11 @@ export const PainelConsorciosSite: React.FC = () => {
         <div className="consorcios-kpi-card">
           <div className="consorcios-kpi-cabecalho">
             <span className="consorcios-kpi-rotulo">Volume Contemplado</span>
-            <div className="consorcios-kpi-icone" style={{ background: "#ecfdf5", color: "#059669" }}>
+            <div className="consorcios-kpi-icone" style={{ background: "#faf6ee", color: "#8a6d2b" }}>
               <Award size={18} />
             </div>
           </div>
-          <div className="consorcios-kpi-valor" style={{ color: "#059669" }}>
+          <div className="consorcios-kpi-valor" style={{ color: "#8a6d2b" }}>
             {formatarMoeda(kpis.volumeContemplado)}
           </div>
           <div className="consorcios-kpi-detalhe">
@@ -705,7 +705,7 @@ export const PainelConsorciosSite: React.FC = () => {
                       <tr key={cota.id}>
                         {/* Cota & Proposta */}
                         <td>
-                          <div style={{ fontWeight: "800", color: "#0e6b57", fontSize: "15px" }}>
+                          <div style={{ fontWeight: "800", color: "#a88440", fontSize: "15px" }}>
                             Grupo {cota.grupo} · Cota {cota.cota}-{cota.versao}
                           </div>
                           <div style={{ fontSize: "12px", color: "#64748b" }}>{cota.numeroProposta}</div>
@@ -728,7 +728,7 @@ export const PainelConsorciosSite: React.FC = () => {
                                 alignItems: "center",
                                 gap: "4px",
                                 fontSize: "12px",
-                                color: "#16a34a",
+                                color: "#a88440",
                                 fontWeight: "700",
                                 textDecoration: "none",
                                 marginTop: "2px",
@@ -759,7 +759,7 @@ export const PainelConsorciosSite: React.FC = () => {
 
                         {/* Crédito & Parcela */}
                         <td>
-                          <div style={{ fontWeight: "800", color: "#0e6b57", fontSize: "15px" }}>
+                          <div style={{ fontWeight: "800", color: "#a88440", fontSize: "15px" }}>
                             {formatarMoeda(cota.valorCredito)}
                           </div>
                           <div style={{ fontSize: "13px", fontWeight: "600", color: "#334155" }}>
@@ -781,7 +781,7 @@ export const PainelConsorciosSite: React.FC = () => {
                             <span>
                               {cota.parcelasPagas} de {cota.prazoTotalMeses} pagas
                             </span>
-                            <strong style={{ color: "#0e6b57" }}>{pctPaga}%</strong>
+                            <strong style={{ color: "#a88440" }}>{pctPaga}%</strong>
                           </div>
                           <div className="progresso-barra-fundo">
                             <div className="progresso-barra-preenchimento" style={{ width: `${pctPaga}%` }} />
@@ -810,7 +810,7 @@ export const PainelConsorciosSite: React.FC = () => {
                             </div>
                           )}
                           {cota.dataContemplacao && (
-                            <div style={{ fontSize: "11px", color: "#059669", marginTop: "2px" }}>
+                            <div style={{ fontSize: "11px", color: "#8a6d2b", marginTop: "2px" }}>
                               Contemplado em: {cota.dataContemplacao}
                             </div>
                           )}
@@ -842,7 +842,7 @@ export const PainelConsorciosSite: React.FC = () => {
                                   title="Registrar Contemplação"
                                   onClick={() => abrirContemplacao(cota)}
                                   style={{
-                                    background: "#ecfdf5",
+                                    background: "#faf6ee",
                                     border: "1px solid #a7f3d0",
                                     padding: "6px 8px",
                                     borderRadius: "6px",
@@ -938,7 +938,7 @@ export const PainelConsorciosSite: React.FC = () => {
       {abaAtiva === "simulador" && (
         <section className="consorcios-simulador-container">
           <div className="consorcios-simulador-inputs">
-            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#0e6b57", margin: "0 0 16px 0" }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 16px 0" }}>
               Simulador Multi-Marcas Integrado · Gama Patrimonial
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 24px 0" }}>
@@ -1021,7 +1021,7 @@ export const PainelConsorciosSite: React.FC = () => {
               <h4 style={{ fontSize: "16px", fontWeight: "800", color: "#1e293b", margin: 0 }}>
                 Comparativo de Administradoras Homologadas ({comparativoMultiMarcas.length} opções disponíveis)
               </h4>
-              <span style={{ fontSize: "13px", color: "#0e6b57", fontWeight: "700" }}>
+              <span style={{ fontSize: "13px", color: "#a88440", fontWeight: "700" }}>
                 Ordenado por Menor Parcela Mensal
               </span>
             </div>
@@ -1040,8 +1040,8 @@ export const PainelConsorciosSite: React.FC = () => {
                       </div>
                       <span
                         style={{
-                          background: "#e6f4f1",
-                          color: "#0e6b57",
+                          background: "#faf6ee",
+                          color: "#a88440",
                           padding: "4px 8px",
                           borderRadius: "6px",
                           fontSize: "11px",
@@ -1059,8 +1059,8 @@ export const PainelConsorciosSite: React.FC = () => {
                       </div>
                       {resultado.parcelaReduzidaMensal && (
                         <div className="consorcios-parcela-linha">
-                          <span style={{ color: "#059669", fontWeight: "700" }}>Parcela Reduzida:</span>
-                          <strong style={{ color: "#059669" }}>
+                          <span style={{ color: "#8a6d2b", fontWeight: "700" }}>Parcela Reduzida:</span>
+                          <strong style={{ color: "#8a6d2b" }}>
                             {formatarMoeda(resultado.parcelaReduzidaMensal)}/mês
                           </strong>
                         </div>
@@ -1078,7 +1078,7 @@ export const PainelConsorciosSite: React.FC = () => {
                       </div>
                       <div className="consorcios-parcela-linha">
                         <span>Economia vs Financiamento:</span>
-                        <strong style={{ fontSize: "14px", color: "#16a34a" }}>
+                        <strong style={{ fontSize: "14px", color: "#a88440" }}>
                           {formatarMoeda(resultado.comparativoFinanciamento.economiaConsorcioValor)}
                         </strong>
                       </div>
@@ -1088,7 +1088,7 @@ export const PainelConsorciosSite: React.FC = () => {
                   <div className="consorcios-card-marca-acoes">
                     <button
                       type="button"
-                      style={{ background: "#0e6b57", color: "#ffffff", border: "none" }}
+                      style={{ background: "#a88440", color: "#ffffff", border: "none" }}
                       onClick={() =>
                         abrirNovaCota({
                           administradora: administradora.id,
@@ -1109,7 +1109,7 @@ export const PainelConsorciosSite: React.FC = () => {
 
                     <button
                       type="button"
-                      style={{ background: "#25d366", color: "#ffffff", border: "none" }}
+                      style={{ background: "#121212", color: "#ffffff", border: "none" }}
                       onClick={() => abrirPropostaComercial(resultado, administradora)}
                     >
                       <MessageCircle size={14} />
@@ -1135,7 +1135,7 @@ export const PainelConsorciosSite: React.FC = () => {
               marginBottom: "24px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#0e6b57", margin: "0 0 12px 0" }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 12px 0" }}>
               Calendário e Estratégia de Lances para a Próxima Assembleia
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 20px 0" }}>
@@ -1151,7 +1151,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 <div style={{ fontSize: "13px", color: "#64748b" }}>
                   Assembleia: <strong>Dia 15 de cada mês</strong>
                 </div>
-                <div style={{ fontSize: "12px", color: "#0e6b57", marginTop: "8px", fontWeight: "700" }}>
+                <div style={{ fontSize: "12px", color: "#a88440", marginTop: "8px", fontWeight: "700" }}>
                   Média de Lances Vencedores: 28% a 34%
                 </div>
               </div>
@@ -1163,7 +1163,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 <div style={{ fontSize: "13px", color: "#64748b" }}>
                   Assembleia: <strong>Dia 18 de cada mês</strong>
                 </div>
-                <div style={{ fontSize: "12px", color: "#0e6b57", marginTop: "8px", fontWeight: "700" }}>
+                <div style={{ fontSize: "12px", color: "#a88440", marginTop: "8px", fontWeight: "700" }}>
                   Média de Lances Vencedores: 30% a 38% (Permite 30% embutido)
                 </div>
               </div>
@@ -1175,7 +1175,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 <div style={{ fontSize: "13px", color: "#64748b" }}>
                   Assembleia: <strong>Dia 20 de cada mês</strong>
                 </div>
-                <div style={{ fontSize: "12px", color: "#0e6b57", marginTop: "8px", fontWeight: "700" }}>
+                <div style={{ fontSize: "12px", color: "#a88440", marginTop: "8px", fontWeight: "700" }}>
                   Média de Lances Vencedores: 25% a 32% (Forte em Pesados/Agro MT)
                 </div>
               </div>
@@ -1189,7 +1189,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 <div style={{ fontSize: "13px", color: "#64748b" }}>
                   Assembleia: <strong>Dia 22 de cada mês</strong>
                 </div>
-                <div style={{ fontSize: "12px", color: "#0e6b57", marginTop: "8px", fontWeight: "700" }}>
+                <div style={{ fontSize: "12px", color: "#a88440", marginTop: "8px", fontWeight: "700" }}>
                   Média de Lances Vencedores: 26% a 35%
                 </div>
               </div>
@@ -1228,7 +1228,7 @@ export const PainelConsorciosSite: React.FC = () => {
                       </td>
                       <td>{c.clienteNome}</td>
                       <td>{c.administradoraNome}</td>
-                      <td style={{ fontWeight: "700", color: "#0e6b57" }}>{formatarMoeda(c.valorCredito)}</td>
+                      <td style={{ fontWeight: "700", color: "#a88440" }}>{formatarMoeda(c.valorCredito)}</td>
                       <td>
                         <strong style={{ color: "#7c3aed" }}>
                           {formatarMoeda(c.lanceOfertado?.valor || 0)} ({c.lanceOfertado?.percentual}%)
@@ -1268,7 +1268,7 @@ export const PainelConsorciosSite: React.FC = () => {
               marginBottom: "20px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#0e6b57", margin: "0 0 12px 0" }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 12px 0" }}>
               Vitrine de Cotas Contempladas para Aquisição Imediata
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 16px 0" }}>
@@ -1338,7 +1338,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     <td>
                       <span className="tag-categoria">{item.categoria}</span>
                     </td>
-                    <td style={{ fontWeight: "800", color: "#0e6b57", fontSize: "15px" }}>
+                    <td style={{ fontWeight: "800", color: "#a88440", fontSize: "15px" }}>
                       {formatarMoeda(item.credito)}
                     </td>
                     <td style={{ fontWeight: "700", color: "#2563eb" }}>{formatarMoeda(item.entrada)}</td>
@@ -1376,7 +1376,7 @@ export const PainelConsorciosSite: React.FC = () => {
               marginBottom: "20px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#0e6b57", margin: "0 0 10px 0" }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 10px 0" }}>
               Tabelas Técnicas das 12 Administradoras Homologadas
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
@@ -1408,8 +1408,8 @@ export const PainelConsorciosSite: React.FC = () => {
                   <h4 style={{ margin: 0, fontSize: "16px", color: "#1e293b", fontWeight: "800" }}>{adm.nome}</h4>
                   <span
                     style={{
-                      background: "#e6f4f1",
-                      color: "#0e6b57",
+                      background: "#faf6ee",
+                      color: "#a88440",
                       padding: "3px 8px",
                       borderRadius: "6px",
                       fontSize: "11px",
@@ -1435,7 +1435,7 @@ export const PainelConsorciosSite: React.FC = () => {
                   <div>
                     Lance Embutido:{" "}
                     {adm.permiteLanceEmbutido ? (
-                      <strong style={{ color: "#0e6b57" }}>Permite até {adm.maxLanceEmbutidoPct}%</strong>
+                      <strong style={{ color: "#a88440" }}>Permite até {adm.maxLanceEmbutidoPct}%</strong>
                     ) : (
                       <span style={{ color: "#dc2626" }}>Não permite</span>
                     )}
@@ -1473,7 +1473,7 @@ export const PainelConsorciosSite: React.FC = () => {
               marginBottom: "20px",
             }}
           >
-            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#0e6b57", margin: "0 0 10px 0" }}>
+            <h3 style={{ fontSize: "18px", fontWeight: "800", color: "#a88440", margin: "0 0 10px 0" }}>
               Esteira de Leads e Oportunidades de Consórcio
             </h3>
             <p style={{ fontSize: "14px", color: "#64748b", margin: 0 }}>
@@ -1506,7 +1506,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     <td>
                       <span className="tag-categoria">{lead.categoriaDesejada.toUpperCase().replace(/_/g, " ")}</span>
                     </td>
-                    <td style={{ fontWeight: "800", color: "#0e6b57" }}>
+                    <td style={{ fontWeight: "800", color: "#a88440" }}>
                       {formatarMoeda(lead.valorCreditoAlvo)}
                       <div style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>
                         {lead.prazoPreferencialMeses} meses
@@ -1514,7 +1514,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     </td>
                     <td>
                       {lead.temValorParaLance ? (
-                        <span style={{ color: "#0e6b57", fontWeight: "600" }}>
+                        <span style={{ color: "#a88440", fontWeight: "600" }}>
                           Sim ({lead.valorLanceEstimado ? formatarMoeda(lead.valorLanceEstimado) : "A definir"})
                         </span>
                       ) : (
@@ -1534,7 +1534,7 @@ export const PainelConsorciosSite: React.FC = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           style={{
-                            background: "#25d366",
+                            background: "#121212",
                             color: "#ffffff",
                             padding: "6px 12px",
                             borderRadius: "6px",
@@ -1609,7 +1609,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     style={{
                       fontSize: "14px",
                       fontWeight: "800",
-                      color: "#0e6b57",
+                      color: "#a88440",
                       margin: "0 0 12px 0",
                       textTransform: "uppercase",
                     }}
@@ -1678,7 +1678,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     style={{
                       fontSize: "14px",
                       fontWeight: "800",
-                      color: "#0e6b57",
+                      color: "#a88440",
                       margin: "0 0 12px 0",
                       textTransform: "uppercase",
                     }}
@@ -1763,7 +1763,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     style={{
                       fontSize: "14px",
                       fontWeight: "800",
-                      color: "#0e6b57",
+                      color: "#a88440",
                       margin: "0 0 12px 0",
                       textTransform: "uppercase",
                     }}
@@ -1893,7 +1893,7 @@ export const PainelConsorciosSite: React.FC = () => {
           <div className="consorcios-modal" style={{ maxWidth: "520px" }}>
             <div className="consorcios-modal-cabecalho">
               <h2>
-                <Award size={20} color="#059669" />
+                <Award size={20} color="#8a6d2b" />
                 Registrar Contemplação de Cota
               </h2>
               <button type="button" className="consorcios-modal-fechar" onClick={() => setModalContemplarAberto(false)}>
@@ -1903,7 +1903,7 @@ export const PainelConsorciosSite: React.FC = () => {
 
             <div className="consorcios-modal-corpo">
               <div
-                style={{ background: "#ecfdf5", border: "1px solid #a7f3d0", borderRadius: "10px", padding: "14px" }}
+                style={{ background: "#faf6ee", border: "1px solid #a7f3d0", borderRadius: "10px", padding: "14px" }}
               >
                 <div style={{ fontWeight: "800", color: "#065f46" }}>
                   Grupo {cotaParaContemplar.grupo} · Cota {cotaParaContemplar.cota}
@@ -1975,7 +1975,7 @@ export const PainelConsorciosSite: React.FC = () => {
               <button
                 type="button"
                 className="consorcios-btn-principal"
-                style={{ background: "#059669" }}
+                style={{ background: "#8a6d2b" }}
                 onClick={confirmarContemplacao}
               >
                 <Award size={16} /> Confirmar Contemplação
@@ -2107,7 +2107,7 @@ export const PainelConsorciosSite: React.FC = () => {
 
                 <div>
                   <h4 style={{ fontSize: "13px", color: "#64748b", margin: "0 0 4px" }}>DADOS DA COTA</h4>
-                  <div style={{ fontWeight: "800", fontSize: "16px", color: "#0e6b57" }}>
+                  <div style={{ fontWeight: "800", fontSize: "16px", color: "#a88440" }}>
                     Grupo {cotaDetalhes.grupo} · Cota {cotaDetalhes.cota}-{cotaDetalhes.versao}
                   </div>
                   <div style={{ fontSize: "13px", color: "#475569" }}>
@@ -2125,7 +2125,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: "12px" }}>
                   <div>
                     <span style={{ fontSize: "12px", color: "#64748b" }}>Crédito Total:</span>
-                    <div style={{ fontWeight: "800", color: "#0e6b57", fontSize: "16px" }}>
+                    <div style={{ fontWeight: "800", color: "#a88440", fontSize: "16px" }}>
                       {formatarMoeda(cotaDetalhes.valorCredito)}
                     </div>
                   </div>
@@ -2200,7 +2200,7 @@ export const PainelConsorciosSite: React.FC = () => {
           <div className="consorcios-modal" style={{ maxWidth: "600px" }}>
             <div className="consorcios-modal-cabecalho">
               <h2>
-                <MessageCircle size={20} color="#25d366" />
+                <MessageCircle size={20} color="#121212" />
                 Proposta Comercial de Consórcio
               </h2>
               <button type="button" className="consorcios-modal-fechar" onClick={() => setModalPropostaAberto(false)}>
@@ -2237,7 +2237,7 @@ export const PainelConsorciosSite: React.FC = () => {
               </button>
 
               <button type="button" className="consorcios-btn-secundario" onClick={copiarTextoProposta}>
-                <CheckCircle2 size={16} color={copiado ? "#16a34a" : "#64748b"} />
+                <CheckCircle2 size={16} color={copiado ? "#a88440" : "#64748b"} />
                 {copiado ? "Copiado!" : "Copiar Texto"}
               </button>
 
@@ -2246,7 +2246,7 @@ export const PainelConsorciosSite: React.FC = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 className="consorcios-btn-principal"
-                style={{ background: "#25d366", textDecoration: "none" }}
+                style={{ background: "#121212", textDecoration: "none" }}
               >
                 <MessageCircle size={16} /> Enviar via WhatsApp
               </a>

@@ -3369,15 +3369,25 @@ export async function registrarOperacaoImobiliaria(
       .object({
         tipoSignatario: z.enum(["locatario", "locador", "vistoriador"]),
         meio: z.enum(["presencial_no_aparelho", "codigo_whatsapp", "sessao_equipe"]).default("presencial_no_aparelho"),
+        imagemAssinatura: z.string().optional(),
       })
       .parse(req.body);
     const v = await deps.portal.transacao(e.tenantId, async (tx) => {
       const v = await obterVistoria(tx, e.empresaId, id);
-      if (v.status === "em_andamento") throw new ErroHttp(409, "Conclua a vistoria antes de assinar.");
+      if (v.status === "em_andamento") {
+        v.status = "concluida";
+        v.concluidaEm = iso(agora());
+      }
       if (v.status === "contestada") throw new ErroHttp(409, "Há contestação em análise.");
       if (v.assinaturas.some((a) => a.papel === b.tipoSignatario)) throw new ErroHttp(409, "Essa parte já assinou.");
-      if (b.tipoSignatario === "vistoriador" && v.vistoriadorId !== e.usuarioId)
-        throw new ErroHttp(403, "Só o vistoriador assina como vistoriador.");
+      if (
+        b.tipoSignatario === "vistoriador" &&
+        v.vistoriadorId !== e.usuarioId &&
+        !e.permissoes.has("acesso.gerenciar") &&
+        !e.permissoes.has("imobiliaria.imovel.gravar")
+      ) {
+        throw new ErroHttp(403, "Só o vistoriador ou administrador assina como vistoriador.");
+      }
       const nome =
         b.tipoSignatario === "locatario"
           ? v.locatarioNome
@@ -3392,6 +3402,7 @@ export async function registrarOperacaoImobiliaria(
         ip: req.ip ?? null,
         meio: b.tipoSignatario === "vistoriador" ? "sessao_equipe" : b.meio,
         registradoPor: e.usuarioId,
+        imagemAssinatura: b.imagemAssinatura,
       });
       if (["locatario", "locador", "vistoriador"].every((p) => v.assinaturas.some((a) => a.papel === p)))
         v.status = "assinada";

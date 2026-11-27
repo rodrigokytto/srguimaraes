@@ -1,0 +1,67 @@
+graph TD
+    subgraph CLIENTE_FINAL["Clientes & Investidores (Portal Gama)"]
+        UI_PUB["Vitrine Pública<br/>/consorcios"]
+        SIM_PUB["Simulador Multi-Marcas<br/>(12 Admins BACEN)"]
+        VIT_CONT["Vitrine de Cartas Contempladas<br/>(Aquisição Imediata)"]
+        COMP_FIN["Comparativo Financeiro<br/>(Consórcio vs SAC/Price)"]
+        PROP_WPP["Gerador de Propostas WhatsApp<br/>(Link Direto Consultor)"]
+    end
+
+    subgraph PAINEL_GESTAO["Gestão Operacional & CRM (Painel Gama)"]
+        LOGIN["Autenticação Corporativa<br/>(Secret Manager GCP)"]
+        KPIS["5 KPIs Executivos<br/>(Volume, Arrecadação, Lances)"]
+        CARTEIRA["CRM Carteira de Cotas<br/>(Edição Direta, Ficha 360)"]
+        LANCES["Mesa de Lances<br/>(Livres, Embutidos até 33%, FGTS)"]
+        HOMOLOG["Homologação de Contemplações<br/>(Sorteio Lot. Fed. / Lance)"]
+        ESTEIRA["Esteira de Faturamento<br/>(Alienacão Fiduciária & Registro)"]
+    end
+
+    subgraph MOTOR_CORE["Motor Financeiro Proprietário (TypeScript Core)"]
+        REGRAS_BACEN["Regras Homologadas BACEN<br/>(Circulares 3.432 e 3.433)"]
+        MOTOR_SIM["Motor de Simulação Multi-Marcas<br/>(Integral, 70% e Meia 50%)"]
+        CALC_ECON["Calculadora de Economia<br/>(Comparador Custo Efetivo Total)"]
+    end
+
+    subgraph ADMINS_BACEN["As 12 Administradoras Integradas"]
+        ADM1["Porto Seguro"]
+        ADM2["Caixa Consórcios"]
+        ADM3["Banco do Brasil"]
+        ADM4["Bradesco"]
+        ADM5["Itaú"]
+        ADM6["Santander"]
+        ADM7["Rodobens (Agro)"]
+        ADM8["Embracon"]
+        ADM9["Ademicon"]
+        ADM10["HS Consórcios"]
+        ADM11["Yamaha"]
+        ADM12["Magalu"]
+    end
+
+    subgraph INFRA_GCP["Infraestrutura de Alta Disponibilidade (GCP)"]
+        CR["Google Cloud Run (domus-site)<br/>Nginx SPA + React 18"]
+        SM["Secret Manager (domus-senha-painel)"]
+        GCS["Cloud Storage + Cloud Build"]
+    end
+
+    UI_PUB --> SIM_PUB
+    UI_PUB --> VIT_CONT
+    UI_PUB --> COMP_FIN
+    SIM_PUB --> PROP_WPP
+
+    LOGIN --> KPIS
+    KPIS --> CARTEIRA
+    CARTEIRA --> LANCES
+    LANCES --> HOMOLOG
+    HOMOLOG --> ESTEIRA
+
+    SIM_PUB --> MOTOR_SIM
+    CARTEIRA --> MOTOR_SIM
+    MOTOR_SIM --> REGRAS_BACEN
+    MOTOR_SIM --> CALC_ECON
+
+    REGRAS_BACEN --> ADM1 & ADM2 & ADM3 & ADM4 & ADM5 & ADM6
+    REGRAS_BACEN --> ADM7 & ADM8 & ADM9 & ADM10 & ADM11 & ADM12
+
+    CR --> UI_PUB
+    CR --> PAINEL_GESTAO
+    SM --> LOGIN

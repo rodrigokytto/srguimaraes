@@ -325,7 +325,12 @@ export function Consorcios() {
 
   // Cotação simultânea nas 12 administradoras
   const cotacoes = useMemo(() => {
-    return simularMultiplasAdministradoras({ categoria, valorCredito, prazoMeses, modalidadeParcela: modalidade });
+    return simularMultiplasAdministradoras({
+      valorCredito,
+      prazoMeses,
+      categoria,
+      modalidadeParcela: modalidade,
+    });
   }, [valorCredito, prazoMeses, categoria, modalidade]);
 
   // Lista de Cartas Contempladas filtradas
@@ -803,11 +808,11 @@ export function Consorcios() {
                           ))}
                         </div>
                       </td>
-                      <td style={{ fontWeight: 600, color: "#0e6b57" }}>{formatarPercentual(adm.taxaAdmMediaPct)}</td>
+                      <td style={{ fontWeight: 600, color: "#a88440" }}>{formatarPercentual(adm.taxaAdmMediaPct)}</td>
                       <td>{formatarPercentual(adm.fundoReservaPct)}</td>
                       <td>
                         {adm.permiteLanceEmbutido ? (
-                          <span style={{ color: "#16a34a", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
+                          <span style={{ color: "#121212", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
                         ) : (
                           <span style={{ color: "#94a3b8" }}>Não permite</span>
                         )}

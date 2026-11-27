@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import {
   DetalheAssinaturaLaudo,
@@ -130,6 +130,113 @@ export function VistoriaImoveisApp() {
     arquivo?: File;
   } | null>(null);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
+  const [previewFotoBase64, setPreviewFotoBase64] = useState<string | null>(null);
+
+  // Câmera ao vivo no navegador/celular
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const fileInputNativoRef = useRef<HTMLInputElement | null>(null);
+  const fileInputGaleriaRef = useRef<HTMLInputElement | null>(null);
+  const [cameraAtiva, setCameraAtiva] = useState(false);
+  const [cameraFacingMode, setCameraFacingMode] = useState<"environment" | "user">("environment");
+  const [streamCamera, setStreamCamera] = useState<MediaStream | null>(null);
+
+  const pararCamera = useCallback(() => {
+    if (streamCamera) {
+      streamCamera.getTracks().forEach((track) => {
+        track.stop();
+      });
+      setStreamCamera(null);
+    }
+    setCameraAtiva(false);
+  }, [streamCamera]);
+
+  const iniciarCamera = useCallback(
+    async (facing: "environment" | "user" = "environment") => {
+      try {
+        if (streamCamera) {
+          streamCamera.getTracks().forEach((t) => {
+            t.stop();
+          });
+        }
+        const stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facing }, width: { ideal: 1920 }, height: { ideal: 1080 } },
+          audio: false,
+        });
+        setStreamCamera(stream);
+        setCameraFacingMode(facing);
+        setCameraAtiva(true);
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      } catch (err: any) {
+        console.warn("Falha ao abrir stream de câmera:", err);
+        alert(
+          "Não foi possível acessar a câmera do dispositivo diretamente. Use o botão de câmera nativa do smartphone.",
+        );
+        setCameraAtiva(false);
+      }
+    },
+    [streamCamera],
+  );
+
+  useEffect(() => {
+    if (cameraAtiva && streamCamera && videoRef.current) {
+      videoRef.current.srcObject = streamCamera;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [cameraAtiva, streamCamera]);
+
+  const fecharModalFoto = useCallback(() => {
+    pararCamera();
+    setPreviewFotoBase64(null);
+    setModalFoto(null);
+  }, [pararCamera]);
+
+  const capturarFotoCamera = useCallback(() => {
+    if (!videoRef.current || !modalFoto) return;
+    const video = videoRef.current;
+    const canvas = document.createElement("canvas");
+    canvas.width = video.videoWidth || 1280;
+    canvas.height = video.videoHeight || 720;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    // Carimbo pericial visual na foto
+    ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
+    ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
+    ctx.fillStyle = "#C6A15B";
+    ctx.font = "bold 15px sans-serif";
+    const carimbo = `GAMA PATRIMONIAL · LAUDO PERICIAL · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
+    ctx.fillText(carimbo, 16, canvas.height - 16);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    setPreviewFotoBase64(dataUrl);
+
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          const file = new File([blob], `vistoria_${Date.now()}.jpg`, { type: "image/jpeg" });
+          setModalFoto((prev) => (prev ? { ...prev, arquivo: file } : null));
+        }
+      },
+      "image/jpeg",
+      0.92,
+    );
+
+    pararCamera();
+  }, [modalFoto, pararCamera]);
+
+  const selecionarArquivoFoto = (file: File) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setPreviewFotoBase64((e.target?.result as string) || null);
+    };
+    reader.readAsDataURL(file);
+    setModalFoto((prev) => (prev ? { ...prev, arquivo: file } : null));
+    pararCamera();
+  };
 
   // Modal para assinatura touch na tela
   const [modalAssinatura, setModalAssinatura] = useState<{
@@ -607,22 +714,29 @@ export function VistoriaImoveisApp() {
               </button>
             )}
 
-            {aberta.status === "em_andamento" && (
-              <button
-                type="button"
-                className="op-botao sec"
-                onClick={() =>
-                  setModalFoto({
-                    comodoNome: aberta.comodos[0]?.nome || "Sala",
-                    legenda: "",
-                    avariaDetectada: false,
-                    tipoAvaria: "",
-                  })
-                }
-              >
-                📷 Anexar Foto com Observação
-              </button>
-            )}
+            <button
+              type="button"
+              className="op-botao sec"
+              style={{
+                background: "#121212",
+                color: "#C6A15B",
+                border: "1px solid #C6A15B",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+              onClick={() =>
+                setModalFoto({
+                  comodoNome: aberta.comodos[0]?.nome || "Sala",
+                  legenda: "",
+                  avariaDetectada: false,
+                  tipoAvaria: "",
+                })
+              }
+            >
+              📸 Anexar Foto com Câmera
+            </button>
           </div>
 
           {/* Box de Vistoria Automática por IA */}
@@ -816,22 +930,20 @@ export function VistoriaImoveisApp() {
                       )}
                     </td>
                     <td>
-                      {aberta.status === "em_andamento" && (
-                        <button
-                          type="button"
-                          className="op-botao sec"
-                          onClick={() =>
-                            setModalFoto({
-                              comodoNome: c.nome,
-                              legenda: "",
-                              avariaDetectada: false,
-                              tipoAvaria: "",
-                            })
-                          }
-                        >
-                          + Foto com Observação
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="op-botao sec"
+                        onClick={() =>
+                          setModalFoto({
+                            comodoNome: c.nome,
+                            legenda: "",
+                            avariaDetectada: false,
+                            tipoAvaria: "",
+                          })
+                        }
+                      >
+                        📷 + Foto com Observação
+                      </button>
                     </td>
                   </tr>
                 ))}
@@ -933,10 +1045,10 @@ export function VistoriaImoveisApp() {
               const a = aberta.assinaturas.find((x) => x.papel === papel);
               const nomeSignatario =
                 papel === "vistoriador"
-                  ? aberta.vistoriadorNome
+                  ? aberta.vistoriadorNome || "Dr. Rodrigo Ribeiro Gonçalves"
                   : papel === "locatario"
-                    ? aberta.locatarioNome
-                    : aberta.locadorNome;
+                    ? aberta.locatarioNome || "Locatário"
+                    : aberta.locadorNome || "Locador / Proprietário";
               return (
                 <div
                   key={papel}
@@ -944,26 +1056,74 @@ export function VistoriaImoveisApp() {
                   style={{
                     alignItems: "center",
                     justifyContent: "space-between",
-                    padding: "8px 0",
+                    padding: "10px 12px",
                     borderBottom: "1px solid #f1f5f9",
+                    background: a ? "#f8fafc" : "#ffffff",
+                    borderRadius: "6px",
+                    margin: "4px 0",
+                    border: "1px solid #e2e8f0",
                   }}
                 >
-                  <span>
+                  <div>
                     <strong>
                       {papel === "vistoriador"
-                        ? "Vistoriador Técnico"
+                        ? "Vistoriador Técnico Credenciado"
                         : papel === "locatario"
                           ? "Locatário (Inquilino)"
                           : "Locador (Proprietário)"}
                       :
                     </strong>{" "}
-                    {a ? `${a.nome} em ${new Date(a.dataHora).toLocaleString("pt-BR")}` : "Pendente"}
-                  </span>
-                  {!a && aberta.status === "concluida" && (
-                    <div className="op-acoes">
+                    {a ? (
+                      <span
+                        style={{
+                          color: "#16a34a",
+                          fontWeight: 600,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        <span
+                          style={{
+                            background: "#dcfce7",
+                            color: "#15803d",
+                            padding: "2px 8px",
+                            borderRadius: "12px",
+                            fontSize: "0.8rem",
+                          }}
+                        >
+                          ✓ Assinado
+                        </span>
+                        <span>
+                          {a.nome} em {new Date(a.dataHora).toLocaleString("pt-BR")}
+                        </span>
+                      </span>
+                    ) : (
+                      <span style={{ color: "#b91c1c", fontWeight: 500, fontSize: "0.85rem" }}>
+                        Pendente de Assinatura ({nomeSignatario})
+                      </span>
+                    )}
+                  </div>
+                  {!a && (
+                    <div
+                      className="op-acoes"
+                      style={{ display: "flex", gap: "8px", flexWrap: "wrap", alignItems: "center" }}
+                    >
                       <button
                         type="button"
                         className="op-botao"
+                        style={{
+                          background: "#121212",
+                          color: "#C6A15B",
+                          border: "1px solid #C6A15B",
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          padding: "6px 14px",
+                          borderRadius: "6px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
                         onClick={() => setModalAssinatura({ papel, nome: nomeSignatario })}
                       >
                         ✍️ Assinar na Tela do Celular (Touch)
@@ -971,14 +1131,25 @@ export function VistoriaImoveisApp() {
                       {papel !== "vistoriador" && (
                         <a
                           href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
-                            `Olá ${nomeSignatario}, segue o link para anuência e assinatura digital da Vistoria do imóvel (${aberta.imovelCodigo} - Protocolo ${aberta.protocolo}):\n${typeof window !== "undefined" ? window.location.origin : ""}/portal/vistorias\n\nConforme previsto na Lei 8.245/91 e Lei 14.063/2020.`,
+                            `Olá ${nomeSignatario}, segue o link para anuência e assinatura digital da Vistoria do imóvel (${aberta.imovelCodigo} - Protocolo ${aberta.protocolo}):\n${typeof window !== "undefined" ? window.location.origin : ""}/portal/vistorias?protocolo=${aberta.protocolo}\n\nConforme previsto na Lei 8.245/91 e Lei 14.063/2020.`,
                           )}`}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="op-botao sec"
-                          style={{ textDecoration: "none" }}
+                          style={{
+                            textDecoration: "none",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "6px",
+                            padding: "6px 12px",
+                            background: "#25D366",
+                            color: "#ffffff",
+                            fontWeight: 600,
+                            borderRadius: "6px",
+                            border: "none",
+                          }}
                         >
-                          💬 Link Anuência WhatsApp
+                          💬 Link WhatsApp
                         </a>
                       )}
                     </div>
@@ -1011,25 +1182,334 @@ export function VistoriaImoveisApp() {
         >
           <div
             className="op-cartao"
-            style={{ width: "100%", maxWidth: "480px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
+            style={{
+              width: "100%",
+              maxWidth: "520px",
+              background: "#fff",
+              maxHeight: "92vh",
+              overflowY: "auto",
+              borderRadius: "12px",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.25)",
+            }}
           >
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#0f766e" }}>Anexar Foto Pericial</h2>
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "1px solid #e2e8f0",
+                paddingBottom: "12px",
+                marginBottom: "14px",
+              }}
+            >
+              <div>
+                <h2
+                  style={{
+                    color: "#121212",
+                    margin: 0,
+                    fontSize: "1.25rem",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <span>📸</span> Registro Fotográfico Pericial
+                </h2>
+                <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#64748b" }}>
+                  Cômodo: <strong style={{ color: "#C6A15B" }}>{modalFoto.comodoNome}</strong> · Imóvel{" "}
+                  {aberta.imovelCodigo}
+                </p>
+              </div>
               <button
                 type="button"
-                onClick={() => setModalFoto(null)}
-                style={{ background: "none", border: "none", cursor: "pointer", fontSize: "1.2rem" }}
+                onClick={fecharModalFoto}
+                style={{
+                  background: "#f1f5f9",
+                  border: "none",
+                  cursor: "pointer",
+                  fontSize: "1.1rem",
+                  borderRadius: "50%",
+                  width: "32px",
+                  height: "32px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 ✕
               </button>
             </div>
-            <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748b" }}>
-              Capture a foto pela câmera ou selecione da galeria, preenchendo as observações técnicas correspondentes.
-            </p>
 
             <form className="op-form" onSubmit={(e) => void salvarFotoComObservacao(e)}>
-              <label className="op-inteiro">
-                Cômodo
+              {/* Opções de Captura: Câmera ao Vivo, Câmera Nativa do Celular ou Arquivo */}
+              <div
+                style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px dashed #cbd5e1" }}
+              >
+                <span
+                  style={{
+                    fontSize: "0.85rem",
+                    fontWeight: 600,
+                    display: "block",
+                    marginBottom: "8px",
+                    color: "#1e293b",
+                  }}
+                >
+                  Captura de Imagem Pericial:
+                </span>
+
+                {/* Se câmera ativa: Stream de Vídeo */}
+                {cameraAtiva && (
+                  <div style={{ textAlign: "center", marginBottom: "10px" }}>
+                    <div
+                      style={{
+                        position: "relative",
+                        width: "100%",
+                        height: "240px",
+                        background: "#000",
+                        borderRadius: "8px",
+                        overflow: "hidden",
+                      }}
+                    >
+                      <video
+                        ref={videoRef}
+                        autoPlay
+                        playsInline
+                        muted
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                      <div
+                        style={{
+                          position: "absolute",
+                          bottom: "8px",
+                          left: "8px",
+                          right: "8px",
+                          background: "rgba(0,0,0,0.6)",
+                          color: "#C6A15B",
+                          fontSize: "0.72rem",
+                          fontWeight: 600,
+                          padding: "4px 8px",
+                          borderRadius: "4px",
+                          textAlign: "left",
+                        }}
+                      >
+                        GAMA PATRIMONIAL · CÂMERA AO VIVO ·{" "}
+                        {cameraFacingMode === "environment" ? "TRASEIRA" : "FRONTAL"}
+                      </div>
+                    </div>
+                    <div
+                      style={{
+                        display: "flex",
+                        gap: "8px",
+                        justifyContent: "center",
+                        marginTop: "10px",
+                        flexWrap: "wrap",
+                      }}
+                    >
+                      <button
+                        type="button"
+                        onClick={capturarFotoCamera}
+                        style={{
+                          background: "#C6A15B",
+                          color: "#121212",
+                          border: "none",
+                          padding: "8px 16px",
+                          borderRadius: "6px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        🔘 Bater Foto Agora
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => iniciarCamera(cameraFacingMode === "environment" ? "user" : "environment")}
+                        style={{
+                          background: "#334155",
+                          color: "#fff",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: "6px",
+                          fontSize: "0.85rem",
+                          cursor: "pointer",
+                        }}
+                      >
+                        🔄 Alternar Câmera
+                      </button>
+                      <button
+                        type="button"
+                        onClick={pararCamera}
+                        style={{
+                          background: "#e2e8f0",
+                          color: "#334155",
+                          border: "none",
+                          padding: "8px 12px",
+                          borderRadius: "6px",
+                          fontSize: "0.85rem",
+                          cursor: "pointer",
+                        }}
+                      >
+                        ✕ Fechar Câmera
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Se foto capturada ou selecionada: Preview */}
+                {!cameraAtiva && previewFotoBase64 && (
+                  <div style={{ textAlign: "center", marginBottom: "10px" }}>
+                    <div
+                      style={{
+                        position: "relative",
+                        width: "100%",
+                        maxHeight: "220px",
+                        overflow: "hidden",
+                        borderRadius: "8px",
+                        border: "1px solid #C6A15B",
+                      }}
+                    >
+                      <img
+                        src={previewFotoBase64}
+                        alt="Preview Pericial"
+                        style={{ width: "100%", maxHeight: "220px", objectFit: "contain", background: "#000" }}
+                      />
+                      <span
+                        style={{
+                          position: "absolute",
+                          top: "6px",
+                          right: "6px",
+                          background: "#16a34a",
+                          color: "#fff",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                          fontSize: "0.75rem",
+                          fontWeight: 600,
+                        }}
+                      >
+                        ✓ Foto Capturada
+                      </span>
+                    </div>
+                    <div style={{ marginTop: "8px", display: "flex", gap: "8px", justifyContent: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPreviewFotoBase64(null);
+                          setModalFoto((p) => (p ? { ...p, arquivo: undefined } : null));
+                        }}
+                        style={{
+                          background: "#fee2e2",
+                          color: "#991b1b",
+                          border: "1px solid #f87171",
+                          borderRadius: "4px",
+                          padding: "4px 10px",
+                          fontSize: "0.8rem",
+                          cursor: "pointer",
+                        }}
+                      >
+                        🗑 Trocar / Nova Foto
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Botões de Ação de Captura */}
+                {!cameraAtiva && !previewFotoBase64 && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <button
+                      type="button"
+                      onClick={() => void iniciarCamera("environment")}
+                      style={{
+                        background: "#121212",
+                        color: "#C6A15B",
+                        border: "1px solid #C6A15B",
+                        padding: "10px 14px",
+                        borderRadius: "6px",
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: "8px",
+                      }}
+                    >
+                      📷 Abrir Câmera ao Vivo
+                    </button>
+                    <div style={{ display: "flex", gap: "8px" }}>
+                      <button
+                        type="button"
+                        onClick={() => fileInputNativoRef.current?.click()}
+                        style={{
+                          flex: 1,
+                          background: "#f1f5f9",
+                          color: "#334155",
+                          border: "1px solid #cbd5e1",
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          fontSize: "0.85rem",
+                          fontWeight: 500,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        📱 Câmera Smartphone
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => fileInputGaleriaRef.current?.click()}
+                        style={{
+                          flex: 1,
+                          background: "#f1f5f9",
+                          color: "#334155",
+                          border: "1px solid #cbd5e1",
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          fontSize: "0.85rem",
+                          fontWeight: 500,
+                          cursor: "pointer",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: "6px",
+                        }}
+                      >
+                        🖼️ Galeria / Arquivo
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* Inputs de arquivo ocultos */}
+                <input
+                  ref={fileInputNativoRef}
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) selecionarArquivoFoto(f);
+                  }}
+                />
+                <input
+                  ref={fileInputGaleriaRef}
+                  type="file"
+                  accept="image/*"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) selecionarArquivoFoto(f);
+                  }}
+                />
+              </div>
+
+              {/* Seleção do Cômodo */}
+              <label className="op-inteiro" style={{ marginTop: "10px" }}>
+                Cômodo Vistoriado
                 <select
                   value={modalFoto.comodoNome}
                   onChange={(e) => setModalFoto({ ...modalFoto, comodoNome: e.target.value })}
@@ -1042,41 +1522,85 @@ export function VistoriaImoveisApp() {
                 </select>
               </label>
 
-              <label className="op-inteiro">
-                Foto (Câmera do Celular ou Arquivo)
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  required
-                  onChange={(e) => {
-                    const arq = e.target.files?.[0];
-                    if (arq) setModalFoto({ ...modalFoto, arquivo: arq });
-                  }}
-                />
-              </label>
+              {/* Observações Técnicas Rápidas (Chips) */}
+              <div style={{ marginTop: "8px" }}>
+                <span style={{ fontSize: "0.8rem", color: "#64748b", display: "block", marginBottom: "4px" }}>
+                  Observações Rápidas (clique para preencher):
+                </span>
+                <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                  {[
+                    { label: "Pintura Nova", avaria: false },
+                    { label: "Pintura Desgastada", avaria: true, tipo: "Pintura" },
+                    { label: "Fissura / Trinca", avaria: true, tipo: "Alvenaria/Estrutura" },
+                    { label: "Mancha / Umidade", avaria: true, tipo: "Infiltração/Hidráulica" },
+                    { label: "Piso Íntegro", avaria: false },
+                    { label: "Piso Riscado / Lascado", avaria: true, tipo: "Revestimento" },
+                    { label: "Porta / Fechadura OK", avaria: false },
+                    { label: "Vidro Trincado", avaria: true, tipo: "Esquadrias/Vidros" },
+                    { label: "Tomada Funcional", avaria: false },
+                  ].map((chip) => (
+                    <button
+                      key={chip.label}
+                      type="button"
+                      onClick={() => {
+                        const novaLegenda = modalFoto.legenda ? `${modalFoto.legenda} · ${chip.label}` : chip.label;
+                        setModalFoto({
+                          ...modalFoto,
+                          legenda: novaLegenda,
+                          ...(chip.avaria
+                            ? { avariaDetectada: true, tipoAvaria: chip.tipo || modalFoto.tipoAvaria }
+                            : {}),
+                        });
+                      }}
+                      style={{
+                        background: chip.avaria ? "#fff1f2" : "#f1f5f9",
+                        color: chip.avaria ? "#be123c" : "#334155",
+                        border: `1px solid ${chip.avaria ? "#fecdd3" : "#cbd5e1"}`,
+                        borderRadius: "14px",
+                        padding: "3px 8px",
+                        fontSize: "0.75rem",
+                        cursor: "pointer",
+                      }}
+                    >
+                      {chip.avaria ? "⚠️ " : "✓ "}
+                      {chip.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
 
-              <label className="op-inteiro">
-                Observações Técnicas desta Foto
+              {/* Descrição Textual */}
+              <label className="op-inteiro" style={{ marginTop: "8px" }}>
+                Observações Técnicas da Foto
                 <textarea
                   rows={2}
                   value={modalFoto.legenda}
                   onChange={(e) => setModalFoto({ ...modalFoto, legenda: e.target.value })}
-                  placeholder="Ex.: Vista ampla da parede oeste, pintura nova, rodapé de cerâmica íntegro..."
+                  placeholder="Ex.: Vista ampla da parede leste, pintura recente fosca, rodapé de cerâmica íntegro..."
                 />
               </label>
 
+              {/* Apontamento de Avaria */}
               <label
                 className="op-inteiro"
-                style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  cursor: "pointer",
+                  background: modalFoto.avariaDetectada ? "#fef2f2" : "transparent",
+                  padding: "6px 8px",
+                  borderRadius: "6px",
+                  border: modalFoto.avariaDetectada ? "1px solid #fecaca" : "none",
+                }}
               >
                 <input
                   type="checkbox"
                   checked={modalFoto.avariaDetectada}
                   onChange={(e) => setModalFoto({ ...modalFoto, avariaDetectada: e.target.checked })}
                 />
-                <span style={{ fontSize: "0.85rem", color: "#b91c1c", fontWeight: 500 }}>
-                  Apontar avaria ou inconformidade nesta foto
+                <span style={{ fontSize: "0.85rem", color: "#b91c1c", fontWeight: 600 }}>
+                  🚨 Apontar anomalia ou avaria nesta foto
                 </span>
               </label>
 
@@ -1091,11 +1615,24 @@ export function VistoriaImoveisApp() {
                 </label>
               )}
 
-              <div className="op-acoes" style={{ marginTop: "8px" }}>
-                <button type="submit" className="op-botao" disabled={enviandoFoto}>
-                  {enviandoFoto ? "Gravando foto e hash…" : "Salvar Foto Pericial"}
+              <div
+                className="op-acoes"
+                style={{ marginTop: "12px", borderTop: "1px solid #e2e8f0", paddingTop: "12px" }}
+              >
+                <button
+                  type="submit"
+                  className="op-botao"
+                  disabled={enviandoFoto || (!modalFoto.arquivo && !previewFotoBase64)}
+                  style={{
+                    background: "#121212",
+                    color: "#C6A15B",
+                    fontWeight: 700,
+                    opacity: enviandoFoto || (!modalFoto.arquivo && !previewFotoBase64) ? 0.6 : 1,
+                  }}
+                >
+                  {enviandoFoto ? "Gravando foto e hash…" : "💾 Salvar Foto no Laudo"}
                 </button>
-                <button type="button" className="op-botao sec" onClick={() => setModalFoto(null)}>
+                <button type="button" className="op-botao sec" onClick={fecharModalFoto}>
                   Cancelar
                 </button>
               </div>
@@ -1109,10 +1646,10 @@ export function VistoriaImoveisApp() {
         <AssinaturaTouchModal
           titulo={`Assinatura Touch na Tela: ${
             modalAssinatura.papel === "vistoriador"
-              ? "Vistoriador"
+              ? "Vistoriador Técnico"
               : modalAssinatura.papel === "locatario"
-                ? "Locatário"
-                : "Locador"
+                ? "Locatário (Inquilino)"
+                : "Locador (Proprietário)"
           }`}
           subtitulo={`Signatário: ${modalAssinatura.nome} · Imóvel: ${aberta.imovelCodigo} · Protocolo: ${aberta.protocolo}`}
           papel={modalAssinatura.papel}
@@ -1122,16 +1659,21 @@ export function VistoriaImoveisApp() {
               ? `${window.location.origin}/portal/vistorias?protocolo=${aberta.protocolo}`
               : ""
           }
-          onConfirmar={async () => {
-            await acao(
+          onConfirmar={async (dados) => {
+            const ok = await acao(
               chamar(`/api/locacao/vistorias/${aberta.id}/assinar`, {
                 corpo: {
                   tipoSignatario: modalAssinatura.papel,
                   meio: modalAssinatura.papel === "vistoriador" ? "sessao_equipe" : "presencial_no_aparelho",
+                  imagemAssinatura: dados?.imagemBase64,
                 },
               }),
               `Assinatura touch registrada com sucesso (${modalAssinatura.papel}).`,
             );
+            if (ok) {
+              setModalAssinatura(null);
+              await abrir(aberta.id);
+            }
           }}
           onCancelar={() => setModalAssinatura(null)}
         />

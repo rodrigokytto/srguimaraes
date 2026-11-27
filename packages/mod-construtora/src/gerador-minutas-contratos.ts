@@ -109,11 +109,11 @@ export const entradaGerarMinuta = z.object({
       telefone: z.string().optional(),
     }),
     contratada: z.object({
-      nome: z.string().trim().default("CASA NOVA EMPREENDIMENTOS & CONSTRUTORA LTDA"),
-      documento: z.string().trim().default("12.345.678/0001-95"),
+      nome: z.string().trim().default("GAMA PATRIMONIAL LTDA"),
+      documento: z.string().trim().default("52.894.120/0001-44"),
       representante: z.string().default("Rodrigo Gonçalves"),
       cargo: z.string().default("Diretor Executivo"),
-      creciCrea: z.string().default("CRECI-MT J 6949 / CREA-MT 12345"),
+      creciCrea: z.string().default("CRECI-MT J-14280"),
       endereco: z.string().default("Av. Brasil, Tangará da Serra - MT"),
     }),
   }),
@@ -209,34 +209,61 @@ export class GeradorMinutasContratos {
     const guardrails = GeradorMinutasContratos.gerarGuardrails(entrada.tipo, unidade);
     const parecerIa = GeradorMinutasContratos.avaliarMinutaPorRegras(entrada, unidade, guardrails);
 
+    const papelContratante =
+      entrada.tipo === "imob_locacao_garantia"
+        ? "Locatário(a)"
+        : entrada.tipo === "imob_compra_venda"
+          ? "Promitente Comprador(a)"
+          : unidade === "imobiliaria"
+            ? "Contratante / Cliente"
+            : "Contratante / Proprietário(a)";
+
+    const papelProprietario =
+      entrada.tipo === "imob_locacao_garantia"
+        ? "Locador(a) / Proprietário(a)"
+        : "Promitente Vendedor(a) / Proprietário(a)";
+
     const signatarios: SignatarioMinuta[] = [
       {
         id: randomUUID(),
-        papel: unidade === "imobiliaria" ? "Promitente Comprador(a)" : "Contratante / Proprietário(a)",
+        papel: papelContratante,
         nome: entrada.partes.contratante.nome,
         documento: entrada.partes.contratante.documento,
         cargoOuQualificacao: entrada.partes.contratante.profissao,
-        email: entrada.partes.contratante.email || "cliente@nossacasa.com.br",
+        email: entrada.partes.contratante.email || "rodrigo.goncalves@kytto.com.br",
         statusAssinatura: "pendente",
-        tipoAutenticacao: "WebAuthn / biometria do aparelho",
+        tipoAutenticacao: "WebAuthn / biometria do aparelho (Touch Celular)",
+      },
+      ...(unidade === "imobiliaria"
+        ? [
+            {
+              id: randomUUID(),
+              papel: papelProprietario,
+              nome: "Guilherme Gama",
+              documento: "123.456.789-00",
+              cargoOuQualificacao: "Proprietário de Imóvel / Investidor",
+              email: "ggamas@gmail.com",
+              statusAssinatura: "pendente" as const,
+              tipoAutenticacao: "Link de Anuência Celular / E-mail Criptográfico",
+            },
+          ]
+        : []),
+      {
+        id: randomUUID(),
+        papel: unidade === "imobiliaria" ? "Gama Patrimonial · Intermediadora" : "Construtora / Empreiteira",
+        nome: entrada.partes.contratada.representante || "Dr. Rodrigo Ribeiro Gonçalves",
+        documento: entrada.partes.contratada.documento || "52.894.120/0001-44",
+        cargoOuQualificacao: entrada.partes.contratada.cargo || "Diretoria Executiva (CRECI-MT J-14280)",
+        email: "diretoria@gamapatrimonial.com.br",
+        statusAssinatura: "pendente",
+        tipoAutenticacao: "Certificado Digital E-CNPJ A1 / Face ID",
       },
       {
         id: randomUUID(),
-        papel: unidade === "imobiliaria" ? "Imobiliária / Intermediadora" : "Construtora / Empreiteira",
-        nome: entrada.partes.contratada.representante,
-        documento: entrada.partes.contratada.documento,
-        cargoOuQualificacao: entrada.partes.contratada.cargo,
-        email: "diretoria@nossacasa.com.br",
-        statusAssinatura: "pendente",
-        tipoAutenticacao: "Certificado Digital E-CNPJ A1 / Apple Face ID",
-      },
-      {
-        id: randomUUID(),
-        papel: unidade === "imobiliaria" ? "Corretor(a) Responsável (CRECI-MT)" : "Engenheiro(a) Fiscal (CREA-MT)",
-        nome:
-          unidade === "imobiliaria" ? "Mariana Lemos (CRECI-MT 14.892)" : "Eng. Carlos Eduardo Maia (CREA-MT 18.234)",
+        papel: "Corretor(a) Responsável (CRECI-MT)",
+        nome: "Mariana Lemos (CRECI-MT 14.892)",
         documento: "000.000.014-06",
-        cargoOuQualificacao: unidade === "imobiliaria" ? "Corretor de Imóveis" : "Responsável Técnico de Canteiro",
+        cargoOuQualificacao: "Corretora Perita Avaliadora",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Digital ICP-Brasil",
       },
@@ -246,15 +273,6 @@ export class GeradorMinutasContratos {
         nome: "Beatriz Nogueira Duarte",
         documento: "000.000.013-25",
         cargoOuQualificacao: "Administradora",
-        statusAssinatura: "pendente",
-        tipoAutenticacao: "Assinatura Eletrônica Gov.br",
-      },
-      {
-        id: randomUUID(),
-        papel: "Testemunha 2",
-        nome: "Fernando Augusto Paes",
-        documento: "000.000.012-44",
-        cargoOuQualificacao: "Contador",
         statusAssinatura: "pendente",
         tipoAutenticacao: "Assinatura Eletrônica Gov.br",
       },
@@ -651,7 +669,7 @@ export class GeradorMinutasContratos {
           return [
             {
               titulo: "CLÁUSULA PRIMEIRA – DA EXCLUSIVIDADE DE MEDIAÇÃO (CRECI-MT)",
-              conteudo: `O(A) PROPRIETÁRIO(A) confere à IMOBILIÁRIA CASA NOVA autorização irrevogável com cláusula de EXCLUSIVIDADE pelo prazo de ${entrada.prazos.prazoExecucaoDias} dias para promover a intermediação de venda do imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
+              conteudo: `O(A) PROPRIETÁRIO(A) confere à GAMA PATRIMONIAL autorização irrevogável com cláusula de EXCLUSIVIDADE pelo prazo de ${entrada.prazos.prazoExecucaoDias} dias para promover a intermediação de venda do imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
             },
             {
               titulo: "CLÁUSULA SEGUNDA – DO PREÇO AUTORIZADO E COMISSÃO",
@@ -671,7 +689,7 @@ export class GeradorMinutasContratos {
           return [
             {
               titulo: "CLÁUSULA PRIMEIRA – DO OBJETO DA CO-CORRETAGEM",
-              conteudo: `O presente ajuste estabelece parceria operacional de co-corretagem entre a IMOBILIÁRIA CASA NOVA e o(a) CORRETOR(A) PARCEIRO(A) para união de esforços na aproximação útil de comprador e vendedor para o imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
+              conteudo: `O presente ajuste estabelece parceria operacional de co-corretagem entre a GAMA PATRIMONIAL e o(a) CORRETOR(A) PARCEIRO(A) para união de esforços na aproximação útil de comprador e vendedor para o imóvel: ${entrada.imovelDescricao || "Imóvel em Tangará da Serra - MT"}.`,
             },
             {
               titulo: "CLÁUSULA SEGUNDA – DA DIVISÃO DE HONORÁRIOS (50/50)",
@@ -915,8 +933,8 @@ export class GeradorMinutasContratos {
     }[faseCiclo];
 
     const unidadeNome =
-      unidade === "imobiliaria" ? "CASA NOVA IMÓVEIS (CRECI-MT J 6949)" : "CONSTRUTORA CASA NOVA (CREA-MT)";
-    const corTema = unidade === "imobiliaria" ? "#0080a9" : "#0f766e";
+      unidade === "imobiliaria" ? "GAMA PATRIMONIAL (CRECI-MT J-14280)" : "GAMA PATRIMONIAL EMPREENDIMENTOS";
+    const corTema = unidade === "imobiliaria" ? "#C6A15B" : "#121212";
 
     const guardrailsHtml = guardrails
       .map(
@@ -976,7 +994,7 @@ export class GeradorMinutasContratos {
 <body>
   <div class="cabecalho">
     <div>
-      <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase;">CASA NOVA · PLATAFORMA DE GESTÃO</div>
+      <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase;">GAMA PATRIMONIAL · PLATAFORMA DE GESTÃO</div>
       <div class="empresa">${unidadeNome}</div>
       <div style="font-size: 12px; color: #64748b;">Unidade de Negócio: <strong>${unidade.toUpperCase()}</strong> · Tangará da Serra - MT</div>
     </div>
@@ -1056,8 +1074,8 @@ export class GeradorMinutasContratos {
           email: "lucas.souza@agro.com.br",
         },
         contratada: {
-          nome: "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA",
-          documento: "12.345.678/0001-95",
+          nome: "GAMA PATRIMONIAL LTDA",
+          documento: "52.894.120/0001-44",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CRECI-MT J 6949",
@@ -1178,8 +1196,8 @@ export class GeradorMinutasContratos {
           email: "mariana.silva@arquitetura.com.br",
         },
         contratada: {
-          nome: "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
-          documento: "12.345.678/0001-95",
+          nome: "GAMA PATRIMONIAL LTDA",
+          documento: "52.894.120/0001-44",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CREA-MT 12345",

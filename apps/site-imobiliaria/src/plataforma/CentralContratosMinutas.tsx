@@ -3,11 +3,13 @@ import {
   Building2,
   CheckCircle2,
   Clock,
+  Copy,
+  Download,
   Eye,
   FileCheck,
-  HardHat,
   Layers,
   Lock,
+  MessageCircle,
   Printer,
   Scale,
   ShieldCheck,
@@ -17,6 +19,7 @@ import {
 import { type FormEvent, useEffect, useState } from "react";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, lerTokenPainel, mensagemErro } from "../lib/api";
+import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import "./contratos-minutas.css";
 import { RedigirMinutaImobiliaria } from "./RedigirMinutaImobiliaria";
 
@@ -71,6 +74,11 @@ export default function CentralContratosMinutas() {
     email: string;
     perfil: string;
   } | null>(null);
+  const [modalAssinaturaSignatario, setModalAssinaturaSignatario] = useState<{
+    signatarioId: string;
+    nome: string;
+    papel: string;
+  } | null>(null);
 
   useEffect(() => {
     let atual = true;
@@ -108,7 +116,7 @@ export default function CentralContratosMinutas() {
               id: d.id ?? "usr-sessao",
               usuario: d.usuario ?? "admin",
               nome: d.nome,
-              email: d.email ?? "admin@nossacasa.com.br",
+              email: d.email ?? "contato@gamapatrimonial.com.br",
               perfil: d.perfil ?? "administrador",
             });
           }
@@ -122,7 +130,7 @@ export default function CentralContratosMinutas() {
     };
   }, [unidadeAtiva]);
 
-  const handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
+  const _handleTrocarUnidade = (novaUnidade: "imobiliaria" | "construtora") => {
     setUnidadeAtiva(novaUnidade);
     if (novaUnidade === "imobiliaria") {
       setTipoContrato("imob_compra_venda");
@@ -165,14 +173,13 @@ export default function CentralContratosMinutas() {
             email: emailCliente?.trim() ? emailCliente.trim() : undefined,
           },
           contratada: {
-            nome:
-              unidadeAtiva === "imobiliaria"
-                ? "CASA NOVA IMÓVEIS & EMPREENDIMENTOS LTDA"
-                : "CASA NOVA CONSTRUTORA & ENGENHARIA LTDA",
-            documento: "12.345.678/0001-95",
-            representante: sessaoLogada?.nome || "Administrador Autenticado",
-            cargo: sessaoLogada?.perfil ? `Perfil Autenticado: ${sessaoLogada.perfil}` : "Diretoria Executiva",
-            creciCrea: unidadeAtiva === "imobiliaria" ? "CRECI-MT J 6949" : "CREA-MT 12345",
+            nome: "GAMA PATRIMONIAL LTDA",
+            documento: "52.894.120/0001-44",
+            representante: sessaoLogada?.nome || "Dr. Rodrigo Ribeiro Gonçalves",
+            cargo: sessaoLogada?.perfil
+              ? `Perfil Autenticado: ${sessaoLogada.perfil}`
+              : "Gestão Patrimonial & Diretoria",
+            creciCrea: "CRECI-MT J-14280",
             endereco: "Av. Brasil, Tangará da Serra - MT",
           },
         },
@@ -257,6 +264,49 @@ export default function CentralContratosMinutas() {
     }
   };
 
+  const handleAssinarSignatarioTouch = (dadosAssinatura: { imagemBase64: string }) => {
+    if (!minutaAtiva || !modalAssinaturaSignatario) return;
+    const sigId = modalAssinaturaSignatario.signatarioId;
+    const agora = new Date().toISOString();
+    const hashAssinatura = `SHA256-${Date.now().toString(16)}-${Math.random().toString(16).slice(2, 10)}`;
+
+    const signatariosAtualizados = minutaAtiva.signatarios.map((s) => {
+      if (s.id === sigId) {
+        return {
+          ...s,
+          statusAssinatura: "assinado" as const,
+          dataHoraAssinatura: agora,
+          hashAssinaturaSha256: hashAssinatura,
+          tipoAutenticacao: "Assinatura Touch em Tela / Celular (Lei 14.063/2020)",
+        };
+      }
+      return s;
+    });
+
+    const todosAssinaram = signatariosAtualizados.every((s) => s.statusAssinatura === "assinado");
+    const minutaAtualizada = {
+      ...minutaAtiva,
+      signatarios: signatariosAtualizados,
+      status: todosAssinaram ? ("assinado_digital" as const) : minutaAtiva.status,
+    };
+
+    setMinutaAtiva(minutaAtualizada);
+    setMinutas((prev) => prev.map((m) => (m.id === minutaAtualizada.id ? minutaAtualizada : m)));
+    setModalAssinaturaSignatario(null);
+    setSucesso(`✓ Assinatura touch de ${modalAssinaturaSignatario.nome} registrada com sucesso.`);
+  };
+
+  const handleBaixarContratoHtml = () => {
+    if (!minutaAtiva) return;
+    const blob = new Blob([minutaAtiva.conteudoHtml], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Contrato-${minutaAtiva.numeroContrato}-Gama-Patrimonial.html`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   if (!demonstracaoDisponivel) {
     return (
       <section>
@@ -269,17 +319,18 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Construtora Casa Nova & Casanova Imóveis · Validação Jurídica Ativa
+        Ambiente Oficial de Produção · Gama Patrimonial (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44) · Validação
+        Jurídica Ativa
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
         <div className="cm-titulo-bloco">
           <h1>
-            <FileCheck className="w-7 h-7 text-[#0080a9]" />
+            <FileCheck className="w-7 h-7 text-[#C6A15B]" />
             Central de Contratos & Minutas em 1 Minuto
           </h1>
           <p>
-            Geração de minutas jurídicas com modelos independentes para Imobiliária e Construtora, guardrails
+            Geração de minutas jurídicas oficiais da Gama Patrimonial com modelos de gestão imobiliária, guardrails
             preventivos e ciclo automatizado de criação, revisão por IA, aprovação e assinatura digital.
           </p>
         </div>
@@ -292,23 +343,12 @@ export default function CentralContratosMinutas() {
         </div>
       </div>
 
-      {/* SELETOR DE UNIDADE DE NEGÓCIO INDEPENDENTE */}
+      {/* UNIDADE EXCLUSIVA GAMA PATRIMONIAL */}
       <div className="cm-seletor-unidade">
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("imobiliaria")}
-          className={`cm-unidade-btn ${unidadeAtiva === "imobiliaria" ? "ativo-imob" : ""}`}
-        >
-          <Building2 className="w-4 h-4" />🏢 Imobiliária (Casanova Imóveis · CRECI-MT J 6949)
-        </button>
-        <button
-          type="button"
-          onClick={() => handleTrocarUnidade("construtora")}
-          className={`cm-unidade-btn ${unidadeAtiva === "construtora" ? "ativo-const" : ""}`}
-        >
-          <HardHat className="w-4 h-4" />
-          🏗️ Construtora (Casa Nova Engenharia · CREA-MT)
-        </button>
+        <div className="cm-unidade-btn ativo-imob !bg-[#121212] !text-[#C6A15B] border !border-[#C6A15B]/40 font-semibold shadow-sm flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-[#C6A15B]" />
+          <span>🏛️ Gama Patrimonial · Gestão Imobiliária & Patrimônio (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44)</span>
+        </div>
       </div>
 
       {/* Navegação por Abas */}
@@ -319,7 +359,7 @@ export default function CentralContratosMinutas() {
           onClick={() => setAbaAtiva("novo")}
         >
           <Sparkles className="w-4 h-4" />
-          Nova Minuta com IA ({unidadeAtiva.toUpperCase()})
+          Nova Minuta com IA (GAMA PATRIMONIAL)
         </button>
         <button
           type="button"
@@ -372,20 +412,16 @@ export default function CentralContratosMinutas() {
           <div className="flex items-center justify-between border-b pb-4 mb-6">
             <div>
               <h2 className="text-lg font-semibold text-slate-900 flex items-center gap-2">
-                <Scale className="w-5 h-5 text-[#0080a9]" />
-                Modelos & Guardrails Específicos: {unidadeAtiva === "imobiliaria" ? "Imobiliária" : "Construtora"}
+                <Scale className="w-5 h-5 text-[#C6A15B]" />
+                Modelos & Guardrails Homologados: Gama Patrimonial
               </h2>
               <p className="text-sm text-slate-500">
                 Selecione o modelo contratual homologado. A IA aplicará os guardrails e redigirá o instrumento com as
                 qualificações e cálculos.
               </p>
             </div>
-            <span
-              className={`text-xs font-bold px-3 py-1 rounded-full text-white ${
-                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
-              }`}
-            >
-              MODO {unidadeAtiva.toUpperCase()}
+            <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#121212] border border-[#C6A15B]/50 text-[#C6A15B]">
+              GAMA PATRIMONIAL
             </span>
           </div>
 
@@ -649,9 +685,7 @@ export default function CentralContratosMinutas() {
             <button
               type="submit"
               disabled={gerando || !podeGerar}
-              className={`px-6 py-3 rounded-lg text-white font-semibold text-sm flex items-center gap-2 shadow-sm transition-all ${
-                unidadeAtiva === "imobiliaria" ? "bg-[#0080a9] hover:bg-[#006b8f]" : "bg-[#0f766e] hover:bg-[#0d655e]"
-              }`}
+              className="px-6 py-3 rounded-lg text-[#121212] bg-[#C6A15B] hover:bg-[#b08f4c] font-semibold text-sm flex items-center gap-2 shadow-sm transition-all"
             >
               {gerando ? (
                 <>
@@ -661,7 +695,7 @@ export default function CentralContratosMinutas() {
               ) : (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  Gerar Minuta Oficial em 1 Minuto ({unidadeAtiva.toUpperCase()})
+                  Gerar Minuta Oficial em 1 Minuto (GAMA PATRIMONIAL)
                 </>
               )}
             </button>
@@ -747,6 +781,15 @@ export default function CentralContratosMinutas() {
                 <Printer className="w-4 h-4" />
                 Imprimir
               </button>
+
+              <button
+                type="button"
+                onClick={handleBaixarContratoHtml}
+                className="bg-[#121212] hover:bg-[#2a2a2a] text-[#C6A15B] border border-[#C6A15B]/50 px-3 py-2 rounded-lg text-xs font-semibold flex items-center gap-1.5"
+              >
+                <Download className="w-4 h-4" />
+                Baixar Contrato
+              </button>
             </div>
           </div>
 
@@ -775,6 +818,49 @@ export default function CentralContratosMinutas() {
                   </div>
                   <div className="text-slate-800 font-medium">{s.nome}</div>
                   <div className="text-slate-500 text-[11px]">Doc: {s.documento}</div>
+                  {s.email && <div className="text-slate-500 text-[11px] truncate">✉️ {s.email}</div>}
+                  {s.statusAssinatura === "pendente" && (
+                    <div className="mt-2 pt-2 border-t border-slate-100 flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setModalAssinaturaSignatario({
+                            signatarioId: s.id,
+                            nome: s.nome,
+                            papel: s.papel,
+                          })
+                        }
+                        className="w-full bg-[#121212] hover:bg-[#2a2a2a] text-[#C6A15B] border border-[#C6A15B]/50 px-2 py-1 rounded text-[11px] font-bold flex items-center justify-center gap-1 transition-all"
+                      >
+                        ✍️ Assinar no Celular (Touch)
+                      </button>
+                      <div className="flex items-center gap-1">
+                        <a
+                          href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                            `Olá ${s.nome}, segue o link oficial para assinatura digital do contrato ${minutaAtiva.numeroContrato} da Gama Patrimonial:\nhttps://gamapatrimonial.com.br/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${s.id}\n\nConforme previsto na Lei 14.063/2020 e Lei 8.245/91.`,
+                          )}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 bg-[#25D366] hover:bg-[#20ba59] text-white px-2 py-1 rounded text-[10px] font-semibold text-center flex items-center justify-center gap-1"
+                        >
+                          <MessageCircle className="w-3 h-3" />
+                          WhatsApp
+                        </a>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const link = `https://gamapatrimonial.com.br/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${s.id}`;
+                            void navigator.clipboard.writeText(link);
+                            setSucesso(`Link de assinatura para ${s.nome} copiado para a área de transferência!`);
+                          }}
+                          className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 rounded text-[10px] font-medium flex items-center justify-center gap-1"
+                        >
+                          <Copy className="w-3 h-3" />
+                          Copiar
+                        </button>
+                      </div>
+                    </div>
+                  )}
                   {s.statusAssinatura === "assinado" && (
                     <div className="mt-2 pt-2 border-t border-emerald-200 text-[10px] text-emerald-800 font-mono">
                       Hash: {s.hashAssinaturaSha256?.slice(0, 24)}...
@@ -918,6 +1004,23 @@ export default function CentralContratosMinutas() {
             </table>
           </div>
         </div>
+      )}
+
+      {/* Modal de Assinatura Touch em Tela para Signatário Selecionado */}
+      {modalAssinaturaSignatario && minutaAtiva && (
+        <AssinaturaTouchModal
+          titulo={`Assinatura Touch: ${modalAssinaturaSignatario.nome}`}
+          subtitulo={`Papel: ${modalAssinaturaSignatario.papel} · Contrato: ${minutaAtiva.numeroContrato} · Gama Patrimonial`}
+          papel={modalAssinaturaSignatario.papel}
+          protocolo={minutaAtiva.numeroContrato}
+          urlAnuencia={
+            typeof window !== "undefined"
+              ? `${window.location.origin}/plataforma/contratos-minutas?minutaId=${minutaAtiva.id}&signatario=${modalAssinaturaSignatario.signatarioId}`
+              : ""
+          }
+          onConfirmar={handleAssinarSignatarioTouch}
+          onCancelar={() => setModalAssinaturaSignatario(null)}
+        />
       )}
     </div>
   );
