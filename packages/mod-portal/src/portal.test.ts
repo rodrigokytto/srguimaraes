@@ -111,3 +111,20 @@ describe("Portal: identidade, isolamento e financeiro", () => {
     expect((await s.resumo(escopo)).pagamentos[0]?.situacao).toBe("aprovado_internamente");
   });
 });
+
+describe("Portal: sem login mestre", () => {
+  it("login de equipe com a senha do painel não cria cliente nem abre sessão no portal", async () => {
+    const anterior = process.env.IMOB_SENHA_PAINEL;
+    process.env.IMOB_SENHA_PAINEL = "senha-painel-ficticia-de-teste";
+    try {
+      const s = new ServicoPortal(new RegistrosMemoria(), false);
+      for (const login of ["admin", "administrador.teste@exemplo.invalid"]) {
+        expect(await s.entrar(tenant, empresa, login, "senha-painel-ficticia-de-teste")).toBeNull();
+      }
+      expect((await s.resumo(escopo)).clientes).toHaveLength(0);
+    } finally {
+      if (anterior === undefined) delete process.env.IMOB_SENHA_PAINEL;
+      else process.env.IMOB_SENHA_PAINEL = anterior;
+    }
+  });
+});
