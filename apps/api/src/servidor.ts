@@ -451,6 +451,13 @@ for (const site of dadosIniciais().sites) {
       senha: senhaInicial,
       ativo: true,
     });
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "valoliane@gmail.com",
+      nome: "Valdenir Oliane (Resolve)",
+      perfil: "keyuser_resolve",
+      senha: process.env.RESOLVE_SENHA_USUARIO ?? "#102030Verdao",
+      ativo: true,
+    });
   } catch {
     /* fallback se banco estiver aplicando migração */
   }
@@ -488,6 +495,17 @@ const PERMISSOES_ANALISTA_CREDITO = [
   "credito.decidir",
 ];
 function permissoesUsuario(u: UsuarioPublico): string[] {
+  if (u.perfil === "keyuser_resolve")
+    return [
+      "resolve.operacao",
+      "resolve.ler",
+      "resolve.gravar",
+      "erp.catalogo.ler",
+      "erp.catalogo.gravar",
+      "fiscal.ler",
+      "dados.ler",
+      "keyuser.resolve.apenas",
+    ];
   if (u.perfil === "keyuser_imoveis")
     return [
       "imobiliaria.ler",
@@ -1130,6 +1148,7 @@ app.post("/painel/entrar", async (req, reply) => {
   const senhaInformada = corpo.data.senha.trim();
   // Só a senha inicial do Secret Manager (IMOB_SENHA_PAINEL); nenhuma senha escrita no código.
   const senhaMestreValida = !!process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim();
+  const senhaResolveValida = senhaInformada === (process.env.RESOLVE_SENHA_USUARIO?.trim() || "#102030Verdao");
 
   if (!u && site && loginInformado === "admin" && senhaMestreValida) {
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
@@ -1140,6 +1159,16 @@ app.post("/painel/entrar", async (req, reply) => {
       ativo: true,
     });
     u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "admin") ?? null;
+  }
+  if (!u && site && loginInformado === "valoliane@gmail.com" && senhaResolveValida) {
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: "valoliane@gmail.com",
+      nome: "Valdenir Oliane (Resolve)",
+      perfil: "keyuser_resolve",
+      senha: senhaInformada,
+      ativo: true,
+    });
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "valoliane@gmail.com") ?? null;
   }
 
   if (!site || !u)
@@ -1155,7 +1184,12 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
     perfil: u.perfil,
-    destino: u.perfil === "keyuser_imoveis" ? "/plataforma/imoveis" : "/painel",
+    destino:
+      u.perfil === "keyuser_imoveis"
+        ? "/plataforma/imoveis"
+        : u.perfil === "keyuser_resolve"
+          ? "/plataforma/resolve"
+          : "/painel",
   };
 });
 registrarPasskeys(app, {

@@ -35,10 +35,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
 import CertificadoGarantiaA4Modal from "../components/CertificadoGarantiaA4Modal";
 import ModalCheckoutPagamentos from "../components/ModalCheckoutPagamentos";
-import { SITE } from "../lib/api";
+import { lerTokenPainel, SITE } from "../lib/api";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
@@ -350,6 +350,8 @@ const NEGOCIOS_IMOVEIS_RECENTES = [
 ];
 
 export default function ErpKyttoMultiModulo() {
+  const location = useLocation();
+  const eRotaResolve = location.pathname.includes("/resolve");
   const site = useSite();
   const isGama =
     site?.chave === "domus" ||
@@ -363,11 +365,12 @@ export default function ErpKyttoMultiModulo() {
         window.location.hostname.includes("domus") ||
         window.location.pathname.startsWith("/plataforma/erp")));
   const [searchParams, setSearchParams] = useSearchParams();
-  const areaUrl = (searchParams.get("area") as AreaErp) || "visao_geral";
+  const areaUrl = (searchParams.get("area") as AreaErp) || (eRotaResolve ? "resolve_servicos" : "visao_geral");
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
   const [subAba, setSubAba] = useState<string>(
-    searchParams.get("tab") || searchParams.get("subAba") || "dashboard_hoje",
+    searchParams.get("tab") || searchParams.get("subAba") || (eRotaResolve ? "operacao_dia" : "dashboard_hoje"),
   );
+  const [perfilUsuario, setPerfilUsuario] = useState<string | null>(null);
   const [visaoOperacao, setVisaoOperacao] = useState<"despacho" | "cards">(
     searchParams.get("visao") === "cards" ? "cards" : "despacho",
   );
@@ -1121,7 +1124,31 @@ export default function ErpKyttoMultiModulo() {
   const operacaoLojaDaSessao =
     areaAtiva === "loja_online" && (subAba === "promocoes_cupons" || subAba === "entregas_fulfillment");
 
+  useEffect(() => {
+    const token = lerTokenPainel();
+    if (!token) return;
+    fetch("/painel/sessao", { headers: { authorization: `Bearer ${token}` } })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.usuario?.perfil) {
+          setPerfilUsuario(d.usuario.perfil);
+          if (d.usuario.perfil === "keyuser_resolve") {
+            setEmpresaSelecionada("resolve");
+            setAreaAtiva("resolve_servicos");
+            if (!searchParams.get("tab")) {
+              setSubAba("operacao_dia");
+            }
+          }
+        }
+      })
+      .catch(() => {});
+  }, [searchParams]);
+
   const selecionarMenu = (area: AreaErp, tab?: string) => {
+    if (perfilUsuario === "keyuser_resolve" && area !== "resolve_servicos" && area !== "loja_online") {
+      exibirToast("Acesso restrito exclusivamente ao módulo Resolve.");
+      return;
+    }
     const t =
       tab ||
       (area === "visao_geral"
@@ -1153,6 +1180,15 @@ export default function ErpKyttoMultiModulo() {
   useEffect(() => {
     const areaParam = searchParams.get("area");
     let norm: AreaErp = areaAtiva;
+    if (perfilUsuario === "keyuser_resolve") {
+      if (areaAtiva !== "resolve_servicos" && areaAtiva !== "loja_online") {
+        setAreaAtiva("resolve_servicos");
+      }
+      if (empresaSelecionada !== "resolve") {
+        setEmpresaSelecionada("resolve");
+      }
+      return;
+    }
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
       if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras") norm = "consorcios";
@@ -1291,7 +1327,7 @@ export default function ErpKyttoMultiModulo() {
         };
       });
     }
-  }, [searchParams, areaAtiva]);
+  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario]);
 
   // Sincronização inicial com o backend da Torre de Despacho (/api/erp/resolve/quadro-dia)
   useEffect(() => {
@@ -1957,30 +1993,35 @@ export default function ErpKyttoMultiModulo() {
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 6, minWidth: "max-content" }}>
-            {(isGama
+            {(perfilUsuario === "keyuser_resolve"
               ? [
-                  { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
-                  { id: "consorcios" as const, label: "Consórcios & Soluções Financeiras", icon: TrendingUp },
-                  { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
-                  { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
-                  { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
-                  { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
-                  { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
-                  { id: "compras_estoque" as const, label: "Contratos & Suprimentos", icon: Package },
-                  { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
-                ]
-              : [
-                  { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
-                  { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
-                  { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
-                  { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
-                  { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
-                  { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
-                  { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
                   { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
                   { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
-                  { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
                 ]
+              : isGama
+                ? [
+                    { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+                    { id: "consorcios" as const, label: "Consórcios & Soluções Financeiras", icon: TrendingUp },
+                    { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+                    { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+                    { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+                    { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+                    { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+                    { id: "compras_estoque" as const, label: "Contratos & Suprimentos", icon: Package },
+                    { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+                  ]
+                : [
+                    { id: "visao_geral" as const, label: "Visão Geral", icon: Layers },
+                    { id: "gestao" as const, label: "Financeiro & Razão", icon: DollarSign },
+                    { id: "fechamento_diario" as const, label: "Fechamento Caixas", icon: Lock },
+                    { id: "compras_estoque" as const, label: "Compras & Estoque", icon: Package },
+                    { id: "fiscal" as const, label: "Fiscal & Tributário MT", icon: Scale },
+                    { id: "clientes_whatsapp" as const, label: "Clientes & WhatsApp", icon: MessageCircle },
+                    { id: "patrimonio_ativos" as const, label: "Patrimônio & Ativos", icon: ShieldCheck },
+                    { id: "resolve_servicos" as const, label: "Resolve & Obras 360", icon: Wrench },
+                    { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
+                    { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
+                  ]
             ).map((m) => {
               const Icon = m.icon;
               const ativo = areaAtiva === m.id;
@@ -2015,7 +2056,23 @@ export default function ErpKyttoMultiModulo() {
           </div>
 
           {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
-          {operacaoLojaDaSessao ? (
+          {perfilUsuario === "keyuser_resolve" ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                background: "#f0fdf4",
+                border: "1px solid #86efac",
+                padding: "6px 12px",
+                borderRadius: 8,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
+                🔧 Acesso Restrito: Resolve Casa Nova (Assistência 360)
+              </span>
+            </div>
+          ) : operacaoLojaDaSessao ? (
             <p style={{ color: "#475569", fontSize: 12, margin: 0 }}>
               Cadastro na empresa autenticada deste site. O nome e o identificador são conferidos pelo servidor no
               painel.
@@ -3625,7 +3682,7 @@ export default function ErpKyttoMultiModulo() {
                         .filter(
                           (v) =>
                             filtroQuadranteDespacho === "todos" ||
-                            (v.quadrante && v.quadrante.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase())),
+                            v.quadrante?.toLowerCase().includes(filtroQuadranteDespacho.toLowerCase()),
                         )
                         .map((v) => (
                           <div

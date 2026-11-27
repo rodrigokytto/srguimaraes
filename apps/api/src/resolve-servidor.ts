@@ -921,7 +921,9 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     if (
       !s.permissoes.includes("*") &&
       !s.permissoes.includes("portal.gerenciar") &&
-      !s.permissoes.includes("acesso.gerenciar")
+      !s.permissoes.includes("acesso.gerenciar") &&
+      !s.permissoes.includes("resolve.operacao") &&
+      !s.permissoes.includes("keyuser.resolve.apenas")
     ) {
       reply.code(403).send({ erro: "Sem permissão para a Resolve." });
       return null;

@@ -25,7 +25,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Logo } from "../components/Logo";
 import { ProvedorAmbiente } from "../lib/ambiente";
-import { entrarNoPainel, guardarTokenPainel } from "../lib/api";
+import { entrarNoPainel, guardarTokenPainel, lerTokenPainel } from "../lib/api";
 import { useSite } from "../lib/marca";
 import { entrarComPasskey, passkeysDisponiveis } from "../lib/passkeys";
 import { useSeo } from "../lib/seo";
@@ -42,7 +42,22 @@ export function Painel() {
     if (!local.pathname.startsWith("/painel")) return;
     setMenuAberto(false);
     conteudo.current?.focus();
-  }, [local.pathname]);
+    if (logado) {
+      const token = lerTokenPainel();
+      if (token) {
+        fetch("/painel/sessao", { headers: { authorization: `Bearer ${token}` } })
+          .then((r) => r.json())
+          .then((d) => {
+            if (d?.usuario?.perfil === "keyuser_resolve") {
+              window.location.href = "/plataforma/resolve";
+            } else if (d?.usuario?.perfil === "keyuser_imoveis") {
+              window.location.href = "/plataforma/imoveis";
+            }
+          })
+          .catch(() => {});
+      }
+    }
+  }, [local.pathname, logado]);
   useSeo({ titulo: "Painel da imobiliária" });
   if (!logado) return <Entrar aoEntrar={() => setLogado(true)} />;
   const sair = () => {
@@ -235,6 +250,14 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
       const resp = await entrarNoPainel(senha, usuario, codigo);
       if (resp.perfil === "keyuser_imoveis") {
         window.location.href = "/plataforma/imoveis";
+        return;
+      }
+      if (resp.perfil === "keyuser_resolve" || resp.destino === "/plataforma/resolve") {
+        window.location.href = "/plataforma/resolve";
+        return;
+      }
+      if (resp.destino) {
+        window.location.href = resp.destino;
         return;
       }
       aoEntrar();

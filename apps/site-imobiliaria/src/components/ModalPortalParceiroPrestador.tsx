@@ -34,6 +34,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
+import { entrarNoPainel } from "../lib/api";
 import {
   consultarEstoquePorFotoIa,
   consultarEstoquePorTextoOuSku,
@@ -411,12 +412,25 @@ export default function ModalPortalParceiroPrestador({
   }, [ordensPrestador]);
 
   // HANDLERS DE AUTENTICAÇÃO
-  const handleSubmeterLogin = (e: React.FormEvent) => {
+  const handleSubmeterLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErroLogin(null);
     if (!loginCelular.trim()) {
       setErroLogin("Informe o número do celular ou usuário.");
       return;
+    }
+    try {
+      const resp = await entrarNoPainel(loginSenha, loginCelular);
+      if (resp.perfil === "keyuser_resolve" || resp.destino === "/plataforma/resolve") {
+        window.location.href = "/plataforma/resolve";
+        return;
+      }
+      if (resp.destino) {
+        window.location.href = resp.destino;
+        return;
+      }
+    } catch {
+      // fallback se credenciais não forem da API
     }
     const res = autenticarUsuarioPortal(loginCelular, loginSenha);
     if (!res) {

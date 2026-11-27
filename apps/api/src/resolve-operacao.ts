@@ -1136,7 +1136,7 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
   }
 }
 
-const PERM_EQUIPE = ["*", "portal.gerenciar", "acesso.gerenciar"];
+const PERM_EQUIPE = ["*", "portal.gerenciar", "acesso.gerenciar", "resolve.operacao", "keyuser.resolve.apenas"];
 
 export async function registrarOperacaoResolve(app: FastifyInstance, deps: DepsOperacaoResolve) {
   const op = new OperacaoResolve(deps);
