@@ -706,22 +706,29 @@ export function VistoriaImoveisApp() {
               </button>
             )}
 
-            {aberta.status === "em_andamento" && (
-              <button
-                type="button"
-                className="op-botao sec"
-                onClick={() =>
-                  setModalFoto({
-                    comodoNome: aberta.comodos[0]?.nome || "Sala",
-                    legenda: "",
-                    avariaDetectada: false,
-                    tipoAvaria: "",
-                  })
-                }
-              >
-                📷 Anexar Foto com Observação
-              </button>
-            )}
+            <button
+              type="button"
+              className="op-botao sec"
+              style={{
+                background: "#121212",
+                color: "#C6A15B",
+                border: "1px solid #C6A15B",
+                fontWeight: 600,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+              }}
+              onClick={() =>
+                setModalFoto({
+                  comodoNome: aberta.comodos[0]?.nome || "Sala",
+                  legenda: "",
+                  avariaDetectada: false,
+                  tipoAvaria: "",
+                })
+              }
+            >
+              📸 Anexar Foto com Câmera
+            </button>
           </div>
 
           {/* Box de Vistoria Automática por IA */}
@@ -915,22 +922,20 @@ export function VistoriaImoveisApp() {
                       )}
                     </td>
                     <td>
-                      {aberta.status === "em_andamento" && (
-                        <button
-                          type="button"
-                          className="op-botao sec"
-                          onClick={() =>
-                            setModalFoto({
-                              comodoNome: c.nome,
-                              legenda: "",
-                              avariaDetectada: false,
-                              tipoAvaria: "",
-                            })
-                          }
-                        >
-                          + Foto com Observação
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="op-botao sec"
+                        onClick={() =>
+                          setModalFoto({
+                            comodoNome: c.nome,
+                            legenda: "",
+                            avariaDetectada: false,
+                            tipoAvaria: "",
+                          })
+                        }
+                      >
+                        📷 + Foto com Observação
+                      </button>
                     </td>
                   </tr>
                 ))}
