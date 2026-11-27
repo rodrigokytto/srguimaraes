@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { chamar, moeda } from "./operacao/api";
 import "./operacao/operacao.css";
+import { RedigirMinutaImobiliaria } from "./RedigirMinutaImobiliaria";
 
 /**
  * Busca por semelhança e conferência de minuta.
  * - Busca: vetores do modelo de embeddings da plataforma (bge-m3) comparados por cosseno; sem o serviço,
  *   a tela informa que usou filtros ampliados.
- * - Minuta: guardrails jurídicos (garantia única, outorga conjugal, multa) e situação da verificação PLD.
+ * - Minuta: redação pelo modelo de contrato (com ajustes da IA quando configurada) e guardrails jurídicos.
  */
 
 interface Item {
@@ -18,33 +19,9 @@ interface Item {
   valorVenda?: number;
   similaridadeCosine?: number;
 }
-interface Alerta {
-  codigo: string;
-  severidade: "bloqueio" | "alerta" | "conformidade";
-  mensagem: string;
-}
-
 export function BuscaSemelhancaEmbeddings() {
   const [busca, setBusca] = useState({ textoLivre: "", bairro: "", tipo: "", orcamentoMax: "", quartosMin: "" });
   const [res, setRes] = useState<{ embeddingsAtivo: boolean; motor: string; itens: Item[] } | null>(null);
-  const [minuta, setMinuta] = useState({
-    tipoMinuta: "locacao_residencial",
-    locadorOuVendedor: "",
-    locatarioOuComprador: "",
-    imovelCodigo: "",
-    valorPrincipal: "",
-    garantias: [] as string[],
-    estadoCivilVendedor: "",
-    regimeSeparacaoAbsoluta: false,
-    outorgaConjugalPresente: false,
-    multaRescisoriaMeses: "",
-    leadId: "",
-  });
-  const [conferencia, setConferencia] = useState<{
-    aprovadoGuardrails: boolean;
-    verificacaoPld: string;
-    alertasGuardrails: Alerta[];
-  } | null>(null);
   const [erro, setErro] = useState<string | null>(null);
 
   const buscar = async () => {
@@ -64,31 +41,6 @@ export function BuscaSemelhancaEmbeddings() {
     setErro(null);
     setRes(r.dados);
   };
-
-  const conferir = async () => {
-    const r = await chamar<{ aprovadoGuardrails: boolean; verificacaoPld: string; alertasGuardrails: Alerta[] }>(
-      "/api/contratos/minutas-ia/validar-guardrails",
-      {
-        corpo: {
-          tipoMinuta: minuta.tipoMinuta,
-          locadorOuVendedor: minuta.locadorOuVendedor,
-          locatarioOuComprador: minuta.locatarioOuComprador,
-          imovelCodigo: minuta.imovelCodigo,
-          valorPrincipal: Number(minuta.valorPrincipal),
-          garantiasLocaticias: minuta.garantias,
-          ...(minuta.estadoCivilVendedor ? { estadoCivilVendedor: minuta.estadoCivilVendedor } : {}),
-          regimeSeparacaoAbsoluta: minuta.regimeSeparacaoAbsoluta,
-          outorgaConjugalPresente: minuta.outorgaConjugalPresente,
-          ...(minuta.multaRescisoriaMeses ? { multaRescisoriaMeses: Number(minuta.multaRescisoriaMeses) } : {}),
-        },
-      },
-    );
-    if (!r.ok) return setErro(r.erro);
-    setErro(null);
-    setConferencia(r.dados);
-  };
-
-  const locacao = minuta.tipoMinuta.startsWith("locacao");
 
   return (
     <div className="op-pagina">
@@ -190,143 +142,7 @@ export function BuscaSemelhancaEmbeddings() {
         )}
       </section>
 
-      <section className="op-cartao">
-        <h2>Conferência da minuta</h2>
-        <form
-          className="op-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void conferir();
-          }}
-        >
-          <label>
-            Tipo
-            <select value={minuta.tipoMinuta} onChange={(e) => setMinuta({ ...minuta, tipoMinuta: e.target.value })}>
-              <option value="locacao_residencial">Locação residencial</option>
-              <option value="locacao_comercial">Locação comercial</option>
-              <option value="compra_venda">Compra e venda</option>
-              <option value="administracao">Administração</option>
-              <option value="exclusividade">Exclusividade</option>
-            </select>
-          </label>
-          <label>
-            {locacao ? "Locador" : "Vendedor/contratante"}
-            <input
-              required
-              value={minuta.locadorOuVendedor}
-              onChange={(e) => setMinuta({ ...minuta, locadorOuVendedor: e.target.value })}
-            />
-          </label>
-          <label>
-            {locacao ? "Locatário" : "Comprador/contratado"}
-            <input
-              required
-              value={minuta.locatarioOuComprador}
-              onChange={(e) => setMinuta({ ...minuta, locatarioOuComprador: e.target.value })}
-            />
-          </label>
-          <label>
-            Imóvel
-            <input
-              required
-              value={minuta.imovelCodigo}
-              onChange={(e) => setMinuta({ ...minuta, imovelCodigo: e.target.value })}
-            />
-          </label>
-          <label>
-            Pedido do funil (id, para a verificação PLD)
-            <input value={minuta.leadId} onChange={(e) => setMinuta({ ...minuta, leadId: e.target.value.trim() })} />
-          </label>
-          <label>
-            Valor (R$)
-            <input
-              required
-              inputMode="decimal"
-              value={minuta.valorPrincipal}
-              onChange={(e) => setMinuta({ ...minuta, valorPrincipal: e.target.value })}
-            />
-          </label>
-          {locacao ? (
-            <>
-              <label>
-                Garantias
-                <select
-                  multiple
-                  value={minuta.garantias}
-                  onChange={(e) =>
-                    setMinuta({ ...minuta, garantias: Array.from(e.target.selectedOptions).map((o) => o.value) })
-                  }
-                >
-                  <option value="fiador">Fiador</option>
-                  <option value="caucao">Caução</option>
-                  <option value="seguro_fianca">Seguro-fiança</option>
-                  <option value="titulo_capitalizacao">Título de capitalização</option>
-                </select>
-              </label>
-              <label>
-                Multa rescisória (aluguéis)
-                <input
-                  inputMode="decimal"
-                  value={minuta.multaRescisoriaMeses}
-                  onChange={(e) => setMinuta({ ...minuta, multaRescisoriaMeses: e.target.value })}
-                />
-              </label>
-            </>
-          ) : (
-            <>
-              <label>
-                Estado civil do vendedor
-                <input
-                  value={minuta.estadoCivilVendedor}
-                  onChange={(e) => setMinuta({ ...minuta, estadoCivilVendedor: e.target.value })}
-                />
-              </label>
-              <label>
-                <span>
-                  <input
-                    type="checkbox"
-                    checked={minuta.regimeSeparacaoAbsoluta}
-                    onChange={(e) => setMinuta({ ...minuta, regimeSeparacaoAbsoluta: e.target.checked })}
-                  />{" "}
-                  Separação absoluta de bens
-                </span>
-              </label>
-              <label>
-                <span>
-                  <input
-                    type="checkbox"
-                    checked={minuta.outorgaConjugalPresente}
-                    onChange={(e) => setMinuta({ ...minuta, outorgaConjugalPresente: e.target.checked })}
-                  />{" "}
-                  Outorga do cônjuge presente
-                </span>
-              </label>
-            </>
-          )}
-          <div className="op-acoes">
-            <button type="submit" className="op-botao">
-              Conferir
-            </button>
-          </div>
-        </form>
-        {conferencia && (
-          <div className={`op-aviso ${conferencia.aprovadoGuardrails ? "ok" : "erro"}`}>
-            {conferencia.aprovadoGuardrails ? "Sem bloqueios." : "Há bloqueios a resolver."}
-            <ul>
-              {conferencia.alertasGuardrails.map((a) => (
-                <li key={a.codigo}>
-                  <span
-                    className={`op-selo ${a.severidade === "bloqueio" ? "ruim" : a.severidade === "alerta" ? "alerta" : "bom"}`}
-                  >
-                    {a.severidade}
-                  </span>{" "}
-                  {a.mensagem}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </section>
+      <RedigirMinutaImobiliaria />
     </div>
   );
 }

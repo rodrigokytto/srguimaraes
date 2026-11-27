@@ -1,6 +1,7 @@
 import { BadgeCheck, Calculator, Megaphone, Printer } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { ExplicacaoPrecoModelo } from "../components/ExplicacaoPrecoModelo";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { api, mensagemErro, type Saidas, SITE } from "../lib/api";
 import { reais, TIPOS } from "../lib/formato";
@@ -70,8 +71,8 @@ export function QuantoVale() {
           <li>
             <Calculator aria-hidden="true" />
             <span>
-              <strong>Comparação pelo m²</strong> Usamos a mediana do metro quadrado dos imóveis parecidos do mesmo
-              bairro.
+              <strong>Comparação pelos anúncios</strong> Com anúncios suficientes, um modelo hedônico pesa área,
+              quartos, suítes, vagas, tipo e bairro; com poucos, usamos a mediana do m² dos parecidos.
             </span>
           </li>
           <li>
@@ -158,8 +159,23 @@ export function QuantoVale() {
                   {r.abrangencia === "bairro"
                     ? "do mesmo bairro"
                     : `de ${site.contatos.cidade} (o bairro ainda tem poucos anúncios)`}
-                  . {r.aviso}
+                  .
                 </small>
+                <ExplicacaoPrecoModelo
+                  metodo={r.metodo}
+                  modelo={
+                    r.modelo && r.faixa
+                      ? {
+                          r2: r.modelo.r2,
+                          amostra: r.amostra,
+                          faixa80: r.faixa,
+                          coeficientes: r.modelo.coeficientes,
+                        }
+                      : null
+                  }
+                  observacaoModelo={r.observacaoModelo}
+                  aviso={r.aviso}
+                />
                 {r.comparaveis.length > 0 && (
                   <ul className="comparaveis">
                     {r.comparaveis.map((c) => (
@@ -190,7 +206,13 @@ export function QuantoVale() {
                 </button>
               </>
             ) : (
-              <p>{r.motivo}</p>
+              <>
+                <p>{r.motivo}</p>
+                {r.observacaoModelo && <p className="nota">{r.observacaoModelo}</p>}
+                <p className="aviso-preco" role="note">
+                  {r.aviso}
+                </p>
+              </>
             )}
             <h2>Quer anunciar com a {site.marca.nomeCurto}?</h2>
             <FormularioPedido

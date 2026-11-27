@@ -666,27 +666,34 @@ export default function PortalCliente() {
               <p className="portal-ajuda">
                 Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
               </p>
-              <div
-                style={{ marginTop: "16px", paddingTop: "14px", borderTop: "1px dashed #cbd5e1", textAlign: "center" }}
-              >
-                <button
-                  type="button"
-                  className="portal-botao"
+              {MODO_ESTATICO && (
+                <div
                   style={{
-                    width: "100%",
-                    backgroundColor: "#065f46",
-                    color: "#ffffff",
-                    padding: "10px",
-                    fontWeight: 700,
+                    marginTop: "16px",
+                    paddingTop: "14px",
+                    borderTop: "1px dashed #cbd5e1",
+                    textAlign: "center",
                   }}
-                  onClick={carregarDemonstracao}
                 >
-                  Acessar Demonstração do Portal / Consulta Rápida
-                </button>
-                <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
-                  Conheça a navegação com dados fictícios.
-                </small>
-              </div>
+                  <button
+                    type="button"
+                    className="portal-botao"
+                    style={{
+                      width: "100%",
+                      backgroundColor: "#065f46",
+                      color: "#ffffff",
+                      padding: "10px",
+                      fontWeight: 700,
+                    }}
+                    onClick={carregarDemonstracao}
+                  >
+                    Acessar Demonstração do Portal / Consulta Rápida
+                  </button>
+                  <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
+                    Conheça a navegação com dados fictícios.
+                  </small>
+                </div>
+              )}
             </div>
           </section>
         ) : (
@@ -1106,9 +1113,7 @@ export default function PortalCliente() {
                 )}
               </section>
             )}
-            {!ehGama && aba === "ordens_servico" && (
-              <PainelOrdensServicoResolveCliente contratoRef={painel.contratos[0]?.referencia || "CON-2026-LOC-0142"} />
-            )}
+            {!ehGama && aba === "ordens_servico" && <PainelOrdensServicoResolveCliente aoSolicitar={carregar} />}
             {aba === "vistorias" && (
               <section className="portal-card">
                 <PainelVistoriasCliente />

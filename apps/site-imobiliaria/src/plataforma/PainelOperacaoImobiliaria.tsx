@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { ImoveisMenosLiquidos } from "../painel/LiquidezImovel";
 import { chamar, moeda } from "./operacao/api";
 import "./operacao/operacao.css";
 
@@ -62,6 +63,7 @@ export default function PainelOperacaoImobiliaria() {
         </button>
       </div>
       {erro && <div className="op-aviso erro">{erro}</div>}
+      <ImoveisMenosLiquidos />
       {p && (
         <>
           <section className="op-cartao">

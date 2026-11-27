@@ -146,9 +146,12 @@ const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacao
 const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
 const DossieImovel = lazy(() => import("./plataforma/DossieImovel"));
 const PosChave = lazy(() => import("./plataforma/PosChave"));
+const FinanciamentoTaxasEsteira = lazy(() => import("./plataforma/FinanciamentoTaxasEsteira"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
+const AceiteParceria = lazy(() => import("./pages/ParceriaPublica"));
+const AreaParceira = lazy(() => import("./pages/ParceriaPublica").then((m) => ({ default: m.AreaParceira })));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
@@ -341,6 +344,22 @@ export function App() {
         element={
           <Suspense fallback={null}>
             <CasaNovaPublica />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/parcerias/aceitar/:token"
+        element={
+          <Suspense fallback={null}>
+            <AceiteParceria />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/parcerias/area"
+        element={
+          <Suspense fallback={null}>
+            <AreaParceira />
           </Suspense>
         }
       />
@@ -704,6 +723,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PosChave />
+            </Suspense>
+          }
+        />
+        <Route
+          path="financiamento-taxas"
+          element={
+            <Suspense fallback={espera}>
+              <FinanciamentoTaxasEsteira />
             </Suspense>
           }
         />

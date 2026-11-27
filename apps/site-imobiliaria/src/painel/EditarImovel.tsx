@@ -24,6 +24,7 @@ import { AbaProprietariosDocumentos } from "./AbaProprietariosDocumentos";
 import { FichaDetalhadaEditor } from "./FichaDetalhadaEditor";
 import { useRaizGestao } from "./gestao/rotas";
 import { STATUS } from "./Imoveis";
+import { CartaoLiquidezImovel } from "./LiquidezImovel";
 import { VideosEditor } from "./VideosEditor";
 
 type Formulario = DadosImovel &
@@ -476,6 +477,8 @@ export function EditarImovel() {
           </div>
         </section>
       )}
+
+      {estado && id && !novo && <CartaoLiquidezImovel id={id} publicado={estado.status === "publicado"} />}
 
       {/* CONTEÚDO DA ABA 2: PROPRIETÁRIOS, DOCUMENTOS E ARQUIVOS (ÁUDIO 01) */}
       {abaAtiva === "proprietarios" && (

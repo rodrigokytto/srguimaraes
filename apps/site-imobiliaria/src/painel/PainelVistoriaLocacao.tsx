@@ -1207,7 +1207,7 @@ export default function PainelVistoriaLocacao() {
                 : "6. Termo de Devolução de Chaves & Assinatura de Rescisão"}
             </h2>
             <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0" }}>
-              Assine com o dedo ou caneta S-Pen do tablet para validar o laudo pericial com carimbo ICP-Brasil.
+              Assine com o dedo ou caneta S-Pen do tablet (assinatura eletrônica simples, com o SHA-256 do laudo).
             </p>
           </div>
 
