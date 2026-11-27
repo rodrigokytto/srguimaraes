@@ -584,6 +584,9 @@ export function confirmarSinalPeloProvedor(
   if (!n.sinal) throw new Error("Esta negociação não tem cobrança de sinal.");
   if (n.sinal.cobrancaId !== pagamento.cobrancaId) throw new Error("Cobrança não pertence a esta negociação.");
   if (n.sinal.status === "confirmado") return { negociacao: n, novo: false };
+  // Pagamento parcial ou com valor divergente não confirma o sinal (o valor vem do provedor, nunca presumido).
+  if (!Number.isFinite(pagamento.valorReais) || pagamento.valorReais + 0.005 < n.sinal.valorReais)
+    throw new Error("Valor pago menor que o sinal cobrado: o sinal continua pendente.");
   const em = agora.toISOString();
   return {
     negociacao: {

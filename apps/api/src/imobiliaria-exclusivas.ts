@@ -620,12 +620,19 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     }
     if (!["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"].includes(event)) return { ok: true, ignorado: true };
     const data = payment.paymentDate ?? payment.clientPaymentDate ?? agora().toISOString().slice(0, 10);
-    const valorPago = payment.value ?? n.sinal.valorReais;
-    const { negociacao: nova, novo } = confirmarSinalPeloProvedor(
-      n,
-      { cobrancaId: payment.id, valorReais: valorPago, data, evento: event },
-      agora(),
-    );
+    const valorPago = Number(payment.value);
+    let resultado: ReturnType<typeof confirmarSinalPeloProvedor>;
+    try {
+      resultado = confirmarSinalPeloProvedor(
+        n,
+        { cobrancaId: payment.id, valorReais: valorPago, data, evento: event },
+        agora(),
+      );
+    } catch (erro) {
+      // Webhook autêntico, mas o valor não fecha: responde 200 para o provedor não reenviar e mantém pendente.
+      return { ok: true, ignorado: true, motivo: erro instanceof Error ? erro.message : String(erro) };
+    }
+    const { negociacao: nova, novo } = resultado;
     if (!novo) return { ok: true, repetido: true };
     await salvarNegociacao(site.tenantId, indice.empresaId, nova);
     if (deps.lancarRazao)

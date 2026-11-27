@@ -87,13 +87,21 @@ export class HistoricoConversasWhatsApp {
   async salvar(e: EscopoHistoricoWhatsApp, conversa: ConversaHistoricoWhatsApp): Promise<void> {
     const valor = { ...conversa, atualizadaEm: new Date().toISOString() };
     await this.repositorio.transacao(e.tenant, async (tx) => {
+      // Só grava índice novo: compara com a versão anterior da conversa (uma leitura), sem regravar o histórico todo.
+      const anterior = await tx.obter<ConversaHistoricoWhatsApp>(
+        TIPO_CONVERSA_WHATSAPP,
+        this.chave(e, conversa.id),
+        e.empresa,
+      );
       await tx.salvar(TIPO_CONVERSA_WHATSAPP, this.chave(e, conversa.id), e.empresa, valor);
       const ref = { conversaId: conversa.id };
       const indices = new Set<string>();
-      if (conversa.chatId) indices.add(this.indice(e, "chat", conversa.chatId));
+      if (conversa.chatId && conversa.chatId !== anterior?.chatId) indices.add(this.indice(e, "chat", conversa.chatId));
       const tel = digitos(conversa.telefone);
-      if (tel.length >= 8) indices.add(this.indice(e, "tel", tel));
-      for (const m of conversa.mensagens) if (m.idMensagem) indices.add(this.indice(e, "msg", m.idMensagem));
+      if (tel.length >= 8 && tel !== digitos(anterior?.telefone)) indices.add(this.indice(e, "tel", tel));
+      const jaIndexadas = new Set((anterior?.mensagens ?? []).map((m) => m.idMensagem).filter(Boolean));
+      for (const m of conversa.mensagens)
+        if (m.idMensagem && !jaIndexadas.has(m.idMensagem)) indices.add(this.indice(e, "msg", m.idMensagem));
       for (const chave of indices) await tx.salvar(TIPO_INDICE_WHATSAPP, chave, e.empresa, ref);
     });
   }

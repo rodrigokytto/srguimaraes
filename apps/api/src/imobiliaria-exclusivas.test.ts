@@ -827,6 +827,14 @@ describe("E5: sinal cobrado no Asaas e confirmado pelo webhook", () => {
     expect((await aviso(ctx, { ...pago, payment: { ...pago.payment, id: "pay_999" } })).json()).toMatchObject({
       ignorado: true,
     });
+    // Pagamento parcial ou sem valor informado não confirma o sinal.
+    expect((await aviso(ctx, { ...pago, payment: { ...pago.payment, value: 1_000 } })).json()).toMatchObject({
+      ignorado: true,
+    });
+    expect((await aviso(ctx, { ...pago, payment: { ...pago.payment, value: undefined } })).json()).toMatchObject({
+      ignorado: true,
+    });
+    expect(ctx.lancamentosRazao).toHaveLength(0);
     const r = await aviso(ctx, pago);
     expect(r.json()).toMatchObject({ ok: true, sinal: "confirmado" });
     expect((await aviso(ctx, pago)).json()).toMatchObject({ repetido: true });
