@@ -22,6 +22,7 @@ import { ModalRelatorioProprietario } from "../../components/ModalRelatorioPropr
 import { api, type ImovelAdmin, SITE } from "../../lib/api";
 import { useCarregar, useSite } from "../../lib/marca";
 import { gerarRotaConversaMonitorada } from "../../lib/whatsapp-monitorado";
+import { ImoveisMenosLiquidos } from "../LiquidezImovel";
 import { ErroPainel } from "../Resumo";
 import { hojeLocal, visitaAtiva } from "./operacao";
 
@@ -238,6 +239,8 @@ export default function Central() {
           </Link>
         ))}
       </section>
+
+      <ImoveisMenosLiquidos />
 
       {/* BANNER INTERATIVO: INSTALAÇÃO DO APP (APK SAMSUNG GALAXY TAB & PWA) */}
       <section

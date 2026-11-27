@@ -32,12 +32,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
 import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
-import { api, type ImovelAdmin, SITE } from "../lib/api";
+import { api, type ImovelAdmin, MODO_ESTATICO, SITE } from "../lib/api";
 import { reais, TIPOS } from "../lib/formato";
 import { useCarregar } from "../lib/marca";
 import { medianaMercado } from "../lib/mediana-mercado";
 import { useRaizGestao } from "../painel/gestao/rotas";
 import { calcularDiasCarteira } from "../painel/Imoveis";
+import { ImoveisMenosLiquidos } from "../painel/LiquidezImovel";
 import {
   ANUNCIOS_MERCADO_TGA,
   type AnuncioConcorrente,
@@ -1442,12 +1443,18 @@ export function MercadoRegiao() {
       </div>
 
       {/* MATRIZ DE LIQUIDEZ, YIELD & ABSORÇÃO POR BAIRRO DE TANGARÁ DA SERRA */}
-      <MatrizLiquidezYieldBairros
-        onSelecionarBairro={(b) => {
-          setBairroSelecionado(b);
-          setApenasBairroSelecionado(true);
-        }}
-      />
+      {/* A matriz por bairro tem números fixos de exemplo: só no protótipo estático. Em produção, a liquidez
+          vem do acervo da empresa (score de 30/60/90 dias). */}
+      {MODO_ESTATICO ? (
+        <MatrizLiquidezYieldBairros
+          onSelecionarBairro={(b) => {
+            setBairroSelecionado(b);
+            setApenasBairroSelecionado(true);
+          }}
+        />
+      ) : (
+        <ImoveisMenosLiquidos limite={10} />
+      )}
 
       {/* GERADOR DE NOVOS NEGÓCIOS & CONVERSÃO COMERCIAL COM IA */}
       <GeradorNovosNegociosIA bairroPadrao={dadosBairroAtual.bairro} />

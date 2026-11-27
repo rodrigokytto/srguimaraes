@@ -1,6 +1,7 @@
 import { CalendarCheck, Eye, HandCoins, Lightbulb, Search } from "lucide-react";
 import { useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
+import { ExplicacaoPrecoModelo } from "../components/ExplicacaoPrecoModelo";
 import { api, SITE } from "../lib/api";
 import { dataCurta, reais } from "../lib/formato";
 import { useCarregar, useSite } from "../lib/marca";
@@ -91,6 +92,45 @@ export function Proprietario() {
           <span>buscas no site que o seu imóvel atende (90 dias)</span>
         </div>
       </section>
+
+      {d.hedonico && (
+        <section className="proprietario-bloco">
+          <h2>Preço comparado ao modelo do acervo</h2>
+          <p>
+            Valor estimado para um imóvel como o seu: <strong>{reais(d.hedonico.valorEstimado)}</strong>. O seu preço
+            está{" "}
+            <strong>
+              {d.hedonico.posicao === "acima"
+                ? "acima da faixa"
+                : d.hedonico.posicao === "abaixo"
+                  ? "abaixo da faixa"
+                  : "dentro da faixa"}
+            </strong>{" "}
+            de 80%.
+          </p>
+          <ExplicacaoPrecoModelo
+            metodo={d.hedonico.metodo}
+            modelo={{
+              r2: d.hedonico.r2,
+              amostra: d.hedonico.amostra,
+              faixa80: d.hedonico.faixa80,
+              coeficientes: d.hedonico.coeficientes,
+            }}
+            observacaoModelo={null}
+            aviso={d.avisoPreco}
+          />
+        </section>
+      )}
+
+      {!d.hedonico && (
+        <section className="proprietario-bloco">
+          <h2>Modelo de preço</h2>
+          {d.observacaoModelo && <p className="nota">{d.observacaoModelo}</p>}
+          <p className="aviso-preco" role="note">
+            {d.avisoPreco}
+          </p>
+        </section>
+      )}
 
       {d.mercado && (
         <section className="proprietario-bloco">

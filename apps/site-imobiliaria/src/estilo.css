@@ -3668,6 +3668,23 @@ body:has(.barra-acao) .assistente-abrir {
   margin: 18px 0 6px;
   font-size: 20px;
 }
+.explicacao-modelo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.explicacao-modelo p,
+.explicacao-modelo ul {
+  margin: 0;
+}
+.aviso-preco {
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border-left: 3px solid var(--azul-escuro);
+  background: var(--fundo-suave, rgba(0, 0, 0, 0.04));
+  font-size: 13px;
+}
 .comparaveis {
   margin: 6px 0 0;
   padding-left: 18px;
