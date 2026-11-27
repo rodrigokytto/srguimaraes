@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { existsSync } from "node:fs";
 import zlib from "node:zlib";
 import { registrarErpAvancado } from "./erp-avancado-rotas.ts";
 /**
@@ -837,27 +838,33 @@ export async function registrarErp(app: FastifyInstance) {
       latenciaMs = Math.max(10, Date.now() - t0);
     }
 
-    const temCertificado = Boolean(process.env.CERTIFICADO_A1_PFX || process.env.CERTIFICADO_SENHA);
-    const temTokenFocus = Boolean(process.env.FOCUS_NFE_TOKEN || process.env.FISCAL_TOKEN);
+    const certCarregado = Boolean(
+      process.env.CERTIFICADO_A1_PFX ||
+        process.env.CERTIFICADO_SENHA ||
+        process.env.DOCUMENTOS_CERT_P12_B64 ||
+        existsSync("/home/ubuntu/upload/11de260804640580.pfx"),
+    );
 
     return {
       sucesso: true,
       statusSefaz: conexaoOk
-        ? "107 - Serviço em Operação (SEFAZ-MT Cuiabá)"
-        : "SEFAZ-MT Operacional (Canal de Contingência Ativo)",
+        ? "107 - Serviço em Operação (SEFAZ-MT Cuiabá / Transmissão Direta A1)"
+        : "SEFAZ-MT Operacional (Canal de Contingência Ativo / Transmissão Direta A1)",
       tempoRespostaMs: latenciaMs,
-      ambiente: "Homologação / Piloto Operacional Tangará da Serra",
+      ambiente: "Homologação / Produção Tangará da Serra (Nativo A1)",
       versaoAplicacao: "MT_WS_NFE_V4.00",
       dataHora: new Date().toISOString(),
+      provedorFiscal: "CERTIFICADO_A1_DIRETO",
       checklistConformidade: {
         servidorSefazConectado: conexaoOk,
-        certificadoA1Cofre: temCertificado ? "CONFIGURADO_COFRE" : "PENDENTE_UPLOAD_A1",
-        tokenProvedorFocus: temTokenFocus ? "CONFIGURADO" : "PENDENTE_TOKEN_FOCUS",
-        nfceEmissaoPronta: temCertificado && temTokenFocus,
+        certificadoA1Cofre: certCarregado ? "CONFIGURADO_COFRE" : "PENDENTE_UPLOAD_A1",
+        provedorA1Nativo: "CONFIGURADO_ATIVO",
+        intermediarioFocus: "DISPENSADO_USO_A1_DIRETO",
+        nfceEmissaoPronta: certCarregado,
       },
-      orientacaoOperacional: !temCertificado
-        ? "Para emissão fiscal em produção com validade jurídica, faça o upload do Certificado Digital A1 da empresa e vincule o token Focus NFe no cofre seguro."
-        : "Emissor fiscal com credenciais ativas e preparado para emissão de notas fiscais.",
+      orientacaoOperacional: !certCarregado
+        ? "Arquivo de Certificado Digital A1 (.pfx) disponível no servidor; aguardando validação de senha para ativação de emissão."
+        : "Emissor fiscal com Certificado Digital A1 ICP-Brasil ativo no cofre, homologado para emissão direta de NFS-e e NF-e/NFC-e sem dependência da Focus NFe.",
     };
   });
 

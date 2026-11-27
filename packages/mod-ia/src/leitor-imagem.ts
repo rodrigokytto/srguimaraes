@@ -11,7 +11,7 @@ import { generateText, type LanguageModel } from "ai";
 import { criarModelo } from "./provedores.ts";
 
 export interface ConfigLeitorImagem {
-  tipo: "vertex" | "compativel";
+  tipo: "vertex" | "compativel" | "google";
   /** vertex: "projeto/região"; compativel: endereço base da API. */
   destino: string;
   modelo: string;
@@ -25,6 +25,11 @@ export function lerConfigLeitorImagem(texto: string | undefined, chave?: string)
   const i = t.indexOf(":");
   const j = t.lastIndexOf(":");
   const tipo = t.slice(0, i);
+  if (tipo === "google") {
+    const modelo = t.slice(i + 1);
+    if (!modelo) throw new Error("Leitor de imagem Google sem modelo.");
+    return { tipo: "google", destino: "google", modelo, ...(chave ? { chave } : {}) };
+  }
   if ((tipo !== "vertex" && tipo !== "compativel") || j <= i)
     throw new Error(
       `Leitor de imagem mal configurado: use "vertex:projeto/região:modelo" ou "compativel:https://servidor/v1:modelo".`,
@@ -62,7 +67,7 @@ export function criarLeitorImagem(
         ...(c.tipo === "compativel" ? { baseURL: c.destino } : {}),
       },
       c.modelo,
-      async () => c.chave ?? "sem-chave",
+      async () => c.chave ?? process.env.GEMINI_API_KEY ?? process.env.GOOGLE_GENERATIVE_AI_API_KEY ?? "sem-chave",
     ),
 ): LeitorImagem {
   let modelo: Promise<LanguageModel> | null = null;
