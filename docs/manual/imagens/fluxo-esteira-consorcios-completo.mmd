@@ -1,0 +1,37 @@
+sequenceDiagram
+    autonumber
+    actor C as Cliente / Investidor
+    actor G as Gestor / Consultor Gama
+    participant VP as Vitrine Pública (/consorcios)
+    participant MF as Motor Financeiro BACEN
+    participant P as Painel Gestão (/plataforma/consorcios)
+    participant ADM as Administradora Regulada BACEN
+
+    Note over C,VP: Etapa 1: Simulação & Cotação Multi-Marcas
+    C->>VP: Acessa simulador (Crédito, Prazo, Modalidade)
+    VP->>MF: Executa simulação com 12 Administradoras
+    MF-->>VP: Retorna ranking por menor parcela e economia vs bancos
+    C->>VP: Clica em "Solicitar Proposta no WhatsApp"
+    VP-->>G: Notifica proposta com parâmetros exatos via WhatsApp
+
+    Note over G,P: Etapa 2: Inclusão & Formalização da Cota
+    G->>P: Cadastra cota na carteira ("Nova Cota")
+    G->>ADM: Formaliza adesão e emissão do contrato
+    ADM-->>P: Vincula Grupo, Cota e calendário de assembleias
+
+    Note over C,P: Etapa 3: Gestão de Lances & Assembleias
+    C->>G: Solicita estratégia de antecipação (Lance Livre / Embutido)
+    G->>P: Registra oferta de lance na plataforma
+    P->>ADM: Submete lance na assembleia mensal
+
+    Note over ADM,P: Etapa 4: Contemplação & Homologação
+    ADM-->>P: Comunica contemplação (Sorteio Lot. Federal ou Lance Vencedor)
+    G->>P: Homologa contemplação no sistema (Ficha 360)
+    P-->>C: Notifica liberação da Carta de Crédito
+
+    Note over C,ADM: Etapa 5: Aquisição do Bem & Faturamento
+    C->>G: Seleciona imóvel, fazenda ou maquinário
+    G->>ADM: Encaminha documentação do bem para avaliação
+    ADM->>ADM: Registra Alienação Fiduciária
+    ADM-->>C: Efetua pagamento à vista ao vendedor do bem
+    G->>P: Atualiza status da cota para "Faturada"
