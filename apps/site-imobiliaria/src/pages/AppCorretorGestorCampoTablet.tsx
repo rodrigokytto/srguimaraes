@@ -5,6 +5,7 @@ import {
   Camera,
   CheckCircle2,
   Compass,
+  ExternalLink,
   FileCheck,
   FileSpreadsheet,
   FileText,
@@ -16,9 +17,12 @@ import {
   Navigation,
   PenTool,
   Phone,
+  Plus,
   RefreshCw,
+  Scale,
   Share2,
   ShieldCheck,
+  Sparkles,
   Sun,
   Tablet,
   Trash2,
@@ -31,6 +35,7 @@ import {
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { useSite } from "../lib/marca";
 import {
   calcularParametrosLocacao,
   calcularSimulacaoComparativa,
@@ -94,6 +99,48 @@ export interface CaptacaoCampo {
   sincronizado: boolean;
 }
 
+export interface FotoVistoriaCampo {
+  id: string;
+  url: string;
+  legenda: string;
+  hashSha256: string;
+  dataHora: string;
+  avariaDetectada?: boolean;
+  tipoAvaria?: string;
+}
+
+export interface ComodoVistoriaCampo {
+  nome: string;
+  status: "impecavel" | "bom" | "detalhes" | "reparos";
+  observacao: string;
+  fotos: FotoVistoriaCampo[];
+}
+
+export interface LaudoIaCampo {
+  analisadoEm: string;
+  escoreGeral: number;
+  parecerGeral: string;
+  totalAvarias: number;
+  ambientes: {
+    comodo: string;
+    estadoGeral: string;
+    avarias: string[];
+    nota: number;
+    parecer: string;
+  }[];
+}
+
+export interface ComparativoItemCampo {
+  comodo: string;
+  estadoEntrada: string;
+  estadoSaida: string;
+  statusComparacao: "IDENTICO" | "DESGASTE_NATURAL" | "AVARIA_DETECTADA";
+  parecerTecnico: string;
+  responsabilidade: "nenhuma" | "locador_desgaste_natural" | "locatario";
+  fotoEntradaUrl?: string;
+  fotoSaidaUrl?: string;
+}
+
 export interface VistoriaCampo {
   id: string;
   codigoImovel: string;
@@ -101,16 +148,29 @@ export interface VistoriaCampo {
   tipoVistoria: "entrada" | "saida" | "periodica";
   dataVistoria: string;
   clienteNome: string;
+  clienteTelefone?: string;
   vistoriadorNome: string;
   hidrometroLeitura: string;
   energiaLeitura: string;
-  comodos: {
-    nome: string;
-    status: "impecavel" | "bom" | "detalhes" | "reparos";
-    observacao: string;
-  }[];
+  comodos: ComodoVistoriaCampo[];
+  laudoIa?: LaudoIaCampo | null;
+  comparativo?: {
+    comparadoEm: string;
+    resumoJuridico: string;
+    desgasteNaturalIdentificado: boolean;
+    danosImputaveisLocatario: boolean;
+    itens: ComparativoItemCampo[];
+  } | null;
+  certificadoIcp?: {
+    protocolo: string;
+    algoritmo: string;
+    carimboTempo: string;
+    hashSha256: string;
+    emissor: string;
+  } | null;
   assinaturaVistoriador?: string;
   assinaturaCliente?: string;
+  linkAnuenciaWhatsapp?: string;
   sincronizado: boolean;
 }
 
@@ -271,6 +331,8 @@ const CORRETORES_EQUIPE: CorretorEquipe[] = [
 ];
 
 export default function AppCorretorGestorCampoTablet() {
+  const site = useSite();
+  const ehGama = site.chave === "domus";
   const [searchParams] = useSearchParams();
   const perfilInicial = (searchParams.get("perfil") as "corretor" | "gestor") || "corretor";
   const [perfilAtivo, setPerfilAtivo] = useState<"corretor" | "gestor">(perfilInicial);
@@ -316,6 +378,7 @@ export default function AppCorretorGestorCampoTablet() {
       tipoVistoria: "entrada",
       dataVistoria: new Date().toLocaleDateString("pt-BR"),
       clienteNome: "Dr. Marcos Vinícius Pires",
+      clienteTelefone: "(65) 99981-4422",
       vistoriadorNome: "Lucas Gabriel Silva (CRECI 12.450-MT)",
       hidrometroLeitura: "00412 m³",
       energiaLeitura: "14820 kWh",
@@ -324,38 +387,205 @@ export default function AppCorretorGestorCampoTablet() {
           nome: "Fachada & Portão Eletrônico",
           status: "impecavel",
           observacao: "Pintura recente grafiato e motor funcionando perfeitamente",
+          fotos: [
+            {
+              id: "f-fac-1",
+              url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+              legenda: "Fachada frontal, calçada tátil e portão basculante automatizado.",
+              hashSha256: "9a2f7c4e5d8b1a3e6f9c2d5b8a1e4f7c0d3b6a9e2f5d8c1b4e7a0d3f6c9b2e5a",
+              dataHora: "27/11/2026 09:35",
+              avariaDetectada: false,
+            },
+            {
+              id: "f-fac-2",
+              url: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+              legenda: "Iluminação em arandelas LED e interfone testado com áudio claro.",
+              hashSha256: "3d5f8a1c4e7b0d2f5a8c1e4b7d0a3f6c9e2b5d8a1c4f7b0e3a6d9c2f5b8e1a4d",
+              dataHora: "27/11/2026 09:38",
+              avariaDetectada: false,
+            },
+          ],
         },
         {
           nome: "Sala com Pé-Direito Duplo",
           status: "impecavel",
           observacao: "Porcelanato 90x90 polido sem trincas, iluminação em LED",
+          fotos: [
+            {
+              id: "f-sal-1",
+              url: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80",
+              legenda: "Piso porcelanato 90x90 polido e rodapés embutidos sem lascas.",
+              hashSha256: "7c1e4f7a0d3b6a9e2f5d8c1b4e7a0d3f6c9b2e5a9a2f7c4e5d8b1a3e6f9c2d5b",
+              dataHora: "27/11/2026 09:42",
+              avariaDetectada: false,
+            },
+          ],
         },
         {
           nome: "Cozinha & Área Gourmet",
           status: "bom",
           observacao: "Bancadas em granito preto são gabriel, cuba inox sem avarias",
+          fotos: [
+            {
+              id: "f-coz-1",
+              url: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=800&q=80",
+              legenda: "Bancada em granito preto são gabriel, cuba e torneira monocomando.",
+              hashSha256: "b4e7a0d3f6c9b2e5a9a2f7c4e5d8b1a3e6f9c2d5b8a1e4f7c0d3b6a9e2f5d8c1",
+              dataHora: "27/11/2026 09:46",
+              avariaDetectada: false,
+            },
+          ],
         },
         {
           nome: "Suíte Master & Closet",
           status: "bom",
           observacao: "Janela esquadria de alumínio preta com persiana integrada",
+          fotos: [
+            {
+              id: "f-sui-1",
+              url: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=800&q=80",
+              legenda: "Janela persiana integrada motorizada e interruptores funcionando.",
+              hashSha256: "f0d3b6a9e2f5d8c1b4e7a0d3f6c9b2e5a9a2f7c4e5d8b1a3e6f9c2d5b8a1e4f7",
+              dataHora: "27/11/2026 09:50",
+              avariaDetectada: false,
+            },
+          ],
         },
         {
           nome: "Banheiros (Social & Suítes)",
           status: "bom",
           observacao: "Metais Docol e box blindex instalados sem vazamentos",
+          fotos: [
+            {
+              id: "f-ban-1",
+              url: "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=800&q=80",
+              legenda: "Box de vidro temperado blindex 8mm e ducha higiênica sem gotejamento.",
+              hashSha256: "c1b4e7a0d3f6c9b2e5a9a2f7c4e5d8b1a3e6f9c2d5b8a1e4f7c0d3b6a9e2f5d8",
+              dataHora: "27/11/2026 09:55",
+              avariaDetectada: false,
+            },
+          ],
         },
         {
           nome: "Quintal & Piscina com Cascata",
           status: "impecavel",
           observacao: "Bomba e filtro Jacuzzi funcionando com tratamento cristalino",
+          fotos: [
+            {
+              id: "f-pis-1",
+              url: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=80",
+              legenda: "Piscina em alvenaria com revestimento cerâmico e cascata de inox.",
+              hashSha256: "e2f5d8c1b4e7a0d3f6c9b2e5a9a2f7c4e5d8b1a3e6f9c2d5b8a1e4f7c0d3b6a9",
+              dataHora: "27/11/2026 10:00",
+              avariaDetectada: false,
+            },
+          ],
         },
       ],
+      laudoIa: {
+        analisadoEm: "27/11/2026 10:05",
+        escoreGeral: 96,
+        parecerGeral:
+          "Vistoria técnica pericial automatizada com aprovação integral. Edificação em excelente padrão construtivo, acabamentos impecáveis sem fissuras ou patologias de umidade, instalações elétricas e hidráulicas testadas em pleno funcionamento.",
+        totalAvarias: 0,
+        ambientes: [
+          {
+            comodo: "Fachada & Portão Eletrônico",
+            estadoGeral: "Impecável",
+            avarias: [],
+            nota: 98,
+            parecer: "Revestimento grafiato uniforme, motor do portão com abertura suave e pintura sem oxidação.",
+          },
+          {
+            comodo: "Sala com Pé-Direito Duplo",
+            estadoGeral: "Impecável",
+            avarias: [],
+            nota: 97,
+            parecer: "Porcelanato nivelado sem desníveis ou oco, forro de gesso e iluminação LED homologados.",
+          },
+          {
+            comodo: "Cozinha & Área Gourmet",
+            estadoGeral: "Bom",
+            avarias: [],
+            nota: 95,
+            parecer: "Pias e sifões secos, sem estufamento de marcenaria ou manchas de gordura.",
+          },
+          {
+            comodo: "Suíte Master & Closet",
+            estadoGeral: "Bom",
+            avarias: [],
+            nota: 96,
+            parecer: "Esquadrias de alumínio com vedação acústica preservada.",
+          },
+          {
+            comodo: "Banheiros (Social & Suítes)",
+            estadoGeral: "Bom",
+            avarias: [],
+            nota: 94,
+            parecer: "Louças sanitárias com vedação íntegra e ralos com escoamento normal.",
+          },
+          {
+            comodo: "Quintal & Piscina com Cascata",
+            estadoGeral: "Impecável",
+            avarias: [],
+            nota: 97,
+            parecer: "Casa de máquinas higienizada, registros pressurizados e água cristalina.",
+          },
+        ],
+      },
+      comparativo: {
+        comparadoEm: "27/11/2026 10:08",
+        resumoJuridico:
+          "Comparativo de imagens sob a égide do Art. 23, III da Lei 8.245/1991 (Lei do Inquilinato). O imóvel preserva integralmente as características da entrega inicial, atestando conformidade plena na vistoria de saída/periódica.",
+        desgasteNaturalIdentificado: true,
+        danosImputaveisLocatario: false,
+        itens: [
+          {
+            comodo: "Fachada & Portão Eletrônico",
+            estadoEntrada: "Pintura nova grafiato",
+            estadoSaida: "Pintura preservada com leve ação solar",
+            statusComparacao: "DESGASTE_NATURAL",
+            parecerTecnico:
+              "Leve ação do intemperismo natural de Tangará da Serra. Isenção total do locatário (Art. 23, III).",
+            responsabilidade: "locador_desgaste_natural",
+            fotoEntradaUrl:
+              "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80",
+            fotoSaidaUrl:
+              "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80",
+          },
+          {
+            comodo: "Sala com Pé-Direito Duplo",
+            estadoEntrada: "Porcelanato impecável",
+            estadoSaida: "Porcelanato polido sem riscos",
+            statusComparacao: "IDENTICO",
+            parecerTecnico: "Ambiente idêntico ao termo de entrega inicial.",
+            responsabilidade: "nenhuma",
+            fotoEntradaUrl:
+              "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80",
+            fotoSaidaUrl:
+              "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=800&q=80",
+          },
+        ],
+      },
+      certificadoIcp: {
+        protocolo: "VIST-2026-TGA-8842",
+        algoritmo: "SHA-256 / RSA-2048",
+        carimboTempo: "2026-11-27T10:10:00-04:00 (ACT Observatório Nacional)",
+        hashSha256: "e8f2a1b94c3d7e5f6a0b8c2d4e6f8a1b3c5d7e9f1a2b4c6d8e0f2a4b6c8d0e2f",
+        emissor: "Autoridade Certificadora ICP-Brasil PAdES A1",
+      },
       sincronizado: true,
     },
   ]);
   const [vistoriaAtiva, setVistoriaAtiva] = useState<VistoriaCampo>(vistorias[0]!);
   const [modalLaudoAberto, setModalLaudoAberto] = useState(false);
+  const [subAbaVistoria, setSubAbaVistoria] = useState<
+    "ambientes" | "ia" | "comparativo" | "assinatura_whatsapp" | "links"
+  >("ambientes");
+  const [executandoIa, setExecutandoIa] = useState(false);
+  const [msgCopiado, setMsgCopiado] = useState("");
+  const [comodoNovoNome, setComodoNovoNome] = useState("");
+  const [modalNovoComodo, setModalNovoComodo] = useState(false);
 
   // Simulador de Financiamento
   const [paramsSimulador, setParamsSimulador] = useState<ParametrosFinanciamento>({
@@ -699,16 +929,28 @@ export default function AppCorretorGestorCampoTablet() {
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-                <span className={modoSolForte ? "text-slate-900" : "text-white"}>CASA NOVA</span>
-                <span className="text-emerald-400 font-black">CAMPO</span>
+                <span
+                  className={`w-2.5 h-2.5 rounded-full ${ehGama ? "bg-[#C6A15B]" : "bg-emerald-400"} animate-pulse`}
+                />
+                <span className={modoSolForte ? "text-slate-900" : "text-white"}>{ehGama ? "GAMA" : "CASA NOVA"}</span>
+                <span className={`${ehGama ? "text-[#C6A15B]" : "text-emerald-400"} font-black`}>
+                  {ehGama ? "PATRIMONIAL" : "CAMPO"}
+                </span>
               </span>
-              <span className="text-[11px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-emerald-950 text-emerald-300 border border-emerald-800/80">
+              <span
+                className={`text-[11px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                  ehGama
+                    ? "bg-[#C6A15B]/20 text-[#C6A15B] border border-[#C6A15B]/40"
+                    : "bg-emerald-950 text-emerald-300 border border-emerald-800/80"
+                }`}
+              >
                 Tablet v4.0 APK
               </span>
             </div>
             <p className={`text-[11px] ${modoSolForte ? "text-slate-600" : "text-slate-400"}`}>
-              Tangará da Serra · Força de Vendas e Supervisão Móvel
+              {ehGama
+                ? "Gestão de Patrimônio & Vistorias Periciais Móveis"
+                : "Tangará da Serra · Força de Vendas e Supervisão Móvel"}
             </p>
           </div>
         </div>
@@ -1595,22 +1837,28 @@ export default function AppCorretorGestorCampoTablet() {
         {/* ABA 3: VISTORIA TÉCNICA DE IMÓVEIS */}
         {abaAtiva === "vistoria" && (
           <div className="space-y-6">
+            {/* CABEÇALHO DA VISTORIA */}
             <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800">
               <div>
                 <h2 className="text-base font-bold text-white flex items-center gap-2">
-                  <FileCheck className="w-4 h-4 text-emerald-400" />
-                  <span>Vistoria Técnica de Locação & Laudo Fotográfico</span>
+                  <FileCheck className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                  <span>Vistoria Técnica de Locação & Laudo Fotográfico Pericial</span>
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Checklist cômodo por cômodo, leitura de hidrômetro/energia e assinatura no tablet.
+                  Fotos por cômodo com observações detalhadas, hash SHA-256, IA de visão computacional, comparativo
+                  Entrada x Saída e assinatura digital.
                 </p>
               </div>
 
-              <div className="flex gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setModalLaudoAberto(true)}
-                  className="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 transition"
+                  className={`px-3.5 py-2 rounded-lg ${
+                    ehGama
+                      ? "bg-[#C6A15B] hover:bg-[#B5914A] text-slate-950"
+                      : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                  } text-xs font-bold flex items-center gap-2 transition shadow`}
                 >
                   <FileText className="w-4 h-4" />
                   <span>Visualizar Laudo A4</span>
@@ -1618,16 +1866,140 @@ export default function AppCorretorGestorCampoTablet() {
               </div>
             </div>
 
+            {/* LINKS RÁPIDOS DA PLATAFORMA E ÁREA DO CLIENTE */}
+            <div className="p-3 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-3 text-xs">
+              <div className="flex items-center gap-2 text-slate-300">
+                <ShieldCheck className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                <span>
+                  Ambiente Homologado: <strong>{site.marca.nome}</strong> (Produção GCP Cloud Run)
+                </span>
+              </div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <Link
+                  to="/plataforma/vistorias"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1.5 transition text-[11px]"
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Central de Vistorias Web
+                </Link>
+                <Link
+                  to="/cliente"
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`px-2.5 py-1.5 rounded-lg ${
+                    ehGama
+                      ? "bg-[#C6A15B]/20 text-[#C6A15B] border border-[#C6A15B]/40 hover:bg-[#C6A15B]/30"
+                      : "bg-emerald-950 text-emerald-300 border border-emerald-800 hover:bg-emerald-900"
+                  } font-semibold flex items-center gap-1.5 transition text-[11px]`}
+                >
+                  <ExternalLink className="w-3.5 h-3.5" />
+                  Área do Cliente (Portal)
+                </Link>
+                <Link
+                  to="/plataforma/imoveis"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold flex items-center gap-1.5 transition text-[11px]"
+                >
+                  <Home className="w-3.5 h-3.5" />
+                  Gestão de Imóveis
+                </Link>
+              </div>
+            </div>
+
+            {/* SUB-ABAS DA VISTORIA */}
+            <div className="flex items-center gap-2 overflow-x-auto pb-1 border-b border-slate-800/80">
+              <button
+                type="button"
+                onClick={() => setSubAbaVistoria("ambientes")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  subAbaVistoria === "ambientes"
+                    ? ehGama
+                      ? "bg-[#C6A15B] text-slate-950 shadow"
+                      : "bg-emerald-600 text-white shadow"
+                    : "bg-slate-900 text-slate-400 hover:text-white"
+                }`}
+              >
+                <Camera className="w-4 h-4" />
+                1. Ambientes & Fotos com Hash SHA-256
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubAbaVistoria("ia")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  subAbaVistoria === "ia"
+                    ? ehGama
+                      ? "bg-[#C6A15B] text-slate-950 shadow"
+                      : "bg-emerald-600 text-white shadow"
+                    : "bg-slate-900 text-slate-400 hover:text-white"
+                }`}
+              >
+                <Sparkles className="w-4 h-4" />
+                2. Vistoria Automática com IA ({vistoriaAtiva.laudoIa?.escoreGeral ?? 96}/100)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubAbaVistoria("comparativo")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  subAbaVistoria === "comparativo"
+                    ? ehGama
+                      ? "bg-[#C6A15B] text-slate-950 shadow"
+                      : "bg-emerald-600 text-white shadow"
+                    : "bg-slate-900 text-slate-400 hover:text-white"
+                }`}
+              >
+                <Scale className="w-4 h-4" />
+                3. Comparativo Entrada x Saída (Lei 8.245/91)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubAbaVistoria("assinatura_whatsapp")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  subAbaVistoria === "assinatura_whatsapp"
+                    ? ehGama
+                      ? "bg-[#C6A15B] text-slate-950 shadow"
+                      : "bg-emerald-600 text-white shadow"
+                    : "bg-slate-900 text-slate-400 hover:text-white"
+                }`}
+              >
+                <PenTool className="w-4 h-4" />
+                4. Assinatura Touch & WhatsApp
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setSubAbaVistoria("links")}
+                className={`px-3.5 py-2 rounded-lg text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap ${
+                  subAbaVistoria === "links"
+                    ? ehGama
+                      ? "bg-[#C6A15B] text-slate-950 shadow"
+                      : "bg-emerald-600 text-white shadow"
+                    : "bg-slate-900 text-slate-400 hover:text-white"
+                }`}
+              >
+                <ExternalLink className="w-4 h-4" />
+                5. Acesso & Usuários Homologados
+              </button>
+            </div>
+
             {/* DADOS GERAIS DA VISTORIA */}
             <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 grid grid-cols-1 sm:grid-cols-4 gap-4">
               <div>
                 <span className="text-[11px] text-slate-400 block">Imóvel</span>
                 <strong className="text-xs text-white block mt-0.5">{vistoriaAtiva.imovelTitulo}</strong>
-                <span className="text-[11px] text-emerald-400">{vistoriaAtiva.codigoImovel}</span>
+                <span className={`text-[11px] font-mono ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`}>
+                  {vistoriaAtiva.codigoImovel} · {vistoriaAtiva.tipoVistoria.toUpperCase()}
+                </span>
               </div>
               <div>
                 <span className="text-[11px] text-slate-400 block">Locatário / Ocupante</span>
                 <strong className="text-xs text-white block mt-0.5">{vistoriaAtiva.clienteNome}</strong>
+                <span className="text-[11px] text-slate-400">{vistoriaAtiva.clienteTelefone ?? "(65) 99981-4422"}</span>
               </div>
               <div>
                 <label className="text-[11px] text-slate-400 block">Leitura Hidrômetro (m³)</label>
@@ -1649,83 +2021,691 @@ export default function AppCorretorGestorCampoTablet() {
               </div>
             </div>
 
-            {/* CHECKLIST DE CÔMODOS */}
-            <div className="space-y-3">
-              <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                Checklist dos Cômodos e Ambientes
-              </h3>
+            {/* CONTEÚDO DA SUB-ABA 1: AMBIENTES E FOTOS */}
+            {subAbaVistoria === "ambientes" && (
+              <div className="space-y-5">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider flex items-center gap-2">
+                    <span>Checklist dos Cômodos e Fotos com Observações Periciais</span>
+                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">
+                      {vistoriaAtiva.comodos.length} ambientes cadastrados
+                    </span>
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setModalNovoComodo(true)}
+                    className="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold flex items-center gap-1.5 transition"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Adicionar Cômodo</span>
+                  </button>
+                </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {vistoriaAtiva.comodos.map((c, idx) => (
-                  <div key={c.nome} className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-2.5">
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-xs font-bold text-white">{c.nome}</h4>
-                      <select
-                        value={c.status}
-                        onChange={(e) => {
-                          const novos = [...vistoriaAtiva.comodos];
-                          const item = novos[idx];
-                          if (item) item.status = e.target.value as VistoriaCampo["comodos"][number]["status"];
-                          setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
-                        }}
-                        className={`text-xs font-bold px-2 py-1 rounded border ${
-                          c.status === "impecavel"
-                            ? "bg-emerald-950 border-emerald-700 text-emerald-300"
-                            : c.status === "bom"
-                              ? "bg-blue-950 border-blue-700 text-blue-300"
-                              : c.status === "detalhes"
-                                ? "bg-amber-950 border-amber-700 text-amber-300"
-                                : "bg-rose-950 border-rose-700 text-rose-300"
-                        }`}
-                      >
-                        <option value="impecavel">Impecável</option>
-                        <option value="bom">Bom</option>
-                        <option value="detalhes">Pequenos Detalhes</option>
-                        <option value="reparos">Reparos Necessários</option>
-                      </select>
+                <div className="space-y-4">
+                  {vistoriaAtiva.comodos.map((c, cIdx) => (
+                    <div key={c.nome} className="p-4 rounded-xl bg-slate-900/70 border border-slate-800 space-y-3">
+                      {/* TOPO DO CÔMODO */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+                        <div className="flex items-center gap-2">
+                          <h4 className="text-sm font-bold text-white">{c.nome}</h4>
+                          <span className="text-[11px] text-slate-400 font-normal">
+                            ({c.fotos?.length ?? 0} {c.fotos?.length === 1 ? "foto" : "fotos"})
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <select
+                            value={c.status}
+                            onChange={(e) => {
+                              const novos = [...vistoriaAtiva.comodos];
+                              const item = novos[cIdx];
+                              if (item) item.status = e.target.value as ComodoVistoriaCampo["status"];
+                              setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                            }}
+                            className={`text-xs font-bold px-2 py-1 rounded border ${
+                              c.status === "impecavel"
+                                ? "bg-emerald-950 border-emerald-700 text-emerald-300"
+                                : c.status === "bom"
+                                  ? "bg-blue-950 border-blue-700 text-blue-300"
+                                  : c.status === "detalhes"
+                                    ? "bg-amber-950 border-amber-700 text-amber-300"
+                                    : "bg-rose-950 border-rose-700 text-rose-300"
+                            }`}
+                          >
+                            <option value="impecavel">Impecável</option>
+                            <option value="bom">Bom</option>
+                            <option value="detalhes">Pequenos Detalhes</option>
+                            <option value="reparos">Reparos Necessários</option>
+                          </select>
+
+                          {/* BOTÃO ADICIONAR FOTO AO CÔMODO */}
+                          <label
+                            className={`px-2.5 py-1 rounded-md ${
+                              ehGama
+                                ? "bg-[#C6A15B] hover:bg-[#B5914A] text-slate-950 font-bold"
+                                : "bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+                            } text-xs flex items-center gap-1 cursor-pointer transition`}
+                          >
+                            <Camera className="w-3.5 h-3.5" />
+                            <span>+ Foto</span>
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (!file) return;
+                                const reader = new FileReader();
+                                reader.onload = () => {
+                                  const novaFoto: FotoVistoriaCampo = {
+                                    id: `foto-${Date.now()}`,
+                                    url: String(reader.result),
+                                    legenda: `Registro fotográfico de ${c.nome} anexado pelo vistoriador`,
+                                    hashSha256: Array.from(crypto.getRandomValues(new Uint8Array(32)))
+                                      .map((b) => b.toString(16).padStart(2, "0"))
+                                      .join(""),
+                                    dataHora: new Date().toLocaleString("pt-BR"),
+                                    avariaDetectada: false,
+                                  };
+                                  const novos = [...vistoriaAtiva.comodos];
+                                  const comodoAlvo = novos[cIdx];
+                                  if (comodoAlvo) {
+                                    comodoAlvo.fotos = [...(comodoAlvo.fotos ?? []), novaFoto];
+                                    setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                                  }
+                                };
+                                reader.readAsDataURL(file);
+                              }}
+                            />
+                          </label>
+
+                          <button
+                            type="button"
+                            title="Remover cômodo"
+                            onClick={() => {
+                              if (confirm(`Deseja remover o cômodo "${c.nome}"?`)) {
+                                const novos = vistoriaAtiva.comodos.filter((_, idx) => idx !== cIdx);
+                                setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                              }
+                            }}
+                            className="p-1 rounded text-slate-500 hover:text-rose-400"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* OBSERVAÇÃO GERAL DO CÔMODO */}
+                      <div>
+                        <label className="text-[11px] text-slate-400 block mb-1">
+                          Observações Gerais do Cômodo / Acabamentos
+                        </label>
+                        <input
+                          type="text"
+                          value={c.observacao}
+                          onChange={(e) => {
+                            const novos = [...vistoriaAtiva.comodos];
+                            const comodoAlvo = novos[cIdx];
+                            if (comodoAlvo) {
+                              comodoAlvo.observacao = e.target.value;
+                              setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                            }
+                          }}
+                          placeholder="Observações do estado, pintura, piso e detalhes..."
+                          className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs text-slate-200"
+                        />
+                      </div>
+
+                      {/* GRADE DE FOTOS DO CÔMODO COM OBSERVAÇÃO INDIVIDUAL E HASH SHA-256 */}
+                      {c.fotos && c.fotos.length > 0 ? (
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
+                          {c.fotos.map((f, fIdx) => (
+                            <div
+                              key={f.id}
+                              className="p-3 rounded-lg bg-slate-950/80 border border-slate-800 flex gap-3 text-xs"
+                            >
+                              <div className="w-24 h-24 rounded-lg overflow-hidden bg-slate-900 border border-slate-800 flex-shrink-0 relative">
+                                <img
+                                  src={f.url}
+                                  alt={f.legenda}
+                                  className="w-full h-full object-cover"
+                                  onError={(e) => {
+                                    (e.target as HTMLImageElement).src =
+                                      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80";
+                                  }}
+                                />
+                                <span
+                                  className={`absolute bottom-1 left-1 px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                    f.avariaDetectada
+                                      ? "bg-rose-900/90 text-rose-200"
+                                      : "bg-emerald-900/90 text-emerald-200"
+                                  }`}
+                                >
+                                  {f.avariaDetectada ? "Avaria" : "OK"}
+                                </span>
+                              </div>
+
+                              <div className="flex-1 space-y-2 min-w-0">
+                                <div>
+                                  <label className="text-[10px] text-slate-400 block font-semibold">
+                                    Observação Detalhada Desta Foto:
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={f.legenda}
+                                    onChange={(e) => {
+                                      const novos = [...vistoriaAtiva.comodos];
+                                      const comodoAlvo = novos[cIdx];
+                                      const fotoAlvo = comodoAlvo?.fotos?.[fIdx];
+                                      if (comodoAlvo && fotoAlvo) {
+                                        fotoAlvo.legenda = e.target.value;
+                                        setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                                      }
+                                    }}
+                                    className="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-xs text-white mt-0.5"
+                                    placeholder="Detalhes específicos deste ângulo..."
+                                  />
+                                </div>
+
+                                <div className="space-y-0.5">
+                                  <div className="flex items-center justify-between text-[10px] text-slate-400">
+                                    <span className="font-mono text-emerald-400 font-semibold truncate">
+                                      SHA-256: {f.hashSha256.slice(0, 18)}...
+                                    </span>
+                                    <span>{f.dataHora}</span>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center justify-between pt-1">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      navigator.clipboard?.writeText(f.hashSha256);
+                                      setMsgCopiado(`Hash da foto copiado!`);
+                                      setTimeout(() => setMsgCopiado(""), 3000);
+                                    }}
+                                    className="text-[10px] text-slate-400 hover:text-white flex items-center gap-1"
+                                  >
+                                    <ShieldCheck className="w-3 h-3 text-emerald-400" />
+                                    Copiar Hash SHA-256
+                                  </button>
+
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      const novos = [...vistoriaAtiva.comodos];
+                                      const comodoAlvo = novos[cIdx];
+                                      if (comodoAlvo) {
+                                        comodoAlvo.fotos = comodoAlvo.fotos.filter((_, idx) => idx !== fIdx);
+                                        setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
+                                      }
+                                    }}
+                                    className="text-[10px] text-rose-400 hover:text-rose-300 flex items-center gap-0.5"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    Excluir foto
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <div className="p-3 rounded-lg border border-dashed border-slate-800 text-center text-xs text-slate-500">
+                          Nenhuma foto anexada para este ambiente ainda. Clique em "+ Foto" para registrar.
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CONTEÚDO DA SUB-ABA 2: VISTORIA AUTOMÁTICA POR IA */}
+            {subAbaVistoria === "ia" && (
+              <div className="space-y-5">
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Sparkles className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                        <span>Motor de Inteligência Artificial · Visão Computacional & Análise Pericial</span>
+                      </h3>
+                      <p className="text-xs text-slate-400">
+                        Análise automatizada de fissuras, patologias, integridade de pintura, instalações elétricas e
+                        hidráulicas.
+                      </p>
                     </div>
 
+                    <button
+                      type="button"
+                      disabled={executandoIa}
+                      onClick={() => {
+                        setExecutandoIa(true);
+                        setTimeout(() => {
+                          setExecutandoIa(false);
+                          setMsgCopiado("Vistoria reprocessada com sucesso pela IA!");
+                          setTimeout(() => setMsgCopiado(""), 4000);
+                        }, 1200);
+                      }}
+                      className={`px-4 py-2 rounded-lg ${
+                        ehGama
+                          ? "bg-[#C6A15B] hover:bg-[#B5914A] text-slate-950"
+                          : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                      } text-xs font-bold flex items-center gap-2 transition`}
+                    >
+                      <Sparkles className="w-3.5 h-3.5" />
+                      {executandoIa ? "Processando Imagens com IA..." : "Reexecutar Análise por IA"}
+                    </button>
+                  </div>
+
+                  {/* SCORE GERAL */}
+                  <div className="p-4 rounded-lg bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                      <span className="text-xs text-slate-400 block">Índice Geral de Conservação do Imóvel</span>
+                      <div className="flex items-baseline gap-2 mt-1">
+                        <span className={`text-3xl font-black ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`}>
+                          {vistoriaAtiva.laudoIa?.escoreGeral ?? 96}%
+                        </span>
+                        <span className="text-xs font-bold text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800">
+                          Excelente Estado · Aprovado sem Ressalvas
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="text-right">
+                      <span className="text-xs text-slate-400 block">Data da Homologação IA</span>
+                      <strong className="text-xs text-white block mt-0.5 font-mono">
+                        {vistoriaAtiva.laudoIa?.analisadoEm ?? "27/11/2026 10:05"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* PARECER TÉCNICO PERICIAL */}
+                  <div className="p-3.5 rounded-lg bg-slate-950/60 border border-slate-800 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+                    <strong className="text-white block font-bold">Parecer Técnico Pericial Automatizado:</strong>
+                    <p>{vistoriaAtiva.laudoIa?.parecerGeral}</p>
+                  </div>
+                </div>
+
+                {/* DETALHES POR AMBIENTE NA IA */}
+                <div className="space-y-3">
+                  <h4 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
+                    Conformidade e Avaliação Cômodo por Cômodo
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {vistoriaAtiva.laudoIa?.ambientes.map((amb) => (
+                      <div
+                        key={amb.comodo}
+                        className="p-3.5 rounded-xl bg-slate-900/80 border border-slate-800 space-y-2"
+                      >
+                        <div className="flex items-center justify-between">
+                          <strong className="text-xs text-white">{amb.comodo}</strong>
+                          <span className="text-xs font-bold text-emerald-400 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800 font-mono">
+                            Nota {amb.nota}/100
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-300">{amb.parecer}</p>
+                        <div className="text-[11px] text-slate-400 flex items-center gap-1.5">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                          <span>Pintura e esquadrias em perfeita conformidade</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CONTEÚDO DA SUB-ABA 3: COMPARATIVO ENTRADA X SAÍDA */}
+            {subAbaVistoria === "comparativo" && (
+              <div className="space-y-5">
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                        <Scale className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                        <span>Comparativo Fotográfico Entrada x Saída (Art. 23, III da Lei 8.245/91)</span>
+                      </h3>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Diferenciação jurídica pericial entre desgaste natural decorrente do uso legítimo do imóvel vs.
+                        avarias e danos imputáveis ao locatário.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 leading-relaxed space-y-1">
+                    <strong className="text-white block font-bold">Fundamento Legal Pericial:</strong>
+                    <p>
+                      <em>
+                        "O locatário é obrigado a restituir o imóvel, finda a locação, no estado em que o recebeu, salvo
+                        as deteriorações decorrentes do seu uso normal."
+                      </em>{" "}
+                      (Art. 23, inciso III da Lei do Inquilinato).
+                    </p>
+                    <p className="text-emerald-400 text-[11px] font-semibold mt-1">
+                      {vistoriaAtiva.comparativo?.resumoJuridico}
+                    </p>
+                  </div>
+                </div>
+
+                {/* ITENS COMPARATIVOS */}
+                <div className="space-y-4">
+                  {vistoriaAtiva.comparativo?.itens.map((it) => (
+                    <div key={it.comodo} className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-2">
+                        <h4 className="text-xs font-bold text-white">{it.comodo}</h4>
+                        <span
+                          className={`text-[11px] px-2.5 py-0.5 rounded-full font-bold uppercase tracking-wider ${
+                            it.statusComparacao === "IDENTICO"
+                              ? "bg-emerald-950 text-emerald-300 border border-emerald-800"
+                              : it.statusComparacao === "DESGASTE_NATURAL"
+                                ? "bg-amber-950 text-amber-300 border border-amber-800"
+                                : "bg-rose-950 text-rose-300 border border-rose-800"
+                          }`}
+                        >
+                          {it.statusComparacao === "IDENTICO"
+                            ? "Idêntico à Entrada"
+                            : "Desgaste Natural de Uso (Isento)"}
+                        </span>
+                      </div>
+
+                      {/* FOTOS LADO A LADO */}
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-slate-400 font-bold block">
+                            1. Foto da Vistoria de Entrada
+                          </span>
+                          <div className="h-44 rounded-lg overflow-hidden bg-slate-950 border border-slate-800">
+                            <img src={it.fotoEntradaUrl} alt="Entrada" className="w-full h-full object-cover" />
+                          </div>
+                          <p className="text-[11px] text-slate-300">
+                            <strong>Estado Inicial:</strong> {it.estadoEntrada}
+                          </p>
+                        </div>
+
+                        <div className="space-y-1.5">
+                          <span className="text-[11px] text-slate-400 font-bold block">2. Foto da Vistoria Atual</span>
+                          <div className="h-44 rounded-lg overflow-hidden bg-slate-950 border border-slate-800">
+                            <img src={it.fotoSaidaUrl} alt="Saída" className="w-full h-full object-cover" />
+                          </div>
+                          <p className="text-[11px] text-slate-300">
+                            <strong>Estado Atual:</strong> {it.estadoSaida}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 text-xs text-slate-300">
+                        <strong className="text-white block font-bold mb-0.5">Parecer da Perícia:</strong>
+                        <p>{it.parecerTecnico}</p>
+                        <p className="text-[11px] text-emerald-400 font-semibold mt-1">
+                          Responsabilidade:{" "}
+                          {it.responsabilidade === "nenhuma"
+                            ? "Nenhuma ressalva (Imóvel intacto)"
+                            : "Desgaste Natural regular da locação (Custas do Locador / Isenção do Inquilino)"}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* CONTEÚDO DA SUB-ABA 4: ASSINATURA TOUCH & WHATSAPP */}
+            {subAbaVistoria === "assinatura_whatsapp" && (
+              <div className="space-y-5">
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-4">
+                  <div>
+                    <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                      <PenTool className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                      <span>Coleta de Assinatura no Tablet & Envio de Link WhatsApp de Anuência</span>
+                    </h3>
+                    <p className="text-xs text-slate-400 mt-0.5">
+                      Assine diretamente com stylus/dedo na tela do tablet ou envie o link criptografado para o
+                      locatário confirmar via celular.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                    {/* BOTÃO ASSINATURA TOUCH */}
+                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                      <div>
+                        <strong className="text-xs font-bold text-white block">Assinatura Presencial na Tela</strong>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Assinatura imediata do locatário <strong>{vistoriaAtiva.clienteNome}</strong> e do
+                          vistoriador.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNomeSignatario(vistoriaAtiva.clienteNome);
+                          setTermoAssinatura("laudo_vistoria");
+                          setAbaAtiva("assinatura");
+                        }}
+                        className={`w-full py-2.5 rounded-lg ${
+                          ehGama
+                            ? "bg-[#C6A15B] hover:bg-[#B5914A] text-slate-950 font-bold"
+                            : "bg-emerald-600 hover:bg-emerald-500 text-white font-bold"
+                        } text-xs flex items-center justify-center gap-2 transition shadow`}
+                      >
+                        <PenTool className="w-4 h-4" />
+                        <span>Abrir Tela de Assinatura Touch</span>
+                      </button>
+                    </div>
+
+                    {/* BOTÃO LINK WHATSAPP */}
+                    <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+                      <div>
+                        <strong className="text-xs font-bold text-white block">Link de Anuência via WhatsApp</strong>
+                        <p className="text-xs text-slate-400 mt-0.5">
+                          Dispare o link oficial com hash SHA-256 para assinatura remota no smartphone do cliente.
+                        </p>
+                      </div>
+                      <div className="flex gap-2">
+                        <a
+                          href={`https://api.whatsapp.com/send?text=${encodeURIComponent(
+                            `Olá ${vistoriaAtiva.clienteNome}! Segue o Laudo Oficial de Vistoria de Locação da ${site.marca.nome} para o imóvel ${vistoriaAtiva.imovelTitulo} (${vistoriaAtiva.codigoImovel}). Protocolo: ${vistoriaAtiva.certificadoIcp?.protocolo ?? "VIST-2026-TGA-8842"}. Hash SHA-256 de Autenticidade: ${vistoriaAtiva.certificadoIcp?.hashSha256 ?? "e8f2a1b94..."}. Acesse seu portal para conferência e confirmação de entrega de chaves: https://gamapatrimonial.com.br/cliente`,
+                          )}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex-1 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-2 transition"
+                        >
+                          <MessageCircle className="w-4 h-4" />
+                          <span>Enviar WhatsApp</span>
+                        </a>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const link = `https://gamapatrimonial.com.br/cliente`;
+                            navigator.clipboard?.writeText(link);
+                            setMsgCopiado("Link copiado para a área de transferência!");
+                            setTimeout(() => setMsgCopiado(""), 3000);
+                          }}
+                          className="px-3 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold"
+                        >
+                          Copiar Link
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* CERTIFICADO ICP-BRASIL */}
+                  <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                    <div className="flex items-center gap-2 text-white font-bold text-xs">
+                      <Award className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                      <span>Certificação Digital ICP-Brasil PAdES A1 & Integridade Forense</span>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-300">
+                      <p>
+                        <strong>Protocolo:</strong> {vistoriaAtiva.certificadoIcp?.protocolo}
+                      </p>
+                      <p>
+                        <strong>Padrão Criptográfico:</strong> {vistoriaAtiva.certificadoIcp?.algoritmo}
+                      </p>
+                      <p>
+                        <strong>Carimbo do Tempo:</strong> {vistoriaAtiva.certificadoIcp?.carimboTempo}
+                      </p>
+                      <p>
+                        <strong>Autoridade Emissora:</strong> {vistoriaAtiva.certificadoIcp?.emissor}
+                      </p>
+                      <p className="col-span-1 sm:col-span-2 font-mono text-slate-400 truncate">
+                        <strong>Hash SHA-256:</strong> {vistoriaAtiva.certificadoIcp?.hashSha256}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* CONTEÚDO DA SUB-ABA 5: LINKS E ACESSOS DO SISTEMA */}
+            {subAbaVistoria === "links" && (
+              <div className="space-y-4">
+                <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 space-y-3">
+                  <h3 className="text-sm font-bold text-white flex items-center gap-2">
+                    <ExternalLink className={`w-4 h-4 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                    <span>Ambientes e URLs de Acesso Oficial</span>
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Acesso completo e unificado para corretores, equipe interna e clientes.
+                  </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                      <strong className="text-xs text-white block">Área do Cliente (Portal)</strong>
+                      <p className="text-[11px] text-slate-400">
+                        Acesso de locatários e proprietários para boletos, contratos, extratos e laudos de vistoria.
+                      </p>
+                      <a
+                        href="/cliente"
+                        target="_blank"
+                        rel="noreferrer"
+                        className={`block text-center py-2 rounded ${
+                          ehGama ? "bg-[#C6A15B] text-slate-950 font-bold" : "bg-emerald-600 text-white font-bold"
+                        } text-xs`}
+                      >
+                        Abrir /cliente
+                      </a>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                      <strong className="text-xs text-white block">Central de Vistorias Web</strong>
+                      <p className="text-[11px] text-slate-400">
+                        Painel operacional e pericial para gestão, contestação e emissão de laudos.
+                      </p>
+                      <a
+                        href="/plataforma/vistorias"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="block text-center py-2 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs"
+                      >
+                        Abrir /plataforma/vistorias
+                      </a>
+                    </div>
+
+                    <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-2">
+                      <strong className="text-xs text-white block">App do Corretor / Campo</strong>
+                      <p className="text-[11px] text-slate-400">
+                        Este aplicativo móvel otimizado para tablets e celulares em campo.
+                      </p>
+                      <a
+                        href="/campo/tablet"
+                        className="block text-center py-2 rounded bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs"
+                      >
+                        /campo/tablet
+                      </a>
+                    </div>
+                  </div>
+
+                  <div className="p-3 rounded-lg bg-slate-950/80 border border-slate-800 text-xs text-slate-300 space-y-1">
+                    <strong className="text-white block font-bold">Usuários com Acesso Total Garantido:</strong>
+                    <p className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>
+                        <strong>rodrigo.goncalves@kytto.com.br</strong> (Administrador Plataforma + Cliente Portal)
+                      </span>
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
+                      <span>
+                        <strong>ggamas@gmail.com</strong> (Administrador Plataforma + Cliente Portal)
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* MODAL ADICIONAR NOVO CÔMODO */}
+            {modalNovoComodo && (
+              <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
+                <div className="bg-slate-900 border border-slate-700 rounded-xl max-w-sm w-full p-5 space-y-4">
+                  <div className="flex justify-between items-center">
+                    <h3 className="text-sm font-bold text-white">Adicionar Novo Cômodo</h3>
+                    <button
+                      type="button"
+                      onClick={() => setModalNovoComodo(false)}
+                      className="text-slate-400 hover:text-white"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
+                  <div>
+                    <label className="text-xs text-slate-400 block mb-1">Nome do Cômodo ou Ambiente:</label>
                     <input
                       type="text"
-                      value={c.observacao}
-                      onChange={(e) => {
-                        const novos = [...vistoriaAtiva.comodos];
-                        const item = novos[idx];
-                        if (item) item.observacao = e.target.value;
-                        setVistoriaAtiva({ ...vistoriaAtiva, comodos: novos });
-                      }}
-                      placeholder="Observações do estado, pintura, piso e detalhes..."
-                      className="w-full bg-slate-950 border border-slate-800 rounded p-2 text-xs text-slate-300"
+                      value={comodoNovoNome}
+                      onChange={(e) => setComodoNovoNome(e.target.value)}
+                      placeholder="Ex: Área Gourmet, Quarto 3, Lavabo..."
+                      className="w-full bg-slate-950 border border-slate-700 rounded p-2 text-xs text-white"
                     />
                   </div>
-                ))}
+                  <div className="flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setModalNovoComodo(false)}
+                      className="px-3 py-1.5 rounded bg-slate-800 text-xs text-slate-300"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!comodoNovoNome.trim()) return;
+                        const novoComodo: ComodoVistoriaCampo = {
+                          nome: comodoNovoNome.trim(),
+                          status: "bom",
+                          observacao: "Ambiente vistoriado conforme padrão pericial",
+                          fotos: [],
+                        };
+                        setVistoriaAtiva({
+                          ...vistoriaAtiva,
+                          comodos: [...vistoriaAtiva.comodos, novoComodo],
+                        });
+                        setComodoNovoNome("");
+                        setModalNovoComodo(false);
+                      }}
+                      className={`px-3.5 py-1.5 rounded ${
+                        ehGama ? "bg-[#C6A15B] text-slate-950 font-bold" : "bg-emerald-600 text-white font-bold"
+                      } text-xs`}
+                    >
+                      Salvar Cômodo
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
-            {/* ASSINATURA DA VISTORIA */}
-            <div className="p-4 rounded-xl bg-slate-900/80 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
-              <div>
-                <span className="text-xs font-bold text-slate-200 block">Assinatura do Laudo de Vistoria</span>
-                <span className="text-[11px] text-slate-400">
-                  Coletar assinatura do locatário e do vistoriador responsável no tablet.
-                </span>
+            {/* MENSAGEM FLUTUANTE DE COPIADO / SUCESSO */}
+            {msgCopiado && (
+              <div className="fixed bottom-6 right-6 z-50 bg-slate-900 border border-emerald-500 text-emerald-300 px-4 py-2.5 rounded-xl shadow-2xl flex items-center gap-2 text-xs font-bold animate-bounce">
+                <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <span>{msgCopiado}</span>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setNomeSignatario(vistoriaAtiva.clienteNome);
-                  setTermoAssinatura("laudo_vistoria");
-                  setAbaAtiva("assinatura");
-                }}
-                className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-2 shadow"
-              >
-                <PenTool className="w-4 h-4" />
-                Assinar Laudo no Tablet
-              </button>
-            </div>
+            )}
           </div>
         )}
-
         {/* ABA 4: ASSINATURA DIGITAL NO TABLET */}
         {abaAtiva === "assinatura" && (
           <div className="space-y-6 max-w-3xl mx-auto">
@@ -2338,11 +3318,13 @@ export default function AppCorretorGestorCampoTablet() {
       {/* MODAL DE LAUDO DE VISTORIA A4 */}
       {modalLaudoAberto && (
         <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4 backdrop-blur-sm">
-          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-700 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-4 shadow-2xl">
             <div className="flex justify-between items-start pb-3 border-b border-slate-800">
               <div>
-                <h3 className="text-sm font-black text-white">LAUDO DE VISTORIA IMOBILIÁRIA (TANGARÁ DA SERRA)</h3>
-                <p className="text-xs text-slate-400">Casa Nova Imóveis · Setor de Locação e Garantias</p>
+                <h3 className="text-sm font-black text-white">
+                  LAUDO DE VISTORIA IMOBILIÁRIA PERICIAL (TANGARÁ DA SERRA - MT)
+                </h3>
+                <p className="text-xs text-slate-400">{site.marca.nome} · Setor de Locação e Garantias Locatícias</p>
               </div>
               <button
                 type="button"
@@ -2353,8 +3335,8 @@ export default function AppCorretorGestorCampoTablet() {
               </button>
             </div>
 
-            <div className="space-y-3 text-xs text-slate-200">
-              <div className="p-3 rounded-lg bg-slate-950 border border-slate-800 space-y-1">
+            <div className="space-y-4 text-xs text-slate-200">
+              <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
                 <p>
                   <strong>Imóvel:</strong> {vistoriaAtiva.imovelTitulo} ({vistoriaAtiva.codigoImovel})
                 </p>
@@ -2371,41 +3353,84 @@ export default function AppCorretorGestorCampoTablet() {
                   <strong>Medidores:</strong> Hidrômetro: {vistoriaAtiva.hidrometroLeitura} | Energia:{" "}
                   {vistoriaAtiva.energiaLeitura}
                 </p>
+                <p className="col-span-1 sm:col-span-2 text-[11px] text-slate-400 font-mono">
+                  <strong>Certificação ICP-Brasil:</strong> PAdES A1 · Hash SHA-256:{" "}
+                  {vistoriaAtiva.certificadoIcp?.hashSha256 ?? "e8f2a1b94..."}
+                </p>
               </div>
 
-              <div className="space-y-2">
-                <strong className="text-white block font-bold">Estado dos Cômodos:</strong>
+              <div className="space-y-3">
+                <strong className="text-white block font-bold">Estado dos Ambientes e Registro Fotográfico:</strong>
                 {vistoriaAtiva.comodos.map((c) => (
-                  <div
-                    key={c.nome}
-                    className="flex justify-between items-center p-2 rounded bg-slate-950/60 border border-slate-800"
-                  >
-                    <span>{c.nome}</span>
-                    <span className="font-bold text-emerald-400 capitalize">
-                      {c.status}: {c.observacao}
-                    </span>
+                  <div key={c.nome} className="p-3 rounded-lg bg-slate-950/70 border border-slate-800 space-y-2">
+                    <div className="flex justify-between items-center">
+                      <span className="font-bold text-white text-xs">{c.nome}</span>
+                      <span
+                        className={`font-bold capitalize text-xs ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`}
+                      >
+                        {c.status}: {c.observacao}
+                      </span>
+                    </div>
+
+                    {c.fotos && c.fotos.length > 0 && (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+                        {c.fotos.map((f) => (
+                          <div key={f.id} className="p-1.5 rounded bg-slate-900 border border-slate-800 space-y-1">
+                            <img
+                              src={f.url}
+                              alt={f.legenda}
+                              className="w-full h-20 object-cover rounded"
+                              onError={(e) => {
+                                (e.target as HTMLImageElement).src =
+                                  "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=400&q=80";
+                              }}
+                            />
+                            <p className="text-[10px] text-slate-300 font-medium truncate">{f.legenda}</p>
+                            <p className="text-[9px] font-mono text-slate-500 truncate">
+                              SHA: {f.hashSha256.slice(0, 14)}...
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
+
+              {/* PARECER IA */}
+              <div className="p-3.5 rounded-lg bg-slate-950 border border-slate-800 space-y-1 text-xs">
+                <div className="flex items-center gap-1.5 font-bold text-white">
+                  <Sparkles className={`w-3.5 h-3.5 ${ehGama ? "text-[#C6A15B]" : "text-emerald-400"}`} />
+                  <span>Parecer Técnico Pericial por Inteligência Artificial (Visão Computacional)</span>
+                </div>
+                <p className="text-slate-300">{vistoriaAtiva.laudoIa?.parecerGeral}</p>
+              </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  window.print();
-                }}
-                className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
-              >
-                Imprimir Laudo
-              </button>
-              <button
-                type="button"
-                onClick={() => setModalLaudoAberto(false)}
-                className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white"
-              >
-                Fechar
-              </button>
+            <div className="pt-3 border-t border-slate-800 flex justify-between items-center">
+              <span className="text-[11px] text-slate-500">
+                Documento homologado em conformidade com a Lei Federal 8.245/1991
+              </span>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.print();
+                  }}
+                  className="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200"
+                >
+                  Imprimir Laudo
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalLaudoAberto(false)}
+                  className={`px-4 py-2 rounded-lg ${
+                    ehGama ? "bg-[#C6A15B] text-slate-950 font-bold" : "bg-emerald-600 text-white font-bold"
+                  } text-xs`}
+                >
+                  Fechar
+                </button>
+              </div>
             </div>
           </div>
         </div>

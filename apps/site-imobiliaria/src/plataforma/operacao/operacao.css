@@ -239,3 +239,43 @@
   font-weight: 600;
   font-size: 0.8rem;
 }
+
+/* Identidade Visual Oficial Gama Patrimonial */
+[data-marca="gama"] .op-botao,
+body[data-marca="gama"] .op-botao,
+.tema-gama .op-botao {
+  border-color: #c6a15b;
+  background: #c6a15b;
+  color: #121212;
+  font-weight: 600;
+}
+
+[data-marca="gama"] .op-botao:hover,
+body[data-marca="gama"] .op-botao:hover,
+.tema-gama .op-botao:hover {
+  background: #b5914a;
+  border-color: #b5914a;
+}
+
+[data-marca="gama"] .op-botao.sec,
+body[data-marca="gama"] .op-botao.sec,
+.tema-gama .op-botao.sec {
+  background: #121212;
+  color: #c6a15b;
+  border-color: #c6a15b;
+}
+
+[data-marca="gama"] .op-botao.sec:hover,
+body[data-marca="gama"] .op-botao.sec:hover,
+.tema-gama .op-botao.sec:hover {
+  background: #1c1c1c;
+  color: #dfc07a;
+  border-color: #dfc07a;
+}
+
+[data-marca="gama"] .op-cartao,
+body[data-marca="gama"] .op-cartao,
+.tema-gama .op-cartao {
+  border-color: #dcd7ce;
+  background: #fbf9f5;
+}

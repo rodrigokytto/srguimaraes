@@ -59,6 +59,8 @@ type Cenario = {
 export default function PortalCliente() {
   useSeo({ titulo: "Portal do cliente" });
   const site = useSite();
+  const ehGama = site.chave === "domus";
+  const abasDisponiveis = abas.filter(([id]) => !(ehGama && id === "ordens_servico"));
   const [painel, setPainel] = useState<PainelCliente | null>(null),
     [carregando, setCarregando] = useState(true),
     [erro, setErro] = useState(""),
@@ -722,7 +724,7 @@ export default function PortalCliente() {
               </article>
             </div>
             <nav className="portal-abas" aria-label="Seções do portal">
-              {abas.map(([id, nome]) => (
+              {abasDisponiveis.map(([id, nome]) => (
                 <button
                   key={id}
                   type="button"
@@ -1104,7 +1106,7 @@ export default function PortalCliente() {
                 )}
               </section>
             )}
-            {aba === "ordens_servico" && (
+            {!ehGama && aba === "ordens_servico" && (
               <PainelOrdensServicoResolveCliente contratoRef={painel.contratos[0]?.referencia || "CON-2026-LOC-0142"} />
             )}
             {aba === "vistorias" && (

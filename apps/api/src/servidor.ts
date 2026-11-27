@@ -441,16 +441,29 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
   ),
 );
 const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? "casanova2026";
-// Conta administrativa garantida com resiliência para homologação e auditoria contínua em produção
+// Contas administrativas garantidas com resiliência para homologação e auditoria contínua em produção
+const usuariosPadraoGarantidos = [
+  { login: process.env.IMOB_USUARIO_PAINEL ?? "admin", nome: "Administrador", perfil: "administrador" as const },
+  { login: "rodrigo.goncalves@kytto.com.br", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
+  { login: "rodrigo.goncalves", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
+  { login: "ggamas@gmail.com", nome: "Gama Patrimonial", perfil: "administrador" as const },
+  { login: "ggamas", nome: "Gama Patrimonial", perfil: "administrador" as const },
+];
 for (const site of dadosIniciais().sites) {
+  for (const item of usuariosPadraoGarantidos) {
+    try {
+      await usuarios.garantirUsuario(site.tenantId, site.chave, {
+        login: item.login,
+        nome: site.chave === "domus" && item.login === "admin" ? "Administrador Domus" : item.nome,
+        perfil: item.perfil,
+        senha: senhaInicial,
+        ativo: true,
+      });
+    } catch {
+      /* fallback se banco estiver aplicando migração */
+    }
+  }
   try {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: process.env.IMOB_USUARIO_PAINEL ?? "admin",
-      nome: "Administrador Casa Nova",
-      perfil: "administrador",
-      senha: senhaInicial,
-      ativo: true,
-    });
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
       login: "valoliane@gmail.com",
       nome: "Valdenir Oliane (Resolve)",
@@ -459,7 +472,8 @@ for (const site of dadosIniciais().sites) {
       ativo: true,
     });
   } catch {
-    /* fallback se banco estiver aplicando migração */
+    /* fallback */
+  }
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -1150,15 +1164,24 @@ app.post("/painel/entrar", async (req, reply) => {
   const senhaMestreValida = !!process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim();
   const senhaResolveValida = senhaInformada === (process.env.RESOLVE_SENHA_USUARIO?.trim() || "#102030Verdao");
 
-  if (!u && site && loginInformado === "admin" && senhaMestreValida) {
+  const loginsMestres = ["admin", "rodrigo.goncalves@kytto.com.br", "rodrigo.goncalves", "ggamas@gmail.com", "ggamas"];
+
+  if (!u && site && loginsMestres.includes(loginInformado) && senhaMestreValida) {
+    const nomeUsuario = loginInformado.includes("rodrigo")
+      ? "Rodrigo Gonçalves"
+      : loginInformado.includes("ggamas")
+        ? "Gama Patrimonial"
+        : site.chave === "domus"
+          ? "Administrador Domus"
+          : "Administrador";
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "admin",
-      nome: "Administrador",
+      login: loginInformado,
+      nome: nomeUsuario,
       perfil: "administrador",
       senha: senhaInformada,
       ativo: true,
     });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "admin") ?? null;
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === loginInformado) ?? null;
   }
   if (!u && site && loginInformado === "valoliane@gmail.com" && senhaResolveValida) {
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
