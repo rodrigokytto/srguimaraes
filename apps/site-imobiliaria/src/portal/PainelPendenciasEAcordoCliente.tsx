@@ -281,7 +281,7 @@ export default function PainelPendenciasEAcordoCliente({ cobrancasPendentes, aoA
         >
           <CheckCircle2 size={40} color="#059669" style={{ margin: "0 auto 10px" }} />
           <h4 style={{ margin: "0 0 6px", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-            Tudo em dia com a Casa Nova!
+            Tudo em dia com seus pagamentos!
           </h4>
           <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
             Não encontramos nenhum débito em aberto no momento. Obrigado pela sua pontualidade!

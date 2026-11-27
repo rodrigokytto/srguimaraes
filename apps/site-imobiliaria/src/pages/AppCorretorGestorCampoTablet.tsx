@@ -941,6 +941,13 @@ export default function AppCorretorGestorCampoTablet() {
             <span className="hidden sm:inline">Painel Apps</span>
           </Link>
           <div className="h-5 w-px bg-slate-700/50" />
+          {ehGama && (
+            <img
+              src={modoSolForte ? "/marcas/gama/gama-logo-principal.svg" : "/marcas/gama/gama-logo-dourado-metal.svg"}
+              alt="Gama Patrimonial"
+              style={{ height: 32, width: "auto", objectFit: "contain", display: "inline-block" }}
+            />
+          )}
           <div>
             <div className="flex items-center gap-2">
               <span className="font-extrabold text-base tracking-tight text-white flex items-center gap-1.5">

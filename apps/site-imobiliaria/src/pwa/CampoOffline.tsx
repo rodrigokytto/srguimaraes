@@ -328,7 +328,7 @@ function CampoOffline() {
   }
   return (
     <main className="pwa-offline">
-      <h1>Casa Nova · campo sem internet</h1>
+      <h1>Atendimento em Campo · Modo Offline</h1>
       <p>
         Cofre deste aparelho. Texto cifrado por senha, até 10 rascunhos e validade de 24 horas desde o último
         salvamento. A gravação no CRM ocorre após sua revisão online. Anexos originais e dados bancários são tratados na

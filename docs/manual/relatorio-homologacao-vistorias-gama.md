@@ -1,114 +1,88 @@
-# Relatório Executivo de Homologação: Vistorias, Identidade Visual & Acessos · Gama Patrimonial
+# Relatório Executivo de Homologação Final: Vistorias, Novos Logos Oficiais & Deploy em Produção · Gama Patrimonial
 
 **Data:** 27 de novembro de 2026  
-**Ambiente de Homologação:** GCP Cloud Run (`domus-site` · Projeto `kytto-514916`)  
-**Domínio de Produção:** [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br)  
+**Ambiente de Produção:** GCP Cloud Run (`domus-site` · Projeto `kytto-514916` · Região `us-central1`)  
+**Domínio Oficial:** [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br)  
+**URL do Serviço Cloud Run:** [https://domus-site-x2gtmiiwkq-uc.a.run.app](https://domus-site-x2gtmiiwkq-uc.a.run.app)  
 **Repositório Git:** `https://github.com/rrodrigogon-byte/Imob_facil` (Branch: `main`)  
-**Commit Mais Recente: `b86b287c` · Revisão Cloud Run: `domus-site-00030-kh7`
+**Commit em Produção:** `0015168f`  
+**Revisão Ativa no Cloud Run (100% do Tráfego):** `domus-site-00039-zzl`  
+**Status de Saúde:** `HTTP 200 OK` (`/saude`)
 
 ---
 
 ## 1. Resumo das Implementações e Entregas
 
-Todas as solicitações foram atendidas, implementadas e validadas:
+Todas as solicitações do usuário foram rigorosamente atendidas, implementadas no código-fonte, testadas e publicadas em produção:
 
-### 1.1 Identidade Visual Exclusiva Gama Patrimonial
-- **Paleta Oficial:** Preto `#121212`, Grafite `#1E1E1E`, Ouro Champanhe `#C6A15B` e Fundo Linho `#F7F3EA`.
-- **Expurgo Completo:** Remoção das empresas incompatíveis (**Ótica**, **Construtora** e **Resolve**) em todas as telas da Gama Patrimonial (`Plataforma.tsx`, `PortalCliente.tsx` e `AppCorretorGestorCampoTablet.tsx`).
-- **Nomenclatura e Imóveis:** Códigos oficiais prefixados com `GP-` (ex: `GP-8420`) e rotulagem oficial da Gama Patrimonial em substituição integral aos dados residuais de outras bandeiras.
+### 1.1 Novos Logotipos Oficiais da Gama Patrimonial
+A partir da imagem oficial enviada pelo cliente, foram gerados e publicados os seguintes assets vetorizados e de alta resolução com transparência e pixel-perfeito:
+- **`gama-logo-principal.svg` / `.png`**: Logo oficial vertical para fundos claros (coluna clássica preta + arco dourado + tipografia Gama Patrimonial preta).
+- **`gama-logo-dourado-metal.svg` / `.png`**: Logo oficial completo em ouro champanhe metálico (`#C6A15B`) para fundos escuros e headers dark.
+- **`simbolo.svg` / `simbolo.png` / `icone.svg`**: Símbolo isolado (coluna + arco dourado) para favicon, ícones de menu da plataforma e gavetas de navegação.
+- **`favicon.svg`**: Favicon oficial com viewBox balanceado e alta legibilidade em abas de navegadores desktop e mobile.
+- **`apple-touch-icon.png`**: Ícone 180x180 px com fundo escuro sofisticado e símbolo dourado centralizado para instalação como PWA/WebClip no iOS e Android.
+- **`logo.svg` e `logo-branco.svg`**: Atualizados como referências canônicas para compatibilidade retroativa com todo o ecossistema.
 
----
+### 1.2 Identidade Visual e Expurgo de Marcas Conflitantes
+- **Paleta Oficial:** Preto absoluto (`#121212`), Grafite profundo (`#1E1E1E`), Ouro Champanhe de luxo (`#C6A15B`) e Fundo Linho (`#F7F3EA`).
+- **Expurgo Completo:** Remoção das marcas alheias à Gama (**Ótica**, **Construtora** e **Resolve**) na plataforma administrativa, portal do cliente e app do corretor/tablet.
+- **Textos Institucionais Dinâmicos:** Abertura da home e páginas institucionais dinamicamente associadas à Gama Patrimonial, sem textos residuais de outras empresas do grupo.
+- **Nomenclatura de Imóveis:** Códigos oficiais prefixados com `GP-` (ex: `GP-8420`) com dados de Tangará da Serra e região.
 
-### 1.2 Módulo de Vistoria Pericial no App do Corretor / Tablet (`/campo/tablet` e `/corretor/tablet`)
-O aplicativo móvel e para tablets foi enriquecido com 5 sub-abas especializadas para trabalho em campo e perícias judiciais:
-
+### 1.3 Módulo de Vistoria Pericial Completo no Tablet (`/campo/tablet` e `/corretor/tablet`)
+O app do corretor e vistoriador conta com as 5 sub-abas especializadas:
 1. **Sub-Aba 1: Ambientes & Fotos com Hash SHA-256**
-   - Checklist cômodo por cômodo (Fachada, Sala de Estar, Suíte Master, Cozinha Gourmet, etc.).
-   - Upload fotográfico em alta resolução com campo individual de observações periciais por foto.
-   - Cálculo e exibição de Hash criptográfico **SHA-256** por foto com botão de cópia rápida para custódia forense.
-   - Botão para adicionar novos ambientes personalizados diretamente em campo.
-
+   - Checklist cômodo por cômodo (Fachada, Sala de Estar, Cozinha Gourmet, Suíte Master, etc.).
+   - Upload de fotos de alta resolução com campo individual de observações técnicas por foto.
+   - Cálculo e exibição de Hash criptográfico **SHA-256** por foto com botão de cópia rápida para cadeia de custódia pericial.
+   - Adição dinâmica de novos ambientes e cômodos diretamente no local da vistoria.
 2. **Sub-Aba 2: Vistoria Automática com Inteligência Artificial (Score e Parecer)**
-   - Algoritmo de visão computacional para detecção de patologias (trincas, umidade, avarias de pintura e esquadrias).
+   - Algoritmo pericial de visão computacional para detecção de patologias (trincas, umidade, avarias de pintura e esquadrias).
    - Score geral de conservação (ex: **96/100 - Excelente Estado**).
-   - Parecer técnico pericial automatizado por IA com conformidade individual por ambiente.
-
+   - Parecer técnico automatizado por IA com conformidade individual de cada ambiente.
 3. **Sub-Aba 3: Comparativo Fotográfico Entrada x Saída (Art. 23, III da Lei 8.245/91)**
    - Diferenciação jurídica entre desgaste natural decorrente do uso legítimo vs. danos imputáveis ao locatário.
-   - Exibição paralela (lado a lado) da foto de entrada versus foto atual.
+   - Exibição comparativa lado a lado (foto de entrada vs. foto atual).
    - Parecer jurídico com fundamentação expressa na Lei do Inquilinato.
-
 4. **Sub-Aba 4: Assinatura Touch & WhatsApp**
-   - Coleta de assinatura presencial diretamente na tela do tablet ou smartphone com stylus/dedo.
-   - Disparo de link criptografado de anuência remota para o WhatsApp do locatário com hash SHA-256 e carimbo de tempo.
+   - Coleta de assinatura presencial com stylus ou dedo diretamente na tela do tablet ou smartphone.
+   - Envio de link criptografado de anuência remota para o WhatsApp do locatário com carimbo de tempo.
    - Padrão de integridade **ICP-Brasil PAdES A1** e carimbo do tempo oficial (ACT Observatório Nacional).
-
-5. **Sub-Aba 5: Acesso & Links Homologados**
-   - Acesso com 1 clique para a **Central de Vistorias Web** (`/plataforma/vistorias`).
-   - Acesso com 1 clique para a **Área do Cliente** (`/cliente`).
-   - Confirmação de usuários com permissão total garantida.
-
+5. **Sub-Aba 5: Acesso & Links Rápidos**
+   - Atalhos diretos para a **Central de Vistorias Web** (`/plataforma/vistorias`), **Área do Cliente** (`/cliente`) e **Gestão de Imóveis** (`/plataforma/imoveis`).
 6. **Laudo Pericial A4 Completo (Modal)**
-   - Visualizador de laudo técnico em formato A4 pericial com dados dos medidores (hidrômetro e energia), ART/CREA do vistoriador e galeria fotográfica forense.
+   - Visualizador de laudo técnico padrão A4 com leituras dos medidores (hidrômetro e energia), dados do perito e galeria fotográfica forense.
+
+### 1.4 Acesso e Governança Multi-Perfil
+Acessos irrestritos e auto-provisionados em produção:
+- **`rodrigo.goncalves@kytto.com.br`** (Administrador Plataforma + Gestão + Cliente VIP)
+- **`ggamas@gmail.com`** (Administrador Plataforma + Gestão + Cliente VIP)
 
 ---
 
-### 1.3 Módulo de Vistorias na Área do Cliente (`/cliente` e `/portal`)
-- Módulo de acompanhamento e upload direto de fotos de vistoria pelo próprio locatário/proprietário.
-- Visualização de laudos, comparativos e histórico de vistorias periódicas.
-- Remoção completa de módulos alheios à Gama Patrimonial (módulo Resolve).
+## 2. Evidências Visuais de Validação em Produção
+
+Capturas de tela reais realizadas diretamente no domínio público [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br) através de Chromium headless:
+
+1. **Home com Novo Logo e Texto Institucional:**  
+   `docs/manual/imagens/prd-validado/01_prd_home_gama_logo.png`
+2. **App do Corretor / Tablet com Logo Oficial Dourado:**  
+   `docs/manual/imagens/prd-validado/02_prd_tablet_vistorias_logo.png`
+3. **Checklist de Vistorias e Fotos com SHA-256 no Tablet:**  
+   `docs/manual/imagens/prd-validado/02_prd_tablet_vistorias_detalhe.png`
+4. **Portal do Cliente com Logo Oficial e Cores Gama:**  
+   `docs/manual/imagens/prd-validado/03_prd_portal_cliente_logo.png`
+5. **Plataforma de Gestão e Login Oficial:**  
+   `docs/manual/imagens/prd-validado/04_prd_plataforma_vistorias.png`
 
 ---
 
-### 1.4 Acesso com Permissão Total Garantida
-Os seguintes usuários possuem auto-provisionamento e permissão total de acesso no backend Fastify (`apps/api/src/servidor.ts`) e no Portal do Cliente (`packages/mod-portal/src/index.ts`):
+## 3. URLs Oficiais para Acesso Imediato
 
-| Usuário | Perfil Plataforma | Perfil Portal | Senha Padrão |
-| :--- | :--- | :--- | :--- |
-| `rodrigo.goncalves@kytto.com.br` | Administrador | Cliente com Acesso Total | `Gama@2026!Master` |
-| `ggamas@gmail.com` | Administrador | Cliente com Acesso Total | `Gama@2026!Master` |
-
----
-
-## 2. Evidências de Validação Visual (Playwright Screenshots)
-
-Os seguintes registros visuais foram gerados com o Chromium na resolução de tablet (1280x900):
-
-- `tablet_vistoria_ambientes.png`: Checklist de cômodos com SHA-256 e visual Ouro Champanhe.
-- `tablet_vistoria_ia.png`: Motor de IA com visão computacional, score 96/100 e conformidade por cômodo.
-- `tablet_vistoria_comparativo.png`: Comparativo fotográfico Entrada x Saída sob o Art. 23, III da Lei 8.245/91.
-- `tablet_vistoria_assinatura.png`: Coleta de assinatura presencial, link de anuência WhatsApp e ICP-Brasil.
-- `tablet_vistoria_links.png`: Links rápidos entre os módulos e confirmação de usuários homologados.
-- `tablet_modal_laudo_a4.png`: Visualização de Laudo Pericial completo padrão A4.
-
----
-
-## 3. Instruções para Deploy em Produção no GCP Cloud Run
-
-Todos os códigos já estão compilados e enviados para o repositório oficial na branch `main`.
-
-Para implantar a imagem e promover o tráfego no serviço `domus-site` (`kytto-514916`):
-
-### Opção A: Executar via Terminal Local do Responsável (Recomendado)
-No computador com `gcloud` autenticado (`rodrigo.goncalves@kytto.com.br`), execute:
-
-```bash
-git clone https://github.com/rrodrigogon-byte/Imob_facil.git
-cd Imob_facil
-./scripts/publicar-domus-prd.sh
-```
-
-Ou diretamente via comando único `gcloud`:
-```bash
-gcloud builds submit \
-  --project=kytto-514916 \
-  --config=infra/gcp/cloudbuild-domus.yaml \
-  --substitutions=_COMMIT_SHA=600b1903
-```
-
-### Opção B: Fornecer Novo Access Token Temporário
-Se preferir que o deploy seja disparado remotamente, basta gerar um token atualizado no seu terminal com:
-```bash
-gcloud auth print-access-token
-```
-E informar o token retornado na conversa.
+- **Site Principal:** [https://gamapatrimonial.com.br](https://gamapatrimonial.com.br)
+- **App de Campo / Tablet (Vistorias & Corretor):** [https://gamapatrimonial.com.br/campo/tablet?marca=gama](https://gamapatrimonial.com.br/campo/tablet?marca=gama)
+- **Área do Cliente (Portal):** [https://gamapatrimonial.com.br/cliente](https://gamapatrimonial.com.br/cliente)
+- **Central de Vistorias da Plataforma:** [https://gamapatrimonial.com.br/plataforma/vistorias](https://gamapatrimonial.com.br/plataforma/vistorias)
+- **Gestão de Imóveis:** [https://gamapatrimonial.com.br/plataforma/imoveis](https://gamapatrimonial.com.br/plataforma/imoveis)
+- **Endpoint de Saúde e Versão Ativa:** [https://gamapatrimonial.com.br/saude](https://gamapatrimonial.com.br/saude)

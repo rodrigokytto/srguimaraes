@@ -5,6 +5,7 @@ import {
   formatarReais,
   type ReciboQuitacao,
 } from "../../../../packages/mod-portal/src/automacao-cobranca";
+import { useSite } from "../lib/marca";
 import type { FaturaBoletoPix } from "./ModalBoletoPix";
 
 interface ModalBaixaWhatsAppProps {
@@ -14,6 +15,8 @@ interface ModalBaixaWhatsAppProps {
 }
 
 export function ModalBaixaWhatsApp({ fatura, aoFechar, aoSucessoBaixa }: ModalBaixaWhatsAppProps) {
+  const site = useSite();
+  const nomeMarca = site.marca?.nome || "Gama Patrimonial";
   const [canal, setCanal] = useState<"whatsapp" | "pix_instantaneo" | "upload_arquivo">("whatsapp");
   // Autenticação do comprovante: digitada pela equipe a partir do comprovante do banco, nunca gerada aqui.
   const [autenticacao, setAutenticacao] = useState("");
@@ -52,7 +55,7 @@ export function ModalBaixaWhatsApp({ fatura, aoFechar, aoSucessoBaixa }: ModalBa
 
   const enviarComprovanteWhatsApp = () => {
     const texto =
-      `*Comprovante de Pagamento - Casa Nova Imóveis*\n\n` +
+      `*Comprovante de Pagamento - ${nomeMarca}*\n\n` +
       `Olá! Estou enviando o comprovante da fatura: *${fatura.descricao}*\n` +
       `Valor Pago: *${formatarReais(fatura.valorCentavos)}*\n` +
       `Data do Pagamento: *${new Date(`${dataPagamento}T12:00:00Z`).toLocaleDateString("pt-BR")}*\n` +

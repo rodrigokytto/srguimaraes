@@ -1,369 +1,929 @@
 import {
   Award,
+  Building2,
   Calculator,
+  Car,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Coins,
+  Filter,
   HelpCircle,
+  Layers,
   MessageCircle,
   Percent,
   ShieldCheck,
+  Sparkles,
+  Sun,
+  Tractor,
   TrendingDown,
+  TrendingUp,
 } from "lucide-react";
-import { useState } from "react";
-import { ComparadorEconomia } from "../components/ComparadorEconomia";
-import { SimuladorConsorcio } from "../components/SimuladorConsorcio";
-import { VitrineCartasContempladas } from "../components/VitrineCartasContempladas";
-import { linkWhatsApp } from "../lib/formato";
+import type React from "react";
+import { useMemo, useState } from "react";
+import {
+  formatarMoeda,
+  formatarPercentual,
+  simularMultiplasAdministradoras,
+  TABELAS_ADMINISTRADORAS,
+} from "../lib/consorcios/motor-consorcios";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
+import type { CartaContemplada, CategoriaConsorcio } from "../types/consorcio";
+import "./consorcios-publico.css";
+
+const CATEGORIAS_CONFIG: {
+  id: CategoriaConsorcio;
+  titulo: string;
+  icone: React.ReactNode;
+  descricao: string;
+  valorPadrao: number;
+  valorMin: number;
+  valorMax: number;
+  passo: number;
+  prazoPadrao: number;
+  prazosDisponiveis: number[];
+  chipsValores: number[];
+}[] = [
+  {
+    id: "imobiliario",
+    titulo: "Imóveis & Construção",
+    icone: <Building2 size={24} />,
+    descricao: "Casas, apartamentos, terrenos, obras, galpões e quitação de financiamento",
+    valorPadrao: 500_000,
+    valorMin: 150_000,
+    valorMax: 3_000_000,
+    passo: 25_000,
+    prazoPadrao: 180,
+    prazosDisponiveis: [120, 150, 180, 200, 240],
+    chipsValores: [200_000, 350_000, 500_000, 800_000, 1_200_000, 2_000_000],
+  },
+  {
+    id: "pesados_agro",
+    titulo: "Pesados & Agronegócio",
+    icone: <Tractor size={24} />,
+    descricao: "Tratores, colheitadeiras, caminhões, implementos e frotas agrícolas",
+    valorPadrao: 600_000,
+    valorMin: 200_000,
+    valorMax: 2_500_000,
+    passo: 50_000,
+    prazoPadrao: 100,
+    prazosDisponiveis: [60, 84, 100, 120],
+    chipsValores: [300_000, 500_000, 800_000, 1_200_000, 1_800_000, 2_500_000],
+  },
+  {
+    id: "veiculo_leve",
+    titulo: "Veículos & Automóveis",
+    icone: <Car size={24} />,
+    descricao: "Carros novos, seminovos, utilitários, SUVs, caminhonetes e frotas",
+    valorPadrao: 120_000,
+    valorMin: 40_000,
+    valorMax: 400_000,
+    passo: 5_000,
+    prazoPadrao: 72,
+    prazosDisponiveis: [36, 48, 60, 72, 84, 100],
+    chipsValores: [60_000, 90_000, 120_000, 160_000, 220_000, 320_000],
+  },
+  {
+    id: "servicos",
+    titulo: "Serviços & Energia Solar",
+    icone: <Sun size={24} />,
+    descricao: "Usinas solares fotovoltaicas, reformas estruturais e projetos técnicos",
+    valorPadrao: 60_000,
+    valorMin: 15_000,
+    valorMax: 200_000,
+    passo: 5_000,
+    prazoPadrao: 36,
+    prazosDisponiveis: [24, 36, 48],
+    chipsValores: [25_000, 45_000, 60_000, 90_000, 120_000, 180_000],
+  },
+];
+
+const CARTAS_CONTEMPLADAS_GAMA: CartaContemplada[] = [
+  {
+    id: "c1",
+    codigo: "GAMA-IMOB-850K",
+    categoria: "imobiliario",
+    administradora: "caixa_consorcios",
+    valorCredito: 850_000,
+    valorEntradaAgio: 195_000,
+    saldoDevedor: 715_000,
+    parcelasRestantes: 184,
+    valorParcelaMensal: 3_885.86,
+    status: "disponivel",
+    destaque: true,
+    observacoes:
+      "Cota contemplada liberada para casa de alto padrão, sobrado ou terreno em Tangará da Serra, Cuiabá e todo o Mato Grosso.",
+  },
+  {
+    id: "c2",
+    codigo: "GAMA-AGRO-1200K",
+    categoria: "pesados_agro",
+    administradora: "rodobens",
+    valorCredito: 1_200_000,
+    valorEntradaAgio: 280_000,
+    saldoDevedor: 1_010_000,
+    parcelasRestantes: 96,
+    valorParcelaMensal: 10_520.83,
+    status: "disponivel",
+    destaque: true,
+    observacoes:
+      "Ideal para trator, colheitadeira ou caminhão bitrem safra. Faturamento direto em concessionária homologada.",
+  },
+  {
+    id: "c3",
+    codigo: "GAMA-AUTO-280K",
+    categoria: "veiculo_leve",
+    administradora: "porto_seguro",
+    valorCredito: 280_000,
+    valorEntradaAgio: 68_000,
+    saldoDevedor: 232_000,
+    parcelasRestantes: 68,
+    valorParcelaMensal: 3_411.76,
+    status: "disponivel",
+    destaque: true,
+    observacoes:
+      "Crédito para caminhonetes (Hilux, RAM, Ranger, S10) ou SUVs novos e seminovos em todo o território nacional.",
+  },
+  {
+    id: "c4",
+    codigo: "GAMA-IMOB-450K",
+    categoria: "imobiliario",
+    administradora: "santander",
+    valorCredito: 450_000,
+    valorEntradaAgio: 115_000,
+    saldoDevedor: 380_000,
+    parcelasRestantes: 160,
+    valorParcelaMensal: 2_375.0,
+    status: "disponivel",
+    destaque: false,
+    observacoes:
+      "Excelente oportunidade para aquisição residencial ou comercial sem espera de sorteio, com liberação ágil.",
+  },
+  {
+    id: "c5",
+    codigo: "GAMA-SOLAR-180K",
+    categoria: "servicos",
+    administradora: "itau",
+    valorCredito: 180_000,
+    valorEntradaAgio: 42_000,
+    saldoDevedor: 148_000,
+    parcelasRestantes: 48,
+    valorParcelaMensal: 3_083.33,
+    status: "disponivel",
+    destaque: false,
+    observacoes:
+      "Financiamento zero juros para Usina Solar Fotovoltaica em fazenda, barracão comercial ou residência de alto consumo.",
+  },
+  {
+    id: "c6",
+    codigo: "GAMA-LOG-600K",
+    categoria: "imobiliario",
+    administradora: "bradesco",
+    valorCredito: 600_000,
+    valorEntradaAgio: 148_000,
+    saldoDevedor: 512_000,
+    parcelasRestantes: 154,
+    valorParcelaMensal: 3_324.67,
+    status: "disponivel",
+    destaque: true,
+    observacoes:
+      "Perfeito para barracão logístico, prédio comercial ou investimento de locação em polos industriais de MT.",
+  },
+  {
+    id: "c7",
+    codigo: "GAMA-FROTA-520K",
+    categoria: "pesados_agro",
+    administradora: "randon",
+    valorCredito: 520_000,
+    valorEntradaAgio: 125_000,
+    saldoDevedor: 435_000,
+    parcelasRestantes: 84,
+    valorParcelaMensal: 5_178.57,
+    status: "disponivel",
+    destaque: false,
+    observacoes:
+      "Cota contemplada para cavalos mecânicos, carretas graneleiras e caçambas rodoviárias para o transporte de grãos.",
+  },
+  {
+    id: "c8",
+    codigo: "GAMA-AUTO-120K",
+    categoria: "veiculo_leve",
+    administradora: "bb_consorcios",
+    valorCredito: 120_000,
+    valorEntradaAgio: 29_000,
+    saldoDevedor: 99_000,
+    parcelasRestantes: 54,
+    valorParcelaMensal: 1_833.33,
+    status: "disponivel",
+    destaque: false,
+    observacoes:
+      "Sedans, hatches ou utilitários para uso particular ou reforço de frota executiva sem juros bancários.",
+  },
+];
+
+const CONFIG_PADRAO = CATEGORIAS_CONFIG[0] as (typeof CATEGORIAS_CONFIG)[number];
+
+const FAQS_CONSORCIO = [
+  {
+    pergunta: "Por que o consórcio é mais vantajoso que o financiamento bancário?",
+    resposta:
+      "No financiamento bancário, incidem juros compostos com taxas anuais de 10% a 13% mais a taxa referencial (TR), fazendo o comprador pagar de 2 a 3 vezes o valor do bem em 30 anos. No consórcio imobiliário, não existem juros: você paga apenas uma taxa de administração linear diluída por todo o plano (entre 15% e 18% no total de 15 a 20 anos), resultando em economia que ultrapassa R$ 390.000,00 para imóveis de médio e alto padrão.",
+  },
+  {
+    pergunta: "O que é parcela reduzida (ou meia-parcela) até a contemplação?",
+    resposta:
+      "É uma modalidade onde o consorciado paga 50% ou 70% da parcela integral durante o período em que estiver concorrendo aos sorteios e lances. Após ser contemplado e receber a carta de crédito, a diferença é recalculada no saldo devedor restante ou diluída no prazo, aliviando o fluxo de caixa no início do projeto.",
+  },
+  {
+    pergunta: "O que é lance embutido e como ele acelera a contemplação?",
+    resposta:
+      "O lance embutido permite utilizar um percentual da própria carta de crédito (geralmente de 25% a 33%, dependendo da administradora) como oferta de lance na assembleia. Caso seu lance seja vencedor, o valor do lance é descontado do crédito recebido e você não precisa desembolsar nenhum recurso em dinheiro do seu bolso.",
+  },
+  {
+    pergunta: "Posso utilizar o FGTS no consórcio imobiliário?",
+    resposta:
+      "Sim! De acordo com as normas da Caixa e do Conselho Curador do FGTS, o saldo do FGTS pode ser utilizado tanto como oferta de lance na assembleia para antecipar a contemplação quanto para amortização de saldo devedor, quitação de parcelas ou abatimento do saldo devedor de imóvel residencial.",
+  },
+  {
+    pergunta: "Como funciona a compra de uma Carta Contemplada?",
+    resposta:
+      "A carta contemplada é uma cota que já foi sorteada ou venceu o lance e tem o crédito disponível para faturamento imediato. Você paga uma entrada (ágio) ao titular e assume a transferência oficial da titularidade perante a administradora com as parcelas restantes, obtendo o crédito em mãos sem precisar aguardar assembleias.",
+  },
+  {
+    pergunta: "Posso usar a carta para construção, reforma ou aquisição de terreno?",
+    resposta:
+      "Sim! A carta de crédito imobiliária oferece total flexibilidade: você pode comprar imóveis novos ou usados, adquirir terrenos urbanos, lotes em condomínios fechados, construir do zero ou executar reformas estruturais, além de quitar financiamentos imobiliários pré-existentes para se livrar dos juros bancários.",
+  },
+  {
+    pergunta: "Quais as garantias legais e regulamentação pelo Banco Central?",
+    resposta:
+      "Todas as 12 administradoras operadas pela Gama Patrimonial são fiscalizadas e auditadas pelo Banco Central do Brasil (BACEN), em conformidade com a Lei Federal nº 11.795/2008. Os recursos do grupo são segregados e mantidos em conta bancária vinculada, garantindo patrimônio autônomo e 100% de segurança jurídica ao consorciado.",
+  },
+];
+
+const JORNADA_PASSOS = [
+  {
+    passo: "01",
+    titulo: "Simulação & Cotação",
+    desc: "Defina o valor do crédito e o prazo ideal comparando as 12 administradoras em tempo real.",
+  },
+  {
+    passo: "02",
+    titulo: "Assembleias & Sorteios",
+    desc: "Participe mensalmente com chances de ser sorteado pela Loteria Federal logo nas primeiras parcelas.",
+  },
+  {
+    passo: "03",
+    titulo: "Estratégia de Lance",
+    desc: "Acelere sua contemplação com lance livre, lance embutido (até 33% sem desembolso) ou FGTS.",
+  },
+  {
+    passo: "04",
+    titulo: "Liberação do Crédito",
+    desc: "Carta homologada pelo BACEN para faturamento imediato do imóvel, maquinário ou veículo.",
+  },
+  {
+    passo: "05",
+    titulo: "Poder de Compra à Vista",
+    desc: "Negocie o melhor preço e obtenha descontos agressivos como comprador com dinheiro vivo em mãos.",
+  },
+];
 
 export function Consorcios() {
   const site = useSite();
-  const [abaAtiva, setAbaAtiva] = useState<"simulador" | "contempladas" | "comparador">("simulador");
+  const nomeMarca = site.marca.nomeCurto || site.marca.nome || "Gama Patrimonial";
+  const wppNumero = site.contatos.whatsappVendas || site.contatos.whatsappPlantao || "5565999025800";
+
+  const [abaAtiva, setAbaAtiva] = useState<"simulador" | "contempladas" | "administradoras" | "comparador" | "faq">(
+    "simulador",
+  );
+  const [categoria, setCategoria] = useState<CategoriaConsorcio>("imobiliario");
+
+  const configCat = useMemo((): (typeof CATEGORIAS_CONFIG)[number] => {
+    return CATEGORIAS_CONFIG.find((c) => c.id === categoria) || CONFIG_PADRAO;
+  }, [categoria]);
+
+  const [valorCredito, setValorCredito] = useState<number>(configCat.valorPadrao);
+  const [prazoMeses, setPrazoMeses] = useState<number>(configCat.prazoPadrao);
+  const [modalidade, setModalidade] = useState<"integral" | "reduzida_70" | "reduzida_50">("integral");
+
+  const [filtroCategoriaContemplada, setFiltroCategoriaContemplada] = useState<"todas" | CategoriaConsorcio>("todas");
+  const [faqAberta, setFaqAberta] = useState<number | null>(null);
 
   useSeo({
-    titulo: `Consórcios Imobiliários & Cartas Contempladas · ${site.marca.nomeCurto}`,
-    descricao:
-      "Simule consórcios imobiliários sem juros abusivos em 12 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas para compra imediata.",
+    titulo: `Consórcios Imobiliários, Agro & Frotas · ${nomeMarca}`,
+    descricao: `Simule consórcios sem juros abusivos em 12 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas com a ${nomeMarca}.`,
   });
 
-  const whats = linkWhatsApp(
-    site.contatos.whatsappPlantao,
-    `Olá! Gostaria de consultar simulação de consórcio ou cartas contempladas na ${site.marca.nomeCurto}.`,
-  );
+  const handleTrocaCategoria = (novaCat: CategoriaConsorcio) => {
+    setCategoria(novaCat);
+    const novaCfg = CATEGORIAS_CONFIG.find((c) => c.id === novaCat) || CONFIG_PADRAO;
+    setValorCredito(novaCfg.valorPadrao);
+    setPrazoMeses(novaCfg.prazoPadrao);
+  };
+
+  // Cotação simultânea nas 12 administradoras
+  const cotacoes = useMemo(() => {
+    return simularMultiplasAdministradoras(valorCredito, prazoMeses, categoria, modalidade);
+  }, [valorCredito, prazoMeses, categoria, modalidade]);
+
+  // Lista de Cartas Contempladas filtradas
+  const cartasFiltradas = useMemo(() => {
+    if (filtroCategoriaContemplada === "todas") {
+      return CARTAS_CONTEMPLADAS_GAMA;
+    }
+    return CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === filtroCategoriaContemplada);
+  }, [filtroCategoriaContemplada]);
+
+  // Lista das 12 Administradoras
+  const listaAdministradoras = useMemo(() => {
+    return Object.values(TABELAS_ADMINISTRADORAS);
+  }, []);
 
   return (
-    <div
-      className="conteudo pagina consorcios-pagina"
-      style={{ maxWidth: "1280px", margin: "0 auto", padding: "24px 16px 64px" }}
-    >
-      {/* Topo / Hero */}
-      <header
-        style={{
-          background: "linear-gradient(135deg, #064e3b 0%, #065f46 50%, #047857 100%)",
-          color: "#ffffff",
-          borderRadius: "16px",
-          padding: "36px 28px",
-          marginBottom: "32px",
-          boxShadow: "0 10px 25px -5px rgba(6, 78, 59, 0.25)",
-        }}
-      >
-        <div
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            background: "rgba(255,255,255,0.15)",
-            padding: "4px 12px",
-            borderRadius: "999px",
-            fontSize: "12px",
-            fontWeight: 700,
-            marginBottom: "16px",
-            textTransform: "uppercase",
-            letterSpacing: "0.5px",
-          }}
-        >
-          <ShieldCheck size={16} /> Fiscalizado pelo Banco Central do Brasil · Lei nº 11.795/2008
+    <div className="consorcios-publico-wrapper">
+      {/* 1. HERO BANNER EXECUTIVO GAMA PATRIMONIAL */}
+      <section className="consorcios-hero-banner">
+        <div className="consorcios-hero-badge">
+          <ShieldCheck size={16} /> Mesa Oficial de Consórcios · Autorizado Banco Central do Brasil
         </div>
-        <h1 style={{ fontSize: "2rem", fontWeight: 800, margin: "0 0 12px", lineHeight: 1.2 }}>
-          Consórcios Imobiliários & Cartas Contempladas
-        </h1>
-        <p style={{ fontSize: "1.05rem", opacity: 0.92, maxWidth: "840px", margin: "0 0 24px", lineHeight: 1.5 }}>
-          Conquiste o seu imóvel com parcelas até 65% menores que o financiamento bancário, sem juros abusivos. Simule
-          cotas com parcelas reduzidas (50% ou 70%), lance embutido, lance com FGTS ou compre cotas contempladas para
-          aquisição imediata.
+
+        <h1 className="consorcios-hero-titulo">Consórcios Estruturados & Cartas Contempladas</h1>
+        <p className="consorcios-hero-subtitulo">
+          Adquira imóveis de alto padrão, fazendas, frotas pesadas, caminhonetes ou usinas solares com taxa de
+          administração transparente, sem os juros compostos dos bancos. Compare simultaneamente propostas de 12
+          instituições financeiras líderes de mercado.
         </p>
 
-        {/* Badges de destaque */}
-        <div style={{ display: "flex", flexWrap: "wrap", gap: "16px", fontSize: "13px" }}>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "rgba(255,255,255,0.12)",
-              padding: "6px 14px",
-              borderRadius: "8px",
-            }}
-          >
-            <TrendingDown size={16} color="#6ee7b7" /> Zero Juros (Apenas Taxa de Adm.)
-          </span>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "rgba(255,255,255,0.12)",
-              padding: "6px 14px",
-              borderRadius: "8px",
-            }}
-          >
-            <Percent size={16} color="#6ee7b7" /> Parcelas Reduzidas até a Contemplação
-          </span>
-          <span
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              background: "rgba(255,255,255,0.12)",
-              padding: "6px 14px",
-              borderRadius: "8px",
-            }}
-          >
-            <Award size={16} color="#6ee7b7" /> 12 Administradoras Líderes no BACEN
-          </span>
-        </div>
-      </header>
-
-      {/* Navegação entre Abas */}
-      <nav
-        aria-label="Seções de Consórcio"
-        style={{
-          display: "flex",
-          gap: "8px",
-          borderBottom: "2px solid #e2e8f0",
-          marginBottom: "28px",
-          overflowX: "auto",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => setAbaAtiva("simulador")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "12px 20px",
-            fontSize: "14px",
-            fontWeight: 700,
-            cursor: "pointer",
-            background: "transparent",
-            border: "none",
-            borderBottom: abaAtiva === "simulador" ? "3px solid #059669" : "3px solid transparent",
-            color: abaAtiva === "simulador" ? "#065f46" : "#64748b",
-            marginBottom: "-2px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Calculator size={18} /> Simulador Multi-Administradora
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setAbaAtiva("contempladas")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "12px 20px",
-            fontSize: "14px",
-            fontWeight: 700,
-            cursor: "pointer",
-            background: "transparent",
-            border: "none",
-            borderBottom: abaAtiva === "contempladas" ? "3px solid #059669" : "3px solid transparent",
-            color: abaAtiva === "contempladas" ? "#065f46" : "#64748b",
-            marginBottom: "-2px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <Award size={18} /> Cartas Contempladas (Liberação Imediata)
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setAbaAtiva("comparador")}
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: "8px",
-            padding: "12px 20px",
-            fontSize: "14px",
-            fontWeight: 700,
-            cursor: "pointer",
-            background: "transparent",
-            border: "none",
-            borderBottom: abaAtiva === "comparador" ? "3px solid #059669" : "3px solid transparent",
-            color: abaAtiva === "comparador" ? "#065f46" : "#64748b",
-            marginBottom: "-2px",
-            whiteSpace: "nowrap",
-          }}
-        >
-          <TrendingDown size={18} /> Comparativo Consórcio vs Financiamento
-        </button>
-      </nav>
-
-      {/* Conteúdo Dinâmico da Aba Selecionada */}
-      <main>
-        {abaAtiva === "simulador" && (
-          <section>
-            <div style={{ marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 700, color: "#1e293b", margin: "0 0 6px" }}>
-                Simulador Inteligente de Consórcio Imobiliário
-              </h2>
-              <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
-                Selecione o valor do crédito desejado ou digite qualquer quantia. O motor calculará automaticamente as
-                parcelas integrais, parcelas reduzidas (50% ou 70%) e a estratégia recomendada de lance.
-              </p>
-            </div>
-            <SimuladorConsorcio />
-          </section>
-        )}
-
-        {abaAtiva === "contempladas" && (
-          <section>
-            <div style={{ marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 700, color: "#1e293b", margin: "0 0 6px" }}>
-                Vitrine Oficial de Cartas Contempladas
-              </h2>
-              <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
-                Cotas prontas com crédito liberado para aquisição, quitação ou construção imediata do seu imóvel. Todas
-                as cotas passam por auditoria jurídica antes da transferência formal.
-              </p>
-            </div>
-            <VitrineCartasContempladas />
-          </section>
-        )}
-
-        {abaAtiva === "comparador" && (
-          <section>
-            <div style={{ marginBottom: "20px" }}>
-              <h2 style={{ fontSize: "1.3rem", fontWeight: 700, color: "#1e293b", margin: "0 0 6px" }}>
-                A Matemática da Economia Real
-              </h2>
-              <p style={{ color: "#64748b", fontSize: "14px", margin: 0 }}>
-                Veja por que um consórcio estruturado com estratégia de lance custa menos da metade do juro cobrado pelo
-                sistema financeiro bancário tradicional.
-              </p>
-            </div>
-            <ComparadorEconomia />
-          </section>
-        )}
-      </main>
-
-      {/* Seção Educativa e Perguntas Frequentes */}
-      <section style={{ marginTop: "48px", borderTop: "1px solid #e2e8f0", paddingTop: "36px" }}>
-        <h3
-          style={{
-            fontSize: "1.25rem",
-            fontWeight: 700,
-            color: "#1e293b",
-            marginBottom: "20px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-          }}
-        >
-          <HelpCircle size={20} color="#059669" /> Dúvidas Frequentes sobre Consórcios
-        </h3>
-
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "16px" }}>
-          <article
-            style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
-          >
-            <h4 style={{ fontSize: "15px", fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>
-              O que é Lance Embutido?
-            </h4>
-            <p style={{ fontSize: "13px", color: "#475569", margin: 0, lineHeight: 1.5 }}>
-              É a possibilidade de utilizar até 30% do próprio valor da carta de crédito para ofertar o lance de
-              contemplação. Você não precisa desembolsar dinheiro do bolso para acelerar a contemplação da sua cota.
-            </p>
-          </article>
-
-          <article
-            style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
-          >
-            <h4 style={{ fontSize: "15px", fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>
-              Posso usar meu FGTS para contemplar?
-            </h4>
-            <p style={{ fontSize: "13px", color: "#475569", margin: 0, lineHeight: 1.5 }}>
-              Sim! Em consórcios imobiliários residenciais, as regras da Caixa/BACEN permitem utilizar 100% do saldo do
-              seu FGTS tanto para ofertar lance quanto para amortizar parcelas restantes após a contemplação.
-            </p>
-          </article>
-
-          <article
-            style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
-          >
-            <h4 style={{ fontSize: "15px", fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>
-              Como funcionam as parcelas reduzidas (50% ou 70%)?
-            </h4>
-            <p style={{ fontSize: "13px", color: "#475569", margin: 0, lineHeight: 1.5 }}>
-              Você paga uma parcela mais leve enquanto espera pela contemplação. A diferença não cobrada é diluída nas
-              parcelas restantes após você ter o crédito em mãos, facilitando o seu fluxo financeiro mensal.
-            </p>
-          </article>
-
-          <article
-            style={{ background: "#f8fafc", padding: "18px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
-          >
-            <h4 style={{ fontSize: "15px", fontWeight: 700, color: "#0f172a", margin: "0 0 8px" }}>
-              Como é feita a transferência de uma Carta Contemplada?
-            </h4>
-            <p style={{ fontSize: "13px", color: "#475569", margin: 0, lineHeight: 1.5 }}>
-              A transferência é feita diretamente pela administradora oficial com anuência contratual e cadastro de
-              crédito aprovado. O valor do crédito fica garantido na conta vinculada da administradora para o pagamento
-              do imóvel.
-            </p>
-          </article>
+        <div className="consorcios-hero-badges-grid">
+          <div className="consorcios-hero-pill">
+            <Coins size={16} color="#c6a15b" />
+            <span>Zero Juros Bancários</span>
+          </div>
+          <div className="consorcios-hero-pill">
+            <Percent size={16} color="#c6a15b" />
+            <span>Lance Embutido até 33%</span>
+          </div>
+          <div className="consorcios-hero-pill">
+            <Award size={16} color="#c6a15b" />
+            <span>Cartas Contempladas Imediatas</span>
+          </div>
+          <div className="consorcios-hero-pill">
+            <TrendingUp size={16} color="#c6a15b" />
+            <span>Economia Superior a 40%</span>
+          </div>
+          <div className="consorcios-hero-pill">
+            <Building2 size={16} color="#c6a15b" />
+            <span>Uso de FGTS Homologado</span>
+          </div>
         </div>
       </section>
 
-      {/* Card de Atendimento WhatsApp */}
-      {whats && (
-        <aside
-          style={{
-            marginTop: "36px",
-            background: "#ecfdf5",
-            border: "1px solid #a7f3d0",
-            borderRadius: "14px",
-            padding: "24px 28px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            flexWrap: "wrap",
-            gap: "16px",
-          }}
-        >
-          <div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-                color: "#065f46",
-                fontWeight: 800,
-                fontSize: "16px",
-                marginBottom: "4px",
-              }}
-            >
-              <CheckCircle2 size={18} /> Atendimento com Especialista de Consórcios
+      {/* 2. JORNADA DE CONTEMPLAÇÃO EM 5 PASSOS */}
+      <div className="consorcios-passos-container">
+        <div className="consorcios-passos-titulo">
+          <Sparkles size={18} color="#c6a15b" />
+          <span>Jornada de Contemplação e Planejamento Financeiro</span>
+        </div>
+        <div className="consorcios-passos-grid">
+          {JORNADA_PASSOS.map((item) => (
+            <div key={item.passo} className="consorcios-passo-card">
+              <span className="consorcios-passo-num">{item.passo}</span>
+              <h4 className="consorcios-passo-titulo">{item.titulo}</h4>
+              <p className="consorcios-passo-desc">{item.desc}</p>
             </div>
-            <p style={{ color: "#047857", fontSize: "13px", margin: 0 }}>
-              Tire dúvidas sobre grupos em andamento, médias históricas de lance e estratégia personalizada para a sua
-              renda.
+          ))}
+        </div>
+      </div>
+
+      {/* 3. NAVEGAÇÃO DE ABAS MODERNAS */}
+      <nav className="consorcios-nav-abas">
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "simulador" ? "ativo" : ""}`}
+          onClick={() => setAbaAtiva("simulador")}
+        >
+          <Calculator size={18} /> Simulador Multi-Marcas (12 Administradoras)
+        </button>
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "contempladas" ? "ativo" : ""}`}
+          onClick={() => setAbaAtiva("contempladas")}
+        >
+          <Award size={18} /> Cartas Contempladas ({CARTAS_CONTEMPLADAS_GAMA.length} Cotas)
+        </button>
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "administradoras" ? "ativo" : ""}`}
+          onClick={() => setAbaAtiva("administradoras")}
+        >
+          <Layers size={18} /> 12 Administradoras BACEN
+        </button>
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "comparador" ? "ativo" : ""}`}
+          onClick={() => setAbaAtiva("comparador")}
+        >
+          <TrendingDown size={18} /> Comparativo Consórcio vs Bancos
+        </button>
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "faq" ? "ativo" : ""}`}
+          onClick={() => setAbaAtiva("faq")}
+        >
+          <HelpCircle size={18} /> Dúvidas Frequentes & FAQ
+        </button>
+      </nav>
+
+      {/* 4. ABA 1: SIMULADOR MULTI-ADMINISTRADORA INTEGRADO */}
+      {abaAtiva === "simulador" && (
+        <section className="consorcios-sim-box">
+          <div className="consorcios-secao-cabecalho">
+            <h2>Simulação Inteligente Multi-Marcas</h2>
+            <p>
+              Selecione a categoria do bem, defina o crédito desejado e compare em tempo real as propostas das
+              principais instituições financeiras autorizadas do país.
             </p>
           </div>
-          <a
-            href={whats}
-            target="_blank"
-            rel="noreferrer"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "8px",
-              background: "#059669",
-              color: "#ffffff",
-              padding: "12px 22px",
-              borderRadius: "8px",
-              fontWeight: 700,
-              fontSize: "14px",
-              textDecoration: "none",
-              boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
-            }}
-          >
-            <MessageCircle size={18} /> Conversar com Especialista no WhatsApp
-          </a>
-        </aside>
+
+          {/* Grid de Seleção de Categorias com Ícones Elegantes */}
+          <div className="consorcios-cats-grid">
+            {CATEGORIAS_CONFIG.map((cat) => {
+              const selecionada = cat.id === categoria;
+              return (
+                <button
+                  key={cat.id}
+                  type="button"
+                  className={`consorcios-cat-card ${selecionada ? "ativo" : ""}`}
+                  onClick={() => handleTrocaCategoria(cat.id)}
+                >
+                  <div className="consorcios-cat-icone">{cat.icone}</div>
+                  <div className="consorcios-cat-titulo">{cat.titulo}</div>
+                  <div className="consorcios-cat-desc">{cat.descricao}</div>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Painel de Controles de Crédito, Prazo e Modalidade */}
+          <div className="consorcios-controles-painel">
+            {/* Controle 1: Valor do Crédito */}
+            <div className="consorcios-controle-grupo">
+              <div className="consorcios-controle-cabecalho">
+                <span className="consorcios-controle-rotulo">Crédito Desejado:</span>
+                <span className="consorcios-controle-destaque">{formatarMoeda(valorCredito)}</span>
+              </div>
+              <input
+                type="range"
+                className="consorcios-slider"
+                min={configCat.valorMin}
+                max={configCat.valorMax}
+                step={configCat.passo}
+                value={valorCredito}
+                onChange={(e) => setValorCredito(Number(e.target.value))}
+              />
+              <div className="consorcios-chips-grid">
+                {configCat.chipsValores.map((val) => (
+                  <button
+                    key={val}
+                    type="button"
+                    className={`consorcios-chip-btn ${val === valorCredito ? "ativo" : ""}`}
+                    onClick={() => setValorCredito(val)}
+                  >
+                    {formatarMoeda(val)}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Controle 2: Prazo Desejado */}
+            <div className="consorcios-controle-grupo">
+              <div className="consorcios-controle-cabecalho">
+                <span className="consorcios-controle-rotulo">Prazo de Pagamento:</span>
+                <span className="consorcios-controle-destaque">
+                  {prazoMeses} meses ({(prazoMeses / 12).toFixed(1)} anos)
+                </span>
+              </div>
+              <div className="consorcios-chips-grid">
+                {configCat.prazosDisponiveis.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className={`consorcios-chip-btn ${p === prazoMeses ? "ativo" : ""}`}
+                    onClick={() => setPrazoMeses(p)}
+                  >
+                    {p} meses ({(p / 12).toFixed(1)} anos)
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Controle 3: Modalidade de Parcela */}
+            <div className="consorcios-controle-grupo">
+              <div className="consorcios-controle-cabecalho">
+                <span className="consorcios-controle-rotulo">Modalidade de Parcela:</span>
+                <span style={{ fontSize: "14px", fontWeight: "600", color: "#a88440" }}>
+                  {modalidade === "integral" && "Parcela Integral Padrão (100%)"}
+                  {modalidade === "reduzida_70" && "Parcela Reduzida (70% até a contemplação)"}
+                  {modalidade === "reduzida_50" && "Meia Parcela (50% até a contemplação)"}
+                </span>
+              </div>
+              <div className="consorcios-chips-grid">
+                <button
+                  type="button"
+                  className={`consorcios-chip-btn ${modalidade === "integral" ? "ativo" : ""}`}
+                  onClick={() => setModalidade("integral")}
+                >
+                  Parcela Integral (100%)
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-chip-btn ${modalidade === "reduzida_70" ? "ativo" : ""}`}
+                  onClick={() => setModalidade("reduzida_70")}
+                >
+                  Parcela Reduzida (70%)
+                </button>
+                <button
+                  type="button"
+                  className={`consorcios-chip-btn ${modalidade === "reduzida_50" ? "ativo" : ""}`}
+                  onClick={() => setModalidade("reduzida_50")}
+                >
+                  Meia Parcela (50%)
+                </button>
+              </div>
+            </div>
+
+            {/* Card de Estratégia de Lance Embutido & FGTS */}
+            <div className="consorcios-lance-estrategia-box">
+              <div className="consorcios-lance-col">
+                <span className="consorcios-lance-rotulo">⚡ Lance Embutido Sugerido (30% da Carta):</span>
+                <span className="consorcios-lance-valor">{formatarMoeda(valorCredito * 0.3)}</span>
+                <small className="consorcios-lance-nota">
+                  Utilize parte da própria carta de crédito para acelerar a contemplação sem tirar dinheiro do bolso.
+                  Crédito líquido a receber: {formatarMoeda(valorCredito * 0.7)}.
+                </small>
+              </div>
+              <div className="consorcios-lance-col">
+                <span className="consorcios-lance-rotulo">🏠 Uso do FGTS (Modalidade Imóveis):</span>
+                <span className="consorcios-lance-valor">100% Permitido BACEN</span>
+                <small className="consorcios-lance-nota">
+                  Utilize seu saldo de FGTS como lance para contemplação rápida ou para amortizar o saldo devedor.
+                </small>
+              </div>
+            </div>
+          </div>
+
+          {/* Resultados Comparativos das Administradoras */}
+          <div className="consorcios-resultados-titulo">
+            <h3>Administradoras Homologadas Disponíveis ({cotacoes.length} Opções)</h3>
+            <span style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>
+              Classificado por Menor Parcela Mensal
+            </span>
+          </div>
+
+          <div className="consorcios-cards-marcas-grid">
+            {cotacoes.map(({ administradora, resultado }, index) => {
+              const valorParcelaExibida =
+                resultado.parcelaReduzidaMensal && modalidade !== "integral"
+                  ? resultado.parcelaReduzidaMensal
+                  : resultado.parcelaIntegralMensal;
+
+              const mensagemWhatsApp = encodeURIComponent(
+                `Olá! Simulei uma cota de Consórcio na ${nomeMarca}:\n\n` +
+                  `• Administradora: ${administradora.nome}\n` +
+                  `• Categoria: ${configCat.titulo}\n` +
+                  `• Crédito: ${formatarMoeda(valorCredito)}\n` +
+                  `• Prazo: ${prazoMeses} meses\n` +
+                  `• Parcela Estimada: ${formatarMoeda(valorParcelaExibida)}/mês (${modalidade === "integral" ? "Integral" : "Reduzida"})\n` +
+                  `• Economia vs Financiamento: ${formatarMoeda(resultado.comparativoFinanciamento.economiaConsorcioValor)}\n\n` +
+                  `Gostaria de verificar os grupos em andamento com maior índice de contemplação!`,
+              );
+
+              const linkWpp = `https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${mensagemWhatsApp}`;
+
+              return (
+                <div key={administradora.id} className={`consorcios-marca-card ${index === 0 ? "destaque" : ""}`}>
+                  {index === 0 && <span className="consorcios-marca-tag-top">Menor Custo</span>}
+
+                  <div className="consorcios-marca-topo">
+                    <h4 className="consorcios-marca-nome">{administradora.nome}</h4>
+                    <span className="consorcios-marca-taxas">
+                      Taxa Adm Total: {formatarPercentual(administradora.taxaAdmMediaPct)} · Fundo Reserva: 2,0%
+                    </span>
+                  </div>
+
+                  <div className="consorcios-marca-parcela-bloco">
+                    <div className="consorcios-marca-parcela-valor">{formatarMoeda(valorParcelaExibida)}</div>
+                    <div className="consorcios-marca-parcela-rotulo">
+                      {modalidade === "integral" ? "Parcela Mensal Integral" : "Parcela Reduzida até a Contemplação"}
+                    </div>
+                  </div>
+
+                  <ul className="consorcios-marca-beneficios">
+                    <li>
+                      <CheckCircle2 size={16} color="#c6a15b" /> Lance Embutido:{" "}
+                      <strong>Até {administradora.maxLanceEmbutidoPct}%</strong>
+                    </li>
+                    <li>
+                      <CheckCircle2 size={16} color="#c6a15b" /> Economia vs Financiamento:{" "}
+                      <strong style={{ color: "#a88440" }}>
+                        +{formatarMoeda(resultado.comparativoFinanciamento.economiaConsorcioValor)}
+                      </strong>
+                    </li>
+                    <li>
+                      <CheckCircle2 size={16} color="#c6a15b" /> Prazo Máximo:{" "}
+                      {Math.max(...administradora.prazosDisponiveis)} meses
+                    </li>
+                  </ul>
+
+                  <a href={linkWpp} target="_blank" rel="noopener noreferrer" className="consorcios-btn-wpp-cotacao">
+                    <MessageCircle size={16} /> Solicitar Proposta no WhatsApp
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 5. ABA 2: VITRINE DE CARTAS CONTEMPLADAS */}
+      {abaAtiva === "contempladas" && (
+        <section className="consorcios-sim-box">
+          <div className="consorcios-secao-cabecalho">
+            <h2>Cartas Contempladas para Aquisição Imediata</h2>
+            <p>
+              Créditos aprovados e já contemplados para quem precisa do imóvel, caminhonete ou maquinário agora. Pague a
+              entrada (ágio) e assuma as parcelas restantes com juros zero.
+            </p>
+          </div>
+
+          {/* Filtros de Categoria nas Cartas Contempladas */}
+          <div className="consorcios-filtro-contempladas-grid">
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroCategoriaContemplada === "todas" ? "ativo" : ""}`}
+              onClick={() => setFiltroCategoriaContemplada("todas")}
+            >
+              <Filter size={15} /> Todas as Cotas ({CARTAS_CONTEMPLADAS_GAMA.length})
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroCategoriaContemplada === "imobiliario" ? "ativo" : ""}`}
+              onClick={() => setFiltroCategoriaContemplada("imobiliario")}
+            >
+              <Building2 size={15} /> Imóveis & Terrenos (
+              {CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === "imobiliario").length})
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroCategoriaContemplada === "pesados_agro" ? "ativo" : ""}`}
+              onClick={() => setFiltroCategoriaContemplada("pesados_agro")}
+            >
+              <Tractor size={15} /> Pesados & Agro MT (
+              {CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === "pesados_agro").length})
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroCategoriaContemplada === "veiculo_leve" ? "ativo" : ""}`}
+              onClick={() => setFiltroCategoriaContemplada("veiculo_leve")}
+            >
+              <Car size={15} /> Veículos & Caminhonetes (
+              {CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === "veiculo_leve").length})
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroCategoriaContemplada === "servicos" ? "ativo" : ""}`}
+              onClick={() => setFiltroCategoriaContemplada("servicos")}
+            >
+              <Sun size={15} /> Energia Solar & Serviços (
+              {CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === "servicos").length})
+            </button>
+          </div>
+
+          <div className="consorcios-cards-marcas-grid">
+            {cartasFiltradas.map((carta) => {
+              const admObj = TABELAS_ADMINISTRADORAS[carta.administradora];
+              const msgWpp = encodeURIComponent(
+                `Olá! Gostaria de formalizar a compra da Carta Contemplada ${carta.codigo} (${carta.categoria}):\n\n` +
+                  `• Administradora: ${admObj?.nome || carta.administradora}\n` +
+                  `• Valor do Crédito: ${formatarMoeda(carta.valorCredito)}\n` +
+                  `• Entrada (Ágio): ${formatarMoeda(carta.valorEntradaAgio)}\n` +
+                  `• Saldo: ${carta.parcelasRestantes}x de ${formatarMoeda(carta.valorParcelaMensal)}\n\n` +
+                  `Como podemos formalizar a cessão de direitos na ${nomeMarca}?`,
+              );
+              const link = `https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${msgWpp}`;
+
+              return (
+                <div key={carta.id} className="consorcios-marca-card destaque">
+                  <span className="consorcios-marca-tag-top">Crédito Imediato</span>
+
+                  <div className="consorcios-marca-topo">
+                    <span style={{ fontSize: "12px", fontWeight: "700", color: "#c6a15b" }}>{carta.codigo}</span>
+                    <h4 className="consorcios-marca-nome">{admObj?.nome || carta.administradora}</h4>
+                    <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0" }}>{carta.observacoes}</p>
+                  </div>
+
+                  <div className="consorcios-marca-parcela-bloco">
+                    <div style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>Valor Liberado do Bem:</div>
+                    <div style={{ fontSize: "24px", fontWeight: "800", color: "#a88440", margin: "2px 0 8px" }}>
+                      {formatarMoeda(carta.valorCredito)}
+                    </div>
+
+                    <div
+                      style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginTop: "8px" }}
+                    >
+                      <span>Entrada / Ágio:</span>
+                      <strong style={{ color: "#d97706" }}>{formatarMoeda(carta.valorEntradaAgio)}</strong>
+                    </div>
+
+                    <div
+                      style={{ display: "flex", justifyContent: "space-between", fontSize: "13px", marginTop: "4px" }}
+                    >
+                      <span>Parcelas:</span>
+                      <strong>
+                        {carta.parcelasRestantes}x de {formatarMoeda(carta.valorParcelaMensal)}
+                      </strong>
+                    </div>
+                  </div>
+
+                  <a href={link} target="_blank" rel="noopener noreferrer" className="consorcios-btn-wpp-cotacao">
+                    <MessageCircle size={16} /> Reservar Cota com a Mesa
+                  </a>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 6. ABA 3: 12 ADMINISTRADORAS HOMOLOGADAS BACEN */}
+      {abaAtiva === "administradoras" && (
+        <section className="consorcios-sim-box">
+          <div className="consorcios-secao-cabecalho">
+            <h2>As 12 Administradoras Líderes do Mercado Brasileiro</h2>
+            <p>
+              A {nomeMarca} opera com as maiores instituições reguladas e auditadas pelo Banco Central do Brasil.
+              Transparência total em taxas, fundos de reserva e regras de lances.
+            </p>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table className="consorcios-tabela-institucional">
+              <thead>
+                <tr>
+                  <th>Instituição Financeira</th>
+                  <th>Segmentos Atendidos</th>
+                  <th>Taxa Adm Total</th>
+                  <th>Fundo Reserva</th>
+                  <th>Lance Embutido</th>
+                  <th>Prazo Máximo</th>
+                  <th>Atendimento</th>
+                </tr>
+              </thead>
+              <tbody>
+                {listaAdministradoras.map((adm) => {
+                  const msgWpp = encodeURIComponent(
+                    `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${adm.nome} na ${nomeMarca}.`,
+                  );
+                  const link = `https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${msgWpp}`;
+
+                  return (
+                    <tr key={adm.id}>
+                      <td style={{ fontWeight: 700, color: "#1e293b" }}>{adm.nome}</td>
+                      <td>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                          {adm.categoriasAtendidas.map((cat) => (
+                            <span key={cat} className="consorcios-badge-cat">
+                              {cat === "imobiliario" && "Imóveis"}
+                              {cat === "pesados_agro" && "Agro / Pesados"}
+                              {cat === "veiculo_leve" && "Automóveis"}
+                              {cat === "servicos" && "Energia Solar"}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td style={{ fontWeight: 600, color: "#0e6b57" }}>{formatarPercentual(adm.taxaAdmMediaPct)}</td>
+                      <td>{formatarPercentual(adm.fundoReservaPct)}</td>
+                      <td>
+                        {adm.permiteLanceEmbutido ? (
+                          <span style={{ color: "#16a34a", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
+                        ) : (
+                          <span style={{ color: "#94a3b8" }}>Não permite</span>
+                        )}
+                      </td>
+                      <td>{Math.max(...adm.prazosDisponiveis)} meses</td>
+                      <td>
+                        <a href={link} target="_blank" rel="noopener noreferrer" className="consorcios-tabela-btn-wpp">
+                          <MessageCircle size={14} /> Consultar
+                        </a>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* 7. ABA 4: COMPARADOR DE ECONOMIA (CONSÓRCIO VS BANCOS) */}
+      {abaAtiva === "comparador" && (
+        <section className="consorcios-sim-box">
+          <div className="consorcios-secao-cabecalho">
+            <h2>Por que o Consórcio é Matematicamente Superior?</h2>
+            <p>
+              Veja o confronto real entre a taxa de administração linear da {nomeMarca} e os juros compostos cobrados
+              pelos bancos em um crédito imobiliário de R$ 500.000,00 em 180 meses.
+            </p>
+          </div>
+
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: "14px" }}>
+              <thead>
+                <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0" }}>
+                  <th style={{ padding: "16px", color: "#475569" }}>Critério de Análise</th>
+                  <th style={{ padding: "16px", color: "#a88440", fontWeight: "800" }}>{nomeMarca} Consórcios</th>
+                  <th style={{ padding: "16px", color: "#dc2626", fontWeight: "800" }}>Financiamento Bancário</th>
+                  <th style={{ padding: "16px", color: "#a88440", fontWeight: "800" }}>Sua Vantagem</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Remuneração / Juros</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>
+                    Zero Juros (Taxa linear de 15% a 18% no plano todo)
+                  </td>
+                  <td style={{ padding: "16px", color: "#dc2626" }}>Juros compostos de ~11,5% a.a. + TR</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Sem efeito bola de neve</td>
+                </tr>
+                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Custo Total Pago</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "800", fontSize: "16px" }}>
+                    R$ 590.000,00
+                  </td>
+                  <td style={{ padding: "16px", color: "#dc2626", fontWeight: "800", fontSize: "16px" }}>
+                    R$ 987.764,66
+                  </td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "800", fontSize: "16px" }}>
+                    Economia de R$ 397.764,66 (40% a menos)
+                  </td>
+                </tr>
+                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Entrada Obrigatória</td>
+                  <td style={{ padding: "16px", color: "#a88440" }}>
+                    0% de entrada obrigatória (início apenas com a 1ª parcela)
+                  </td>
+                  <td style={{ padding: "16px", color: "#dc2626" }}>Exige 20% a 30% à vista (R$ 100k a R$ 150k)</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Preserva liquidez de caixa</td>
+                </tr>
+                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
+                  <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Aceleração de Retirada</td>
+                  <td style={{ padding: "16px", color: "#a88440" }}>Lances livres, lance embutido (até 33%) e FGTS</td>
+                  <td style={{ padding: "16px", color: "#64748b" }}>Imediata (porém preso à dívida por 30 anos)</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Estratégia sob medida</td>
+                </tr>
+                <tr>
+                  <td style={{ padding: "16px", fontWeight: "700", color: "#1e293b" }}>Proteção do Bem</td>
+                  <td style={{ padding: "16px", color: "#a88440" }}>
+                    Atualização anual por INCC/IPCA garantindo poder de compra
+                  </td>
+                  <td style={{ padding: "16px", color: "#64748b" }}>Saldo reajustado que eleva a dívida nominal</td>
+                  <td style={{ padding: "16px", color: "#a88440", fontWeight: "700" }}>Patrimônio blindado</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* 8. ABA 5: DÚVIDAS FREQUENTES & FAQ */}
+      {abaAtiva === "faq" && (
+        <section className="consorcios-sim-box">
+          <div className="consorcios-secao-cabecalho">
+            <h2>Dúvidas Frequentes sobre Consórcios</h2>
+            <p>Entenda como funciona o sistema de consórcios da {nomeMarca} e planeje sua aquisição com segurança.</p>
+          </div>
+
+          <div className="consorcios-faq-lista">
+            {FAQS_CONSORCIO.map((faq, idx) => {
+              const aberta = faqAberta === idx;
+              return (
+                <div
+                  key={faq.pergunta}
+                  className="consorcios-faq-item"
+                  onClick={() => setFaqAberta(aberta ? null : idx)}
+                >
+                  <div className="consorcios-faq-pergunta">
+                    <span>{faq.pergunta}</span>
+                    {aberta ? <ChevronUp size={18} color="#a88440" /> : <ChevronDown size={18} color="#94a3b8" />}
+                  </div>
+                  {aberta && <p className="consorcios-faq-resposta">{faq.resposta}</p>}
+                </div>
+              );
+            })}
+          </div>
+        </section>
       )}
     </div>
   );

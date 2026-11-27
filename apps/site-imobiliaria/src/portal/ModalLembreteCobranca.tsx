@@ -5,6 +5,7 @@ import {
   gerarMensagemLembreteWhatsApp,
   gerarPixCopiaECola,
 } from "../../../../packages/mod-portal/src/automacao-cobranca";
+import { useSite } from "../lib/marca";
 import type { FaturaBoletoPix } from "./ModalBoletoPix";
 
 interface ModalLembreteCobrancaProps {
@@ -18,18 +19,25 @@ export function ModalLembreteCobranca({
   telefoneCliente = "65999999999",
   aoFechar,
 }: ModalLembreteCobrancaProps) {
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const [gatilho, setGatilho] = useState<GatilhoLembrete>("D-0");
   const [telefone, setTelefone] = useState(telefoneCliente);
   const [copiado, setCopiado] = useState(false);
   const [disparado, setDisparado] = useState(false);
 
-  const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+  const origem =
+    typeof window !== "undefined"
+      ? window.location.origin
+      : ehGama
+        ? "https://gamapatrimonial.com.br"
+        : "https://imob.kytto.com.br";
   const linkBoleto = `${origem}/cliente?fatura=${fatura.id}`;
-  const chavePix = "financeiro@casanova.kytto.com.br";
+  const chavePix = ehGama ? "financeiro@gamapatrimonial.com.br" : "financeiro@kytto.com.br";
   const pixCopiaECola = gerarPixCopiaECola(
     chavePix,
-    "Casa Nova Imoveis Tangara",
-    "Tangara da Serra",
+    ehGama ? "Gama Patrimonial" : "Imobiliaria",
+    ehGama ? "Cuiaba" : "Tangara da Serra",
     fatura.valorCentavos,
     `FAT${fatura.codigo || fatura.id.slice(0, 8)}`,
   );

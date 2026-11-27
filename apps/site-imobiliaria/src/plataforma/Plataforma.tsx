@@ -51,11 +51,13 @@ const CHAVE_FAVORITOS = "plataforma-favoritos";
 
 function lerMenu(): boolean {
   try {
-    localStorage.setItem("plataforma-menu", "recolhido");
+    const salvo = localStorage.getItem("plataforma-menu");
+    if (salvo === "recolhido") return true;
+    if (salvo === "aberto") return false;
   } catch {
     /* sem armazenamento */
   }
-  return true;
+  return false;
 }
 
 export function Plataforma() {
@@ -84,7 +86,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       (window.location.hostname.toLowerCase().includes("gama") ||
         window.location.hostname.toLowerCase().includes("domus") ||
         window.location.pathname.startsWith("/plataforma/erp")));
-  const logoIcone = ehGama ? "/marcas/gama/icone.svg" : "/marcas/casanova/icone.png";
+  const logoIcone = ehGama ? "/marcas/gama/simbolo.svg" : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -251,12 +253,6 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   useEffect(() => {
     setAbertoCelular(false);
     setHoverMenu(false);
-    setRecolhido(true);
-    try {
-      localStorage.setItem("plataforma-menu", "recolhido");
-    } catch {
-      /* sem armazenamento */
-    }
   }, [local.key, local.pathname]);
   // Trocar apenas a aba preserva o foco no controle usado pelo teclado.
   // biome-ignore lint/correctness/useExhaustiveDependencies: o caminho determina a troca de página.
@@ -371,12 +367,6 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         onMouseLeave={() => {
           if (!celular) {
             setHoverMenu(false);
-            setRecolhido(true);
-            try {
-              localStorage.setItem("plataforma-menu", "recolhido");
-            } catch {
-              /* sem armazenamento */
-            }
           }
         }}
         onClick={(e) => {
@@ -384,7 +374,6 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           if (el.closest("a") && !el.closest(".plat-modulo")) {
             setAbertoCelular(false);
             setHoverMenu(false);
-            setRecolhido(true);
           }
         }}
         onKeyDown={(e) => {
@@ -410,7 +399,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
               : ativo?.label === "Resolve"
                 ? "Resolve · Serviços & Reformas"
                 : ativo?.label === "Construtora"
-                  ? "Casa Nova Construtora"
+                  ? "Gama Engenharia & Projetos"
                   : ativo?.label === "Ótica"
                     ? "Ótica Kytto"
                     : ativo?.label === "ERP"
@@ -476,7 +465,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                   : ativo?.label === "Resolve"
                     ? "Resolve · Serviços & Reformas"
                     : ativo?.label === "Construtora"
-                      ? "Casa Nova Construtora"
+                      ? "Gama Engenharia & Projetos"
                       : ativo?.label === "Ótica"
                         ? "Ótica Kytto"
                         : ativo?.label === "Consórcios"

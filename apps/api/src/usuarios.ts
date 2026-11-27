@@ -96,6 +96,7 @@ export class ServicoUsuarios {
       perfilAtivo?: string;
       senha: string;
       ativo?: boolean;
+      trocarSenha?: boolean;
     },
   ) {
     const hash = await hashSenha(dados.senha);
@@ -117,6 +118,7 @@ export class ServicoUsuarios {
           perfis: dados.perfis ?? existente.perfis,
           perfilAtivo: dados.perfilAtivo ?? existente.perfilAtivo,
           ativo: dados.ativo ?? true,
+          trocarSenha: dados.trocarSenha ?? false,
           senhaHash: hash,
           versao: existente.versao + 1,
         };
@@ -133,6 +135,7 @@ export class ServicoUsuarios {
         perfis: dados.perfis,
         perfilAtivo: dados.perfilAtivo,
         ativo: dados.ativo ?? true,
+        trocarSenha: dados.trocarSenha ?? false,
         versao: 1,
         senhaHash: hash,
         criadoEm: new Date().toISOString(),

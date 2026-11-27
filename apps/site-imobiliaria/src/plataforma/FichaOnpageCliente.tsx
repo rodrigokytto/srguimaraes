@@ -32,7 +32,7 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
   const capacidadeFinanciamento = renda * 35; // Balizador médio Caixa/Bancos 30% a 35% de parcela
 
   const copiarResumoWhatsApp = () => {
-    const texto = `*RESUMO EXECUTIVO DO CLIENTE · CASA NOVA IMÓVEIS*
+    const texto = `*RESUMO EXECUTIVO DO CLIENTE · GAMA PATRIMONIAL*
 📋 *Nome:* ${p.pessoa.nome}
 🆔 *ID:* ${p.pessoa.id.slice(0, 8)} | *Tipo:* ${p.pessoa.tipo === "PJ" ? "Pessoa Jurídica" : "Pessoa Física"}
 📞 *Telefone:* ${telefone}
@@ -43,8 +43,8 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
 ⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheiro(renda * 60)} (Economia de até 45% vs Bancos)
 📑 *Vistorias Imobiliárias:* Integradas com IA e Assinatura Digital ICP-Brasil
 ⭐ *Qualidade do Cadastro:* ${p.pessoa.qualidade}%
-🎯 *Segmento:* ${p.segmentos.map((s) => s.nome).join(", ") || "Cliente Geral"}
-📅 *Emitido em:* ${hoje} via Plataforma Casa Nova & Kytto ERP`;
+  🎯 *Segmento:* ${p.segmentos.map((s) => s.nome).join(", ") || "Cliente Geral"}
+📅 *Emitido em:* ${hoje} via Plataforma Gama Patrimonial ERP`;
 
     navigator.clipboard.writeText(texto);
     setCopiado(true);
@@ -74,8 +74,8 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
         {/* Cabeçalho */}
         <header className="onpage-cabecalho">
           <div className="onpage-marca-info">
-            <h2>CASA NOVA NEGÓCIOS IMOBILIÁRIOS & KYTTO ERP</h2>
-            <p>Tangará da Serra - MT • CRECI J 6949 • Diretoria Comercial & Operações</p>
+            <h2>GAMA PATRIMONIAL · GESTÃO IMOBILIÁRIA & ERP</h2>
+            <p>Cuiabá - MT • CRECI-MT • Diretoria Comercial & Soluções Financeiras</p>
           </div>
           <div className="onpage-doc-tipo">
             <span className="onpage-doc-badge">Ficha Executiva On-Page</span>
@@ -255,8 +255,10 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
 
         {/* Rodapé Institucional */}
         <footer className="onpage-rodape">
-          <span>Casa Nova Negócios Imobiliários Ltda • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)</span>
-          <span>Plataforma Kytto ERP • Tangará da Serra - MT</span>
+          <span>
+            Gama Patrimonial & Soluções Financeiras Ltda • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)
+          </span>
+          <span>Plataforma Gama Patrimonial ERP • Cuiabá - MT</span>
         </footer>
       </article>
     </div>

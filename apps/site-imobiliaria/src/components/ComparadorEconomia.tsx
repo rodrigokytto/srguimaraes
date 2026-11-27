@@ -28,8 +28,8 @@ export const ComparadorEconomia: React.FC<ComparadorProps> = ({ resultado }) => 
         Por que o Consórcio é Matematicamente Superior ao Financiamento?
       </h3>
       <p style={{ color: "#64748b", fontSize: "15px", marginBottom: "24px" }}>
-        Veja o confronto real entre a taxa de administração transparente da Domus e os juros compostos dos bancos para
-        um crédito de {formatarMoeda(valorCredito)}.
+        Veja o confronto real entre a taxa de administração transparente da Gama Consórcios e os juros compostos dos
+        bancos para um crédito de {formatarMoeda(valorCredito)}.
       </p>
 
       <div style={{ overflowX: "auto" }}>
@@ -37,7 +37,7 @@ export const ComparadorEconomia: React.FC<ComparadorProps> = ({ resultado }) => 
           <thead>
             <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0" }}>
               <th style={{ padding: "14px", color: "#475569" }}>Critério de Análise</th>
-              <th style={{ padding: "14px", color: "#0e6b57", fontWeight: "700" }}>Domus Consórcios</th>
+              <th style={{ padding: "14px", color: "#0e6b57", fontWeight: "700" }}>Gama Consórcios</th>
               <th style={{ padding: "14px", color: "#dc2626", fontWeight: "700" }}>Financiamento Bancário</th>
               <th style={{ padding: "14px", color: "#0e6b57", fontWeight: "700" }}>Sua Vantagem</th>
             </tr>

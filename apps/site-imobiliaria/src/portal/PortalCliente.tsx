@@ -59,7 +59,10 @@ type Cenario = {
 export default function PortalCliente() {
   useSeo({ titulo: "Portal do cliente" });
   const site = useSite();
-  const ehGama = site.chave === "domus";
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const nomeMarca = site.marca?.nome || "Gama Patrimonial";
+  const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
+  const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
   const abasDisponiveis = abas.filter(([id]) => !(ehGama && id === "ordens_servico"));
   const [painel, setPainel] = useState<PainelCliente | null>(null),
     [carregando, setCarregando] = useState(true),
@@ -101,15 +104,17 @@ export default function PortalCliente() {
       valorCentavos: valorCentavos,
       vencimento: cob.vencimento ? new Date(cob.vencimento).toLocaleDateString("pt-BR") : "20/11/2026",
       linhaDigitavel: "74891.12502 00142.859124 00000.000108 1 98820000245000",
-      pixCopiaECola: `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valorReais}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***630489AB`,
+      pixCopiaECola: `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valorReais}5802BR5925GAMA PATRIMONIAL CREDITO6006CUIABA62070503***630489AB`,
       codigoBarras: "74891988200002450001250001428591200000000100",
       nossoNumero: "26/200041-8",
       documentoNumero: cob.id.replace("cob-", "FAT-2026-"),
       beneficiario: {
-        nome: "CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA",
+        nome: razaoSocial,
         cnpj: "14.285.912/0001-80",
         agenciaCodigo: "0812 / 14285-9",
-        endereco: "Av. Brasil, 1500 - Tangará da Serra - MT",
+        endereco: ehGama
+          ? "Av. Historiador Rubens de Mendonça, Cuiabá - MT"
+          : "Av. Brasil, 1500 - Tangará da Serra - MT",
       },
       pagador: {
         nome: painel?.cliente?.nome || "Carlos Eduardo Silveira",
@@ -136,7 +141,7 @@ export default function PortalCliente() {
         cpfCnpj: "456.789.012-34",
       },
       beneficiario: {
-        nome: "CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA",
+        nome: razaoSocial,
         cnpj: "14.285.912/0001-80",
       },
       contratoReferencia: "CON-2026-LOC-0142",
@@ -172,7 +177,7 @@ export default function PortalCliente() {
         },
         {
           papel: "Administradora / Interveniente",
-          nome: "CASA NOVA NEGÓCIOS IMOBILIÁRIOS LTDA",
+          nome: razaoSocial,
           cpfCnpj: "14.285.912/0001-80",
           statusAssinatura: "assinado",
           dataHoraAssinatura: "02/01/2026 às 11:05:00",
@@ -433,7 +438,9 @@ export default function PortalCliente() {
         comprometimentoRendaPct: 29.8,
         analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
         registroCorban: "Resoluções CMN 3.954 e 4.935 / BACEN",
-        parecerTecnico: "Crédito habitacional aprovado pelo Correspondente Casa Nova com enquadramento no SBPE Caixa.",
+        parecerTecnico: ehGama
+          ? "Crédito habitacional aprovado pelo Correspondente Oficial Gama Corban com enquadramento no SBPE Caixa e Bancos Autorizados BACEN."
+          : "Crédito habitacional aprovado pelo Correspondente Bancário com enquadramento no SBPE Caixa.",
         condicoesEspeciais: [
           "Apresentar comprovação de quitação do IPTU 2026 antes da assinatura.",
           "Validade de 90 dias a contar da emissão deste certificado.",
@@ -444,7 +451,7 @@ export default function PortalCliente() {
         {
           etapa: "1_simulacao_qualificacao",
           dataHoraUtc: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          responsavel: "Casa Nova Corban",
+          responsavel: ehGama ? "Gama Corban BACEN" : "Correspondente Bancário",
           observacao: "Simulação inicial realizada e enquadrada no programa habitacional.",
         },
         {
@@ -466,7 +473,7 @@ export default function PortalCliente() {
     setPropostasCorban([propDemo]);
     setPropostaCorbanAtiva(propDemo);
     setAba("credito");
-    setAviso("Você está navegando na Área do Cliente da Casa Nova Imóveis!");
+    setAviso(`Você está navegando na Área do Cliente da ${nomeMarca}!`);
   };
   async function carregar() {
     setErro("");
@@ -538,9 +545,14 @@ export default function PortalCliente() {
   return (
     <div className="portal-cliente">
       <header className="portal-topo">
-        <Link to="/" className="portal-marca">
-          {site.marca.nome}
-          <span>Portal do cliente</span>
+        <Link to="/" className="portal-marca" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          {site.marca.logoUrl && (
+            <img src={site.marca.logoUrl} alt={site.marca.nome} style={{ height: 42, width: "auto" }} />
+          )}
+          <div>
+            <div>{site.marca.nome}</div>
+            <span>Portal do cliente</span>
+          </div>
         </Link>
         {painel ? (
           <div>
@@ -581,9 +593,11 @@ export default function PortalCliente() {
                 }}
               >
                 <ShieldCheck size={14} />
-                <span>Correspondente Bancário Oficial · Casa Nova Corban</span>
+                <span>Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}</span>
               </div>
-              <span className="portal-sobrancelha">Seu imóvel, sua tranquilidade</span>
+              <span className="portal-sobrancelha">
+                {ehGama ? "Gama Patrimonial · Gestão & Crédito" : "Seu imóvel, sua tranquilidade"}
+              </span>
               <h1>
                 Área Exclusiva do Cliente,
                 <br />
@@ -768,7 +782,7 @@ export default function PortalCliente() {
                     Avisos 3 e 1 dia antes, Pix no vencimento e oferta de segunda via 1 dia depois se continuar em
                     aberto.
                   </p>
-                  <p>O envio automático depende da ativação do canal pela Casa Nova.</p>
+                  <p>O envio automático depende da ativação do canal pela {nomeMarca}.</p>
                   <div className="portal-acoes">
                     <button
                       type="button"
@@ -1216,7 +1230,7 @@ export default function PortalCliente() {
                           <span
                             style={{ fontSize: "12px", fontWeight: 800, color: "#065f46", textTransform: "uppercase" }}
                           >
-                            Correspondente Bancário Oficial · Casa Nova Corban
+                            Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}
                           </span>
                         </div>
                         <h2 style={{ fontSize: "20px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px 0" }}>

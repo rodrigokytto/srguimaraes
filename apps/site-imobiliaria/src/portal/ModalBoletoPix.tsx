@@ -6,6 +6,7 @@ import {
   gerarLinhaDigitavelBoleto,
   gerarPixCopiaECola,
 } from "../../../../packages/mod-portal/src/automacao-cobranca";
+import { useSite } from "../lib/marca";
 
 export interface FaturaBoletoPix {
   id: string;
@@ -32,6 +33,9 @@ interface ModalBoletoPixProps {
 }
 
 export function ModalBoletoPix({ fatura, aoFechar, aoAbrirBaixa }: ModalBoletoPixProps) {
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const nomeMarca = ehGama ? "Gama Patrimonial" : site.marca?.nome || "Imobiliária";
   const [copiadoLinha, setCopiadoLinha] = useState(false);
   const [copiadoPix, setCopiadoPix] = useState(false);
   const [pixQrBase64, setPixQrBase64] = useState<string>("");
@@ -55,13 +59,13 @@ export function ModalBoletoPix({ fatura, aoFechar, aoAbrirBaixa }: ModalBoletoPi
   const dadosBoleto = gerarLinhaDigitavelBoleto(banco, fatura.valorCentavos, fatura.vencimento, nossoNumero);
   const linhaDigitavel = fatura.linhaDigitavel || dadosBoleto.linhaDigitavel;
 
-  const chavePix = "financeiro@casanova.kytto.com.br";
+  const chavePix = ehGama ? "financeiro@gamapatrimonial.com.br" : "financeiro@kytto.com.br";
   const pixCopiaECola =
     fatura.pixCopiaECola ||
     gerarPixCopiaECola(
       chavePix,
-      "Casa Nova Imóveis Tangará",
-      "Tangará da Serra",
+      ehGama ? "Gama Patrimonial" : "Imobiliaria",
+      ehGama ? "Cuiaba" : "Tangara da Serra",
       fatura.valorCentavos,
       `FAT${nossoNumero}`,
     );
@@ -96,7 +100,7 @@ export function ModalBoletoPix({ fatura, aoFechar, aoAbrirBaixa }: ModalBoletoPi
 
   const enviarWhatsApp = () => {
     const texto =
-      `*Casa Nova Imóveis - Boleto e Pix para Pagamento*\n\n` +
+      `*${nomeMarca} - Boleto e Pix para Pagamento*\n\n` +
       `Fatura: *${fatura.descricao}*\n` +
       `Vencimento: *${new Date(`${fatura.vencimento.slice(0, 10)}T12:00:00Z`).toLocaleDateString("pt-BR")}*\n` +
       `Valor: *${formatarReais(fatura.valorCentavos)}*\n\n` +
@@ -394,9 +398,15 @@ export function ModalBoletoPix({ fatura, aoFechar, aoAbrirBaixa }: ModalBoletoPi
                   }}
                 >
                   <span style={{ fontSize: "10px", color: "#64748b" }}>Beneficiário / Cedente</span>
-                  <div style={{ fontWeight: 600 }}>Casa Nova Imóveis - Grupo Kytto · CNPJ 00.000.000/0001-00</div>
+                  <div style={{ fontWeight: 600 }}>
+                    {ehGama
+                      ? "Gama Patrimonial & Soluções Financeiras · CNPJ 14.285.912/0001-80"
+                      : `${nomeMarca} · CNPJ 00.000.000/0001-00`}
+                  </div>
                   <div style={{ fontSize: "11px", color: "#64748b" }}>
-                    Av. Brasil, 1500 - Tangará da Serra - MT · CRECI-MT J 5892
+                    {ehGama
+                      ? "Av. Historiador Rubens de Mendonça, Cuiabá - MT · CRECI-MT J 6949"
+                      : "Av. Brasil, 1500 - Tangará da Serra - MT"}
                   </div>
                 </div>
                 <div

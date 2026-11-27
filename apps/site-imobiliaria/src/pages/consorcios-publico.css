@@ -1,0 +1,681 @@
+/* Estilização Executiva da Vitrine Pública de Consórcios — Gama Patrimonial
+   Paleta Oficial: Preto Nobre (#121212, #1c1a17), Dourado Champagne (#c6a15b, #a88440), Marfim (#f7f3ea, #faf6ee) */
+
+.consorcios-publico-wrapper {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 32px 20px 80px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: #121212;
+}
+
+/* Hero Executivo Gama — Preto Nobre & Dourado Champagne */
+.consorcios-hero-banner {
+  background: linear-gradient(135deg, #121212 0%, #1a1917 45%, #24221f 100%);
+  color: #ffffff !important;
+  border-radius: 20px;
+  padding: 44px 36px;
+  margin-bottom: 36px;
+  box-shadow: 0 16px 36px -10px rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  position: relative;
+  overflow: hidden;
+}
+
+.consorcios-hero-banner::before {
+  content: "";
+  position: absolute;
+  top: -80px;
+  right: -80px;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(198, 161, 91, 0.22) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.consorcios-hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(198, 161, 91, 0.15);
+  border: 1px solid rgba(198, 161, 91, 0.5);
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #f7f3ea !important;
+  margin-bottom: 18px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  backdrop-filter: blur(6px);
+}
+
+.consorcios-hero-titulo {
+  font-size: 2.35rem !important;
+  font-weight: 800 !important;
+  color: #ffffff !important;
+  margin: 0 0 14px 0 !important;
+  line-height: 1.2 !important;
+  letter-spacing: -0.5px;
+}
+
+.consorcios-hero-subtitulo {
+  font-size: 1.08rem !important;
+  color: rgba(247, 243, 234, 0.92) !important;
+  max-width: 860px;
+  margin: 0 0 28px 0 !important;
+  line-height: 1.6;
+}
+
+.consorcios-hero-badges-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.consorcios-hero-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(198, 161, 91, 0.35);
+  padding: 8px 16px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #f7f3ea !important;
+  backdrop-filter: blur(4px);
+}
+
+/* Navegação das Abas em Pílulas Modernas */
+.consorcios-nav-abas {
+  display: flex;
+  gap: 10px;
+  background: #efe9d9;
+  padding: 6px;
+  border-radius: 14px;
+  margin-bottom: 36px;
+  overflow-x: auto;
+}
+
+.consorcios-aba-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 22px;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  border-radius: 10px;
+  color: #6e685e;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.consorcios-aba-btn:hover {
+  color: #a88440;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.consorcios-aba-btn.ativo {
+  background: #121212;
+  color: #c6a15b;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+/* Container do Simulador */
+.consorcios-sim-box {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 36px;
+  border: 1px solid #e5dec9;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.04);
+}
+
+.consorcios-secao-cabecalho {
+  text-align: center;
+  margin-bottom: 32px;
+}
+
+.consorcios-secao-cabecalho h2 {
+  font-size: 26px !important;
+  font-weight: 800 !important;
+  color: #121212 !important;
+  margin: 0 0 8px 0 !important;
+}
+
+.consorcios-secao-cabecalho p {
+  font-size: 15px;
+  color: #6e685e;
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+/* Seletor de Categorias */
+.consorcios-cats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+  margin-bottom: 32px;
+}
+
+.consorcios-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 20px 16px;
+  border-radius: 14px;
+  border: 2px solid #e5dec9;
+  background: #faf6ee;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.consorcios-cat-card:hover {
+  border-color: #c6a15b;
+  transform: translateY(-2px);
+}
+
+.consorcios-cat-card.ativo {
+  border-color: #c6a15b;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(198, 161, 91, 0.22);
+}
+
+.consorcios-cat-icone {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  transition: all 0.2s ease;
+}
+
+.consorcios-cat-card.ativo .consorcios-cat-icone {
+  background: #121212;
+  color: #c6a15b;
+  border: 1px solid #c6a15b;
+}
+
+.consorcios-cat-card:not(.ativo) .consorcios-cat-icone {
+  background: #e5dec9;
+  color: #6e685e;
+}
+
+.consorcios-cat-titulo {
+  font-size: 16px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.consorcios-cat-card.ativo .consorcios-cat-titulo {
+  color: #121212;
+}
+
+.consorcios-cat-card:not(.ativo) .consorcios-cat-titulo {
+  color: #3e3b36;
+}
+
+.consorcios-cat-desc {
+  font-size: 12px;
+  color: #6e685e;
+  line-height: 1.4;
+}
+
+/* Painel de Controles: Valor, Prazo e Modalidade */
+.consorcios-controles-painel {
+  background: #faf6ee;
+  border: 1px solid #e5dec9;
+  border-radius: 16px;
+  padding: 28px;
+  margin-bottom: 36px;
+}
+
+.consorcios-controle-grupo {
+  margin-bottom: 24px;
+}
+
+.consorcios-controle-grupo:last-child {
+  margin-bottom: 0;
+}
+
+.consorcios-controle-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: 10px;
+}
+
+.consorcios-controle-rotulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: #3e3b36;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.consorcios-controle-destaque {
+  font-size: 24px;
+  font-weight: 800;
+  color: #121212;
+}
+
+.consorcios-slider {
+  width: 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #e5dec9;
+  outline: none;
+  accent-color: #c6a15b;
+  cursor: pointer;
+}
+
+.consorcios-chips-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.consorcios-chip-btn {
+  padding: 6px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #e5dec9;
+  background: #ffffff;
+  color: #3e3b36;
+  transition: all 0.15s ease;
+}
+
+.consorcios-chip-btn:hover {
+  border-color: #c6a15b;
+  color: #a88440;
+}
+
+.consorcios-chip-btn.ativo {
+  background: #121212;
+  color: #c6a15b;
+  border-color: #121212;
+}
+
+/* Grid de Resultados das 12 Administradoras */
+.consorcios-resultados-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.consorcios-resultados-titulo h3 {
+  font-size: 19px !important;
+  font-weight: 800 !important;
+  color: #121212 !important;
+  margin: 0 !important;
+}
+
+.consorcios-cards-marcas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.consorcios-marca-card {
+  background: #ffffff;
+  border: 1px solid #e5dec9;
+  border-radius: 16px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  transition: all 0.25s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.consorcios-marca-card:hover {
+  border-color: #c6a15b;
+  box-shadow: 0 10px 25px -5px rgba(198, 161, 91, 0.2);
+  transform: translateY(-3px);
+}
+
+.consorcios-marca-card.destaque {
+  border: 2px solid #c6a15b;
+  background: linear-gradient(180deg, #faf6ee 0%, #ffffff 40%);
+}
+
+.consorcios-marca-tag-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: #121212;
+  color: #c6a15b;
+  border-left: 1px solid #c6a15b;
+  border-bottom: 1px solid #c6a15b;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-bottom-left-radius: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.consorcios-marca-topo {
+  margin-bottom: 16px;
+}
+
+.consorcios-marca-nome {
+  font-size: 18px;
+  font-weight: 800;
+  color: #121212;
+  margin: 0 0 4px 0;
+}
+
+.consorcios-marca-taxas {
+  font-size: 12px;
+  color: #6e685e;
+  font-weight: 500;
+}
+
+.consorcios-marca-parcela-bloco {
+  background: #faf6ee;
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 18px;
+  border: 1px solid #e5dec9;
+}
+
+.consorcios-marca-parcela-valor {
+  font-size: 26px;
+  font-weight: 800;
+  color: #121212;
+  margin: 0 0 2px 0;
+}
+
+.consorcios-marca-parcela-rotulo {
+  font-size: 12px;
+  color: #6e685e;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.consorcios-marca-beneficios {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 20px 0;
+  font-size: 13px;
+  color: #3e3b36;
+}
+
+.consorcios-marca-beneficios li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+/* Botão Executivo Gama — Ouro Champagne Metálico */
+.consorcios-btn-wpp-cotacao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: #c6a15b;
+  color: #121212 !important;
+  border: 1px solid #a88440;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 12px;
+  border-radius: 10px;
+  transition: all 0.2s ease;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.consorcios-btn-wpp-cotacao:hover {
+  background: #a88440;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}
+
+/* FAQ Accordion */
+.consorcios-faq-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.consorcios-faq-item {
+  background: #ffffff;
+  border: 1px solid #e5dec9;
+  border-radius: 12px;
+  padding: 20px 24px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.consorcios-faq-item:hover {
+  border-color: #c6a15b;
+}
+
+.consorcios-faq-pergunta {
+  font-size: 16px;
+  font-weight: 700;
+  color: #121212;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0;
+}
+
+.consorcios-faq-resposta {
+  font-size: 14px;
+  color: #3e3b36;
+  line-height: 1.6;
+  margin: 12px 0 0 0;
+}
+
+/* Jornada de Contemplação em 5 Passos */
+.consorcios-passos-container {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 32px;
+}
+
+.consorcios-passos-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #0e6b57;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 16px;
+}
+
+.consorcios-passos-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+.consorcios-passo-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px;
+  position: relative;
+  transition: all 0.2s ease;
+}
+
+.consorcios-passo-card:hover {
+  border-color: #0e6b57;
+  transform: translateY(-2px);
+}
+
+.consorcios-passo-num {
+  font-size: 20px;
+  font-weight: 800;
+  color: #c6a15b;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.consorcios-passo-titulo {
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin: 0 0 6px 0;
+}
+
+.consorcios-passo-desc {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+  margin: 0;
+}
+
+/* Painel de Lances Estratégicos no Simulador */
+.consorcios-lance-estrategia-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+  background: #ffffff;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.consorcios-lance-col {
+  display: flex;
+  flex-direction: column;
+}
+
+.consorcios-lance-rotulo {
+  font-size: 13px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
+}
+
+.consorcios-lance-valor {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0e6b57;
+  margin-bottom: 4px;
+}
+
+.consorcios-lance-nota {
+  font-size: 12px;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Filtros da Vitrine de Cartas Contempladas */
+.consorcios-filtro-contempladas-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+  justify-content: center;
+}
+
+.consorcios-filtro-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #475569;
+  transition: all 0.15s ease;
+}
+
+.consorcios-filtro-btn:hover {
+  border-color: #0e6b57;
+  color: #0e6b57;
+}
+
+.consorcios-filtro-btn.ativo {
+  background: #0e6b57;
+  color: #ffffff;
+  border-color: #0e6b57;
+}
+
+/* Tabela Institucional das 12 Administradoras BACEN */
+.consorcios-tabela-institucional {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  margin-top: 8px;
+}
+
+.consorcios-tabela-institucional th {
+  padding: 14px 16px;
+  background: #f8fafc;
+  border-bottom: 2px solid #e2e8f0;
+  color: #475569;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.consorcios-tabela-institucional td {
+  padding: 14px 16px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #334155;
+  vertical-align: middle;
+}
+
+.consorcios-tabela-institucional tr:hover td {
+  background: #f8fafc;
+}
+
+.consorcios-badge-cat {
+  display: inline-block;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 4px;
+}
+
+.consorcios-tabela-btn-wpp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #25d366;
+  color: #ffffff !important;
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.consorcios-tabela-btn-wpp:hover {
+  background: #1ebc59;
+}

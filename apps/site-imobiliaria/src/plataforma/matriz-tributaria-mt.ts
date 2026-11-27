@@ -108,7 +108,7 @@ export const REGRAS_MATRIZ_TRIBUTARIA: RegraMatrizTributaria[] = [
   {
     id: "reg-01",
     codigoRegra: "KYT-SRV-001",
-    descricaoGrupo: "Serviços de Reparo Rápido & Marido de Aluguel (Resolve Casa Nova)",
+    descricaoGrupo: "Serviços de Reparo Rápido & Manutenção Predial (Resolve 360)",
     tipoOperacao: "servico_marido_aluguel",
     ncm: "00000000",
     cnae: "4330-4/04",
@@ -332,7 +332,7 @@ export const REGRAS_MATRIZ_TRIBUTARIA: RegraMatrizTributaria[] = [
     aliquotaCofins: 3.0,
     reformaIbsTeste: 0.1,
     reformaCbsTeste: 0.9,
-    beneficioFiscalMt: "Mercadoria de alta rotatividade no Resolve Casa Nova e loja online",
+    beneficioFiscalMt: "Mercadoria de alta rotatividade no Resolve 360 e loja online",
   },
   {
     id: "reg-10",
@@ -355,7 +355,7 @@ export const REGRAS_MATRIZ_TRIBUTARIA: RegraMatrizTributaria[] = [
     aliquotaCofins: 7.6,
     reformaIbsTeste: 0.1,
     reformaCbsTeste: 0.9,
-    beneficioFiscalMt: "Linha premium Smart Home Casa Nova com margem integrada e garantia estendida",
+    beneficioFiscalMt: "Linha premium Smart Home com margem integrada e garantia estendida",
   },
 ];
 
