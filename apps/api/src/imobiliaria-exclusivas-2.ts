@@ -473,6 +473,15 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       const i = await imovel(e, param(req, "codigo"));
       const bytes = new Uint8Array(Buffer.from(b.arquivoBase64, "base64"));
       if (bytes.length === 0 || bytes.length > LIMITE_BYTES) throw new ErroHttp(413, "Arquivo vazio ou acima de 8 MB.");
+      // O tipo declarado tem de bater com a assinatura do arquivo (PDF, PNG ou JPEG): extensão trocada é recusada.
+      const comeca = (...b: number[]) => b.every((x, i) => bytes[i] === x);
+      const confere =
+        b.mime === "application/pdf"
+          ? comeca(0x25, 0x50, 0x44, 0x46)
+          : b.mime === "image/png"
+            ? comeca(0x89, 0x50, 0x4e, 0x47)
+            : comeca(0xff, 0xd8, 0xff);
+      if (!confere) throw new ErroHttp(415, "O conteúdo do arquivo não corresponde ao tipo informado.");
       const id = randomUUID();
       const em = agora().toISOString();
       const doc: Dossie["documentos"][number] = {

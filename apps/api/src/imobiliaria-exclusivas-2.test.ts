@@ -378,6 +378,22 @@ describe("rotas do dossiê", () => {
     expect(arq.rawPayload.toString()).toContain("matricula sintetica");
   });
 
+  it("arquivo com tipo declarado diferente do conteúdo responde 415", async () => {
+    const { app, h } = await montar();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/dossies/CA1/documentos",
+      headers: h("gestor"),
+      payload: {
+        categoria: "matricula",
+        nomeArquivo: "m.pdf",
+        mime: "application/pdf",
+        arquivoBase64: Buffer.from("<html>não é pdf</html>").toString("base64"),
+      },
+    });
+    expect(r.statusCode).toBe(415);
+  });
+
   it("certidão sem tipo reconhecido responde 400 e não deixa arquivo no bucket", async () => {
     const { app, h, armazenamento } = await montar({ armazenamento: true, leitor: () => "{}" });
     const gravar = vi.spyOn(armazenamento!, "gravar");
