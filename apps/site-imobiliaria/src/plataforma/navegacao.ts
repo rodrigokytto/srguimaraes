@@ -193,8 +193,9 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     }
     return podeVer(acesso, s);
   }).map((s) => {
-    if (ehGama && ROTULOS_CLEAN_GAMA[s.label]) {
-      return { ...s, label: ROTULOS_CLEAN_GAMA[s.label] };
+    const rotuloGama = ehGama ? ROTULOS_CLEAN_GAMA[s.label] : undefined;
+    if (rotuloGama) {
+      return { ...s, label: rotuloGama };
     }
     return s;
   });
