@@ -1,4 +1,4 @@
-import { AlertTriangle, Eye } from "lucide-react";
+import { AlertCircle, AlertTriangle, Eye, LogIn, RefreshCw, ShieldAlert } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api, guardarTokenPainel, SITE } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -129,34 +129,223 @@ export function ErroPainel({ mensagem, aoTentar }: { mensagem: string; aoTentar?
 
   let textoExibicao = mensagem;
   if (ehSessaoExpirada) {
-    textoExibicao = "Sua sessão expirou. Entre de novo.";
+    textoExibicao = "Sua sessão expirou por segurança. Reconecte-se com seu usuário e senha.";
   } else if (ehPermissao) {
     textoExibicao = `Acesso restrito: seu perfil de usuário não possui permissão para esta ação (${mensagem}).`;
   } else if (ehTenant) {
     textoExibicao = "Tenant ou unidade não localizada. Tente novamente.";
   }
 
-  return (
-    <div className="painel-pagina vazio">
-      <p>{textoExibicao}</p>
-      {ehSessaoExpirada ? (
-        <button
-          type="button"
-          className="botao"
-          onClick={() => {
-            guardarTokenPainel(null);
-            window.location.reload();
+  if (ehSessaoExpirada) {
+    return (
+      <div
+        className="painel-pagina vazio"
+        style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "60vh" }}
+      >
+        <div
+          style={{
+            maxWidth: "460px",
+            width: "100%",
+            background: "#ffffff",
+            borderRadius: "18px",
+            border: "1px solid rgba(198, 161, 91, 0.32)",
+            boxShadow: "0 14px 38px rgba(18, 18, 18, 0.08)",
+            padding: "36px 30px",
+            textAlign: "center",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "14px",
           }}
         >
-          Entrar de novo
-        </button>
-      ) : (
-        aoTentar && (
-          <button type="button" className="botao" onClick={aoTentar}>
-            Tentar novamente
+          <div
+            style={{
+              width: "58px",
+              height: "58px",
+              borderRadius: "50%",
+              background: "rgba(198, 161, 91, 0.12)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              color: "#C6A15B",
+              marginBottom: "2px",
+            }}
+          >
+            <ShieldAlert size={30} />
+          </div>
+
+          <span
+            style={{
+              fontSize: "11px",
+              fontWeight: 800,
+              letterSpacing: "0.14em",
+              textTransform: "uppercase",
+              color: "#C6A15B",
+              background: "rgba(198, 161, 91, 0.1)",
+              padding: "4px 12px",
+              borderRadius: "20px",
+              border: "1px solid rgba(198, 161, 91, 0.25)",
+            }}
+          >
+            Segurança do Painel
+          </span>
+
+          <h2
+            style={{
+              fontSize: "20px",
+              fontWeight: 700,
+              color: "#121212",
+              margin: "2px 0 0",
+              letterSpacing: "-0.02em",
+            }}
+          >
+            Sessão encerrada por segurança
+          </h2>
+
+          <p
+            style={{
+              fontSize: "14px",
+              color: "#525252",
+              lineHeight: "1.55",
+              margin: 0,
+            }}
+          >
+            Sua autenticação de operador expirou para assegurar a confidencialidade e a integridade das operações
+            imobiliárias. Clique abaixo para reconectar com seu usuário e senha.
+          </p>
+
+          <button
+            type="button"
+            onClick={() => {
+              guardarTokenPainel(null);
+              window.location.reload();
+            }}
+            style={{
+              marginTop: "8px",
+              width: "100%",
+              padding: "13px 20px",
+              borderRadius: "10px",
+              background: "linear-gradient(135deg, #C6A15B 0%, #A8833B 100%)",
+              color: "#121212",
+              fontSize: "14px",
+              fontWeight: 700,
+              border: "none",
+              cursor: "pointer",
+              boxShadow: "0 4px 14px rgba(198, 161, 91, 0.35)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              transition: "transform 0.15s, box-shadow 0.15s",
+            }}
+          >
+            <LogIn size={18} />
+            Entrar com credenciais
           </button>
-        )
-      )}
+
+          <Link
+            to="/"
+            style={{
+              fontSize: "13px",
+              color: "#737373",
+              textDecoration: "none",
+              marginTop: "4px",
+            }}
+          >
+            Voltar para o site público
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      className="painel-pagina vazio"
+      style={{ display: "flex", justifyContent: "center", alignItems: "center", minHeight: "50vh" }}
+    >
+      <div
+        style={{
+          maxWidth: "460px",
+          width: "100%",
+          background: "#ffffff",
+          borderRadius: "18px",
+          border: "1px solid rgba(220, 38, 38, 0.2)",
+          boxShadow: "0 12px 32px rgba(18, 18, 18, 0.06)",
+          padding: "32px 28px",
+          textAlign: "center",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          gap: "12px",
+        }}
+      >
+        <div
+          style={{
+            width: "52px",
+            height: "52px",
+            borderRadius: "50%",
+            background: "rgba(220, 38, 38, 0.1)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            color: "#dc2626",
+          }}
+        >
+          <AlertCircle size={28} />
+        </div>
+        <span
+          style={{
+            fontSize: "11px",
+            fontWeight: 800,
+            letterSpacing: "0.12em",
+            textTransform: "uppercase",
+            color: "#dc2626",
+          }}
+        >
+          {ehPermissao ? "Acesso Restrito" : "Aviso"}
+        </span>
+        <h2 style={{ fontSize: "18px", fontWeight: 700, color: "#121212", margin: 0 }}>
+          {ehPermissao ? "Permissão insuficiente" : "Não foi possível carregar"}
+        </h2>
+        <p style={{ fontSize: "14px", color: "#525252", lineHeight: "1.5", margin: 0 }}>{textoExibicao}</p>
+        {aoTentar ? (
+          <button
+            type="button"
+            className="botao"
+            style={{
+              marginTop: "8px",
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+            }}
+            onClick={aoTentar}
+          >
+            <RefreshCw size={16} /> Tentar novamente
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="botao"
+            style={{
+              marginTop: "8px",
+              width: "100%",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+            }}
+            onClick={() => window.location.reload()}
+          >
+            <RefreshCw size={16} /> Atualizar página
+          </button>
+        )}
+        <Link to="/" style={{ fontSize: "13px", color: "#737373", textDecoration: "none" }}>
+          Voltar para o site público
+        </Link>
+      </div>
     </div>
   );
 }

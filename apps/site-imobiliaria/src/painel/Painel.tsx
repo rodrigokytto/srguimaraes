@@ -34,6 +34,7 @@ import { useSessaoPainel } from "../lib/useSessaoPainel";
 
 export function Painel() {
   const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const [logado, setLogado] = useSessaoPainel();
   const navegar = useNavigate();
   const local = useLocation();
@@ -67,7 +68,7 @@ export function Painel() {
     navegar("/painel");
   };
   return (
-    <div className={`painel gestao-shell ${menuAberto ? "gestao-menu-aberto" : ""}`}>
+    <div className={`painel gestao-shell ${ehGama ? "tema-gama" : ""} ${menuAberto ? "gestao-menu-aberto" : ""}`}>
       <a className="pular" href="#conteudo-gestao">
         Ir para o conteúdo
       </a>
@@ -93,7 +94,9 @@ export function Painel() {
         <Link to="/" className="painel-logo" title="Ver o site">
           <Logo claro />
         </Link>
-        <span className="gestao-menu-legenda">Operação da imobiliária</span>
+        <span className="gestao-menu-legenda">
+          {ehGama ? "Gama Patrimonial · Operação" : "Operação da imobiliária"}
+        </span>
         <nav aria-label="Painel">
           <ItemMenu para="/painel" fim icone={<LayoutDashboard aria-hidden="true" />}>
             Central de trabalho
@@ -182,10 +185,11 @@ function ItemMenu({
             style={{
               fontSize: "10px",
               fontWeight: 700,
-              padding: "1px 6px",
+              padding: "2px 7px",
               borderRadius: "4px",
-              background: "rgba(255, 255, 255, 0.18)",
-              color: "#ffffff",
+              background: "rgba(198, 161, 91, 0.22)",
+              color: "#E5C378",
+              border: "1px solid rgba(198, 161, 91, 0.35)",
               whiteSpace: "nowrap",
             }}
           >
@@ -199,6 +203,7 @@ function ItemMenu({
 
 export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () => void; titulo?: string }) {
   const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const [usuario, setUsuario] = useState("");
   const [senha, setSenha] = useState("");
   const [codigo, setCodigo] = useState("");
@@ -282,16 +287,17 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
     }
   };
   return (
-    <div className="entrar">
+    <div className={`entrar ${ehGama ? "entrar-gama" : ""}`}>
       <form className="entrar-cartao" method="post" action="/painel/entrar" onSubmit={enviar}>
-        <Logo />
-        <h1>{titulo}</h1>
-        <p>
+        <div style={{ display: "flex", justifyContent: "center", marginBottom: "4px" }}>
+          <Logo claro={false} subtitulo="Painel da Imobiliária" />
+        </div>
+        <h1 style={{ textAlign: "center" }}>{ehGama ? "Acesso Executivo" : titulo}</h1>
+        <p style={{ textAlign: "center", margin: "2px 0 10px" }}>
           <strong>Acesso restrito à equipe autorizada</strong>
         </p>
-        <p>
-          Gestão de imóveis, pedidos e indicadores internos da {site.marca.nome}. Para consultar anúncios, acesse o
-          catálogo público.
+        <p style={{ textAlign: "center", fontSize: "0.88rem", lineHeight: "1.4", margin: "0 0 16px" }}>
+          Gestão de imóveis, pedidos e indicadores internos da {site.marca.nome}.
         </p>
         <div className="campo">
           <label htmlFor="usuario">Usuário</label>
