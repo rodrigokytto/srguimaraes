@@ -8,26 +8,28 @@ steps:
       - REVISAO=$COMMIT_SHA
       - --build-arg
       - VITE_SITE=domus
+      - --build-arg
+      - IMOB_SITE_PADRAO=domus
       - -t
-      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/domus-site:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
       - .
   - name: gcr.io/cloud-builders/docker
     args:
       - push
-      - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/domus-site:$COMMIT_SHA
+      - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
     args:
       - run
       - deploy
       - domus-site
-      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/domus-site:$COMMIT_SHA
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
       - --region=us-central1
       - --platform=managed
       - --memory=2Gi
       - --cpu=2
       - --no-use-http2
-      - --update-env-vars=^|^MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,otica,construtora,canais,documentos,credito,leiloes|GRUPO_REPOSITORIO=postgres|ASSINATURA_DIGITAL_NOVOS_ENVELOPES=1|CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1|RELEASE_SHA=$COMMIT_SHA
+      - --update-env-vars=RELEASE_SHA=$COMMIT_SHA
       - --quiet
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud
@@ -40,7 +42,7 @@ steps:
       - --to-latest
       - --quiet
 images:
-  - us-central1-docker.pkg.dev/$PROJECT_ID/imob-facil/domus-site:$COMMIT_SHA
+  - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
 substitutions:
   _COMMIT_SHA: "latest"
 options:

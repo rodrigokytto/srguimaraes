@@ -3,7 +3,7 @@
 # Roda no terminal do responsável autenticado no GCP (rodrigo.goncalves@kytto.com.br).
 set -euo pipefail
 
-PROJETO="${GCP_PROJECT:-avd-uisa-sistema-vision}"
+PROJETO="${GCP_PROJECT:-kytto-514916}"
 REGIAO="${GCP_REGION:-us-central1}"
 SERVICO="domus-site"
 
