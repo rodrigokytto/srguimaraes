@@ -204,6 +204,10 @@ export function RedeParceriasEquipe() {
     const bruto = fechar.valor.trim();
     const soMilhar = /^\d{1,3}(\.\d{3})+$/.test(bruto); // "500.000" = quinhentos mil
     const valor = Math.round(num(bruto.includes(",") || soMilhar ? bruto.replace(/\./g, "") : bruto) * 100);
+    if (!Number.isFinite(valor) || valor <= 0) {
+      setErro("Informe o valor da transação em reais, por exemplo 500.000,00.");
+      return;
+    }
     const r = await chamar<{ fechamento: Fechamento }>("/api/mercado/parcerias/fechar-negocio", {
       corpo: {
         ...(fechar.indicacaoId ? { indicacaoId: fechar.indicacaoId } : {}),

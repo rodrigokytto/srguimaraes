@@ -412,6 +412,10 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
       if (d.hashTermo !== hashTermo)
         throw new ErroParceria(409, "O termo mudou desde que foi aberto. Recarregue o link e leia novamente.");
       const tokenAcesso = novoToken();
+      const soCreci = (v: string) => v.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+      // O CRECI do aceite precisa ser o mesmo do convite feito pela gestão.
+      if (c.creci && soCreci(d.creci) !== soCreci(c.creci))
+        throw new ErroParceria(409, "O CRECI informado não confere com o do convite.");
       const em = iso();
       const parceira: ImobiliariaParceiraDb = {
         id: randomUUID(),

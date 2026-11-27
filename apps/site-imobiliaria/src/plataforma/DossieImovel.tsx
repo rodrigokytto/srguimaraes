@@ -259,6 +259,10 @@ function Detalhe({ codigo, voltar }: { codigo: string; voltar: () => void }) {
   const enviar = async (arquivo: File | undefined) => {
     if (!arquivo) return;
     setEnviando(true);
+    if (arquivo.size > 8 * 1024 * 1024 || !["application/pdf", "image/jpeg", "image/png"].includes(arquivo.type)) {
+      setAviso({ tipo: "erro", texto: "Envie PDF, JPG ou PNG de até 8 MB." });
+      return;
+    }
     try {
       const r = await chamar<{ dossie: Dossie; leitura: { origem: string; aviso: string | null } }>(
         `${base}/documentos`,
