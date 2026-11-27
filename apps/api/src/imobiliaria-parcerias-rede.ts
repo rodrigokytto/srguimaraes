@@ -596,6 +596,13 @@ export function registrarParceriasRedeRotas(app: FastifyInstance, deps: Dependen
         tx.obter<ImobiliariaParceiraDb>(TIPO.parceira, d.parceiroId, s.empresaId),
       );
       if (!parceira) throw new ErroParceria(404, "Imobiliária parceira não encontrada.");
+      if (d.indicacaoId) {
+        const ind = await deps.crm.transacao(s.tenantId, (tx) =>
+          tx.obter<IndicacaoClienteParceriaDb>(TIPO.indicacao, d.indicacaoId!, s.empresaId),
+        );
+        if (!ind || ind.parceiroId !== parceira.id)
+          throw new ErroParceria(404, "Indicação não encontrada para esta parceira.");
+      }
       const comissaoTotalCentavos = Math.round(d.valorTransacaoCentavos * (d.percentualComissaoTotal / 100));
       const valorSplitCaptadorCentavos = Math.round(comissaoTotalCentavos * (d.splitCaptadorPct / 100));
       const valorSplitParceiraCentavos = comissaoTotalCentavos - valorSplitCaptadorCentavos;

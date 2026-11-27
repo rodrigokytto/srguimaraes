@@ -908,9 +908,11 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
     const em = momento.toISOString();
     lem.enviadoEm = em;
     lem.canal = canal;
-    p.atualizadoEm = em;
     await repo.transacao(e.tenantId, async (tx) => {
-      await tx.salvar(TIPO.posChave, `${e.empresaId}:${p.id}`, e.empresaId, p);
+      // Relê o checklist dentro da transação: o cliente pode ter marcado itens pelo link enquanto o envio corria.
+      const atual = (await tx.obter<PosChave>(TIPO.posChave, `${e.empresaId}:${p.id}`, e.empresaId)) ?? p;
+      const lembretes = atual.lembretes.map((x) => (x.id === lem.id ? { ...x, enviadoEm: em, canal } : x));
+      await tx.salvar(TIPO.posChave, `${e.empresaId}:${p.id}`, e.empresaId, { ...atual, lembretes, atualizadoEm: em });
       await tx.salvar(TIPO.lembreteEnviado, randomUUID(), e.empresaId, {
         leadId: l.id,
         posChaveId: p.id,

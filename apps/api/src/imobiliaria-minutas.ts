@@ -189,7 +189,9 @@ export function aplicarRevisaoIa(
     ajustadas++;
     return { ...c, texto };
   });
-  const justificativas = (r.justificativas ?? []).filter((j): j is string => typeof j === "string").slice(0, 10);
+  const justificativas = (Array.isArray(r.justificativas) ? r.justificativas : [])
+    .filter((j): j is string => typeof j === "string")
+    .slice(0, 10);
   return { clausulas, ajustadas, recusadas, justificativas };
 }
 
@@ -215,7 +217,9 @@ export function textoFinalMinuta(d: DadosMinuta, titulo: string, clausulas: Clau
   const corpo = clausulas
     .map((c) => `CLÁUSULA ${c.numero}ª - ${c.titulo.toUpperCase()}\n${c.texto}`)
     .join("\n\n")
-    .replaceAll(`[${p.a}]`, d.locadorOuVendedor)
-    .replaceAll(`[${p.b}]`, d.locatarioOuComprador);
+    // Uma passada só: o nome de uma parte nunca é reprocessado como marcador da outra.
+    .replace(new RegExp(`\\[(${p.a}|${p.b})\\]`, "g"), (_m, papel: string) =>
+      papel === p.a ? d.locadorOuVendedor : d.locatarioOuComprador,
+    );
   return `${titulo}\n\n${corpo}\n`;
 }
