@@ -175,7 +175,8 @@ export function aplicarRevisaoIa(
   const recusadas: string[] = [];
   let ajustadas = 0;
   const clausulas = base.map((c) => {
-    const proposta = r.clausulas!.find((x) => x.numero === c.numero);
+    // Resposta do modelo é entrada não confiável: ignora itens que não são objeto.
+    const proposta = r.clausulas!.find((x) => typeof x === "object" && x !== null && x.numero === c.numero);
     const texto = typeof proposta?.texto === "string" ? proposta.texto.trim() : "";
     if (!texto || texto === c.texto) return c;
     const faltando = c.exige.filter((t) => !texto.toLowerCase().includes(t.toLowerCase()));

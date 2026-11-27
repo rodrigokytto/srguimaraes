@@ -56,12 +56,22 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     return s;
   };
   /** Rotas /api/admin/* deste arquivo: até 27/11/2026 respondiam sem login nenhum. Exigem sessão da equipe. */
+  /** Sessão da equipe com a permissão do módulo da rota (crédito ou construtora); "*" vale para todas. */
+  const permissaoDaRota = (url: string) =>
+    url.startsWith("/api/admin/credito/")
+      ? "credito.analisar"
+      : url.startsWith("/api/admin/construtora/")
+        ? "construtora.ler"
+        : null;
   const exigirSessao = async (req: FastifyRequest, reply: FastifyReply) => {
     const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
     if (!s)
       return reply
         .code(401)
         .send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
+    const exigida = permissaoDaRota(req.routeOptions.url ?? req.url);
+    if (exigida && !s.permissoes.includes("*") && !s.permissoes.includes(exigida))
+      return reply.code(403).send({ ok: false, erro: "Seu perfil não tem permissão para esta função." });
   };
   /** Rotas que guardavam dado numa lista do processo, comum a todas as empresas: só apontam para o fluxo real. */
   const foraDoAr = (destino: string) => async (_req: FastifyRequest, reply: FastifyReply) =>

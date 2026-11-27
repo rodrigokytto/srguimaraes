@@ -710,10 +710,12 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
   const consentido = async (tenant: string, empresa: string, l: Lead | null) =>
     !!l && (await consentimentoVigente(tenant, empresa, l, "compartilhamento_grupo")).permitido;
   const semToken = ({ tokenHash: _t, ...p }: PosChave) => p;
-  const resolveLigada = async () => {
+  /** A Resolve só serve à imobiliária do mesmo tenant (outra empresa do mesmo grupo); fora disso, não há oferta. */
+  const resolveLigada = async (tenant?: string) => {
     if (!deps.resolve) return null;
     const s = await deps.site(deps.resolve.site);
-    return s ? { ...deps.resolve, tenantId: s.tenantId, empresaId: s.empresaId } : null;
+    if (!s || (tenant !== undefined && s.tenantId !== tenant)) return null;
+    return { ...deps.resolve, tenantId: s.tenantId, empresaId: s.empresaId };
   };
 
   app.post(
@@ -783,7 +785,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         ok: true,
         configuracao: {
           consentimento: !!deps.consentimentoGrupo,
-          resolve: !!(await resolveLigada()),
+          resolve: !!(await resolveLigada(e.tenantId)),
           contatosGrupo: !!deps.contatosCrm || !!deps.diarioContatos,
           envioAutomatico: !!deps.enviarLembrete && (await deps.enviarLembrete.disponivel(e.tenantId, e.empresaId)),
           consentimentoCore: !!deps.pessoaDoLead && !!deps.consentimentoCore,
@@ -1046,7 +1048,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
   const ofertaPublica = async (tenant: string, empresa: string, p: PosChave) => {
     const l = await deps.imobiliaria.obterLead(tenant, p.leadId);
     if (!(await consentido(tenant, empresa, l && l.empresaId === empresa ? l : null))) return null;
-    const r = await resolveLigada();
+    const r = await resolveLigada(tenant);
     if (!r) return null;
     const categorias = new Set(p.lembretes.map((x) => x.categoriaResolve.toLowerCase()));
     const catalogo = await r.catalogo(r.tenantId, r.empresaId, true);
@@ -1099,7 +1101,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       const { p, tenant, empresa } = await porToken(t.token, t.site);
       const oferta = await ofertaPublica(tenant, empresa, p);
       if (!oferta) throw new ErroHttp(403, "Serviços da Resolve indisponíveis para este link.");
-      const r = await resolveLigada();
+      const r = await resolveLigada(tenant);
       if (!r) throw new ErroHttp(503, "Resolve não ligada a esta plataforma.");
       const b = z
         .object({

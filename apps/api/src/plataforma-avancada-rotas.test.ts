@@ -9,10 +9,18 @@ const sessaoEquipe = async (h?: string) =>
         tenantId: "00000000-0000-4000-8000-000000000001",
         usuarioId: "u1",
         site: "a",
-        permissoes: [],
+        permissoes: ["construtora.ler", "credito.analisar"],
         expiraEm: Date.now() + 60_000,
       }
-    : null;
+    : h === "Bearer sem-permissao"
+      ? {
+          tenantId: "00000000-0000-4000-8000-000000000001",
+          usuarioId: "u2",
+          site: "a",
+          permissoes: [],
+          expiraEm: Date.now() + 60_000,
+        }
+      : null;
 
 describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)", () => {
   it("rotas /api/admin/* exigem sessão da equipe", async () => {
@@ -28,6 +36,20 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     ] as const) {
       const r = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
       expect(r.statusCode, `${method} ${url}`).toBe(401);
+    }
+  });
+
+  it("rotas de crédito e construtora exigem a permissão do módulo (403 sem ela)", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+    for (const url of ["/api/admin/credito/mesa/deliberar-colegiada", "/api/admin/construtora/avancado/curva-s"]) {
+      const r = await app.inject({
+        method: "POST",
+        url,
+        headers: { authorization: "Bearer sem-permissao" },
+        payload: {},
+      });
+      expect(r.statusCode, url).toBe(403);
     }
   });
 
