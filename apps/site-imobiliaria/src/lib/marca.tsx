@@ -114,6 +114,14 @@ function aplicarVariaveisCores(s: SitePublico) {
   raiz.setProperty("--nevoa", s.marca.cores.fundo);
   raiz.setProperty("--sol", s.marca.cores.destaque);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
+
+  const ehGama = s.chave === "domus" || s.marca.nome.toLowerCase().includes("gama");
+  const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+  if (favicon) favicon.href = ehGama ? "/marcas/gama/favicon.svg" : "/favicon.svg";
+  const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+  if (appleIcon) appleIcon.href = ehGama ? "/marcas/gama/apple-touch-icon.png" : "/apple-touch-icon.png";
+  const appTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
+  if (appTitle) appTitle.content = ehGama ? "Gama Patrimonial" : "Casa Nova";
 }
 
 /** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */

@@ -3,7 +3,7 @@ import { type FormEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, 
 import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
-import { useCarregar } from "../lib/marca";
+import { useCarregar, useSite } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
 import { Carregando, Erro } from "./comum";
@@ -135,6 +135,8 @@ export default function Clientes360({ tela }: { tela: Tela }) {
     null,
   );
   useArquivoPendente(!!originalPendente);
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const resumo = useCarregar(async () => {
     const dados = await api.pessoas.clientes.resumo.query();
     resumoEmMemoria = dados;
@@ -147,18 +149,25 @@ export default function Clientes360({ tela }: { tela: Tela }) {
     <div className="grupo-pagina c360">
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">Imobiliária · Óticas · Construtora</span>
-          <h1>Cliente 360 do grupo</h1>
+          <span className="grupo-eyebrow">
+            {ehGama
+              ? "Gama Patrimonial · Gestão de Ativos & Soluções Financeiras"
+              : "Imobiliária · Óticas · Construtora"}
+          </span>
+          <h1>{ehGama ? "Cliente 360 · Gama Patrimonial" : "Cliente 360 do grupo"}</h1>
           <p>
-            Um cadastro por pessoa, com dados de contato, histórico de relacionamento, consentimentos por empresa e
-            sugestões que respeitam o limite de contato do grupo.
+            {ehGama
+              ? "Visão unificada de clientes, patrimônio, soluções de crédito, consórcios multissegmentos e vistorias periciais da Gama Patrimonial."
+              : "Um cadastro por pessoa, com dados de contato, histórico de relacionamento, consentimentos por empresa e sugestões que respeitam o limite de contato do grupo."}
           </p>
         </div>
       </header>
       {r.exemplo && (
         <p className="grupo-aviso" role="note">
-          <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
-          tela mostra pessoas fictícias, guardadas só até o servidor reiniciar.
+          <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de demonstração.</strong>{" "}
+          {ehGama
+            ? "Ambiente de homologação da Gama Patrimonial com clientes demonstrativos e fichas ativas."
+            : "Sem banco configurado, esta tela mostra pessoas fictícias, guardadas só até o servidor reiniciar."}
         </p>
       )}
       <div

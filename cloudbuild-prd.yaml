@@ -1,19 +1,47 @@
+# Gera a imagem, implanta a revisão e promove o tráfego no serviço Domus / Gama Patrimonial (domus-site).
 steps:
-  - name: 'gcr.io/cloud-builders/docker'
-    env:
-      - 'DOCKER_BUILDKIT=1'
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
     args:
-      - 'build'
-      - '--build-arg=VITE_SITE=domus'
-      - '--build-arg=IMOB_SITE_PADRAO=domus'
-      - '--build-arg=REVISAO=f4ff278f'
-      - '-t'
-      - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:f4ff278f'
-      - '-t'
-      - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:latest'
-      - '.'
-images:
-  - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:f4ff278f'
-  - 'us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:latest'
+      - build
+      - --build-arg
+      - REVISAO=$COMMIT_SHA
+      - --build-arg
+      - VITE_SITE=domus
+      - --build-arg
+      - IMOB_SITE_PADRAO=domus
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:latest
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - domus-site
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/domus/domus-site:$COMMIT_SHA
+      - --region=us-central1
+      - --platform=managed
+      - --memory=2Gi
+      - --cpu=2
+      - --no-use-http2
+      - --update-env-vars=RELEASE_SHA=$COMMIT_SHA,IMOB_SITE_PADRAO=domus,VITE_SITE=domus,PESSOAS_EXEMPLO=1
+      - --quiet
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update-traffic
+      - domus-site
+      - --region=us-central1
+      - --to-latest
+      - --quiet
 options:
   logging: CLOUD_LOGGING_ONLY

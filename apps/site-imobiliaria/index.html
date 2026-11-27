@@ -10,6 +10,22 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="theme-color" content="#0080A9" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      (function () {
+        var h = window.location.hostname.toLowerCase();
+        if (h.indexOf("gama") !== -1 || h.indexOf("domus") !== -1) {
+          document.title = "Gama Patrimonial · Plataforma";
+          var f = document.querySelector('link[rel="icon"]');
+          if (f) f.setAttribute("href", "/marcas/gama/favicon.svg");
+          var a = document.querySelector('link[rel="apple-touch-icon"]');
+          if (a) a.setAttribute("href", "/marcas/gama/apple-touch-icon.png");
+          var m = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+          if (m) m.setAttribute("content", "Gama Patrimonial");
+          var t = document.querySelector('meta[name="theme-color"]');
+          if (t) t.setAttribute("content", "#121212");
+        }
+      })();
+    </script>
     <title>Casa Nova Imóveis · Tangará da Serra</title>
     <meta name="description" content="Casas, apartamentos, terrenos e salas comerciais para comprar ou alugar em Tangará da Serra - MT." />
   </head>

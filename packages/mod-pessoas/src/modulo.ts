@@ -140,12 +140,18 @@ export function criarModuloPessoas(config: ConfigPessoas) {
   const servico = new ServicoCliente360({ armazem: config.armazem, agora: config.agora });
   const exemplos = new Map<string, Promise<void>>();
   const preparar = (tenantId: string) => {
-    if (!config.exemplo || config.armazem.modo !== "memoria") return Promise.resolve();
+    if (!config.exemplo) return Promise.resolve();
     let p = exemplos.get(tenantId);
     if (!p) {
       p = (async () => {
-        if ((await servico.resumo(tenantId)).cadastros === 0)
-          await carregarExemplo(servico, tenantId, (config.agora ?? (() => new Date()))());
+        try {
+          const res = await servico.resumo(tenantId);
+          if (res.cadastros === 0) {
+            await carregarExemplo(servico, tenantId, (config.agora ?? (() => new Date()))());
+          }
+        } catch (erro) {
+          console.warn("[mod-pessoas] Erro ao carregar exemplo inicial:", erro);
+        }
       })();
       exemplos.set(tenantId, p);
     }

@@ -29,7 +29,7 @@ steps:
       - --memory=2Gi
       - --cpu=2
       - --no-use-http2
-      - --update-env-vars=RELEASE_SHA=$COMMIT_SHA
+      - --update-env-vars=RELEASE_SHA=$COMMIT_SHA,IMOB_SITE_PADRAO=domus,VITE_SITE=domus,PESSOAS_EXEMPLO=1
       - --quiet
   - name: gcr.io/google.com/cloudsdktool/cloud-sdk
     entrypoint: gcloud

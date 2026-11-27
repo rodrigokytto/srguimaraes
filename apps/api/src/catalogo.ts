@@ -279,6 +279,9 @@ const resolverEmpresa = async (tenant: string, chave: string) => {
   if (!s && (chave.includes("nossacasa") || chave.includes("casanova"))) {
     s = await imobiliaria.repositorio.resolverSite("casanova");
   }
+  if (!s && (chave.includes("gama") || chave.includes("domus"))) {
+    s = await imobiliaria.repositorio.resolverSite("domus");
+  }
   return s?.tenantId === tenant ? { id: s.empresaId, nome: s.marca.nome } : null;
 };
 const ambienteFiscal = process.env.FISCAL_AMBIENTE === "producao" ? "producao" : "homologacao";
@@ -1622,7 +1625,10 @@ export const credito = criarModuloCredito({
  */
 export const pessoas = criarModuloPessoas({
   armazem: bancoGrupo ? new ArmazemPessoasPostgres(bancoGrupo) : new ArmazemPessoasMemoria(),
-  exemplo: process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0",
+  exemplo:
+    (process.env.NODE_ENV !== "production" && process.env.PESSOAS_EXEMPLO !== "0") ||
+    process.env.IMOB_DEMONSTRACAO_CONFIRMADA === "1" ||
+    process.env.PESSOAS_EXEMPLO === "1",
   municipiosReferencia: criarFonteMunicipiosComplementacao(requisitadorPublico(process.env.IBGE_GATEWAY_URL)),
   referenciaBairro: (nome) => {
     const r = referenciaBairroTga(nome);

@@ -1859,8 +1859,20 @@ if (pastaSite && existsSync(pastaSite)) {
     documento: string,
   ) => {
     const rota = caminho.replace(/\/+$/, "") || "/";
-    if (/^\/(painel|plataforma|cliente|proprietario|assinar|verificar-assinatura|parceiro)(\/|$)/.test(rota))
+    const host = req.hostname.split(":")[0]?.toLowerCase() ?? "";
+    const ehGamaHost = host.includes("gama") || host.includes("domus") || process.env.IMOB_SITE_PADRAO === "domus";
+    if (/^\/(painel|plataforma|cliente|proprietario|assinar|verificar-assinatura|parceiro)(\/|$)/.test(rota)) {
+      if (ehGamaHost) {
+        return documento
+          .replace(/<title>.*?<\/title>/, "<title>Gama Patrimonial · Plataforma</title>")
+          .replace(/href="\/favicon\.svg"/g, 'href="/marcas/gama/favicon.svg"')
+          .replace(/href="\/apple-touch-icon\.png"/g, 'href="/marcas/gama/apple-touch-icon.png"')
+          .replace(/href="\/manifest\.webmanifest"/g, 'href="/marcas/gama/manifest.webmanifest"')
+          .replace(/content="Casa Nova"/g, 'content="Gama Patrimonial"')
+          .replace(/content="#0080A9"/g, 'content="#121212"');
+      }
       return documento;
+    }
     try {
       const site =
         (await imobiliaria.repositorio.resolverSite(req.hostname.split(":")[0] ?? "")) ??

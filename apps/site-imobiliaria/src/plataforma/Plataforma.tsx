@@ -60,8 +60,11 @@ function lerMenu(): boolean {
 
 export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
-  useSeo({ titulo: "Plataforma do grupo" });
-  if (!logado) return <Entrar titulo="Plataforma do grupo" aoEntrar={() => setLogado(true)} />;
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const titulo = ehGama ? "Gama Patrimonial · Plataforma" : "Plataforma do grupo";
+  useSeo({ titulo });
+  if (!logado) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
     <ProvedorAmbiente>
       <Moldura aoSair={() => setLogado(false)} />
@@ -71,6 +74,8 @@ export function Plataforma() {
 
 function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const logoIcone = ehGama ? "/marcas/gama/favicon.svg" : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -391,24 +396,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           to="/plataforma"
           className="plat-marca"
           title={
-            ativo?.label === "Resolve"
-              ? "Resolve · Serviços & Reformas"
-              : ativo?.label === "Construtora"
-                ? "Casa Nova Construtora"
-                : ativo?.label === "Ótica"
-                  ? "Ótica Kytto"
-                  : ativo?.label === "ERP"
-                    ? "ERP Central Kytto"
-                    : site.marca.nome
-          }
-        >
-          <span className="plat-marca-icone">
-            <img src="/marcas/casanova/icone.png" alt="" />
-          </span>
-          <span className="plat-marca-texto">
-            <strong>Plataforma do grupo</strong>
-            <span>
-              {ativo?.label === "Resolve"
+            ehGama
+              ? site.marca.nome
+              : ativo?.label === "Resolve"
                 ? "Resolve · Serviços & Reformas"
                 : ativo?.label === "Construtora"
                   ? "Casa Nova Construtora"
@@ -416,7 +406,28 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                     ? "Ótica Kytto"
                     : ativo?.label === "ERP"
                       ? "ERP Central Kytto"
-                      : site.marca.nome}
+                      : site.marca.nome
+          }
+        >
+          <span className="plat-marca-icone">
+            <img src={logoIcone} alt={site.marca.nome} />
+          </span>
+          <span className="plat-marca-texto">
+            <strong>{ehGama ? site.marca.nome : "Plataforma do grupo"}</strong>
+            <span>
+              {ehGama
+                ? ativo?.label === "Construtora"
+                  ? "Gama Construtora"
+                  : "Gestão de Ativos & Crédito"
+                : ativo?.label === "Resolve"
+                  ? "Resolve · Serviços & Reformas"
+                  : ativo?.label === "Construtora"
+                    ? "Casa Nova Construtora"
+                    : ativo?.label === "Ótica"
+                      ? "Ótica Kytto"
+                      : ativo?.label === "ERP"
+                        ? "ERP Central Kytto"
+                        : site.marca.nome}
             </span>
           </span>
         </Link>
