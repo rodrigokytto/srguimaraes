@@ -450,6 +450,68 @@ export function formatarTelefoneBR(numero: string): string {
 
 import { canalLembretesAluguel, diasLembrete } from "./lembretes-aluguel.ts";
 
+/** O que o portal precisa de uma ordem da Resolve (formato de `OrdemResolve` em resolve-servidor.ts). */
+export interface OrdemResolveParaPortal {
+  protocolo: string;
+  cliente: { telefone: string };
+  itens: { nome: string; quantidade: number }[];
+  estimativaCentavos: number;
+  valorCombinadoCentavos: number | null;
+  agendamento: { data: string; faixa: string; tecnicoNome: string } | null;
+  status: string;
+  historico: { em: string; status: string; texto: string }[];
+  criadaEm: string;
+  atualizadaEm: string;
+}
+/** Ordem como o cliente vê no portal: sem telefone, endereço ou notas internas da equipe. */
+export interface OrdemServicoClientePortal {
+  id: string;
+  protocolo: string;
+  servicos: { nome: string; quantidade: number }[];
+  status: string;
+  statusDescricao: string | null;
+  dataAbertura: string;
+  atualizadaEm: string;
+  agendamento: { data: string; faixa: string; tecnico: string } | null;
+  valorCentavos: number;
+  valorConfirmado: boolean;
+}
+const telefoneComparavel = (v: string) => {
+  const d = String(v ?? "").replace(/\D/g, "");
+  return d.length >= 12 && d.startsWith("55") ? d.slice(2) : d;
+};
+/**
+ * Ordens da Resolve cujo telefone do pedido é o do cliente (mesmo número, com ou sem DDI e máscara).
+ * O vínculo é o telefone com consentimento de atendimento no Cliente 360; sem telefone, nenhuma ordem.
+ */
+export function ordensResolveDoTelefone(
+  ordens: OrdemResolveParaPortal[],
+  telefone: string | null | undefined,
+): OrdemServicoClientePortal[] {
+  const alvo = telefoneComparavel(telefone ?? "");
+  if (alvo.length < 10) return [];
+  return ordens
+    .filter((o) => telefoneComparavel(o.cliente.telefone) === alvo)
+    .sort((a, b) => b.criadaEm.localeCompare(a.criadaEm))
+    .map((o) => {
+      const ultimo = [...o.historico].reverse().find((h) => h.status !== "nota");
+      return {
+        id: o.protocolo,
+        protocolo: o.protocolo,
+        servicos: o.itens.map((i) => ({ nome: i.nome, quantidade: i.quantidade })),
+        status: o.status,
+        statusDescricao: ultimo?.texto ?? null,
+        dataAbertura: o.criadaEm,
+        atualizadaEm: o.atualizadaEm,
+        agendamento: o.agendamento
+          ? { data: o.agendamento.data, faixa: o.agendamento.faixa, tecnico: o.agendamento.tecnicoNome }
+          : null,
+        valorCentavos: o.valorCombinadoCentavos ?? o.estimativaCentavos,
+        valorConfirmado: o.valorCombinadoCentavos !== null,
+      };
+    });
+}
+
 export async function registrarPortal(
   app: FastifyInstance,
   config: {
@@ -476,6 +538,12 @@ export async function registrarPortal(
     consultarMercado?: (modalidade: ModalidadeMercado) => Promise<MercadoCredito>;
     consultarReferencia?: () => Promise<ReferenciaCreditoPessoal>;
     webhookToken?: (c: ConexaoBancaria, tenant: string, empresa: string) => string | undefined;
+    /** Ordens da Resolve do cliente logado (ligadas pelo apps/api). Sem isso, a lista vem vazia. */
+    ordensServicoDoCliente?: (
+      tenant: string,
+      empresa: string,
+      cliente: { id: string; pessoaId: string | null },
+    ) => Promise<OrdemServicoClientePortal[]>;
   },
 ) {
   const { portal } = config;
@@ -1014,41 +1082,18 @@ export async function registrarPortal(
       };
     });
 
-    // 8. Ordens de Serviço e Manutenções Prediais (Resolve Casa Nova 360)
+    // 8. Ordens de serviço da Resolve ligadas ao cliente logado.
+    // Até 27/11/2026 devolvia 2 ordens fixas (com técnicos de nome inventado) a qualquer cliente logado.
     rotas.get("/api/cliente/ordens-servico", async (req) => {
       const s = await sessao(req);
-      const _painel = await portal.painel(s);
-      return {
-        ok: true,
-        ordensServico: [
-          {
-            id: "OS-RESOLVE-2026-0812",
-            protocolo: "OS-2026-0812",
-            tipo: "Manutenção Preventiva Hidráulica & Calhas",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-11-04",
-            dataConclusaoEstimada: "2026-11-18",
-            status: "em_execucao",
-            statusDescricao: "Técnico em campo executando revisão preventiva de telhado e calhas",
-            tecnicoResponsavel: "Valdir Pereira · Resolve 360 Obras",
-            valorCentavos: 35000,
-            responsavelCusto: "locador",
-          },
-          {
-            id: "OS-RESOLVE-2026-0341",
-            protocolo: "OS-2026-0341",
-            tipo: "Revisão e Substituição de Disjuntor Principal",
-            imovel: "Residencial Jardim Tarumã · Casa 3 Quartos (CA2588)",
-            dataAbertura: "2026-08-10",
-            dataConclusao: "2026-08-11",
-            status: "concluido",
-            statusDescricao: "Serviço finalizado e testado com laudo de conformidade",
-            tecnicoResponsavel: "Lucas Silveira · Resolve 360 Elétrica",
-            valorCentavos: 18000,
-            responsavelCusto: "imobiliaria",
-          },
-        ],
-      };
+      const { cliente } = await portal.painel(s);
+      if (!config.ordensServicoDoCliente)
+        return { ok: true, ordensServico: [], motivo: "Ordens da Resolve não ligadas a este portal." };
+      const ordens = await config.ordensServicoDoCliente(s.tenant, s.empresa, {
+        id: cliente.id,
+        pessoaId: cliente.pessoaId ?? null,
+      });
+      return { ok: true, ordensServico: ordens };
     });
 
     const escopoCredito = async (req: FastifyRequest) => {
