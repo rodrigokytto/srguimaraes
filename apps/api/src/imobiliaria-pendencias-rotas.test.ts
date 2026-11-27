@@ -29,20 +29,46 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     expect((await app.inject({ method: "GET", url: "/api/financeiro/boletos-pix" })).statusCode).toBe(401);
   });
 
-  it("webhook do Asaas exige o token configurado", async () => {
-    process.env.ASAAS_WEBHOOK_TOKEN = "token-de-teste-123";
+  it("não registra webhook do Asaas próprio: a recepção real (com baixa gravada) fica com a cobrança Asaas", async () => {
     const app = Fastify();
     await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: async () => null });
-    expect((await app.inject({ method: "POST", url: "/api/webhooks/cobranca/asaas", payload: {} })).statusCode).toBe(
-      401,
-    );
-    const ok = await app.inject({
+    expect(app.hasRoute({ method: "POST", url: "/api/webhooks/cobranca/asaas" })).toBe(false);
+  });
+
+  it("boleto/Pix sem memória do processo: 503 sem chave do Asaas e delegação à cobrança real com chave", async () => {
+    const sessao = async () => ({ tenantId: "t", permissoes: ["*"] });
+    const semChave = Fastify();
+    await registrarRotasPendenciasImobiliaria(semChave, { sessaoEquipe: sessao, chaveAsaas: "" });
+    const r503 = await semChave.inject({
       method: "POST",
-      url: "/api/webhooks/cobranca/asaas",
-      headers: { "asaas-access-token": "token-de-teste-123" },
-      payload: { event: "PAYMENT_RECEIVED", payment: { id: "x" } },
+      url: "/api/financeiro/boletos-pix/emitir",
+      payload: { pagadorNome: fakerPT_BR.person.fullName(), valor: 100, vencimento: "2026-12-10" },
     });
-    expect(ok.statusCode).toBe(200);
+    expect(r503.statusCode).toBe(503);
+    expect(r503.body).not.toMatch(/linhaDigitavel|pixCopiaECola|nossoNumero/);
+
+    const comChave = Fastify();
+    await registrarRotasPendenciasImobiliaria(comChave, { sessaoEquipe: sessao, chaveAsaas: "chave-sintetica" });
+    const emitir = await comChave.inject({ method: "POST", url: "/api/financeiro/boletos-pix/emitir", payload: {} });
+    expect(emitir.statusCode).toBe(307);
+    expect(emitir.headers.location).toBe("/api/locacao/cobrancas/emitir");
+    const listar = await comChave.inject({ method: "GET", url: "/api/financeiro/boletos-pix" });
+    expect(listar.statusCode).toBe(307);
+    expect(listar.headers.location).toBe("/api/locacao/cobrancas");
+    for (const url of [
+      "/api/financeiro/boletos-pix/conciliar",
+      "/api/webhooks/cobranca/bancos-retorno",
+      "/api/credito/score-locatario-comprador",
+      "/api/credito/esteira-corban/simular-enviar",
+      "/api/estudio/videos-ia/gerar-publicar",
+    ]) {
+      const r = await comChave.inject({ method: "POST", url, payload: { valorLiquidado: 10, banco: "bb" } });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.body, url).not.toMatch(/NSU-|SICAQ|score"|conciliado/);
+    }
+    const status = (await comChave.inject({ method: "GET", url: "/api/financeiro/bancos-status-producao" })).json();
+    expect(JSON.stringify(status)).not.toMatch(/CONECTADO_PRODUCAO|HOMOLOGACAO_PRONTA/);
+    expect(status.bancos.find((b: { id: string }) => b.id === "bb").status).toBe("sem_integracao");
   });
 
   it("conversas de captação, compartilhamento e exclusão exigem login e não fingem resultado", async () => {
@@ -64,8 +90,7 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     const conv = (
       await app.inject({ method: "GET", url: "/api/imoveis/cadastro-inteligente-ia/conversas-whatsapp" })
     ).json();
-    expect(conv.exemplo).toBe(true);
-    expect(conv.conversas.length).toBeGreaterThanOrEqual(3);
+    expect(conv.conversas).toEqual([]);
 
     const telefone = fakerPT_BR.string.numeric(11);
     const wpp = await app.inject({
@@ -107,29 +132,12 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
     await registrarRotasPendenciasImobiliaria(app, {
       sessaoEquipe: async () => ({ tenantId: "t", permissoes: ["*"] }),
     });
-    const resObra = await app.inject({
-      method: "POST",
-      url: "/api/pos-venda/obras/consultar",
-      payload: { termo: "Residencial Buritis" },
-    });
-    expect(resObra.statusCode).toBe(200);
-
     const resAbreOs = await app.inject({
       method: "POST",
       url: "/api/pos-venda/os/abrir",
-      payload: {
-        clienteNome: fakerPT_BR.person.fullName(),
-        clienteTelefone: fakerPT_BR.string.numeric(11),
-        descricaoProblema: "Vazamento na torneira da cozinha",
-      },
+      payload: { clienteNome: fakerPT_BR.person.fullName(), descricaoProblema: "Vazamento" },
     });
-    expect(resAbreOs.statusCode).toBe(200);
-    const numeroOs = resAbreOs.json().os.numeroOs as string;
-    const resConsOs = await app.inject({
-      method: "POST",
-      url: "/api/pos-venda/os/consultar",
-      payload: { termoOuProtocolo: numeroOs },
-    });
-    expect(resConsOs.json().encontrado).toBe(true);
+    expect(resAbreOs.statusCode).toBe(410);
+    expect(resAbreOs.body).not.toMatch(/numeroOs/);
   });
 });
