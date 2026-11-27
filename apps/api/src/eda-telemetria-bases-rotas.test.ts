@@ -90,21 +90,18 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.ackToken).toContain("ACK-ULTRA_CONSTRUTORA-CONFIRMADO");
   });
 
-  it("executa sincronizacao bilateral por evento interno entre Nossa Gente e Ultra", async () => {
+  it("sincronização Nossa Gente ⇄ Ultra não finge eventos entregues", async () => {
     const app = await criarAppTeste();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
-      headers: headersPortal,
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const corpo = JSON.parse(resp.body);
-    expect(corpo.ok).toBe(true);
-    expect(corpo.sucesso).toBe(true);
-    expect(corpo.eventosEmitidos.length).toBe(2);
-    expect(corpo.resumo.statusNossaGente).toBe("SINCRONIZADO_OPERACIONAL");
-    expect(corpo.resumo.statusUltra).toBe("SINCRONIZADO_OPERACIONAL");
+    for (const cenario of [undefined, "habitacional", "subsidio"]) {
+      const resp = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
+        headers: headersPortal,
+        payload: cenario ? { cenario } : {},
+      });
+      expect(resp.statusCode).toBe(501);
+      expect(resp.body).not.toMatch(/SINCRONIZADO_OPERACIONAL|CONFIRMADO|scoreSerasaInterno/);
+    }
   });
 
   it("reconecta os 56 circuitos ativos com medicao de latencia real incluindo expansao MT/SFN", async () => {
@@ -133,38 +130,6 @@ describe("Endpoints de EDA, Telemetria e Bases de Dados Conectadas", () => {
     expect(corpo.ipsReais.brasilapi_cep_geocodificacao).toMatch(/^[0-9.]+/);
     expect(corpo.resultadosDetalhados.length).toBe(56);
   }, 90000);
-
-  it("executa cenarios avancados de sincronizacao por evento interno (EDA) entre Nossa Gente e Ultra", async () => {
-    const app = await criarAppTeste();
-
-    // Cenario 1: Demanda Habitacional
-    const respDemanda = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
-      headers: headersPortal,
-      payload: { cenario: "habitacional", colaboradorId: "colab_teste_agro_01" },
-    });
-    expect(respDemanda.statusCode).toBe(200);
-    const corpoDemanda = JSON.parse(respDemanda.body);
-    expect(corpoDemanda.ok).toBe(true);
-    expect(corpoDemanda.cenario).toBe("habitacional");
-    expect(corpoDemanda.eventosEmitidos[0].tipo).toBe("nossa_gente.colaborador.demanda_habitacional");
-    expect(corpoDemanda.eventosEmitidos[1].tipo).toBe("ultra.loteamento.disponibilidade_atualizada");
-
-    // Cenario 2: Subsidio Consignado Agro
-    const respSubsidio = await app.inject({
-      method: "POST",
-      url: "/api/gestao-portal/eda/sincronizar-nossagente-ultra",
-      headers: headersPortal,
-      payload: { cenario: "subsidio", colaboradorId: "colab_teste_agro_02" },
-    });
-    expect(respSubsidio.statusCode).toBe(200);
-    const corpoSubsidio = JSON.parse(respSubsidio.body);
-    expect(corpoSubsidio.ok).toBe(true);
-    expect(corpoSubsidio.cenario).toBe("subsidio");
-    expect(corpoSubsidio.eventosEmitidos[0].tipo).toBe("nossa_gente.convenio_credito.subsidio_concedido");
-    expect(corpoSubsidio.eventosEmitidos[1].tipo).toBe("ultra.obra.medicao_etapa_concluida");
-  });
 
   it("as rotas da central de telemetria, do barramento e das bases pedem login da equipe", async () => {
     const app = await criarAppTeste();

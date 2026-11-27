@@ -385,4 +385,44 @@ describe("sem dados de exemplo no caminho de produção", () => {
       await app.close();
     }
   });
+
+  it("rotas de IA do portal exigem sessão (o erro de login não é mais engolido) e não presumem dados", async () => {
+    const app = await montar();
+    try {
+      for (const caminho of [
+        "ia/matchmaking-comprador",
+        "ia/extrair-matricula",
+        "ia/prospeccao-clientes",
+        "ia/enriquecer-cliente-potencial",
+        "ia/grafo-cliente",
+        "ia/sincronizar-evento-eda",
+        "integracoes/testar-conexao-ao-vivo",
+      ]) {
+        const r = await app.inject({
+          method: "POST",
+          url: `/api/gestao-portal/${caminho}`,
+          headers: { "x-portal-request": "1" },
+          payload: {},
+        });
+        expect(r.statusCode, caminho).toBe(401);
+      }
+      const conexao = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/integracoes/testar-conexao-ao-vivo",
+        headers: cab("Bearer a"),
+        payload: { codigoConexao: "QUALQUER" },
+      });
+      expect(conexao.statusCode).toBe(501);
+      expect(conexao.body).not.toMatch(/OPERACIONAL|latenciaMs/);
+      const semRenda = await app.inject({
+        method: "POST",
+        url: "/api/gestao-portal/ia/matchmaking-comprador",
+        headers: cab("Bearer a"),
+        payload: {},
+      });
+      expect(semRenda.statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
 });
