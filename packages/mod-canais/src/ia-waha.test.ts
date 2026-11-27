@@ -524,10 +524,20 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(["gemini", "modelo_aberto_compativel", "soberano_local"]).toContain(status.provedorAtivo);
   });
 
-  it("deve aplicar as propostas de aprendizado aprimorado homologadas pelo DPO e Jurídico (prop-001 a prop-006)", async () => {
+  it("deve aplicar as propostas de aprendizado aprimorado homologadas pelo DPO e Jurídico (prop-001 a prop-009)", async () => {
     const regras = iaKyttoCasanova.listarRegrasAprendizadoHomologadas();
     expect(regras.map((r) => r.id)).toEqual(
-      expect.arrayContaining(["prop-001", "prop-002", "prop-003", "prop-004", "prop-005", "prop-006"]),
+      expect.arrayContaining([
+        "prop-001",
+        "prop-002",
+        "prop-003",
+        "prop-004",
+        "prop-005",
+        "prop-006",
+        "prop-007",
+        "prop-008",
+        "prop-009",
+      ]),
     );
 
     // prop-001: Pets e áreas comuns no Condomínio Buritis
@@ -592,5 +602,39 @@ describe("IA da Kytto Casa Nova (iaKyttoCasanova)", () => {
     expect(resProp6.respostaTexto).toContain("Portal do Cliente");
     expect(resProp6.respostaTexto).toContain("NBR 7212");
     expect(resProp6.citacaoDocumental?.versao).toBe("v1.8-DPO");
+
+    // prop-007: Locação de alto padrão e garantias Lei 8.245/91
+    const resProp7 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000107",
+      mensagem:
+        "Quais são as modalidades e garantias de locação para alugar uma casa de alto padrão em Tangará da Serra?",
+      nomeCliente: "Cliente Locacao",
+    });
+    expect(resProp7.acaoDeterminada).toBe("aprendizado_homologado_prop-007");
+    expect(resProp7.respostaTexto).toContain("Seguro Fiança Locatícia");
+    expect(resProp7.respostaTexto).toContain("Lei Federal nº 8.245/1991");
+    expect(resProp7.citacaoDocumental?.versao).toBe("v3.1-DPO");
+
+    // prop-008: Memorial descritivo Reserva do Parque 174m²
+    const resProp8 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000108",
+      mensagem: "Qual o memorial descritivo e especificações da casa de 174m² no Condomínio Reserva do Parque?",
+      nomeCliente: "Cliente Reserva",
+    });
+    expect(resProp8.acaoDeterminada).toBe("aprendizado_homologado_prop-008");
+    expect(resProp8.respostaTexto).toContain("Reserva do Parque");
+    expect(resProp8.respostaTexto).toContain("porcelanato acetinado 90x90cm");
+    expect(resProp8.citacaoDocumental?.versao).toBe("v2.0-DPO");
+
+    // prop-009: Cura do concreto ABNT NBR 6118/14931 no Jardim Buritis
+    const resProp9 = await iaKyttoCasanova.processarMensagem({
+      telefoneCliente: "+5565900000109",
+      mensagem: "Como é feita a cura do concreto e desforma de laje na obra do Jardim Buritis conforme normas ABNT?",
+      nomeCliente: "Cliente Engenharia",
+    });
+    expect(resProp9.acaoDeterminada).toBe("aprendizado_homologado_prop-009");
+    expect(resProp9.respostaTexto).toContain("ABNT NBR 6118");
+    expect(resProp9.respostaTexto).toContain("NBR 14931");
+    expect(resProp9.citacaoDocumental?.versao).toBe("v1.2-DPO");
   });
 });
