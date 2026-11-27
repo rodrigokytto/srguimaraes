@@ -1,4 +1,4 @@
-import { Edit, Eye, Paperclip, Plus, Trash2, Upload, Wrench, X } from "lucide-react";
+import { Edit, Paperclip, Plus, Trash2, Wrench, X } from "lucide-react";
 import { useState } from "react";
 
 interface Props {
@@ -145,7 +145,7 @@ export default function PainelOrdensServicoResolveCliente({ contratoRef }: Props
               marginBottom: 8,
             }}
           >
-            <Wrench size={14} /> Resolve Casa Nova 360 · Reparos & Vistorias
+            <Wrench size={14} /> Resolve 360 · Reparos & Vistorias
           </div>
           <h2 style={{ margin: "0 0 4px", fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
             Ordens de Serviço, Reparos e Vistorias

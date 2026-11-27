@@ -138,7 +138,7 @@ export default function InstalacaoPwa({
           {pronto ? " · campo offline pronto" : ""}
         </summary>
       )}
-      {!compacto && <h2>Casa Nova no seu aparelho</h2>}
+      {!compacto && <h2>Aplicativo no seu aparelho</h2>}
       <p role="status">
         {online
           ? servidor === "disponivel"
@@ -181,7 +181,7 @@ export default function InstalacaoPwa({
                 }
               }}
             >
-              {instalando ? "Aguardando instalação…" : "Instalar aplicativo Casa Nova"}
+              {instalando ? "Aguardando instalação…" : "Instalar aplicativo no aparelho"}
             </button>
           )}
           <details>

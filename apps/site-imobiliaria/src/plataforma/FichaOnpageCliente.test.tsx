@@ -37,14 +37,14 @@ describe("FichaOnpageCliente - Resumo Executivo em 1 Página A4", () => {
     podeConsultarCrm: true,
   };
 
-  it("renderiza o cabeçalho executivo institucional da Casa Nova e Kytto ERP", () => {
+  it("renderiza o cabeçalho executivo institucional da Gama Patrimonial e Kytto ERP", () => {
     const html = renderToStaticMarkup(
       // @ts-expect-error mock simplificado para renderização estática
       <FichaOnpageCliente perfil={perfilMock} resumo={resumoMock} />,
     );
-    expect(html).toContain("CASA NOVA NEGÓCIOS IMOBILIÁRIOS &amp; KYTTO ERP");
-    expect(html).toContain("Tangará da Serra - MT");
-    expect(html).toContain("CRECI J 6949");
+    expect(html).toContain("GAMA PATRIMONIAL · GESTÃO IMOBILIÁRIA &amp; ERP");
+    expect(html).toContain("Cuiabá - MT");
+    expect(html).toContain("CRECI-MT");
     expect(html).toContain("Ficha Executiva On-Page");
   });
 
