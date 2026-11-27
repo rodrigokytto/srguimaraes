@@ -113,7 +113,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     () => (ambiente ? { permissoes: ambiente.permissoes, modulos: ambiente.modulos } : null),
     [ambiente],
   );
-  const menuMontado = useMemo(() => montarMenu(acesso), [acesso]);
+  const menuMontado = useMemo(() => montarMenu(acesso, ehGama ? "gama" : undefined), [acesso, ehGama]);
   const [guardado, setGuardado] = useState<string | null>(() => lerGuardado<string | null>(CHAVE_MODULO, null));
   const ativo = moduloAtivo(menuMontado, local.pathname + local.search, guardado);
   const [fechados, setFechados] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FECHADOS, []));
@@ -346,7 +346,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   };
 
   return (
-    <div className="plat plat-app">
+    <div className="plat plat-app" data-site={site.chave} data-marca={ehGama ? "gama" : undefined}>
       {!MODO_ESTATICO && <GuardiaoEdicoes />}
       <a href="#conteudo-plataforma" className="pular">
         Ir para o conteúdo
@@ -622,10 +622,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <Link
               to="/plataforma/atendimento"
               className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
-              title="Casito"
+              title={ehGama ? "Atendimento" : "Casito"}
             >
               <MessageCircle size={19} />
-              <span>Casito</span>
+              <span>{ehGama ? "Atendimento" : "Casito"}</span>
             </Link>
             <button
               type="button"

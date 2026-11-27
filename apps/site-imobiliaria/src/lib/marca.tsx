@@ -116,6 +116,35 @@ function aplicarVariaveisCores(s: SitePublico) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
 
   const ehGama = s.chave === "domus" || s.marca.nome.toLowerCase().includes("gama");
+  if (ehGama) {
+    document.documentElement.setAttribute("data-marca", "gama");
+    document.body.classList.add("marca-gama");
+    raiz.setProperty("--p-fundo", "#F7F3EA");
+    raiz.setProperty("--p-cartao", "#FFFFFF");
+    raiz.setProperty("--p-tinta", "#121212");
+    raiz.setProperty("--p-texto2", "#3E3B36");
+    raiz.setProperty("--p-texto3", "#6E685E");
+    raiz.setProperty("--p-borda", "#E5DEC9");
+    raiz.setProperty("--p-borda2", "#EFE9D9");
+    raiz.setProperty("--p-verde", "#C6A15B");
+    raiz.setProperty("--p-verde-escuro", "#A88440");
+    raiz.setProperty("--p-verde-claro", "#FAF6EE");
+    raiz.setProperty("--p-menu", "#121212");
+    raiz.setProperty("--p-menu-ativo", "#22201D");
+    raiz.setProperty("--p-menu-hover", "#1C1A17");
+    raiz.setProperty("--p-menu-cartao", "#181715");
+    raiz.setProperty("--p-menu-borda", "#363229");
+    raiz.setProperty("--p-menu-texto", "#F7F3EA");
+    raiz.setProperty("--p-menu-texto2", "#C4BEB1");
+    raiz.setProperty("--p-menu-texto3", "#9E9685");
+    raiz.setProperty("--p-menu-destaque", "#C6A15B");
+    raiz.setProperty("--p-selo", "#C6A15B");
+    raiz.setProperty("--p-selo-texto", "#121212");
+  } else {
+    document.documentElement.removeAttribute("data-marca");
+    document.body.classList.remove("marca-gama");
+  }
+
   const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
   if (favicon) favicon.href = ehGama ? "/marcas/gama/favicon.svg" : "/favicon.svg";
   const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');

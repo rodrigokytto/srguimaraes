@@ -100,12 +100,33 @@ export function moduloDaRota(caminho: string): string | undefined {
 }
 
 /** Filtra por permissão ANTES de agrupar; domínio ou módulo sem itens visíveis não aparece. */
-export function montarMenu(acesso: Acesso): MenuMontado {
-  const visiveis = NAV_SECTIONS.filter((s) => podeVer(acesso, s));
+export function montarMenu(acesso: Acesso, siteChave?: string): MenuMontado {
+  const ehGama =
+    siteChave === "domus" ||
+    siteChave === "gama" ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.toLowerCase().includes("gama") ||
+        window.location.hostname.toLowerCase().includes("domus")));
+
+  const modulosFonte = ehGama ? MODULES.filter((m) => !["Ótica", "Construtora", "Resolve"].includes(m.label)) : MODULES;
+
+  const visiveis = NAV_SECTIONS.filter((s) => {
+    if (ehGama) {
+      if (s.permissao.startsWith("otica.") || s.permissao.startsWith("construtora.")) return false;
+      const l = s.label.toLowerCase();
+      const p = (s.path ?? "").toLowerCase();
+      if (l.includes("ótica") || l.includes("otica") || l.includes("construtora") || l.includes("resolve"))
+        return false;
+      if (p.includes("/otica") || p.includes("/construtora") || p.includes("resolve")) return false;
+      if (l === "obras" || l.includes("sinapi") || l.includes("sketchup") || l.includes("comprador inteligente"))
+        return false;
+    }
+    return podeVer(acesso, s);
+  });
   const porLabel = new Map(visiveis.map((s) => [s.label, s]));
   const mapeadas = new Set([...INICIO_SECTIONS, ...MENU_DOMAINS.flatMap((d) => d.sections)]);
   const modulos: ModuloMontado[] = [];
-  for (const m of MODULES) {
+  for (const m of modulosFonte) {
     const dominios: DominioMontado[] = [];
     for (const nome of m.domains) {
       const d = MENU_DOMAINS.find((x) => x.label === nome);

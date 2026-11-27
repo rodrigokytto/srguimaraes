@@ -17,7 +17,7 @@ export const EMPRESA: Record<string, string> = {
     return ehGamaAmbiente() ? "Soluções Financeiras & Crédito" : "Ótica";
   },
   get construtora() {
-    return ehGamaAmbiente() ? "Gama Construtora" : "Construtora";
+    return ehGamaAmbiente() ? "Gestão de Ativos & Patrimônio" : "Construtora";
   },
   get consorcio() {
     return "Gama Consórcios";

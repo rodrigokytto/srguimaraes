@@ -235,6 +235,18 @@ describe("permissões e entrada", () => {
     expect(menu.modulos.map((m) => m.label)).toEqual(["Imobiliária", "Relacionamento", "Administração e TI"]);
   });
 
+  it("na Gama Patrimonial (domus) os módulos Ótica, Construtora e Resolve são removidos", () => {
+    const menuGama = montarMenu(ADMIN, "domus");
+    const nomesModulos = menuGama.modulos.map((m) => m.label);
+    expect(nomesModulos).not.toContain("Ótica");
+    expect(nomesModulos).not.toContain("Construtora");
+    expect(nomesModulos).not.toContain("Resolve");
+    expect(nomesModulos).toContain("Imobiliária");
+    expect(nomesModulos).toContain("Relacionamento");
+    expect(nomesModulos).toContain("Crédito e financeiro");
+    expect(nomesModulos).toContain("Administração e TI");
+  });
+
   it("quem não usa o Hoje entra na tela inicial do primeiro módulo visível", () => {
     const atendente = montarMenu(acesso("canais.ler", "canais.atender"));
     expect(entradaSemHoje(atendente, null)).toBe("/plataforma/atendimento");

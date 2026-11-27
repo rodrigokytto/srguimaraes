@@ -31,13 +31,23 @@ const ConsorciosCliente360 = lazy(() => import("./ConsorciosCliente360"));
 const PainelVistoriasCliente = lazy(() => import("../portal/PainelVistoriasCliente"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
+const ehGamaAmbiente = () => {
+  if (typeof window === "undefined") return false;
+  const h = window.location.hostname.toLowerCase();
+  return h.includes("gama") || h.includes("domus");
+};
+
 const PAPEL: Record<string, string> = {
-  cliente_otica: "Cliente da ótica",
+  get cliente_otica() {
+    return ehGamaAmbiente() ? "Cliente Crédito & Consórcios" : "Cliente da ótica";
+  },
   locatario: "Locatário",
   proprietario: "Proprietário",
   fiador: "Fiador",
   comprador: "Comprador",
-  cliente_construtora: "Cliente da construtora",
+  get cliente_construtora() {
+    return ehGamaAmbiente() ? "Cliente Patrimonial" : "Cliente da construtora";
+  },
   cliente: "Cliente",
   fornecedor: "Fornecedor",
 };
@@ -1456,7 +1466,6 @@ function Editor(props: { campos: readonly Campo[]; podeSalvar: boolean; aoSalvar
               const def = campos.find((x) => x.campo === c.campo);
               const tipo = def?.tipo ?? "texto";
               return (
-                // biome-ignore lint/suspicious/noArrayIndexKey: a ordem das condições é a identidade delas no editor
                 <div className="c360-condicao" key={i}>
                   <select
                     aria-label={`Campo da condição ${i + 1}`}

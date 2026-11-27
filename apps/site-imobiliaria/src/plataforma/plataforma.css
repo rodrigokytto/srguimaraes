@@ -1812,3 +1812,140 @@ form[hidden] {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* =========================================================================
+   IDENTIDADE VISUAL OFICIAL GAMA PATRIMONIAL (OURO #C6A15B, PRETO #121212, LINHO #F7F3EA)
+   ========================================================================= */
+[data-marca="gama"],
+body.marca-gama,
+body.marca-gama .plat,
+[data-marca="gama"] .plat,
+.plat[data-site="domus"],
+.plat[data-marca="gama"] {
+  --p-fundo: #f7f3ea;
+  --p-cartao: #ffffff;
+  --p-tinta: #121212;
+  --p-texto2: #3e3b36;
+  --p-texto3: #6e685e;
+  --p-borda: #e5dec9;
+  --p-borda2: #efe9d9;
+  --p-verde: #c6a15b;
+  --p-verde-escuro: #a88440;
+  --p-verde-claro: #faf6ee;
+  --p-menu: #121212;
+  --p-menu-ativo: #22201d;
+  --p-menu-hover: #1c1a17;
+  --p-menu-cartao: #181715;
+  --p-menu-borda: #363229;
+  --p-menu-texto: #f7f3ea;
+  --p-menu-texto2: #c4beb1;
+  --p-menu-texto3: #9e9685;
+  --p-menu-destaque: #c6a15b;
+  --p-selo: #c6a15b;
+  --p-selo-texto: #121212;
+  background: #f7f3ea !important;
+  color: #121212;
+}
+
+body.marca-gama .plat a,
+[data-marca="gama"] .plat a {
+  color: #8a6d2b;
+}
+
+body.marca-gama .plat a:hover,
+[data-marca="gama"] .plat a:hover {
+  color: #6e531d;
+}
+
+body.marca-gama .plat :focus-visible,
+[data-marca="gama"] .plat :focus-visible {
+  outline: 3px solid #c6a15b;
+  outline-offset: 2px;
+}
+
+body.marca-gama .plat-botao,
+[data-marca="gama"] .plat-botao,
+body.marca-gama .botao,
+[data-marca="gama"] .botao {
+  border: 1px solid #a88440;
+  background: #c6a15b;
+  color: #121212;
+  font-weight: 700;
+}
+
+body.marca-gama .plat-botao:hover,
+[data-marca="gama"] .plat-botao:hover,
+body.marca-gama .botao:hover,
+[data-marca="gama"] .botao:hover {
+  background: #a88440;
+  border-color: #a88440;
+  color: #ffffff;
+}
+
+body.marca-gama .plat-botao.sec,
+[data-marca="gama"] .plat-botao.sec,
+body.marca-gama .botao.sec,
+[data-marca="gama"] .botao.sec {
+  background: #ffffff;
+  color: #121212;
+  border-color: #e5dec9;
+  font-weight: 600;
+}
+
+body.marca-gama .plat-botao.sec:hover,
+[data-marca="gama"] .plat-botao.sec:hover,
+body.marca-gama .botao.sec:hover,
+[data-marca="gama"] .botao.sec:hover {
+  background: #f4efe4;
+  border-color: #c6a15b;
+  color: #121212;
+}
+
+body.marca-gama .plat-menu a.ativo,
+[data-marca="gama"] .plat-menu a.ativo {
+  background: #22201d;
+  color: #c6a15b;
+  font-weight: 600;
+}
+
+body.marca-gama .plat-menu button.plat-modulo-cartao,
+[data-marca="gama"] .plat-menu button.plat-modulo-cartao {
+  background: #181715;
+  border-color: #363229;
+}
+
+body.marca-gama .plat-menu button.plat-modulo-cartao:hover,
+body.marca-gama .plat-menu button.plat-modulo-cartao[aria-expanded="true"],
+[data-marca="gama"] .plat-menu button.plat-modulo-cartao:hover,
+[data-marca="gama"] .plat-menu button.plat-modulo-cartao[aria-expanded="true"] {
+  background: #22201d;
+  border-color: #c6a15b;
+}
+
+body.marca-gama .plat-modulo-icone,
+[data-marca="gama"] .plat-modulo-icone {
+  background: #26231e;
+  color: #c6a15b;
+}
+
+body.marca-gama .plat-bottom-nav,
+[data-marca="gama"] .plat-bottom-nav {
+  background: #121212;
+  border-top: 1px solid #363229;
+}
+
+body.marca-gama .plat-bottom-item,
+[data-marca="gama"] .plat-bottom-item {
+  color: #c4beb1;
+}
+
+body.marca-gama .plat-bottom-item.ativo,
+[data-marca="gama"] .plat-bottom-item.ativo {
+  color: #c6a15b;
+}
+
+body.marca-gama .plat-marca-icone,
+[data-marca="gama"] .plat-marca-icone {
+  background: #121212;
+  border: 1px solid #363229;
+}

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
 import { api, mensagemErro } from "../lib/api";
-import { useCarregar } from "../lib/marca";
+import { useCarregar, useSite } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 import { DistribuicaoAcoes } from "./DistribuicaoAcoes";
 
@@ -298,7 +298,19 @@ function Fila({ empresaId }: { empresaId: string }) {
 function Empresas() {
   const r = useCarregar(() => api.crm.comercial.empresas.query(), []);
   const [selecionada, setSelecionada] = useState("");
-  const empresa = r.dados?.find((e) => e.id === selecionada) ?? r.dados?.[0];
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const empresasLista = (r.dados ?? []).filter((e) => {
+    if (ehGama) {
+      const orig = (e.origem || "").toLowerCase();
+      const nm = (e.nome || "").toLowerCase();
+      if (orig.includes("otica") || orig.includes("construtora") || orig.includes("resolve")) return false;
+      if (nm.includes("ótica") || nm.includes("otica") || nm.includes("construtora") || nm.includes("resolve"))
+        return false;
+    }
+    return true;
+  });
+  const empresa = empresasLista.find((e) => e.id === selecionada) ?? empresasLista[0];
   return (
     <section className="plat-decisoes" aria-labelledby="acoes-grupo-titulo">
       <h2 id="acoes-grupo-titulo">Próximas ações do grupo</h2>
@@ -316,7 +328,7 @@ function Empresas() {
           <label>
             Empresa{" "}
             <select value={empresa.id} onChange={(e) => setSelecionada(e.target.value)}>
-              {r.dados.map((e) => (
+              {empresasLista.map((e) => (
                 <option key={e.id} value={e.id}>
                   {e.nome}
                 </option>
