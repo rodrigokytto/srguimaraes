@@ -94,6 +94,7 @@ import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
+import { armazenamentoDossieDoAmbiente, registrarExclusivasImobiliaria2 } from "./imobiliaria-exclusivas-2.ts";
 import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -813,6 +814,22 @@ await registrarExclusivasImobiliaria(app, {
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+});
+await registrarExclusivasImobiliaria2(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  armazenamento: armazenamentoDossieDoAmbiente(),
+  leitorDocumentos: leitoresImobiliaria.documentos,
+  consentimentoGrupo: async (_t, _e, lead) => lead.consentimentoGrupo === true,
+  contatosCrm: registros("crm"),
+  resolve: {
+    catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
+    abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
+    site: process.env.RESOLVE_SITE ?? "casanova",
+  },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
 await registrarErpProtegido(app, sessaoVigente);

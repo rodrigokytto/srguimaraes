@@ -106,6 +106,8 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Funil de atendimento", icon: KanbanSquare, path: "/funil", permissao: "imobiliaria.ler" },
   { label: "Painel da operação", icon: BarChart3, path: "/painel-imobiliaria", permissao: "imobiliaria.ler" },
   { label: "Inteligência comercial", icon: BarChart3, path: "/inteligencia-comercial", permissao: "imobiliaria.ler" },
+  { label: "Dossiê do imóvel", icon: FileSearch, path: "/dossie-imovel", permissao: "imobiliaria.ler" },
+  { label: "Pós-chave", icon: Home, path: "/pos-chave", permissao: "imobiliaria.ler" },
   { label: "Assistente de IA", icon: Sparkles, path: "/assistente-ia", permissao: "imobiliaria.ler" },
   {
     label: "Roleta de leads",
@@ -991,6 +993,8 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Painel da operação",
       "Inteligência comercial",
+      "Dossiê do imóvel",
+      "Pós-chave",
       "Assistente de IA",
       "Garantias e reajustes",
       "Inteligência Artificial Imobiliária",
