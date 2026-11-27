@@ -335,6 +335,21 @@ describe("roleta de leads", () => {
     expect(r.statusCode).toBe(404);
   });
 
+  it("configuração do corretor não ganha telefone, e-mail ou CRECI de exemplo", async () => {
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/corretores",
+      headers: como("gestorA"),
+      payload: { id: "ana", participa: true, status: "online" },
+    });
+    const gravado = await m.crm.transacao(TENANT_A, (tx) =>
+      tx.obter<Record<string, unknown>>("roleta_corretor", "ana", EMPRESA_A),
+    );
+    expect(gravado?.telefone).toBeUndefined();
+    expect(gravado?.email).toBeUndefined();
+    expect(gravado?.creci).toBeUndefined();
+  });
+
   it("distribui em rodízio, grava o responsável no pedido e avisa o corretor", async () => {
     const l1 = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
     const l2 = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));

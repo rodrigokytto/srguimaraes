@@ -1390,9 +1390,10 @@ export async function registrarOperacaoImobiliaria(
       const nova: ConfigCorretorRoleta & { nome?: string; creci?: string; telefone?: string; email?: string } = {
         usuarioId: b.id,
         nome: nomeCorretor,
-        creci: b.creci ?? (atual as any)?.creci ?? "CRECI-MT",
-        telefone: b.telefone ?? (atual as any)?.telefone ?? "(65) 99987-1239",
-        email: b.email ?? (atual as any)?.email ?? "contato@casanova.kytto.com.br",
+        // Sem CRECI, telefone ou e-mail informados, fica sem (antes: "(65) 99987-1239" e e-mail de exemplo).
+        creci: b.creci ?? (atual as any)?.creci ?? undefined,
+        telefone: b.telefone ?? (atual as any)?.telefone ?? undefined,
+        email: b.email ?? (atual as any)?.email ?? undefined,
         participa: b.participa ?? atual?.participa ?? true,
         status: statusNormalizado,
         especialidades: b.especialidades ?? atual?.especialidades ?? [],
@@ -4370,20 +4371,18 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
       return {
         ok: true,
         agente: "Agente Fotógrafo",
-        ativo: true,
-        modelo: deps.ia?.leitorFotos?.descricao ?? "Agente Fotógrafo Casa Nova Vision v4.2 (HDR + Gemini Multimodal)",
+        // Ativo só com o modelo de visão configurado; sem ele, nada de nome de modelo inventado.
+        ativo: Boolean(deps.ia?.leitorFotos),
+        modelo: deps.ia?.leitorFotos?.descricao ?? null,
         recursos: [
           "Nota de iluminação, nitidez e enquadramento",
           "Ambiente da foto",
           "Problemas visíveis",
           "Sugestão de capa",
-          "Calibração HDR 5 stops",
-          "Céu Azul Tangará da Serra",
-          "Correção Ortogonal de Lentes",
-          "Virtual Staging 3D",
+          "Calibração e cortes para portais (Sharp)",
         ],
         tratamentoDeImagem: true,
-        motivo: null,
+        motivo: deps.ia?.leitorFotos ? null : "Modelo de visão não configurado.",
       };
     }),
   );
