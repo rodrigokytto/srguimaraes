@@ -58,6 +58,7 @@ import {
   repositorioAcesso,
   segundoFator,
   servicosIaLocal,
+  temIA,
   usuarios,
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
@@ -971,6 +972,13 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
+    // Minutas e perguntas aos dados: Cérebro só com provedor de IA ligado; sem isso, a resposta sai por regra.
+    executar: temIA
+      ? async (p) => {
+          const r = await cerebroIa.executar(p);
+          return { texto: r.texto, bloqueado: r.bloqueado };
+        }
+      : undefined,
   },
   push: {
     chavePublica:

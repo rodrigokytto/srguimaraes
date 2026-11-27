@@ -3273,3 +3273,112 @@ describe("token sem sessão vigente", () => {
     }
   });
 });
+
+describe("minutas com redação assistida por IA e guardrails (Item 30)", () => {
+  const vendedor = faker.person.fullName();
+  const comprador = faker.person.fullName();
+  const corpo = (extra: Record<string, unknown> = {}) => ({
+    tipoMinuta: "compra_venda",
+    locadorOuVendedor: vendedor,
+    locatarioOuComprador: comprador,
+    imovelCodigo: "MIN-1",
+    valorPrincipal: 480000,
+    estadoCivilVendedor: "casado",
+    outorgaConjugalPresente: true,
+    ...extra,
+  });
+  const redigir = (m: Montagem, payload: object) =>
+    m.app.inject({ method: "POST", url: "/api/contratos/minutas-ia/redigir", headers: como("anaA"), payload });
+
+  it("sem login, 401", async () => {
+    const m = await montar();
+    const r = await m.app.inject({ method: "POST", url: "/api/contratos/minutas-ia/redigir", payload: corpo() });
+    expect(r.statusCode).toBe(401);
+  });
+
+  it("com IA: o modelo ajusta a redação, os guardrails conferem e a resposta diz origem ia", async () => {
+    const prompts: string[] = [];
+    const m = await montar({
+      ia: {
+        executar: async (p) => {
+          prompts.push(p.prompt);
+          return {
+            texto: JSON.stringify({
+              clausulas: [
+                {
+                  numero: 2,
+                  texto: "Constitui objeto deste instrumento o imóvel de código MIN-1, conforme matrícula.",
+                },
+              ],
+              justificativas: ["Redação mais técnica do objeto."],
+            }),
+          };
+        },
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("ia");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.verificacaoPld).toBe("sem_alerta");
+    expect(r.ajustesIa).toMatchObject({ ajustadas: 1, justificativas: ["Redação mais técnica do objeto."] });
+    expect(r.minuta.texto).toContain("Constitui objeto deste instrumento o imóvel de código MIN-1");
+    expect(r.minuta.texto).toContain("outorga");
+    expect(r.minuta.texto).toContain(vendedor);
+    // LGPD: os nomes das partes não vão para o modelo
+    expect(prompts[0]).not.toContain(vendedor);
+    expect(prompts[0]).not.toContain(comprador);
+  });
+
+  it("ajuste da IA que tira o preço ou a outorga é descartado pelos guardrails", async () => {
+    const m = await montar({
+      ia: {
+        executar: async () => ({
+          texto: JSON.stringify({
+            clausulas: [
+              { numero: 3, texto: "O preço será combinado entre as partes." },
+              { numero: 4, texto: "O cônjuge poderá assinar depois." },
+            ],
+          }),
+        }),
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("regra");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.ajustesIa.recusadas).toHaveLength(2);
+    expect(r.minuta.texto).toContain("R$");
+    expect(r.minuta.texto).toContain("480.000,00");
+    expect(r.minuta.texto).toContain("outorga");
+  });
+
+  it("sem IA configurada: minuta pelo modelo de contrato, origem regra", async () => {
+    const m = await montar();
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("regra");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.ajustesIa).toBeNull();
+    expect(r.avisos[0]).toMatch(/IA não configurada/);
+    expect(r.minuta.titulo).toBe("INSTRUMENTO PARTICULAR DE PROMESSA DE COMPRA E VENDA");
+  });
+
+  it("guardrail bloqueia minuta de venda por pessoa casada sem outorga (e nem chama a IA)", async () => {
+    let chamadas = 0;
+    const m = await montar({
+      ia: {
+        executar: async () => {
+          chamadas++;
+          return { texto: "{}" };
+        },
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id, outorgaConjugalPresente: false }))).json();
+    expect(r.aprovadoGuardrails).toBe(false);
+    expect(r.minuta).toBeNull();
+    expect(r.alertasGuardrails.map((a: { codigo: string }) => a.codigo)).toContain("CC_ART1647_OUTORGA_CONJUGAL");
+    expect(chamadas).toBe(0);
+  });
+});

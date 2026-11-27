@@ -40,6 +40,16 @@ import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas 
 import { type ReferenciaTaxasBcb, registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
+  aplicarRevisaoIa,
+  conferirTextoMinuta,
+  type DadosMinuta,
+  dadosMinuta,
+  exigeOutorga,
+  montarMinutaBase,
+  promptRevisaoMinuta,
+  textoFinalMinuta,
+} from "./imobiliaria-minutas.ts";
+import {
   type ComparativoImagensResultado,
   type CorretorNaRoleta,
   calcularRateio,
@@ -108,6 +118,13 @@ export interface DependenciasOperacaoImobiliaria {
     embeddings?: (textos: string[]) => Promise<number[][]>;
     leitorFotos?: LeitorImagem | null;
     leitorDocumentos?: LeitorImagem | null;
+    /** Cérebro da plataforma (redação de minutas e respostas sobre os indicadores). Sem isso, regra explícita. */
+    executar?: (p: {
+      tenantId: string;
+      empresaId: string;
+      tarefa: string;
+      prompt: string;
+    }) => Promise<{ texto: string; bloqueado?: boolean }>;
   };
   push?: { chavePublica: string; chavePrivada: string; assunto: string } | null;
   enviarPush?: (inscricao: InscricaoPush, payload: string) => Promise<void>;
@@ -4762,91 +4779,147 @@ ${contestacoes.length ? `<h2>Contestações</h2>${contestacoes.map((c) => `<p>${
   );
 
   // =============================================================================================================
-  // Minutas: guardrails jurídicos
+  // Minutas: modelo por regra, revisão assistida por IA e guardrails jurídicos antes de liberar
   // =============================================================================================================
+
+  type AlertaGuardrail = { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string };
+
+  /** Guardrails sobre os dados do negócio: garantia única, outorga conjugal, multa e PLD (Guardião). */
+  async function avaliarGuardrails(e: Escopo, b: DadosMinuta) {
+    const alertas: AlertaGuardrail[] = [];
+    const locacao = b.tipoMinuta.startsWith("locacao");
+    if (locacao && b.garantiasLocaticias.length > 1)
+      alertas.push({
+        codigo: "LEI_8245_ART37_GARANTIA_UNICA",
+        severidade: "bloqueio",
+        mensagem:
+          "A Lei 8.245/91 (art. 37, parágrafo único) veda mais de uma modalidade de garantia no mesmo contrato.",
+      });
+    if (exigeOutorga(b) && !b.outorgaConjugalPresente)
+      alertas.push({
+        codigo: "CC_ART1647_OUTORGA_CONJUGAL",
+        severidade: "bloqueio",
+        mensagem:
+          "Alienação por pessoa casada exige outorga do cônjuge, salvo separação absoluta (Código Civil, art. 1.647, I).",
+      });
+    if (locacao && (b.multaRescisoriaMeses ?? 0) > 3)
+      alertas.push({
+        codigo: "MULTA_RESCISORIA",
+        severidade: "alerta",
+        mensagem:
+          "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
+      });
+    let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
+    if (b.leadId) {
+      const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
+      if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido do funil não encontrado.");
+      if (deps.alertasPld)
+        pld = (await deps.alertasPld(e.tenantId, e.empresaId, b.leadId)) > 0 ? "alerta_aberto" : "sem_alerta";
+    }
+    if (pld === "alerta_aberto")
+      alertas.push({
+        codigo: "PLD_COAF_ALERTA_ABERTO",
+        severidade: "bloqueio",
+        mensagem:
+          "O Guardião PLD tem alerta pendente para este pedido. O responsável por PLD precisa decidir (Siscoaf) antes de emitir a minuta.",
+      });
+    else if (pld === "nao_verificado")
+      alertas.push({
+        codigo: "PLD_COAF_NAO_VERIFICADO",
+        severidade: b.tipoMinuta === "compra_venda" ? "bloqueio" : "alerta",
+        mensagem: "Vincule a minuta ao pedido do funil para conferir os alertas do Guardião PLD.",
+      });
+    return { alertas, pld, aprovado: !alertas.some((a) => a.severidade === "bloqueio") };
+  }
 
   app.post(
     "/api/contratos/minutas-ia/validar-guardrails",
     rota(async (req) => {
       const e = await escopo(req, PERMISSAO_GRAVAR);
-      const b = z
-        .object({
-          tipoMinuta: z.enum([
-            "locacao_residencial",
-            "locacao_comercial",
-            "compra_venda",
-            "administracao",
-            "exclusividade",
-          ]),
-          locadorOuVendedor: z.string().trim().min(3).max(120),
-          locatarioOuComprador: z.string().trim().min(3).max(120),
-          imovelCodigo: z.string().trim().min(1).max(40),
-          valorPrincipal: z.number().positive(),
-          garantiasLocaticias: z
-            .array(z.enum(["fiador", "caucao", "seguro_fianca", "titulo_capitalizacao"]))
-            .max(4)
-            .default([]),
-          estadoCivilVendedor: z.string().trim().max(40).optional(),
-          regimeSeparacaoAbsoluta: z.boolean().default(false),
-          outorgaConjugalPresente: z.boolean().optional(),
-          multaRescisoriaMeses: z.number().min(0).max(24).optional(),
-          /** Pedido do funil a que a minuta pertence: liga a verificação ao Guardião PLD. */
-          leadId: uuid.optional(),
-        })
-        .parse(req.body);
-      const alertas: { codigo: string; severidade: "bloqueio" | "alerta" | "conformidade"; mensagem: string }[] = [];
-      const locacao = b.tipoMinuta.startsWith("locacao");
-      if (locacao && b.garantiasLocaticias.length > 1)
-        alertas.push({
-          codigo: "LEI_8245_ART37_GARANTIA_UNICA",
-          severidade: "bloqueio",
-          mensagem:
-            "A Lei 8.245/91 (art. 37, parágrafo único) veda mais de uma modalidade de garantia no mesmo contrato.",
-        });
-      if (
-        b.tipoMinuta === "compra_venda" &&
-        /casad/i.test(b.estadoCivilVendedor ?? "") &&
-        !b.regimeSeparacaoAbsoluta &&
-        !b.outorgaConjugalPresente
-      )
-        alertas.push({
-          codigo: "CC_ART1647_OUTORGA_CONJUGAL",
-          severidade: "bloqueio",
-          mensagem:
-            "Alienação por pessoa casada exige outorga do cônjuge, salvo separação absoluta (Código Civil, art. 1.647, I).",
-        });
-      if (locacao && (b.multaRescisoriaMeses ?? 0) > 3)
-        alertas.push({
-          codigo: "MULTA_RESCISORIA",
-          severidade: "alerta",
-          mensagem:
-            "Multa acima de 3 aluguéis tende a ser reduzida em juízo; a cobrança é proporcional ao prazo restante (Lei 8.245/91, art. 4º).",
-        });
-      let pld: "sem_alerta" | "alerta_aberto" | "nao_verificado" = "nao_verificado";
-      if (b.leadId) {
-        const lead = await deps.imobiliaria.obterLead(e.tenantId, b.leadId);
-        if (!lead || lead.empresaId !== e.empresaId) throw new ErroHttp(404, "Pedido do funil não encontrado.");
-        if (deps.alertasPld)
-          pld = (await deps.alertasPld(e.tenantId, e.empresaId, b.leadId)) > 0 ? "alerta_aberto" : "sem_alerta";
+      const b = dadosMinuta.parse(req.body);
+      const g = await avaliarGuardrails(e, b);
+      return { ok: true, aprovadoGuardrails: g.aprovado, verificacaoPld: g.pld, alertasGuardrails: g.alertas };
+    }),
+  );
+
+  /**
+   * Redação da minuta: o modelo de contrato da plataforma monta as cláusulas; com IA configurada (Cérebro), o
+   * modelo propõe ajustes de redação sobre os dados do negócio, e os guardrails conferem os dados e o texto final
+   * antes de liberar. A resposta diz se o texto saiu da IA ou da regra.
+   */
+  app.post(
+    "/api/contratos/minutas-ia/redigir",
+    rota(async (req) => {
+      const e = await escopo(req, PERMISSAO_GRAVAR);
+      const b = dadosMinuta.parse(req.body);
+      const g = await avaliarGuardrails(e, b);
+      const base = montarMinutaBase(b);
+      const avisos: string[] = [];
+      let clausulas = base.clausulas;
+      let origem: "ia" | "regra" = "regra";
+      let ajustesIa: { ajustadas: number; recusadas: string[]; justificativas: string[] } | null = null;
+      if (!g.aprovado) {
+        // Bloqueio jurídico: nem chama o modelo; a minuta não é liberada.
+        return {
+          ok: true,
+          origem,
+          aprovadoGuardrails: false,
+          verificacaoPld: g.pld,
+          alertasGuardrails: g.alertas,
+          minuta: null,
+          avisos: ["Minuta não liberada: resolva os bloqueios dos guardrails."],
+        };
       }
-      if (pld === "alerta_aberto")
-        alertas.push({
-          codigo: "PLD_COAF_ALERTA_ABERTO",
-          severidade: "bloqueio",
-          mensagem:
-            "O Guardião PLD tem alerta pendente para este pedido. O responsável por PLD precisa decidir (Siscoaf) antes de emitir a minuta.",
-        });
-      else if (pld === "nao_verificado")
-        alertas.push({
-          codigo: "PLD_COAF_NAO_VERIFICADO",
-          severidade: b.tipoMinuta === "compra_venda" ? "bloqueio" : "alerta",
-          mensagem: "Vincule a minuta ao pedido do funil para conferir os alertas do Guardião PLD.",
-        });
+      if (deps.ia?.executar) {
+        try {
+          const r = await deps.ia.executar({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "copiloto",
+            prompt: promptRevisaoMinuta(b, base),
+          });
+          const revisao = r.bloqueado ? null : aplicarRevisaoIa(base.clausulas, r.texto);
+          if (r.bloqueado) avisos.push("A moderação barrou a resposta do modelo; minuta pelo modelo de contrato.");
+          else if (!revisao) avisos.push("O modelo não devolveu ajustes válidos; minuta pelo modelo de contrato.");
+          else if (conferirTextoMinuta(b, revisao.clausulas).length > 0)
+            avisos.push("Os ajustes propostos pela IA foram descartados pelos guardrails do texto.");
+          else {
+            clausulas = revisao.clausulas;
+            ajustesIa = {
+              ajustadas: revisao.ajustadas,
+              recusadas: revisao.recusadas,
+              justificativas: revisao.justificativas,
+            };
+            if (revisao.ajustadas > 0) origem = "ia";
+            if (revisao.recusadas.length) avisos.push(...revisao.recusadas.map((x) => `Ajuste recusado: ${x}`));
+          }
+        } catch {
+          avisos.push("IA indisponível agora; minuta pelo modelo de contrato.");
+        }
+      } else {
+        avisos.push("IA não configurada: minuta pelo modelo de contrato.");
+      }
+      const problemasTexto = conferirTextoMinuta(b, clausulas);
+      const alertas = [
+        ...g.alertas,
+        ...problemasTexto.map((m) => ({
+          codigo: "TEXTO_CLAUSULA_OBRIGATORIA",
+          severidade: "bloqueio" as const,
+          mensagem: m,
+        })),
+      ];
+      const liberada = problemasTexto.length === 0;
       return {
         ok: true,
-        aprovadoGuardrails: !alertas.some((a) => a.severidade === "bloqueio"),
-        verificacaoPld: pld,
+        origem,
+        aprovadoGuardrails: liberada,
+        verificacaoPld: g.pld,
         alertasGuardrails: alertas,
+        ajustesIa,
+        minuta: liberada
+          ? { titulo: base.titulo, clausulas, texto: textoFinalMinuta(b, base.titulo, clausulas) }
+          : null,
+        avisos,
       };
     }),
   );
