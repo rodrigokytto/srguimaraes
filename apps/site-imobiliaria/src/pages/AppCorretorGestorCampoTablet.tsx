@@ -36,6 +36,7 @@ import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useSite } from "../lib/marca";
+import "./app-campo-tablet.css";
 import {
   calcularParametrosLocacao,
   calcularSimulacaoComparativa,
