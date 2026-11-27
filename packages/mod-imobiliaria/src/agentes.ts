@@ -34,6 +34,7 @@ export const AGENTES = [
   "captador",
   "reativador",
   "posvisita",
+  "confirmador",
 ] as const;
 export type AgenteId = (typeof AGENTES)[number];
 
@@ -138,6 +139,10 @@ export const FICHAS_AUTONOMIA: Record<AgenteId, { permitido: boolean; regra: str
     regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
   },
   posvisita: {
+    permitido: false,
+    regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
+  },
+  confirmador: {
     permitido: false,
     regra: "Mensagem a cliente só com o WhatsApp oficial ligado; até lá, o corretor envia.",
   },
@@ -301,6 +306,18 @@ export const CATALOGO_AGENTES: FichaAgente[] = [
     modelo: "Regras do módulo",
     limites: "Uma mensagem por visita",
     ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_simular_financiamento"],
+    repos: [{ nome: "statelyai/xstate", papel: "Etapas do atendimento", licenca: "MIT" }],
+  },
+  {
+    id: "confirmador",
+    nome: "Confirmador de visitas",
+    resumo: "Na véspera, prepara a confirmação da visita marcada para evitar viagem perdida.",
+    faz: "Acha as visitas marcadas para as próximas 24 horas (pedidos em atendimento ou com visita agendada) e prepara a mensagem de WhatsApp confirmando dia, período e imóvel, com a opção de remarcar.",
+    gatilho: "A cada rodada, para visitas nas próximas 24 horas",
+    aprovacao: "Sim: o corretor envia",
+    modelo: "Regras do módulo",
+    limites: "Uma confirmação por visita (por data); só quem autorizou o contato",
+    ferramentas: ["imobiliaria_listar_pedidos", "imobiliaria_atualizar_pedido"],
     repos: [{ nome: "statelyai/xstate", papel: "Etapas do atendimento", licenca: "MIT" }],
   },
 ];
@@ -984,6 +1001,54 @@ export function agentePosVisita(ctx: ContextoAgente): Rascunho[] {
   return saida;
 }
 
+/** Início de cada período da visita, no horário de Mato Grosso (UTC−4, sem horário de verão). */
+const INICIO_PERIODO = { manha: "08:00", tarde: "13:00", noite: "18:00" } as const;
+const FUSO_VISITA = "-04:00";
+
+/** Momento da visita: o agendamento da equipe, quando houver; senão, o início do período pedido. */
+export function momentoVisita(v: NonNullable<Lead["visita"]>): Date {
+  if (v.agendamento?.inicio) {
+    const d = new Date(v.agendamento.inicio);
+    if (!Number.isNaN(d.getTime())) return d;
+  }
+  return new Date(`${v.data}T${INICIO_PERIODO[v.periodo]}:00${FUSO_VISITA}`);
+}
+
+/** Confirmador: visitas nas próximas 24 h ganham a mensagem de confirmação, uma vez por data. */
+export function agenteConfirmador(ctx: ContextoAgente): Rascunho[] {
+  const imoveis = new Map(ctx.imoveis.map((i) => [i.id, i]));
+  const agora = ctx.agora.getTime();
+  const diaLocal = (t: number) => new Date(t - 4 * HORA).toISOString().slice(0, 10);
+  const saida: Rascunho[] = [];
+  for (const l of ctx.leads) {
+    if (!l.visita || !["visita_agendada", "em_atendimento"].includes(l.status)) continue;
+    const quando = momentoVisita(l.visita).getTime();
+    if (quando <= agora || quando > agora + 24 * HORA) continue;
+    const chave = `confirmar:${l.id}:${l.visita.data}`;
+    if (ctx.jaSugeridas.has(chave)) continue;
+    const imovel = l.imovelId ? imoveis.get(l.imovelId) : undefined;
+    const sobre = imovel ? ` ao imóvel ${imovel.codigo} (${imovel.titulo})` : "";
+    const dia = diaLocal(quando) === diaLocal(agora) ? "hoje" : "amanhã";
+    const hora = l.visita.agendamento?.inicio
+      ? `às ${new Date(quando - 4 * HORA).toISOString().slice(11, 16).replace(":", "h")}`
+      : `de ${PERIODO[l.visita.periodo]}`;
+    const mensagem = `Olá, ${primeiroNome(l.nome)}! Aqui é da ${ctx.site.marca.nome}. Passando para confirmar sua visita${sobre} ${dia}, ${dataBR(l.visita.data)}, ${hora}. Podemos manter? Se precisar remarcar, é só responder esta mensagem.`;
+    saida.push({
+      agente: "confirmador",
+      tipo: "responder",
+      chave,
+      imovelId: imovel?.id ?? null,
+      imovelCodigo: imovel?.codigo ?? null,
+      leadId: l.id,
+      titulo: `Confirmar visita de ${primeiroNome(l.nome)} (${dataBR(l.visita.data)}, ${dia})`,
+      detalhe: "Visita nas próximas 24 horas. Aprovar abre o WhatsApp com a confirmação.",
+      proposta: { mensagem, whatsapp: linkWhats(l.telefone, mensagem) },
+      origem: "regra",
+    });
+  }
+  return saida;
+}
+
 export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promise<Rascunho[]> {
   switch (agente) {
     case "atendente":
@@ -1004,5 +1069,7 @@ export async function rodarAgente(agente: AgenteId, ctx: ContextoAgente): Promis
       return agenteReativador(ctx);
     case "posvisita":
       return agentePosVisita(ctx);
+    case "confirmador":
+      return agenteConfirmador(ctx);
   }
 }
