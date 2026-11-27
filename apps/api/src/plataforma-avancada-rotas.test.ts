@@ -151,40 +151,18 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(body.auditoria.toleranciaAtrasoPrazoDias).toBe(180);
   });
 
-  it("6. Executa ciclo de plano de automação e deliberação humana", async () => {
+  it("6. Planos de automação da lista do processo (comum a todas as empresas) estão desativados", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
-
-    const resGerar = await app.inject({
-      method: "POST",
-      url: "/api/admin/ia/automacoes/gerar-plano",
-      headers: equipe,
-      payload: {
-        especialista: "ESPECIALISTA_ESTOQUE_OTICA",
-        contextoOperacional: "Ressuprimento de lentes 1.67 e armações",
-        solicitanteId: "GERENTE-LOJA-01",
-      },
-    });
-
-    expect(resGerar.statusCode).toBe(200);
-    const plano = resGerar.json().plano;
-    expect(plano.planoId).toContain("PLANO-ESTOQUE_OTICA");
-
-    const resDeliberar = await app.inject({
-      method: "POST",
-      url: "/api/admin/ia/automacoes/deliberar-plano",
-      headers: equipe,
-      payload: {
-        planoId: plano.planoId,
-        aprovado: true,
-        aprovadorNome: "Rodrigo Gonçalves",
-        aprovadorCpf: "52998224725",
-        justificativa: "Aprovado ressuprimento para evitar ruptura.",
-      },
-    });
-
-    expect(resDeliberar.statusCode).toBe(200);
-    expect(resDeliberar.json().plano.status).toBe("APROVADO");
+    for (const [method, url] of [
+      ["POST", "/api/admin/ia/automacoes/gerar-plano"],
+      ["POST", "/api/admin/ia/automacoes/deliberar-plano"],
+      ["GET", "/api/admin/ia/automacoes/listar-planos"],
+    ] as const) {
+      const r = await app.inject({ method, url, headers: equipe, payload: method === "POST" ? {} : undefined });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("Automações");
+    }
   });
 
   it("7. Executa inferência em modelo aberto privado e consulta catálogo do GCP", async () => {
@@ -253,7 +231,7 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(historico.statusCode).toBe(401);
   });
 
-  it("10. Renderiza vídeo de marketing e agenda publicação em redes sociais", async () => {
+  it("10. Renderiza vídeo de marketing; agendar publicação aponta para o Estúdio", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
 
@@ -287,8 +265,8 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
       },
     });
 
-    expect(resPub.statusCode).toBe(200);
-    expect(resPub.json().agendamento.status).toBe("AGENDADO");
+    // A fila em memória (comum a todas as empresas) saiu: a publicação real é a do Estúdio.
+    expect(resPub.statusCode).toBe(410);
   });
 
   it("11. Realiza curadoria de fotos imobiliárias por IA", async () => {
@@ -350,7 +328,7 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     }
   });
 
-  it("14. Registra diário de obra de campo e gera timeline de evolução", async () => {
+  it("14. Diário de obra em memória desativado; timeline de evolução calculada", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
 
@@ -372,8 +350,8 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
         fotosGeorreferenciadas: [],
       },
     });
-    expect(resDiario.statusCode).toBe(200);
-    expect(resDiario.json().diario.protocoloDiarioId).toBe("RDO-OBRA-01-20261122");
+    // O diário em memória (comum a todas as empresas) saiu: vale o diário do módulo da Construtora.
+    expect(resDiario.statusCode).toBe(410);
 
     const resTimeline = await app.inject({
       method: "POST",
@@ -390,33 +368,15 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(resTimeline.json().timeline.percentualGlobalObraPct).toBe(100);
   });
 
-  it("15. Consulta posição no portal da construtora com Pix e abre chamado NBR 15575", async () => {
+  it("15. Portal do adquirente sem fonte real não recebe CPF nem guarda chamado", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
-
-    const resPos = await app.inject({
-      method: "POST",
-      url: "/api/publico/construtora/portal-cliente/consultar-posicao",
-      payload: { cpfCnpjCliente: "529.982.247-25" },
-    });
-    expect(resPos.statusCode).toBe(200);
-    expect(resPos.json().posicao.proximaParcela.pixCopiaECola).toContain("BR.GOV.BCB.PIX");
-
-    const resCham = await app.inject({
-      method: "POST",
-      url: "/api/publico/construtora/portal-cliente/abrir-chamado-garantia",
-      payload: {
-        obraId: "OBRA-01",
-        unidadeContratada: "Apto 302",
-        cpfCliente: "52998224725",
-        nomeCliente: "Carlos",
-        telefoneCliente: "65999887766",
-        categoriaProblema: "IMPERMEABILIZACAO_INFILTRACAO",
-        descricaoOcorrencia: "Vazamento na junta da prumada",
-        ambienteAfetado: "Área de Serviço",
-      },
-    });
-    expect(resCham.statusCode).toBe(200);
-    expect(resCham.json().chamado.prazoGarantiaLegalAnos).toBe(5);
+    for (const url of [
+      "/api/publico/construtora/portal-cliente/consultar-posicao",
+      "/api/publico/construtora/portal-cliente/abrir-chamado-garantia",
+    ]) {
+      const r = await app.inject({ method: "POST", url, payload: { obraId: "OBRA-01" } });
+      expect(r.statusCode, url).toBe(410);
+    }
   });
 });

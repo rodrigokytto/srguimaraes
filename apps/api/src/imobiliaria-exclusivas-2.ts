@@ -474,11 +474,6 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
       const bytes = new Uint8Array(Buffer.from(b.arquivoBase64, "base64"));
       if (bytes.length === 0 || bytes.length > LIMITE_BYTES) throw new ErroHttp(413, "Arquivo vazio ou acima de 8 MB.");
       const id = randomUUID();
-      let chaveArquivo: string | null = null;
-      if (deps.armazenamento) {
-        chaveArquivo = `${e.empresaId}/dossie-${id}`;
-        await deps.armazenamento.gravar(chaveArquivo, bytes, b.mime);
-      }
       const em = agora().toISOString();
       const doc: Dossie["documentos"][number] = {
         id,
@@ -491,7 +486,7 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         guardado: deps.armazenamento ? deps.armazenamento.tipo : "somente_metadados",
         enviadoPor: e.usuarioId,
         enviadoEm: em,
-        chaveArquivo,
+        chaveArquivo: null,
       };
       const d = await lerDossie(e, i.codigo);
       // Leitura assistida: só com leitor configurado; falha da leitura não perde o arquivo.
@@ -536,6 +531,11 @@ export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps
         }
       }
       if (b.categoria === "certidao" && !doc.tipoCertidao) throw new ErroHttp(400, "Informe o tipo da certidão.");
+      // O arquivo só vai ao bucket depois de todas as validações, para não deixar arquivo órfão.
+      if (deps.armazenamento) {
+        doc.chaveArquivo = `${e.empresaId}/dossie-${id}`;
+        await deps.armazenamento.gravar(doc.chaveArquivo, bytes, b.mime);
+      }
       d.documentos.push(doc);
       await salvarDossie(e, d);
       const { chaveArquivo: _c, ...publico } = doc;

@@ -4,7 +4,7 @@ import { RegistrosMemoria } from "@plataforma/db";
 import { ArmazenamentoMemoria } from "@plataforma/mod-documentos";
 import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import {
   type CanalLembrete,
@@ -370,6 +370,19 @@ describe("rotas do dossiê", () => {
     });
     expect(arq.statusCode).toBe(200);
     expect(arq.rawPayload.toString()).toContain("matricula sintetica");
+  });
+
+  it("certidão sem tipo reconhecido responde 400 e não deixa arquivo no bucket", async () => {
+    const { app, h, armazenamento } = await montar({ armazenamento: true, leitor: () => "{}" });
+    const gravar = vi.spyOn(armazenamento!, "gravar");
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/dossies/CA1/documentos",
+      headers: h("gestor"),
+      payload: { categoria: "certidao", nomeArquivo: "c.pdf", mime: "application/pdf", arquivoBase64: PDF },
+    });
+    expect(r.statusCode).toBe(400);
+    expect(gravar).not.toHaveBeenCalled();
   });
 
   it("preenchimento manual, relatório versionado e hash que muda com o conteúdo", async () => {

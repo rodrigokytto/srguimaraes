@@ -4,15 +4,11 @@
  */
 
 import {
-  abrirChamadoGarantiaObra,
   analisarControleTecnologicoConcreto,
   apurarPocContabilERet,
   auditarMinutaContratualConstrutora,
-  consultarPosicaoClienteObra,
   gerarCurvaSFisicoFinanceira,
   gerarTimelineEvolucaoObra,
-  listarDiariosObraCampo,
-  registrarDiarioObraCampo,
   simularVendaNaPlanta,
 } from "@plataforma/mod-construtora";
 import {
@@ -25,17 +21,12 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Sessao } from "./acesso.ts";
 import {
-  agendarPublicacaoRedesSociais,
   consolidarAtendimentoPosVendaIa,
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
-  deliberarPlanoAutomacaoEspecialista,
   executarInferenciaModeloAbertoPrivado,
   extrairDocumentoVisaoPericial,
-  gerarPlanoAutomacaoEspecialista,
   gerarRoteiroERenderVideoEstudio,
-  listarPlanosAutomacao,
-  listarPublicacoesRedes,
   obterCatalogoModelosAbertosGCP,
 } from "./plataforma-ia-avancada.ts";
 
@@ -72,6 +63,18 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
         .code(401)
         .send({ ok: false, erro: "Acesso restrito à equipe autorizada. Faça login na plataforma." });
   };
+  /** Rotas que guardavam dado numa lista do processo, comum a todas as empresas: só apontam para o fluxo real. */
+  const foraDoAr = (destino: string) => async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({ ok: false, erro: `Rota desativada. Use ${destino}.` });
+  /**
+   * Portal do adquirente da construtora: a posição financeira era fixa no código e o chamado de garantia ficava numa
+   * lista do processo, comum a todas as empresas. Até existir o fluxo real, a rota não recebe CPF nem guarda nada.
+   */
+  const publicaSemDadoReal = async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      ok: false,
+      erro: "Função indisponível: o portal do adquirente ainda não tem fonte real. Fale com a construtora.",
+    });
   /** Rotas antigas da Imobiliária que gravavam em memória e simulavam envio: só apontam para o fluxo real. */
   const desativada = (destino: string) => async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await equipe(req, reply))) return;
@@ -111,7 +114,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     { preHandler: exigirSessao },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const dados = req.body as any;
-      if (!dados || !dados.propostaId || !dados.rendaLiquidaFamiliarCentavos) {
+      if (!dados?.propostaId || !dados.rendaLiquidaFamiliarCentavos) {
         return reply
           .code(400)
           .send({ ok: false, erro: "Dados insuficientes para deliberação colegiada da mesa de crédito." });
@@ -169,7 +172,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     { preHandler: exigirSessao },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const params = req.body as any;
-      if (!params || !params.obraId || !params.custoTotalOrcadoCentavos) {
+      if (!params?.obraId || !params.custoTotalOrcadoCentavos) {
         return reply.code(400).send({ ok: false, erro: "Parâmetros de POC da obra incompletos." });
       }
 
@@ -183,7 +186,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/construtora/avancado/vendas-planta", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.valorImovelCentavos || !params.valorEntradaCentavos) {
+    if (!params?.valorImovelCentavos || !params.valorEntradaCentavos) {
       return reply.code(400).send({ ok: false, erro: "Dados da simulação de venda na planta incompletos." });
     }
 
@@ -199,7 +202,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     { preHandler: exigirSessao },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const params = req.body as any;
-      if (!params || !params.textoContrato) {
+      if (!params?.textoContrato) {
         return reply
           .code(400)
           .send({ ok: false, erro: "O texto do contrato deve ser fornecido para auditoria jurídica." });
@@ -218,7 +221,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     { preHandler: exigirSessao },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const params = req.body as any;
-      if (!params || !params.loteUsina || !params.corposDeProva) {
+      if (!params?.loteUsina || !params.corposDeProva) {
         return reply
           .code(400)
           .send({ ok: false, erro: "Dados dos ensaios de compressão de corpos de prova incompletos." });
@@ -237,7 +240,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     { preHandler: exigirSessao },
     async (req: FastifyRequest, reply: FastifyReply) => {
       const params = req.body as any;
-      if (!params || !params.obraId || !params.itensEtapas) {
+      if (!params?.obraId || !params.itensEtapas) {
         return reply.code(400).send({ ok: false, erro: "Dados do orçamento SINAPI da obra incompletos." });
       }
 
@@ -252,40 +255,19 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   app.post(
     "/api/admin/ia/automacoes/gerar-plano",
     { preHandler: exigirSessao },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.especialista || !params.contextoOperacional) {
-        return reply.code(400).send({ ok: false, erro: "Especialista e contexto operacional são obrigatórios." });
-      }
-      const plano = gerarPlanoAutomacaoEspecialista(params);
-      return reply.send({ ok: true, plano });
-    },
+    foraDoAr("as automações do Cérebro (tela Automações), com aprovação humana gravada por empresa"),
   );
 
   app.post(
     "/api/admin/ia/automacoes/deliberar-plano",
     { preHandler: exigirSessao },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.planoId || params.aprovado === undefined || !params.aprovadorCpf) {
-        return reply.code(400).send({ ok: false, erro: "Dados de deliberação do plano incompletos." });
-      }
-      try {
-        const plano = deliberarPlanoAutomacaoEspecialista(params);
-        return reply.send({ ok: true, plano });
-      } catch (err: any) {
-        return reply.code(400).send({ ok: false, erro: err.message });
-      }
-    },
+    foraDoAr("as automações do Cérebro (tela Automações), com aprovação humana gravada por empresa"),
   );
 
   app.get(
     "/api/admin/ia/automacoes/listar-planos",
     { preHandler: exigirSessao },
-    async (_req: FastifyRequest, reply: FastifyReply) => {
-      const planos = listarPlanosAutomacao();
-      return reply.send({ ok: true, total: planos.length, planos });
-    },
+    foraDoAr("as automações do Cérebro (tela Automações), com aprovação humana gravada por empresa"),
   );
 
   // --------------------------------------------------------------------------
@@ -293,7 +275,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/ia/modelos-abertos/inferencia", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.prompt) {
+    if (!params?.prompt) {
       return reply.code(400).send({ ok: false, erro: "Prompt obrigatório para inferência privada." });
     }
     const resultado = executarInferenciaModeloAbertoPrivado({
@@ -316,7 +298,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/ia/visao/extrair-documento", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.tipoDocumento || !params.conteudoTextoOuBase64) {
+    if (!params?.tipoDocumento || !params.conteudoTextoOuBase64) {
       return reply.code(400).send({ ok: false, erro: "tipoDocumento e conteudoTextoOuBase64 são obrigatórios." });
     }
     const resultado = extrairDocumentoVisaoPericial({
@@ -345,7 +327,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/marketing/estudio/renderizar-video", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.projetoOuImovelId || !params.titulo || !params.bairroTangaraMt) {
+    if (!params?.projetoOuImovelId || !params.titulo || !params.bairroTangaraMt) {
       return reply.code(400).send({ ok: false, erro: "Dados para o estúdio de vídeo incompletos." });
     }
     const video = gerarRoteiroERenderVideoEstudio(params);
@@ -355,23 +337,13 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   app.post(
     "/api/admin/marketing/redes/publicar-agendar",
     { preHandler: exigirSessao },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.canal || !params.videoUrl || !params.legendaPost) {
-        return reply.code(400).send({ ok: false, erro: "Dados de agendamento em redes sociais incompletos." });
-      }
-      const agendamento = agendarPublicacaoRedesSociais(params);
-      return reply.send({ ok: true, agendamento });
-    },
+    foraDoAr("a publicação do Estúdio (estudio-redes), com as contas autorizadas da empresa"),
   );
 
   app.get(
     "/api/admin/marketing/redes/fila-publicacoes",
     { preHandler: exigirSessao },
-    async (_req: FastifyRequest, reply: FastifyReply) => {
-      const fila = listarPublicacoesRedes();
-      return reply.send({ ok: true, total: fila.length, fila });
-    },
+    foraDoAr("a publicação do Estúdio (estudio-redes), com as contas autorizadas da empresa"),
   );
 
   // --------------------------------------------------------------------------
@@ -379,7 +351,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/imoveis/fotos/analisar-qualidade", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.fotos || !Array.isArray(params.fotos) || params.fotos.length === 0) {
+    if (!params?.fotos || !Array.isArray(params.fotos) || params.fotos.length === 0) {
       return reply.code(400).send({ ok: false, erro: "Array de fotos obrigatório para análise." });
     }
     const curadoria = analisarQualidadeFotosImobiliarias(params.fotos);
@@ -431,24 +403,13 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   app.post(
     "/api/admin/construtora/campo/diario-obra/registrar",
     { preHandler: exigirSessao },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.obraId || !params.dataRegistroIso || !params.engenheiroResponsavel) {
-        return reply.code(400).send({ ok: false, erro: "Dados do diário de obra incompletos." });
-      }
-      const diario = registrarDiarioObraCampo(params);
-      return reply.send({ ok: true, diario });
-    },
+    foraDoAr("o diário de obra do módulo da Construtora, gravado por empresa e assinado"),
   );
 
   app.get(
     "/api/admin/construtora/campo/diario-obra/listar",
     { preHandler: exigirSessao },
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const query = req.query as any;
-      const diarios = listarDiariosObraCampo(query?.obraId);
-      return reply.send({ ok: true, total: diarios.length, diarios });
-    },
+    foraDoAr("o diário de obra do módulo da Construtora, gravado por empresa e assinado"),
   );
 
   // --------------------------------------------------------------------------
@@ -456,7 +417,7 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   app.post("/api/publico/construtora/campo/gerar-timeline-obra", async (req: FastifyRequest, reply: FastifyReply) => {
     const params = req.body as any;
-    if (!params || !params.obraId || !params.etapas) {
+    if (!params?.obraId || !params.etapas) {
       return reply.code(400).send({ ok: false, erro: "Dados da timeline de evolução incompletos." });
     }
     const timeline = gerarTimelineEvolucaoObra(params);
@@ -466,38 +427,10 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 22. CONSTRUTORA: PORTAL DO CLIENTE / ADQUIRENTE COM POC E PIX
   // --------------------------------------------------------------------------
-  app.post(
-    "/api/publico/construtora/portal-cliente/consultar-posicao",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.cpfCnpjCliente) {
-        return reply.code(400).send({ ok: false, erro: "CPF ou CNPJ obrigatório para consulta do cliente." });
-      }
-      try {
-        const posicao = consultarPosicaoClienteObra(params);
-        return reply.send({ ok: true, posicao });
-      } catch (err: any) {
-        return reply.code(400).send({ ok: false, erro: err.message });
-      }
-    },
-  );
+  app.post("/api/publico/construtora/portal-cliente/consultar-posicao", publicaSemDadoReal);
 
   // --------------------------------------------------------------------------
   // 23. CONSTRUTORA: ASSISTÊNCIA TÉCNICA E GARANTIA (ABNT NBR 15575)
   // --------------------------------------------------------------------------
-  app.post(
-    "/api/publico/construtora/portal-cliente/abrir-chamado-garantia",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const params = req.body as any;
-      if (!params || !params.obraId || !params.unidadeContratada || !params.cpfCliente || !params.descricaoOcorrencia) {
-        return reply.code(400).send({ ok: false, erro: "Dados obrigatórios do chamado de garantia ausentes." });
-      }
-      try {
-        const chamado = abrirChamadoGarantiaObra(params);
-        return reply.send({ ok: true, chamado });
-      } catch (err: any) {
-        return reply.code(400).send({ ok: false, erro: err.message });
-      }
-    },
-  );
+  app.post("/api/publico/construtora/portal-cliente/abrir-chamado-garantia", publicaSemDadoReal);
 }
