@@ -46,7 +46,7 @@ export interface ConviteParceriaDb {
 }
 
 /** Aceite com assinatura eletrônica simples (Lei 14.063/2020): quem, quando, IP e hash do termo aceito. */
-export interface AceiteTermoParceria {
+interface AceiteTermoParceria {
   versaoTermo: string;
   textoTermo: string;
   hashTermoSha256: string;
@@ -194,7 +194,7 @@ class ErroParceria extends Error {
 }
 
 /** Texto do termo de co-corretagem montado a partir do convite (o hash do aceite é deste texto). */
-export function textoTermoParceria(c: ConviteParceriaDb): string {
+function textoTermoParceria(c: ConviteParceriaDb): string {
   return [
     "TERMO DE PARCERIA E CO-CORRETAGEM IMOBILIÁRIA",
     `Versão: ${VERSAO_TERMO}`,

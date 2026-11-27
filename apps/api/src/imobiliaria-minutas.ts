@@ -52,7 +52,7 @@ const GARANTIAS: Record<string, string> = {
   titulo_capitalizacao: "título de capitalização",
 };
 
-export const valorPorExtenso = (v: number) =>
+const valorPorExtenso = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 
 const papeis = (tipo: DadosMinuta["tipoMinuta"]) =>

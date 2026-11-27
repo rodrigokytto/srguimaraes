@@ -43,7 +43,7 @@ export interface ReferenciaM2Bairro {
   amostrasLocacao: number;
 }
 
-export const FONTE_REFERENCIA_M2 = "mediana do m² dos imóveis gravados no acervo da empresa, por bairro";
+const FONTE_REFERENCIA_M2 = "mediana do m² dos imóveis gravados no acervo da empresa, por bairro";
 
 type ImovelParaReferencia = Pick<Imovel, "bairro" | "precoVenda" | "precoAluguel" | "areaConstruida" | "areaTerreno">;
 
