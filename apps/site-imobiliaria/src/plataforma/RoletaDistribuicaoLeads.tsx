@@ -29,7 +29,7 @@ import {
   Users,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
 
 export interface DocumentoAnexoLead {
@@ -98,225 +98,6 @@ export interface LeadRoleta {
   anexos?: DocumentoAnexoLead[];
 }
 
-const CORRETORES_INICIAIS: CorretorRoleta[] = [
-  {
-    id: "rodrigo-goncalves",
-    nome: "Rodrigo Gonçalves",
-    creci: "CRECI-MT 12.854 / CRECI PJ 6949",
-    telefone: "(65) 99987-1239",
-    email: "rodrigo.goncalves@casanova.kytto.com.br",
-    avatar: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["alto_padrao", "rural", "mcmv"],
-    status: "online",
-    limiteDiario: 15,
-    leadsHoje: 4,
-    tempoMedioRespostaMinutos: 4.8,
-    taxaConversao: 28.5,
-    posicaoFila: 1,
-  },
-  {
-    id: "roberto-santos",
-    nome: "Roberto Santos",
-    creci: "CRECI-MT 11.420",
-    telefone: "(65) 99965-4321",
-    email: "roberto.santos@casanova.kytto.com.br",
-    avatar: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["alto_padrao", "mcmv"],
-    status: "online",
-    limiteDiario: 10,
-    leadsHoje: 3,
-    tempoMedioRespostaMinutos: 6.2,
-    taxaConversao: 21.0,
-    posicaoFila: 2,
-  },
-  {
-    id: "ana-paula-silva",
-    nome: "Ana Paula Silva",
-    creci: "CRECI-MT 9.821",
-    telefone: "(65) 99611-8899",
-    email: "anapaula.silva@casanova.kytto.com.br",
-    avatar: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["locacao", "alto_padrao"],
-    status: "online",
-    limiteDiario: 12,
-    leadsHoje: 5,
-    tempoMedioRespostaMinutos: 5.5,
-    taxaConversao: 24.2,
-    posicaoFila: 3,
-  },
-  {
-    id: "marcos-vinicius",
-    nome: "Marcos Vinícius Barbosa",
-    creci: "CRECI-MT 16.310",
-    telefone: "(65) 99933-2211",
-    email: "marcos.barbosa@casanova.kytto.com.br",
-    avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["rural", "alto_padrao"],
-    status: "online",
-    limiteDiario: 8,
-    leadsHoje: 2,
-    tempoMedioRespostaMinutos: 7.0,
-    taxaConversao: 19.4,
-    posicaoFila: 4,
-  },
-  {
-    id: "plantao-vendas",
-    nome: "Plantão Central Tangará & Casito IA",
-    creci: "CRECI J 6949",
-    telefone: "(65) 99987-1239",
-    email: "contato@casanova.kytto.com.br",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80",
-    especialidades: ["mcmv", "locacao", "alto_padrao", "rural"],
-    status: "online",
-    limiteDiario: 50,
-    leadsHoje: 7,
-    tempoMedioRespostaMinutos: 1.2,
-    taxaConversao: 31.0,
-    posicaoFila: 5,
-  },
-];
-
-const LEADS_INICIAIS: LeadRoleta[] = [
-  {
-    id: "lead-2026-1042",
-    codigo: "LD-1042",
-    nome: "Dr. Luciano Siqueira",
-    telefone: "(65) 99987-4422",
-    email: "luciano.siqueira@mt.gov.br",
-    origem: "ZAP Imóveis",
-    imovelCodigo: "CS1042",
-    imovelTitulo: "Casa 3 Suítes Jardim Buritis · Piscina e Espaço Gourmet",
-    bairro: "Jardim Buritis",
-    valor: 780000,
-    tipo: "venda",
-    categoriaImovel: "alto_padrao",
-    mensagem: "Gostaria de agendar visita presencial. Imóvel aceita financiamento Caixa Aqui?",
-    dataHora: new Date(Date.now() - 4 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "rodrigo-goncalves",
-    corretorNome: "Rodrigo Gonçalves",
-    statusSla: "no_prazo",
-    segundosRestantes: 660,
-    transbordoOcorrido: false,
-    anexos: [
-      {
-        id: "anx-1",
-        nome: "Simulacao_Caixa_Aqui_CS1042.pdf",
-        tamanho: "420 KB",
-        dataUpload: "Hoje às 10:15",
-        tipo: "application/pdf",
-      },
-    ],
-  },
-  {
-    id: "lead-2026-104",
-    codigo: "LD-104",
-    nome: "Patrícia Helena Neves",
-    telefone: "(65) 99654-1188",
-    email: "patricia.neves@agro.com.br",
-    origem: "VivaReal",
-    imovelCodigo: "AP-104",
-    imovelTitulo: "Apartamento 2 Dormitórios · Residencial Tangará Center",
-    bairro: "Centro",
-    valor: 2400,
-    tipo: "locacao",
-    categoriaImovel: "locacao",
-    mensagem: "Tenho interesse na locação imediata. Já tenho fiador e documentação pronta.",
-    dataHora: new Date(Date.now() - 9 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "ana-paula-silva",
-    corretorNome: "Ana Paula Silva",
-    statusSla: "atencao",
-    segundosRestantes: 360,
-    transbordoOcorrido: false,
-    anexos: [
-      {
-        id: "anx-2",
-        nome: "Holerite_Comprovante_Renda.pdf",
-        tamanho: "850 KB",
-        dataUpload: "Hoje às 09:30",
-        tipo: "application/pdf",
-      },
-    ],
-  },
-  {
-    id: "lead-2026-304",
-    codigo: "LD-304",
-    nome: "João Carlos Fontana",
-    telefone: "(65) 99921-7733",
-    email: "joao.fontana@terra.com.br",
-    origem: "OLX",
-    imovelCodigo: "CH-304",
-    imovelTitulo: "Chácara 5.000m² com Pomar · Estrada da Serra",
-    bairro: "Zona Rural",
-    valor: 450000,
-    tipo: "venda",
-    categoriaImovel: "rural",
-    mensagem: "Tenho interesse na chácara com água de mina. Estudo caminhonete como parte do pagamento.",
-    dataHora: new Date(Date.now() - 16 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "marcos-vinicius",
-    corretorNome: "Marcos Vinícius Barbosa",
-    statusSla: "estourado",
-    segundosRestantes: 0,
-    transbordoOcorrido: true,
-    transbordoDe: "Roberto Santos",
-    anexos: [],
-  },
-  {
-    id: "lead-2026-502",
-    codigo: "LD-502",
-    nome: "Eng. Marcos Aurélio Prado",
-    telefone: "(65) 99912-8844",
-    email: "marcos.prado@eng.com.br",
-    origem: "WhatsApp Casito",
-    imovelCodigo: "TE-502",
-    imovelTitulo: "Terreno Residencial Manacás 360m² · Excelente Topografia",
-    bairro: "Jardim dos Manacás",
-    valor: 220000,
-    tipo: "venda",
-    categoriaImovel: "alto_padrao",
-    mensagem: "Interesse em lote para construir residência familiar. Topografia plana?",
-    dataHora: new Date(Date.now() - 25 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "roberto-santos",
-    corretorNome: "Roberto Santos",
-    statusSla: "respondido",
-    segundosRestantes: 0,
-    transbordoOcorrido: false,
-    primeiraRespostaEm: new Date(Date.now() - 20 * 60000).toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    anexos: [],
-  },
-  {
-    id: "lead-2026-208",
-    codigo: "LD-208",
-    nome: "Camila Duarte Albuquerque",
-    telefone: "(65) 99632-9900",
-    email: "camila.albuquerque@educacao.mt.gov.br",
-    origem: "Site Casa Nova",
-    imovelCodigo: "CS-208",
-    imovelTitulo: "Casa 2 Quartos Residencial Dona Júlia · Enquadra Minha Casa Minha Vida",
-    bairro: "Residencial Dona Júlia",
-    valor: 195000,
-    tipo: "venda",
-    categoriaImovel: "mcmv",
-    mensagem: "Gostaria de saber entrada mínima pelo programa Minha Casa Minha Vida e uso do FGTS.",
-    dataHora: new Date(Date.now() - 35 * 60000).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-    corretorAtribuidoId: "plantao-vendas",
-    corretorNome: "Plantão Central Tangará & Casito IA",
-    statusSla: "visita_agendada",
-    segundosRestantes: 0,
-    transbordoOcorrido: false,
-    primeiraRespostaEm: new Date(Date.now() - 30 * 60000).toLocaleTimeString("pt-BR", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }),
-    anexos: [],
-  },
-];
-
-const CHAVE_STORAGE_CORRETORES = "casanova_roleta_corretores_v37_real";
-const CHAVE_STORAGE_LEADS = "casanova_roleta_leads_v37_real";
-
 export default function RoletaDistribuicaoLeads() {
   // Limpeza de chaves legadas com dados mockados
   try {
@@ -324,56 +105,20 @@ export default function RoletaDistribuicaoLeads() {
     localStorage.removeItem("casanova_roleta_leads_v2");
     localStorage.removeItem("casanova_roleta_corretores");
     localStorage.removeItem("casanova_roleta_leads");
+    // Leads e corretores vêm só do servidor: nada de dado pessoal guardado no navegador.
+    localStorage.removeItem("casanova_roleta_corretores_v37_real");
+    localStorage.removeItem("casanova_roleta_leads_v37_real");
   } catch {}
 
-  // Persistência com localStorage
-  const [corretores, setCorretores] = useState<CorretorRoleta[]>(() => {
-    try {
-      const saved = localStorage.getItem(CHAVE_STORAGE_CORRETORES);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0 && !JSON.stringify(parsed).includes("Carlos Alberto")) {
-          return parsed;
-        }
-      }
-      return CORRETORES_INICIAIS;
-    } catch {
-      return CORRETORES_INICIAIS;
-    }
-  });
+  // Sem lista semeada: corretores e leads vêm de /api/crm/roleta-leads (vazio enquanto não houver registro).
+  const [corretores, setCorretores] = useState<CorretorRoleta[]>([]);
+  const [leads, setLeads] = useState<LeadRoleta[]>([]);
 
-  const [leads, setLeads] = useState<LeadRoleta[]>(() => {
-    try {
-      const saved = localStorage.getItem(CHAVE_STORAGE_LEADS);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0 && !JSON.stringify(parsed).includes("Rodrigo Fagundes")) {
-          return parsed;
-        }
-      }
-      return LEADS_INICIAIS;
-    } catch {
-      return LEADS_INICIAIS;
-    }
-  });
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE_STORAGE_CORRETORES, JSON.stringify(corretores));
-    } catch {}
-  }, [corretores]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(CHAVE_STORAGE_LEADS, JSON.stringify(leads));
-    } catch {}
-  }, [leads]);
-
-  // Sincronização inicial com o servidor real (/api/crm/roleta-leads) e inscrição Web Push
-  useEffect(() => {
+  // Sincronização com o servidor real (/api/crm/roleta-leads)
+  const sincronizar = useCallback(() => {
     const token = lerTokenPainel();
     const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
-    fetch("/api/crm/roleta-leads", { headers })
+    return fetch("/api/crm/roleta-leads", { headers })
       .then((r) => r.json())
       .then((data) => {
         if (data?.ok) {
@@ -382,18 +127,16 @@ export default function RoletaDistribuicaoLeads() {
               data.corretores.map((c: any, idx: number) => ({
                 id: c.id || c.usuarioId || `corretor-${idx + 1}`,
                 nome: c.nome,
-                creci: c.creci || "CRECI-MT 12.854",
-                telefone: c.telefone || "(65) 99987-1239",
-                email: c.email || "contato@casanova.kytto.com.br",
-                avatar:
-                  c.avatar ||
-                  "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=200&q=80",
-                especialidades: c.especialidades || ["alto_padrao"],
-                status: c.status || "online",
-                limiteDiario: c.limiteDiario || 10,
+                creci: c.creci || "",
+                telefone: c.telefone || "",
+                email: c.email || "",
+                avatar: c.avatar || "",
+                especialidades: c.especialidades || [],
+                status: c.status || "offline",
+                limiteDiario: c.limiteDiario ?? 0,
                 leadsHoje: c.leadsAtendidosHoje || c.leadsHoje || 0,
-                tempoMedioRespostaMinutos: c.tempoMedioRespostaMinutos || 5.0,
-                taxaConversao: c.taxaConversao || 20.0,
+                tempoMedioRespostaMinutos: c.tempoMedioRespostaMinutos ?? 0,
+                taxaConversao: c.taxaConversao ?? 0,
                 posicaoFila: c.posicaoFila || idx + 1,
               })),
             );
@@ -402,25 +145,23 @@ export default function RoletaDistribuicaoLeads() {
             setLeads(
               data.leads.map((dl: any, idx: number) => ({
                 id: dl.id || `lead-${idx + 1}`,
-                codigo: dl.codigo || `LD-${900 + idx}`,
+                codigo: dl.codigo || dl.protocolo || String(dl.id ?? ""),
                 nome: dl.nome || dl.clienteNome,
                 telefone: dl.telefone || dl.clienteTelefone,
-                email: dl.email || "cliente@casanova.kytto.com.br",
-                origem: dl.origem || "WhatsApp Casito",
-                imovelCodigo: dl.imovelCodigo || dl.imovelInteresseCodigo || "CS1042",
-                imovelTitulo:
-                  dl.imovelTitulo ||
-                  `Imóvel ${dl.imovelInteresseCodigo || "CS1042"} · ${dl.bairroInteresse || "Tangará da Serra"}`,
-                bairro: dl.bairro || dl.bairroInteresse || "Centro",
-                valor: dl.valor || 450000,
+                email: dl.email || dl.clienteEmail || "",
+                origem: dl.origem || "não informada",
+                imovelCodigo: dl.imovelCodigo || dl.imovelInteresseCodigo || "",
+                imovelTitulo: dl.imovelTitulo || dl.imovelInteresse || "",
+                bairro: dl.bairro || dl.bairroInteresse || "",
+                valor: dl.valor ?? 0,
                 tipo: dl.tipo || "venda",
-                categoriaImovel: dl.categoriaImovel || "alto_padrao",
+                categoriaImovel: dl.categoriaImovel || "",
                 mensagem: dl.mensagem || `Lead recebido via ${dl.origem}.`,
-                dataHora: dl.dataHora || dl.recebidoEm?.slice(11, 16) || "10:00",
-                corretorAtribuidoId: dl.corretorAtribuidoId || "rodrigo-goncalves",
-                corretorNome: dl.corretorNome || dl.corretorAtribuidoNome || "Rodrigo Gonçalves",
+                dataHora: dl.dataHora || dl.recebidoEm?.slice(11, 16) || "",
+                corretorAtribuidoId: dl.corretorAtribuidoId || "",
+                corretorNome: dl.corretorNome || dl.corretorAtribuidoNome || "Sem corretor",
                 statusSla: dl.statusSla || (dl.primeiraRespostaEm ? "respondido" : "no_prazo"),
-                segundosRestantes: dl.segundosRestantes ?? dl.slaSegundosRestantes ?? 600,
+                segundosRestantes: dl.segundosRestantes ?? dl.slaSegundosRestantes ?? 0,
                 transbordoOcorrido: dl.transbordoOcorrido || false,
                 transbordoDe: dl.transbordoDe,
                 primeiraRespostaEm: dl.primeiraRespostaEm,
@@ -431,13 +172,19 @@ export default function RoletaDistribuicaoLeads() {
         }
       })
       .catch(() => {});
+  }, []);
 
+  // Carga inicial e inscrição Web Push
+  useEffect(() => {
+    void sincronizar();
+    const token = lerTokenPainel();
+    const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
     fetch("/api/notificacoes/push/subscrever", {
       method: "POST",
       headers: { "Content-Type": "application/json", ...headers },
       body: JSON.stringify({ corretorId: "equipe-casanova" }),
     }).catch(() => {});
-  }, []);
+  }, [sincronizar]);
 
   const [modoAutomatico, setModoAutomatico] = useState<boolean>(true);
   const [filtroEspecialidade, setFiltroEspecialidade] = useState<string>("todas");
@@ -488,10 +235,10 @@ export default function RoletaDistribuicaoLeads() {
   const [leadFormEmail, setLeadFormEmail] = useState("");
   const [leadFormOrigem, setLeadFormOrigem] = useState<LeadRoleta["origem"]>("Balcão Loja Tangará");
   const [leadFormImovelTitulo, setLeadFormImovelTitulo] = useState("");
-  const [leadFormBairro, setLeadFormBairro] = useState("Centro");
+  const [leadFormBairro, setLeadFormBairro] = useState("");
   const [leadFormCategoria, setLeadFormCategoria] = useState<LeadRoleta["categoriaImovel"]>("alto_padrao");
   const [leadFormTipo, setLeadFormTipo] = useState<"venda" | "locacao">("venda");
-  const [leadFormValor, setLeadFormValor] = useState<number>(450000);
+  const [leadFormValor, setLeadFormValor] = useState<number>(0);
   const [leadFormMensagem, setLeadFormMensagem] = useState("");
   const [leadFormCorretorId, setLeadFormCorretorId] = useState<string>("auto");
 
@@ -511,17 +258,14 @@ export default function RoletaDistribuicaoLeads() {
   const [novoAnexoTipo, setNovoAnexoTipo] = useState("application/pdf");
 
   // Webhook State
-  const [webhookNome, setWebhookNome] = useState("Thiago Arantes");
-  const [webhookTelefone, setWebhookTelefone] = useState("(65) 99812-4455");
-  const [webhookEmail, _setWebhookEmail] = useState("thiago.arantes@gmail.com");
+  const [webhookNome, setWebhookNome] = useState("");
+  const [webhookTelefone, setWebhookTelefone] = useState("");
+  const [webhookEmail, _setWebhookEmail] = useState("");
   const [webhookOrigem, setWebhookOrigem] = useState<LeadRoleta["origem"]>("ZAP Imóveis");
-  const [webhookImovelCodigo, _setWebhookImovelCodigo] = useState("CA-2235");
-  const [webhookImovelTitulo, setWebhookImovelTitulo] = useState("Casa 3 Suítes Jardim Buritis");
+  const [webhookImovelCodigo, _setWebhookImovelCodigo] = useState("");
+  const [webhookImovelTitulo, setWebhookImovelTitulo] = useState("");
   const [webhookCategoria, setWebhookCategoria] = useState<LeadRoleta["categoriaImovel"]>("alto_padrao");
-  const [webhookValor, _setWebhookValor] = useState<number>(780000);
-  const [webhookMensagem, setWebhookMensagem] = useState(
-    "Olá! Gostei muito das fotos deste imóvel no ZAP. Gostaria de agendar visita para amanhã.",
-  );
+  const [webhookMensagem, setWebhookMensagem] = useState("");
 
   const exibirToast = (msg: string) => {
     setToast(msg);
@@ -598,31 +342,12 @@ export default function RoletaDistribuicaoLeads() {
   };
 
   // Processar Webhook de Portais
-  const dispararWebhookPortal = (e: React.FormEvent) => {
+  const dispararWebhookPortal = async (e: React.FormEvent) => {
     e.preventDefault();
-    const corretorEscolhido = selecionarProximoCorretor(webhookCategoria);
     const token = lerTokenPainel();
-    const headers: Record<string, string> = {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-    };
-
-    fetch("/integracoes/portais/leads/webhook?site=casanova", {
+    const r = await fetch("/api/crm/roleta-leads/webhook-portal", {
       method: "POST",
-      headers,
-      body: JSON.stringify({
-        clientName: webhookNome,
-        clientPhoneNumber: webhookTelefone,
-        clientEmail: webhookEmail,
-        origin: webhookOrigem,
-        listingId: webhookImovelCodigo,
-        message: webhookMensagem,
-      }),
-    }).catch(() => {});
-
-    fetch("/api/crm/roleta-leads/webhook-portal", {
-      method: "POST",
-      headers,
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         portal: webhookOrigem,
         clienteNome: webhookNome,
@@ -631,114 +356,43 @@ export default function RoletaDistribuicaoLeads() {
         imovelCodigo: webhookImovelCodigo,
         mensagem: webhookMensagem,
       }),
-    }).catch(() => {});
-
-    fetch("/api/notificacoes/push/disparar", {
-      method: "POST",
-      headers,
-      body: JSON.stringify({
-        titulo: `Novo Lead ${webhookOrigem}: ${webhookNome}`,
-        corpo: `Atribuído a ${corretorEscolhido.nome} (${webhookImovelCodigo})`,
-        corretorId: corretorEscolhido.id,
-      }),
-    }).catch(() => {});
-
-    const novoLead: LeadRoleta = {
-      id: `lead-${Date.now()}`,
-      codigo: `LD-${Math.floor(100 + Math.random() * 900)}`,
-      nome: webhookNome,
-      telefone: webhookTelefone,
-      email: webhookEmail,
-      origem: webhookOrigem,
-      imovelCodigo: webhookImovelCodigo,
-      imovelTitulo: webhookImovelTitulo,
-      bairro: "Jardim Buritis",
-      valor: webhookValor,
-      tipo: webhookValor > 5000 ? "venda" : "locacao",
-      categoriaImovel: webhookCategoria,
-      mensagem: webhookMensagem,
-      dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      corretorAtribuidoId: corretorEscolhido.id,
-      corretorNome: corretorEscolhido.nome,
-      statusSla: "no_prazo",
-      segundosRestantes: 900,
-      transbordoOcorrido: false,
-      anexos: [],
-    };
-
-    setCorretores((prev) =>
-      prev.map((c) =>
-        c.id === corretorEscolhido.id
-          ? { ...c, leadsHoje: c.leadsHoje + 1, posicaoFila: prev.length }
-          : { ...c, posicaoFila: Math.max(1, c.posicaoFila - 1) },
-      ),
-    );
-
-    setLeads((prev) => [novoLead, ...prev]);
+    }).catch(() => null);
+    const j = (await r?.json().catch(() => ({}))) as { erro?: string } | undefined;
+    if (!r?.ok) {
+      exibirToast(`Lead não registrado: ${j?.erro ?? "sem resposta do servidor."}`);
+      return;
+    }
     setModalWebhook(false);
-    exibirToast(
-      `✓ Lead ${novoLead.codigo} do ${webhookOrigem} atribuído a ${corretorEscolhido.nome} com SLA de 15 min!`,
-    );
+    await sincronizar();
+    exibirToast(`✓ Lead do ${webhookOrigem} registrado e distribuído pelo servidor.`);
   };
 
-  // Criar Novo Lead Manual
-  const salvarNovoLeadManual = (e: React.FormEvent) => {
+  // Criar Novo Lead Manual: o servidor grava, distribui e devolve o código; a lista recarrega dele.
+  const salvarNovoLeadManual = async (e: React.FormEvent) => {
     e.preventDefault();
-    let corretorEscolhido: CorretorRoleta;
-    if (leadFormCorretorId === "auto") {
-      corretorEscolhido = selecionarProximoCorretor(leadFormCategoria);
-    } else {
-      corretorEscolhido = corretores.find((c) => c.id === leadFormCorretorId) || corretores[0]!;
-    }
-
     const token = lerTokenPainel();
-    fetch("/api/crm/roleta-leads/distribuir", {
+    const r = await fetch("/api/crm/roleta-leads/distribuir", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
       body: JSON.stringify({
         clienteNome: leadFormNome,
         clienteTelefone: leadFormTelefone,
         clienteEmail: leadFormEmail,
         origem: leadFormOrigem,
-        imovelInteresse: leadFormImovelTitulo || "CS1042",
+        imovelInteresse: leadFormImovelTitulo,
         bairroInteresse: leadFormBairro,
         mensagem: leadFormMensagem,
+        ...(leadFormCorretorId !== "auto" ? { corretorId: leadFormCorretorId } : {}),
       }),
-    }).catch(() => {});
-
-    const novoLead: LeadRoleta = {
-      id: `lead-${Date.now()}`,
-      codigo: `LD-${Math.floor(100 + Math.random() * 900)}`,
-      nome: leadFormNome,
-      telefone: leadFormTelefone,
-      email: leadFormEmail || `${leadFormNome.toLowerCase().replace(/\s+/g, ".")}@gmail.com`,
-      origem: leadFormOrigem,
-      imovelCodigo: `IMOB-${Math.floor(100 + Math.random() * 899)}`,
-      imovelTitulo: leadFormImovelTitulo,
-      bairro: leadFormBairro,
-      valor: leadFormValor,
-      tipo: leadFormTipo,
-      categoriaImovel: leadFormCategoria,
-      mensagem: leadFormMensagem || `Interesse cadastrado via ${leadFormOrigem}.`,
-      dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      corretorAtribuidoId: corretorEscolhido.id,
-      corretorNome: corretorEscolhido.nome,
-      statusSla: "no_prazo",
-      segundosRestantes: 900,
-      transbordoOcorrido: false,
-      anexos: [],
-    };
-
-    setCorretores((prev) =>
-      prev.map((c) => (c.id === corretorEscolhido.id ? { ...c, leadsHoje: c.leadsHoje + 1 } : c)),
-    );
-
-    setLeads((prev) => [novoLead, ...prev]);
+    }).catch(() => null);
+    const j = (await r?.json().catch(() => ({}))) as { erro?: string } | undefined;
+    if (!r?.ok) {
+      exibirToast(`Lead não registrado: ${j?.erro ?? "sem resposta do servidor."}`);
+      return;
+    }
     setModalNovoLead(false);
-    exibirToast(`✓ Novo Lead ${novoLead.codigo} (${novoLead.nome}) incluído e atribuído a ${corretorEscolhido.nome}!`);
+    await sincronizar();
+    exibirToast(`✓ Lead de ${leadFormNome} registrado e distribuído pelo servidor.`);
   };
 
   // Salvar Edição do Lead
@@ -1084,6 +738,10 @@ export default function RoletaDistribuicaoLeads() {
 
   // Simulador de Giro da Roleta
   const girarRoletaSimulador = () => {
+    if (!corretores.length) {
+      exibirToast("Nenhum corretor cadastrado na roleta.");
+      return;
+    }
     setSimuladorGirando(true);
     setSimuladorCorretorVencedor(null);
     let count = 0;
