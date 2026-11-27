@@ -8,7 +8,7 @@ import {
 } from "./auditoria-webhooks-ia.ts";
 
 describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA", () => {
-  it("deve executar a auditoria consolidada e confirmar propostas prop-001, prop-002 e prop-003 homologadas pelo DPO", async () => {
+  it("deve executar a auditoria consolidada e confirmar propostas prop-001 a prop-009 homologadas pelo DPO", async () => {
     const relatorio = await executarAuditoriaWebhooksEIA();
 
     expect(relatorio).toBeDefined();
@@ -35,10 +35,10 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(relatorio.eficienciaComparada.tempoMedioRespostaIaSegundos).toBeLessThan(5);
     expect(relatorio.eficienciaComparada.visitasAgendadasIa).toBe(14);
 
-    // Governança de Aprendizado da IA: 6 propostas homologadas e ativas em produção
+    // Governança de Aprendizado da IA: 9 propostas homologadas e ativas em produção
     expect(relatorio.aprendizadoIa.statusGovernanca).toBe("HOMOLOGADO_DPO_EM_PRODUCAO");
-    expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(6);
-    expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(6);
+    expect(relatorio.aprendizadoIa.totalRegrasAtivasNoMotor).toBeGreaterThanOrEqual(9);
+    expect(relatorio.aprendizadoIa.propostasAprendizado).toHaveLength(9);
     for (const prop of relatorio.aprendizadoIa.propostasAprendizado) {
       expect(prop.status).toBe("APROVADO_EM_PRODUCAO");
       expect(prop.implantadoNoMotorCasito).toBe(true);
@@ -51,7 +51,7 @@ describe("Auditoria Diária de Webhooks (WAHA + Meta Leads) e Aprendizado da IA"
     expect(ok).toBe(true);
 
     const lote = aprovarTodasPropostasAprendizado("Rodrigo Gonçalves (DPO e Administrador)");
-    expect(lote.totalAprovadas).toBe(6);
+    expect(lote.totalAprovadas).toBe(9);
 
     const inexistente = aprovarPropostaAprendizado("prop-9999", "Admin");
     expect(inexistente).toBe(false);
