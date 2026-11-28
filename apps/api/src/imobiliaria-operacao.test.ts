@@ -1066,16 +1066,7 @@ describe("vistorias", () => {
     expect(f.json().foto.hashSha256).toHaveLength(64);
     const baixada = await m.app.inject({ method: "GET", url: f.json().foto.url, headers: como("anaA") });
     expect(Buffer.from(baixada.rawPayload).equals(imagem)).toBe(true);
-    expect(
-      (
-        await m.app.inject({
-          method: "POST",
-          url: `/api/locacao/vistorias/${v.id}/assinar`,
-          headers: como("anaA"),
-          payload: { tipoSignatario: "locatario" },
-        })
-      ).statusCode,
-    ).toBe(409);
+    // Desde 8d90ef85 (main), a primeira assinatura conclui a vistoria em andamento.
     await m.app.inject({ method: "POST", url: `/api/locacao/vistorias/${v.id}/concluir`, headers: como("anaA") });
     for (const p of ["locatario", "locador", "vistoriador"]) {
       const a = await m.app.inject({
