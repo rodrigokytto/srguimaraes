@@ -9,7 +9,7 @@ import {
   processarSincronizacaoAppCampo,
   verificarAlertasRessuprimento,
 } from "@plataforma/mod-construtora";
-import { calcularApuracaoRet, calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
+import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -548,35 +548,8 @@ END-ISO-10303-21;`;
   // --------------------------------------------------------------------------
   // 7. FISCAL E CONTÁBIL DA CONSTRUTORA (RET LEI 10.931/2004 & ISSQN TANGARÁ)
   // --------------------------------------------------------------------------
-  app.post("/api/construtora/fiscal/apurar-ret", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      obraId: z.string().default("obra-taruma-prime"),
-      nomeEmpreendimento: z.string().default("Residencial Tarumã Prime"),
-      cnpjPatrimonioAfetacao: z.string().default("12.345.678/0002-00"),
-      mesAnoCompetencia: z.string().default("2026-11"),
-      receitaBrutaVendasCentavos: z.number().positive(),
-      receitaBrutaJurosMultasCentavos: z.number().nonnegative().default(0),
-      enquadramento: z.enum(["ret_geral_4pct", "ret_mcmv_1pct"]).default("ret_geral_4pct"),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply
-        .status(400)
-        .send({ ok: false, erro: "Dados inválidos para apuração do RET", detalhes: parsed.error.issues });
-    }
-
-    const apuracao = calcularApuracaoRet(parsed.data);
-
-    return reply.send({
-      ok: true,
-      legislacao: "Lei Federal nº 10.931/2004 - Regime Especial de Tributação (Patrimônio de Afetação)",
-      apuracao,
-    });
-  });
+  // Apuração do RET por obra: gravada por competência em construtora-obra-financeiro.ts, a partir das
+  // receitas recebidas no razão (a rota antiga com CNPJ e competência padrão inventados foi removida).
 
   app.post("/api/construtora/fiscal/issqn-tangara", async (req, reply) => {
     const sessao = await exigirAutenticacao(req, reply);

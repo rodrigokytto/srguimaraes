@@ -138,6 +138,8 @@ export const CATEGORIAS_INICIAIS: Array<[CategoriaErp["tipo"], string, GrupoDreE
   ["despesa", "Juros e tarifas bancárias", "outras_despesas"],
   ["despesa", "IRPJ e CSLL", "impostos"],
   ["despesa", "Outras despesas", "despesas_operacionais"],
+  // Provisão do RET da obra (Lei 10.931/2004): tributo sobre a receita, deduz a receita bruta.
+  ["despesa", "RET do patrimônio de afetação", "deducoes"],
 ];
 
 export class ErroRazao extends Error {
@@ -197,6 +199,8 @@ export interface LancamentoAutomatico {
   origemId: string;
   /** Centro de custo (100%) do lançamento, por exemplo o da obra. */
   centroCustoId?: string;
+  /** Competência (AAAA-MM-DD) quando difere do vencimento, como na provisão de tributo do mês anterior. */
+  competencia?: string;
 }
 
 export class ServicoRazao {
@@ -302,6 +306,7 @@ export class ServicoRazao {
         origem: z.string().min(2).max(40),
         origemId: z.string().min(1).max(120),
         centroCustoId: z.string().min(1).max(80).optional(),
+        competencia: data.optional(),
       })
       .parse(a);
     const id = `auto-${Buffer.from(d.chave).toString("base64url").slice(0, 100)}`;
@@ -317,7 +322,7 @@ export class ServicoRazao {
         descricao: d.descricao,
         valor: reais(d.valor),
         vencimento: d.vencimento,
-        competencia: d.vencimento,
+        competencia: d.competencia ?? d.vencimento,
         status: "pendente",
         pagoEm: null,
         dataPagamento: null,

@@ -1,5 +1,6 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
+import { calcularDigitosCnpj } from "@plataforma/modulo-sdk";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
@@ -8,6 +9,11 @@ import { ServicoRazao } from "./erp-razao.ts";
 
 const TENANT_A = "33333333-3333-4333-8333-333333333333";
 const TENANT_B = "44444444-4444-4444-8444-444444444444";
+
+function cnpjSintetico() {
+  const base = `${faker.string.numeric(8)}0001`;
+  return base + calcularDigitosCnpj(base);
+}
 
 const sessoes: Record<string, Sessao> = {
   "Bearer eng": { tenantId: TENANT_A, usuarioId: "u-eng", permissoes: ["construtora.orcar"], site: "a", expiraEm: 0 },
@@ -167,5 +173,178 @@ describe("pagar e receber da obra no razão do ERP (item 26)", () => {
     expect(r.statusCode).toBe(404);
     const cc = (await app.inject({ url: "/api/construtora/financeiro/centros-custo", headers: outra })).json();
     expect(cc.centrosCusto.map((c: { obraId: string }) => c.obraId)).toEqual(["obra-b"]);
+  });
+});
+
+describe("RET por obra com DARF e provisão no razão (item 27)", () => {
+  it("exige sessão, permissão e patrimônio de afetação configurado", async () => {
+    const { app } = await montar();
+    expect((await app.inject({ url: "/api/construtora/obras/obra-1/ret" })).statusCode).toBe(401);
+    const leitor = { authorization: "Bearer leitor" };
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/construtora/obras/obra-1/ret/apurar",
+          headers: leitor,
+          payload: { competencia: "2026-11" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    const sem = await app.inject({
+      method: "POST",
+      url: "/api/construtora/obras/obra-1/ret/apurar",
+      headers: eng,
+      payload: { competencia: "2026-11" },
+    });
+    expect(sem.statusCode).toBe(409);
+    const cnpjRuim = await app.inject({
+      method: "PUT",
+      url: "/api/construtora/obras/obra-1/ret/afetacao",
+      headers: eng,
+      payload: { cnpj: "11111111111111", regime: "ret_geral_4pct" },
+    });
+    expect(cnpjRuim.statusCode).toBe(400);
+  });
+
+  it("apura 4% sobre as receitas recebidas gravadas, grava por competência e lança a provisão no razão", async () => {
+    const { app, razao } = await montar();
+    const cnpj = cnpjSintetico();
+    expect(
+      (
+        await app.inject({
+          method: "PUT",
+          url: "/api/construtora/obras/obra-1/ret/afetacao",
+          headers: eng,
+          payload: { cnpj, regime: "ret_geral_4pct" },
+        })
+      ).statusCode,
+    ).toBe(200);
+    for (const [valorCentavos, dataPagamento] of [
+      [10_000_000, "2026-11-05"],
+      [5_000_000, "2026-11-28"],
+      [7_000_000, "2026-10-30"],
+    ] as const)
+      await app.inject({
+        method: "POST",
+        url: "/api/construtora/obras/obra-1/titulos",
+        headers: eng,
+        payload: {
+          tipo: "receber",
+          descricao: "Parcela recebida",
+          valorCentavos,
+          vencimento: dataPagamento,
+          pago: true,
+          dataPagamento,
+        },
+      });
+    // Receita pendente não entra na base.
+    await app.inject({
+      method: "POST",
+      url: "/api/construtora/obras/obra-1/titulos",
+      headers: eng,
+      payload: { tipo: "receber", descricao: "Parcela a vencer", valorCentavos: 9_000_000, vencimento: "2026-11-20" },
+    });
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/construtora/obras/obra-1/ret/apurar",
+      headers: eng,
+      payload: { competencia: "2026-11" },
+    });
+    expect(r.statusCode).toBe(200);
+    const a = r.json().apuracao;
+    expect(a.baseCentavos).toBe(15_000_000);
+    expect(a.totalCentavos).toBe(600_000);
+    expect(a.tributos).toEqual({
+      irpjCentavos: 189_000,
+      csllCentavos: 99_000,
+      pisCentavos: 55_500,
+      cofinsCentavos: 256_500,
+    });
+    expect(a.darf).toMatchObject({
+      codigoReceita: "4095",
+      cnpj,
+      vencimento: "2026-12-18",
+      periodoApuracao: "2026-11-30",
+    });
+
+    const provisao = (await razao.lancamentos(TENANT_A, "emp-a")).find((l) => l.id === a.lancamentoRazaoId);
+    expect(provisao).toMatchObject({
+      tipo: "despesa",
+      valor: 6000,
+      status: "pendente",
+      categoria: "RET do patrimônio de afetação",
+      vencimento: "2026-12-18",
+      competencia: "2026-11-01",
+    });
+    expect(provisao?.rateios[0]?.centroCustoId).toBe("cc-obra-obra-1");
+    const dre = await razao.dre(TENANT_A, "emp-a", "2026-11");
+    expect(dre.deducoes).toBe(6000);
+
+    // Reapurar não duplica a provisão; a competência fica gravada.
+    await app.inject({
+      method: "POST",
+      url: "/api/construtora/obras/obra-1/ret/apurar",
+      headers: eng,
+      payload: { competencia: "2026-11" },
+    });
+    expect((await razao.lancamentos(TENANT_A, "emp-a")).filter((l) => l.origem === "construtora-ret")).toHaveLength(1);
+    const lista = (await app.inject({ url: "/api/construtora/obras/obra-1/ret", headers: eng })).json();
+    expect(lista.afetacao.cnpj).toBe(cnpj);
+    expect(lista.apuracoes.map((x: { competencia: string }) => x.competencia)).toEqual(["2026-11"]);
+
+    // Competência aberta não é apurada; DARF pago bloqueia o recálculo.
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/construtora/obras/obra-1/ret/apurar",
+          headers: eng,
+          payload: { competencia: "2026-12" },
+        })
+      ).statusCode,
+    ).toBe(409);
+    await razao.mudarStatus(TENANT_A, "emp-a", "u", a.lancamentoRazaoId, {
+      status: "pago",
+      dataPagamento: "2026-12-18",
+    });
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/construtora/obras/obra-1/ret/apurar",
+          headers: eng,
+          payload: { competencia: "2026-11" },
+        })
+      ).statusCode,
+    ).toBe(409);
+
+    // Outra empresa não vê a apuração.
+    const outra = await app.inject({
+      url: "/api/construtora/obras/obra-1/ret",
+      headers: { authorization: "Bearer outra" },
+    });
+    expect(outra.statusCode).toBe(404);
+  });
+
+  it("competência sem recebimento apura zero e não lança provisão", async () => {
+    const { app, razao } = await montar();
+    await app.inject({
+      method: "PUT",
+      url: "/api/construtora/obras/obra-1/ret/afetacao",
+      headers: eng,
+      payload: { cnpj: cnpjSintetico(), regime: "ret_social_1pct" },
+    });
+    const a = (
+      await app.inject({
+        method: "POST",
+        url: "/api/construtora/obras/obra-1/ret/apurar",
+        headers: eng,
+        payload: { competencia: "2026-09" },
+      })
+    ).json().apuracao;
+    expect(a.totalCentavos).toBe(0);
+    expect(a.lancamentoRazaoId).toBeNull();
+    expect(await razao.lancamentos(TENANT_A, "emp-a")).toEqual([]);
   });
 });

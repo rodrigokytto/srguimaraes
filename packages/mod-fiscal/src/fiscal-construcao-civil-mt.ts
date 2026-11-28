@@ -6,8 +6,8 @@ import { z } from "zod";
  *
  * Legislações atendidas:
  * - Lei nº 10.931/2004: Regime Especial de Tributação (RET) para Incorporações Imobiliárias
- *   - Alíquota 4%: 1,71% IRPJ + 0,37% PIS + 1,71% COFINS + 0,21% CSLL (unificado sobre a receita mensal de vendas);
- *   - Alíquota 1%: Projetos de Interesse Social / Minha Casa Minha Vida (MCMV) Faixa 1.
+ *   - Alíquota 4% (art. 4º e art. 8º): 1,26% IRPJ + 0,66% CSLL + 0,37% PIS + 1,71% COFINS sobre a receita mensal recebida;
+ *   - Alíquota 1% (art. 4º, § 6º, e art. 8º, parágrafo único): 0,31% IRPJ + 0,16% CSLL + 0,09% PIS + 0,44% COFINS.
  * - ISSQN Tangará da Serra/MT (Código Tributário Municipal):
  *   - Alíquota de 2% a 5% sobre serviços de construção civil (subitem 7.02 / 7.05 da LC 116/2003);
  *   - Dedução permitida da base de cálculo dos materiais incorporados fornecidos pelo prestador e subempreitadas já tributadas.
@@ -108,15 +108,15 @@ export function calcularApuracaoRet(params: {
 
   if (params.enquadramento === "ret_mcmv_1pct") {
     aliquotaTotal = 0.01;
-    pctIrpj = 0.0044;
-    pctCsll = 0.0009;
+    pctIrpj = 0.0031;
+    pctCsll = 0.0016;
     pctPis = 0.0009;
-    pctCofins = 0.0038;
+    pctCofins = 0.0044;
   } else {
     // 4% Geral da Lei 10.931/2004
     aliquotaTotal = 0.04;
-    pctIrpj = 0.0171;
-    pctCsll = 0.0021;
+    pctIrpj = 0.0126;
+    pctCsll = 0.0066;
     pctPis = 0.0037;
     pctCofins = 0.0171;
   }

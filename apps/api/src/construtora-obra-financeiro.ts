@@ -1,16 +1,26 @@
 /**
- * Financeiro da obra no razão do ERP (item 26).
+ * Financeiro da obra no razão do ERP (item 26) e apuração do RET por obra (item 27).
  *
  * - Pagar e receber da obra são lançamentos do razão do ERP com o centro de custo da obra
  *   (`cc-obra-<id>`), gravados pelo serviço declarado do razão (`lancar`): nada fica só na construtora.
  * - Curva S financeira: previsto do cronograma gravado (linha de base × orçamento aprovado, pelo serviço
  *   da construtora) contra o realizado, que é a soma das despesas pagas no centro de custo da obra.
+ * - RET (Lei 10.931/2004): configuração do patrimônio de afetação e apurações por competência gravadas no
+ *   schema da construtora; base = receitas recebidas no centro de custo da obra; provisão lançada no razão.
  * - Toda rota exige sessão da equipe (401) e permissão (403); a obra precisa ser da empresa da sessão (404).
  */
 
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import { centroCustoDaObra, curvaSFinanceira } from "@plataforma/mod-construtora";
+import {
+  type ApuracaoRetObra,
+  apurarRetObra,
+  CODIGO_DARF_RET_PADRAO,
+  centroCustoDaObra,
+  curvaSFinanceira,
+  type RegimeRet,
+} from "@plataforma/mod-construtora";
+import { validarCnpj } from "@plataforma/modulo-sdk";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -53,6 +63,27 @@ export interface DepsObraFinanceiro {
   agora?: () => Date;
 }
 
+export interface PatrimonioAfetacao {
+  obraId: string;
+  cnpj: string;
+  regime: RegimeRet;
+  codigoReceita: string;
+  termoOpcaoEm: string | null;
+  atualizadoEm: string;
+  autor: string;
+}
+
+export interface ApuracaoRetGravada extends ApuracaoRetObra {
+  id: string;
+  obraId: string;
+  lancamentoRazaoId: string | null;
+  apuradoEm: string;
+  autor: string;
+}
+
+const TIPO_AFETACAO = "obra_patrimonio_afetacao";
+const TIPO_RET = "obra_ret_apuracao";
+
 const GRAVAR = ["*", "construtora.orcar", "portal.financeiro", "financeiro.operar", "financeiro.admin"];
 const LER = [...GRAVAR, "construtora.ler", "financeiro.ler"];
 
@@ -78,6 +109,21 @@ const novoTitulo = z.object({
   documentoRef: z.string().trim().max(80).optional(),
   pago: z.boolean().default(false),
   dataPagamento: dia.optional(),
+});
+
+const afetacaoEntrada = z.object({
+  cnpj: z
+    .string()
+    .trim()
+    .transform((v) => v.replace(/[^0-9A-Za-z]/g, "").toUpperCase())
+    .refine((v) => validarCnpj(v), "CNPJ do patrimônio de afetação inválido."),
+  regime: z.enum(["ret_geral_4pct", "ret_social_1pct"]),
+  codigoReceita: z
+    .string()
+    .trim()
+    .regex(/^\d{4}$/, "Código de receita com 4 dígitos.")
+    .default(CODIGO_DARF_RET_PADRAO),
+  termoOpcaoEm: dia.optional(),
 });
 
 export async function registrarConstrutoraObraFinanceiro(app: FastifyInstance, deps: DepsObraFinanceiro) {
@@ -242,6 +288,117 @@ export async function registrarConstrutoraObraFinanceiro(app: FastifyInstance, d
         dataPagamento: b.dataPagamento ?? hoje(),
       });
       return { ok: true, lancamento };
+    }),
+  );
+
+  // ---------- Item 27: RET por obra (patrimônio de afetação) ----------
+  app.get(
+    "/api/construtora/obras/:obraId/ret",
+    rota(false, async (c, req) => {
+      const obra = await obraDaEmpresa(c, obraId(req));
+      const [afetacao, apuracoes] = await deps.repositorio.transacao(c.tenant, async (tx) => [
+        await tx.obter<PatrimonioAfetacao>(TIPO_AFETACAO, `${c.empresa}:${obra.id}`, c.empresa),
+        (await tx.listar<ApuracaoRetGravada>(TIPO_RET, c.empresa)).filter((a) => a.obraId === obra.id),
+      ]);
+      return {
+        ok: true,
+        afetacao,
+        apuracoes: apuracoes.sort((a, b) => b.competencia.localeCompare(a.competencia)),
+      };
+    }),
+  );
+
+  app.put(
+    "/api/construtora/obras/:obraId/ret/afetacao",
+    rota(true, async (c, req) => {
+      const obra = await obraDaEmpresa(c, obraId(req));
+      const d = afetacaoEntrada.parse(req.body);
+      const afetacao: PatrimonioAfetacao = {
+        obraId: obra.id,
+        cnpj: d.cnpj,
+        regime: d.regime,
+        codigoReceita: d.codigoReceita,
+        termoOpcaoEm: d.termoOpcaoEm ?? null,
+        atualizadoEm: agora().toISOString(),
+        autor: c.autor,
+      };
+      await deps.repositorio.transacao(c.tenant, (tx) =>
+        tx.salvar(TIPO_AFETACAO, `${c.empresa}:${obra.id}`, c.empresa, afetacao),
+      );
+      return { ok: true, afetacao };
+    }),
+  );
+
+  app.post(
+    "/api/construtora/obras/:obraId/ret/apurar",
+    rota(true, async (c, req) => {
+      const obra = await obraDaEmpresa(c, obraId(req));
+      const { competencia } = z
+        .object({ competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Competência no formato AAAA-MM.") })
+        .parse(req.body);
+      if (competencia >= hoje().slice(0, 7))
+        throw new ErroObraFinanceiro("Apure só competências encerradas (meses anteriores ao atual).", 409);
+      const chaveId = `${c.empresa}:${obra.id}:${competencia}`;
+      const [afetacao, anterior] = await deps.repositorio.transacao(c.tenant, async (tx) => [
+        await tx.obter<PatrimonioAfetacao>(TIPO_AFETACAO, `${c.empresa}:${obra.id}`, c.empresa),
+        await tx.obter<ApuracaoRetGravada>(TIPO_RET, chaveId, c.empresa),
+      ]);
+      if (!afetacao)
+        throw new ErroObraFinanceiro("Patrimônio de afetação não configurado nesta obra: informe CNPJ e regime.", 409);
+      const lancs = await deps.razao.lancamentosDoCentro(c.tenant, c.empresa, centroCustoDaObra(obra.id));
+      if (anterior?.lancamentoRazaoId) {
+        const provisao = lancs.find((l) => l.id === anterior.lancamentoRazaoId);
+        if (provisao?.status === "pago")
+          throw new ErroObraFinanceiro("DARF desta competência já pago: a apuração não é refeita.", 409);
+      }
+      // Base: receitas recebidas no centro de custo da obra (regime de caixa, art. 4º da Lei 10.931/2004).
+      const recebimentos = lancs
+        .filter((l) => l.tipo === "receita" && l.status === "pago" && l.dataPagamento)
+        .map((l) => ({ data: l.dataPagamento as string, valorCentavos: centavos(l.valorCentro) }));
+      const apuracao = apurarRetObra({
+        competencia,
+        regime: afetacao.regime,
+        cnpjPatrimonioAfetacao: afetacao.cnpj,
+        codigoReceita: afetacao.codigoReceita,
+        recebimentos,
+      });
+      let lancamentoRazaoId = anterior?.lancamentoRazaoId ?? null;
+      if (apuracao.totalCentavos > 0 && !apuracao.darf.abaixoDoMinimo) {
+        const l = await deps.razao.lancar(c.tenant, c.empresa, {
+          chave: `construtora:ret:${obra.id}:${competencia}`,
+          tipo: "despesa",
+          categoria: "RET do patrimônio de afetação",
+          descricao: `RET ${competencia} · ${obra.codigo} · DARF ${apuracao.darf.codigoReceita}`.slice(0, 300),
+          valor: apuracao.totalCentavos / 100,
+          vencimento: apuracao.darf.vencimento,
+          competencia: `${competencia}-01`,
+          status: "pendente",
+          documentoRef: `DARF ${apuracao.darf.codigoReceita} ${competencia}`,
+          origem: "construtora-ret",
+          origemId: obra.id,
+          centroCustoId: centroCustoDaObra(obra.id),
+        });
+        if (l.status === "cancelado")
+          throw new ErroObraFinanceiro("A provisão desta competência foi cancelada no razão do ERP.", 409);
+        lancamentoRazaoId = l.id;
+      } else if (lancamentoRazaoId) {
+        // Recálculo zerou (ou ficou abaixo do mínimo do DARF): a provisão pendente anterior é cancelada.
+        await deps.razao.mudarStatus(c.tenant, c.empresa, c.autor, lancamentoRazaoId, {
+          status: "cancelado",
+          observacao: `Recálculo do RET ${competencia}: sem valor a recolher.`,
+        });
+        lancamentoRazaoId = null;
+      }
+      const gravada: ApuracaoRetGravada = {
+        ...apuracao,
+        id: chaveId,
+        obraId: obra.id,
+        lancamentoRazaoId,
+        apuradoEm: agora().toISOString(),
+        autor: c.autor,
+      };
+      await deps.repositorio.transacao(c.tenant, (tx) => tx.salvar(TIPO_RET, chaveId, c.empresa, gravada));
+      return { ok: true, apuracao: gravada };
     }),
   );
 }
