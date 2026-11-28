@@ -1,8 +1,9 @@
 /**
  * Telas da obra que leem e gravam no servidor (schema "construtora", por empresa):
- * almoxarifado com kardex e custo médio. Sem lançamento, a tela mostra que não há registro.
+ * almoxarifado com kardex e custo médio, conferência 3 vias e linha de balanço.
+ * Sem lançamento, a tela mostra que não há registro.
  */
-import { Warehouse } from "lucide-react";
+import { CalendarRange, Warehouse } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { fetchPainel } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -59,8 +60,10 @@ function useAcao(depois: () => void) {
       await fn();
       setAviso({ ok: true, texto: sucesso });
       depois();
+      return true;
     } catch (e) {
       setAviso({ ok: false, texto: e instanceof Error ? e.message : "Não foi possível concluir." });
+      return false;
     } finally {
       setOcupado(false);
     }
@@ -653,6 +656,367 @@ export function PainelConferenciaTresVias() {
           </p>
         </details>
       ))}
+    </div>
+  );
+}
+
+interface AtividadeLob {
+  id: string;
+  nome: string;
+  cor: string;
+  etapaIds: string[];
+  duracaoDiasPorUnidade: number;
+  tamanhoEquipe: number;
+  ritmoPlanejadoUnidadesPorSemana: number;
+  bufferDias: number;
+  predecessoraId?: string;
+}
+interface DadosLob {
+  configuracao: {
+    dataInicio: string;
+    unidades?: { id: string; nome: string; sequencia: number }[];
+    atividades: AtividadeLob[];
+  } | null;
+  linhaBalanco: {
+    origemUnidades: "vendas" | "configuracao";
+    geradaEm: string;
+    base: { medicoesAprovadas: number; registrosUnidade: number };
+    resultado: {
+      totalUnidades: number;
+      dataFimObraPrevista: string;
+      conflitosDetectados: unknown[];
+      atividades: { atividadeId: string; pontos: { unidadeId: string; unidadeNome: string }[] }[];
+    };
+    acompanhamento: {
+      atividadeId: string;
+      nome: string;
+      origem: "registro_unidade" | "medicao_rateada_em_sequencia" | "sem_avanco";
+      percentual: number;
+      unidadesConcluidas: number;
+      ritmoPlanejado: number;
+      ritmoReal: number | null;
+      desvioRitmoPercentual: number | null;
+      terminoPlanejado: string;
+      terminoProjetado: string | null;
+    }[];
+  } | null;
+  etapasOrcamento: { id: string; nome: string }[];
+  unidadesObra: number;
+}
+
+const ORIGEM_AVANCO: Record<string, string> = {
+  registro_unidade: "Avanço lançado por unidade",
+  medicao_rateada_em_sequencia: "Medições aprovadas (rateadas em sequência)",
+  sem_avanco: "Sem avanço registrado",
+};
+const diaBr = (d: string | null) => (d ? new Date(`${d.slice(0, 10)}T12:00:00Z`).toLocaleDateString("pt-BR") : "—");
+const CORES = ["#2563eb", "#f97316", "#16a34a", "#9333ea", "#06b6d4", "#db2777"];
+
+function novaAtividade(i: number, anterior?: AtividadeLob): AtividadeLob {
+  return {
+    id: `atv-${i + 1}`,
+    nome: "",
+    cor: CORES[i % CORES.length] ?? "#2563eb",
+    etapaIds: [],
+    duracaoDiasPorUnidade: 2,
+    tamanhoEquipe: 4,
+    ritmoPlanejadoUnidadesPorSemana: 1,
+    bufferDias: 1,
+    ...(anterior ? { predecessoraId: anterior.id } : {}),
+  };
+}
+
+/** Linha de balanço da obra: configuração gravada, avanço por unidade e ritmo real derivado do que foi medido. */
+export function PainelLinhaBalancoObra({ obraId }: { obraId: string }) {
+  const base = `/api/construtora/obras/${encodeURIComponent(obraId)}/linha-balanco`;
+  const dados = useCarregar(() => fetchPainel<DadosLob>(base), [obraId]);
+  const acao = useAcao(() => dados.recarregar());
+  const [editando, setEditando] = useState(false);
+  const [atividades, setAtividades] = useState<AtividadeLob[]>([]);
+  const [dataInicio, setDataInicio] = useState(new Date().toISOString().slice(0, 10));
+  const [pavimentos, setPavimentos] = useState("");
+
+  if (dados.erro) return <Erro mensagem={dados.erro} tentar={dados.recarregar} />;
+  if (!dados.dados) return <Carregando texto="Carregando linha de balanço…" />;
+  const d = dados.dados;
+  const lob = d.linhaBalanco;
+  const unidadesLob = lob?.resultado.atividades[0]?.pontos ?? [];
+
+  const abrirEdicao = () => {
+    setAtividades(d.configuracao?.atividades ?? [novaAtividade(0)]);
+    setDataInicio(d.configuracao?.dataInicio ?? new Date().toISOString().slice(0, 10));
+    setPavimentos((d.configuracao?.unidades ?? []).map((u) => u.nome).join("\n"));
+    setEditando(true);
+  };
+  const mudar = (i: number, campo: Partial<AtividadeLob>) =>
+    setAtividades((lista) => lista.map((a, k) => (k === i ? { ...a, ...campo } : a)));
+  const salvar = (e: FormEvent) => {
+    e.preventDefault();
+    const nomes = pavimentos
+      .split("\n")
+      .map((n) => n.trim())
+      .filter(Boolean);
+    void acao
+      .executar(
+        () =>
+          fetchPainel(`${base}/configuracao`, {
+            method: "PUT",
+            body: JSON.stringify({
+              dataInicio,
+              ...(nomes.length
+                ? { unidades: nomes.map((nome, i) => ({ id: `U${i + 1}`, nome, sequencia: i + 1 })) }
+                : {}),
+              atividades,
+            }),
+          }),
+        "Linha de balanço gravada.",
+      )
+      .then((ok) => ok && setEditando(false));
+  };
+  const lancarAvanco = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    void acao.executar(
+      () =>
+        fetchPainel(`${base}/avanco`, {
+          method: "POST",
+          body: JSON.stringify({
+            atividadeId: String(f.get("atividade")),
+            unidadeId: String(f.get("unidade")),
+            percentual: Number(String(f.get("percentual") ?? "0").replace(",", ".")),
+            data: String(f.get("data")),
+          }),
+        }),
+      "Avanço gravado e linha de balanço recalculada.",
+    );
+  };
+
+  return (
+    <div className="painel-modulo-avancado">
+      <h3 style={{ display: "flex", alignItems: "center", gap: "0.5rem" }}>
+        <CalendarRange aria-hidden="true" size={20} /> Linha de balanço da obra
+      </h3>
+      <p className="grupo-ajuda">
+        Unidades e atividades configuradas para esta obra. O ritmo real sai do avanço lançado por unidade ou, na falta
+        dele, das medições aprovadas nas etapas do orçamento ligadas a cada atividade.
+      </p>
+
+      {!d.configuracao && !editando && (
+        <p className="otica-vazio">
+          Sem registro: a linha de balanço desta obra ainda não foi configurada.
+          {d.unidadesObra ? ` A obra tem ${d.unidadesObra} unidade(s) em Vendas.` : ""}
+        </p>
+      )}
+      {!editando && (
+        <button type="button" className="plat-botao sec peq" onClick={abrirEdicao}>
+          {d.configuracao ? "Editar configuração" : "Configurar linha de balanço"}
+        </button>
+      )}
+      {lob && !editando && (
+        <button
+          type="button"
+          className="plat-botao sec peq"
+          disabled={acao.ocupado}
+          onClick={() =>
+            void acao.executar(
+              () => fetchPainel(`${base}/recalcular`, { method: "POST" }),
+              "Recalculada com as medições atuais.",
+            )
+          }
+        >
+          Recalcular com as medições
+        </button>
+      )}
+
+      {editando && (
+        <form className="grupo-form" onSubmit={salvar}>
+          <label>
+            Início da obra
+            <input type="date" required value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
+          </label>
+          <label className="inteiro">
+            Unidades ou pavimentos (um por linha; vazio usa as {d.unidadesObra} unidade(s) de Vendas)
+            <textarea rows={3} value={pavimentos} onChange={(e) => setPavimentos(e.target.value)} />
+          </label>
+          {atividades.map((a, i) => (
+            <fieldset key={a.id} className="inteiro">
+              <legend>Atividade {i + 1}</legend>
+              <label>
+                Nome
+                <input required minLength={2} value={a.nome} onChange={(e) => mudar(i, { nome: e.target.value })} />
+              </label>
+              <label>
+                Etapa do orçamento que mede
+                <select
+                  value={a.etapaIds[0] ?? ""}
+                  onChange={(e) => mudar(i, { etapaIds: e.target.value ? [e.target.value] : [] })}
+                >
+                  <option value="">Nenhuma (só avanço por unidade)</option>
+                  {d.etapasOrcamento.map((et) => (
+                    <option key={et.id} value={et.id}>
+                      {et.nome}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Dias por unidade
+                <input
+                  type="number"
+                  min={0.5}
+                  step={0.5}
+                  required
+                  value={a.duracaoDiasPorUnidade}
+                  onChange={(e) => mudar(i, { duracaoDiasPorUnidade: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                Equipe (pessoas)
+                <input
+                  type="number"
+                  min={1}
+                  required
+                  value={a.tamanhoEquipe}
+                  onChange={(e) => mudar(i, { tamanhoEquipe: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                Ritmo planejado (unidades/semana)
+                <input
+                  type="number"
+                  min={0.1}
+                  step={0.1}
+                  required
+                  value={a.ritmoPlanejadoUnidadesPorSemana}
+                  onChange={(e) => mudar(i, { ritmoPlanejadoUnidadesPorSemana: Number(e.target.value) })}
+                />
+              </label>
+              <label>
+                Folga (dias úteis)
+                <input
+                  type="number"
+                  min={0}
+                  required
+                  value={a.bufferDias}
+                  onChange={(e) => mudar(i, { bufferDias: Number(e.target.value) })}
+                />
+              </label>
+            </fieldset>
+          ))}
+          <div className="inteiro grupo-acoes">
+            <button
+              type="button"
+              className="plat-botao sec peq"
+              onClick={() => setAtividades((l) => [...l, novaAtividade(l.length, l.at(-1))])}
+            >
+              Acrescentar atividade
+            </button>
+            {atividades.length > 1 && (
+              <button type="button" className="plat-botao sec peq" onClick={() => setAtividades((l) => l.slice(0, -1))}>
+                Remover a última
+              </button>
+            )}
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Gravar e calcular
+            </button>
+            <button type="button" className="plat-botao sec" onClick={() => setEditando(false)}>
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+
+      {acao.aviso && (
+        <p role={acao.aviso.ok ? "status" : "alert"} className={acao.aviso.ok ? "otica-ok" : "grupo-erro"}>
+          {acao.aviso.texto}
+        </p>
+      )}
+
+      {lob && (
+        <>
+          <p className="grupo-ajuda">
+            {lob.resultado.totalUnidades} unidade(s) ({lob.origemUnidades === "vendas" ? "de Vendas" : "configuradas"})
+            · término planejado {diaBr(lob.resultado.dataFimObraPrevista)} · {lob.resultado.conflitosDetectados.length}{" "}
+            conflito(s) de frente · base: {lob.base.medicoesAprovadas} medição(ões) aprovada(s) e{" "}
+            {lob.base.registrosUnidade} lançamento(s) por unidade · calculada em {quando(lob.geradaEm)}.
+          </p>
+          <div className="otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <caption className="so-leitor">Acompanhamento por atividade</caption>
+              <thead>
+                <tr>
+                  <th>Atividade</th>
+                  <th>Origem do avanço</th>
+                  <th className="num">Avanço</th>
+                  <th className="num">Ritmo planejado</th>
+                  <th className="num">Ritmo real</th>
+                  <th>Término planejado</th>
+                  <th>Término projetado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {lob.acompanhamento.map((a) => (
+                  <tr key={a.atividadeId}>
+                    <td>{a.nome}</td>
+                    <td>{ORIGEM_AVANCO[a.origem]}</td>
+                    <td className="num">
+                      {a.percentual.toLocaleString("pt-BR")}% · {a.unidadesConcluidas} concluída(s)
+                    </td>
+                    <td className="num">{a.ritmoPlanejado.toLocaleString("pt-BR")} un/sem</td>
+                    <td className="num">
+                      {a.ritmoReal === null ? "—" : `${a.ritmoReal.toLocaleString("pt-BR")} un/sem`}
+                      {a.desvioRitmoPercentual !== null && (
+                        <div className="grupo-ajuda">
+                          {a.desvioRitmoPercentual > 0 ? "+" : ""}
+                          {a.desvioRitmoPercentual.toLocaleString("pt-BR")}%
+                        </div>
+                      )}
+                    </td>
+                    <td>{diaBr(a.terminoPlanejado)}</td>
+                    <td>{diaBr(a.terminoProjetado)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <form className="grupo-form" onSubmit={lancarAvanco}>
+            <label>
+              Atividade
+              <select name="atividade" required>
+                {lob.acompanhamento.map((a) => (
+                  <option key={a.atividadeId} value={a.atividadeId}>
+                    {a.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Unidade
+              <select name="unidade" required>
+                {unidadesLob.map((u) => (
+                  <option key={u.unidadeId} value={u.unidadeId}>
+                    {u.unidadeNome}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              Avanço (%)
+              <input name="percentual" type="number" min={0} max={100} required />
+            </label>
+            <label>
+              Data
+              <input name="data" type="date" required defaultValue={new Date().toISOString().slice(0, 10)} />
+            </label>
+            <div className="grupo-acoes">
+              <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+                Lançar avanço
+              </button>
+            </div>
+          </form>
+        </>
+      )}
     </div>
   );
 }

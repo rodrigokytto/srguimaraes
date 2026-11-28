@@ -1,7 +1,8 @@
 /**
  * Rotas da equipe da Construtora gravadas por tenant e empresa (schema "construtora"):
  * almoxarifado por obra (recebimento, requisição, transferência, saldo e kardex com custo médio),
- * conferência 3 vias (pedido × recebimento × nota) e carimbo do tempo RFC 3161 pela ACT de `ACT_URL`.
+ * conferência 3 vias (pedido × recebimento × nota), carimbo do tempo RFC 3161 pela ACT de `ACT_URL`
+ * e linha de balanço por obra (configuração, avanço por unidade e ritmo derivado das medições).
  * 401 sem sessão, 403 sem permissão. A empresa é a construtora do tenant da sessão.
  */
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -10,10 +11,12 @@ import {
   ErroAlmoxarifado,
   ErroCarimboTempo,
   ErroConferencia,
+  ErroLinhaBalanco,
   empresaConstrutoraPadrao,
   lerConfiguracaoAct,
   ServicoAlmoxarifadoObra,
   ServicoConferenciaTresVias,
+  ServicoLinhaBalancoObra,
   solicitarCarimboRfc3161,
 } from "@plataforma/mod-construtora";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -23,6 +26,7 @@ import type { Sessao } from "./acesso.ts";
 const LER = "construtora.ler";
 const MOVIMENTAR = "construtora.medir";
 const CONFERIR = "construtora.orcar";
+const PLANEJAR = "construtora.planejar";
 
 class ErroHttp extends Error {
   readonly status: number;
@@ -49,6 +53,7 @@ export async function registrarConstrutoraObraRotas(app: FastifyInstance, deps: 
   const resolverEmpresa =
     deps.resolverEmpresa ?? ((t: string) => process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(t));
   const almox = new ServicoAlmoxarifadoObra(deps.repositorio, deps.agora);
+  const lob = new ServicoLinhaBalancoObra(deps.repositorio, deps.agora);
   const act = deps.act ?? (() => lerConfiguracaoAct());
   const conferencia = new ServicoConferenciaTresVias(deps.repositorio, {
     ...(deps.agora ? { agora: deps.agora } : {}),
@@ -69,7 +74,12 @@ export async function registrarConstrutoraObraRotas(app: FastifyInstance, deps: 
       try {
         return await fn(await escopo(req, permissao), req, reply);
       } catch (e) {
-        if (e instanceof ErroHttp || e instanceof ErroAlmoxarifado || e instanceof ErroConferencia)
+        if (
+          e instanceof ErroHttp ||
+          e instanceof ErroAlmoxarifado ||
+          e instanceof ErroConferencia ||
+          e instanceof ErroLinhaBalanco
+        )
           return reply.code(e.status).send({ ok: false, erro: e.message });
         if (e instanceof z.ZodError)
           return reply.code(400).send({ ok: false, erro: e.issues[0]?.message ?? "Dados inválidos." });
@@ -210,5 +220,32 @@ export async function registrarConstrutoraObraRotas(app: FastifyInstance, deps: 
         throw erro;
       }
     }),
+  );
+
+  // ------------------------------------------------------------ linha de balanço por obra
+  app.get(
+    "/api/construtora/obras/:obraId/linha-balanco",
+    rota(LER, async (e, req) => ({ ok: true, ...(await lob.obter(e.tenantId, e.empresaId, param(req, "obraId"))) })),
+  );
+  app.put(
+    "/api/construtora/obras/:obraId/linha-balanco/configuracao",
+    rota(PLANEJAR, async (e, req) => ({
+      ok: true,
+      linhaBalanco: await lob.configurar(e.tenantId, e.empresaId, e.usuarioId, param(req, "obraId"), req.body),
+    })),
+  );
+  app.post(
+    "/api/construtora/obras/:obraId/linha-balanco/avanco",
+    rota(MOVIMENTAR, async (e, req) => ({
+      ok: true,
+      linhaBalanco: await lob.registrarAvanco(e.tenantId, e.empresaId, e.usuarioId, param(req, "obraId"), req.body),
+    })),
+  );
+  app.post(
+    "/api/construtora/obras/:obraId/linha-balanco/recalcular",
+    rota(PLANEJAR, async (e, req) => ({
+      ok: true,
+      linhaBalanco: await lob.recalcular(e.tenantId, e.empresaId, e.usuarioId, param(req, "obraId")),
+    })),
   );
 }

@@ -2473,68 +2473,6 @@ Gere um parecer executivo de alto nível profissional contendo:
             dataInicio: input.dataInicio ?? new Date().toISOString().slice(0, 10),
           }),
         ),
-      obterExemploMcmv: procedimentoComPermissao("construtora.ler").query(() => {
-        const unidades = Array.from({ length: 30 }, (_, i) => ({
-          id: `CASA-${String(i + 1).padStart(2, "0")}`,
-          nome: `Casa ${String(i + 1).padStart(2, "0")}`,
-          sequencia: i + 1,
-          setorOuQuadra: `Quadra ${String.fromCharCode(65 + Math.floor(i / 10))}`,
-        }));
-        const atividades = [
-          {
-            id: "FUND",
-            nome: "1. Fundação / Radier",
-            duracaoDiasPorUnidade: 2,
-            cor: "#2563eb",
-            tamanhoEquipe: 4,
-            ritmoUnidadesPorSemana: 2.5,
-            bufferDias: 1,
-          },
-          {
-            id: "ALV",
-            nome: "2. Alvenaria Estrutural",
-            duracaoDiasPorUnidade: 3,
-            cor: "#059669",
-            tamanhoEquipe: 6,
-            ritmoUnidadesPorSemana: 1.5,
-            bufferDias: 2,
-          },
-          {
-            id: "COB",
-            nome: "3. Cobertura & Madeiramento",
-            duracaoDiasPorUnidade: 2,
-            cor: "#d97706",
-            tamanhoEquipe: 3,
-            ritmoUnidadesPorSemana: 2.5,
-            bufferDias: 1,
-          },
-          {
-            id: "INST",
-            nome: "4. Instalações Hidro/Elétricas",
-            duracaoDiasPorUnidade: 2,
-            cor: "#7c3aed",
-            tamanhoEquipe: 2,
-            ritmoUnidadesPorSemana: 2.5,
-            bufferDias: 1,
-          },
-          {
-            id: "ACAB",
-            nome: "5. Revestimento & Acabamento",
-            duracaoDiasPorUnidade: 4,
-            cor: "#db2777",
-            tamanhoEquipe: 5,
-            ritmoUnidadesPorSemana: 1.25,
-            bufferDias: 2,
-          },
-        ];
-        return calcularLinhaBalanco({
-          obraId: "OBRA-EXEMPLO-MCMV",
-          nomeObra: "Residencial Flor de Tangará (MCMV)",
-          unidades,
-          atividades,
-          dataInicio: new Date().toISOString().slice(0, 10),
-        });
-      }),
     }),
     almoxarifado: router({
       darEntradaNfe: procedimentoComPermissao("construtora.orcar")
@@ -2971,6 +2909,7 @@ export {
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
 export * from "./linha-balanco.ts";
+export * from "./linha-balanco-obra.ts";
 export type { MonitoramentoLoja } from "./monitoramentos-lojas.ts";
 export {
   type ModeloLlmInfo,

@@ -26,12 +26,9 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
 
   const caller = mod.router.createCaller(ctx);
 
-  it("deve calcular a Linha de Balanço para obras repetitivas MCMV em Tangará da Serra MT", async () => {
-    const res = await caller.linhaBalanco.obterExemploMcmv();
-    expect(res).toBeDefined();
-    expect(res.totalUnidades).toBe(30);
-    expect(res.atividades.length).toBe(5);
-    expect(res.dataFimObraPrevista).toBeDefined();
+  it("não expõe mais LOB de exemplo fixa: a linha de balanço vem da obra gravada", async () => {
+    const semTipo = caller as unknown as Record<string, Record<string, () => Promise<unknown>>>;
+    await expect(semTipo.linhaBalanco?.obterExemploMcmv?.()).rejects.toThrow();
   });
 
   it("não expõe mais kardex de exemplo fixo: o almoxarifado vem do registro gravado por obra", async () => {

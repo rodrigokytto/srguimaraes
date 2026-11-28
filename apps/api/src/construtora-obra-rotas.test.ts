@@ -351,3 +351,75 @@ describe("rotas da conferência 3 vias e do carimbo do tempo", () => {
     await c.app.close();
   });
 });
+
+describe("rotas da linha de balanço por obra", () => {
+  const config = {
+    dataInicio: "2026-11-02",
+    unidades: [
+      { id: "P1", nome: "Pavimento 1", sequencia: 1 },
+      { id: "P2", nome: "Pavimento 2", sequencia: 2 },
+    ],
+    atividades: [
+      {
+        id: "estrutura",
+        nome: "Estrutura",
+        duracaoDiasPorUnidade: 5,
+        tamanhoEquipe: 6,
+        ritmoPlanejadoUnidadesPorSemana: 1,
+      },
+    ],
+  };
+
+  it("401, 403, caminho feliz e isolamento", async () => {
+    const c = await montarConstrutoraObra();
+    const obra = await c.criarObra(TENANT_A, "OB-L");
+    const url = `/api/construtora/obras/${obra}/linha-balanco`;
+    expect((await c.app.inject({ method: "GET", url })).statusCode).toBe(401);
+    expect((await c.app.inject({ method: "GET", url, headers: { authorization: "Bearer sem-a" } })).statusCode).toBe(
+      403,
+    );
+    expect(
+      (
+        await c.app.inject({
+          method: "PUT",
+          url: `${url}/configuracao`,
+          headers: { authorization: "Bearer leitor-a" },
+          payload: config,
+        })
+      ).statusCode,
+    ).toBe(403);
+    const vazio = await c.app.inject({ method: "GET", url, headers: { authorization: "Bearer leitor-a" } });
+    expect(vazio.json()).toMatchObject({ configuracao: null, linhaBalanco: null });
+
+    const put = await c.app.inject({
+      method: "PUT",
+      url: `${url}/configuracao`,
+      headers: { authorization: "Bearer eng-a" },
+      payload: config,
+    });
+    expect(put.statusCode).toBe(200);
+    expect(put.json().linhaBalanco.resultado.totalUnidades).toBe(2);
+    const av = await c.app.inject({
+      method: "POST",
+      url: `${url}/avanco`,
+      headers: { authorization: "Bearer eng-a" },
+      payload: { atividadeId: "estrutura", unidadeId: "P1", percentual: 100, data: "2026-11-08" },
+    });
+    expect(av.statusCode).toBe(200);
+    expect(av.json().linhaBalanco.acompanhamento[0]).toMatchObject({
+      origem: "registro_unidade",
+      unidadesConcluidas: 1,
+    });
+    const gravada = await c.app.inject({ method: "GET", url, headers: { authorization: "Bearer leitor-a" } });
+    expect(gravada.json().linhaBalanco.acompanhamento[0].unidadesConcluidas).toBe(1);
+
+    expect((await c.app.inject({ method: "GET", url, headers: { authorization: "Bearer eng-b" } })).statusCode).toBe(
+      404,
+    );
+    expect(
+      (await c.app.inject({ method: "POST", url: `${url}/recalcular`, headers: { authorization: "Bearer eng-b" } }))
+        .statusCode,
+    ).toBe(404);
+    await c.app.close();
+  });
+});
