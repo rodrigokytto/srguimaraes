@@ -709,29 +709,38 @@ export async function executarValidacaoThreeWayMatchReal(
     valorTotalCentavos: number;
   },
 ) {
-  const resultado = validarConferenciaCegaThreeWayMatch(input);
   // Só o pedido informado (da mesma empresa) é tocado; nada de "primeiro da lista".
   const pedido =
     (await RepositorioPedidosCompra.listar(tenantId)).find(
       (p) =>
         (p.id === input.ordemCompraId || p.numero === input.ordemCompraId) && (!empresaId || p.empresaId === empresaId),
     ) ?? null;
+  // Sem pedido gravado não há o que conferir: nada é gravado nem liberado.
+  if (!pedido) throw new Error("Pedido de compra não encontrado nesta empresa.");
+  // A quantidade pedida vem do pedido gravado, não do que a tela informou (item fora do pedido = 0).
+  const resultado = validarConferenciaCegaThreeWayMatch({
+    ...input,
+    itens: input.itens.map((i) => ({
+      ...i,
+      qtdOrdemCompra: pedido.itens.find((p) => p.sku === i.sku)?.quantidade ?? 0,
+    })),
+  });
   const rec: RecebimentoFisicoCanteiro = {
     id: randomUUID(),
-    ordemCompraId: pedido?.id ?? input.ordemCompraId,
+    ordemCompraId: pedido.id,
     chaveNfe44: input.chaveNfe44,
-    fornecedor: pedido?.fornecedorNome ?? "",
-    cnpjFornecedor: pedido?.fornecedorDocumento ?? "",
-    obraDestino: pedido?.obraNome ?? "",
+    fornecedor: pedido.fornecedorNome ?? "",
+    cnpjFornecedor: pedido.fornecedorDocumento ?? "",
+    obraDestino: pedido.obraNome ?? "",
     responsavelConferencia: "",
     dataHoraRecebimento: new Date().toISOString(),
     coordenadasGpsCanteiro: "",
     statusThreeWayMatch: resultado.statusThreeWayMatch,
     itensConferidos: input.itens.map((i) => ({
       sku: i.sku,
-      descricao: pedido?.itens.find((p) => p.sku === i.sku)?.descricao ?? i.sku,
-      unidade: pedido?.itens.find((p) => p.sku === i.sku)?.unidade ?? "",
-      qtdOrdemCompra: i.qtdOrdemCompra,
+      descricao: pedido.itens.find((p) => p.sku === i.sku)?.descricao ?? i.sku,
+      unidade: pedido.itens.find((p) => p.sku === i.sku)?.unidade ?? "",
+      qtdOrdemCompra: pedido.itens.find((p) => p.sku === i.sku)?.quantidade ?? 0,
       qtdNotaFiscal: i.qtdNotaFiscal,
       qtdContadaCanteiro: i.qtdContadaCanteiro,
       loteFabricacao: "",
@@ -746,16 +755,14 @@ export async function executarValidacaoThreeWayMatchReal(
     await tx.salvar("compras_3way_match", rec.id, empresaId || null, rec);
   });
 
-  if (pedido) {
-    await RepositorioPedidosCompra.atualizarStatus(
-      tenantId,
-      pedido.id,
-      resultado.aprovadoThreeWayMatch ? "entregue_obra" : "em_transito",
-      resultado.aprovadoThreeWayMatch
-        ? `Conferência 3 vias sem divergência (hash ${resultado.comprovanteHash.slice(0, 12)}).`
-        : `Conferência 3 vias com divergência: ${resultado.divergencias.join(" | ")}`,
-    );
-  }
+  await RepositorioPedidosCompra.atualizarStatus(
+    tenantId,
+    pedido.id,
+    resultado.aprovadoThreeWayMatch ? "entregue_obra" : "em_transito",
+    resultado.aprovadoThreeWayMatch
+      ? `Conferência 3 vias sem divergência (hash ${resultado.comprovanteHash.slice(0, 12)}).`
+      : `Conferência 3 vias com divergência: ${resultado.divergencias.join(" | ")}`,
+  );
 
   await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
     tipo: "compras.pedido.entregue_canteiro",

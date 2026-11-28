@@ -142,6 +142,13 @@ const MIMES_CERTIDAO = ["application/pdf", "image/png", "image/jpeg"] as const;
 /** Limite do arquivo da certidão (o PDF da SEFAZ-MT tem poucas centenas de KB). */
 export const LIMITE_ARQUIVO_CERTIDAO_BYTES = 3 * 1024 * 1024;
 
+/** Assinatura dos primeiros bytes de cada tipo aceito: o conteúdo precisa ser do tipo declarado. */
+const ASSINATURAS_CERTIDAO: Record<(typeof MIMES_CERTIDAO)[number], number[]> = {
+  "application/pdf": [0x25, 0x50, 0x44, 0x46, 0x2d],
+  "image/png": [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a],
+  "image/jpeg": [0xff, 0xd8, 0xff],
+};
+
 export const entradaCertidao = z.object({
   fornecedorCnpj: z
     .string()
@@ -245,6 +252,8 @@ export class ServicoSuprimentosFiscaisMt {
     if (!bytes.length) throw new ErroArquivoCertidao("Arquivo da certidão vazio.");
     if (bytes.length > LIMITE_ARQUIVO_CERTIDAO_BYTES)
       throw new ErroArquivoCertidao("Arquivo da certidão maior que 3 MB.");
+    if (!ASSINATURAS_CERTIDAO[d.arquivo.mime].every((b, i) => bytes[i] === b))
+      throw new ErroArquivoCertidao("O conteúdo do arquivo não confere com PDF, PNG ou JPEG.");
     const certidao: CertidaoFornecedor = {
       id: randomUUID(),
       fornecedorCnpj: d.fornecedorCnpj,

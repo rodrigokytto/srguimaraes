@@ -130,7 +130,7 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     expect(pedidoLeilao.status).toBe("emitido");
 
     const validacao = await executarValidacaoThreeWayMatchReal(tenant, "empresa-casanova", {
-      ordemCompraId: ordem.numeroOrdem,
+      ordemCompraId: pedidoCriado.numero,
       chaveNfe44: ordem.dadosFiscais.chaveAcessoNfe44,
       valorTotalCentavos: 237000,
       itens: [{ sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 }],
@@ -143,5 +143,18 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
 
     const listaPedidos = await RepositorioPedidosCompra.listar(tenant);
     expect(listaPedidos.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("sem pedido de compra da empresa, recusa a conferência e não libera pagamento", async () => {
+    const tenant = "tenant-teste-onda13-sem-pedido";
+    await expect(
+      executarValidacaoThreeWayMatchReal(tenant, "empresa-casanova", {
+        ordemCompraId: "PC-INEXISTENTE",
+        chaveNfe44: "1".repeat(44),
+        valorTotalCentavos: 100000,
+        itens: [{ sku: "X", qtdOrdemCompra: 1, qtdNotaFiscal: 1, qtdContadaCanteiro: 1 }],
+      }),
+    ).rejects.toThrow(/Pedido de compra não encontrado/);
+    expect(await listarRecebimentosCanteiroAsync(tenant, "empresa-casanova")).toEqual([]);
   });
 });

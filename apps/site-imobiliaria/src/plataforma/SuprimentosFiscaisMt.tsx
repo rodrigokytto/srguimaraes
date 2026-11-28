@@ -230,13 +230,18 @@ export function SuprimentosFiscaisMt() {
   };
 
   const abrirArquivo = async (id: string) => {
-    const r = await fetch(`/api/construtora/certidoes/${id}/arquivo`, { headers: cabecalhos() });
+    const r = await fetch(`/api/construtora/certidoes/${encodeURIComponent(id)}/arquivo`, { headers: cabecalhos() });
     if (!r.ok) {
       setAviso("Arquivo da certidão indisponível.");
       return;
     }
+    // Baixa o arquivo em vez de abri-lo na origem da plataforma.
     const url = URL.createObjectURL(await r.blob());
-    window.open(url, "_blank", "noopener");
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `certidao-${id}`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   };
 
   return (

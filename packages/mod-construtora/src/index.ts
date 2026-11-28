@@ -2323,7 +2323,13 @@ Gere um parecer executivo de alto nível profissional contendo:
         )
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          return executarValidacaoThreeWayMatchReal(ctx.tenantId, e.id, input);
+          try {
+            return await executarValidacaoThreeWayMatchReal(ctx.tenantId, e.id, input);
+          } catch (erro) {
+            if (erro instanceof Error && erro.message.startsWith("Pedido de compra não encontrado"))
+              throw new TRPCError({ code: "NOT_FOUND", message: erro.message });
+            throw erro;
+          }
         }),
     }),
     viabilidade: router({

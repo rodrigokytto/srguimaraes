@@ -169,7 +169,7 @@ describe("serviço por tenant e empresa", () => {
     await s.registrarCertidao(T, E, {
       fornecedorCnpj: CNPJ,
       validaAte: "2026-10-01",
-      arquivo: { nome: "a.pdf", mime: "application/pdf", conteudoBase64: Buffer.from("x").toString("base64") },
+      arquivo: { nome: "a.pdf", mime: "application/pdf", conteudoBase64: Buffer.from("%PDF-1.4 x").toString("base64") },
       registradaPor: "u1",
     });
     expect((await s.situacaoFornecedor(T, E, CNPJ)).situacao).toBe("vencida");
@@ -180,5 +180,23 @@ describe("URL da norma", () => {
   it("só aceita http(s), nunca javascript:", () => {
     expect(entradaAliquota.safeParse(aliquotaMt).success).toBe(true);
     expect(entradaAliquota.safeParse({ ...aliquotaMt, fonteUrl: "javascript:alert(1)" }).success).toBe(false);
+  });
+});
+
+describe("arquivo da certidão", () => {
+  it("o conteúdo precisa ser do tipo declarado (HTML com nome .pdf é recusado)", async () => {
+    const s = new ServicoSuprimentosFiscaisMt({ repositorio: new RegistrosMemoria(), agora });
+    await expect(
+      s.registrarCertidao(T, E, {
+        fornecedorCnpj: CNPJ,
+        validaAte: "2027-01-31",
+        arquivo: {
+          nome: "cnd.pdf",
+          mime: "application/pdf",
+          conteudoBase64: Buffer.from("<html><script>x</script></html>").toString("base64"),
+        },
+        registradaPor: "u1",
+      }),
+    ).rejects.toThrow(/não confere/);
   });
 });
