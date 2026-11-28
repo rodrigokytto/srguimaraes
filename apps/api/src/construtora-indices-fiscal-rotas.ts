@@ -1,9 +1,18 @@
 /**
  * Construtora: monitor de índices (INCC e IPCA pelo SGS do Banco Central; CUB-MT e SINAPI-MT por carga
- * mensal da equipe) e reajuste calculado só com os índices gravados.
+ * mensal da equipe) e reajuste calculado só com os índices gravados. Suprimentos em MT: DIFAL com alíquota
+ * interna gravada (vigência e norma), frete só da cotação e CND estadual do fornecedor enviada pela equipe
+ * (a SEFAZ-MT não oferece consulta pública por API sem captcha).
  * Rotas da equipe: 401 sem sessão, 403 sem permissão; tudo por tenant e empresa da construtora.
  */
-import type { EntradaCargaIndice, ServicoIndicesConstrucao } from "@plataforma/mod-construtora";
+import {
+  type EntradaAliquota,
+  type EntradaCargaIndice,
+  type EntradaCertidao,
+  ErroArquivoCertidao,
+  type ServicoIndicesConstrucao,
+  type ServicoSuprimentosFiscaisMt,
+} from "@plataforma/mod-construtora";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -24,6 +33,7 @@ export interface DepsConstrutoraIndicesFiscal {
   /** Empresa construtora do tenant da sessão. */
   empresa: (tenant: string) => Promise<{ id: string }>;
   indices: ServicoIndicesConstrucao;
+  fiscal: ServicoSuprimentosFiscaisMt;
 }
 
 type Escopo = { tenantId: string; empresaId: string; usuarioId: string };
@@ -49,6 +59,7 @@ export async function registrarConstrutoraIndicesFiscal(app: FastifyInstance, de
         if (e instanceof ErroHttp) return reply.code(e.status).send({ ok: false, erro: e.message });
         if (e instanceof z.ZodError)
           return reply.code(400).send({ ok: false, erro: e.issues[0]?.message ?? "Dados inválidos." });
+        if (e instanceof ErroArquivoCertidao) return reply.code(400).send({ ok: false, erro: e.message });
         throw e;
       }
     };
@@ -94,6 +105,86 @@ export async function registrarConstrutoraIndicesFiscal(app: FastifyInstance, de
         })
         .parse(req.body ?? {});
       return { ok: true, ...(await deps.indices.reajuste(e.tenantId, e.empresaId, p)) };
+    }),
+  );
+
+  // ------------------------------------------------------- DIFAL, frete e CND
+  app.get(
+    "/api/construtora/fiscal/aliquotas-icms",
+    rota(LER, async (e) => ({ ok: true, aliquotas: await deps.fiscal.aliquotas(e.tenantId, e.empresaId) })),
+  );
+  app.post(
+    "/api/construtora/fiscal/aliquotas-icms",
+    rota(GRAVAR, async (e, req) => {
+      const corpo = (req.body ?? {}) as EntradaAliquota;
+      const aliquota = await deps.fiscal.registrarAliquota(e.tenantId, e.empresaId, {
+        ...corpo,
+        registradoPor: e.usuarioId,
+      });
+      return { ok: true, aliquota };
+    }),
+  );
+  app.post(
+    "/api/construtora/suprimentos/difal-frete",
+    rota(LER, async (e, req) => {
+      const p = z
+        .object({
+          fornecedorCnpj: z.string().trim().max(20).optional(),
+          ufOrigem: z.string().trim().length(2, "Informe a UF de origem."),
+          valorMercadoriaCentavos: z.number().int().positive("Informe o valor da mercadoria."),
+          importado: z.boolean().optional(),
+          valorFreteCentavos: z.number().int().min(0).optional(),
+        })
+        .parse(req.body ?? {});
+      const calculo = await deps.fiscal.difalFrete(e.tenantId, e.empresaId, p);
+      const cndEstadual = p.fornecedorCnpj
+        ? await deps.fiscal.situacaoFornecedor(e.tenantId, e.empresaId, p.fornecedorCnpj)
+        : null;
+      return { ok: true, ...calculo, cndEstadual };
+    }),
+  );
+  app.get(
+    "/api/construtora/certidoes",
+    rota(LER, async (e) => ({ ok: true, certidoes: await deps.fiscal.certidoes(e.tenantId, e.empresaId) })),
+  );
+  app.get(
+    "/api/construtora/fornecedores/:cnpj/certidoes",
+    rota(LER, async (e, req) => {
+      const cnpj = String((req.params as { cnpj: string }).cnpj);
+      const [situacao, certidoes] = await Promise.all([
+        deps.fiscal.situacaoFornecedor(e.tenantId, e.empresaId, cnpj),
+        deps.fiscal.certidoes(e.tenantId, e.empresaId, cnpj),
+      ]);
+      return { ok: true, ...situacao, certidoes };
+    }),
+  );
+  app.post(
+    "/api/construtora/fornecedores/:cnpj/certidoes",
+    { bodyLimit: 5 * 1024 * 1024 },
+    rota(GRAVAR, async (e, req) => {
+      const corpo = (req.body ?? {}) as Omit<EntradaCertidao, "fornecedorCnpj" | "registradaPor">;
+      const certidao = await deps.fiscal.registrarCertidao(e.tenantId, e.empresaId, {
+        ...corpo,
+        fornecedorCnpj: String((req.params as { cnpj: string }).cnpj),
+        registradaPor: e.usuarioId,
+      });
+      return { ok: true, certidao };
+    }),
+  );
+  app.get(
+    "/api/construtora/certidoes/:id/arquivo",
+    rota(LER, async (e, req, reply) => {
+      const id = String((req.params as { id: string }).id);
+      const arquivo = await deps.fiscal.arquivoCertidao(e.tenantId, e.empresaId, id);
+      if (!arquivo) throw new ErroHttp(404, "Certidão não encontrada.");
+      return reply
+        .header("content-type", arquivo.mime)
+        .header(
+          "content-disposition",
+          `inline; filename="certidao-${id}.${arquivo.mime === "application/pdf" ? "pdf" : "img"}"`,
+        )
+        .header("cache-control", "private, no-store")
+        .send(Buffer.from(arquivo.conteudoBase64, "base64"));
     }),
   );
 }

@@ -216,61 +216,6 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     ).toBe(200);
   });
 
-  it("deve calcular CND Estadual MT, DIFAL SEFAZ-MT e frete rodoviário", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-
-    // 1. Sem certidão anexada, situação deve ser "NÃO REGISTRADA"
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/construtora/suprimentos/cnd-difal-frete",
-      payload: {
-        fornecedorCnpj: "03.221.849/0001-33",
-        estadoOrigem: "SP",
-        valorMercadoria: 100000,
-        pesoToneladas: 14,
-      },
-    });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.tributarioSefazMt.difalPct).toBe(10); // 17% MT - 7% SP
-    expect(data.tributarioSefazMt.valorDifalSefazMt).toBe(10000);
-    expect(data.cndEstadualSefazMt.situacao).toBe("NÃO REGISTRADA");
-    expect(data.cndEstadualSefazMt.situacao).not.toBe("REGULAR");
-
-    // 2. Anexar certidão válida e verificar situação "VÁLIDA"
-    const validadeFutura = new Date();
-    validadeFutura.setDate(validadeFutura.getDate() + 45);
-    const resAnexo = await app.inject({
-      method: "POST",
-      url: "/api/construtora/suprimentos/cnd-anexar",
-      payload: {
-        fornecedorCnpj: "03.221.849/0001-33",
-        nomeArquivoPdf: "certidao_sefaz_mt_valida.pdf",
-        dataValidade: validadeFutura.toISOString().slice(0, 10),
-        chaveAutenticidade16: "A1B2C3D4E5F67890",
-      },
-    });
-    expect(resAnexo.statusCode).toBe(200);
-    const dataAnexo = JSON.parse(resAnexo.payload);
-    expect(dataAnexo.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
-    expect(dataAnexo.cndEstadualSefazMt.diasRestantes).toBeGreaterThan(0);
-
-    // 3. Consultar novamente e verificar que a CND agora reflete a validade real
-    const res2 = await app.inject({
-      method: "POST",
-      url: "/api/construtora/suprimentos/cnd-difal-frete",
-      payload: {
-        fornecedorCnpj: "03.221.849/0001-33",
-        estadoOrigem: "MT",
-        valorMercadoria: 50000,
-        pesoToneladas: 5,
-      },
-    });
-    const data2 = JSON.parse(res2.payload);
-    expect(data2.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
-  });
-
   it("deve realizar auditoria de contratos de construtora e aprovação em lote", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
@@ -681,24 +626,6 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     });
     expect(resDelib.statusCode).toBe(200);
     expect(resDelib.json().pedido.status).toBe("atendido");
-
-    // 2. Anexar CND SEFAZ-MT e listar CNDs anexadas
-    await app.inject({
-      method: "POST",
-      url: "/api/construtora/suprimentos/cnd-anexar",
-      payload: {
-        fornecedorCnpj: "12.345.678/0001-99",
-        nomeArquivoPdf: "cnd_sefaz_mt_2026.pdf",
-        dataValidade: "2027-06-30",
-        chaveAutenticidade16: "MT2026CND1234567",
-      },
-    });
-    const resCnds = await app.inject({
-      method: "GET",
-      url: "/api/construtora/suprimentos/cnds",
-    });
-    expect(resCnds.statusCode).toBe(200);
-    expect(resCnds.json().total).toBeGreaterThanOrEqual(1);
 
     // 3. Consultar Dra. Íris na Ótica
     const resIris = await app.inject({
@@ -1152,23 +1079,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
   });
 });
 
-describe("DIFAL e INCC da construtora", () => {
-  it("DIFAL de MG para MT usa 7% e não inventa frete", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-    const r = await app.inject({
-      method: "POST",
-      url: "/api/construtora/suprimentos/cnd-difal-frete",
-      payload: { estadoOrigem: "MG", valorMercadoria: 10000 },
-    });
-    expect(r.json().tributarioSefazMt).toMatchObject({
-      aliquotaInterestadualPct: 7,
-      difalPct: 10,
-      valorDifalSefazMt: 1000,
-    });
-    expect(r.json().custoTotalEntregueObra).toBeNull();
-  });
-
+describe("INCC da construtora", () => {
   it("INCC não usa a série 189 (IGP-M)", () => {
     expect(SERIE_INCC_SGS).not.toBe("189");
     expect(FONTE_INCC_SGS).toContain("INCC");

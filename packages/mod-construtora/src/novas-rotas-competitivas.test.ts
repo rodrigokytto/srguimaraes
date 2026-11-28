@@ -50,26 +50,27 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
     expect(depara.IfcSlab).toBeDefined();
   });
 
-  it("deve calcular DIFAL SEFAZ-MT real (alíquota 7% para SP/MG e 17% interna + 2% FECOEP)", async () => {
-    const difalSp = await caller.tributarioMt.calcularDifalAjustado({
+  it("DIFAL só com a alíquota interna gravada; CND só com certidão enviada", async () => {
+    const semAliquota = await caller.tributarioMt.calcularDifalAjustado({
       ufOrigem: "SP",
-      valorOperacaoCentavos: 1000000, // R$ 10.000,00
-      aliquotaInternaMtPct: 17,
-      fecoepMtPct: 2,
-    });
-    expect(difalSp.aliquotaInterestadualPct).toBe(7);
-    expect(difalSp.difalPct).toBe(12); // (17+2) - 7 = 12%
-    expect(difalSp.valorDifalCentavos).toBe(120000); // R$ 1.200,00
-
-    const difalGo = await caller.tributarioMt.calcularDifalAjustado({
-      ufOrigem: "GO",
       valorOperacaoCentavos: 1000000,
-      aliquotaInternaMtPct: 17,
-      fecoepMtPct: 2,
     });
-    expect(difalGo.aliquotaInterestadualPct).toBe(12);
-    expect(difalGo.difalPct).toBe(7); // (17+2) - 12 = 7%
-    expect(difalGo.valorDifalCentavos).toBe(70000); // R$ 700,00
+    expect(semAliquota.disponivel).toBe(false);
+
+    await mod.fiscalMt.registrarAliquota(ctx.tenantId as string, "00000000-0000-4000-8000-0000000000e1", {
+      uf: "MT",
+      aliquotaPct: 17,
+      vigenteDesde: "2020-01-01",
+      norma: "Norma informada pela equipe (teste)",
+      registradoPor: "USR-ENG-01",
+    });
+    const difalSp = await caller.tributarioMt.calcularDifalAjustado({ ufOrigem: "SP", valorOperacaoCentavos: 1000000 });
+    expect(difalSp).toMatchObject({ disponivel: true, aliquotaInterestadualPct: 7, difalPct: 10 });
+    const difalGo = await caller.tributarioMt.calcularDifalAjustado({ ufOrigem: "GO", valorOperacaoCentavos: 1000000 });
+    expect(difalGo).toMatchObject({ disponivel: true, aliquotaInterestadualPct: 12, valorDifalCentavos: 50000 });
+
+    const cnd = await caller.tributarioMt.consultarCndEstadualMt({ cnpj: "11.222.333/0001-81" });
+    expect(cnd.situacao).toBe("nao_registrada");
   });
 
   it("índices vêm só do que foi gravado: sem carga, nenhum valor; reajuste sem leitura não calcula", async () => {

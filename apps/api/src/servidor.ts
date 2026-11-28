@@ -1402,6 +1402,7 @@ await registrarConstrutoraIndicesFiscal(app, {
   sessao: sessaoVigente,
   empresa: construtora.comercial.empresa,
   indices: construtora.indices,
+  fiscal: construtora.fiscalMt,
 });
 await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {

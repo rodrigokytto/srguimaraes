@@ -1,5 +1,5 @@
 import { RegistrosMemoria } from "@plataforma/db";
-import { ServicoIndicesConstrucao } from "@plataforma/mod-construtora";
+import { ServicoIndicesConstrucao, ServicoSuprimentosFiscaisMt } from "@plataforma/mod-construtora";
 import fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
@@ -60,6 +60,7 @@ async function montar(
     sessao: async (c) => (c ? (sessoes[c] ?? null) : null),
     empresa: async (tenant) => ({ id: tenant === T1 ? E1 : E2 }),
     indices,
+    fiscal: new ServicoSuprimentosFiscaisMt({ repositorio, agora }),
   });
   return { app, buscar, repositorio };
 }
@@ -175,5 +176,164 @@ describe("rotas do monitor de índices da construtora", () => {
       headers: auth("eng-b"),
     });
     expect(outroTenant.json().leituras).toEqual([]);
+  });
+});
+
+// CNPJ sintético com dígitos verificadores válidos.
+const CNPJ = "11222333000181";
+const pdf = Buffer.from("%PDF-1.4 certidão sintética de teste");
+
+describe("rotas de DIFAL, frete e CND estadual do fornecedor", () => {
+  it("exige sessão e permissão de gravação", async () => {
+    const { app } = await montar();
+    expect((await app.inject({ method: "GET", url: "/api/construtora/fiscal/aliquotas-icms" })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/construtora/suprimentos/difal-frete", payload: {} })).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/api/construtora/fornecedores/${CNPJ}/certidoes`,
+          headers: auth("leitor-a"),
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/construtora/fiscal/aliquotas-icms",
+          headers: auth("leitor-a"),
+          payload: {},
+        })
+      ).statusCode,
+    ).toBe(403);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/construtora/certidoes/x/arquivo", headers: auth("vendas-a") }))
+        .statusCode,
+    ).toBe(403);
+  });
+
+  it("sem alíquota gravada não calcula DIFAL; sem CND, 'nao_registrada' (nunca regular)", async () => {
+    const { app } = await montar();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/construtora/suprimentos/difal-frete",
+      headers: auth("leitor-a"),
+      payload: { fornecedorCnpj: CNPJ, ufOrigem: "SP", valorMercadoriaCentavos: 1_000_000 },
+    });
+    expect(r.statusCode).toBe(200);
+    const d = r.json();
+    expect(d.difal.disponivel).toBe(false);
+    expect(d.cndEstadual.situacao).toBe("nao_registrada");
+    expect(d.custoEntregueCentavos).toBeNull();
+    expect(JSON.stringify(d)).not.toMatch(/regular/i);
+  });
+
+  it("grava alíquota e certidão por empresa, calcula DIFAL e situação, isola o outro tenant", async () => {
+    const { app } = await montar();
+    const aliq = await app.inject({
+      method: "POST",
+      url: "/api/construtora/fiscal/aliquotas-icms",
+      headers: auth("eng-a"),
+      payload: { uf: "MT", aliquotaPct: 17, vigenteDesde: "2020-01-01", norma: "Norma informada pela equipe (teste)" },
+    });
+    expect(aliq.statusCode).toBe(200);
+    expect(aliq.json().aliquota.registradoPor).toBe("eng-a");
+
+    const semArquivo = await app.inject({
+      method: "POST",
+      url: `/api/construtora/fornecedores/${CNPJ}/certidoes`,
+      headers: auth("eng-a"),
+      payload: { validaAte: "2027-01-31" },
+    });
+    expect(semArquivo.statusCode).toBe(400);
+    const cnpjInvalido = await app.inject({
+      method: "POST",
+      url: "/api/construtora/fornecedores/11222333000100/certidoes",
+      headers: auth("eng-a"),
+      payload: {
+        validaAte: "2027-01-31",
+        arquivo: { nome: "cnd.pdf", mime: "application/pdf", conteudoBase64: pdf.toString("base64") },
+      },
+    });
+    expect(cnpjInvalido.statusCode).toBe(400);
+
+    const cert = await app.inject({
+      method: "POST",
+      url: `/api/construtora/fornecedores/${CNPJ}/certidoes`,
+      headers: auth("eng-a"),
+      payload: {
+        numero: "0001/2026",
+        validaAte: "2027-01-31",
+        arquivo: { nome: "cnd.pdf", mime: "application/pdf", conteudoBase64: pdf.toString("base64") },
+      },
+    });
+    expect(cert.statusCode).toBe(200);
+    const certidao = cert.json().certidao;
+    expect(certidao.arquivo.sha256).toMatch(/^[0-9a-f]{64}$/);
+    expect(certidao.registradaPor).toBe("eng-a");
+
+    const calc = (
+      await app.inject({
+        method: "POST",
+        url: "/api/construtora/suprimentos/difal-frete",
+        headers: auth("leitor-a"),
+        payload: {
+          fornecedorCnpj: CNPJ,
+          ufOrigem: "SP",
+          valorMercadoriaCentavos: 1_000_000,
+          valorFreteCentavos: 20_000,
+        },
+      })
+    ).json();
+    expect(calc.difal).toMatchObject({ disponivel: true, difalPct: 10, valorDifalCentavos: 100_000 });
+    expect(calc.custoEntregueCentavos).toBe(1_120_000);
+    expect(calc.cndEstadual).toMatchObject({ situacao: "valida", certidao: { validaAte: "2027-01-31" } });
+
+    const lista = (
+      await app.inject({
+        method: "GET",
+        url: `/api/construtora/fornecedores/${CNPJ}/certidoes`,
+        headers: auth("leitor-a"),
+      })
+    ).json();
+    expect(lista.situacao).toBe("valida");
+    expect(lista.certidoes).toHaveLength(1);
+
+    const arquivo = await app.inject({
+      method: "GET",
+      url: `/api/construtora/certidoes/${certidao.id}/arquivo`,
+      headers: auth("leitor-a"),
+    });
+    expect(arquivo.statusCode).toBe(200);
+    expect(arquivo.headers["content-type"]).toBe("application/pdf");
+    expect(arquivo.rawPayload.equals(pdf)).toBe(true);
+
+    // Outro tenant: nada.
+    expect(
+      (
+        await app.inject({
+          method: "GET",
+          url: `/api/construtora/certidoes/${certidao.id}/arquivo`,
+          headers: auth("eng-b"),
+        })
+      ).statusCode,
+    ).toBe(404);
+    const outro = (
+      await app.inject({
+        method: "GET",
+        url: `/api/construtora/fornecedores/${CNPJ}/certidoes`,
+        headers: auth("eng-b"),
+      })
+    ).json();
+    expect(outro.situacao).toBe("nao_registrada");
+    expect(
+      (
+        await app.inject({ method: "GET", url: "/api/construtora/fiscal/aliquotas-icms", headers: auth("eng-b") })
+      ).json().aliquotas,
+    ).toEqual([]);
   });
 });

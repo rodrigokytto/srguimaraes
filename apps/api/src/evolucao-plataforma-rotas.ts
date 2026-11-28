@@ -872,24 +872,6 @@ export interface DependenciasEvolucaoPlataforma {
   escopoPadrao?: () => Promise<{ tenantId: string; empresaId: string }>;
 }
 
-// ---------------------------------------------------------------------------
-// Armazenamento em memória e lógica pericial de CND da SEFAZ-MT
-// ---------------------------------------------------------------------------
-export interface RegistroCndFornecedor {
-  fornecedorCnpj: string;
-  nomeArquivoPdf: string;
-  dataValidade: string; // YYYY-MM-DD
-  chaveAutenticidade16?: string;
-  anexadoEm: string;
-  registradoPor: string;
-}
-
-/** CND de fornecedor: gravada no banco (tipo "cnd_fornecedor", por empresa), nunca na memória do servidor. */
-const TIPO_CND = "cnd_fornecedor";
-const UFS_BRASIL = "AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO".split(" ");
-/** CNPJ só com dígitos e letras maiúsculas (aceita o alfanumérico). */
-const normalizarCnpjLocal = (v: string) => v.toUpperCase().replace(/[^0-9A-Z]/g, "");
-
 export interface ProjetoSketchup3D {
   id: string;
   nome: string;
@@ -969,55 +951,6 @@ export const STORE_ORDENS_SERVICO_OTICA: OrdemServicoOtica[] = [
     laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
   },
 ];
-
-export function calcularSituacaoCnd(dataValidade?: string | null): {
-  situacao: "VÁLIDA" | "VENCIDA" | "NÃO REGISTRADA";
-  mensagem: string;
-  validaAte: string | null;
-  diasRestantes: number | null;
-} {
-  if (!dataValidade) {
-    return {
-      situacao: "NÃO REGISTRADA",
-      mensagem: "Nenhuma CND anexada para este fornecedor. A SEFAZ-MT não possui API pública; anexe o PDF oficial.",
-      validaAte: null,
-      diasRestantes: null,
-    };
-  }
-
-  const fim = new Date(dataValidade);
-  if (Number.isNaN(fim.getTime())) {
-    return {
-      situacao: "NÃO REGISTRADA",
-      mensagem: "Data de validade da certidão em formato inválido.",
-      validaAte: null,
-      diasRestantes: null,
-    };
-  }
-
-  const hoje = new Date();
-  hoje.setHours(0, 0, 0, 0);
-  fim.setHours(23, 59, 59, 999);
-
-  const diffMs = fim.getTime() - hoje.getTime();
-  const diasRestantes = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-
-  if (diasRestantes >= 0) {
-    return {
-      situacao: "VÁLIDA",
-      mensagem: `Certidão válida até ${fim.toLocaleDateString("pt-BR")}.`,
-      validaAte: dataValidade,
-      diasRestantes,
-    };
-  }
-
-  return {
-    situacao: "VENCIDA",
-    mensagem: `Certidão expirada em ${fim.toLocaleDateString("pt-BR")}. É necessário anexar nova CND da SEFAZ-MT.`,
-    validaAte: dataValidade,
-    diasRestantes,
-  };
-}
 
 type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
@@ -1133,9 +1066,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     "/api/construtora/sketchup-video/gerar",
     "/api/construtora/sketchup-video/projetos",
     "/api/construtora/sketchup-video/upload",
-    "/api/construtora/suprimentos/cnd-anexar",
-    "/api/construtora/suprimentos/cnd-difal-frete",
-    "/api/construtora/suprimentos/cnds",
     "/api/contratos/minutas/auditar-guardrails",
     "/api/erp/financeiro/razao-conciliacao-3bases",
     "/api/erp/financeiro/razao-conciliacao-3bases/liberar",
@@ -1699,125 +1629,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send(createReadStream(videoPath));
   });
 
-  // -------------------------------------------------------------------------
-  // 7. CONSTRUTORA SUPRIMENTOS: CND Estadual MT, DIFAL SEFAZ-MT e Frete
-  // -------------------------------------------------------------------------
-  app.get("/api/construtora/suprimentos/cnds", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const escopo = await resolverEscopo();
-    const lista = await repositorio.transacao(escopo.tenantId, (tx) =>
-      tx.listar<RegistroCndFornecedor>(TIPO_CND, escopo.empresaId),
-    );
-    const registros = lista.map((reg) => {
-      const aval = calcularSituacaoCnd(reg.dataValidade);
-      return { ...reg, situacao: aval.situacao, mensagem: aval.mensagem, diasRestantes: aval.diasRestantes };
-    });
-    return reply.send({ ok: true, total: registros.length, cnds: registros });
-  });
-
-  app.post("/api/construtora/suprimentos/cnd-anexar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { fornecedorCnpj, nomeArquivoPdf, dataValidade, chaveAutenticidade16, registradoPor } = (req.body ?? {}) as {
-      fornecedorCnpj?: string;
-      nomeArquivoPdf?: string;
-      dataValidade?: string;
-      chaveAutenticidade16?: string;
-      registradoPor?: string;
-    };
-    const cnpjLimpo = normalizarCnpjLocal(fornecedorCnpj ?? "");
-    if (cnpjLimpo.length !== 14 || !/^\d{4}-\d{2}-\d{2}$/.test(dataValidade ?? "") || !nomeArquivoPdf?.trim())
-      return reply.code(400).send({
-        ok: false,
-        erro: "Informe o CNPJ do fornecedor, a validade (AAAA-MM-DD) e o PDF da certidão emitida no portal da SEFAZ-MT.",
-      });
-    const escopo = await resolverEscopo();
-    const reg: RegistroCndFornecedor = {
-      fornecedorCnpj: cnpjLimpo,
-      nomeArquivoPdf: nomeArquivoPdf.trim(),
-      dataValidade: dataValidade as string,
-      chaveAutenticidade16,
-      anexadoEm: new Date().toISOString(),
-      registradoPor: registradoPor?.trim() || "Equipe de suprimentos",
-    };
-    await repositorio.transacao(escopo.tenantId, (tx) =>
-      tx.salvar(TIPO_CND, `${escopo.empresaId}:${cnpjLimpo}`, escopo.empresaId, reg),
-    );
-    const avaliacao = calcularSituacaoCnd(reg.dataValidade);
-    return reply.send({
-      ok: true,
-      registro: reg,
-      cndEstadualSefazMt: {
-        situacao: avaliacao.situacao,
-        mensagem: avaliacao.mensagem,
-        validaAte: reg.dataValidade,
-        diasRestantes: avaliacao.diasRestantes,
-        arquivoPdfAnexado: reg.nomeArquivoPdf,
-        chaveAutenticidade16: reg.chaveAutenticidade16 || null,
-        avisoLegal: "A SEFAZ-MT não possui API pública de CND. Situação calculada a partir do PDF anexado.",
-      },
-    });
-  });
-
-  app.post("/api/construtora/suprimentos/cnd-difal-frete", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { fornecedorCnpj, estadoOrigem, valorMercadoria, valorFreteCotado } = (req.body ?? {}) as {
-      fornecedorCnpj?: string;
-      estadoOrigem?: string;
-      valorMercadoria?: number;
-      /** Frete da cotação real da transportadora; sem ele, o custo entregue não é calculado. */
-      valorFreteCotado?: number;
-    };
-    const uf = (estadoOrigem ?? "").toUpperCase();
-    if (!UFS_BRASIL.includes(uf) || typeof valorMercadoria !== "number" || valorMercadoria <= 0)
-      return reply.code(400).send({ ok: false, erro: "Informe a UF de origem e o valor da mercadoria." });
-    // Alíquota interestadual (Resolução do Senado 22/1989): origem no Sul/Sudeste (exceto ES) para MT = 7%;
-    // demais origens = 12%. Importados (4%) dependem da NF-e e não são presumidos aqui.
-    const aliquotaInternaMt = 17;
-    const aliquotaInterestadual =
-      uf === "MT" ? aliquotaInternaMt : ["SP", "RJ", "MG", "PR", "SC", "RS"].includes(uf) ? 7 : 12;
-    const difalPct = uf === "MT" ? 0 : aliquotaInternaMt - aliquotaInterestadual;
-    const valorDifalSefazMt = Math.round(valorMercadoria * difalPct) / 100;
-
-    const escopo = await resolverEscopo();
-    const cnpjLimpo = normalizarCnpjLocal(fornecedorCnpj ?? "");
-    const cndCadastrada = cnpjLimpo
-      ? await repositorio.transacao(escopo.tenantId, (tx) =>
-          tx.obter<RegistroCndFornecedor>(TIPO_CND, `${escopo.empresaId}:${cnpjLimpo}`),
-        )
-      : null;
-    const avaliacaoCnd = calcularSituacaoCnd(cndCadastrada?.dataValidade);
-    const frete = typeof valorFreteCotado === "number" && valorFreteCotado >= 0 ? valorFreteCotado : null;
-
-    return reply.send({
-      ok: true,
-      fornecedorCnpj: cnpjLimpo || null,
-      cndEstadualSefazMt: {
-        situacao: avaliacaoCnd.situacao,
-        mensagem: avaliacaoCnd.mensagem,
-        validaAte: cndCadastrada?.dataValidade || null,
-        diasRestantes: avaliacaoCnd.diasRestantes ?? null,
-        arquivoPdfAnexado: cndCadastrada?.nomeArquivoPdf || null,
-        portalEmissaoOficial: "https://www.sefaz.mt.gov.br/cnd/emissao",
-        avisoLegal: "A SEFAZ-MT não possui API pública de CND. A situação vem só da certidão anexada pela equipe.",
-      },
-      tributarioSefazMt: {
-        aliquotaInterestadualPct: aliquotaInterestadual,
-        aliquotaInternaMtPct: aliquotaInternaMt,
-        difalPct,
-        valorDifalSefazMt,
-        observacao: "Confira na NF-e: mercadoria importada (4%) e benefícios fiscais mudam o cálculo.",
-      },
-      logisticaFrete:
-        frete === null
-          ? {
-              valorFreteTotal: null,
-              mensagem: "Informe o frete da cotação da transportadora para calcular o custo entregue.",
-            }
-          : { valorFreteTotal: frete, origem: "cotação informada" },
-      custoTotalEntregueObra: frete === null ? null : valorMercadoria + valorDifalSefazMt + frete,
-    });
-  });
-
+  // 7. Suprimentos da construtora (CND estadual MT, DIFAL e frete): ver construtora-indices-fiscal-rotas.ts
+  // (certidão enviada pela equipe com SHA-256 e alíquota interna gravada com vigência e norma).
   // 8. Índices da construção (INCC, IPCA, CUB-MT, SINAPI-MT): ver construtora-indices-fiscal-rotas.ts
   // (leituras gravadas por empresa, com sessão e permissão).
 

@@ -139,6 +139,7 @@ import {
   type FonteSuprimentos,
   resultadoFonteSuprimentos,
 } from "./suprimentos.ts";
+import { ServicoSuprimentosFiscaisMt } from "./suprimentos-fiscais-mt.ts";
 import {
   configurarRepositorioTakeoffLeilao,
   emitirPedidoVencedorLeilaoReverso,
@@ -230,6 +231,12 @@ export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } fro
 export * from "./servico-assinatura-avancada.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
 export * from "./sincronizacao-eventos-internos.ts";
+export {
+  type EntradaAliquota,
+  type EntradaCertidao,
+  ErroArquivoCertidao,
+  ServicoSuprimentosFiscaisMt,
+} from "./suprimentos-fiscais-mt.ts";
 export * from "./tipos.ts";
 
 export const PERMISSOES_CONSTRUTORA = [
@@ -343,6 +350,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
     buscar: config.buscarHttp,
     agora: config.agora,
   });
+  const fiscalMt = new ServicoSuprimentosFiscaisMt({ repositorio: config.repositorio, agora: config.agora });
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const habilitarOperacaoCompleta = !!config.exemplo || config.repositorio.modo === "postgres";
   const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
@@ -2725,49 +2733,34 @@ Gere um parecer executivo de alto nível profissional contendo:
       obterTabelaDepara: procedimentoComPermissao("construtora.ler").query(() => TABELA_DEPARA_IFC_SINAPI_MT),
     }),
     tributarioMt: router({
+      /** DIFAL com a alíquota interna gravada (vigência e norma); sem alíquota gravada, não calcula. */
       calcularDifalAjustado: procedimentoComPermissao("construtora.ler")
         .input(
           z.object({
             ufOrigem: z.string().length(2),
             valorOperacaoCentavos: z.number().int().positive(),
-            aliquotaInternaMtPct: z.number().default(17),
-            fecoepMtPct: z.number().default(2),
+            importado: z.boolean().default(false),
           }),
         )
-        .query(({ input }) => {
-          const ufs7 = ["SP", "RJ", "MG", "PR", "SC", "RS"];
-          const aliqInterestadual = ufs7.includes(input.ufOrigem.toUpperCase()) ? 7 : 12;
-          const aliqEfetivaMt = input.aliquotaInternaMtPct + input.fecoepMtPct;
-          const difalPct = Math.max(0, aliqEfetivaMt - aliqInterestadual);
-          const valorDifalCentavos = Math.round((input.valorOperacaoCentavos * difalPct) / 100);
-          return {
-            ufOrigem: input.ufOrigem.toUpperCase(),
-            ufDestino: "MT",
-            aliquotaInterestadualPct: aliqInterestadual,
-            aliquotaInternaMtPct: input.aliquotaInternaMtPct,
-            fecoepMtPct: input.fecoepMtPct,
-            difalPct,
-            valorOperacaoCentavos: input.valorOperacaoCentavos,
-            valorDifalCentavos,
-            baseLegal: "Constituição Federal art. 155, § 2º, VII e VIII c/c LC 190/2022 e Lei Estadual MT 7.098/1998",
-          };
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const r = await fiscalMt.difalFrete(ctx.tenantId, e.id, {
+            ufOrigem: input.ufOrigem,
+            valorMercadoriaCentavos: input.valorOperacaoCentavos,
+            importado: input.importado,
+          });
+          return { ufOrigem: input.ufOrigem.toUpperCase(), ufDestino: "MT", ...r.difal };
         }),
       validarChaveNfeSefazMt: procedimentoComPermissao("construtora.ler")
         .input(z.object({ chaveAcesso: z.string() }))
         .query(({ input }) => validarChaveNfeSefazMt(input.chaveAcesso)),
+      /** CND estadual: só a certidão enviada pela equipe (validade e SHA-256); sem ela, "nao_registrada". */
       consultarCndEstadualMt: procedimentoComPermissao("construtora.ler")
         .input(z.object({ cnpj: z.string() }))
-        .query(({ input }) => ({
-          cnpj: input.cnpj,
-          uf: "MT",
-          orgao: "SEFAZ-MT / Procuradoria-Geral do Estado",
-          situacao: "CERTIDAO_NEGATIVA_EMITIDA",
-          tipo: "Certidão Negativa de Débitos Estaduais",
-          numeroControle: `MT-${Date.now().toString().slice(-8)}`,
-          emitidaEm: new Date().toISOString(),
-          validaAte: new Date(Date.now() + 60 * 86400000).toISOString(),
-          regularidadeFiscal: true,
-        })),
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return fiscalMt.situacaoFornecedor(ctx.tenantId, e.id, input.cnpj);
+        }),
     }),
     indicesMercado: router({
       /** Índices gravados por empresa (SGS/BCB e cargas da equipe); sem carga, "sem_carga". */
@@ -2980,6 +2973,7 @@ Gere um parecer executivo de alto nível profissional contendo:
     portalFornecedores,
     servico,
     indices,
+    fiscalMt,
     fontesSuprimentos,
     comercial,
     router: r,

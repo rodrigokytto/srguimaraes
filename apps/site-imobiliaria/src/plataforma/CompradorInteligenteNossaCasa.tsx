@@ -135,7 +135,7 @@ export default function CompradorInteligenteCasaNova({
   const [benchmarkingEmAndamento, setBenchmarkingEmAndamento] = useState(false);
   const [raciocinioLlmOnda11, setRaciocinioLlmOnda11] = useState<string | null>(null);
   const [parecerLlmOnda11, setParecerLlmOnda11] = useState<string | null>(null);
-  const [servidorMcpSelecionado, _setServidorMcpSelecionado] = useState("mcp-sefaz-mt");
+  const [servidorMcpSelecionado, _setServidorMcpSelecionado] = useState("mcp-banco-central-pix");
   const [resultadoExecucaoMcp, setResultadoExecucaoMcp] = useState<{ ferramenta: string; resultado: any } | null>(null);
   const [executandoMcp, setExecutandoMcp] = useState(false);
   const [pixCopiadoOnda11, setPixCopiadoOnda11] = useState(false);
@@ -266,14 +266,6 @@ export default function CompradorInteligenteCasaNova({
   ];
 
   const SERVIDORES_MCP_FRONT = [
-    {
-      id: "mcp-sefaz-mt",
-      nome: "MCP SEFAZ-MT Tributário & CND",
-      latencia: "42ms",
-      protocolo: "2024-11-05",
-      descricao: "Consulta CND estadual, alíquotas de ICMS e validação de inscrição estadual MT.",
-      ferramentas: ["consultar_cnd_estadual_mt", "calcular_difal_sefaz_mt"],
-    },
     {
       id: "mcp-banco-central-pix",
       nome: "MCP Banco Central PIX EMV & Pagamentos",
@@ -8016,7 +8008,7 @@ export default function CompradorInteligenteCasaNova({
                   fontWeight: 700,
                 }}
               >
-                5 SERVIDORES CONECTADOS · PROTOCOLO 2024-11-05
+                {SERVIDORES_MCP_FRONT.length} SERVIDORES · PROTOCOLO 2024-11-05
               </span>
             </div>
 
