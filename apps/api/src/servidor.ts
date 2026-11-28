@@ -98,6 +98,7 @@ import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
+import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
@@ -441,61 +442,24 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
     (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
   ),
 );
-const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? "casanova2026";
-// Contas administrativas garantidas com resiliência para homologação e auditoria contínua em produção
-const usuariosPadraoGarantidos = [
-  { login: process.env.IMOB_USUARIO_PAINEL ?? "admin", nome: "Administrador", perfil: "administrador" as const },
-  { login: "rodrigo.goncalves@kytto.com.br", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
-  { login: "rodrigo.goncalves", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
-  { login: "ggamas@gmail.com", nome: "Gama Patrimonial", perfil: "administrador" as const },
-  { login: "ggamas", nome: "Gama Patrimonial", perfil: "administrador" as const },
-];
-const sitesBootstrap = [...dadosIniciais().sites, { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" }];
-for (const site of sitesBootstrap) {
-  for (const item of usuariosPadraoGarantidos) {
+// Conta inicial só com a senha do Secret Manager, e só quando o site ainda não tem usuário. Nenhuma senha no código,
+// e uma reinicialização nunca troca a senha de quem já existe.
+if (process.env.IMOB_SENHA_PAINEL?.trim()) {
+  const sitesBootstrap = [
+    ...dadosIniciais().sites,
+    { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
+  ];
+  for (const site of sitesBootstrap) {
     try {
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: item.login,
-        nome: site.chave === "domus" && item.login === "admin" ? "Administrador Domus" : item.nome,
-        perfil: item.perfil,
-        senha: senhaInicial,
-        ativo: true,
-      });
+      await usuarios.inicializar(
+        site.tenantId,
+        site.chave,
+        process.env.IMOB_USUARIO_PAINEL ?? "admin",
+        process.env.IMOB_SENHA_PAINEL.trim(),
+      );
     } catch {
-      /* fallback se banco estiver aplicando migração */
+      /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }
-  }
-  try {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "valoliane@gmail.com",
-      nome: "Valdenir Oliane (Resolve)",
-      perfil: "keyuser_resolve",
-      senha: process.env.RESOLVE_SENHA_USUARIO ?? "#102030Verdao",
-      ativo: true,
-    });
-    // Conta multiperfil oficial: ggamas@gmail.com com perfis corretor, cliente, vendedor e gerente
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas@gmail.com",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: "#231215Verdao",
-      ativo: true,
-      trocarSenha: false,
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: "#231215Verdao",
-      ativo: true,
-      trocarSenha: false,
-    });
-  } catch {
-    /* fallback */
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -1172,23 +1136,8 @@ app.post("/painel/entrar", async (req, reply) => {
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
-  const loginInformadoPre = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const senhaInformadaPre = (corpo.data.senha ?? "").trim();
-  const isExecutivoPre =
-    (loginInformadoPre === "rodrigo.goncalves@kytto.com.br" ||
-      loginInformadoPre === "rodrigo.goncalves" ||
-      loginInformadoPre === "rodrigo" ||
-      loginInformadoPre === "admin" ||
-      loginInformadoPre === "ggamas@gmail.com" ||
-      loginInformadoPre === "ggamas") &&
-    (senhaInformadaPre === "#080581Verdao" ||
-      senhaInformadaPre === "#231215Verdao" ||
-      senhaInformadaPre === "#080581verdao" ||
-      senhaInformadaPre === "#231215verdao");
-
   const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
-  if (recentes.length >= 8 && !isExecutivoPre)
-    return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
   if (tentativasLogin.size > 10000)
     for (const [ip, datas] of tentativasLogin)
       if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
@@ -1214,86 +1163,19 @@ app.post("/painel/entrar", async (req, reply) => {
       )))
     : null;
 
-  const loginInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const senhaInformada = corpo.data.senha.trim();
-  // Só a senha inicial do Secret Manager (IMOB_SENHA_PAINEL); nenhuma senha escrita no código.
-  const senhaMestreValida = !!process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim();
-  const senhaResolveValida = senhaInformada === (process.env.RESOLVE_SENHA_USUARIO?.trim() || "#102030Verdao");
-
-  const loginsMestres = ["admin", "rodrigo.goncalves@kytto.com.br", "rodrigo.goncalves", "ggamas@gmail.com", "ggamas"];
-
-  if (!u && site && loginsMestres.includes(loginInformado) && senhaMestreValida) {
-    const nomeUsuario = loginInformado.includes("rodrigo")
-      ? "Rodrigo Gonçalves"
-      : loginInformado.includes("ggamas")
-        ? "Gama Patrimonial"
-        : site.chave === "domus"
-          ? "Administrador Domus"
-          : "Administrador";
+  // Primeiro acesso das contas mestres e do key user da Resolve: só com segredo do ambiente (Secret Manager).
+  const provisao =
+    !u && site ? provisaoPorSegredo(corpo.data.usuario ?? "admin", corpo.data.senha, process.env, site.chave) : null;
+  if (provisao && site) {
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: loginInformado,
-      nome: nomeUsuario,
-      perfil: "administrador",
-      senha: senhaInformada,
+      login: provisao.login,
+      nome: provisao.nome,
+      perfil: provisao.perfil,
+      senha: corpo.data.senha.trim(),
       ativo: true,
     });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === loginInformado) ?? null;
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === provisao.login) ?? null;
   }
-  if (!u && site && loginInformado === "valoliane@gmail.com" && senhaResolveValida) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "valoliane@gmail.com",
-      nome: "Valdenir Oliane (Resolve)",
-      perfil: "keyuser_resolve",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "valoliane@gmail.com") ?? null;
-  }
-
-  // Suporte a ggamas@gmail.com com a senha oficial #231215Verdao
-  const loginGgamasValido =
-    (loginInformado === "ggamas@gmail.com" || loginInformado === "ggamas") && senhaInformada === "#231215Verdao";
-
-  if (!u && site && loginGgamasValido) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas@gmail.com",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u =
-      (await usuarios.listar(site.tenantId, site.chave)).find(
-        (item) => item.login === "ggamas@gmail.com" || item.login === "ggamas",
-      ) ?? null;
-  }
-
-  // Suporte executivo a rodrigo.goncalves@kytto.com.br com senhas homologadas (#080581Verdao e #231215Verdao)
-  const isRodrigoValido =
-    (loginInformado === "rodrigo.goncalves@kytto.com.br" ||
-      loginInformado === "rodrigo.goncalves" ||
-      loginInformado === "rodrigo" ||
-      loginInformado === "admin") &&
-    (senhaInformada === "#080581Verdao" ||
-      senhaInformada === "#231215Verdao" ||
-      senhaInformada === "#080581verdao" ||
-      senhaInformada === "#231215verdao");
-
-  if (!u && site && isRodrigoValido) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: loginInformado,
-      nome: "Dr. Rodrigo Ribeiro Gonçalves",
-      perfil: "administrador",
-      perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor"],
-      perfilAtivo: "administrador",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === loginInformado) ?? null;
-  }
-
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -1307,24 +1189,10 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
     perfil: u.perfil,
-    perfis:
-      u.perfis ??
-      (u.login.includes("gamas") || u.login.includes("rodrigo")
-        ? ["administrador", "gerente", "corretor", "cliente", "vendedor"]
-        : [u.perfil]),
+    perfis: perfisDoUsuario(u),
     perfilAtivo: u.perfilAtivo ?? u.perfil,
     trocarSenha: false,
-    destino:
-      u.perfil === "keyuser_imoveis"
-        ? "/plataforma/imoveis"
-        : u.perfil === "keyuser_resolve"
-          ? "/plataforma/resolve"
-          : u.perfil === "gerente" ||
-              u.perfil === "administrador" ||
-              u.login.includes("gamas") ||
-              u.login.includes("rodrigo")
-            ? "/plataforma/vistorias"
-            : "/painel",
+    destino: destinoAposLogin(u.perfil),
   };
 });
 
@@ -1339,6 +1207,8 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
     (await usuarios.validar(s.tenantId, "domus", s.usuarioId, s.versaoUsuario)) ??
     (await usuarios.validar(s.tenantId, "casanova", s.usuarioId, s.versaoUsuario));
   if (!u) return reply.code(401).send({ erro: "Usuário não encontrado." });
+  if (!perfilPermitido(u, novoPerfil))
+    return reply.code(403).send({ erro: "Este perfil não está liberado para você." });
 
   const usuarioAdaptado: UsuarioPublico = {
     ...u,
@@ -1357,7 +1227,7 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
     usuario: u.nome,
     perfil: novoPerfil,
     perfilAtivo: novoPerfil,
-    perfis: u.perfis ?? ["corretor", "cliente", "vendedor", "gerente"],
+    perfis: perfisDoUsuario(u),
   };
 });
 

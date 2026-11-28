@@ -15,7 +15,7 @@ Atendendo à diretriz estratégica da Gama Patrimonial / Domus, foi implementado
 
 * **Login Principal:** `ggamas@gmail.com`
 * **Login Alternativo (Alias):** `ggamas`
-* **Senha Oficial:** `#231215Verdao`
+* **Senha Oficial:** `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`
 * **Perfis Atribuídos Simultaneamente:**
   1. **Corretor:** Captação de imóveis em campo, agendamento de visitas, gestão de fichas e atendimento a compradores.
   2. **Cliente:** Visualização de propostas ativas, laudos de vistoria técnica, contratos e faturas.
@@ -37,7 +37,7 @@ Todas as modificações foram integradas, validadas e publicadas diretamente no 
 * **`apps/api/src/usuarios.ts`:**
   * Atualizado o método `garantirUsuario` para salvar e sincronizar o array de multiperfis e o perfil ativo.
 * **`apps/api/src/servidor.ts`:**
-  * **Auto-Provisionamento no Bootstrap:** Inserida a garantia automática da conta `ggamas@gmail.com` e do alias `ggamas` no startup do container com os 4 perfis habilitados e a senha oficial `#231215Verdao`.
+  * **Auto-Provisionamento no Bootstrap:** Inserida a garantia automática da conta `ggamas@gmail.com` e do alias `ggamas` no startup do container com os 4 perfis habilitados e a senha oficial `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`.
   * **Matriz de Permissões RBAC:** Concedido o catálogo completo de permissões necessárias a cada papel (`imobiliaria.ler`, `imobiliaria.imovel.gravar`, `imobiliaria.lead.ler`, `crm.comercial.*`, `documentos.*`, etc.).
   * **Chaveamento Dinâmico de Papéis (`/painel/mudar-perfil`):** Novo endpoint permitindo que o usuário alterne seu perfil ativo em tempo de execução sem necessidade de novo login ou invalidação de token.
   * **Roteamento Inteligente:** A rota `/painel/entrar` identifica o login de `ggamas` e retorna `destino: "/plataforma/vistorias"` no payload JWT de autenticação.
@@ -55,7 +55,7 @@ Antes da publicação, foram executados os gates estritos de validação:
 
 1. **Testes Unitários e de Autenticação (`apps/api/src/usuario-ggamas.test.ts`):**
    * Validação da criação do usuário com 4 perfis simultâneos.
-   * Validação da autenticação com sucesso via senha `#231215Verdao` (tanto por e-mail quanto por alias).
+   * Validação da autenticação com sucesso via senha `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)` (tanto por e-mail quanto por alias).
    * Validação de rejeição imediata com senhas incorretas.
    * Resultado: **100% de aprovação (4/4 testes vitest em 2.47s)**.
 2. **Checagem Estrita de Tipagem (`tsc --noEmit`):**
@@ -103,7 +103,7 @@ Após a publicação da revisão no Cloud Run:
 1. Acesse o portal: [https://gamapatrimonial.com.br/painel](https://gamapatrimonial.com.br/painel)
 2. Informe as credenciais:
    * **Usuário:** `ggamas@gmail.com`
-   * **Senha:** `#231215Verdao`
+   * **Senha:** `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`
 3. Clique em **Entrar no Painel**.
 4. O sistema efetuará a autenticação e redirecionará diretamente para a esteira de vistorias:
    [https://gamapatrimonial.com.br/plataforma/vistorias](https://gamapatrimonial.com.br/plataforma/vistorias)

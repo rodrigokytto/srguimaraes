@@ -1,3 +1,8 @@
+if (!process.env.SENHA_TESTE_PRD) {
+  console.error("Defina SENHA_TESTE_PRD (senha de um usuário de teste) antes de rodar.");
+  process.exit(1);
+}
+
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
@@ -42,7 +47,7 @@ async function validarPerfilBuscaProducao() {
   if ((await campoUsuario.count()) > 0) {
     console.log("2. Tela de login detectada. Preenchendo credenciais...");
     await campoUsuario.fill("admin");
-    await page.locator("input#senha").fill("#080581Verdao");
+    await page.locator("input#senha").fill(process.env.SENHA_TESTE_PRD ?? "");
     await page.locator("button[type='submit']").click();
     console.log("3. Login enviado. Aguardando autenticação...");
     await page.waitForTimeout(4000);

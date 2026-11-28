@@ -1,0 +1,73 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+
+/** Logins que entram com a senha inicial do Secret Manager (IMOB_SENHA_PAINEL). Nenhuma senha fica no código. */
+export const LOGINS_MESTRES = [
+  "admin",
+  "rodrigo.goncalves@kytto.com.br",
+  "rodrigo.goncalves",
+  "ggamas@gmail.com",
+  "ggamas",
+];
+const LOGIN_KEYUSER_RESOLVE = "valoliane@gmail.com";
+
+type Ambiente = Record<string, string | undefined>;
+export type ProvisaoLogin = { login: string; nome: string; perfil: "administrador" | "keyuser_resolve" };
+
+function igual(a: string, b: string) {
+  const ha = createHash("sha256").update(a).digest();
+  const hb = createHash("sha256").update(b).digest();
+  return timingSafeEqual(ha, hb);
+}
+
+function segredo(ambiente: Ambiente, nome: string) {
+  const valor = ambiente[nome]?.trim();
+  return valor ? valor : null;
+}
+
+/**
+ * Conta que pode ser criada no primeiro login quando a senha confere com um segredo do ambiente.
+ * Sem o segredo definido, nada entra.
+ */
+export function provisaoPorSegredo(
+  login: string,
+  senha: string,
+  ambiente: Ambiente,
+  siteChave: string,
+): ProvisaoLogin | null {
+  const l = login.trim().toLowerCase();
+  const s = senha.trim();
+  const mestre = segredo(ambiente, "IMOB_SENHA_PAINEL");
+  if (mestre && LOGINS_MESTRES.includes(l) && igual(s, mestre)) {
+    const nome = l.includes("rodrigo")
+      ? "Rodrigo Gonçalves"
+      : l.includes("ggamas")
+        ? "Gama Patrimonial"
+        : siteChave === "domus"
+          ? "Administrador Domus"
+          : "Administrador";
+    return { login: l, nome, perfil: "administrador" };
+  }
+  const resolve = segredo(ambiente, "RESOLVE_SENHA_USUARIO");
+  if (resolve && l === LOGIN_KEYUSER_RESOLVE && igual(s, resolve)) {
+    return { login: l, nome: "Valdenir Oliane (Resolve)", perfil: "keyuser_resolve" };
+  }
+  return null;
+}
+
+type UsuarioPerfis = { login: string; perfil: string; perfis?: string[] };
+
+/** Perfis que o usuário pode usar: os do cadastro, ou só o perfil principal. */
+export function perfisDoUsuario(u: UsuarioPerfis): string[] {
+  return u.perfis?.length ? u.perfis : [u.perfil];
+}
+
+export function perfilPermitido(u: UsuarioPerfis, perfil: string) {
+  return perfisDoUsuario(u).includes(perfil);
+}
+
+export function destinoAposLogin(perfil: string) {
+  if (perfil === "keyuser_imoveis") return "/plataforma/imoveis";
+  if (perfil === "keyuser_resolve") return "/plataforma/resolve";
+  if (perfil === "gerente" || perfil === "administrador") return "/plataforma/vistorias";
+  return "/painel";
+}

@@ -401,9 +401,9 @@ export class ServicoPortal {
   async entrar(tenant: string, empresa: string, login: string, senha: string) {
     this.gravavel();
     const loginLimpo = login.trim().toLowerCase();
+    // Só a senha do Secret Manager; nenhuma senha escrita no código.
     const senhaMestreValida =
-      (!!process.env.IMOB_SENHA_PAINEL && senha.trim() === process.env.IMOB_SENHA_PAINEL.trim()) ||
-      senha.trim() === "casanova2026";
+      !!process.env.IMOB_SENHA_PAINEL?.trim() && senha.trim() === process.env.IMOB_SENHA_PAINEL.trim();
     const loginsMestres = [
       "admin",
       "rodrigo.goncalves@kytto.com.br",
