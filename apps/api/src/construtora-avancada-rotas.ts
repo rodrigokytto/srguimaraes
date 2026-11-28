@@ -2,7 +2,6 @@ import {
   auditarMinutaContratual,
   avaliarConformidadeFvs,
   calcularAvancoGlobalObra,
-  calcularBdi,
   calcularLinhaBalanco,
   gerarPlanoVendaPlanta,
   processarArquivoIfcTexto,
@@ -697,63 +696,6 @@ END-ISO-10303-21;`;
     });
   });
 
-  // --------------------------------------------------------------------------
-  // 9. FINANCEIRO DE OBRAS POR CENTRO DE CUSTO & BDI TCU
-  // --------------------------------------------------------------------------
-  app.get("/api/construtora/financeiro/centros-custo", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const bdiPadrao = calcularBdi({
-      administracao: 4.5,
-      seguro: 0.8,
-      garantia: 0.8,
-      risco: 1.2,
-      despesasFinanceiras: 1.23,
-      tributos: 8.65, // PIS, COFINS, CPRB, ISS Tangará
-      lucro: 7.4,
-    });
-
-    const centrosCusto = [
-      {
-        centroCustoId: "CC-OBRA-01",
-        nome: "Residencial Tarumã Prime (32 Casas)",
-        orcadoCentavos: 1280000000, // R$ 12.800.000,00
-        realizadoCentavos: 691200000, // R$ 6.912.000,00 (54% executado)
-        comprometidoCentavos: 185000000, // R$ 1.850.000,00
-        saldoDisponivelCentavos: 403800000,
-        bdiAplicadoPercentual: bdiPadrao,
-        curvaS: {
-          avancoFisicoPct: 56.4,
-          avancoFinanceiroPct: 54.0,
-          desvioPrazoSemanas: 0,
-          spiIndiceDesempenhoPrazo: 1.02,
-          cpiIndiceDesempenhoCusto: 1.04,
-        },
-      },
-      {
-        centroCustoId: "CC-OBRA-02",
-        nome: "Residencial Parque das Palmeiras (20 Casas MCMV)",
-        orcadoCentavos: 480000000, // R$ 4.800.000,00
-        realizadoCentavos: 120000000, // R$ 1.200.000,00 (25% executado)
-        comprometidoCentavos: 90000000,
-        saldoDisponivelCentavos: 270000000,
-        bdiAplicadoPercentual: bdiPadrao,
-        curvaS: {
-          avancoFisicoPct: 27.0,
-          avancoFinanceiroPct: 25.0,
-          desvioPrazoSemanas: 0,
-          spiIndiceDesempenhoPrazo: 1.05,
-          cpiIndiceDesempenhoCusto: 1.02,
-        },
-      },
-    ];
-
-    return reply.send({
-      ok: true,
-      modeloBdiTcu: "Acórdão TCU nº 2622/2013 - Plenário",
-      bdiPadraoPercentual: bdiPadrao,
-      centrosCusto,
-    });
-  });
+  // 9. Financeiro de obras por centro de custo: lido do razão do ERP em construtora-obra-financeiro.ts
+  //    (o painel fixo com obras, valores e curva S inventados foi removido).
 }

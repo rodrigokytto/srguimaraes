@@ -195,6 +195,8 @@ export interface LancamentoAutomatico {
   documentoRef?: string;
   origem: string;
   origemId: string;
+  /** Centro de custo (100%) do lançamento, por exemplo o da obra. */
+  centroCustoId?: string;
 }
 
 export class ServicoRazao {
@@ -299,6 +301,7 @@ export class ServicoRazao {
         documentoRef: texto(80).optional(),
         origem: z.string().min(2).max(40),
         origemId: z.string().min(1).max(120),
+        centroCustoId: z.string().min(1).max(80).optional(),
       })
       .parse(a);
     const id = `auto-${Buffer.from(d.chave).toString("base64url").slice(0, 100)}`;
@@ -338,6 +341,7 @@ export class ServicoRazao {
       };
       if (existente?.status === "pago" || existente?.status === "cancelado") return existente;
       base.valor = reais(d.valor);
+      if (d.centroCustoId) base.rateios = [{ centroCustoId: d.centroCustoId, percentual: 100, valor: base.valor }];
       if (d.status === "pago") {
         base.status = "pago";
         base.pagoEm = d.pagoEm ?? agora;
@@ -349,6 +353,17 @@ export class ServicoRazao {
       await tx.salvar(TIPO.lancamento, `${empresa}:${id}`, empresa, base);
       return base;
     });
+  }
+
+  /** Lançamentos (não cancelados) com rateio no centro de custo, com a parte do centro em `valorCentro`. */
+  async lancamentosDoCentro(tenant: string, empresa: string, centroCustoId: string) {
+    return (await this.lancamentos(tenant, empresa))
+      .filter((l) => l.status !== "cancelado" && l.rateios.some((r) => r.centroCustoId === centroCustoId))
+      .map((l) => ({
+        ...l,
+        valorCentro: reais(l.rateios.filter((r) => r.centroCustoId === centroCustoId).reduce((s, r) => s + r.valor, 0)),
+      }))
+      .sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.criadoEm.localeCompare(b.criadoEm));
   }
 
   private async alterar(

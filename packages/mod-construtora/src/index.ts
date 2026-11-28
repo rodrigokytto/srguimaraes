@@ -3043,6 +3043,7 @@ export {
 } from "./dossie-executivo-compras.ts";
 export * from "./estoque-almoxarifado-obra.ts";
 export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
+export * from "./financeiro-obra.ts";
 export {
   type BoletimMedicao,
   type CndFiscal,

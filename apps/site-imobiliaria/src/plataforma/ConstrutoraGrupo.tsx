@@ -11,6 +11,7 @@ import {
   PainelTributarioIndicesMt,
 } from "./ConstrutoraModulosAvancados";
 import { Carregando, Erro } from "./comum";
+import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import "./grupo.css";
 import "./otica.css";
 import "./construtora.css";
@@ -30,6 +31,7 @@ type Aba =
   | "diario"
   | "medicoes"
   | "compras"
+  | "financeiro"
   | "vendas"
   | "linhaBalanco"
   | "estoqueKardex"
@@ -449,6 +451,7 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["diario", "Diário"],
     ["medicoes", "Medições"],
     ["compras", "Compras"],
+    ["financeiro", "Pagar e receber"],
     ["linhaBalanco", "Linha de Balanço (LOB)"],
     ["estoqueKardex", "Almoxarifado & Kardex"],
     ["bimSinapi", "BIM / IFC & SINAPI-MT"],
@@ -537,6 +540,7 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "diario" && <AbaDiario resumo={resumo} obra={obra} />}
         {aba === "medicoes" && <AbaMedicoes resumo={resumo} obra={obra} />}
         {aba === "compras" && <AbaCompras resumo={resumo} obra={obra} />}
+        {aba === "financeiro" && <ObraFinanceiroRazao obraId={obra.id} />}
         {aba === "vendas" && <AbaVendas resumo={resumo} obra={obra} />}
         {aba === "linhaBalanco" && <PainelLinhaBalancoLob />}
         {aba === "estoqueKardex" && <PainelAlmoxarifadoKardex />}
