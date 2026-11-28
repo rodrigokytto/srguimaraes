@@ -1492,10 +1492,8 @@ export function executarTesteIntegracao(
   const admin = TABELAS_ADMINISTRADORAS[administradoraId];
   const agora = new Date().toISOString().replace("T", " ").slice(0, 19);
 
-  // Variação orgânica e realista de latência em milissegundos
-  const latenciaBase = admin.latenciaMediaMs ?? 150;
-  const jitter = Math.floor(Math.random() * 30) - 15;
-  const latenciaMs = Math.max(45, latenciaBase + jitter);
+  // Latência de referência cadastrada da administradora (sem variação inventada).
+  const latenciaMs = admin.latenciaMediaMs ?? 150;
 
   const endpointBase = admin.endpointBaseUrl ?? `https://api.${admin.id}.com.br/v2`;
   let endpointTestado = `${endpointBase}/healthcheck`;
