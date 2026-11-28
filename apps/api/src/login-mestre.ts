@@ -11,7 +11,13 @@ export const LOGINS_MESTRES = [
 const LOGIN_KEYUSER_RESOLVE = "valoliane@gmail.com";
 
 type Ambiente = Record<string, string | undefined>;
-export type ProvisaoLogin = { login: string; nome: string; perfil: "administrador" | "keyuser_resolve" };
+export type ProvisaoLogin = {
+  login: string;
+  nome: string;
+  perfil: "administrador" | "gerente" | "keyuser_resolve";
+  perfis?: string[];
+  perfilAtivo?: string;
+};
 
 function igual(a: string, b: string) {
   const ha = createHash("sha256").update(a).digest();
@@ -38,14 +44,24 @@ export function provisaoPorSegredo(
   const s = senha.trim();
   const mestre = segredo(ambiente, "IMOB_SENHA_PAINEL");
   if (mestre && LOGINS_MESTRES.includes(l) && igual(s, mestre)) {
-    const nome = l.includes("rodrigo")
-      ? "Rodrigo Gonçalves"
-      : l.includes("ggamas")
-        ? "Gama Patrimonial"
-        : siteChave === "domus"
-          ? "Administrador Domus"
-          : "Administrador";
-    return { login: l, nome, perfil: "administrador" };
+    // Perfis de cada conta como em docs/USUARIO_DOMUS_GGAMAS.md e na homologação executiva de 27/11.
+    if (l.includes("ggamas"))
+      return {
+        login: l,
+        nome: "G. Gamas",
+        perfil: "gerente",
+        perfis: ["corretor", "cliente", "vendedor", "gerente"],
+        perfilAtivo: "gerente",
+      };
+    if (l.includes("rodrigo"))
+      return {
+        login: l,
+        nome: "Rodrigo Gonçalves",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor"],
+        perfilAtivo: "administrador",
+      };
+    return { login: l, nome: siteChave === "domus" ? "Administrador Domus" : "Administrador", perfil: "administrador" };
   }
   const resolve = segredo(ambiente, "RESOLVE_SENHA_USUARIO");
   if (resolve && l === LOGIN_KEYUSER_RESOLVE && igual(s, resolve)) {
@@ -62,6 +78,8 @@ export function perfisDoUsuario(u: UsuarioPerfis): string[] {
 }
 
 export function perfilPermitido(u: UsuarioPerfis, perfil: string) {
+  // Administrador já tem todas as permissões: pode ver a plataforma como qualquer outro perfil.
+  if (u.perfil === "administrador") return true;
   return perfisDoUsuario(u).includes(perfil);
 }
 

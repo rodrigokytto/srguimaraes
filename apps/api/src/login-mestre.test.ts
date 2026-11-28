@@ -14,6 +14,15 @@ describe("login por segredo do ambiente", () => {
     expect(provisaoPorSegredo("admin", "outra", ambiente, "casanova")).toBeNull();
   });
 
+  it("ggamas entra com os 4 perfis da homologação; rodrigo com os 5", () => {
+    const g = provisaoPorSegredo("ggamas@gmail.com", "segredo-do-cofre", ambiente, "domus");
+    expect(g?.perfil).toBe("gerente");
+    expect(g?.perfis).toEqual(["corretor", "cliente", "vendedor", "gerente"]);
+    const r = provisaoPorSegredo("rodrigo.goncalves@kytto.com.br", "segredo-do-cofre", ambiente, "casanova");
+    expect(r?.perfis).toContain("corretor");
+    expect(provisaoPorSegredo("admin", "segredo-do-cofre", ambiente, "domus")?.nome).toBe("Administrador Domus");
+  });
+
   it("sem segredo no ambiente, nenhuma senha abre a conta mestre", () => {
     expect(provisaoPorSegredo("admin", "", {}, "casanova")).toBeNull();
     expect(provisaoPorSegredo("admin", "casanova2026", {}, "casanova")).toBeNull();
@@ -42,6 +51,8 @@ describe("perfis e troca de perfil", () => {
 
   it("só troca para perfil que o usuário tem", () => {
     expect(perfilPermitido({ login: "c", perfil: "cliente" }, "administrador")).toBe(false);
+    expect(perfilPermitido({ login: "gerente", perfil: "gerente", perfis: ["gerente"] }, "administrador")).toBe(false);
+    expect(perfilPermitido({ login: "admin", perfil: "administrador" }, "corretor")).toBe(true);
     expect(perfilPermitido({ login: "g", perfil: "gerente", perfis: ["corretor", "gerente"] }, "corretor")).toBe(true);
   });
 

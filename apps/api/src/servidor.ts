@@ -1166,6 +1166,8 @@ app.post("/painel/entrar", async (req, reply) => {
       login: provisao.login,
       nome: provisao.nome,
       perfil: provisao.perfil,
+      perfis: provisao.perfis,
+      perfilAtivo: provisao.perfilAtivo,
       senha: corpo.data.senha.trim(),
       ativo: true,
     });
