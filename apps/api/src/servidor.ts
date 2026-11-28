@@ -61,6 +61,7 @@ import {
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
+import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
@@ -1397,6 +1398,7 @@ await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
 registrarConsulta360Rotas(app);
 await registrarConstrutoraAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
 await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);

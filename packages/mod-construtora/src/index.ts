@@ -2565,25 +2565,6 @@ Gere um parecer executivo de alto nível profissional contendo:
       verificarAlertas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
         .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
-      obterExemploKardex: procedimentoComPermissao("construtora.ler").query(() => {
-        const itens: any[] = [
-          {
-            id: "MAT-CIM-CP2",
-            obraId: "OBRA-01",
-            codigo: "CIM-01",
-            descricao: "Cimento Portland CP-II 50kg",
-            unidadeMedida: "SC",
-            saldoFisico: 450,
-            saldoReservado: 50,
-            saldoDisponivel: 400,
-            pontoPedido: 100,
-            loteEconomico: 200,
-            custoMedioUnitario: 38.5,
-            status: "normal",
-          },
-        ];
-        return { itens, totalItens: itens.length };
-      }),
     }),
     estoqueObra: router({
       darEntradaNfe: procedimentoComPermissao("construtora.orcar")
@@ -2614,81 +2595,6 @@ Gere um parecer executivo de alto nível profissional contendo:
       verificarAlertas: procedimentoComPermissao("construtora.ler")
         .input(z.object({ itens: z.array(ItemEstoqueSchema) }))
         .query(({ input }) => verificarAlertasRessuprimento(input.itens)),
-      obterExemploKardex: procedimentoComPermissao("construtora.ler").query(() => {
-        const itens: any[] = [
-          {
-            id: "EST-01",
-            obraId: "OBRA-TGA-RES-01",
-            codigoMaterial: "SINAPI-00001",
-            descricao: "Cimento Portland CP-II-Z-32 (Saco 50 kg)",
-            unidade: "SC",
-            quantidadeFisica: 250,
-            quantidadeReservada: 40,
-            custoMedioCentavos: 3890,
-            estoqueMinimo: 80,
-            pontoRessuprimento: 100,
-            localizacaoCanteiro: "Almoxarifado Central - Box 02",
-            kardex: [
-              {
-                id: "MOV-01",
-                dataHora: "2026-11-15T08:00:00Z",
-                tipo: "ENTRADA_NFE",
-                quantidade: 300,
-                saldoApos: 300,
-                custoUnitarioCentavos: 3890,
-                documentoOrigem: "NF-e 51261100000000000000000000000000000000000001",
-                responsavel: "Recebimento Canteiro",
-              },
-              {
-                id: "MOV-02",
-                dataHora: "2026-11-18T14:30:00Z",
-                tipo: "SAIDA_REQUISICAO",
-                quantidade: 50,
-                saldoApos: 250,
-                custoUnitarioCentavos: 3890,
-                documentoOrigem: "REQ-012 Fundações Radier",
-                responsavel: "Mestre Sebastião",
-              },
-            ],
-          },
-          {
-            id: "EST-02",
-            obraId: "OBRA-TGA-RES-01",
-            codigoMaterial: "SINAPI-00034",
-            descricao: "Aço CA-50 10.0mm (Barra 12m)",
-            unidade: "BR",
-            quantidadeFisica: 180,
-            quantidadeReservada: 30,
-            custoMedioCentavos: 6250,
-            estoqueMinimo: 50,
-            pontoRessuprimento: 75,
-            localizacaoCanteiro: "Pátio de Armação",
-            kardex: [
-              {
-                id: "MOV-03",
-                dataHora: "2026-11-14T10:00:00Z",
-                tipo: "ENTRADA_NFE",
-                quantidade: 200,
-                saldoApos: 200,
-                custoUnitarioCentavos: 6250,
-                documentoOrigem: "NF-e 51261100000000000000000000000000000000000002",
-                responsavel: "Recebimento Canteiro",
-              },
-              {
-                id: "MOV-04",
-                dataHora: "2026-11-19T09:15:00Z",
-                tipo: "SAIDA_REQUISICAO",
-                quantidade: 20,
-                saldoApos: 180,
-                custoUnitarioCentavos: 6250,
-                documentoOrigem: "REQ-015 Vigas Baldrame",
-                responsavel: "Armador José",
-              },
-            ],
-          },
-        ];
-        return { itens, alertas: verificarAlertasRessuprimento(itens) };
-      }),
     }),
     bimIfc: router({
       processarIfcTexto: procedimentoComPermissao("construtora.orcar")
@@ -3024,6 +2930,7 @@ Gere um parecer executivo de alto nível profissional contendo:
   };
 }
 
+export * from "./almoxarifado-obra.ts";
 export * from "./app-campo-inspecoes.ts";
 export * from "./atendimento-lancamentos-ia.ts";
 export * from "./auditoria-juridica-minutas.ts";

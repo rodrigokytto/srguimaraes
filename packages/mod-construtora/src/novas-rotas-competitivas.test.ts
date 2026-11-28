@@ -34,13 +34,10 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
     expect(res.dataFimObraPrevista).toBeDefined();
   });
 
-  it("deve consultar o Kardex e calcular saldo e alertas de ressuprimento no almoxarifado de obra", async () => {
-    const res = await caller.estoqueObra.obterExemploKardex();
-    expect(res).toBeDefined();
-    expect(res.itens.length).toBeGreaterThanOrEqual(2);
-    expect(res.itens[0].descricao).toContain("Cimento Portland");
-    expect(res.itens[0].custoMedioCentavos).toBe(3890);
-    expect(res.itens[0].kardex.length).toBe(2);
+  it("não expõe mais kardex de exemplo fixo: o almoxarifado vem do registro gravado por obra", async () => {
+    const semTipo = caller as unknown as Record<string, Record<string, () => Promise<unknown>>>;
+    await expect(semTipo.estoqueObra?.obterExemploKardex?.()).rejects.toThrow();
+    await expect(semTipo.almoxarifado?.obterExemploKardex?.()).rejects.toThrow();
   });
 
   it("deve carregar tabela De-Para BIM/IFC para SINAPI-MT", async () => {

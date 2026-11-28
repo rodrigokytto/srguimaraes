@@ -4,12 +4,8 @@ import { Link, useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
-import {
-  PainelAlmoxarifadoKardex,
-  PainelBimSinapiQto,
-  PainelLinhaBalancoLob,
-  PainelTributarioIndicesMt,
-} from "./ConstrutoraModulosAvancados";
+import { PainelBimSinapiQto, PainelLinhaBalancoLob, PainelTributarioIndicesMt } from "./ConstrutoraModulosAvancados";
+import { PainelAlmoxarifadoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
 import "./grupo.css";
 import "./otica.css";
@@ -539,7 +535,7 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "compras" && <AbaCompras resumo={resumo} obra={obra} />}
         {aba === "vendas" && <AbaVendas resumo={resumo} obra={obra} />}
         {aba === "linhaBalanco" && <PainelLinhaBalancoLob />}
-        {aba === "estoqueKardex" && <PainelAlmoxarifadoKardex />}
+        {aba === "estoqueKardex" && <PainelAlmoxarifadoObra obraId={obra.id} />}
         {aba === "bimSinapi" && <PainelBimSinapiQto />}
         {aba === "tributarioIndices" && <PainelTributarioIndicesMt />}
       </section>
