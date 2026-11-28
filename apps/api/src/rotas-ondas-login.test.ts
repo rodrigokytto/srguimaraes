@@ -1,6 +1,6 @@
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
-import { registrarOndasComLogin } from "./rotas-ondas-login.ts";
+import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 
 const sessaoValida = async (autorizacao?: string) => (autorizacao === "Bearer valido" ? { tenantId: "t" } : null);
 
@@ -65,5 +65,29 @@ describe("rotas das ondas 33 a 36 exigem login", () => {
       expect(r.statusCode, `${method} ${url}`).toBe(410);
       expect(r.body).not.toMatch(/\d{11}/);
     }
+  });
+});
+
+describe("plataforma avançada: área administrativa pede login", () => {
+  it("leads de portais e da Meta só com sessão; rotas públicas seguem abertas", async () => {
+    const app = Fastify();
+    await registrarPlataformaAvancadaComLogin(app, sessaoValida);
+    await app.ready();
+    for (const url of [
+      "/api/admin/portais/leads-integrados",
+      "/api/admin/crm/meta-leads/historico",
+      "/api/corretor/notificacoes/historico",
+    ]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(401);
+      expect(
+        (await app.inject({ method: "GET", url, headers: { authorization: "Bearer valido" } })).statusCode,
+        url,
+      ).not.toBe(401);
+    }
+    const publico = await app.inject({
+      method: "GET",
+      url: "/api/publico/integracoes/meta-leads/webhook?hub.mode=subscribe",
+    });
+    expect(publico.statusCode).not.toBe(401);
   });
 });

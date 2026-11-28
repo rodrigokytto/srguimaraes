@@ -105,14 +105,13 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
-import { registrarOndasComLogin } from "./rotas-ondas-login.ts";
+import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
@@ -826,7 +825,8 @@ await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
-await registrarRotasPlataformaAvancada(app);
+// /api/admin/* e /api/corretor/* da plataforma avançada pedem login (leads de portais e Meta ficavam abertos).
+await registrarPlataformaAvancadaComLogin(app, sessaoVigente);
 
 /**
  * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).
