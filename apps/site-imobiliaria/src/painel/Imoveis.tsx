@@ -463,7 +463,9 @@ export function Imoveis() {
       {imovelPaper && <ModalPaperPdfImovel imovel={imovelPaper} aoFechar={() => setImovelPaper(null)} />}
 
       {/* Modal de Simulação de Consórcio e Carta Contemplada */}
-      {imovelConsorcio && <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />}
+      {ehGama && imovelConsorcio && (
+        <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />
+      )}
 
       {/* Modal de Vistoria Pericial com Fotos, IA e Assinatura Digital */}
       {imovelVistoria && <ModalVistoriaImovel imovel={imovelVistoria} aoFechar={() => setImovelVistoria(null)} />}
@@ -481,7 +483,7 @@ export function Imoveis() {
   );
 }
 
-function obterColunasImoveis(
+export function obterColunasImoveis(
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
   onAbrirPaper: (imovel: ImovelAdmin) => void,
   onAbrirConsorcio: (imovel: ImovelAdmin) => void,
@@ -637,28 +639,30 @@ function obterColunasImoveis(
             >
               <ClipboardCheck size={14} /> Vistoria
             </button>
-            <button
-              type="button"
-              title="Simular Consórcio Imobiliário & Cartas Contempladas"
-              onClick={() => onAbrirConsorcio(i)}
-              style={{
-                padding: "5px 9px",
-                background: "#ecfdf5",
-                color: "#065f46",
-                border: "1px solid #a7f3d0",
-                borderRadius: "6px",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                fontSize: "11px",
-                fontWeight: 700,
-                boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Calculator size={14} /> Consórcio
-            </button>
+            {ehGama && (
+              <button
+                type="button"
+                title="Simular Consórcio Imobiliário & Cartas Contempladas"
+                onClick={() => onAbrirConsorcio(i)}
+                style={{
+                  padding: "5px 9px",
+                  background: "#ecfdf5",
+                  color: "#065f46",
+                  border: "1px solid #a7f3d0",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Calculator size={14} /> Consórcio
+              </button>
+            )}
             <button
               type="button"
               title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
@@ -899,27 +903,29 @@ function ListaMovel({
                 >
                   <ClipboardCheck size={13} /> Vistoria
                 </button>
-                <button
-                  type="button"
-                  title="Simular Consórcio Imobiliário & Cartas Contempladas"
-                  onClick={() => onAbrirConsorcio(i)}
-                  style={{
-                    padding: "5px 10px",
-                    background: "#ecfdf5",
-                    color: "#065f46",
-                    border: "1px solid #a7f3d0",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
-                  }}
-                >
-                  <Calculator size={13} /> Consórcio
-                </button>
+                {ehGama && (
+                  <button
+                    type="button"
+                    title="Simular Consórcio Imobiliário & Cartas Contempladas"
+                    onClick={() => onAbrirConsorcio(i)}
+                    style={{
+                      padding: "5px 10px",
+                      background: "#ecfdf5",
+                      color: "#065f46",
+                      border: "1px solid #a7f3d0",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                    }}
+                  >
+                    <Calculator size={13} /> Consórcio
+                  </button>
+                )}
                 <button
                   type="button"
                   title="Gerar Paper em PDF do imóvel para envio via WhatsApp"

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ImovelAdmin } from "../lib/api";
-import { calcularDiasCarteira, verificarVideoImovel } from "./Imoveis";
+import { calcularDiasCarteira, obterColunasImoveis, verificarVideoImovel } from "./Imoveis";
 
 describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial", () => {
   const imovelMock = {
@@ -34,5 +34,46 @@ describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial",
     const semVideo = { ...imovelMock, codigo: "CA9999", id: "sem-video-id" } as unknown as ImovelAdmin;
     const info = verificarVideoImovel(semVideo);
     expect(info.temVideo).toBe(false);
+  });
+
+  it("obterColunasImoveis para Casa Nova (!ehGama) não inclui botão de consórcio e mantém QR Code e Vídeo IA", () => {
+    const colunas = obterColunasImoveis(
+      () => {},
+      () => {},
+      () => {},
+      () => {},
+      () => {},
+      false, // ehGama = false (Casa Nova)
+      "/plataforma",
+    );
+    const colAcoes = colunas.find((c) => c.id === "acoesRapidas");
+    expect(colAcoes).toBeDefined();
+
+    const cellFn = colAcoes!.cell as (info: { row: { original: ImovelAdmin } }) => any;
+    const jsx = cellFn({ row: { original: imovelMock } });
+    const str = JSON.stringify(jsx);
+    expect(str).not.toContain("Consórcio");
+    expect(str).toContain("QR Code");
+    expect(str).toContain("Vídeo IA");
+  });
+
+  it("obterColunasImoveis para Gama (ehGama) inclui botão de consórcio e não inclui QR Code/Vídeo IA", () => {
+    const colunas = obterColunasImoveis(
+      () => {},
+      () => {},
+      () => {},
+      () => {},
+      () => {},
+      true, // ehGama = true (Gama)
+      "/plataforma",
+    );
+    const colAcoes = colunas.find((c) => c.id === "acoesRapidas");
+    expect(colAcoes).toBeDefined();
+
+    const cellFn = colAcoes!.cell as (info: { row: { original: ImovelAdmin } }) => any;
+    const jsx = cellFn({ row: { original: imovelMock } });
+    const str = JSON.stringify(jsx);
+    expect(str).toContain("Consórcio");
+    expect(str).not.toContain("QR Code");
   });
 });
