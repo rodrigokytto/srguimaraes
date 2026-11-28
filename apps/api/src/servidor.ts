@@ -61,11 +61,9 @@ import {
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
-import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
-import { registrarErpCompletoOnda34 } from "./erp-completo-onda34.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -90,14 +88,12 @@ import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
-import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
-import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
 import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
@@ -105,21 +101,18 @@ import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
-import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
-import { registrarOticaOnda33 } from "./otica-onda33.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
-import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
-import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
+import { registrarOndasComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
@@ -1316,14 +1309,8 @@ registrarRotasResolveIa(app, {
       }
     : undefined,
 });
-registrarConstrutoraOnda33(app);
-registrarOticaOnda33(app);
-registrarPlataformaErpOnda33(app);
-registrarErpCompletoOnda34(app);
-registrarNossaGenteOnda34(app);
-registrarPlataformaCompletaOnda34(app);
-registrarImobiliariaAvancadaOnda35(app);
-registrarIntegracaoSeguraOnda36(app);
+// Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
+await registrarOndasComLogin(app, sessaoVigente);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

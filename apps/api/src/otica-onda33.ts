@@ -197,91 +197,11 @@ export async function registrarOticaOnda33(app: FastifyInstance) {
     }
   });
 
-  // 2. RECEITA OFTALMOLÓGICA ISOLADA COM TRILHA LGPD DE DADOS SENSÍVEIS (ART. 11 LGPD)
-  app.post("/api/otica/receitas/registro-sensivel-lgpd", async (req, reply) => {
-    const schema = z.object({
-      pacienteNome: z.string(),
-      pacienteCpf: z.string(),
-      prescritorNome: z.string(),
-      prescritorRegistro: z.string(),
-      dataExame: z.string(),
-      olhoDireito: z.object({
-        esferico: z.number(),
-        cilindrico: z.number(),
-        eixo: z.number().int().min(0).max(180),
-        dnp: z.number().positive(),
-      }),
-      olhoEsquerdo: z.object({
-        esferico: z.number(),
-        cilindrico: z.number(),
-        eixo: z.number().int().min(0).max(180),
-        dnp: z.number().positive(),
-      }),
-      adicaoPerto: z.number().optional().default(0),
-      tipoLenteIndicada: z.string().default("Multifocal Digital Antirreflexo"),
-      termoConsentimentoLgpdAssinado: z.boolean().default(true),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados de receita inválidos", detalhes: parsed.error.issues });
-    }
-
-    const {
-      pacienteNome,
-      pacienteCpf,
-      prescritorNome,
-      prescritorRegistro,
-      dataExame,
-      olhoDireito,
-      olhoEsquerdo,
-      adicaoPerto,
-      tipoLenteIndicada,
-      termoConsentimentoLgpdAssinado,
-    } = parsed.data;
-
-    if (!termoConsentimentoLgpdAssinado) {
-      return reply.status(403).send({
-        ok: false,
-        erro: "Art. 11 da LGPD exige consentimento expresso e destacado do titular para guarda de dados de saúde.",
-      });
-    }
-
-    const receitaId = `REC-SAUDE-${Date.now().toString(36).toUpperCase()}`;
-    const dataValidade = new Date(new Date(dataExame).getTime() + 365 * 24 * 60 * 60 * 1000)
-      .toISOString()
-      .split("T")[0] as string;
-
-    return reply.status(200).send({
-      ok: true,
-      receitaIsolada: {
-        receitaId,
-        paciente: pacienteNome,
-        cpfMascarado: `${pacienteCpf.slice(0, 3)}.***.***-${pacienteCpf.slice(-2)}`,
-        prescritor: {
-          nome: prescritorNome,
-          registroProfissional: prescritorRegistro,
-        },
-        datas: {
-          dataExame,
-          dataValidadeMedica: dataValidade,
-          statusValidade: new Date() < new Date(dataValidade) ? "VIGENTE" : "EXPIRADA",
-        },
-        dioptrias: {
-          od: olhoDireito,
-          oe: olhoEsquerdo,
-          adicaoPerto,
-          tipoLenteIndicada,
-        },
-        segurancaLgpd: {
-          classificacaoDado: "Dado Pessoal Sensível de Saúde (Art. 11, II da Lei 13.709/2018)",
-          termoConsentimentoRegistrado: true,
-          isolamentoDeAcesso: "Apenas optômetras e consultores autorizados com MFA",
-          trilhaAuditoriaHashSha256: `SHA256-${Date.now()}-${pacienteCpf.slice(0, 4)}`,
-        },
-      },
-    });
-  });
+  // 2. RECEITA: saiu daqui (410). Receita é dado de saúde e fica só no módulo da ótica (tRPC otica.receitas.*),
+  // com tenant, permissão e auditoria. Esta rota recebia CPF e grau sem login e não gravava nada.
+  app.post("/api/otica/receitas/registro-sensivel-lgpd", async (_req, reply) =>
+    reply.code(410).send({ erro: "Rota desativada. Registre a receita na tela da Ótica." }),
+  );
 
   // 3. RÉGUA DE RECOMPRA WEIBULL E ALERTA DE RECEITA VENCIDA VIA WHATSAPP (WAHA)
   app.post("/api/otica/relacionamento/regua-disparo-recompra-weibull", async (req, reply) => {

@@ -56,30 +56,10 @@ describe("Ótica Especializada - Onda v33", () => {
     expect(body.venda.movimentacaoKardex[0].statusEstoque).toBe("BAIXA_CONFIRMADA");
   });
 
-  it("2. Deve registrar receita médica isolada com consentimento expresso e trilha LGPD (Art. 11)", async () => {
+  it("rota antiga de receita responde 410 (dado sensível fora do módulo próprio)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/otica/receitas/registro-sensivel-lgpd",
-      payload: {
-        pacienteNome: "Luciana Martins",
-        pacienteCpf: "98765432100",
-        prescritorNome: "Dr. André Oftalmologista",
-        prescritorRegistro: "CRM-MT 8492",
-        dataExame: "2026-11-20",
-        olhoDireito: { esferico: -2.5, cilindrico: -0.75, eixo: 90, dnp: 31.5 },
-        olhoEsquerdo: { esferico: -2.25, cilindrico: -0.5, eixo: 85, dnp: 31.0 },
-        adicaoPerto: 1.5,
-        tipoLenteIndicada: "Multifocal Digital Antirreflexo",
-        termoConsentimentoLgpdAssinado: true,
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.receitaIsolada.segurancaLgpd.classificacaoDado).toContain("Dado Pessoal Sensível de Saúde");
-    expect(body.receitaIsolada.datas.statusValidade).toBe("VIGENTE");
+    const resp = await app.inject({ method: "POST", url: "/api/otica/receitas/registro-sensivel-lgpd", payload: {} });
+    expect(resp.statusCode).toBe(410);
   });
 
   it("3. Deve calcular probabilidade de recompra Weibull e formatar notificação WAHA", async () => {
