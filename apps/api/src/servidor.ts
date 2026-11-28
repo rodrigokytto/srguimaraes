@@ -62,6 +62,7 @@ import {
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
+import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
@@ -1404,6 +1405,7 @@ await registrarConstrutoraIndicesFiscal(app, {
   indices: construtora.indices,
   fiscal: construtora.fiscalMt,
 });
+await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
 await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
