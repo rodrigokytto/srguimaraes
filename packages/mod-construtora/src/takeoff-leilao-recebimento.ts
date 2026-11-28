@@ -95,7 +95,7 @@ export interface RecebimentoFisicoCanteiro {
   responsavelConferencia: string;
   dataHoraRecebimento: string;
   coordenadasGpsCanteiro: string;
-  statusThreeWayMatch: "CONFERIDO_100_PORCENTO" | "DIVERGENCIA_DETECTADA" | "AGUARDANDO_DESCARGA";
+  statusThreeWayMatch: "CONFERIDO_SEM_DIVERGENCIA" | "DIVERGENCIA_DETECTADA" | "AGUARDANDO_DESCARGA";
   itensConferidos: ItemConferenciaCega[];
   liberacaoFinanceiraPixAutorizada: boolean;
   valorLiquidoLiberadoCentavos: number;
@@ -290,49 +290,6 @@ export const SESSOES_LEILAO_REVERSO_PADRAO: SessaoLeilaoReverso[] = [
   },
 ];
 
-export const RECEBIMENTOS_CANTEIRO_PADRAO: RecebimentoFisicoCanteiro[] = [
-  {
-    id: "REC-TGA-2026-0812",
-    ordemCompraId: "OC-2026-8812",
-    chaveNfe44: "51261109432111000155550010000442191984210350",
-    fornecedor: "Distribuidora Regional Tangará de Materiais Ltda",
-    cnpjFornecedor: "09.432.111/0001-41",
-    obraDestino: "Residencial Tarumã - Casa 12 (Tangará da Serra / MT)",
-    responsavelConferencia: "Mestre de Obras José Carlos ('Mestre Zé') · Matrícula NC-042",
-    dataHoraRecebimento: "2026-11-10T15:45:00Z",
-    coordenadasGpsCanteiro: "-14.6229, -57.4933 (Tangará da Serra / MT)",
-    statusThreeWayMatch: "CONFERIDO_100_PORCENTO",
-    itensConferidos: [
-      {
-        sku: "CIM-CP2-50",
-        descricao: "Cimento Portland CP II-E-32 50kg Votoran (NBR 16697)",
-        unidade: "saco",
-        qtdOrdemCompra: 60,
-        qtdNotaFiscal: 60,
-        qtdContadaCanteiro: 60,
-        loteFabricacao: "LOTE-VOT-202611A",
-        conformidadeAbnt: true,
-      },
-      {
-        sku: "ACO-CA50-10",
-        descricao: 'Aço CA-50 10mm (3/8") Barra 12m Gerdau (ABNT NBR 7480)',
-        unidade: "barra",
-        qtdOrdemCompra: 40,
-        qtdNotaFiscal: 40,
-        qtdContadaCanteiro: 40,
-        loteFabricacao: "LOTE-GER-88412MT",
-        conformidadeAbnt: true,
-      },
-    ],
-    liberacaoFinanceiraPixAutorizada: true,
-    valorLiquidoLiberadoCentavos: 509000,
-    retencaoTecnica5PorcentoCentavos: 0,
-    comprovanteRecebimentoHash: createHash("sha256")
-      .update("REC-TGA-2026-0812-OC-2026-8812-CONFERIDO_100_PORCENTO")
-      .digest("hex"),
-  },
-];
-
 export function executarTakeoffProjetoEngenharia(input: {
   projetoId?: string;
   fatorEscalaArea?: number;
@@ -420,7 +377,7 @@ export function validarConferenciaCegaThreeWayMatch(input: {
   valorTotalCentavos: number;
 }): {
   aprovadoThreeWayMatch: boolean;
-  statusThreeWayMatch: "CONFERIDO_100_PORCENTO" | "DIVERGENCIA_DETECTADA";
+  statusThreeWayMatch: "CONFERIDO_SEM_DIVERGENCIA" | "DIVERGENCIA_DETECTADA";
   liberacaoFinanceiraPixAutorizada: boolean;
   divergencias: string[];
   comprovanteHash: string;
@@ -445,7 +402,7 @@ export function validarConferenciaCegaThreeWayMatch(input: {
   }
 
   const aprovado = divergencias.length === 0;
-  const status = aprovado ? "CONFERIDO_100_PORCENTO" : "DIVERGENCIA_DETECTADA";
+  const status = aprovado ? "CONFERIDO_SEM_DIVERGENCIA" : "DIVERGENCIA_DETECTADA";
 
   return {
     aprovadoThreeWayMatch: aprovado,
@@ -725,21 +682,16 @@ export async function emitirPedidoVencedorLeilaoReverso(
   return pedido;
 }
 
-export async function listarRecebimentosCanteiroAsync(tenantId: string): Promise<RecebimentoFisicoCanteiro[]> {
+/** Conferências cegas gravadas (sem registro semeado): vazio até a primeira conferência. */
+export async function listarRecebimentosCanteiroAsync(
+  tenantId: string,
+  empresaId?: string,
+): Promise<RecebimentoFisicoCanteiro[]> {
   const tUuid = normalizarTenantUuid(tenantId);
   const salvos = await repoTakeoff.transacao(tUuid, async (tx) =>
-    tx.listar<RecebimentoFisicoCanteiro>("compras_3way_match"),
+    tx.listar<RecebimentoFisicoCanteiro>("compras_3way_match", empresaId || undefined),
   );
-  if (salvos.length > 0) {
-    return salvos;
-  }
-  const iniciais = structuredClone(RECEBIMENTOS_CANTEIRO_PADRAO);
-  await repoTakeoff.transacao(tUuid, async (tx) => {
-    for (const r of iniciais) {
-      await tx.salvar("compras_3way_match", r.id, null, r);
-    }
-  });
-  return iniciais;
+  return salvos.sort((a, b) => b.dataHoraRecebimento.localeCompare(a.dataHoraRecebimento));
 }
 
 export async function executarValidacaoThreeWayMatchReal(
@@ -758,36 +710,50 @@ export async function executarValidacaoThreeWayMatchReal(
   },
 ) {
   const resultado = validarConferenciaCegaThreeWayMatch(input);
-  const lista = await listarRecebimentosCanteiroAsync(tenantId);
-  const rec = lista[0];
-  if (rec) {
-    rec.statusThreeWayMatch = resultado.statusThreeWayMatch;
-    rec.liberacaoFinanceiraPixAutorizada = resultado.liberacaoFinanceiraPixAutorizada;
-    rec.comprovanteRecebimentoHash = resultado.comprovanteHash;
-    rec.dataHoraRecebimento = new Date().toISOString();
-    for (const item of rec.itensConferidos) {
-      const entradaItem = input.itens.find((i) => i.sku === item.sku);
-      if (entradaItem) {
-        item.qtdContadaCanteiro = entradaItem.qtdContadaCanteiro;
-        item.qtdNotaFiscal = entradaItem.qtdNotaFiscal;
-      }
-    }
-    const tUuid = normalizarTenantUuid(tenantId);
-    await repoTakeoff.transacao(tUuid, async (tx) => {
-      await tx.salvar("compras_3way_match", rec.id, empresaId || null, rec);
-    });
-  }
+  // Só o pedido informado (da mesma empresa) é tocado; nada de "primeiro da lista".
+  const pedido =
+    (await RepositorioPedidosCompra.listar(tenantId)).find(
+      (p) =>
+        (p.id === input.ordemCompraId || p.numero === input.ordemCompraId) && (!empresaId || p.empresaId === empresaId),
+    ) ?? null;
+  const rec: RecebimentoFisicoCanteiro = {
+    id: randomUUID(),
+    ordemCompraId: pedido?.id ?? input.ordemCompraId,
+    chaveNfe44: input.chaveNfe44,
+    fornecedor: pedido?.fornecedorNome ?? "",
+    cnpjFornecedor: pedido?.fornecedorDocumento ?? "",
+    obraDestino: pedido?.obraNome ?? "",
+    responsavelConferencia: "",
+    dataHoraRecebimento: new Date().toISOString(),
+    coordenadasGpsCanteiro: "",
+    statusThreeWayMatch: resultado.statusThreeWayMatch,
+    itensConferidos: input.itens.map((i) => ({
+      sku: i.sku,
+      descricao: pedido?.itens.find((p) => p.sku === i.sku)?.descricao ?? i.sku,
+      unidade: pedido?.itens.find((p) => p.sku === i.sku)?.unidade ?? "",
+      qtdOrdemCompra: i.qtdOrdemCompra,
+      qtdNotaFiscal: i.qtdNotaFiscal,
+      qtdContadaCanteiro: i.qtdContadaCanteiro,
+      loteFabricacao: "",
+      conformidadeAbnt: false,
+    })),
+    liberacaoFinanceiraPixAutorizada: resultado.liberacaoFinanceiraPixAutorizada,
+    valorLiquidoLiberadoCentavos: resultado.aprovadoThreeWayMatch ? input.valorTotalCentavos : 0,
+    retencaoTecnica5PorcentoCentavos: 0,
+    comprovanteRecebimentoHash: resultado.comprovanteHash,
+  };
+  await repoTakeoff.transacao(normalizarTenantUuid(tenantId), async (tx) => {
+    await tx.salvar("compras_3way_match", rec.id, empresaId || null, rec);
+  });
 
-  // Atualiza também o último Pedido de Compra no PostgreSQL e publica evento no Outbox
-  const pedidos = await RepositorioPedidosCompra.listar(tenantId);
-  if (pedidos[0]) {
+  if (pedido) {
     await RepositorioPedidosCompra.atualizarStatus(
       tenantId,
-      pedidos[0].id,
+      pedido.id,
       resultado.aprovadoThreeWayMatch ? "entregue_obra" : "em_transito",
       resultado.aprovadoThreeWayMatch
-        ? `3-Way Match 100% aprovado (Hash ${resultado.comprovanteHash.slice(0, 12)}). Liquidação PIX liberada.`
-        : `Bloqueio automático 3-Way Match: ${resultado.divergencias.join(" | ")}`,
+        ? `Conferência 3 vias sem divergência (hash ${resultado.comprovanteHash.slice(0, 12)}).`
+        : `Conferência 3 vias com divergência: ${resultado.divergencias.join(" | ")}`,
     );
   }
 
@@ -806,6 +772,6 @@ export async function executarValidacaoThreeWayMatchReal(
 
   return {
     ...resultado,
-    recebimentoAtualizado: rec ?? null,
+    recebimentoAtualizado: rec,
   };
 }

@@ -185,3 +185,169 @@ describe("rotas do almoxarifado por obra", () => {
     ).toEqual([]);
   });
 });
+
+describe("rotas da conferência 3 vias e do carimbo do tempo", () => {
+  const h = { authorization: "Bearer eng-a" };
+
+  async function cenario(extra: Partial<Parameters<typeof registrarConstrutoraObraRotas>[1]> = {}) {
+    const c = await montarConstrutoraObra({ act: () => null, ...extra });
+    const obra = await c.criarObra(TENANT_A, "OB-1");
+    const pedido = randomUUID();
+    await c.repo.transacao(TENANT_A, (tx) =>
+      tx.salvar("compras_pedido", pedido, EMPRESA[TENANT_A] ?? "", {
+        id: pedido,
+        numero: "PC-TESTE-9",
+        empresaId: EMPRESA[TENANT_A],
+        status: "emitido",
+        itens: [
+          {
+            sku: "CIM-50",
+            descricao: "Cimento sintético",
+            unidade: "saco",
+            quantidade: 10,
+            precoUnitarioCentavos: 4000,
+          },
+        ],
+      }),
+    );
+    const rec = await c.app.inject({
+      method: "POST",
+      url: "/api/construtora/almoxarifado/recebimentos",
+      headers: h,
+      payload: {
+        obraId: obra,
+        pedidoCompraId: pedido,
+        responsavel: "Almoxarife",
+        itens: [{ materialCodigo: "CIM-50", quantidade: 9 }],
+      },
+    });
+    return { ...c, pedido, recebimentoId: rec.json().recebimento.id as string };
+  }
+
+  it("401, 403 e caminho feliz gravando divergência por item sem ACT", async () => {
+    const c = await cenario();
+    const corpo = (pedido: string, recebimentoId: string) => ({
+      pedidoCompraId: pedido,
+      recebimentoId,
+      notaFiscal: { numero: "77", itens: [{ materialCodigo: "CIM-50", quantidade: 10, precoUnitarioCentavos: 4000 }] },
+    });
+    expect(
+      (await c.app.inject({ method: "POST", url: "/api/construtora/conferencias-3vias", payload: {} })).statusCode,
+    ).toBe(401);
+    expect(
+      (
+        await c.app.inject({
+          method: "POST",
+          url: "/api/construtora/conferencias-3vias",
+          headers: { authorization: "Bearer leitor-a" },
+          payload: corpo(c.pedido, c.recebimentoId),
+        })
+      ).statusCode,
+    ).toBe(403);
+    const prep = await c.app.inject({
+      method: "GET",
+      url: `/api/construtora/almoxarifado/recebimentos/${c.recebimentoId}`,
+      headers: h,
+    });
+    expect(prep.json().pedido.itens[0]).toMatchObject({ materialCodigo: "CIM-50", quantidade: 10 });
+    const r = await c.app.inject({
+      method: "POST",
+      url: "/api/construtora/conferencias-3vias",
+      headers: h,
+      payload: corpo(c.pedido, c.recebimentoId),
+    });
+    expect(r.statusCode).toBe(201);
+    const conf = r.json().conferencia;
+    expect(conf.situacao).toBe("divergente");
+    expect(conf.itens[0].divergencias.map((d: { tipo: string }) => d.tipo)).toEqual([
+      "recebido_diverge_pedido",
+      "nota_diverge_recebido",
+    ]);
+    expect(conf.carimbo.situacao).toBe("nao_configurada");
+    const lista = await c.app.inject({
+      method: "GET",
+      url: "/api/construtora/conferencias-3vias",
+      headers: { authorization: "Bearer leitor-a" },
+    });
+    expect(lista.json().conferencias).toHaveLength(1);
+    const outra = await c.app.inject({
+      method: "GET",
+      url: "/api/construtora/conferencias-3vias",
+      headers: { authorization: "Bearer eng-b" },
+    });
+    expect(outra.json().conferencias).toEqual([]);
+    const intruso = await c.app.inject({
+      method: "POST",
+      url: "/api/construtora/conferencias-3vias",
+      headers: { authorization: "Bearer eng-b" },
+      payload: corpo(c.pedido, c.recebimentoId),
+    });
+    expect(intruso.statusCode).toBe(404);
+    await c.app.close();
+  });
+
+  it("tolerância configurável por empresa", async () => {
+    const c = await cenario();
+    const put = await c.app.inject({
+      method: "PUT",
+      url: "/api/construtora/conferencias-3vias/tolerancia",
+      headers: h,
+      payload: { quantidadePercentual: 10, precoPercentual: 1 },
+    });
+    expect(put.statusCode).toBe(200);
+    const get = await c.app.inject({
+      method: "GET",
+      url: "/api/construtora/conferencias-3vias/tolerancia",
+      headers: h,
+    });
+    expect(get.json().tolerancia).toEqual({ quantidadePercentual: 10, precoPercentual: 1 });
+    const outra = await c.app.inject({
+      method: "GET",
+      url: "/api/construtora/conferencias-3vias/tolerancia",
+      headers: { authorization: "Bearer eng-b" },
+    });
+    expect(outra.json().tolerancia).toEqual({ quantidadePercentual: 0, precoPercentual: 0 });
+    await c.app.close();
+  });
+
+  it("carimbo: sem ACT responde 503 honesto e nunca rotula ICP-Brasil", async () => {
+    const c = await montarConstrutoraObra({ act: () => null });
+    const hash = "a".repeat(64);
+    expect(
+      (await c.app.inject({ method: "POST", url: "/api/construtora/carimbo-tempo", payload: { hashSha256: hash } }))
+        .statusCode,
+    ).toBe(401);
+    const sit = await c.app.inject({ method: "GET", url: "/api/construtora/carimbo-tempo/situacao", headers: h });
+    expect(sit.json()).toMatchObject({
+      configurada: false,
+      icpBrasil: false,
+      mensagem: "ACT não configurada (ACT_URL).",
+    });
+    const r = await c.app.inject({
+      method: "POST",
+      url: "/api/construtora/carimbo-tempo",
+      headers: h,
+      payload: { hashSha256: hash },
+    });
+    expect(r.statusCode).toBe(503);
+    expect(r.json().erro).toBe("ACT não configurada (ACT_URL).");
+    await c.app.close();
+  });
+
+  it("carimbo: ACT configurada que falha devolve 502 (sem rede real)", async () => {
+    const c = await montarConstrutoraObra({
+      act: () => ({ url: "https://act.exemplo.test/tsr" }),
+      enviar: async () => new Response("indisponível", { status: 503, headers: { "content-type": "text/plain" } }),
+    });
+    const r = await c.app.inject({
+      method: "POST",
+      url: "/api/construtora/carimbo-tempo",
+      headers: h,
+      payload: { hashSha256: "b".repeat(64) },
+    });
+    expect(r.statusCode).toBe(502);
+    const sit = await c.app.inject({ method: "GET", url: "/api/construtora/carimbo-tempo/situacao", headers: h });
+    expect(sit.json()).toMatchObject({ configurada: true, act: "act.exemplo.test", icpBrasil: false });
+    await c.app.close();
+  });
+});

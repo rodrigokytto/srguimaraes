@@ -369,3 +369,290 @@ export function PainelAlmoxarifadoObra({ obraId }: { obraId: string }) {
     </div>
   );
 }
+
+interface Recebimento {
+  id: string;
+  numero: number;
+  obraId: string;
+  pedidoCompraId: string | null;
+  pedidoNumero: string | null;
+  notaFiscal: string | null;
+  data: string;
+  itens: { materialCodigo: string; descricao: string; quantidade: number }[];
+}
+interface ItemPedido {
+  materialCodigo: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  precoUnitarioCentavos: number;
+}
+interface Conferencia {
+  id: string;
+  pedidoNumero: string;
+  recebimentoNumero: number;
+  notaFiscal: { numero: string };
+  tolerancia: { quantidadePercentual: number; precoPercentual: number };
+  situacao: "conforme" | "divergente";
+  totalDivergencias: number;
+  itens: {
+    materialCodigo: string;
+    descricao: string;
+    quantidadePedido: number;
+    quantidadeRecebida: number;
+    quantidadeNota: number;
+    precoPedidoCentavos: number | null;
+    precoNotaCentavos: number | null;
+    divergencias: { tipo: string; mensagem: string }[];
+    situacao: "conforme" | "divergente";
+  }[];
+  hashSha256: string;
+  carimbo:
+    | { situacao: "nao_configurada" | "falhou"; mensagem: string }
+    | { situacao: "aplicado"; act: string; dataHoraUtc: string; numeroSerie: string };
+  em: string;
+}
+
+function textoCarimbo(c: Conferencia["carimbo"]) {
+  if (c.situacao === "aplicado")
+    return `Carimbo RFC 3161 da ACT ${c.act} em ${quando(c.dataHoraUtc)} (série ${c.numeroSerie}).`;
+  return c.mensagem;
+}
+
+/**
+ * Conferência 3 vias gravada: pedido de compra × recebimento do almoxarifado × nota fiscal informada,
+ * com divergência por item e tolerância da empresa. Carimbo RFC 3161 só quando há ACT configurada.
+ */
+export function PainelConferenciaTresVias() {
+  const recebimentos = useCarregar(
+    async () =>
+      (
+        await fetchPainel<{ recebimentos: Recebimento[] }>("/api/construtora/almoxarifado/recebimentos")
+      ).recebimentos.filter((r) => r.pedidoCompraId),
+    [],
+  );
+  const conferencias = useCarregar(
+    async () =>
+      (await fetchPainel<{ conferencias: Conferencia[] }>("/api/construtora/conferencias-3vias")).conferencias,
+    [],
+  );
+  const tolerancia = useCarregar(
+    async () =>
+      (
+        await fetchPainel<{ tolerancia: { quantidadePercentual: number; precoPercentual: number } }>(
+          "/api/construtora/conferencias-3vias/tolerancia",
+        )
+      ).tolerancia,
+    [],
+  );
+  const [recebimentoId, setRecebimentoId] = useState("");
+  const preparo = useCarregar(
+    async () =>
+      recebimentoId
+        ? fetchPainel<{ recebimento: Recebimento; pedido: { id: string; numero: string; itens: ItemPedido[] } | null }>(
+            `/api/construtora/almoxarifado/recebimentos/${encodeURIComponent(recebimentoId)}`,
+          )
+        : null,
+    [recebimentoId],
+  );
+  const acao = useAcao(() => {
+    conferencias.recarregar();
+    tolerancia.recarregar();
+  });
+
+  const conferir = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const pedido = preparo.dados?.pedido;
+    if (!pedido) return;
+    const f = new FormData(e.currentTarget);
+    const num = (k: string) => Number(String(f.get(k) ?? "").replace(",", "."));
+    const chave = String(f.get("chave") ?? "").replace(/\D/g, "");
+    void acao.executar(
+      () =>
+        fetchPainel("/api/construtora/conferencias-3vias", {
+          method: "POST",
+          body: JSON.stringify({
+            pedidoCompraId: pedido.id,
+            recebimentoId,
+            notaFiscal: {
+              numero: String(f.get("numero") ?? "").trim(),
+              ...(chave ? { chaveAcesso: chave } : {}),
+              itens: pedido.itens.map((i, idx) => ({
+                materialCodigo: i.materialCodigo,
+                quantidade: num(`q${idx}`),
+                precoUnitarioCentavos: Math.round(num(`p${idx}`) * 100),
+              })),
+            },
+          }),
+        }),
+      "Conferência gravada.",
+    );
+  };
+  const salvarTolerancia = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    void acao.executar(
+      () =>
+        fetchPainel("/api/construtora/conferencias-3vias/tolerancia", {
+          method: "PUT",
+          body: JSON.stringify({
+            quantidadePercentual: Number(String(f.get("tq") ?? "0").replace(",", ".")),
+            precoPercentual: Number(String(f.get("tp") ?? "0").replace(",", ".")),
+          }),
+        }),
+      "Tolerância gravada.",
+    );
+  };
+
+  return (
+    <div className="ci-card">
+      <h3 style={{ marginTop: 0 }}>Conferência 3 vias · pedido × recebimento × nota fiscal</h3>
+      <p className="grupo-ajuda">
+        O recebimento vem do almoxarifado da obra (ligado ao pedido). Informe a nota como veio; a divergência é
+        calculada por item com a tolerância da empresa e a conferência fica gravada com resumo SHA-256.
+      </p>
+
+      {tolerancia.dados && (
+        <form className="grupo-form" onSubmit={salvarTolerancia} key={JSON.stringify(tolerancia.dados)}>
+          <label>
+            Tolerância de quantidade (%)
+            <input name="tq" inputMode="decimal" defaultValue={tolerancia.dados.quantidadePercentual} />
+          </label>
+          <label>
+            Tolerância de preço (%)
+            <input name="tp" inputMode="decimal" defaultValue={tolerancia.dados.precoPercentual} />
+          </label>
+          <div className="grupo-acoes">
+            <button type="submit" className="plat-botao sec peq" disabled={acao.ocupado}>
+              Gravar tolerância
+            </button>
+          </div>
+        </form>
+      )}
+
+      {recebimentos.erro && <Erro mensagem={recebimentos.erro} tentar={recebimentos.recarregar} />}
+      {recebimentos.dados && recebimentos.dados.length === 0 && (
+        <p className="otica-vazio">
+          Sem registro: nenhum recebimento ligado a pedido no almoxarifado. Registre a entrada na aba Almoxarifado da
+          obra.
+        </p>
+      )}
+      {recebimentos.dados && recebimentos.dados.length > 0 && (
+        <label>
+          Recebimento
+          <select value={recebimentoId} onChange={(e) => setRecebimentoId(e.target.value)}>
+            <option value="">Escolha…</option>
+            {recebimentos.dados.map((r) => (
+              <option key={r.id} value={r.id}>
+                Recebimento nº {r.numero} · pedido {r.pedidoNumero} · {r.data}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {preparo.erro && <Erro mensagem={preparo.erro} />}
+      {preparo.dados?.pedido && (
+        <form className="grupo-form" onSubmit={conferir} key={recebimentoId}>
+          <label>
+            Número da nota
+            <input name="numero" required maxLength={60} defaultValue={preparo.dados.recebimento.notaFiscal ?? ""} />
+          </label>
+          <label>
+            Chave de acesso (44 dígitos, opcional)
+            <input name="chave" inputMode="numeric" maxLength={54} />
+          </label>
+          <div className="inteiro otica-tabela-rolagem">
+            <table className="otica-tabela">
+              <thead>
+                <tr>
+                  <th>Material</th>
+                  <th className="num">Pedido</th>
+                  <th className="num">Recebido</th>
+                  <th>Qtd. na nota</th>
+                  <th>Preço unit. na nota (R$)</th>
+                </tr>
+              </thead>
+              <tbody>
+                {preparo.dados.pedido.itens.map((i, idx) => (
+                  <tr key={i.materialCodigo}>
+                    <td>
+                      <strong>{i.materialCodigo}</strong> · {i.descricao}
+                    </td>
+                    <td className="num">
+                      {i.quantidade} {i.unidade} · {reais(i.precoUnitarioCentavos)}
+                    </td>
+                    <td className="num">
+                      {preparo.dados?.recebimento.itens
+                        .filter((r) => r.materialCodigo.toUpperCase() === i.materialCodigo.toUpperCase())
+                        .reduce((t, r) => t + r.quantidade, 0)}
+                    </td>
+                    <td>
+                      <input
+                        name={`q${idx}`}
+                        required
+                        inputMode="decimal"
+                        aria-label={`Quantidade na nota de ${i.materialCodigo}`}
+                      />
+                    </td>
+                    <td>
+                      <input
+                        name={`p${idx}`}
+                        required
+                        inputMode="decimal"
+                        aria-label={`Preço na nota de ${i.materialCodigo}`}
+                      />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="inteiro grupo-acoes">
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Conferir e gravar
+            </button>
+          </div>
+        </form>
+      )}
+      {acao.aviso && (
+        <p role={acao.aviso.ok ? "status" : "alert"} className={acao.aviso.ok ? "otica-ok" : "grupo-erro"}>
+          {acao.aviso.texto}
+        </p>
+      )}
+
+      <h4>Conferências gravadas</h4>
+      {conferencias.erro && <Erro mensagem={conferencias.erro} tentar={conferencias.recarregar} />}
+      {conferencias.dados && conferencias.dados.length === 0 && <p className="otica-vazio">Sem registro.</p>}
+      {conferencias.dados?.map((c) => (
+        <details key={c.id} className="grupo-cartao">
+          <summary>
+            {quando(c.em)} · pedido {c.pedidoNumero} · recebimento nº {c.recebimentoNumero} · NF {c.notaFiscal.numero} ·{" "}
+            <strong style={{ color: c.situacao === "conforme" ? "#166534" : "#b91c1c" }}>
+              {c.situacao === "conforme" ? "conforme" : `${c.totalDivergencias} divergência(s)`}
+            </strong>
+          </summary>
+          <ul>
+            {c.itens.map((i) => (
+              <li key={i.materialCodigo}>
+                <strong>{i.materialCodigo}</strong>: pedido {i.quantidadePedido}, recebido {i.quantidadeRecebida}, nota{" "}
+                {i.quantidadeNota}
+                {i.divergencias.length > 0 && (
+                  <ul>
+                    {i.divergencias.map((d) => (
+                      <li key={d.tipo}>{d.mensagem}</li>
+                    ))}
+                  </ul>
+                )}
+              </li>
+            ))}
+          </ul>
+          <p className="grupo-ajuda">
+            Tolerância: quantidade {c.tolerancia.quantidadePercentual}% · preço {c.tolerancia.precoPercentual}%. SHA-256{" "}
+            <code>{c.hashSha256.slice(0, 16)}…</code>. {textoCarimbo(c.carimbo)}
+          </p>
+        </details>
+      ))}
+    </div>
+  );
+}

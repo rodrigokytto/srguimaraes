@@ -2277,7 +2277,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           return emitirPedidoVencedorLeilaoReverso(ctx.tenantId, e.id, input.leilaoId);
         }),
       recebimentosCanteiro: procedimentoDemonstracao("construtora.ler").query(async ({ ctx }) => ({
-        recebimentos: await listarRecebimentosCanteiroAsync(ctx.tenantId),
+        recebimentos: await listarRecebimentosCanteiroAsync(ctx.tenantId, (await empresa(ctx.tenantId)).id),
       })),
       validarThreeWayMatch: procedimentoDemonstracao("construtora.orcar")
         .input(
@@ -2935,7 +2935,9 @@ export * from "./app-campo-inspecoes.ts";
 export * from "./atendimento-lancamentos-ia.ts";
 export * from "./auditoria-juridica-minutas.ts";
 export * from "./bim-ifc-integrador.ts";
+export * from "./carimbo-tempo-rfc3161.ts";
 export * from "./comercial-vendas-planta.ts";
+export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";
 export * from "./diario-obra.ts";
 export * from "./diario-obra.ts";

@@ -6,9 +6,9 @@ import {
   emitirPedidoVencedorLeilaoReverso,
   executarTakeoffProjetoEngenharia,
   executarValidacaoThreeWayMatchReal,
+  listarRecebimentosCanteiroAsync,
   PROJETOS_TAKEOFF_PADRAO,
   processarUploadArquivoTakeoffReal,
-  RECEBIMENTOS_CANTEIRO_PADRAO,
   SESSOES_LEILAO_REVERSO_PADRAO,
   simularNovaRodadaLeilaoReverso,
   validarConferenciaCegaThreeWayMatch,
@@ -60,7 +60,7 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     });
 
     expect(resultado.aprovadoThreeWayMatch).toBe(true);
-    expect(resultado.statusThreeWayMatch).toBe("CONFERIDO_100_PORCENTO");
+    expect(resultado.statusThreeWayMatch).toBe("CONFERIDO_SEM_DIVERGENCIA");
     expect(resultado.liberacaoFinanceiraPixAutorizada).toBe(true);
     expect(resultado.divergencias).toHaveLength(0);
     expect(resultado.comprovanteHash).toHaveLength(64);
@@ -78,7 +78,10 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
     expect(resultado.statusThreeWayMatch).toBe("DIVERGENCIA_DETECTADA");
     expect(resultado.liberacaoFinanceiraPixAutorizada).toBe(false);
     expect(resultado.divergencias.length).toBeGreaterThan(0);
-    expect(RECEBIMENTOS_CANTEIRO_PADRAO[0]?.liberacaoFinanceiraPixAutorizada).toBe(true);
+  });
+
+  it("não semeia recebimento conferido: sem conferência gravada, a lista é vazia", async () => {
+    expect(await listarRecebimentosCanteiroAsync("tenant-sem-conferencia")).toEqual([]);
   });
 
   it("deve processar upload real de arquivo IFC de engenharia, calcular SHA-256 e gerar RequisicaoCompra persistida", async () => {
@@ -133,6 +136,10 @@ describe("Onda 12: Takeoff BIM/CAD IA, Leilão Reverso e Recebimento Físico 3-W
       itens: [{ sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 }],
     });
     expect(validacao.aprovadoThreeWayMatch).toBe(true);
+    const gravados = await listarRecebimentosCanteiroAsync(tenant, "empresa-casanova");
+    expect(gravados).toHaveLength(1);
+    expect(gravados[0]?.statusThreeWayMatch).toBe("CONFERIDO_SEM_DIVERGENCIA");
+    expect(await listarRecebimentosCanteiroAsync(tenant, "outra-empresa")).toEqual([]);
 
     const listaPedidos = await RepositorioPedidosCompra.listar(tenant);
     expect(listaPedidos.length).toBeGreaterThanOrEqual(2);
