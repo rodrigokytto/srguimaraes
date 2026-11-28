@@ -60,6 +60,7 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
+import { registrarConstrutoraAppCampo } from "./construtora-app-campo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraObraFinanceiro } from "./construtora-obra-financeiro.ts";
 import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
@@ -819,6 +820,12 @@ await registrarConstrutoraObraFinanceiro(app, {
     indicadores: (t, e, id) => construtora.servico.indicadores(t, e, id),
   },
   razao: razaoErp,
+});
+await registrarConstrutoraAppCampo(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
+  obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
 });
 const servicoResolve = await registrarResolveServidor(app, {
   repositorio: registros("dados"),

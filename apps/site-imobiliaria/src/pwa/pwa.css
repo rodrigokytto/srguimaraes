@@ -183,3 +183,9 @@
   cursor: default;
   opacity: 0.65;
 }
+.pwa-item-fvs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}

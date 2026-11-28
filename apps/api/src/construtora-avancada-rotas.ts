@@ -1,12 +1,10 @@
 import {
   auditarMinutaContratual,
-  avaliarConformidadeFvs,
   calcularAvancoGlobalObra,
   calcularLinhaBalanco,
   gerarPlanoVendaPlanta,
   processarArquivoIfcTexto,
   processarSaidaMaterialAlmoxarifado,
-  processarSincronizacaoAppCampo,
   verificarAlertasRessuprimento,
 } from "@plataforma/mod-construtora";
 import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
@@ -578,96 +576,8 @@ END-ISO-10303-21;`;
     });
   });
 
-  // --------------------------------------------------------------------------
-  // 8. APP DE CAMPO & INSPEÇÕES DE QUALIDADE PBQP-H (FVS / FVM)
-  // --------------------------------------------------------------------------
-  app.post("/api/construtora/app-campo/inspecoes", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      id: z.string().default(() => `fvs-${Date.now()}`),
-      codigo: z.string().default("FVS-ALV-TGA-01"),
-      obraId: z.string().default("obra-taruma-prime"),
-      unidadeOuLocal: z.string().default("Casa 04 - Alvenaria Térreo"),
-      etapaEap: z.string().default("02.01 - Alvenaria Estrutural"),
-      inspetorNome: z.string().default("Eng. Lucas Santos"),
-      inspetorRegistro: z.string().default("CREA-MT 19842/D"),
-      geolocalizacao: z.object({
-        latitude: z.number().default(-14.6225),
-        longitude: z.number().default(-57.4944),
-        precisaoMetros: z.number().default(4.2),
-      }),
-      itens: z.array(
-        z.object({
-          id: z.string(),
-          descricao: z.string(),
-          criterioAceitacao: z.string(),
-          resultado: z.enum(["conforme", "nao_conforme", "nao_se_aplica"]),
-          observacao: z.string().optional(),
-        }),
-      ),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados de FVS inválidos", detalhes: parsed.error.issues });
-    }
-
-    const itensFormatados = parsed.data.itens.map((it) => ({
-      ...it,
-      resultado: it.resultado as "conforme" | "nao_conforme" | "nao_se_aplica",
-    }));
-    const statusFinal = avaliarConformidadeFvs(itensFormatados);
-    const totalConformes = itensFormatados.filter((i) => i.resultado === "conforme").length;
-    const totalNaoConformes = itensFormatados.filter((i) => i.resultado === "nao_conforme").length;
-    const taxaConformidadePct =
-      itensFormatados.length > 0 ? Number(((totalConformes / itensFormatados.length) * 100).toFixed(1)) : 100;
-
-    return reply.send({
-      ok: true,
-      norma: "PBQP-H SiAC / NBR 15575 (Desempenho de Edificações)",
-      inspecao: {
-        ...parsed.data,
-        statusFinal,
-        taxaConformidadePct,
-        totalConformes,
-        totalNaoConformes,
-        requerPlanoAcao: statusFinal !== "aprovado",
-      },
-    });
-  });
-
-  app.post("/api/construtora/app-campo/sincronizar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      dispositivoId: z.string(),
-      versaoApp: z.string().default("1.8.0"),
-      loteMedicoes: z.array(z.any()).default([]),
-      loteInspecoesFvs: z.array(z.any()).default([]),
-      loteOcorrencias: z.array(z.any()).default([]),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Pacote de sincronização inválido" });
-    }
-
-    const resultadoSync = processarSincronizacaoAppCampo({
-      idDispositivo: parsed.data.dispositivoId,
-      timestampEnvio: new Date().toISOString(),
-      fvsCriadas: parsed.data.loteInspecoesFvs,
-      medicoesCriadas: parsed.data.loteMedicoes,
-      ocorrenciasCriadas: parsed.data.loteOcorrencias,
-    });
-
-    return reply.send({
-      ok: true,
-      sincronizacao: resultadoSync,
-    });
-  });
+  // 8. App de campo (FVS e não conformidades offline, assinadas): construtora-app-campo.ts grava no banco.
+  //    As rotas antigas que só ecoavam o pacote com inspetor e obra padrão inventados foram removidas.
 
   // 9. Financeiro de obras por centro de custo: lido do razão do ERP em construtora-obra-financeiro.ts
   //    (o painel fixo com obras, valores e curva S inventados foi removido).
