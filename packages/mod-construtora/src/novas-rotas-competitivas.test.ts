@@ -72,10 +72,26 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
     expect(difalGo.valorDifalCentavos).toBe(70000); // R$ 700,00
   });
 
-  it("deve consultar índices oficiais reais (INCC-DI Série 192 e CUB-MT)", async () => {
+  it("índices vêm só do que foi gravado: sem carga, nenhum valor; reajuste sem leitura não calcula", async () => {
     const indices = await caller.indicesMercado.obterIndicesOficiais();
-    expect(indices.inccDi.serieBacenSgs).toBe(192);
-    expect(indices.cubMt.valorM2).toBe(2684.52);
-    expect(indices.sinapiMt.uf).toBe("MT");
+    expect(indices.indices.every((i) => i.situacao === "sem_carga" && i.ultima === null)).toBe(true);
+    const reajuste = await caller.indicesMercado.calcularReajusteParcela({
+      valorParcelaOriginalCentavos: 100_000,
+      mesBase: "2026-01",
+      mesReajuste: "2026-03",
+      indice: "INCC",
+    });
+    expect(reajuste).toMatchObject({ calculado: false, mesesFaltando: ["2026-02", "2026-03"] });
+
+    await mod.indices.registrarCarga(ctx.tenantId as string, "00000000-0000-4000-8000-0000000000e1", {
+      indice: "CUB-MT",
+      referencia: "2026-10",
+      valor: 2000,
+      fonte: "Sinduscon-MT",
+      fonteUrl: "https://www.sinduscon-mt.com.br/cub",
+      registradoPor: "USR-ENG-01",
+    });
+    const depois = await caller.indicesMercado.obterIndicesOficiais();
+    expect(depois.indices.find((i) => i.indice === "CUB-MT")?.ultima?.valor).toBe(2000);
   });
 });

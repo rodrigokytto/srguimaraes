@@ -271,48 +271,6 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data2.cndEstadualSefazMt.situacao).toBe("VÁLIDA");
   });
 
-  it("deve monitorar índices e commodities de construção (INCC, CUB-MT, SINAPI) e persistir em banco", async () => {
-    const tenantId = "00000000-0000-4000-8000-000000000001";
-    const empresaId = "00000000-0000-4000-8000-000000000011";
-    const repositorio = new RegistrosMemoria();
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app, {
-      repositorio,
-      escopoPadrao: async () => ({ tenantId, empresaId }),
-    });
-
-    // 1. Cadastrar CUB-MT manualmente
-    const resCub = await app.inject({
-      method: "POST",
-      url: "/api/construtora/indices/cub-mt",
-      payload: {
-        mesReferencia: "11/2026",
-        padraoR1NormalM2: 2684.52,
-        padraoR1AltoM2: 3410.8,
-        variacaoMensalPct: 0.25,
-      },
-    });
-    expect(resCub.statusCode).toBe(200);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/construtora/indices/monitor-commodities",
-    });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.indicesOficiais.inccDiFgv).toBeDefined();
-    expect(data.indicesOficiais.cubMtSinduscon.status).toBe("DISPONÍVEL");
-    expect(data.indicesOficiais.cubMtSinduscon.padraoR1NormalM2).toBe(2684.52);
-    // Sem cotação registrada, nenhum preço de material aparece.
-    expect(data.commoditiesPrincipais).toEqual([]);
-
-    // Verificar que CUB-MT foi gravado em banco
-    const cubNoBanco = await repositorio.transacao(tenantId, (tx) =>
-      tx.obter<{ padraoR1NormalM2: number }>("indices_construcao", `${empresaId}:cub_mt`, empresaId),
-    );
-    expect(cubNoBanco?.padraoR1NormalM2).toBe(2684.52);
-  });
-
   it("deve realizar auditoria de contratos de construtora e aprovação em lote", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);

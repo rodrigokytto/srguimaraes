@@ -1019,26 +1019,6 @@ export function calcularSituacaoCnd(dataValidade?: string | null): {
   };
 }
 
-// ---------------------------------------------------------------------------
-// Armazenamento de Índices: CUB-MT (manual) e SINAPI (arquivo Caixa)
-// ---------------------------------------------------------------------------
-export interface RegistroCubMt {
-  mesReferencia: string;
-  padraoR1NormalM2: number;
-  padraoR1AltoM2: number;
-  variacaoMensalPct: number;
-  cadastradoEm: string;
-  registradoPor: string;
-}
-
-export interface RegistroSinapiCaixa {
-  mesReferencia: string;
-  custoMedioM2Mt: number;
-  desoneracao: string;
-  nomeArquivo: string;
-  cadastradoEm: string;
-}
-
 type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
   indiceAtual: string | null;
@@ -1150,9 +1130,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     "/api/compliance/lgpd/trilha-auditoria",
     "/api/construtora/concreto-usina/calcular",
     "/api/construtora/contratos/auditoria-juridica-ia",
-    "/api/construtora/indices/cub-mt",
-    "/api/construtora/indices/monitor-commodities",
-    "/api/construtora/indices/sinapi",
     "/api/construtora/sketchup-video/gerar",
     "/api/construtora/sketchup-video/projetos",
     "/api/construtora/sketchup-video/upload",
@@ -1841,141 +1818,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 8. MONITOR DE COMMODITIES E ÍNDICES (INCC, CUB-MT, SINAPI MT)
-  // -------------------------------------------------------------------------
-  app.post("/api/construtora/indices/cub-mt", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { mesReferencia, padraoR1NormalM2, padraoR1AltoM2, variacaoMensalPct, registradoPor } = req.body as {
-      mesReferencia: string;
-      padraoR1NormalM2: number;
-      padraoR1AltoM2: number;
-      variacaoMensalPct: number;
-      registradoPor?: string;
-    };
-
-    const escopo = await resolverEscopo();
-    const { indice, avaliacao } = await alertasEquipe.alertas.gravarIndiceCubMt(escopo.tenantId, escopo.empresaId, {
-      referencia: mesReferencia,
-      padraoR1NormalM2,
-      padraoR1AltoM2,
-      variacaoMensalPct,
-      registradoPor: registradoPor || "Engenharia",
-    });
-
-    return reply.send({
-      ok: true,
-      cubMt: {
-        mesReferencia,
-        padraoR1NormalM2,
-        padraoR1AltoM2,
-        variacaoMensalPct,
-        cadastradoEm: indice.atualizadoEm,
-        registradoPor: indice.registradoPor,
-      },
-      avaliacaoAlertas: avaliacao,
-    });
-  });
-
-  app.post("/api/construtora/indices/sinapi", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { mesReferencia, custoMedioM2Mt, variacaoMensalPct, desoneracao, nomeArquivo } = req.body as {
-      mesReferencia: string;
-      custoMedioM2Mt: number;
-      variacaoMensalPct?: number;
-      desoneracao?: string;
-      nomeArquivo?: string;
-    };
-
-    const escopo = await resolverEscopo();
-    const { indice, avaliacao } = await alertasEquipe.alertas.gravarIndiceSinapi(escopo.tenantId, escopo.empresaId, {
-      referencia: mesReferencia,
-      custoMedioM2Mt,
-      variacaoMensalPct,
-      desoneracao: desoneracao || "Com Desoneração",
-      nomeArquivo: nomeArquivo || "não informado",
-    });
-
-    return reply.send({
-      ok: true,
-      sinapi: {
-        mesReferencia,
-        custoMedioM2Mt,
-        desoneracao: indice.desoneracao,
-        nomeArquivo: indice.nomeArquivo,
-        cadastradoEm: indice.atualizadoEm,
-      },
-      avaliacaoAlertas: avaliacao,
-    });
-  });
-
-  app.get("/api/construtora/indices/monitor-commodities", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const escopo = await resolverEscopo();
-    const incc = await obterDadosInccBacen();
-    if (
-      incc.status === "DISPONÍVEL" &&
-      typeof incc.valorMensalPct === "number" &&
-      typeof incc.acumulado12mPct === "number" &&
-      incc.dataReferencia
-    ) {
-      await alertasEquipe.alertas.gravarIndiceIncc(escopo.tenantId, escopo.empresaId, {
-        referencia: incc.dataReferencia,
-        variacaoMensalPct: incc.valorMensalPct,
-        acumulado12mPct: incc.acumulado12mPct,
-        fonte: incc.fonte,
-      });
-    }
-    const gravados = await alertasEquipe.alertas.lerIndices(escopo.tenantId, escopo.empresaId);
-    const cubBanco = gravados.cubMt;
-    const sinapiBanco = gravados.sinapi;
-
-    const cubMt = cubBanco
-      ? {
-          status: "DISPONÍVEL" as const,
-          padraoR1NormalM2: cubBanco.padraoR1NormalM2,
-          padraoR1AltoM2: cubBanco.padraoR1AltoM2,
-          variacaoMensal: `${cubBanco.variacaoMensalPct >= 0 ? "+" : ""}${cubBanco.variacaoMensalPct.toFixed(2)}%`,
-          mesReferencia: cubBanco.referencia,
-          descricao: "Custo Unitário Básico Sinduscon Mato Grosso (R$/m²) gravado em banco pela equipe de engenharia.",
-        }
-      : {
-          status: "INDISPONÍVEL" as const,
-          padraoR1NormalM2: null,
-          padraoR1AltoM2: null,
-          variacaoMensal: null,
-          descricao: "CUB-MT pendente de cadastro manual pela equipe para o mês vigente.",
-        };
-
-    const sinapi = sinapiBanco
-      ? {
-          status: "DISPONÍVEL" as const,
-          custoMedioM2Mt: sinapiBanco.custoMedioM2Mt,
-          desoneracao: sinapiBanco.desoneracao,
-          tabelaMesRef: sinapiBanco.referencia,
-          arquivoOrigem: sinapiBanco.fonte,
-        }
-      : {
-          status: "INDISPONÍVEL" as const,
-          custoMedioM2Mt: null,
-          desoneracao: null,
-          tabelaMesRef: null,
-          mensagem: "Arquivo oficial do SINAPI da Caixa Econômica Federal pendente de importação para o período.",
-        };
-
-    return reply.send({
-      ok: true,
-      dataAtualizacao: new Date().toLocaleDateString("pt-BR"),
-      indicesOficiais: {
-        inccDiFgv: incc,
-        cubMtSinduscon: cubMt,
-        sinapiCaixaIbgeMt: sinapi,
-      },
-      // Preço de material só a partir de cotação real registrada no caderno de cotações; nada fixo aqui.
-      commoditiesPrincipais: [],
-      mensagemCommodities: "Preços de materiais vêm das cotações registradas no caderno de cotações da obra.",
-    });
-  });
+  // 8. Índices da construção (INCC, IPCA, CUB-MT, SINAPI-MT): ver construtora-indices-fiscal-rotas.ts
+  // (leituras gravadas por empresa, com sessão e permissão).
 
   // -------------------------------------------------------------------------
   // 9. AUDITOR JURÍDICO DE CONTRATOS DA CONSTRUTORA & APROVAÇÃO EM LOTE

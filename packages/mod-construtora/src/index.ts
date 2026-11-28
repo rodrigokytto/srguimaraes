@@ -69,6 +69,7 @@ import {
 } from "./gerador-minutas-contratos.ts";
 import { ServicoGestaoFinanceiraMedicoes } from "./gestao-financeira-medicoes-cnd.ts";
 import { criarHabilitacaoCompras, entradaHabilitacaoCompras } from "./habilitacao-compras.ts";
+import { ServicoIndicesConstrucao } from "./indices-construcao.ts";
 import {
   CANAIS_MARKETPLACE_INTEGRADOS,
   EMPRESAS_REGIONAIS_TANGARA_MT,
@@ -211,11 +212,20 @@ export {
 } from "./financeiro.ts";
 export type { ColetaFonteSuprimentos, FonteSuprimentos } from "./fontes-suprimentos.ts";
 export * from "./gerador-minutas-contratos.ts";
+export {
+  calcularReajusteIndice,
+  coletarSerieSgs,
+  type EntradaCargaIndice,
+  type IndiceConstrucao,
+  type LeituraIndice,
+  ROTULOS_INDICES,
+  SERIES_SGS,
+  ServicoIndicesConstrucao,
+} from "./indices-construcao.ts";
 export * from "./integracao-marketplaces-regionais.ts";
 export * from "./motor-viabilidade-financeira.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
-
 export { BDI_PADRAO, ServicoConstrutora, simularCondicoes, visaoCronograma } from "./servico.ts";
 export * from "./servico-assinatura-avancada.ts";
 export { lerTabelaSinapi, type RepositorioSinapi, SinapiMemoria, SinapiPostgres } from "./sinapi.ts";
@@ -299,6 +309,8 @@ export interface ConfigConstrutora {
   /** Serviço declarado do radar, resolvido na composição da API; nenhuma leitura de outro schema. */
   mercado?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<MercadoConstrutora | null>;
   terrenos?: (ctx: ContextoPlataforma & { tenantId: string }, site: string) => Promise<TerrenoProjeto[]>;
+  /** HTTP das consultas públicas (SGS do Banco Central); injetável nos testes. */
+  buscarHttp?: (url: string, init?: RequestInit) => Promise<Response>;
   agora?: () => Date;
 }
 
@@ -325,6 +337,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
+  const indices = new ServicoIndicesConstrucao({
+    repositorio: config.repositorio,
+    sinapi: config.sinapi,
+    buscar: config.buscarHttp,
+    agora: config.agora,
+  });
   const exemplo = !!config.exemplo && config.repositorio.modo === "memoria";
   const habilitarOperacaoCompleta = !!config.exemplo || config.repositorio.modo === "postgres";
   const procedimentoDemonstracao = (permissao: "construtora.ler" | "construtora.orcar") =>
@@ -2752,50 +2770,31 @@ Gere um parecer executivo de alto nível profissional contendo:
         })),
     }),
     indicesMercado: router({
-      obterIndicesOficiais: procedimentoComPermissao("construtora.ler").query(() => ({
-        inccDi: {
-          serieBacenSgs: 192,
-          nome: "INCC-DI (FGV) - Índice Nacional de Custo da Construção",
-          ultimoValorPct: 0.42,
-          acumulado12MesesPct: 5.68,
-          competencia: "10/2026",
-          fonte: "Banco Central do Brasil SGS (Série 192)",
-        },
-        cubMt: {
-          nome: "CUB-MT Sinduscon (Padrão R8-N Residencial)",
-          valorM2: 2684.52,
-          competencia: "10/2026",
-          desonerado: true,
-          fonte: "Sinduscon-MT",
-        },
-        sinapiMt: {
-          competencia: "10/2026",
-          uf: "MT",
-          custoMedioM2: 1782.35,
-          desoneracao: "Com e Sem Desoneração",
-          fonte: "Caixa Econômica Federal / IBGE",
-        },
-      })),
+      /** Índices gravados por empresa (SGS/BCB e cargas da equipe); sem carga, "sem_carga". */
+      obterIndicesOficiais: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return indices.monitor(ctx.tenantId, e.id);
+      }),
+      /** Reajuste só com leituras gravadas; mês faltando = não calcula e diz qual falta. */
       calcularReajusteParcela: procedimentoComPermissao("construtora.ler")
         .input(
           z.object({
             valorParcelaOriginalCentavos: z.number().int().positive(),
-            dataBase: z.string(),
-            dataVencimento: z.string(),
-            indice: z.enum(["INCC_DI", "CUB_MT", "IGP_M"]).default("INCC_DI"),
-            percentualManualAcumulado: z.number().optional(),
+            mesBase: z.string().regex(/^\d{4}-\d{2}$/),
+            mesReajuste: z.string().regex(/^\d{4}-\d{2}$/),
+            indice: z.enum(["INCC", "IPCA", "CUB-MT", "SINAPI-MT"]).default("INCC"),
+            detalhe: z.string().trim().max(40).optional(),
           }),
         )
-        .query(({ input }) => {
-          const taxa = input.percentualManualAcumulado ?? (input.indice === "INCC_DI" ? 0.0568 : 0.0485);
-          const valorReajustadoCentavos = Math.round(input.valorParcelaOriginalCentavos * (1 + taxa));
-          return {
-            valorOriginalCentavos: input.valorParcelaOriginalCentavos,
-            indiceUtilizado: input.indice,
-            variacaoAplicadaPct: taxa * 100,
-            valorReajustadoCentavos,
-            diferencaCentavos: valorReajustadoCentavos - input.valorParcelaOriginalCentavos,
-          };
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return indices.reajuste(ctx.tenantId, e.id, {
+            indice: input.indice,
+            mesBase: input.mesBase,
+            mesReajuste: input.mesReajuste,
+            valorCentavos: input.valorParcelaOriginalCentavos,
+            detalhe: input.detalhe,
+          });
         }),
     }),
   });
@@ -2980,6 +2979,7 @@ Gere um parecer executivo de alto nível profissional contendo:
   return {
     portalFornecedores,
     servico,
+    indices,
     fontesSuprimentos,
     comercial,
     router: r,
