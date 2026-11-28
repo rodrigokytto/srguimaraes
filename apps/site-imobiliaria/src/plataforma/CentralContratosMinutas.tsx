@@ -176,7 +176,7 @@ export default function CentralContratosMinutas() {
           },
           contratada: {
             nome: "GAMA PATRIMONIAL LTDA",
-            documento: "52.894.120/0001-44",
+            documento: "",
             representante: sessaoLogada?.nome || "Dr. Rodrigo Ribeiro Gonçalves",
             cargo: sessaoLogada?.perfil
               ? `Perfil Autenticado: ${sessaoLogada.perfil}`
@@ -321,8 +321,7 @@ export default function CentralContratosMinutas() {
   return (
     <div className="cm-container">
       <p role="status" className="ci-badge-live">
-        Ambiente Oficial de Produção · Gama Patrimonial (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44) · Validação
-        Jurídica Ativa
+        Ambiente Oficial de Produção · Gama Patrimonial (CRECI-MT J-14280) · Validação Jurídica Ativa
       </p>
       {/* Cabeçalho */}
       <div className="cm-header">
@@ -388,7 +387,7 @@ export default function CentralContratosMinutas() {
       <div className="cm-seletor-unidade">
         <div className="cm-unidade-btn ativo-imob !bg-[#121212] !text-[#C6A15B] border !border-[#C6A15B]/40 font-semibold shadow-sm flex items-center gap-2">
           <Building2 className="w-4 h-4 text-[#C6A15B]" />
-          <span>🏛️ Gama Patrimonial · Gestão Imobiliária & Patrimônio (CRECI-MT J-14280 · CNPJ 52.894.120/0001-44)</span>
+          <span>🏛️ Gama Patrimonial · Gestão Imobiliária & Patrimônio (CRECI-MT J-14280)</span>
         </div>
       </div>
 
