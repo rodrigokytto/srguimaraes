@@ -1,5 +1,15 @@
 import type { ColumnDef } from "@tanstack/react-table";
-import { AlertTriangle, Calculator, CheckCircle2, ClipboardCheck, Clock, FileText, Plus } from "lucide-react";
+import {
+  AlertTriangle,
+  Calculator,
+  CheckCircle2,
+  ClipboardCheck,
+  Clock,
+  FileText,
+  Plus,
+  QrCode,
+  Video,
+} from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Foto } from "../components/Foto";
@@ -10,7 +20,7 @@ import { ModalRelatorioProprietario } from "../components/ModalRelatorioPropriet
 import { ModalVistoriaImovel } from "../components/ModalVistoriaImovel";
 import { api, type ImovelAdmin, SITE } from "../lib/api";
 import { precos, TIPOS } from "../lib/formato";
-import { useCarregar } from "../lib/marca";
+import { ehGamaPatrimonial, useCarregar, useSite } from "../lib/marca";
 import { useRaizGestao } from "./gestao/rotas";
 import { TabelaGestao } from "./gestao/TabelaGestao";
 import { ErroPainel } from "./Resumo";
@@ -73,6 +83,8 @@ export function verificarVideoImovel(i: ImovelAdmin): { temVideo: boolean; proje
 
 export function Imoveis() {
   const raiz = useRaizGestao();
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
   const [params, setParams] = useSearchParams();
   const statusParametro = params.get("status") ?? "";
   const status = Object.hasOwn(STATUS, statusParametro) ? (statusParametro as ImovelAdmin["status"]) : "";
@@ -166,7 +178,21 @@ export function Imoveis() {
             Gestão completa de acervo, tempo de carteira, proprietários e tours com IA
           </span>
         </div>
-        <div style={{ display: "flex", gap: "10px" }}>
+        <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          {!ehGama && (
+            <Link
+              className="botao"
+              to="/plataforma/estudio-videos"
+              style={{
+                background: "#eff6ff",
+                color: "#1e40af",
+                borderColor: "#bfdbfe",
+                fontWeight: 700,
+              }}
+            >
+              <Video aria-hidden="true" size={16} /> Estúdio de Vídeos IA
+            </Link>
+          )}
           <Link
             className="botao"
             to="/plataforma/vistorias"
@@ -414,6 +440,8 @@ export function Imoveis() {
                 setImovelPaper,
                 setImovelConsorcio,
                 setImovelVistoria,
+                setImovelQr,
+                ehGama,
                 raiz,
               )}
               nome="Acervo de imóveis"
@@ -425,6 +453,8 @@ export function Imoveis() {
             onAbrirPaper={setImovelPaper}
             onAbrirConsorcio={setImovelConsorcio}
             onAbrirVistoria={setImovelVistoria}
+            onAbrirQr={setImovelQr}
+            ehGama={ehGama}
           />
         </>
       )}
@@ -433,7 +463,9 @@ export function Imoveis() {
       {imovelPaper && <ModalPaperPdfImovel imovel={imovelPaper} aoFechar={() => setImovelPaper(null)} />}
 
       {/* Modal de Simulação de Consórcio e Carta Contemplada */}
-      {imovelConsorcio && <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />}
+      {ehGama && imovelConsorcio && (
+        <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />
+      )}
 
       {/* Modal de Vistoria Pericial com Fotos, IA e Assinatura Digital */}
       {imovelVistoria && <ModalVistoriaImovel imovel={imovelVistoria} aoFechar={() => setImovelVistoria(null)} />}
@@ -451,11 +483,13 @@ export function Imoveis() {
   );
 }
 
-function obterColunasImoveis(
+export function obterColunasImoveis(
   onAbrirRelatorio: (imovel: ImovelAdmin) => void,
   onAbrirPaper: (imovel: ImovelAdmin) => void,
   onAbrirConsorcio: (imovel: ImovelAdmin) => void,
   onAbrirVistoria: (imovel: ImovelAdmin) => void,
+  onAbrirQr: (imovel: DadosImovelQrTour) => void,
+  ehGama: boolean,
   _raiz: string,
 ): ColumnDef<ImovelAdmin>[] {
   return [
@@ -553,7 +587,7 @@ function obterColunasImoveis(
     /* Coluna de Ações Rápidas: QR Code do Tour (Áudio 04), Vídeo IA (Áudio 05) e Nova Análise (Áudio 02) */
     {
       id: "acoesRapidas",
-      header: "Paper PDF",
+      header: !ehGama ? "Tours & IA" : "Paper PDF",
       enableSorting: false,
       cell: ({ row: { original: i } }) => {
         const dias = calcularDiasCarteira(i);
@@ -605,28 +639,30 @@ function obterColunasImoveis(
             >
               <ClipboardCheck size={14} /> Vistoria
             </button>
-            <button
-              type="button"
-              title="Simular Consórcio Imobiliário & Cartas Contempladas"
-              onClick={() => onAbrirConsorcio(i)}
-              style={{
-                padding: "5px 9px",
-                background: "#ecfdf5",
-                color: "#065f46",
-                border: "1px solid #a7f3d0",
-                borderRadius: "6px",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "5px",
-                fontSize: "11px",
-                fontWeight: 700,
-                boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <Calculator size={14} /> Consórcio
-            </button>
+            {ehGama && (
+              <button
+                type="button"
+                title="Simular Consórcio Imobiliário & Cartas Contempladas"
+                onClick={() => onAbrirConsorcio(i)}
+                style={{
+                  padding: "5px 9px",
+                  background: "#ecfdf5",
+                  color: "#065f46",
+                  border: "1px solid #a7f3d0",
+                  borderRadius: "6px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "5px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                <Calculator size={14} /> Consórcio
+              </button>
+            )}
             <button
               type="button"
               title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
@@ -649,6 +685,99 @@ function obterColunasImoveis(
             >
               <FileText size={14} /> Gerar PDF
             </button>
+            {!ehGama && (
+              <>
+                <button
+                  type="button"
+                  title="Gerar QR Code do Tour para celular"
+                  onClick={() =>
+                    onAbrirQr({
+                      codigo: i.codigo,
+                      titulo: i.titulo,
+                      slug: i.slug,
+                      bairro: i.bairro,
+                      cidade: i.cidade,
+                      precoVenda: i.precoVenda,
+                      precoAluguel: i.precoAluguel,
+                      tourUrl: i.tourUrl,
+                      fotoCapa: i.fotos[0]?.url,
+                      videoUrl: i.videoUrl,
+                      videos: i.videos,
+                    })
+                  }
+                  style={{
+                    padding: "5px 9px",
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    border: "1px solid #a7f3d0",
+                    borderRadius: "6px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    boxShadow: "0 1px 2px rgba(5, 150, 105, 0.08)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <QrCode size={14} /> QR Code
+                </button>
+                {(() => {
+                  const info = verificarVideoImovel(i);
+                  const linkDestino = info.projetoId
+                    ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
+                    : `/plataforma/estudio-videos?imovel=${i.id}`;
+                  if (info.temVideo) {
+                    return (
+                      <Link
+                        to={linkDestino}
+                        title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code (Clique para abrir no Estúdio)"
+                        style={{
+                          padding: "5px 9px",
+                          background: "#ecfdf5",
+                          color: "#059669",
+                          border: "1px solid #10b981",
+                          borderRadius: "6px",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
+                          whiteSpace: "nowrap",
+                        }}
+                      >
+                        <CheckCircle2 size={14} /> Vídeo IA
+                      </Link>
+                    );
+                  }
+                  return (
+                    <Link
+                      to={linkDestino}
+                      title="Gerar Vídeo de Tour IA a partir das Fotos"
+                      style={{
+                        padding: "5px 9px",
+                        background: "#eff6ff",
+                        color: "#2563eb",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "6px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "5px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        textDecoration: "none",
+                        whiteSpace: "nowrap",
+                      }}
+                    >
+                      <Video size={14} /> Vídeo IA
+                    </Link>
+                  );
+                })()}
+              </>
+            )}
           </div>
         );
       },
@@ -676,12 +805,16 @@ function ListaMovel({
   onAbrirPaper,
   onAbrirConsorcio,
   onAbrirVistoria,
+  onAbrirQr,
+  ehGama,
 }: {
   dados: ImovelAdmin[];
   onAbrirRelatorio: (i: ImovelAdmin) => void;
   onAbrirPaper: (i: ImovelAdmin) => void;
   onAbrirConsorcio: (i: ImovelAdmin) => void;
   onAbrirVistoria: (i: ImovelAdmin) => void;
+  onAbrirQr: (i: DadosImovelQrTour) => void;
+  ehGama: boolean;
 }) {
   const raiz = useRaizGestao();
   const [limite, setLimite] = useState(12);
@@ -770,27 +903,29 @@ function ListaMovel({
                 >
                   <ClipboardCheck size={13} /> Vistoria
                 </button>
-                <button
-                  type="button"
-                  title="Simular Consórcio Imobiliário & Cartas Contempladas"
-                  onClick={() => onAbrirConsorcio(i)}
-                  style={{
-                    padding: "5px 10px",
-                    background: "#ecfdf5",
-                    color: "#065f46",
-                    border: "1px solid #a7f3d0",
-                    borderRadius: "6px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
-                    boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
-                  }}
-                >
-                  <Calculator size={13} /> Consórcio
-                </button>
+                {ehGama && (
+                  <button
+                    type="button"
+                    title="Simular Consórcio Imobiliário & Cartas Contempladas"
+                    onClick={() => onAbrirConsorcio(i)}
+                    style={{
+                      padding: "5px 10px",
+                      background: "#ecfdf5",
+                      color: "#065f46",
+                      border: "1px solid #a7f3d0",
+                      borderRadius: "6px",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                      boxShadow: "0 1px 2px rgba(6, 95, 70, 0.08)",
+                    }}
+                  >
+                    <Calculator size={13} /> Consórcio
+                  </button>
+                )}
                 <button
                   type="button"
                   title="Gerar Paper em PDF do imóvel para envio via WhatsApp"
@@ -812,6 +947,96 @@ function ListaMovel({
                 >
                   <FileText size={13} /> Gerar PDF
                 </button>
+                {!ehGama && (
+                  <>
+                    <button
+                      type="button"
+                      title="Gerar QR Code do Tour para celular"
+                      onClick={() =>
+                        onAbrirQr({
+                          codigo: i.codigo,
+                          titulo: i.titulo,
+                          slug: i.slug,
+                          bairro: i.bairro,
+                          cidade: i.cidade,
+                          precoVenda: i.precoVenda,
+                          precoAluguel: i.precoAluguel,
+                          tourUrl: i.tourUrl,
+                          fotoCapa: i.fotos[0]?.url,
+                          videoUrl: i.videoUrl,
+                          videos: i.videos,
+                        })
+                      }
+                      style={{
+                        padding: "5px 10px",
+                        background: "#ecfdf5",
+                        color: "#059669",
+                        border: "1px solid #a7f3d0",
+                        borderRadius: "6px",
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "4px",
+                        boxShadow: "0 1px 2px rgba(5, 150, 105, 0.08)",
+                      }}
+                    >
+                      <QrCode size={13} /> QR Code
+                    </button>
+                    {(() => {
+                      const info = verificarVideoImovel(i);
+                      const linkDestino = info.projetoId
+                        ? `/plataforma/estudio-videos?projeto=${info.projetoId}`
+                        : `/plataforma/estudio-videos?imovel=${i.id}`;
+                      if (info.temVideo) {
+                        return (
+                          <Link
+                            to={linkDestino}
+                            title="Vídeo IA Aprovado e Publicado no Anúncio e no QR Code"
+                            style={{
+                              padding: "5px 10px",
+                              background: "#ecfdf5",
+                              color: "#059669",
+                              border: "1px solid #10b981",
+                              borderRadius: "6px",
+                              fontSize: "11px",
+                              fontWeight: 700,
+                              textDecoration: "none",
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: "4px",
+                              boxShadow: "0 1px 2px rgba(16, 185, 129, 0.2)",
+                            }}
+                          >
+                            <CheckCircle2 size={13} /> Vídeo IA
+                          </Link>
+                        );
+                      }
+                      return (
+                        <Link
+                          to={linkDestino}
+                          title="Gerar Vídeo de Tour IA a partir das Fotos"
+                          style={{
+                            padding: "5px 10px",
+                            background: "#eff6ff",
+                            color: "#2563eb",
+                            border: "1px solid #bfdbfe",
+                            borderRadius: "6px",
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            textDecoration: "none",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          <Video size={13} /> Vídeo IA
+                        </Link>
+                      );
+                    })()}
+                  </>
+                )}
               </div>
             </div>
           </article>
