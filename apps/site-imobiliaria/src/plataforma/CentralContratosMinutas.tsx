@@ -341,7 +341,7 @@ export default function CentralContratosMinutas() {
           <button
             type="button"
             onClick={() => {
-              setHashParaValidar(minutaAtiva?.hashConteudoSha256);
+              setHashParaValidar(minutaAtiva?.hashDocumentoSha256);
               setModalValidadorAberto(true);
             }}
             className="bg-[#121212] hover:bg-zinc-900 text-[#C6A15B] border border-[#C6A15B]/50 px-3.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-2 transition shadow-sm"
@@ -349,8 +349,8 @@ export default function CentralContratosMinutas() {
             <ShieldCheck className="w-4 h-4 text-[#C6A15B]" />
             <span>Validador Criptográfico & Certidão</span>
           </button>
-          <div className="bg-[#f0fdf4] text-[#166534] border border-[#bbf7d0] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2">
-            <ShieldCheck className="w-4 h-4 text-[#16a34a]" />
+          <div className="bg-[#faf6ee] text-[#8a6d2b] border border-[#dfbe7a] px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-[#c6a15b]" />
             Auditoria Jurídica IA Ativa
           </div>
         </div>
@@ -361,7 +361,7 @@ export default function CentralContratosMinutas() {
         <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Volume Sob Gestão</span>
           <p className="text-base sm:text-lg font-black text-slate-900 mt-1">R$ 895.600,00</p>
-          <span className="text-[10px] text-emerald-600 font-medium">Vendas R$ 850k + Locações R$ 45,6k/ano</span>
+          <span className="text-[10px] text-[#a88440] font-medium">Vendas R$ 850k + Locações R$ 45,6k/ano</span>
         </div>
         <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">
@@ -379,8 +379,8 @@ export default function CentralContratosMinutas() {
         </div>
         <div className="p-3.5 bg-white border border-slate-200 rounded-xl shadow-sm">
           <span className="text-[10px] font-bold text-slate-500 uppercase tracking-wider block">Conformidade IA</span>
-          <p className="text-base sm:text-lg font-black text-emerald-700 mt-1">98 / 100</p>
-          <span className="text-[10px] text-emerald-600 font-medium">Guardrails & Due Diligence OK</span>
+          <p className="text-base sm:text-lg font-black text-[#a88440] mt-1">98 / 100</p>
+          <span className="text-[10px] text-[#a88440] font-medium">Guardrails & Due Diligence OK</span>
         </div>
       </div>
 
@@ -436,9 +436,9 @@ export default function CentralContratosMinutas() {
         </div>
       )}
       {sucesso && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-lg text-sm flex items-center justify-between">
+        <div className="bg-[#faf6ee] border border-[#dfbe7a] text-[#8a6d2b] px-4 py-3 rounded-lg text-sm flex items-center justify-between">
           <span>{sucesso}</span>
-          <button type="button" onClick={() => setSucesso("")} className="text-emerald-500 font-bold ml-4">
+          <button type="button" onClick={() => setSucesso("")} className="text-[#a88440] font-bold ml-4">
             ×
           </button>
         </div>
@@ -515,7 +515,7 @@ export default function CentralContratosMinutas() {
             {/* Painel de Guardrails Informativo do Modelo */}
             <div className="sm:col-span-2 bg-slate-50 border border-slate-200 rounded-lg p-4 mb-2">
               <div className="text-xs font-bold text-slate-700 uppercase mb-2 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600" />
+                <ShieldCheck className="w-4 h-4 text-[#c6a15b]" />
                 Guardrails & Instruções Legais Integradas a este Modelo:
               </div>
               <div className="text-xs text-slate-600 space-y-1">
@@ -797,7 +797,7 @@ export default function CentralContratosMinutas() {
                   type="button"
                   onClick={handleAssinarDigitalmente}
                   disabled={executandoAcao}
-                  className="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
+                  className="bg-[#121212] hover:bg-zinc-900 text-[#c6a15b] border border-[#c6a15b]/40 px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm"
                 >
                   <Lock className="w-4 h-4" />
                   Disparar Assinaturas Digitais Automáticas
@@ -805,8 +805,8 @@ export default function CentralContratosMinutas() {
               )}
 
               {minutaAtiva.status === "assinado_digital" && (
-                <span className="bg-emerald-100 text-emerald-800 border border-emerald-300 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                <span className="bg-[#faf6ee] text-[#8a6d2b] border border-[#dfbe7a] px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+                  <CheckCircle2 className="w-4 h-4 text-[#c6a15b]" />
                   Assinado Digitalmente (Lei 14.063/2020)
                 </span>
               )}
@@ -849,7 +849,7 @@ export default function CentralContratosMinutas() {
                   <div className="flex items-center justify-between font-bold text-slate-900 mb-1">
                     <span>{s.papel}</span>
                     {s.statusAssinatura === "assinado" ? (
-                      <span className="text-emerald-700 text-[11px] font-bold">✓ ASSINADO</span>
+                      <span className="text-[#a88440] text-[11px] font-bold">✓ ASSINADO</span>
                     ) : (
                       <span className="text-amber-600 text-[11px]">⏳ PENDENTE</span>
                     )}
@@ -900,7 +900,7 @@ export default function CentralContratosMinutas() {
                     </div>
                   )}
                   {s.statusAssinatura === "assinado" && (
-                    <div className="mt-2 pt-2 border-t border-emerald-200 text-[10px] text-emerald-800 font-mono">
+                    <div className="mt-2 pt-2 border-t border-[#dfbe7a] text-[10px] text-[#8a6d2b] font-mono">
                       Hash: {s.hashAssinaturaSha256?.slice(0, 24)}...
                       <br />
                       Autenticação: {s.tipoAutenticacao}
@@ -925,7 +925,7 @@ export default function CentralContratosMinutas() {
               <div className="cm-parecer-card">
                 <div className="flex items-center justify-between mb-3">
                   <h4 className="text-xs font-bold text-slate-500 uppercase">Checklist da minuta</h4>
-                  <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
+                  <span className="bg-[#faf6ee] text-[#8a6d2b] px-2 py-0.5 rounded text-xs font-bold">
                     {minutaAtiva.parecerIa.scoreConformidade}/100
                   </span>
                 </div>
@@ -944,7 +944,7 @@ export default function CentralContratosMinutas() {
                   </div>
 
                   <div>
-                    <div className="text-xs font-bold text-emerald-700 mb-1">Pontos Fortes Identificados:</div>
+                    <div className="text-xs font-bold text-[#a88440] mb-1">Pontos Fortes Identificados:</div>
                     <ul className="text-xs text-slate-600 list-disc pl-4 space-y-0.5">
                       {minutaAtiva.parecerIa.pontosFortes.map((pf) => (
                         <li key={pf}>{pf}</li>
@@ -1010,7 +1010,7 @@ export default function CentralContratosMinutas() {
                     </td>
                     <td className="py-3 px-4">
                       {m.status === "assinado_digital" ? (
-                        <span className="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded text-xs font-bold">
+                        <span className="bg-[#faf6ee] text-[#8a6d2b] px-2 py-0.5 rounded text-xs font-bold">
                           ✓ Assinado
                         </span>
                       ) : m.status === "aprovado" ? (

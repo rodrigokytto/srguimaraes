@@ -7,17 +7,21 @@ import {
   ChevronDown,
   ChevronUp,
   Coins,
+  Cpu,
+  FileText,
   Filter,
   HelpCircle,
   Layers,
   MessageCircle,
   Percent,
+  Search,
   ShieldCheck,
   Sparkles,
   Sun,
   Tractor,
   TrendingDown,
   TrendingUp,
+  X,
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
@@ -29,7 +33,7 @@ import {
 } from "../lib/consorcios/motor-consorcios";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
-import type { CartaContemplada, CategoriaConsorcio } from "../types/consorcio";
+import type { CartaContemplada, CategoriaConsorcio, RegraAdministradora } from "../types/consorcio";
 import "./consorcios-publico.css";
 
 const CATEGORIAS_CONFIG: {
@@ -311,6 +315,8 @@ export function Consorcios() {
   const [filtroCategoriaContemplada, setFiltroCategoriaContemplada] = useState<"todas" | CategoriaConsorcio>("todas");
   const [faqAberta, setFaqAberta] = useState<number | null>(null);
   const [filtroTipoPublicoAdm, setFiltroTipoPublicoAdm] = useState<string>("todas");
+  const [buscaAdmTexto, setBuscaAdmTexto] = useState<string>("");
+  const [fichaModalAdm, setFichaModalAdm] = useState<RegraAdministradora | null>(null);
 
   useSeo({
     titulo: `Consórcios Imobiliários, Agro & Frotas · ${nomeMarca}`,
@@ -346,6 +352,21 @@ export function Consorcios() {
   const listaAdministradoras = useMemo(() => {
     return Object.values(TABELAS_ADMINISTRADORAS);
   }, []);
+
+  // Lista das 26 Administradoras filtradas por segmento e busca
+  const administradorasFiltradas = useMemo(() => {
+    return listaAdministradoras.filter((adm) => {
+      const matchTipo = filtroTipoPublicoAdm === "todas" || adm.tipoInstituicao === filtroTipoPublicoAdm;
+      const busca = buscaAdmTexto.trim().toLowerCase();
+      if (!busca) return matchTipo;
+      const matchBusca =
+        adm.nome.toLowerCase().includes(busca) ||
+        (adm.codigoBacen && adm.codigoBacen.toLowerCase().includes(busca)) ||
+        (adm.cnpj && adm.cnpj.toLowerCase().includes(busca)) ||
+        adm.categoriasAtendidas.some((c) => c.toLowerCase().includes(busca));
+      return matchTipo && matchBusca;
+    });
+  }, [listaAdministradoras, filtroTipoPublicoAdm, buscaAdmTexto]);
 
   return (
     <div className="consorcios-publico-wrapper">
@@ -775,6 +796,34 @@ export function Consorcios() {
             </p>
           </div>
 
+          {/* Barra de Pesquisa em Tempo Real */}
+          <div className="consorcios-busca-adm-wrapper">
+            <div className="consorcios-busca-adm-input-box">
+              <Search size={18} className="consorcios-busca-adm-icon" />
+              <input
+                type="text"
+                placeholder="Pesquisar por administradora, CNPJ, registro BACEN ou segmento..."
+                value={buscaAdmTexto}
+                onChange={(e) => setBuscaAdmTexto(e.target.value)}
+                className="consorcios-busca-adm-input"
+              />
+              {buscaAdmTexto && (
+                <button
+                  type="button"
+                  onClick={() => setBuscaAdmTexto("")}
+                  className="consorcios-busca-adm-clear"
+                  aria-label="Limpar pesquisa"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            <div className="consorcios-busca-adm-contador">
+              Mostrando <strong>{administradorasFiltradas.length}</strong> de{" "}
+              <strong>{listaAdministradoras.length}</strong> instituições autorizadas pelo Banco Central
+            </div>
+          </div>
+
           {/* Filtros por Segmento de Instituição */}
           <div className="consorcios-filtro-contempladas-grid" style={{ marginBottom: "20px" }}>
             <button
@@ -829,85 +878,92 @@ export function Consorcios() {
                 </tr>
               </thead>
               <tbody>
-                {listaAdministradoras
-                  .filter((adm) => filtroTipoPublicoAdm === "todas" || adm.tipoInstituicao === filtroTipoPublicoAdm)
-                  .map((adm) => {
-                    const msgWpp = encodeURIComponent(
-                      `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${adm.nome} na ${nomeMarca}.`,
-                    );
-                    const link = `https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${msgWpp}`;
+                {administradorasFiltradas.map((adm) => {
+                  const msgWpp = encodeURIComponent(
+                    `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${adm.nome} na ${nomeMarca}.`,
+                  );
+                  const link = `https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${msgWpp}`;
 
-                    return (
-                      <tr key={adm.id}>
-                        <td>
-                          <div style={{ fontWeight: 800, color: "#1e293b", fontSize: "14px" }}>{adm.nome}</div>
-                          <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
-                            {adm.tipoInstituicao === "banco_multiplo" && "Banco Múltiplo"}
-                            {adm.tipoInstituicao === "especialista_independente" && "Especialista Independente"}
-                            {adm.tipoInstituicao === "cooperativa_credito" && "Cooperativa de Crédito"}
-                            {adm.tipoInstituicao === "montadora_fabricante" && "Montadora / Fabricante"}
-                          </div>
-                        </td>
-                        <td>
-                          <div style={{ fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
-                            BACEN: {adm.codigoBacen || "Auditado"}
-                          </div>
-                          <div style={{ fontSize: "11px", color: "#64748b" }}>{adm.cnpj || "Cadastrado"}</div>
-                        </td>
-                        <td>
-                          <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
-                            {adm.categoriasAtendidas.map((cat) => (
-                              <span key={cat} className="consorcios-badge-cat">
-                                {cat === "imobiliario" && "Imóveis"}
-                                {cat === "pesados_agro" && "Agro / Pesados"}
-                                {cat === "veiculo_leve" && "Automóveis"}
-                                {cat === "servicos" && "Energia Solar"}
-                              </span>
-                            ))}
-                          </div>
-                        </td>
-                        <td style={{ fontWeight: 700, color: "#a88440" }}>
-                          {formatarPercentual(adm.taxaAdmMediaPct)}
-                          <div style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>
-                            F. Reserva: {formatarPercentual(adm.fundoReservaPct)}
-                          </div>
-                        </td>
-                        <td>
-                          {adm.permiteLanceEmbutido ? (
-                            <span style={{ color: "#a88440", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
-                          ) : (
-                            <span style={{ color: "#94a3b8" }}>Não permite</span>
-                          )}
-                        </td>
-                        <td>{Math.max(...adm.prazosDisponiveis)} meses</td>
-                        <td>
+                  return (
+                    <tr key={adm.id}>
+                      <td>
+                        <div style={{ fontWeight: 800, color: "#1e293b", fontSize: "14px" }}>{adm.nome}</div>
+                        <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                          {adm.tipoInstituicao === "banco_multiplo" && "Banco Múltiplo"}
+                          {adm.tipoInstituicao === "especialista_independente" && "Especialista Independente"}
+                          {adm.tipoInstituicao === "cooperativa_credito" && "Cooperativa de Crédito"}
+                          {adm.tipoInstituicao === "montadora_fabricante" && "Montadora / Fabricante"}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
+                          BACEN: {adm.codigoBacen || "Auditado"}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>{adm.cnpj || "Cadastrado"}</div>
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
+                          {adm.categoriasAtendidas.map((cat) => (
+                            <span key={cat} className="consorcios-badge-cat">
+                              {cat === "imobiliario" && "Imóveis"}
+                              {cat === "pesados_agro" && "Agro / Pesados"}
+                              {cat === "veiculo_leve" && "Automóveis"}
+                              {cat === "servicos" && "Energia Solar"}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td style={{ fontWeight: 700, color: "#a88440" }}>
+                        {formatarPercentual(adm.taxaAdmMediaPct)}
+                        <div style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>
+                          F. Reserva: {formatarPercentual(adm.fundoReservaPct)}
+                        </div>
+                      </td>
+                      <td>
+                        {adm.permiteLanceEmbutido ? (
+                          <span style={{ color: "#a88440", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
+                        ) : (
+                          <span style={{ color: "#94a3b8" }}>Não permite</span>
+                        )}
+                      </td>
+                      <td>{Math.max(...adm.prazosDisponiveis)} meses</td>
+                      <td>
+                        <span
+                          style={{
+                            background: "#faf6ee",
+                            color: "#a88440",
+                            border: "1px solid #dfbe7a",
+                            padding: "3px 8px",
+                            borderRadius: "6px",
+                            fontSize: "10px",
+                            fontWeight: "800",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
                           <span
                             style={{
-                              background: "#faf6ee",
-                              color: "#a88440",
-                              border: "1px solid #dfbe7a",
-                              padding: "3px 8px",
-                              borderRadius: "6px",
-                              fontSize: "10px",
-                              fontWeight: "800",
-                              display: "inline-flex",
-                              alignItems: "center",
-                              gap: "4px",
+                              width: "6px",
+                              height: "6px",
+                              borderRadius: "50%",
+                              background: "#a88440",
+                              display: "inline-block",
                             }}
+                          />
+                          API ONLINE
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          <button
+                            type="button"
+                            className="consorcios-tabela-btn-ficha"
+                            onClick={() => setFichaModalAdm(adm)}
+                            title={`Ver Ficha Técnica Regulatória de ${adm.nome}`}
                           >
-                            <span
-                              style={{
-                                width: "6px",
-                                height: "6px",
-                                borderRadius: "50%",
-                                background: "#a88440",
-                                display: "inline-block",
-                              }}
-                            />
-                            API ONLINE
-                          </span>
-                        </td>
-                        <td>
+                            <FileText size={13} /> Ficha
+                          </button>
                           <a
                             href={link}
                             target="_blank"
@@ -916,10 +972,11 @@ export function Consorcios() {
                           >
                             <MessageCircle size={14} /> Consultar
                           </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -1023,6 +1080,136 @@ export function Consorcios() {
             })}
           </div>
         </section>
+      )}
+
+      {/* MODAL FICHA TÉCNICA REGULATÓRIA BACEN */}
+      {fichaModalAdm && (
+        <div className="consorcios-modal-backdrop" onClick={() => setFichaModalAdm(null)}>
+          <div className="consorcios-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="consorcios-modal-header">
+              <div>
+                <div className="consorcios-modal-badge-bacen">
+                  <ShieldCheck size={14} /> BACEN {fichaModalAdm.codigoBacen || "Auditado"}
+                </div>
+                <h3 className="consorcios-modal-title">{fichaModalAdm.nome}</h3>
+                <p className="consorcios-modal-subtitle">
+                  {fichaModalAdm.tipoInstituicao === "banco_multiplo" && "Banco Múltiplo de Grande Porte"}
+                  {fichaModalAdm.tipoInstituicao === "especialista_independente" &&
+                    "Administradora Especialista Independente"}
+                  {fichaModalAdm.tipoInstituicao === "cooperativa_credito" && "Sistema Cooperativo de Crédito"}
+                  {fichaModalAdm.tipoInstituicao === "montadora_fabricante" &&
+                    "Consórcio de Fábrica / Montadora Automotiva & Agrícola"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="consorcios-modal-close-btn"
+                onClick={() => setFichaModalAdm(null)}
+                aria-label="Fechar ficha técnica"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="consorcios-modal-body">
+              <div className="consorcios-ficha-grid">
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">CNPJ Oficial</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.cnpj || "Consta em Contrato"}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Taxa Adm. Total Média</span>
+                  <span className="consorcios-ficha-valor destaque-ouro">
+                    {formatarPercentual(fichaModalAdm.taxaAdmMediaPct)}
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Fundo de Reserva</span>
+                  <span className="consorcios-ficha-valor">{formatarPercentual(fichaModalAdm.fundoReservaPct)}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Seguro de Vida Mensal</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.seguroVidaMensalPct}% ao mês</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Lance Embutido Permitido</span>
+                  <span className="consorcios-ficha-valor">
+                    {fichaModalAdm.permiteLanceEmbutido
+                      ? `Até ${fichaModalAdm.maxLanceEmbutidoPct}% do crédito`
+                      : "Não disponível"}
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Prazos de Amortização</span>
+                  <span className="consorcios-ficha-valor">
+                    De {Math.min(...fichaModalAdm.prazosDisponiveis)} a {Math.max(...fichaModalAdm.prazosDisponiveis)}{" "}
+                    meses
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Índice de Reajuste</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.reajusteIndice || "INCC / IPCA anual"}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Corte de Lances Assembleia</span>
+                  <span className="consorcios-ficha-valor">
+                    {fichaModalAdm.corteLanceAssembleia || "D-1 até 18:00h"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="consorcios-ficha-telemetria-box">
+                <div className="consorcios-ficha-telemetria-header">
+                  <Cpu size={16} color="#c6a15b" />
+                  <span>Conector de Integração em Tempo Real</span>
+                  <span className="consorcios-ficha-telemetria-status">ONLINE 99.9%</span>
+                </div>
+                <div className="consorcios-ficha-telemetria-detalhes">
+                  <div>
+                    <strong>Protocolo:</strong> {fichaModalAdm.protocoloIntegracao || "REST API v2 (mTLS + OAuth 2.0)"}
+                  </div>
+                  <div>
+                    <strong>Latência Média:</strong> {fichaModalAdm.latenciaMediaMs || 120} ms
+                  </div>
+                  <div>
+                    <strong>Endpoint Base:</strong>{" "}
+                    <code>{fichaModalAdm.endpointBaseUrl || "https://api.bacen.gov.br/consorcios/v1"}</code>
+                  </div>
+                </div>
+              </div>
+
+              <div className="consorcios-ficha-segmentos">
+                <span className="consorcios-ficha-label">Segmentos de Mercado Atendidos:</span>
+                <div className="consorcios-ficha-badges">
+                  {fichaModalAdm.categoriasAtendidas.map((cat) => (
+                    <span key={cat} className="consorcios-badge-cat">
+                      {cat === "imobiliario" && "Imóveis & Terrenos"}
+                      {cat === "pesados_agro" && "Pesados & Agronegócio"}
+                      {cat === "veiculo_leve" && "Veículos & Caminhonetes"}
+                      {cat === "servicos" && "Energia Solar & Serviços"}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="consorcios-modal-footer">
+              <button type="button" className="consorcios-btn-modal-fechar" onClick={() => setFichaModalAdm(null)}>
+                Fechar Ficha
+              </button>
+              <a
+                href={`https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${fichaModalAdm.nome} na ${nomeMarca}.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="consorcios-btn-modal-wpp"
+              >
+                <MessageCircle size={16} /> Solicitar Proposta Oficial via WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

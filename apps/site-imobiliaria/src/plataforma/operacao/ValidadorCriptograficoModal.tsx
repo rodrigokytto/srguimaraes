@@ -190,7 +190,7 @@ interface Props {
 export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
   const [termoBusca, setTermoBusca] = useState(hashInicial || "");
   const [registroEncontrado, setRegistroEncontrado] = useState<RegistroValidador | null>(() => {
-    if (!hashInicial) return REGISTROS_HOMOLOGADOS[0];
+    if (!hashInicial) return REGISTROS_HOMOLOGADOS[0] ?? null;
     const limpo = hashInicial.trim().toLowerCase();
     return (
       REGISTROS_HOMOLOGADOS.find(
@@ -321,15 +321,15 @@ export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
         {/* Conteúdo da Certidão de Autenticidade */}
         <div className="flex-1 overflow-y-auto pr-1 space-y-4">
           {registroEncontrado ? (
-            <div className="bg-zinc-900/90 border border-emerald-500/40 rounded-xl p-5 sm:p-6 space-y-5 print:bg-white print:text-black">
+            <div className="bg-zinc-900/90 border border-[#C6A15B]/40 rounded-xl p-5 sm:p-6 space-y-5 print:bg-white print:text-black">
               {/* Badge de Integridade */}
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-emerald-950/40 border border-emerald-500/30 rounded-xl">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 bg-[#1f1d18] border border-[#C6A15B]/30 rounded-xl">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-[#C6A15B]/20 text-[#C6A15B] flex items-center justify-center shrink-0">
                     <CheckCircle2 className="w-7 h-7" />
                   </div>
                   <div>
-                    <h3 className="text-base font-bold text-emerald-400 flex items-center gap-2">
+                    <h3 className="text-base font-bold text-[#C6A15B] flex items-center gap-2">
                       Documento Íntegro, Autêntico e Juridicamente Válido
                     </h3>
                     <p className="text-xs text-zinc-300">
@@ -339,7 +339,7 @@ export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <span className="inline-block px-3 py-1 bg-emerald-500 text-zinc-950 font-black text-xs uppercase tracking-wider rounded-md">
+                  <span className="inline-block px-3 py-1 bg-[#C6A15B] text-zinc-950 font-black text-xs uppercase tracking-wider rounded-md">
                     Autenticado
                   </span>
                 </div>
@@ -386,7 +386,7 @@ export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
                     {copiado ? "Copiado!" : "Copiar Hash"}
                   </button>
                 </div>
-                <code className="block p-2.5 bg-zinc-900 text-emerald-400 text-xs font-mono break-all rounded border border-zinc-800">
+                <code className="block p-2.5 bg-zinc-900 text-[#dfbe7a] text-xs font-mono break-all rounded border border-zinc-800">
                   {registroEncontrado.hashSha256}
                 </code>
                 <div className="flex flex-wrap items-center justify-between text-[11px] text-zinc-400 pt-1">
@@ -423,7 +423,7 @@ export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
                         </p>
                       </div>
                       <div className="text-right sm:shrink-0">
-                        <span className="inline-flex items-center gap-1 text-emerald-400 font-semibold text-xs">
+                        <span className="inline-flex items-center gap-1 text-[#C6A15B] font-semibold text-xs">
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           Assinado
                         </span>

@@ -592,13 +592,27 @@ Para cotas com status `em_andamento`, o painel disponibiliza a esteira de regist
    **"Confirmar Lance"**.
 9. **Resultado no Sistema:** O lance fica registrado no contrato, o contador de lances ativos no topo é atualizado, a linha da tabela passa a exibir a etiqueta dourada `Lance Ofertado: R$ 195.000,00 (30%)` e os dados ficam disponíveis na aba de gestão de lances para transmissão ao portal da administradora.
 
+#### 5.7.1 Emissão Digital do Termo Oficial de Homologação de Lance (Anexo B ABNT)
+Para formalizar a oferta com segurança jurídica plena e evitar contestações judiciais de clientes, o operador pode clicar no botão **"Termo Anexo B"** localizado na tabela de lances da carteira:
+
+![Emissão do Termo Oficial de Homologação de Lance Anexo B](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/10-operacao-termo-homologacao-anexo-b-modal.png)
+*Figura 7: Emissão Digital do Termo Oficial de Homologação de Oferta de Lance Embutido (Anexo B ABNT) com Protocolo Criptográfico e Assinaturas.*  
+*Fonte: Plataforma Gama Patrimonial (2026).*
+
+##### Recursos do Emissor de Termo Oficial:
+1. **Identificação e Protocolo Regulatório:** Geração instantânea de carimbo temporal e código unívoco (ex: `KYTTO-GP-COT-2026-002-2026`).
+2. **Quadro Resumo Financeiro:** Exibe o valor nominal do crédito, a modalidade do lance (Embutido/Livre/FGTS), o valor monetário ofertado, o percentual correspondente e o **Crédito Líquido Disponível após Homologação**.
+3. **Cláusulas Contratuais Padronizadas:** Incorporação das 3 cláusulas obrigatórias de autorização, dedução automática no faturamento e isenção de ônus em caso de não contemplação.
+4. **Campos de Assinatura Digital / Física:** Espaço para firma do cotista e do gestor da mesa Gama Patrimonial.
+5. **Ações Rápidas:** Botões para **"Copiar Texto"**, **"Imprimir / PDF"** (acionamento de impressão A4) e fechamento do modal.
+
 ---
 
 ### 5.8 Operação Exaustiva: Homologação de Contemplação e Liberação de Crédito
 Após a realização da assembleia oficial da administradora (transmitida ao vivo e registrada em ata), caso a cota da Gama Patrimonial seja contemplada por sorteio ou por lance vencedor:
 
 ![Modal de Homologação de Contemplação](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/04-operacao-homologar-contemplacao-modal.png)
-*Figura 7: Modal de Registro e Homologação de Contemplação de Cota.*  
+*Figura 8: Modal de Registro e Homologação de Contemplação de Cota.*  
 *Fonte: Plataforma Gama Patrimonial (2026).*
 
 #### Procedimento Passo a Passo de Homologação:
@@ -677,7 +691,7 @@ Para fins de conciliação contábil, auditoria financeira e prestação de cont
 Com a expansão da unidade de negócios para o catálogo pleno de **26 administradoras autorizadas pelo Banco Central**, a plataforma Gama Patrimonial introduziu uma central operacional de alta tecnologia para monitoramento, diagnóstico e auditoria de integrações: a aba **"Conectores & APIs BACEN"** no painel gerencial (`/plataforma/consorcios`).
 
 ![Central de Conectores e APIs BACEN com Telemetria em Tempo Real](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/05-conectores-apis-bacen-grid.png)
-*Figura 8: Grade de Telemetria Operacional dos 26 Conectores BACEN com Latência P95 e Status em Tempo Real.*  
+*Figura 9: Grade de Telemetria Operacional dos 26 Conectores BACEN com Latência P95 e Status em Tempo Real.*  
 *Fonte: Plataforma Gama Patrimonial (2026).*
 
 #### 1. Arquitetura da Grade de Conectores e Telemetria Operacional
@@ -700,7 +714,7 @@ Cada card na grade disponibiliza instantaneamente:
 O operador de consórcios ou o gestor técnico pode disparar diagnósticos sob demanda contra qualquer um dos 26 conectores para verificar a saúde dos serviços:
 
 ![Modal de Teste de Conexão e Telemetria em Tempo Real](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/06-teste-conexao-telemetria-modal.png)
-*Figura 9: Modal de Diagnóstico de Telemetria em Tempo Real com Inspeção de Recursos e Cota de Chamadas.*  
+*Figura 10: Modal de Diagnóstico de Telemetria em Tempo Real com Inspeção de Recursos e Cota de Chamadas.*  
 *Fonte: Plataforma Gama Patrimonial (2026).*
 
 ##### Roteiro de Operação:
@@ -726,7 +740,7 @@ O operador de consórcios ou o gestor técnico pode disparar diagnósticos sob d
 Para fins de conformidade com a Circular BACEN nº 3.432 e resoluções do Conselho Monetário Nacional (CMN), toda comunicação entre a plataforma da Gama e as administradoras é registrada de forma imutável com rastreabilidade criptográfica:
 
 ![Visualizador Estruturado de Logs e Auditoria JSON BACEN](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/07-log-auditoria-json-modal.png)
-*Figura 10: Visualizador Estruturado de Logs JSON com Syntax Highlighting e Rastreabilidade Criptográfica.*  
+*Figura 11: Visualizador Estruturado de Logs JSON com Syntax Highlighting e Rastreabilidade Criptográfica.*  
 *Fonte: Plataforma Gama Patrimonial (2026).*
 
 ##### Roteiro de Operação:
@@ -746,6 +760,27 @@ Para fins de conformidade com a Circular BACEN nº 3.432 e resoluções do Conse
 
 ---
 
+#### 4. Procedimento Passo a Passo: Simulação Interativa de Webhooks BACEN em Ambiente Integrado
+Para testar a recepção assíncrona de eventos sem depender do ciclo mensal de assembleias dos bancos, o gestor dispõe do **Simulador Interativo de Recepção de Webhooks BACEN**:
+
+![Simulador Interativo de Recepção de Webhooks BACEN](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/11-simulador-webhook-bacen-interativo.png)
+*Figura 12: Simulador Interativo de Recepção de Webhooks BACEN com Injeção Dinâmica em Log de Transmissões e Validação de Assinatura HMAC.*  
+*Fonte: Plataforma Gama Patrimonial (2026).*
+
+##### Roteiro de Operação:
+1. Na aba **"Conectores & APIs BACEN"**, role até a seção **"Simulador Interativo de Recepção de Webhooks BACEN"**.
+2. Selecione o **Tipo do Evento Webhook**:
+   * `webhook_contemplacao`: Simula a notificação de cota contemplada por lance ou sorteio.
+   * `webhook_lance`: Simula a confirmação de registro de lance em assembleia.
+   * `webhook_saldo`: Simula o recálculo periódico de saldo devedor e parcelas (INCC/IPCA).
+   * `webhook_faturamento`: Simula a autorização de liberação de pagamento ao proprietário vendedor.
+3. Escolha a **Administradora Emissora** entre as 26 parceiras homologadas (ex: *Porto Seguro*, *Ademicon*, *Rodobens*, etc.).
+4. Informe o **Grupo e Cota Afetados** (ex: `Grupo 1045 · Cota 210`).
+5. Clique no botão de ação: **"Disparar Webhook Simulado"**.
+6. **Resultado no Sistema:** O sistema valida a assinatura HMAC-SHA256, retorna `200 OK`, exibe um toast de sucesso e insere instantaneamente a transmissão no topo da tabela de logs de auditoria.
+
+---
+
 ## 6. GUIA OPERACIONAL PASSO A PASSO: VITRINE PÚBLICA & CONVERSÃO (`/consorcios`)
 
 A vitrine pública oficial está disponível para todos os clientes e investidores em:  
@@ -753,7 +788,7 @@ A vitrine pública oficial está disponível para todos os clientes e investidor
 
 ### 6.1 Hero Noir Institucional e Posicionamento de Alto Padrão
 ![Hero Section da Vitrine Pública em Preto Nobre e Ouro Champagne](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/final-prd/03-vitrine-hero-ouro.png)
-*Figura 11: Hero Section Institucional da Vitrine Pública de Consórcios Gama Patrimonial.*  
+*Figura 13: Hero Section Institucional da Vitrine Pública de Consórcios Gama Patrimonial.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 * **Menu Institucional:** O item **"Consórcios"** integra o menu principal do portal ao lado de *Imóveis*, *Financiamentos* e *Institucional*.
@@ -769,7 +804,7 @@ A vitrine pública oficial está disponível para todos os clientes e investidor
 
 ### 6.2 Operação do Simulador Multi-Marcas Interativo pelo Cliente
 ![Simulador Multi-Marcas com Controles de Crédito e Prazo](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/final-prd/04-vitrine-simulador-ouro.png)
-*Figura 12: Simulador Multi-Marcas com Seleção Dinâmica de Crédito, Prazo e Modalidade.*  
+*Figura 14: Simulador Multi-Marcas com Seleção Dinâmica de Crédito, Prazo e Modalidade.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 O simulador permite cotação em tempo real com facilidade de uso:
@@ -783,7 +818,7 @@ O simulador permite cotação em tempo real com facilidade de uso:
 4. **Cards de Cotação Simultânea das Administradoras:**
 
 ![Cards de Cotação Multi-Marcas com Selo de Menor Custo](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/live-prd/03-live-prd-adm-cards-v2.png)
-*Figura 13: Cards Comparativos das Administradoras Ordenados pelo Menor Custo Mensal.*  
+*Figura 15: Cards Comparativos das Administradoras Ordenados pelo Menor Custo Mensal.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 * O algoritmo ordena as administradoras pelo menor valor de parcela mensal.
@@ -796,7 +831,7 @@ O simulador permite cotação em tempo real com facilidade de uso:
 Para investidores e clientes com urgência de compra que não desejam aguardar assembleias, a plataforma disponibiliza a aba **"Cartas Contempladas (8 Cotas)"**:
 
 ![Vitrine de Cartas Contempladas Disponíveis](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/live-prd/07-live-aba-cartas-contempladas.png)
-*Figura 14: Vitrine de Cartas Contempladas com Filtros por Categoria de Ativo.*  
+*Figura 16: Vitrine de Cartas Contempladas com Filtros por Categoria de Ativo.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 * **Filtros por Categoria:** *Todas as Cotas (8)*, *Imóveis & Terrenos (4)*, *Pesados & Agro MT (2)*, *Veículos & Frotas (1)* e *Energia Solar (1)*.
@@ -813,7 +848,7 @@ Para investidores e clientes com urgência de compra que não desejam aguardar a
 Ao acessar a aba **"26 Administradoras BACEN"** na vitrine pública (`/consorcios`), o cliente ou investidor é apresentado ao catálogo completo das 26 instituições financeiras reguladas e fiscalizadas pelo Banco Central do Brasil:
 
 ![Vitrine Pública com 26 Administradoras BACEN e Filtros](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/08-vitrine-publica-26-administradoras.png)
-*Figura 15: Vitrine Pública com Catálogo Completo das 26 Administradoras BACEN, Filtros Institucionais e Selos API Online.*  
+*Figura 17: Vitrine Pública com Catálogo Completo das 26 Administradoras BACEN, Filtros Institucionais e Selos API Online.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 #### Recursos de Navegação e Segmentação Institucional na Vitrine:
@@ -826,13 +861,28 @@ Ao acessar a aba **"26 Administradoras BACEN"** na vitrine pública (`/consorcio
 2. **Selo de Conectividade em Tempo Real ("API ONLINE"):** Cada card institucional exibe o selo dourado e marfim atestando conectividade síncrona com os barramentos das administradoras.
 3. **Detalhamento Contratual de Transparência:** Código BACEN, CNPJ oficial, taxa de administração linear, fundo de reserva, teto de lance embutido, prazos de pagamento e horário limite de corte para cadastro de lances.
 
+#### 6.4.1 Ficha Técnica Regulatória Detalhada com Parâmetros Oficiais BACEN
+Ao clicar no botão nobre **"Ficha"** em qualquer linha da tabela institucional, o cliente ou corretor abre o modal com o dossiê regulatório da instituição:
+
+![Modal de Ficha Técnica Regulatória da Administradora BACEN](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/operacoes-detalhadas/09-vitrine-publica-modal-ficha-tecnica.png)
+*Figura 18: Ficha Técnica Regulatória Detalhada com Parâmetros Oficiais BACEN, Prazos e Telemetria API em Modal Executivo.*  
+*Fonte: Portal Gama Patrimonial (2026).*
+
+##### Informações Estruturadas na Ficha Técnica:
+* **CNPJ Oficial e Registro BACEN:** Informações regulatórias auditadas para validação jurídica.
+* **Taxa de Administração Linear e Fundo de Reserva:** Divulgação transparente das taxas médias praticadas.
+* **Teto Máximo de Lance Embutido:** Especificação do percentual permitido pela administradora (até 30% ou 33%).
+* **Prazos Disponíveis por Segmento:** Extensão temporal de amortização (até 240 meses em imóveis e 120 meses em pesados/agro).
+* **Conector de Integração em Tempo Real:** Status de disponibilidade (99.9% Online), protocolo homologado (mTLS + OAuth 2.0) e SLA médio de latência.
+* **Botão de Atendimento Direto WhatsApp:** Canal direto com a mesa de operações para cotações exclusivas da marca selecionada.
+
 ---
 
 ### 6.5 Comparador Matemático de Economia Financeira vs Bancos
 Na aba **"Comparativo Consórcio vs Bancos"**, o sistema apresenta a modelagem financeira interativa comprovando o impacto patrimonial da escolha do consórcio:
 
 ![Comparativo Financeiro Consórcio vs Financiamento SAC](/home/ubuntu/Imob_facil/docs/manual/imagens/prd-validado/live-prd/09-live-aba-comparativo.png)
-*Figura 16: Comparativo Financeiro com Confronto de Custos Totais e Parcelas Mensais.*  
+*Figura 19: Comparativo Financeiro com Confronto de Custos Totais e Parcelas Mensais.*  
 *Fonte: Portal Gama Patrimonial (2026).*
 
 ---

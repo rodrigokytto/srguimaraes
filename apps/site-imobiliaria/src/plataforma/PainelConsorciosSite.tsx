@@ -10,6 +10,7 @@ import {
   Edit,
   ExternalLink,
   Eye,
+  FileText,
   Gavel,
   Landmark,
   MessageCircle,
@@ -17,6 +18,7 @@ import {
   PlusCircle,
   RefreshCw,
   Search,
+  Sparkles,
   Terminal,
   Trash2,
   TrendingUp,
@@ -185,6 +187,71 @@ export const PainelConsorciosSite: React.FC = () => {
 
   const kpisIntegracao = useMemo(() => calcularKpisIntegracao(), []);
   const todasAdministradoras = useMemo(() => obterTodasAdministradoras(), []);
+
+  // Termo Oficial de Homologação de Lance (Anexo B ABNT)
+  const [modalTermoAberto, setModalTermoAberto] = useState(false);
+  const [cotaTermo, setCotaTermo] = useState<CotaConsorcio | null>(null);
+  const [termoCopiado, setTermoCopiado] = useState(false);
+
+  const abrirTermoHomologacao = (cota: CotaConsorcio) => {
+    setCotaTermo(cota);
+    setModalTermoAberto(true);
+    setTermoCopiado(false);
+  };
+
+  // Simulador de Webhooks BACEN
+  const [webhookTipoEvento, setWebhookTipoEvento] = useState<
+    "webhook_contemplacao" | "webhook_lance" | "webhook_saldo_devedor" | "webhook_faturamento"
+  >("webhook_contemplacao");
+  const [webhookAdminId, setWebhookAdminId] = useState<AdministradoraConsorcio>("porto_seguro");
+  const [webhookCotaRef, setWebhookCotaRef] = useState<string>("Grupo 1045 · Cota 210");
+  const [webhookSucessoMsg, setWebhookSucessoMsg] = useState<string | null>(null);
+
+  const dispararWebhookSimulado = () => {
+    const adm = TABELAS_ADMINISTRADORAS[webhookAdminId] || TABELAS_ADMINISTRADORAS.porto_seguro;
+    const now = new Date();
+    const hash =
+      `0x${Math.random().toString(16).substring(2, 10)}${Math.random().toString(16).substring(2, 10)}`.toUpperCase();
+    const novoLog: LogTransmissaoApi = {
+      id: `WH-${Math.floor(1000 + Math.random() * 9000)}`,
+      administradoraId: adm.id,
+      administradoraNome: adm.nome,
+      tipoEvento: "webhook_assembleia",
+      metodo: "POST",
+      endpoint: `/api/v2/webhooks/consorcios/${adm.id}/eventos`,
+      statusHttp: 200,
+      sucesso: true,
+      latenciaMs: Math.floor(45 + Math.random() * 75),
+      timestamp: now.toISOString().replace("T", " ").substring(0, 19),
+      detalhePayload: JSON.stringify({
+        event: webhookTipoEvento,
+        event_id: `evt_${Date.now()}`,
+        institution: {
+          id: adm.id,
+          name: adm.nome,
+          bacen_registration: adm.codigoBacen,
+          cnpj: adm.cnpj,
+        },
+        reference: webhookCotaRef,
+        signature: `hmac-sha256=${hash}`,
+        timestamp: now.toISOString(),
+        data: {
+          status: "SUCCESS_PROCESSED",
+          contemplation_type:
+            webhookTipoEvento === "webhook_contemplacao" ? "LANCE_EMBUTIDO_30_PCT" : "ASSEMBLEIA_ORDINARIA",
+          notified_via: "MESA_GAMA_PATRIMONIAL_SOCKET",
+          compliance_kytto: "VERIFIED_ABNT_2026",
+        },
+      }),
+    };
+
+    setLogsIntegracao((prev) => [novoLog, ...prev]);
+    setWebhookSucessoMsg(`Webhook ${webhookTipoEvento} recebido e validado com sucesso! Log #${novoLog.id}`);
+    dispararToast(`Webhook ${webhookTipoEvento} (${adm.nome}) processado com status 200 OK!`);
+    setTimeout(() => {
+      setWebhookSucessoMsg(null);
+    }, 5000);
+  };
 
   const administradorasIntegracaoFiltradas = useMemo(() => {
     const busca = buscaIntegracao.trim().toLowerCase();
@@ -1299,14 +1366,25 @@ export const PainelConsorciosSite: React.FC = () => {
                       </td>
                       <td>{c.proximaAssembleia}</td>
                       <td>
-                        <button
-                          type="button"
-                          className="consorcios-btn-principal"
-                          style={{ padding: "6px 12px", fontSize: "12px" }}
-                          onClick={() => abrirContemplacao(c)}
-                        >
-                          <Award size={14} /> Registrar Contemplação
-                        </button>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          <button
+                            type="button"
+                            className="consorcios-btn-secundario"
+                            style={{ padding: "6px 12px", fontSize: "12px", whiteSpace: "nowrap" }}
+                            onClick={() => abrirTermoHomologacao(c)}
+                            title="Emitir Termo Oficial de Homologação de Oferta de Lance (Anexo B)"
+                          >
+                            <FileText size={14} /> Termo Anexo B
+                          </button>
+                          <button
+                            type="button"
+                            className="consorcios-btn-principal"
+                            style={{ padding: "6px 12px", fontSize: "12px", whiteSpace: "nowrap" }}
+                            onClick={() => abrirContemplacao(c)}
+                          >
+                            <Award size={14} /> Registrar Contemplação
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -1854,6 +1932,160 @@ export const PainelConsorciosSite: React.FC = () => {
                 </div>
               );
             })}
+          </div>
+
+          {/* Simulador Interativo de Webhooks BACEN */}
+          <div
+            style={{
+              background: "#faf6ee",
+              border: "1px solid #dfbe7a",
+              borderRadius: "14px",
+              padding: "22px",
+              marginBottom: "24px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "16px",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Terminal size={18} color="#a88440" />
+                  <h4 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#1e293b" }}>
+                    Simulador Interativo de Recepção de Webhooks BACEN
+                  </h4>
+                </div>
+                <p style={{ margin: "4px 0 0 0", fontSize: "13px", color: "#64748b" }}>
+                  Simule eventos assíncronos enviados pelos gateways das 26 administradoras para testar a captura
+                  automática de cotas contempladas, homologação de lances e atualização de saldos.
+                </p>
+              </div>
+              {webhookSucessoMsg && (
+                <span
+                  style={{
+                    background: "#faf6ee",
+                    border: "1px solid #dfbe7a",
+                    color: "#a88440",
+                    fontSize: "12px",
+                    fontWeight: "800",
+                    padding: "6px 12px",
+                    borderRadius: "6px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <CheckCircle2 size={15} /> {webhookSucessoMsg}
+                </span>
+              )}
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "14px",
+                alignItems: "flex-end",
+              }}
+            >
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#475569",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Tipo do Evento Webhook:
+                </label>
+                <select
+                  value={webhookTipoEvento}
+                  onChange={(e) =>
+                    setWebhookTipoEvento(
+                      e.target.value as
+                        | "webhook_contemplacao"
+                        | "webhook_lance"
+                        | "webhook_saldo_devedor"
+                        | "webhook_faturamento",
+                    )
+                  }
+                  className="consorcios-campo-select"
+                  style={{ background: "#ffffff" }}
+                >
+                  <option value="webhook_contemplacao">webhook_contemplacao (Cota Contemplada)</option>
+                  <option value="webhook_lance">webhook_lance (Homologação de Lance em Assembleia)</option>
+                  <option value="webhook_saldo_devedor">webhook_saldo (Atualização de Saldo Devedor)</option>
+                  <option value="webhook_faturamento">webhook_faturamento (Liberação de Pagamento)</option>
+                </select>
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#475569",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Administradora Emissora:
+                </label>
+                <select
+                  value={webhookAdminId}
+                  onChange={(e) => setWebhookAdminId(e.target.value as AdministradoraConsorcio)}
+                  className="consorcios-campo-select"
+                  style={{ background: "#ffffff" }}
+                >
+                  {todasAdministradoras.map((adm) => (
+                    <option key={adm.id} value={adm.id}>
+                      {adm.nome} (BACEN: {adm.codigoBacen || "Homologado"})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    display: "block",
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#475569",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Grupo e Cota Afetados:
+                </label>
+                <input
+                  type="text"
+                  value={webhookCotaRef}
+                  onChange={(e) => setWebhookCotaRef(e.target.value)}
+                  className="consorcios-campo-input"
+                  style={{ background: "#ffffff" }}
+                  placeholder="Ex: Grupo 1045 · Cota 210"
+                />
+              </div>
+
+              <div>
+                <button
+                  type="button"
+                  className="consorcios-btn-principal"
+                  style={{ width: "100%", height: "42px", justifyContent: "center" }}
+                  onClick={dispararWebhookSimulado}
+                >
+                  <Sparkles size={16} /> Disparar Webhook Simulado
+                </button>
+              </div>
+            </div>
           </div>
 
           {/* Histórico & Auditoria de Transmissões API */}
@@ -2916,6 +3148,240 @@ export const PainelConsorciosSite: React.FC = () => {
               <button type="button" className="consorcios-btn-secundario" onClick={() => setModalPayloadLog(null)}>
                 Fechar
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 8: TERMO OFICIAL DE HOMOLOGAÇÃO DE LANCE (ANEXO B ABNT) */}
+      {modalTermoAberto && cotaTermo && (
+        <div className="consorcios-modal-overlay">
+          <div className="consorcios-modal" style={{ maxWidth: "750px" }}>
+            <div className="consorcios-modal-cabecalho">
+              <h2>
+                <FileText size={20} color="#a88440" />
+                Termo Oficial de Homologação de Lance (Anexo B)
+              </h2>
+              <button type="button" className="consorcios-modal-fechar" onClick={() => setModalTermoAberto(false)}>
+                <X size={20} />
+              </button>
+            </div>
+            <div className="consorcios-modal-corpo">
+              <div
+                style={{
+                  background: "#ffffff",
+                  border: "2px solid #e5dec9",
+                  borderRadius: "10px",
+                  padding: "24px",
+                  fontFamily: "Georgia, 'Times New Roman', serif",
+                  color: "#1e293b",
+                  lineHeight: 1.6,
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+                }}
+              >
+                <div
+                  style={{
+                    textAlign: "center",
+                    borderBottom: "2px solid #a88440",
+                    paddingBottom: "12px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div style={{ fontSize: "16px", fontWeight: "800", color: "#121212", letterSpacing: "1px" }}>
+                    GAMA PATRIMONIAL · UNIDADE DE CONSÓRCIOS ESTRUTURADOS
+                  </div>
+                  <div style={{ fontSize: "13px", fontWeight: "700", color: "#a88440", marginTop: "4px" }}>
+                    TERMO OFICIAL DE AUTORIZAÇÃO E OFERTA DE LANCE (ANEXO B)
+                  </div>
+                  <div style={{ fontSize: "10px", color: "#64748b" }}>
+                    Conforme Lei Federal nº 11.795/2008 · Resoluções e Circulares BACEN nº 3.432 e 3.433 · Padrão Kytto
+                    ABNT
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    fontSize: "11px",
+                    color: "#64748b",
+                    marginBottom: "12px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <span>
+                    PROTOCOLO REGULATÓRIO:{" "}
+                    <strong>
+                      KYTTO-GP-{cotaTermo.id}-{new Date().getFullYear()}
+                    </strong>
+                  </span>
+                  <span>
+                    DATA DE EMISSÃO: <strong>{new Date().toLocaleDateString("pt-BR")}</strong>
+                  </span>
+                </div>
+
+                <div
+                  style={{
+                    background: "#faf6ee",
+                    border: "1px solid #dfbe7a",
+                    padding: "12px 14px",
+                    borderRadius: "8px",
+                    fontSize: "12px",
+                    marginBottom: "16px",
+                  }}
+                >
+                  <div>
+                    <strong>COTISTA / PROPONENTE:</strong> {cotaTermo.clienteNome}
+                  </div>
+                  <div>
+                    <strong>CPF / CNPJ:</strong>{" "}
+                    {cotaTermo.clienteCpfCnpj || "Cadastrado e Validado na Mesa de Operações"}
+                  </div>
+                  <div>
+                    <strong>ADMINISTRADORA:</strong> {cotaTermo.administradoraNome}
+                  </div>
+                  <div style={{ display: "flex", gap: "20px", marginTop: "4px" }}>
+                    <span>
+                      <strong>GRUPO:</strong> {cotaTermo.grupo}
+                    </span>
+                    <span>
+                      <strong>COTA:</strong> {cotaTermo.cota}
+                    </span>
+                    <span>
+                      <strong>VERSÃO:</strong> 01
+                    </span>
+                    <span>
+                      <strong>DATA DA ASSEMBLEIA:</strong> {cotaTermo.proximaAssembleia}
+                    </span>
+                  </div>
+                </div>
+
+                <div style={{ fontSize: "12px", marginBottom: "14px", textAlign: "justify" }}>
+                  Por meio do presente instrumento particular, o cotista acima qualificado confere poderes expressos à{" "}
+                  <strong>GAMA PATRIMONIAL</strong> para formalizar junto à administradora autorizada a oferta de lance
+                  para a assembleia ordinária supracitada, sob as seguintes condições irrevogáveis:
+                </div>
+
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12px", marginBottom: "16px" }}>
+                  <tbody>
+                    <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
+                      <td style={{ padding: "6px 0", color: "#64748b" }}>Valor Nominal da Carta de Crédito:</td>
+                      <td style={{ padding: "6px 0", fontWeight: "800", textAlign: "right" }}>
+                        {formatarMoeda(cotaTermo.valorCredito)}
+                      </td>
+                    </tr>
+                    <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
+                      <td style={{ padding: "6px 0", color: "#64748b" }}>Modalidade de Lance Ofertado:</td>
+                      <td style={{ padding: "6px 0", fontWeight: "800", textAlign: "right" }}>
+                        LANCE {cotaTermo.lanceOfertado?.tipo?.toUpperCase() || "EMBUTIDO"}
+                      </td>
+                    </tr>
+                    <tr style={{ borderBottom: "1px solid #e2e8f0" }}>
+                      <td style={{ padding: "6px 0", color: "#64748b" }}>
+                        Valor do Lance Ofertado ({cotaTermo.lanceOfertado?.percentual || 0}%):
+                      </td>
+                      <td style={{ padding: "6px 0", fontWeight: "800", color: "#a88440", textAlign: "right" }}>
+                        {formatarMoeda(cotaTermo.lanceOfertado?.valor || 0)}
+                      </td>
+                    </tr>
+                    <tr style={{ borderBottom: "2px solid #a88440" }}>
+                      <td style={{ padding: "6px 0", fontWeight: "800", color: "#121212" }}>
+                        Crédito Líquido Disponível após Homologação:
+                      </td>
+                      <td
+                        style={{
+                          padding: "6px 0",
+                          fontWeight: "800",
+                          color: "#a88440",
+                          fontSize: "14px",
+                          textAlign: "right",
+                        }}
+                      >
+                        {formatarMoeda(
+                          cotaTermo.valorCredito -
+                            (cotaTermo.lanceOfertado?.tipo === "embutido" ? cotaTermo.lanceOfertado?.valor || 0 : 0),
+                        )}
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+
+                <div style={{ fontSize: "11px", color: "#475569", lineHeight: 1.5, marginBottom: "20px" }}>
+                  <strong>Cláusula Primeira:</strong> Em caso de contemplação nesta assembleia através de lance
+                  embutido, autoriza-se a dedução direta do valor do lance no pagamento do crédito líquido
+                  disponibilizado.
+                  <br />
+                  <strong>Cláusula Segunda:</strong> Caso a oferta de lance não venha a ser contemplada na assembleia,
+                  fica pactuado que nenhuma taxa extraordinária ou débito recairá sobre as parcelas mensais ordinárias
+                  do cotista.
+                  <br />
+                  <strong>Cláusula Terceira:</strong> Documento gerado com certificação de integridade eletrônica Gama
+                  Compliance Kytto em conformidade com as diretrizes do Banco Central do Brasil.
+                </div>
+
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: "30px",
+                    marginTop: "24px",
+                    paddingTop: "20px",
+                    borderTop: "1px dashed #cbd5e1",
+                    textAlign: "center",
+                  }}
+                >
+                  <div>
+                    <div style={{ borderBottom: "1px solid #1e293b", width: "80%", margin: "0 auto 6px auto" }} />
+                    <div style={{ fontSize: "11px", fontWeight: "700" }}>{cotaTermo.clienteNome}</div>
+                    <div style={{ fontSize: "10px", color: "#64748b" }}>Cotista Titular / Representante Legal</div>
+                  </div>
+                  <div>
+                    <div style={{ borderBottom: "1px solid #1e293b", width: "80%", margin: "0 auto 6px auto" }} />
+                    <div style={{ fontSize: "11px", fontWeight: "700" }}>GAMA PATRIMONIAL ASSESSORIA</div>
+                    <div style={{ fontSize: "10px", color: "#64748b" }}>Mesa de Consórcios Estruturados</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div
+              className="consorcios-modal-rodape"
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+            >
+              <div>
+                {termoCopiado && (
+                  <span
+                    style={{
+                      fontSize: "12px",
+                      color: "#a88440",
+                      fontWeight: "700",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
+                    }}
+                  >
+                    <CheckCircle2 size={14} /> Termo copiado com sucesso!
+                  </span>
+                )}
+              </div>
+              <div style={{ display: "flex", gap: "8px" }}>
+                <button
+                  type="button"
+                  className="consorcios-btn-secundario"
+                  onClick={() => {
+                    const texto = `TERMO DE HOMOLOGAÇÃO DE OFERTA DE LANCE (ANEXO B)\nGAMA PATRIMONIAL\nCotista: ${cotaTermo.clienteNome}\nCPF/CNPJ: ${cotaTermo.clienteCpfCnpj || "Cadastrado"}\nAdministradora: ${cotaTermo.administradoraNome}\nGrupo: ${cotaTermo.grupo} · Cota: ${cotaTermo.cota}\nValor da Carta: ${formatarMoeda(cotaTermo.valorCredito)}\nLance Ofertado: ${formatarMoeda(cotaTermo.lanceOfertado?.valor || 0)} (${cotaTermo.lanceOfertado?.percentual}%)\nCrédito Líquido: ${formatarMoeda(cotaTermo.valorCredito - (cotaTermo.lanceOfertado?.tipo === "embutido" ? cotaTermo.lanceOfertado?.valor || 0 : 0))}\nAssembleia: ${cotaTermo.proximaAssembleia}\nProtocolo: KYTTO-GP-${cotaTermo.id}-${new Date().getFullYear()}`;
+                    navigator.clipboard.writeText(texto);
+                    setTermoCopiado(true);
+                    setTimeout(() => setTermoCopiado(false), 3000);
+                  }}
+                >
+                  <Download size={14} /> Copiar Texto
+                </button>
+                <button type="button" className="consorcios-btn-principal" onClick={() => window.print()}>
+                  <FileText size={14} /> Imprimir / PDF
+                </button>
+                <button type="button" className="consorcios-btn-secundario" onClick={() => setModalTermoAberto(false)}>
+                  Fechar
+                </button>
+              </div>
             </div>
           </div>
         </div>
