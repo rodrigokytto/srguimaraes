@@ -243,7 +243,10 @@ export default function FvsObraOffline() {
               </label>
               <label>
                 Gravidade
-                <select value={ncGravidade} onChange={(e) => setNcGravidade(e.target.value as "media")}>
+                <select
+                  value={ncGravidade}
+                  onChange={(e) => setNcGravidade(e.target.value as "baixa" | "media" | "alta" | "critica")}
+                >
                   <option value="baixa">Baixa</option>
                   <option value="media">Média</option>
                   <option value="alta">Alta</option>

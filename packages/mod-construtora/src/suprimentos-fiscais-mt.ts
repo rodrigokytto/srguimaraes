@@ -44,7 +44,12 @@ export const entradaAliquota = z.object({
   adicionalFcpPct: z.number().min(0).max(5).optional(),
   vigenteDesde: z.string().regex(DATA, "Vigência no formato AAAA-MM-DD."),
   norma: z.string().trim().min(5, "Informe a norma (lei, decreto ou regulamento) que fixa a alíquota.").max(300),
-  fonteUrl: z.string().trim().url("URL da norma inválida.").optional(),
+  fonteUrl: z
+    .string()
+    .trim()
+    .url("URL da norma inválida.")
+    .refine((u) => /^https?:\/\//i.test(u), "URL deve ser http(s).")
+    .optional(),
   registradoPor: z.string().trim().min(1).max(120),
 });
 export type EntradaAliquota = z.input<typeof entradaAliquota>;

@@ -216,7 +216,7 @@ export function MonitorIndicesConstrutora() {
                 {t.valor}
               </strong>
               <span style={{ fontSize: "12px", color: "#475569" }}>{t.detalhe}</span>
-              {s.ultima && (
+              {s.ultima && /^https?:\/\//i.test(s.ultima.fonteUrl) && (
                 <a href={s.ultima.fonteUrl} target="_blank" rel="noreferrer" style={{ fontSize: "12px" }}>
                   Ver fonte
                 </a>

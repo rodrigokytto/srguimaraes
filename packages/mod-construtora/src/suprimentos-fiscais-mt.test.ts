@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   aliquotaInterestadual,
   calcularDifal,
+  entradaAliquota,
   ServicoSuprimentosFiscaisMt,
   situacaoCertidao,
 } from "./suprimentos-fiscais-mt.ts";
@@ -172,5 +173,12 @@ describe("serviço por tenant e empresa", () => {
       registradaPor: "u1",
     });
     expect((await s.situacaoFornecedor(T, E, CNPJ)).situacao).toBe("vencida");
+  });
+});
+
+describe("URL da norma", () => {
+  it("só aceita http(s), nunca javascript:", () => {
+    expect(entradaAliquota.safeParse(aliquotaMt).success).toBe(true);
+    expect(entradaAliquota.safeParse({ ...aliquotaMt, fonteUrl: "javascript:alert(1)" }).success).toBe(false);
   });
 });
