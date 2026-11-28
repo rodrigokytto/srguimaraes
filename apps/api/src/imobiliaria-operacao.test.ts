@@ -1066,17 +1066,7 @@ describe("vistorias", () => {
     expect(f.json().foto.hashSha256).toHaveLength(64);
     const baixada = await m.app.inject({ method: "GET", url: f.json().foto.url, headers: como("anaA") });
     expect(Buffer.from(baixada.rawPayload).equals(imagem)).toBe(true);
-    expect(
-      (
-        await m.app.inject({
-          method: "POST",
-          url: `/api/locacao/vistorias/${v.id}/assinar`,
-          headers: como("anaA"),
-          payload: { tipoSignatario: "locatario" },
-        })
-      ).statusCode,
-    ).toBe(409);
-    await m.app.inject({ method: "POST", url: `/api/locacao/vistorias/${v.id}/concluir`, headers: como("anaA") });
+    // Desde 27/11 (assinatura na tela), a primeira assinatura conclui a vistoria em andamento; depois disso nada muda.
     for (const p of ["locatario", "locador", "vistoriador"]) {
       const a = await m.app.inject({
         method: "POST",
@@ -1333,7 +1323,9 @@ describe("vistorias", () => {
     const padesData = padesRes.json();
     expect(padesData.ok).toBe(true);
     expect(padesData.assinaturaIcp).toBeDefined();
-    expect(padesData.assinaturaIcp.padrao).toContain("ICP-Brasil");
+    // Sem certificado ICP-Brasil no cofre, o selo diz que é de homologação (pacote 10).
+    expect(padesData.assinaturaIcp.padrao).toMatch(/homologação/);
+    expect(padesData.assinaturaIcp.carimboTempoRfc3161).toBe(false);
     expect(padesData.assinaturaIcp.titular).toContain("CASA NOVA IMOVEIS");
 
     // 8. Download do PDF PAdES
