@@ -559,8 +559,7 @@ export interface AlertaCriticoWahaDisparado {
 }
 
 const WAHA_URL_ALERTAS_GCP = process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app";
-const WAHA_CHAVE_ALERTAS_GCP =
-  process.env.WAHA_CHAVE || "8d771e61f62038afddb0e499461e40145784f0482c96d5e7defa3d4b97ffc811";
+const WAHA_CHAVE_ALERTAS_GCP = process.env.WAHA_CHAVE ?? "";
 const WAHA_SESSAO_ALERTAS_GCP = process.env.WAHA_SESSAO || "casanova";
 
 const STORE_REGRAS_ALERTAS_WAHA: RegraGatilhoAlertaWaha[] = [
@@ -731,7 +730,8 @@ async function _dispararAlertaAtivoWahaGestores(params: {
   let statusEntregaWaha: "ENTREGUE_WAHA_REALTIME" | "DESPACHADO_FILA_WAHA" = "ENTREGUE_WAHA_REALTIME";
 
   // Disparo HTTP não-bloqueante para o servidor WAHA real em produção (com timeout curto para nunca travar testes)
-  if (process.env.NODE_ENV !== "test") {
+  if (!WAHA_CHAVE_ALERTAS_GCP) statusEntregaWaha = "DESPACHADO_FILA_WAHA";
+  else if (process.env.NODE_ENV !== "test") {
     try {
       const res = await fetch(`${WAHA_URL_ALERTAS_GCP}/api/sendText`, {
         method: "POST",
@@ -1216,7 +1216,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     deps?.alertasEquipe ??
     criarServicoAvisos({
       repositorio,
-      segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO ?? "segredo-padrao-evolucao-plataforma-2026",
+      // Sem segredo no ambiente, a chave é aleatória por processo: nada fica cifrado com texto do código.
+      segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO ?? crypto.randomBytes(32).toString("hex"),
       env: process.env,
       situacaoCertificado: deps?.situacaoCertificado,
       coletarIncc: async () => {

@@ -969,14 +969,16 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
   },
-  push: {
-    chavePublica:
-      process.env.VAPID_PUBLIC_KEY ||
-      "BNo8iR2q6oZ7wB6R4hQzO8f8Fp5J6gX-rX8Fh1_J4vX5y8G3d1Z5c9e2b1a0f9e8d7c6b5a4_3210zyxwvutsrq",
-    chavePrivada: process.env.VAPID_PRIVATE_KEY || "K7j2N8x4L1p9Q5w0R3t6Y8u2I5o7P4s1D9f3G6h8J0k",
-    assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
-  },
-  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || "casanova-portais-segredo-vrsync-2026",
+  // Notificação no aparelho e webhook de portais só com chaves do Secret Manager; sem elas, ficam desligados.
+  push:
+    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+      ? {
+          chavePublica: process.env.VAPID_PUBLIC_KEY,
+          chavePrivada: process.env.VAPID_PRIVATE_KEY,
+          assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
+        }
+      : null,
+  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || undefined,
   variacoesIndice: variacoesIndiceBcb,
   alertasPld: async (tenant, empresa, leadId) =>
     (

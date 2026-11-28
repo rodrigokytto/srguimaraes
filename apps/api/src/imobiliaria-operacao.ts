@@ -1522,32 +1522,34 @@ export async function registrarOperacaoImobiliaria(
         /\/$/,
         "",
       );
-      const wahaChave = process.env.WAHA_CHAVE_MESTRA || process.env.WAHA_API_KEY || "casanova-waha-secret-2026";
+      const wahaChave = process.env.WAHA_CHAVE_MESTRA || process.env.WAHA_API_KEY || "";
 
-      try {
-        const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Api-Key": wahaChave,
-          },
-          body: JSON.stringify({
-            session: "casanova",
-            chatId,
-            text: b.mensagem,
-          }),
-          signal: AbortSignal.timeout(6000),
-        });
+      if (!wahaChave) erroWaha = "WhatsApp (WAHA) sem chave configurada.";
+      else
+        try {
+          const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Api-Key": wahaChave,
+            },
+            body: JSON.stringify({
+              session: "casanova",
+              chatId,
+              text: b.mensagem,
+            }),
+            signal: AbortSignal.timeout(6000),
+          });
 
-        if (respWaha.ok) {
-          const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
-          wamidReal = dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || `waha_roleta_${Date.now()}`;
-        } else {
-          erroWaha = `HTTP ${respWaha.status}`;
+          if (respWaha.ok) {
+            const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
+            wamidReal = dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || `waha_roleta_${Date.now()}`;
+          } else {
+            erroWaha = `HTTP ${respWaha.status}`;
+          }
+        } catch (errW) {
+          erroWaha = errW instanceof Error ? errW.message : String(errW);
         }
-      } catch (errW) {
-        erroWaha = errW instanceof Error ? errW.message : String(errW);
-      }
 
       await deps.crm.transacao(e.tenantId, async (tx) => {
         const atual = await tx.obter<DistribuicaoRoleta>("roleta_distribuicao", b.leadId, e.empresaId);
