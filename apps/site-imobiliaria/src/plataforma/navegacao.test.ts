@@ -253,6 +253,12 @@ describe("permissões e entrada", () => {
     expect(nomesModulos).toContain("Relacionamento");
     expect(nomesModulos).toContain("Crédito e financeiro");
     expect(nomesModulos).toContain("Administração e TI");
+
+    const todasSecoesGama = menuGama.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes));
+    const labelsGama = todasSecoesGama.map((s) => s.label);
+    const pathsGama = todasSecoesGama.map((s) => s.path);
+    expect(labelsGama).not.toContain("Agentes e processos");
+    expect(pathsGama).not.toContain("/agentes");
   });
 
   it("quem não usa o Hoje entra na tela inicial do primeiro módulo visível", () => {

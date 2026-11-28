@@ -139,7 +139,10 @@ function gerarFotosPadraoParaImovel(imovel: { codigo: string; titulo: string; fo
     "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
   ];
   return COMODOS_SUGERIDOS.slice(0, 6).map((comodoNome, idx) => {
-    const url = fotosExistentes[idx] || fotosRef[idx % fotosRef.length];
+    const url: string =
+      fotosExistentes[idx] ||
+      fotosRef[idx % fotosRef.length] ||
+      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c";
     return {
       comodoNome,
       foto: {
@@ -149,7 +152,7 @@ function gerarFotosPadraoParaImovel(imovel: { codigo: string; titulo: string; fo
         hashSha256: `sha256-cn-${imovel.codigo.toLowerCase()}-${idx + 1}-f${Date.now().toString(16)}`,
         dataHora: new Date().toISOString(),
         avariaDetectada: false,
-      },
+      } as Foto,
     };
   });
 }
@@ -445,11 +448,11 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
         const doImovel = resp.dados.vistorias.filter(
           (v) => v.imovelCodigo.toLowerCase() === imovel.codigo.toLowerCase(),
         );
-        if (doImovel.length > 0) {
+        if (doImovel.length > 0 && doImovel[0]) {
           setVistorias(doImovel);
           const primeiro = doImovel[0];
           const det = await chamar<{ vistoria: Vistoria }>(`/api/locacao/vistorias/${primeiro.id}`);
-          const vistoriaBase = det.ok ? det.dados.vistoria : primeiro;
+          const vistoriaBase = det.ok && det.dados ? det.dados.vistoria : primeiro;
           const vistoriaCompleta = enriquecerVistoriaCompletamente(vistoriaBase);
           setVistoriaAtiva(vistoriaCompleta);
           setCarregando(false);
