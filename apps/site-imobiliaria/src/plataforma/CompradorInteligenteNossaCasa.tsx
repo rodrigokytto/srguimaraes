@@ -283,14 +283,6 @@ export default function CompradorInteligenteCasaNova({
       ferramentas: ["rastrear_carga_rodoviaria", "calcular_frete_tga_km"],
     },
     {
-      id: "mcp-git-open-sinapi",
-      nome: "MCP Git Open SINAPI / SICRO MT",
-      latencia: "12ms",
-      protocolo: "2024-11-05",
-      descricao: "Repositórios abertos com tabelas de composições unitárias da Caixa/IBGE para MT.",
-      ferramentas: ["cotar_insumo_multicanal_mt", "auditar_preco_sinapi_mt"],
-    },
-    {
       id: "mcp-edi-fornecedores",
       nome: "MCP EDI & Marketplaces Transmissão Direta",
       latencia: "64ms",

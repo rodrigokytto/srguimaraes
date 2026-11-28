@@ -2897,6 +2897,79 @@ Gere um parecer executivo de alto nível profissional contendo:
     },
   };
 
+  const entradaSinapiAgente = z
+    .object({
+      codigo: z
+        .string()
+        .trim()
+        .regex(/^[0-9A-Za-z./-]{1,20}$/)
+        .optional(),
+      termo: z.string().trim().min(2).max(100).optional(),
+      uf: z.string().trim().length(2).toUpperCase().default("MT"),
+      mes: z
+        .string()
+        .regex(/^\d{4}-(0[1-9]|1[0-2])$/)
+        .optional(),
+      desoneracao: z.enum(["desonerado", "nao_desonerado"]).default("desonerado"),
+      tipo: z.enum(["insumo", "composicao"]).optional(),
+      limite: z.number().int().min(1).max(20).default(10),
+    })
+    .refine((d) => d.codigo || d.termo, "Informe o código SINAPI ou um termo de busca.");
+  const ferramentaSinapi: FerramentaAgente = {
+    nome: "construtora_consultar_composicao_sinapi",
+    descricao:
+      "Consulta o preço unitário de composições e insumos na base SINAPI (Caixa/IBGE) importada pela equipe, por código ou termo, UF, mês de referência e regime de desoneração. Sem mês, usa o mais recente carregado. Sem base carregada, responde que não há carga. Só leitura.",
+    entrada: entradaSinapiAgente,
+    permissao: "construtora.ler",
+    efeitoColateral: false,
+    async executar(ctx, entrada) {
+      exigir(ctx, "construtora.ler");
+      const d = entradaSinapiAgente.parse(entrada);
+      await empresa(ctx.tenantId);
+      const meses = (await config.sinapi.referencias(ctx.tenantId))
+        .filter((r) => r.uf === d.uf && r.desoneracao === d.desoneracao)
+        .map((r) => r.mes)
+        .sort((a, b) => b.localeCompare(a));
+      const mes = d.mes ?? meses[0];
+      const referencia = { uf: d.uf, mes: mes ?? null, desoneracao: d.desoneracao };
+      if (!mes || !meses.includes(mes))
+        return {
+          encontrado: false,
+          referencia,
+          mesesDisponiveis: meses,
+          motivo: mes
+            ? `Base SINAPI ${d.uf} ${d.desoneracao} de ${mes} não carregada.`
+            : `Base SINAPI ${d.uf} ${d.desoneracao} não carregada. Importe o arquivo da Caixa em Orçamento > SINAPI.`,
+          itens: [],
+        };
+      const achados = d.codigo
+        ? [await config.sinapi.obter(ctx.tenantId, { uf: d.uf, mes, desoneracao: d.desoneracao, codigo: d.codigo })]
+        : await config.sinapi.buscar(ctx.tenantId, {
+            uf: d.uf,
+            mes,
+            desoneracao: d.desoneracao,
+            termo: d.termo,
+            limite: d.limite,
+          });
+      const itens = achados
+        .filter((i): i is NonNullable<typeof i> => !!i && (!d.tipo || i.tipo === d.tipo))
+        .map((i) => ({
+          codigo: i.codigo,
+          tipo: i.tipo,
+          descricao: i.descricao,
+          unidade: i.unidade,
+          precoCentavos: i.precoCentavos,
+        }));
+      return {
+        encontrado: itens.length > 0,
+        referencia,
+        mesesDisponiveis: meses,
+        fonte: "SINAPI (Caixa/IBGE) — base importada pela equipe",
+        itens,
+      };
+    },
+  };
+
   const comercial = {
     empresa,
     async diagnosticoNegocios(ctx: ContextoPlataforma & { tenantId: string }, site: string) {
@@ -2990,6 +3063,7 @@ Gere um parecer executivo de alto nível profissional contendo:
         ferramentaStatus,
         ferramentaAtrasadas,
         ferramentaSimulacao,
+        ferramentaSinapi,
         {
           nome: "construtora_inteligencia_territorial",
           descricao:

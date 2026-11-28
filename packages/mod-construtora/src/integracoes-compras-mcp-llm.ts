@@ -274,17 +274,6 @@ export const SERVIDORES_MCP_CONECTADOS: ServidorMcpInfo[] = [
     ferramentasContidas: ["rastrear_carga_rodoviaria", "calcular_frete_tga_km", "consultar_postos_fiscais_mt"],
   },
   {
-    id: "mcp-git-open-sinapi",
-    nome: "MCP Git Open SINAPI / SICRO MT",
-    versaoProtocolo: "2024-11-05",
-    transporte: "stdio",
-    status: "conectado",
-    latenciaMs: 12,
-    descricao:
-      "Acesso a repositórios abertos de composições unitárias da Caixa/IBGE e DNIT para o Estado de Mato Grosso.",
-    ferramentasContidas: ["consultar_composicao_sinapi", "comparar_preco_balcao_sinapi", "extrair_fator_bdi_mt"],
-  },
-  {
     id: "mcp-edi-fornecedores",
     nome: "MCP EDI & Marketplaces Transmissão Direta",
     versaoProtocolo: "2024-11-05",
@@ -321,13 +310,6 @@ export const FERRAMENTAS_MCP_DISPONIVEIS: FerramentaMcpExecutavel[] = [
     descricao: "Obtém a linha do tempo e coordenadas dos postos fiscais de MT para uma carga em trânsito.",
     parametrosSchema: { codigoRastreio: "string" },
     origemGitOpen: "github.com/nossacasa-open/mcp-logistica-mt",
-  },
-  {
-    nome: "consultar_composicao_sinapi",
-    servidorId: "mcp-git-open-sinapi",
-    descricao: "Recupera custo de insumo e mão de obra desonerado/não-desonerado para Cuiabá/Tangará da Serra.",
-    parametrosSchema: { codigoItem: "string", mesAno: "string" },
-    origemGitOpen: "github.com/nossacasa-open/sinapi-matogrosso-open",
   },
   {
     nome: "transmitir_ordem_compra_edi",

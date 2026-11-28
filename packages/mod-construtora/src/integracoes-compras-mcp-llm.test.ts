@@ -58,7 +58,8 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
       expect(nomes).not.toContain("mcp-sefaz-mt");
       expect(nomes).toContain("mcp-banco-central-pix");
       expect(nomes).toContain("mcp-logistica-rastreamento");
-      expect(nomes).toContain("mcp-git-open-sinapi");
+      // SINAPI vem da base gravada, pela ferramenta de agente construtora_consultar_composicao_sinapi.
+      expect(nomes).not.toContain("mcp-git-open-sinapi");
       expect(nomes).toContain("mcp-edi-fornecedores");
     });
 
