@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { lerTokenPainel } from "../lib/api";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "./operacao/api";
 import { ValidadorCriptograficoModal } from "./operacao/ValidadorCriptograficoModal";
@@ -113,6 +114,10 @@ const STATUS: Record<Vistoria["status"], string> = {
 };
 
 export function VistoriaImoveisApp() {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
+  const corPrimaria = ehGama ? "#C6A15B" : "#0080A9";
+  const nomeMarca = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA IMÓVEIS";
   const [lista, setLista] = useState<Vistoria[]>([]);
   const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);
   const [aberta, setAberta] = useState<
@@ -211,9 +216,9 @@ export function VistoriaImoveisApp() {
     // Carimbo pericial visual na foto
     ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
     ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
-    ctx.fillStyle = "#C6A15B";
+    ctx.fillStyle = corPrimaria;
     ctx.font = "bold 15px sans-serif";
-    const carimbo = `GAMA PATRIMONIAL · LAUDO PERICIAL · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
+    const carimbo = `${nomeMarca} · LAUDO PERICIAL IA · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
     ctx.fillText(carimbo, 16, canvas.height - 16);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
@@ -231,7 +236,7 @@ export function VistoriaImoveisApp() {
     );
 
     pararCamera();
-  }, [modalFoto, pararCamera]);
+  }, [modalFoto, pararCamera, corPrimaria, nomeMarca]);
 
   const selecionarArquivoFoto = (file: File) => {
     const reader = new FileReader();
@@ -1340,8 +1345,7 @@ export function VistoriaImoveisApp() {
                           textAlign: "left",
                         }}
                       >
-                        GAMA PATRIMONIAL · CÂMERA AO VIVO ·{" "}
-                        {cameraFacingMode === "environment" ? "TRASEIRA" : "FRONTAL"}
+                        {nomeMarca} · CÂMERA AO VIVO · {cameraFacingMode === "environment" ? "TRASEIRA" : "FRONTAL"}
                       </div>
                     </div>
                     <div
