@@ -330,9 +330,9 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
         const doImovel = resp.dados.vistorias.filter(
           (v) => v.imovelCodigo.toLowerCase() === imovel.codigo.toLowerCase(),
         );
-        if (doImovel.length > 0) {
+        const primeiro = doImovel[0];
+        if (primeiro) {
           setVistorias(doImovel);
-          const primeiro = doImovel[0];
           const det = await chamar<{ vistoria: Vistoria }>(`/api/locacao/vistorias/${primeiro.id}`);
           if (det.ok) {
             setVistoriaAtiva(det.dados.vistoria);
