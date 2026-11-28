@@ -197,13 +197,13 @@ export function Imoveis() {
             className="botao"
             to="/plataforma/vistorias"
             style={{
-              background: "#c6a15b",
-              color: "#121212",
-              borderColor: "#a88440",
+              background: ehGama ? "#c6a15b" : "#0080A9",
+              color: ehGama ? "#121212" : "#ffffff",
+              borderColor: ehGama ? "#a88440" : "#006687",
               fontWeight: 700,
             }}
           >
-            <ClipboardCheck aria-hidden="true" size={16} /> Central de Vistorias
+            <ClipboardCheck aria-hidden="true" size={16} /> {ehGama ? "Central de Vistorias" : "Vistorias com IA"}
           </Link>
           <Link className="botao" to={`${raiz}/imoveis/novo`}>
             <Plus aria-hidden="true" /> Cadastrar imóvel
@@ -619,13 +619,13 @@ export function obterColunasImoveis(
             )}
             <button
               type="button"
-              title="Vistoria pericial do imóvel: fotos, IA e assinatura digital"
+              title="Vistoria pericial do imóvel com Inteligência Artificial e Laudo Oficial"
               onClick={() => onAbrirVistoria(i)}
               style={{
                 padding: "5px 9px",
-                background: "#fdf8ee",
-                color: "#8a6d2b",
-                border: "1px solid #c6a15b",
+                background: ehGama ? "#fdf8ee" : "#f0f9ff",
+                color: ehGama ? "#8a6d2b" : "#0369a1",
+                border: ehGama ? "1px solid #c6a15b" : "1px solid #38bdf8",
                 borderRadius: "6px",
                 cursor: "pointer",
                 display: "inline-flex",
@@ -633,11 +633,11 @@ export function obterColunasImoveis(
                 gap: "5px",
                 fontSize: "11px",
                 fontWeight: 700,
-                boxShadow: "0 1px 2px rgba(198, 161, 91, 0.12)",
+                boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(0, 128, 169, 0.15)",
                 whiteSpace: "nowrap",
               }}
             >
-              <ClipboardCheck size={14} /> Vistoria
+              <ClipboardCheck size={14} /> {ehGama ? "Vistoria" : "Vistoria IA"}
             </button>
             {ehGama && (
               <button
@@ -884,13 +884,13 @@ function ListaMovel({
                 )}
                 <button
                   type="button"
-                  title="Vistoria pericial do imóvel: fotos, IA e assinatura digital"
+                  title="Vistoria pericial do imóvel com Inteligência Artificial e Laudo Oficial"
                   onClick={() => onAbrirVistoria(i)}
                   style={{
                     padding: "5px 10px",
-                    background: "#fdf8ee",
-                    color: "#8a6d2b",
-                    border: "1px solid #c6a15b",
+                    background: ehGama ? "#fdf8ee" : "#f0f9ff",
+                    color: ehGama ? "#8a6d2b" : "#0369a1",
+                    border: ehGama ? "1px solid #c6a15b" : "1px solid #38bdf8",
                     borderRadius: "6px",
                     fontSize: "11px",
                     fontWeight: 700,
@@ -898,10 +898,10 @@ function ListaMovel({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
-                    boxShadow: "0 1px 2px rgba(198, 161, 91, 0.12)",
+                    boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(0, 128, 169, 0.15)",
                   }}
                 >
-                  <ClipboardCheck size={13} /> Vistoria
+                  <ClipboardCheck size={13} /> {ehGama ? "Vistoria" : "Vistoria IA"}
                 </button>
                 {ehGama && (
                   <button
