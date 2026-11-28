@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   avaliarConformidadeFvs,
   calcularAvancoGlobalMedicao,
+  conferirRegistroCampo,
+  hashRegistroCampo,
   type ItemInspecaoFvs,
-  type PacoteSincronizacaoOffline,
-  processarSincronizacaoAppCampo,
+  type RegistroCampo,
+  RegistroCampoSchema,
 } from "./app-campo-inspecoes.ts";
 
 describe("Módulo de App de Campo e Inspeções PBQP-H", () => {
@@ -65,64 +67,33 @@ describe("Módulo de App de Campo e Inspeções PBQP-H", () => {
     expect(avanco).toBe(65);
   });
 
-  it("deve processar pacote de sincronização offline com sucesso", () => {
-    const pacote: PacoteSincronizacaoOffline = {
-      idDispositivo: "tablet-campo-01",
-      timestampEnvio: new Date().toISOString(),
-      fvsCriadas: [
-        {
-          id: "fvs-1",
-          codigo: "FVS-ALV-001",
-          obraId: "obra-taruma",
-          unidadeOuLocal: "Casa 05",
-          etapaEap: "03.01 - Alvenaria",
-          dataHora: "2026-11-17T10:00:00Z",
-          inspetorNome: "Eng. Marcos Almeida",
-          inspetorRegistro: "CREA-MT 48.912/D",
-          geolocalizacao: { latitude: -14.622, longitude: -57.491, precisaoMetros: 3.5 },
-          itens: [{ id: "i1", descricao: "Prumo", criterioAceitacao: "< 2mm", resultado: "conforme" }],
-          statusFinal: "aprovado",
-          assinaturaDigitalHash: "sha256-mock-hash",
-          sincronizadoServidor: false,
-        },
+  it("confere a assinatura SHA-256 do registro feito no aparelho e recusa conteúdo alterado", () => {
+    const conteudo = {
+      id: "6f1c1c3e-8f5a-4b7e-9a51-0c2d4e6f8a10",
+      obraId: "obra-1",
+      servico: "Alvenaria de vedação",
+      local: "Casa 04",
+      itens: [
+        { descricao: "Prumo", criterio: "até 3 mm", resultado: "conforme" as const, observacao: "" },
+        { descricao: "Junta", criterio: "10 a 15 mm", resultado: "nao_conforme" as const, observacao: "18 mm" },
       ],
-      medicoesCriadas: [
-        {
-          id: "med-1",
-          numeroMedicao: 3,
-          obraId: "obra-taruma",
-          periodoInicio: "2026-11-01",
-          periodoFim: "2026-11-15",
-          engenheiroFiscalNome: "Eng. Marcos Almeida",
-          engenheiroFiscalCrea: "CREA-MT 48.912/D",
-          itens: [],
-          percentualFisicoGlobalCalculado: 42.5,
-          status: "enviado_para_aprovacao",
-          dataHoraEnvio: "2026-11-17T11:00:00Z",
-        },
-      ],
-      ocorrenciasCriadas: [
-        {
-          id: "oc-1",
-          obraId: "obra-taruma",
-          titulo: "Falta de EPI - Encarregado de armação",
-          gravidade: "media",
-          tipo: "seguranca_nr18",
-          localizacao: "Canteiro Central",
-          descricao: "Operário sem óculos de proteção durante corte de vergalhão.",
-          responsavelResolucao: "Téc. Segurança Silva",
-          prazoResolucao: "2026-11-17",
-          fotos: [],
-          status: "aberta",
-          dataAbertura: "2026-11-17T09:00:00Z",
-        },
-      ],
+      observacoes: "",
+      inspecionadoEm: "2026-11-27T13:00:00.000Z",
     };
-
-    const res = processarSincronizacaoAppCampo(pacote);
-    expect(res.sucesso).toBe(true);
-    expect(res.totalFvsProcessadas).toBe(1);
-    expect(res.totalMedicoesProcessadas).toBe(1);
-    expect(res.totalOcorrenciasProcessadas).toBe(1);
+    const assinante = { nome: "Inspetor Sintético", registro: null, assinadoEm: "2026-11-27T13:05:00.000Z" };
+    const sha256 = hashRegistroCampo({ tipo: "fvs", conteudo, assinatura: assinante });
+    // Mesmo vetor conferido pelo app offline (apps/site-imobiliaria/src/pwa/fvs-campo.test.ts).
+    expect(sha256).toBe(VETOR_FVS);
+    const registro: RegistroCampo = RegistroCampoSchema.parse({
+      tipo: "fvs",
+      conteudo,
+      assinatura: { ...assinante, sha256 },
+    });
+    expect(conferirRegistroCampo(registro)).toEqual({ valido: true, sha256, statusFvs: "reprovado_com_ressalvas" });
+    const alterado = structuredClone(registro);
+    if (alterado.tipo === "fvs") alterado.conteudo.itens[1]!.resultado = "conforme";
+    expect(conferirRegistroCampo(alterado).valido).toBe(false);
   });
 });
+
+const VETOR_FVS = "addf2305dfc85672be7e2f8529801f3120a7dcce0041e432e59bb6dc9ef2231a";

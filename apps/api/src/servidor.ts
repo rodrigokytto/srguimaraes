@@ -60,8 +60,10 @@ import {
   usuarios,
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
+import { registrarConstrutoraAppCampo } from "./construtora-app-campo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
+import { registrarConstrutoraObraFinanceiro } from "./construtora-obra-financeiro.ts";
 import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
@@ -810,6 +812,22 @@ const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+});
+await registrarConstrutoraObraFinanceiro(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
+  obras: {
+    listar: (t, e) => construtora.servico.listarObras(t, e),
+    indicadores: (t, e, id) => construtora.servico.indicadores(t, e, id),
+  },
+  razao: razaoErp,
+});
+await registrarConstrutoraAppCampo(app, {
+  repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
+  obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
 });
 const servicoResolve = await registrarResolveServidor(app, {
   repositorio: registros("dados"),

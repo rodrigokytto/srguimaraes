@@ -1,14 +1,11 @@
 import {
   auditarMinutaContratual,
-  avaliarConformidadeFvs,
   calcularAvancoGlobalObra,
-  calcularBdi,
   calcularLinhaBalanco,
   gerarPlanoVendaPlanta,
   processarArquivoIfcTexto,
-  processarSincronizacaoAppCampo,
 } from "@plataforma/mod-construtora";
-import { calcularApuracaoRet, calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
+import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -268,35 +265,8 @@ END-ISO-10303-21;`;
   // --------------------------------------------------------------------------
   // 7. FISCAL E CONTÁBIL DA CONSTRUTORA (RET LEI 10.931/2004 & ISSQN TANGARÁ)
   // --------------------------------------------------------------------------
-  app.post("/api/construtora/fiscal/apurar-ret", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      obraId: z.string().default("obra-taruma-prime"),
-      nomeEmpreendimento: z.string().default("Residencial Tarumã Prime"),
-      cnpjPatrimonioAfetacao: z.string().default("12.345.678/0002-00"),
-      mesAnoCompetencia: z.string().default("2026-11"),
-      receitaBrutaVendasCentavos: z.number().positive(),
-      receitaBrutaJurosMultasCentavos: z.number().nonnegative().default(0),
-      enquadramento: z.enum(["ret_geral_4pct", "ret_mcmv_1pct"]).default("ret_geral_4pct"),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply
-        .status(400)
-        .send({ ok: false, erro: "Dados inválidos para apuração do RET", detalhes: parsed.error.issues });
-    }
-
-    const apuracao = calcularApuracaoRet(parsed.data);
-
-    return reply.send({
-      ok: true,
-      legislacao: "Lei Federal nº 10.931/2004 - Regime Especial de Tributação (Patrimônio de Afetação)",
-      apuracao,
-    });
-  });
+  // Apuração do RET por obra: gravada por competência em construtora-obra-financeiro.ts, a partir das
+  // receitas recebidas no razão (a rota antiga com CNPJ e competência padrão inventados foi removida).
 
   app.post("/api/construtora/fiscal/issqn-tangara", async (req, reply) => {
     const sessao = await exigirAutenticacao(req, reply);
@@ -325,154 +295,9 @@ END-ISO-10303-21;`;
     });
   });
 
-  // --------------------------------------------------------------------------
-  // 8. APP DE CAMPO & INSPEÇÕES DE QUALIDADE PBQP-H (FVS / FVM)
-  // --------------------------------------------------------------------------
-  app.post("/api/construtora/app-campo/inspecoes", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
+  // 8. App de campo (FVS e não conformidades offline, assinadas): construtora-app-campo.ts grava no banco.
+  //    As rotas antigas que só ecoavam o pacote com inspetor e obra padrão inventados foram removidas.
 
-    const schema = z.object({
-      id: z.string().default(() => `fvs-${Date.now()}`),
-      codigo: z.string().default("FVS-ALV-TGA-01"),
-      obraId: z.string().default("obra-taruma-prime"),
-      unidadeOuLocal: z.string().default("Casa 04 - Alvenaria Térreo"),
-      etapaEap: z.string().default("02.01 - Alvenaria Estrutural"),
-      inspetorNome: z.string().default("Eng. Lucas Santos"),
-      inspetorRegistro: z.string().default("CREA-MT 19842/D"),
-      geolocalizacao: z.object({
-        latitude: z.number().default(-14.6225),
-        longitude: z.number().default(-57.4944),
-        precisaoMetros: z.number().default(4.2),
-      }),
-      itens: z.array(
-        z.object({
-          id: z.string(),
-          descricao: z.string(),
-          criterioAceitacao: z.string(),
-          resultado: z.enum(["conforme", "nao_conforme", "nao_se_aplica"]),
-          observacao: z.string().optional(),
-        }),
-      ),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados de FVS inválidos", detalhes: parsed.error.issues });
-    }
-
-    const itensFormatados = parsed.data.itens.map((it) => ({
-      ...it,
-      resultado: it.resultado as "conforme" | "nao_conforme" | "nao_se_aplica",
-    }));
-    const statusFinal = avaliarConformidadeFvs(itensFormatados);
-    const totalConformes = itensFormatados.filter((i) => i.resultado === "conforme").length;
-    const totalNaoConformes = itensFormatados.filter((i) => i.resultado === "nao_conforme").length;
-    const taxaConformidadePct =
-      itensFormatados.length > 0 ? Number(((totalConformes / itensFormatados.length) * 100).toFixed(1)) : 100;
-
-    return reply.send({
-      ok: true,
-      norma: "PBQP-H SiAC / NBR 15575 (Desempenho de Edificações)",
-      inspecao: {
-        ...parsed.data,
-        statusFinal,
-        taxaConformidadePct,
-        totalConformes,
-        totalNaoConformes,
-        requerPlanoAcao: statusFinal !== "aprovado",
-      },
-    });
-  });
-
-  app.post("/api/construtora/app-campo/sincronizar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      dispositivoId: z.string(),
-      versaoApp: z.string().default("1.8.0"),
-      loteMedicoes: z.array(z.any()).default([]),
-      loteInspecoesFvs: z.array(z.any()).default([]),
-      loteOcorrencias: z.array(z.any()).default([]),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Pacote de sincronização inválido" });
-    }
-
-    const resultadoSync = processarSincronizacaoAppCampo({
-      idDispositivo: parsed.data.dispositivoId,
-      timestampEnvio: new Date().toISOString(),
-      fvsCriadas: parsed.data.loteInspecoesFvs,
-      medicoesCriadas: parsed.data.loteMedicoes,
-      ocorrenciasCriadas: parsed.data.loteOcorrencias,
-    });
-
-    return reply.send({
-      ok: true,
-      sincronizacao: resultadoSync,
-    });
-  });
-
-  // --------------------------------------------------------------------------
-  // 9. FINANCEIRO DE OBRAS POR CENTRO DE CUSTO & BDI TCU
-  // --------------------------------------------------------------------------
-  app.get("/api/construtora/financeiro/centros-custo", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const bdiPadrao = calcularBdi({
-      administracao: 4.5,
-      seguro: 0.8,
-      garantia: 0.8,
-      risco: 1.2,
-      despesasFinanceiras: 1.23,
-      tributos: 8.65, // PIS, COFINS, CPRB, ISS Tangará
-      lucro: 7.4,
-    });
-
-    const centrosCusto = [
-      {
-        centroCustoId: "CC-OBRA-01",
-        nome: "Residencial Tarumã Prime (32 Casas)",
-        orcadoCentavos: 1280000000, // R$ 12.800.000,00
-        realizadoCentavos: 691200000, // R$ 6.912.000,00 (54% executado)
-        comprometidoCentavos: 185000000, // R$ 1.850.000,00
-        saldoDisponivelCentavos: 403800000,
-        bdiAplicadoPercentual: bdiPadrao,
-        curvaS: {
-          avancoFisicoPct: 56.4,
-          avancoFinanceiroPct: 54.0,
-          desvioPrazoSemanas: 0,
-          spiIndiceDesempenhoPrazo: 1.02,
-          cpiIndiceDesempenhoCusto: 1.04,
-        },
-      },
-      {
-        centroCustoId: "CC-OBRA-02",
-        nome: "Residencial Parque das Palmeiras (20 Casas MCMV)",
-        orcadoCentavos: 480000000, // R$ 4.800.000,00
-        realizadoCentavos: 120000000, // R$ 1.200.000,00 (25% executado)
-        comprometidoCentavos: 90000000,
-        saldoDisponivelCentavos: 270000000,
-        bdiAplicadoPercentual: bdiPadrao,
-        curvaS: {
-          avancoFisicoPct: 27.0,
-          avancoFinanceiroPct: 25.0,
-          desvioPrazoSemanas: 0,
-          spiIndiceDesempenhoPrazo: 1.05,
-          cpiIndiceDesempenhoCusto: 1.02,
-        },
-      },
-    ];
-
-    return reply.send({
-      ok: true,
-      modeloBdiTcu: "Acórdão TCU nº 2622/2013 - Plenário",
-      bdiPadraoPercentual: bdiPadrao,
-      centrosCusto,
-    });
-  });
+  // 9. Financeiro de obras por centro de custo: lido do razão do ERP em construtora-obra-financeiro.ts
+  //    (o painel fixo com obras, valores e curva S inventados foi removido).
 }

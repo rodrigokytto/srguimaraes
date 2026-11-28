@@ -138,6 +138,8 @@ export const CATEGORIAS_INICIAIS: Array<[CategoriaErp["tipo"], string, GrupoDreE
   ["despesa", "Juros e tarifas bancárias", "outras_despesas"],
   ["despesa", "IRPJ e CSLL", "impostos"],
   ["despesa", "Outras despesas", "despesas_operacionais"],
+  // Provisão do RET da obra (Lei 10.931/2004): tributo sobre a receita, deduz a receita bruta.
+  ["despesa", "RET do patrimônio de afetação", "deducoes"],
 ];
 
 export class ErroRazao extends Error {
@@ -195,6 +197,10 @@ export interface LancamentoAutomatico {
   documentoRef?: string;
   origem: string;
   origemId: string;
+  /** Centro de custo (100%) do lançamento, por exemplo o da obra. */
+  centroCustoId?: string;
+  /** Competência (AAAA-MM-DD) quando difere do vencimento, como na provisão de tributo do mês anterior. */
+  competencia?: string;
 }
 
 export class ServicoRazao {
@@ -299,6 +305,8 @@ export class ServicoRazao {
         documentoRef: texto(80).optional(),
         origem: z.string().min(2).max(40),
         origemId: z.string().min(1).max(120),
+        centroCustoId: z.string().min(1).max(80).optional(),
+        competencia: data.optional(),
       })
       .parse(a);
     const id = `auto-${Buffer.from(d.chave).toString("base64url").slice(0, 100)}`;
@@ -314,7 +322,7 @@ export class ServicoRazao {
         descricao: d.descricao,
         valor: reais(d.valor),
         vencimento: d.vencimento,
-        competencia: d.vencimento,
+        competencia: d.competencia ?? d.vencimento,
         status: "pendente",
         pagoEm: null,
         dataPagamento: null,
@@ -338,6 +346,7 @@ export class ServicoRazao {
       };
       if (existente?.status === "pago" || existente?.status === "cancelado") return existente;
       base.valor = reais(d.valor);
+      if (d.centroCustoId) base.rateios = [{ centroCustoId: d.centroCustoId, percentual: 100, valor: base.valor }];
       if (d.status === "pago") {
         base.status = "pago";
         base.pagoEm = d.pagoEm ?? agora;
@@ -349,6 +358,17 @@ export class ServicoRazao {
       await tx.salvar(TIPO.lancamento, `${empresa}:${id}`, empresa, base);
       return base;
     });
+  }
+
+  /** Lançamentos (não cancelados) com rateio no centro de custo, com a parte do centro em `valorCentro`. */
+  async lancamentosDoCentro(tenant: string, empresa: string, centroCustoId: string) {
+    return (await this.lancamentos(tenant, empresa))
+      .filter((l) => l.status !== "cancelado" && l.rateios.some((r) => r.centroCustoId === centroCustoId))
+      .map((l) => ({
+        ...l,
+        valorCentro: reais(l.rateios.filter((r) => r.centroCustoId === centroCustoId).reduce((s, r) => s + r.valor, 0)),
+      }))
+      .sort((a, b) => a.vencimento.localeCompare(b.vencimento) || a.criadoEm.localeCompare(b.criadoEm));
   }
 
   private async alterar(
