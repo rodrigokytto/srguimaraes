@@ -5,7 +5,6 @@ import {
   despacharTecnicoGeointeligente,
   emitirNfseTangaraDaSerra,
   gerarOrcamentoExpressIa,
-  integrarVistoriaImobiliariaResolve,
   triarMensagemClienteIa,
 } from "./resolve-ia-onda32.ts";
 
@@ -55,39 +54,6 @@ describe("Resolve IA Avançada - Onda v32", () => {
     expect(despacho.slaMaximoHoras).toBe(2); // Emergência = 2 horas
     expect(despacho.distanciaEstimadaKm).toBeGreaterThan(0);
     expect(despacho.tecnicoAtribuido.viaturaPlaca).toBeDefined();
-  });
-
-  it("deve integrar vistoria de locação gerando chamados de reparo com atribuição de responsabilidade legal", () => {
-    const chamado = integrarVistoriaImobiliariaResolve({
-      contratoLocacaoId: "LOC-2026-99",
-      imovelCodigo: "CA-1020",
-      locatarioNome: "Carlos Alberto",
-      proprietarioNome: "Eduardo Fonseca",
-      enderecoImovel: "Rua 15, Jardim Europa, Tangará da Serra - MT",
-      tipoVistoria: "saida",
-      avarias: [
-        {
-          comodo: "Cozinha",
-          item: "Torneira",
-          descricao: "Vedação gasta pingando",
-          responsavel: "inquilino",
-          categoria: "hidraulica",
-        },
-        {
-          comodo: "Sala",
-          item: "Paredes",
-          descricao: "Manchas e furos sem repintura",
-          responsavel: "inquilino",
-          categoria: "pintura",
-        },
-      ],
-    });
-
-    expect(chamado.protocoloOrdem).toMatch(/^RES-LOC-CA-1020-/);
-    expect(chamado.itensAvariasIdentificadas.length).toBe(2);
-    expect(chamado.itensAvariasIdentificadas[0]?.responsavelCusteio).toBe("inquilino");
-    expect(chamado.valorTotalReparosCentavos).toBeGreaterThan(20000);
-    expect(chamado.linkAprovacaoDigital).toContain("casanova.kytto.com.br/resolve");
   });
 
   it("deve triar mensagem de emergência no WhatsApp instruindo corte de energia imediato", () => {

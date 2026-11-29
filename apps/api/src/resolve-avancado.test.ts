@@ -6,7 +6,6 @@ import {
   calcularRepasseTecnico,
   calcularReputacaoPrestador,
   consolidarDreResolve,
-  converterVistoriaEmChamadoResolve,
   emitirNfseResolve,
   gerarCertificadoGarantia,
   gerarDiagnosticoPreditivo,
@@ -271,39 +270,5 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(dre.ebitdaOperacionalCentavos).toBeGreaterThan(0);
     expect(dre.metas.totalOrdensExecutadas).toBe(2);
     expect(dre.metas.ticketMedioCentavos).toBe(65000); // 130000 / 2 = 65000
-  });
-
-  it("11. deve converter laudo de vistoria de locação imobiliária em chamado oficial Resolve", () => {
-    const chamado = converterVistoriaEmChamadoResolve({
-      contratoLocacaoId: "LOC-2026-9912",
-      imovelCodigo: "AP-402",
-      locatarioNome: "Ana Carolina Meireles",
-      locatarioTelefone: "(65) 99655-4433",
-      endereco: "Rua 7, Edifício Alvorada, Apto 402",
-      bairro: "Centro",
-      itensAvariados: [
-        {
-          comodo: "Banheiro Social",
-          item: "Torneira da Pia",
-          descricaoAvaria: "Gotejamento persistente e vedação rompida",
-          responsavelReparo: "locatario",
-          categoriaServico: "hidraulica",
-          precoEstimadoCentavos: 8000,
-        },
-        {
-          comodo: "Quarto Casal",
-          item: "Interruptor Paralelo",
-          descricaoAvaria: "Tecla quebrada sem acionamento",
-          responsavelReparo: "locatario",
-          categoriaServico: "eletrica",
-          precoEstimadoCentavos: 4500,
-        },
-      ],
-    });
-
-    expect(chamado.protocoloOrdem).toMatch(/^RES-LOC-AP-402-/);
-    expect(chamado.itensServico).toHaveLength(2);
-    expect(chamado.valorTotalCentavos).toBe(12500); // 8000 + 4500
-    expect(chamado.origem).toBe("vistoria_locacao_imobiliaria");
   });
 });

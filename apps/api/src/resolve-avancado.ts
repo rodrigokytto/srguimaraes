@@ -12,7 +12,7 @@
  * 8. Comissões e Repasses Pix Automatizados com Split (70/30 próprio, 80/20 terceirizado)
  * 9. NFS-e de Serviços de Manutenção (padrão ABRASF Tangará da Serra MT, LC 116/03 subitens 7.02 / 14.01, ISS 3%)
  * 10. Caixa Diário, DRE Operacional por Especialidade e Metas
- * 11. Integração Laudo de Vistoria da Imobiliária Casa Nova -> Ordens de Serviço Resolve
+ * 11. (A vistoria da locação vira ordem gravada em resolve-locacao.ts.)
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -1050,54 +1050,5 @@ export function consolidarDreResolve(dados: {
       totalOrdensExecutadas: totalOrdens,
       ticketMedioCentavos: ticketMedio,
     },
-  };
-}
-
-// ============================================================================
-// 11. INTEGRAÇÃO LAUDO DE VISTORIA IMOBILIÁRIA -> RESOLVE
-// ============================================================================
-
-export interface ItemVistoriaAvaria {
-  comodo: string;
-  item: string;
-  descricaoAvaria: string;
-  responsavelReparo: "locatario" | "locador";
-  categoriaServico: "eletrica" | "hidraulica" | "pintura" | "marcenaria" | "alvenaria";
-  precoEstimadoCentavos: number;
-}
-
-export function converterVistoriaEmChamadoResolve(params: {
-  contratoLocacaoId: string;
-  imovelCodigo: string;
-  locatarioNome: string;
-  locatarioTelefone: string;
-  endereco: string;
-  bairro: string;
-  itensAvariados: ItemVistoriaAvaria[];
-}): {
-  protocoloOrdem: string;
-  contratoLocacaoId: string;
-  clienteNome: string;
-  itensServico: Array<{ descricao: string; categoria: string; valorCentavos: number }>;
-  valorTotalCentavos: number;
-  origem: "vistoria_locacao_imobiliaria";
-} {
-  const protocolo = `RES-LOC-${params.imovelCodigo}-${Date.now().toString(36).toUpperCase()}`;
-
-  const servicos = params.itensAvariados.map((it) => ({
-    descricao: `Reparo Vistoria [${it.comodo}] - ${it.item}: ${it.descricaoAvaria} (Resp: ${it.responsavelReparo})`,
-    categoria: it.categoriaServico,
-    valorCentavos: it.precoEstimadoCentavos,
-  }));
-
-  const total = servicos.reduce((acc, s) => acc + s.valorCentavos, 0);
-
-  return {
-    protocoloOrdem: protocolo,
-    contratoLocacaoId: params.contratoLocacaoId,
-    clienteNome: params.locatarioNome,
-    itensServico: servicos,
-    valorTotalCentavos: total,
-    origem: "vistoria_locacao_imobiliaria",
   };
 }

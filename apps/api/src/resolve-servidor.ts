@@ -21,7 +21,6 @@ import {
   calcularRepasseTecnico,
   calcularReputacaoPrestador,
   consolidarDreResolve,
-  converterVistoriaEmChamadoResolve,
   emitirNfseResolve,
   gerarCertificadoGarantia,
   gerarDiagnosticoPreditivo,
@@ -113,6 +112,15 @@ export interface OrdemResolve {
   pagamento: { confirmadoEm: string; forma: string; autor: string } | null;
   origem: "loja" | "equipe" | "whatsapp" | "imobiliaria";
   consentimento: { finalidade: "atendimento"; em: string };
+  /** Pessoa do Cliente 360 ligada à ordem (pelo serviço declarado de Pessoas); null quando não identificada. */
+  pessoaId?: string | null;
+  /** Vínculo de origem (ex.: vistoria de locação da imobiliária), só com identificadores. */
+  referencia?: {
+    tipo: "locacao";
+    contratoId: string;
+    imovelCodigo: string;
+    responsavel: "inquilino" | "proprietario" | "a_definir";
+  } | null;
   historico: EventoOrdem[];
   criadaEm: string;
   atualizadaEm: string;
@@ -225,6 +233,8 @@ export interface DepsResolve {
     codigo: string,
     mes: string,
   ) => Promise<{ mes: string; precoCentavos: number } | null>;
+  /** Liga a ordem nova ao Cliente 360 (serviço de Pessoas) e devolve a pessoa; falha não impede o pedido. */
+  vincularCliente360?: (tenant: string, empresa: string, ordem: OrdemResolve) => Promise<string | null>;
   /** Chamado depois de confirmar o pagamento (ex.: lançar a receita no razão do ERP). */
   aoConfirmarPagamento?: (tenant: string, empresa: string, ordem: OrdemResolve) => Promise<void>;
 }
@@ -309,7 +319,12 @@ export class ServicoResolve {
   }
 
   // ----- ordens -----
-  async abrirPedido(dados: unknown, origem: OrdemResolve["origem"] = "loja", autor = "cliente") {
+  async abrirPedido(
+    dados: unknown,
+    origem: OrdemResolve["origem"] = "loja",
+    autor = "cliente",
+    extra: { referencia?: OrdemResolve["referencia"] } = {},
+  ) {
     const d = pedidoPublico.parse(dados);
     const { tenantId, empresaId } = await this.escopo(d.site);
     const catalogo = new Map((await this.catalogo(tenantId, empresaId, true)).map((i) => [i.codigo, i]));
@@ -342,6 +357,8 @@ export class ServicoResolve {
       pagamento: null,
       origem,
       consentimento: { finalidade: "atendimento", em: agora },
+      pessoaId: null,
+      referencia: extra.referencia ?? null,
       historico: [{ em: agora, status: "recebida", texto: "Pedido recebido.", autor }],
       criadaEm: agora,
       atualizadaEm: agora,
@@ -349,6 +366,16 @@ export class ServicoResolve {
     await this.d.repositorio.transacao(tenantId, (tx) =>
       tx.salvar(TIPO.ordem, `${empresaId}:${protocolo}`, empresaId, ordem),
     );
+    if (this.d.vincularCliente360) {
+      const pessoaId = await this.d.vincularCliente360(tenantId, empresaId, ordem).catch(() => null);
+      if (pessoaId) {
+        ordem.pessoaId = pessoaId;
+        await this.d.repositorio.transacao(tenantId, async (tx) => {
+          const atual = await tx.obter<OrdemResolve>(TIPO.ordem, `${empresaId}:${protocolo}`);
+          if (atual) await tx.salvar(TIPO.ordem, `${empresaId}:${protocolo}`, empresaId, { ...atual, pessoaId });
+        });
+      }
+    }
     await this.d
       .avisarEquipe?.(tenantId, `Novo pedido Resolve ${protocolo} (${itens.map((i) => i.nome).join(", ")}).`)
       .catch(() => undefined);
@@ -994,15 +1021,6 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     return responder(reply, async () => {
       const dre = consolidarDreResolve(req.body as any);
       return { sucesso: true, dre };
-    });
-  });
-
-  app.post(`${P}/integracao-locacao`, async (req, reply) => {
-    const c = await equipe(req, reply);
-    if (!c) return;
-    return responder(reply, async () => {
-      const chamado = converterVistoriaEmChamadoResolve(req.body as any);
-      return { sucesso: true, chamado };
     });
   });
 

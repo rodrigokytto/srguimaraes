@@ -5,11 +5,13 @@
  *
  * - Referência SINAPI carregada pela equipe (resolve-sinapi.ts).
  * - Cobrança da ordem no Asaas com baixa pelo webhook (resolve-pagamento.ts).
+ * - Vistoria da locação vira ordem gravada e ligada ao Cliente 360 (resolve-locacao.ts, resolve-cliente360.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
 import type { DepsProtecao } from "./ia-onda33.ts";
 import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
+import { registrarLocacaoResolve } from "./resolve-locacao.ts";
 import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
 import { registrarSinapiResolve, type ServicoSinapiResolve } from "./resolve-sinapi.ts";
@@ -21,6 +23,8 @@ export interface DepsResolveOnda11 extends DepsProtecao {
   /** Cliente do Asaas (o mesmo da imobiliária). Sem ele, cobrança responde 503. */
   cobranca?: Pick<EmissorCobrancaAsaas, "emitir">;
   tokenWebhookAsaas?: string;
+  /** Chave do site da Resolve (RESOLVE_SITE), onde nascem as ordens vindas da imobiliária e do WhatsApp. */
+  siteResolve: string;
   agora?: () => Date;
 }
 
@@ -34,5 +38,11 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     cobranca: deps.cobranca,
     tokenWebhookAsaas: deps.tokenWebhookAsaas,
     agora: deps.agora,
+  });
+  registrarLocacaoResolve(app, {
+    sessao: deps.sessao,
+    site: deps.site,
+    servico: deps.servico,
+    siteResolve: deps.siteResolve,
   });
 }

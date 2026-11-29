@@ -201,8 +201,6 @@ export const resolveEquipe = {
     fetchPainel<{ sucesso: boolean; nfse: any }>(`${P}/nfse/emitir`, enviar("POST", dados)),
   dreOperacional: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; dre: any }>(`${P}/dre-operacional`, enviar("POST", dados)),
-  integracaoLocacao: (dados: unknown) =>
-    fetchPainel<{ sucesso: boolean; chamado: any }>(`${P}/integracao-locacao`, enviar("POST", dados)),
   sinapiCargas: () =>
     fetchPainel<{ vigente: string | null; cargas: (ReferenciaSinapiResolve & { carregadaPor: string })[] }>(
       `${P}/sinapi/cargas`,

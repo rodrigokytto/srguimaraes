@@ -4,7 +4,7 @@
  * Implementa funcionalidades avançadas de inteligência artificial, geolocalização e integração:
  * 1. Orçamento Express com IA Multimodal por foto/vídeo com decomposição no catálogo oficial SINAPI-MT e cálculo de BDI de Tangará da Serra (22,50%);
  * 2. Despacho Geointeligente de Técnicos por bairro de Tangará da Serra, cruzando especialidades (NR10, Hidráulica, Climatização, Alvenaria/Pintura) e SLAs dinâmicos;
- * 3. Integração Direta Imobiliária ⇄ Resolve para Vistorias e Reparos de Locação com atribuição de responsabilidade (Inquilino vs Proprietário) e aprovação digital;
+ * 3. (A vistoria da locação vira ordem gravada e ligada ao Cliente 360 em resolve-locacao.ts.)
  * 4. Bot WhatsApp de Triagem e Diagnóstico Emergencial Integrado ao WAHA com orientações críticas de segurança imediata (disjuntor geral, registro cavalete SAMAE);
  * 5. Lote de Repasses Pix Instantâneos aos Prestadores Parceiros com retenções fiscais e lançamentos contábeis no Razão do ERP;
  * 6. Emissor Fiscal de NFS-e Tangará da Serra padrão ABRASF / IPM com cálculo de ISSQN municipal e geração de RPS.
@@ -346,91 +346,6 @@ export function despacharTecnicoGeointeligente(dados: {
 }
 
 // =============================================================================================================
-// 3. Integração Imobiliária ⇄ Resolve para Vistorias e Reparos de Locação
-// =============================================================================================================
-
-export interface ChamadoReparoLocacao {
-  id: string;
-  protocoloOrdem: string;
-  contratoLocacaoId: string;
-  imovelCodigo: string;
-  locatarioNome: string;
-  proprietarioNome: string;
-  enderecoImovel: string;
-  tipoVistoria: "entrada" | "saida" | "periodica";
-  itensAvariasIdentificadas: Array<{
-    comodo: string;
-    item: string;
-    descricaoAvaria: string;
-    responsavelCusteio: "inquilino" | "proprietario" | "imobiliaria_garantia";
-    custoEstimadoCentavos: number;
-    servicoSinapiSugerido: string;
-  }>;
-  valorTotalReparosCentavos: number;
-  statusAprovacao: "aguardando_aprovacao_inquilino" | "aguardando_aprovacao_proprietario" | "aprovado" | "em_execucao";
-  linkAprovacaoDigital: string;
-}
-
-export function integrarVistoriaImobiliariaResolve(dados: {
-  contratoLocacaoId: string;
-  imovelCodigo: string;
-  locatarioNome: string;
-  proprietarioNome: string;
-  enderecoImovel: string;
-  tipoVistoria: "entrada" | "saida" | "periodica";
-  avarias: Array<{
-    comodo: string;
-    item: string;
-    descricao: string;
-    responsavel: "inquilino" | "proprietario";
-    categoria: "hidraulica" | "eletrica" | "pintura" | "fechadura";
-  }>;
-}): ChamadoReparoLocacao {
-  const id = randomUUID();
-  const protocolo = `RES-LOC-${dados.imovelCodigo}-${Date.now().toString(36).toUpperCase()}`;
-
-  const itensCalculados = dados.avarias.map((av) => {
-    let custo = 9500;
-    let refSinapi = "SINAPI-95304";
-    if (av.categoria === "pintura") {
-      custo = 28000;
-      refSinapi = "SINAPI-88489";
-    } else if (av.categoria === "eletrica") {
-      custo = 8350;
-      refSinapi = "SINAPI-93112";
-    } else if (av.categoria === "fechadura") {
-      custo = 12000;
-      refSinapi = "SINAPI-98501";
-    }
-    return {
-      comodo: av.comodo,
-      item: av.item,
-      descricaoAvaria: av.descricao,
-      responsavelCusteio: av.responsavel,
-      custoEstimadoCentavos: custo,
-      servicoSinapiSugerido: refSinapi,
-    };
-  });
-
-  const total = itensCalculados.reduce((acc, it) => acc + it.custoEstimadoCentavos, 0);
-
-  return {
-    id,
-    protocoloOrdem: protocolo,
-    contratoLocacaoId: dados.contratoLocacaoId,
-    imovelCodigo: dados.imovelCodigo,
-    locatarioNome: dados.locatarioNome,
-    proprietarioNome: dados.proprietarioNome,
-    enderecoImovel: dados.enderecoImovel,
-    tipoVistoria: dados.tipoVistoria,
-    itensAvariasIdentificadas: itensCalculados,
-    valorTotalReparosCentavos: total,
-    statusAprovacao: "aguardando_aprovacao_inquilino",
-    linkAprovacaoDigital: `https://casanova.kytto.com.br/resolve/reparos-locacao?id=${id}`,
-  };
-}
-
-// =============================================================================================================
 // 4. Bot WhatsApp de Triagem e Diagnóstico Emergencial Integrado ao WAHA
 // =============================================================================================================
 
@@ -764,35 +679,6 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
         aviso: "Simulação com técnicos de exemplo. O despacho real fica em Resolve > Pedidos.",
         despacho: despacharTecnicoGeointeligente(body),
       });
-    }),
-  );
-
-  // 3. Vistoria da locação vira chamado da Resolve (responsabilidade pela Lei 8.245/1991)
-  app.post(
-    "/api/erp/resolve/imobiliaria/chamados-locacao",
-    rota(EQUIPE, async (_e, req, reply) => {
-      const body = z
-        .object({
-          contratoLocacaoId: z.string().min(1),
-          imovelCodigo: z.string().min(1),
-          locatarioNome: z.string().min(2),
-          proprietarioNome: z.string().min(2),
-          enderecoImovel: z.string().min(5),
-          tipoVistoria: z.enum(["entrada", "saida", "periodica"]).default("saida"),
-          avarias: z
-            .array(
-              z.object({
-                comodo: z.string(),
-                item: z.string(),
-                descricao: z.string(),
-                responsavel: z.enum(["inquilino", "proprietario"]),
-                categoria: z.enum(["hidraulica", "eletrica", "pintura", "fechadura"]),
-              }),
-            )
-            .min(1),
-        })
-        .parse(req.body || {});
-      return reply.send({ ok: true, chamadoLocacao: integrarVistoriaImobiliariaResolve(body) });
     }),
   );
 

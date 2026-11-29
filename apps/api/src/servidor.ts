@@ -122,6 +122,7 @@ import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
@@ -803,6 +804,7 @@ const servicoResolve = await registrarResolveServidor(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
   referenciaSinapi: (tenant, empresa, codigo, mes) => sinapiResolve.item(tenant, empresa, codigo, mes),
+  vincularCliente360: criarPonteResolveCliente360({ pessoas: pessoas.servico, eventos }),
   // Pagamento confirmado na ordem vira receita baixada no razão do ERP (mesma chave não duplica).
   aoConfirmarPagamento: async (tenant, empresa, o) => {
     const valor = (o.valorCombinadoCentavos ?? o.estimativaCentavos) / 100;
@@ -1404,6 +1406,7 @@ registrarResolveOnda11(app, {
   sinapi: sinapiResolve,
   cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
+  siteResolve: process.env.RESOLVE_SITE ?? "casanova",
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);
