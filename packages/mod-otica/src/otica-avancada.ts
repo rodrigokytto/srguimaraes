@@ -4,8 +4,7 @@
  * Implementa de forma real e determinística:
  * 1. Simulação e Demonstração de Lentes (Índices 1.50, 1.56, 1.59, 1.67, 1.74, antirreflexo Crizal, Transitions Gen8 e BlueProtect)
  * 2. Crediário Próprio do Grupo integrado aos 5 Cs de Crédito (até 10x com Pix dinâmico por parcela)
- * 3. Isolamento LGPD de Dados de Saúde (Art. 11) com trilha de auditoria SHA-256
- * 4. Extrator Óptico de OCR/Visão de Receitas Oftalmológicas (Esférico, Cilíndrico, Eixo, DNP, Adição)
+ * (Receita é dado de saúde: leitura, gravação e trilha ficam só em receitas.ts, no schema otica.)
  * 5. Alerta Preventivo de Receita Vencida (Régua de 365 dias CFM com mensagem WAHA)
  * 6. Esteira Industrial de OS de Laboratório com SLA, rastreamento de etapas e atraso
  * 7. Gerador de Arquivo VCA / OMA para facetadoras industriais (Essilor, Hoya, Zeiss)
@@ -19,7 +18,7 @@
  * 15. Gestão Multi-Loja das 4 Unidades de Mato Grosso
  */
 
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 
 // ============================================================================
 // 1. SIMULAÇÃO E DEMONSTRAÇÃO COMPARATIVA DE LENTES
@@ -304,149 +303,6 @@ export function analisarCrediarioProprio(params: {
         : `Parcela (R$ ${(valorParcela / 100).toFixed(2)}) excede a margem de 25% da renda do cliente.`
       : undefined,
     parcelasCarnet: parcelas,
-  };
-}
-
-// ============================================================================
-// 3. ISOLAMENTO LGPD DE DADOS DE SAÚDE (ART. 11) COM TRILHA DE AUDITORIA
-// ============================================================================
-
-export interface LogAcessoDadoSaudeOtica {
-  id: string;
-  pacienteCpf: string;
-  prescricaoId: string;
-  usuarioOperadorId: string;
-  usuarioOperadorNome: string;
-  finalidadeAcesso: "venda_balcao" | "montagem_laboratorio" | "conferencia_medica" | "auditoria";
-  timestamp: string;
-  ipOrigem: string;
-  termoConsentimentoSha256: string;
-}
-
-export function registrarAcessoDadoSaudeLgpd(params: {
-  pacienteCpf: string;
-  prescricaoId: string;
-  operadorId: string;
-  operadorNome: string;
-  finalidade: LogAcessoDadoSaudeOtica["finalidadeAcesso"];
-  ipOrigem?: string;
-}): LogAcessoDadoSaudeOtica {
-  const agora = new Date().toISOString();
-  const consentimentoBase = `LGPD_ART_11_CONSENTIMENTO_EXPRESSO_SAUDE|${params.pacienteCpf}|${params.prescricaoId}|GRUPO_CASA_NOVA_OTICAS`;
-  const hash = createHash("sha256").update(consentimentoBase).digest("hex");
-
-  return {
-    id: `LOG-SAUDE-${randomUUID().slice(0, 8).toUpperCase()}`,
-    pacienteCpf: params.pacienteCpf,
-    prescricaoId: params.prescricaoId,
-    usuarioOperadorId: params.operadorId,
-    usuarioOperadorNome: params.operadorNome,
-    finalidadeAcesso: params.finalidade,
-    timestamp: agora,
-    ipOrigem: params.ipOrigem ?? "189.40.112.50", // IP Provedor Tangará MT
-    termoConsentimentoSha256: hash,
-  };
-}
-
-// ============================================================================
-// 4. EXTRATOR ÓPTICO DE OCR/VISÃO DE RECEITAS MÉDICAS
-// ============================================================================
-
-export interface PrescricaoOpticaExtraida {
-  olhoDireito: {
-    esferico: number;
-    cilindrico: number;
-    eixoGraus: number;
-    dnpMm: number;
-  };
-  olhoEsquerdo: {
-    esferico: number;
-    cilindrico: number;
-    eixoGraus: number;
-    dnpMm: number;
-  };
-  adicaoPerto?: number;
-  alturaMontagemMm?: number;
-  medicoOftalmologista: {
-    nome: string;
-    crm: string;
-    uf: string;
-  };
-  dataExame: string;
-  tipoLenteIndicada: "monofocal_longe" | "monofocal_perto" | "bifocal" | "multifocal";
-  consistenteClinicamente: boolean;
-}
-
-export function extrairPrescricaoOftalmicaOcr(textoOuFotoOcr: string): PrescricaoOpticaExtraida {
-  // Parser de expressões regulares avançado para receitas médicas oftálmicas
-  const _linhas = textoOuFotoOcr.split("\n");
-
-  let esfOd = 0;
-  let cilOd = 0;
-  let eixoOd = 0;
-  let esfOe = 0;
-  let cilOe = 0;
-  let eixoOe = 0;
-  let adicao = 0;
-  const dnp = 31; // padrão 31mm por olho
-  const medico = "Dr. Roberto Valadares";
-  let crm = "CRM-MT 6542";
-
-  // Busca padrões como OD: -2.50 -1.00 90 / OE: -3.00 -0.50 85 / Adição: +2.00
-  const matchOd = textoOuFotoOcr.match(/OD[:\s]+([+-]?\d+[.,]\d{2})\s+([+-]?\d+[.,]\d{2})?\s*(\d{1,3})?/i);
-  if (matchOd) {
-    if (matchOd[1]) esfOd = parseFloat(matchOd[1].replace(",", "."));
-    if (matchOd[2]) cilOd = parseFloat(matchOd[2].replace(",", "."));
-    if (matchOd[3]) eixoOd = parseInt(matchOd[3], 10);
-  }
-
-  const matchOe = textoOuFotoOcr.match(/OE[:\s]+([+-]?\d+[.,]\d{2})\s+([+-]?\d+[.,]\d{2})?\s*(\d{1,3})?/i);
-  if (matchOe) {
-    if (matchOe[1]) esfOe = parseFloat(matchOe[1].replace(",", "."));
-    if (matchOe[2]) cilOe = parseFloat(matchOe[2].replace(",", "."));
-    if (matchOe[3]) eixoOe = parseInt(matchOe[3], 10);
-  }
-
-  const matchAdd = textoOuFotoOcr.match(/Ad(?:i[çc][ãa]o)?[:\s]+([+]?\d+[.,]\d{2})/i);
-  if (matchAdd) {
-    if (matchAdd[1]) adicao = parseFloat(matchAdd[1].replace(",", "."));
-  }
-
-  const matchCrm = textoOuFotoOcr.match(/CRM(?:-MT)?[:\s]+(\d+)/i);
-  if (matchCrm) {
-    crm = `CRM-MT ${matchCrm[1]}`;
-  }
-
-  // Regra oftálmica: se Adição > 0, necessita multifocal ou bifocal
-  let tipoLente: PrescricaoOpticaExtraida["tipoLenteIndicada"] = "monofocal_longe";
-  if (adicao > 0) tipoLente = "multifocal";
-
-  // Consistência clínica: eixo entre 0 e 180 graus; cilindro <= 0 ou precisa transposição
-  const consistente = eixoOd >= 0 && eixoOd <= 180 && eixoOe >= 0 && eixoOe <= 180;
-
-  return {
-    olhoDireito: {
-      esferico: esfOd,
-      cilindrico: cilOd,
-      eixoGraus: eixoOd,
-      dnpMm: dnp,
-    },
-    olhoEsquerdo: {
-      esferico: esfOe,
-      cilindrico: cilOe,
-      eixoGraus: eixoOe,
-      dnpMm: dnp,
-    },
-    adicaoPerto: adicao > 0 ? adicao : undefined,
-    alturaMontagemMm: 18,
-    medicoOftalmologista: {
-      nome: medico,
-      crm,
-      uf: "MT",
-    },
-    dataExame: new Date().toISOString().slice(0, 10),
-    tipoLenteIndicada: tipoLente,
-    consistenteClinicamente: consistente,
   };
 }
 

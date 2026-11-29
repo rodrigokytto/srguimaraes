@@ -3,13 +3,11 @@ import {
   analisarCrediarioProprio,
   calcularProbabilidadeRecompraWeibull,
   emitirNfceOticaMt,
-  extrairPrescricaoOftalmicaOcr,
   gerarArquivoVcaOma,
   gerenciarOsLaboratorio,
   preverDemandaCrostonSba,
   QUATRO_LOJAS_CASA_NOVA,
   realizarFechamentoCegoCaixa,
-  registrarAcessoDadoSaudeLgpd,
   simularEspessuraEPesoLente,
   verificarReceitaVencida,
 } from "./otica-avancada.ts";
@@ -51,42 +49,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     expect(prop.valorParcelaCentavos).toBe(20000);
     expect(prop.parcelasCarnet).toHaveLength(5);
     expect(prop.parcelasCarnet[0]?.qrCodePixPayload).toContain("br.gov.bcb.pix");
-  });
-
-  it("3. deve registrar acesso a dado sensível de saúde (LGPD art. 11) com hash SHA-256 de auditoria", () => {
-    const log = registrarAcessoDadoSaudeLgpd({
-      pacienteCpf: "987.654.321-99",
-      prescricaoId: "RX-2026-9921",
-      operadorId: "op-balcao-1",
-      operadorNome: "Juliana Atendente",
-      finalidade: "venda_balcao",
-    });
-
-    expect(log.id).toMatch(/^LOG-SAUDE-/);
-    expect(log.termoConsentimentoSha256).toHaveLength(64);
-    expect(log.ipOrigem).toBeDefined();
-  });
-
-  it("4. deve extrair prescrição oftálmica via OCR/Visão com grau esférico, cilíndrico, eixo e adição", () => {
-    const textoOcr = `
-CLÍNICA DE OLHOS TANGARÁ
-Dr. Roberto Valadares - CRM-MT 6542
-OD: -2.50 -1.00 90
-OE: -3.00 -0.50 85
-Adição: +2.00
-DNP: 31mm
-    `;
-
-    const rx = extrairPrescricaoOftalmicaOcr(textoOcr);
-    expect(rx.olhoDireito.esferico).toBe(-2.5);
-    expect(rx.olhoDireito.cilindrico).toBe(-1.0);
-    expect(rx.olhoDireito.eixoGraus).toBe(90);
-    expect(rx.olhoEsquerdo.esferico).toBe(-3.0);
-    expect(rx.olhoEsquerdo.cilindrico).toBe(-0.5);
-    expect(rx.olhoEsquerdo.eixoGraus).toBe(85);
-    expect(rx.adicaoPerto).toBe(2.0);
-    expect(rx.tipoLenteIndicada).toBe("multifocal");
-    expect(rx.consistenteClinicamente).toBe(true);
   });
 
   it("5. deve alertar receita vencida (> 365 dias) segundo norma do CFM com template WAHA formatado", () => {

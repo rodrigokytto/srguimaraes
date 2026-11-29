@@ -157,7 +157,6 @@ const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosA
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
 const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhancaEmbeddings"));
 const SketchupVideoConstrutora = lazy(() => import("./plataforma/SketchupVideoConstrutora"));
-const OticaReceitaEstoqueIa = lazy(() => import("./plataforma/OticaReceitaEstoqueIa"));
 const CofreCertificadoA1Auditoria = lazy(() => import("./plataforma/CofreCertificadoA1Auditoria"));
 const FotografoIaAcervoPage = lazy(() => import("./plataforma/FotografoIaAcervoPage"));
 const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadPushCorretorPage"));
@@ -429,7 +428,7 @@ export function App() {
       <Route path="/ia-governanca-lgpd" element={<Navigate to="/plataforma/ia-governanca-lgpd" replace />} />
       <Route path="/busca-embeddings" element={<Navigate to="/plataforma/busca-embeddings" replace />} />
       <Route path="/sketchup-video-obras" element={<Navigate to="/plataforma/sketchup-video-obras" replace />} />
-      <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica-receita-estoque" replace />} />
+      <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica" replace />} />
       <Route path="/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
       <Route path="/plataforma/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
       <Route path="/parcerias-rede" element={<Navigate to="/plataforma/parcerias" replace />} />
@@ -806,14 +805,8 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="otica-receita-estoque"
-          element={
-            <Suspense fallback={espera}>
-              <OticaReceitaEstoqueIa />
-            </Suspense>
-          }
-        />
+        {/* Receita e estoque da ótica ficam na tela real (receita isolada no schema otica, com trilha). */}
+        <Route path="otica-receita-estoque" element={<Navigate to="/plataforma/otica" replace />} />
         <Route
           path="cofre-a1-auditoria"
           element={

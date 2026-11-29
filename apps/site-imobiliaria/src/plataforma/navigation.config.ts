@@ -918,6 +918,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Glasses,
     path: "/otica",
     permissao: "otica.ler",
+    outrosCaminhos: ["/otica-receita-estoque"],
   },
   {
     label: "4 Lojas & NFC-e SEFAZ",
@@ -979,13 +980,6 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/sketchup-video-obras",
     permissao: "construtora.ler",
     outrosCaminhos: ["/plataforma/sketchup-video-obras"],
-  },
-  {
-    label: "Receita OCR & Estoque IA",
-    icon: Glasses,
-    path: "/otica-receita-estoque",
-    permissao: "otica.ler",
-    outrosCaminhos: ["/plataforma/otica-receita-estoque"],
   },
   {
     label: "Open Finance, SERPRO & Bancos",
@@ -1312,7 +1306,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ", "Receita OCR & Estoque IA"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,
