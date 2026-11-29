@@ -1359,6 +1359,25 @@ await registrarOticaAvancadaRotas(app, {
   otica,
   eventos,
   servicos,
+  // As óticas do grupo vêm do cadastro de empresas do Core (com CNPJ), não de lista fixa no código.
+  empresasDoCadastro: async (tenantId) => {
+    type Core = {
+      empresas: {
+        listar(): Promise<
+          { id: string; tipo: string; razaoSocial: string; nomeFantasia: string | null; cnpj: string }[]
+        >;
+      };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId,
+      usuarioId: "otica-lojas",
+      permissoes: new Set(),
+      db: banco,
+      eventos,
+      servicos,
+    });
+    return (core as unknown as Core).empresas.listar();
+  },
 });
 await registrarOticaLaboratorioEnvio(app, {
   sessao: (req) => sessaoVigente(req.headers.authorization),

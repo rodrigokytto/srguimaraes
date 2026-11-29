@@ -3,7 +3,6 @@ import {
   emitirNfceOticaMt,
   gerenciarOsLaboratorio,
   preverDemandaCrostonSba,
-  QUATRO_LOJAS_CASA_NOVA,
   simularEspessuraEPesoLente,
 } from "./otica-avancada.ts";
 
@@ -77,18 +76,5 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     expect(nfce.fecoepCentavos).toBe(800); // 2% de 400
     expect(nfce.urlQrCodeSefazMt).toContain("sefaz.mt.gov.br/nfce");
     expect(nfce.xmlAssinado).toContain("<vFCP>8.00</vFCP>");
-  });
-
-  it("12. deve gerenciar as 4 lojas físicas de Mato Grosso com estoques e metas individualizadas", () => {
-    expect(QUATRO_LOJAS_CASA_NOVA).toHaveLength(4);
-    const matriz = QUATRO_LOJAS_CASA_NOVA.find((l) => l.cidade.includes("Tangará"));
-    const cuiaba = QUATRO_LOJAS_CASA_NOVA.find((l) => l.cidade.includes("Cuiabá"));
-    const rondonopolis = QUATRO_LOJAS_CASA_NOVA.find((l) => l.cidade.includes("Rondonópolis"));
-
-    expect(matriz).toBeDefined();
-    expect(cuiaba).toBeDefined();
-    expect(rondonopolis).toBeDefined();
-    expect(matriz!.cnpj).toMatch(/^12\.345\.678\/0001-/);
-    expect(matriz!.saldoEstoquePecas).toBeGreaterThan(0);
   });
 });

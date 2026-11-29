@@ -11,7 +11,6 @@
  * 10. Emissor Fiscal de NFC-e 4.00 SEFAZ-MT (ICMS 17%, FECOEP 2%, NCM 9003 e chave de 44 dígitos)
  * 13. Notificação Automática de "Óculos Prontos" formatada para WAHA
  * 14. Indicadores de Gestão (Ticket Médio, PA - Peças por Atendimento, Conversão)
- * 15. Gestão Multi-Loja das 4 Unidades de Mato Grosso
  */
 
 // ============================================================================
@@ -435,76 +434,3 @@ export function emitirNfceOticaMt(params: {
     xmlAssinado: xml,
   };
 }
-
-// ============================================================================
-// 12. GESTÃO MULTI-LOJA DAS 4 UNIDADES DE MATO GROSSO
-// ============================================================================
-
-export interface LojaOticaCasaNova {
-  id: string;
-  codigo: string;
-  nome: string;
-  cidade: string;
-  cnpj: string;
-  inscricaoEstadual: string;
-  gerenteNome: string;
-  metaMensalFaturamentoCentavos: number;
-  faturamentoAcumuladoMesCentavos: number;
-  saldoEstoquePecas: number;
-  saldoCaixaAtualCentavos: number;
-}
-
-export const QUATRO_LOJAS_CASA_NOVA: LojaOticaCasaNova[] = [
-  {
-    id: "LOJA-01-TGA-CENTRO",
-    codigo: "L01",
-    nome: "Ótica Casa Nova Matriz Centro",
-    cidade: "Tangará da Serra MT",
-    cnpj: "12.345.678/0001-90",
-    inscricaoEstadual: "13.999.001-1",
-    gerenteNome: "Ana Paula Silveira",
-    metaMensalFaturamentoCentavos: 12000000, // R$ 120.000,00
-    faturamentoAcumuladoMesCentavos: 9845000,
-    saldoEstoquePecas: 480,
-    saldoCaixaAtualCentavos: 345000,
-  },
-  {
-    id: "LOJA-02-TGA-SHOPPING",
-    codigo: "L02",
-    nome: "Ótica Casa Nova Shopping Tarumã",
-    cidade: "Tangará da Serra MT",
-    cnpj: "12.345.678/0002-71",
-    inscricaoEstadual: "13.999.002-0",
-    gerenteNome: "Juliana Mendes",
-    metaMensalFaturamentoCentavos: 9000000, // R$ 90.000,00
-    faturamentoAcumuladoMesCentavos: 7620000,
-    saldoEstoquePecas: 320,
-    saldoCaixaAtualCentavos: 210000,
-  },
-  {
-    id: "LOJA-03-CUIABA-CPA",
-    codigo: "L03",
-    nome: "Ótica Casa Nova Cuiabá Av. CPA",
-    cidade: "Cuiabá MT",
-    cnpj: "12.345.678/0003-52",
-    inscricaoEstadual: "13.999.003-8",
-    gerenteNome: "Rodrigo Antunes",
-    metaMensalFaturamentoCentavos: 18000000, // R$ 180.000,00
-    faturamentoAcumuladoMesCentavos: 15400000,
-    saldoEstoquePecas: 650,
-    saldoCaixaAtualCentavos: 520000,
-  },
-  {
-    id: "LOJA-04-RONDONOPOLIS",
-    codigo: "L04",
-    nome: "Ótica Casa Nova Rondonópolis Centro",
-    cidade: "Rondonópolis MT",
-    cnpj: "12.345.678/0004-33",
-    inscricaoEstadual: "13.999.004-6",
-    gerenteNome: "Cláudia Rezende",
-    metaMensalFaturamentoCentavos: 11000000, // R$ 110.000,00
-    faturamentoAcumuladoMesCentavos: 8900000,
-    saldoEstoquePecas: 390,
-    saldoCaixaAtualCentavos: 280000,
-  },
-];

@@ -1054,7 +1054,7 @@ export function criarModuloOtica(config: ConfigOtica) {
   };
 }
 
+export * from "./importacao.ts";
 export * from "./livro-receitas.ts";
-export * from "./operacao-real.ts";
 
 export * from "./otica-avancada.ts";

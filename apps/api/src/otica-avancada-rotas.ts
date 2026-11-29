@@ -1,7 +1,6 @@
 import {
   type criarModuloOtica,
   MATERIAIS_LENTES_CATALOGO,
-  QUATRO_LOJAS_CASA_NOVA,
   simularEspessuraEPesoLente,
   TRATAMENTOS_LENTES,
 } from "@plataforma/mod-otica";
@@ -20,6 +19,10 @@ export interface DepsOticaAvancada {
   otica: ModuloOtica;
   eventos?: ContextoPlataforma["eventos"];
   servicos?: ContextoPlataforma["servicos"];
+  /** Empresas do grupo no cadastro do Core (core.empresas), para listar as óticas com CNPJ. */
+  empresasDoCadastro?: (
+    tenant: string,
+  ) => Promise<{ id: string; tipo: string; razaoSocial: string; nomeFantasia: string | null; cnpj: string }[]>;
 }
 
 /**
@@ -59,18 +62,39 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   };
 
   // --------------------------------------------------------------------------
-  // 1. AS 4 LOJAS FÍSICAS REAIS DE TANGARÁ DA SERRA
+  // 1. LOJAS: empresas óticas do cadastro de empresas + unidades cadastradas na Ótica
   // --------------------------------------------------------------------------
+  // Antes, quatro lojas com CNPJ, gerente e faturamento fictícios fixos no código.
   app.get("/api/otica/lojas-reais", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    return reply.send({
-      ok: true,
-      rede: "Óticas Kytto / Casa Nova Tangará da Serra",
-      totalLojas: QUATRO_LOJAS_CASA_NOVA.length,
-      lojas: QUATRO_LOJAS_CASA_NOVA,
-    });
+    const c = await chamador(req, reply);
+    if (!c) return;
+    try {
+      const resumo = await c.resumo();
+      const sessao = (await deps.sessao(req))!;
+      let empresas: Awaited<ReturnType<NonNullable<DepsOticaAvancada["empresasDoCadastro"]>>> = [];
+      let fonteEmpresas = "Cadastro de empresas indisponível nesta instalação.";
+      if (deps.empresasDoCadastro)
+        try {
+          empresas = (await deps.empresasDoCadastro(sessao.tenantId)).filter((e) => e.tipo === "otica");
+          fonteEmpresas = "core.empresas (tipo ótica)";
+        } catch {
+          fonteEmpresas = "Cadastro de empresas indisponível agora.";
+        }
+      return reply.send({
+        ok: true,
+        fonteEmpresas,
+        empresas: empresas.map((e) => ({
+          id: e.id,
+          razaoSocial: e.razaoSocial,
+          nomeFantasia: e.nomeFantasia,
+          cnpj: e.cnpj,
+        })),
+        lojas: resumo.lojas,
+        totalLojas: resumo.lojas.length,
+      });
+    } catch (e) {
+      return falha(reply, e);
+    }
   });
 
   // --------------------------------------------------------------------------
@@ -332,51 +356,17 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 11. GRADE DE TRANSFERÊNCIAS ENTRE AS 4 LOJAS DE TANGARÁ DA SERRA
+  // 11. TRANSFERÊNCIAS ENTRE LOJAS: sugestões do estoque inteligente (saldos e giro gravados)
   // --------------------------------------------------------------------------
+  // Antes, duas transferências e rotas de motoboy fixas no código.
   app.get("/api/otica/estoque/transferencias", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const loja0 = QUATRO_LOJAS_CASA_NOVA[0]?.nome || "Loja Centro";
-    const loja1 = QUATRO_LOJAS_CASA_NOVA[1]?.nome || "Loja Vila Alta";
-    const loja2 = QUATRO_LOJAS_CASA_NOVA[2]?.nome || "Loja Shopping";
-
-    const transferenciasAtivas = [
-      {
-        id: "transf-001",
-        dataIso: new Date().toISOString(),
-        lojaOrigem: loja0,
-        lojaDestino: loja2,
-        item: "Armação Ray-Ban Aviador RB3025 Dourado",
-        quantidade: 2,
-        status: "EM_TRANSITO_MOTOBOY",
-        previsaoMinutos: 15,
-        responsavelEnvio: "Gerente Centro",
-      },
-      {
-        id: "transf-002",
-        dataIso: new Date(Date.now() - 3600000 * 2).toISOString(),
-        lojaOrigem: loja1,
-        lojaDestino: loja0,
-        item: "Bloco Oftálmico Alto Índice 1.67 Crizal",
-        quantidade: 1,
-        status: "CONCLUIDA",
-        previsaoMinutos: 0,
-        responsavelEnvio: "Estoquista Vila Alta",
-      },
-    ];
-
-    return reply.send({
-      ok: true,
-      cidade: "Tangará da Serra - MT",
-      totalTransferencias: transferenciasAtivas.length,
-      transferencias: transferenciasAtivas,
-      rotasLogisticas: [
-        "Rota 1: Centro (Av. Brasil) ⇄ Tangará Shopping Center",
-        "Rota 2: Centro (Av. Brasil) ⇄ Vila Alta",
-        "Rota 3: Centro (Av. Brasil) ⇄ Jardim Tarumã",
-      ],
-    });
+    const c = await chamador(req, reply);
+    if (!c) return;
+    try {
+      const { transferencias } = await c.estoqueInteligente();
+      return reply.send({ ok: true, totalTransferencias: transferencias.length, transferencias });
+    } catch (e) {
+      return falha(reply, e);
+    }
   });
 }

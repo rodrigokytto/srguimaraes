@@ -281,3 +281,38 @@ describe("recompra pela API", () => {
     expect(r.json()).toMatchObject({ ok: true, itens: [], modelo: { origem: "regra", amostras: 0 } });
   });
 });
+
+describe("lojas e transferências pela API (cadastro, nada fixo)", () => {
+  it("lojas vêm do cadastro de empresas (tipo ótica) e das unidades cadastradas; sem dado fixo", async () => {
+    const { otica } = await montarApp();
+    const app = fastify();
+    const cnpjSintetico = faker.string.numeric(14);
+    await registrarOticaAvancadaRotas(app, {
+      sessao,
+      otica,
+      empresasDoCadastro: async (tenant) =>
+        tenant === A
+          ? [
+              {
+                id: faker.string.uuid(),
+                tipo: "otica",
+                razaoSocial: "Ótica Sintética",
+                nomeFantasia: null,
+                cnpj: cnpjSintetico,
+              },
+              { id: faker.string.uuid(), tipo: "imobiliaria", razaoSocial: "Outra", nomeFantasia: null, cnpj: "0" },
+            ]
+          : [],
+    });
+    expect((await app.inject({ method: "GET", url: "/api/otica/lojas-reais" })).statusCode).toBe(401);
+    await operar(otica, A, BALCAO).lojas.salvar({ codigo: "L01", nome: "Loja Centro", cidade: "Cuiabá" });
+    const a = (await app.inject({ method: "GET", url: "/api/otica/lojas-reais", headers: auth(A, BALCAO) })).json();
+    expect(a.empresas).toEqual([expect.objectContaining({ razaoSocial: "Ótica Sintética", cnpj: cnpjSintetico })]);
+    expect(a.lojas.map((l: { codigo: string }) => l.codigo)).toEqual(["L01"]);
+    const b = (await app.inject({ method: "GET", url: "/api/otica/lojas-reais", headers: auth(B, BALCAO) })).json();
+    expect(b).toMatchObject({ empresas: [], lojas: [], totalLojas: 0 });
+    expect(JSON.stringify(b)).not.toMatch(/12\.345\.678|Tangará/);
+    const t = await app.inject({ method: "GET", url: "/api/otica/estoque/transferencias", headers: auth(B, BALCAO) });
+    expect(t.json()).toEqual({ ok: true, totalTransferencias: 0, transferencias: [] });
+  });
+});
