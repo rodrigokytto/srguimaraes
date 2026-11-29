@@ -14,14 +14,14 @@ interface PainelConferencia3WaySupplyChainProps {
   exibirToast?: (msg: string) => void;
 }
 
-export interface ItemPedidoCompra {
+interface ItemPedidoCompra {
   produtoId: string;
   descricao: string;
   quantidade: number;
   valorUnitarioCentavos: number;
 }
 
-export interface RecebimentoCompra {
+interface RecebimentoCompra {
   id: string;
   em: string;
   itens: Array<{ produtoId: string; quantidadeRecebida: number }>;

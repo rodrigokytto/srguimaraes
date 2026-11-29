@@ -52,6 +52,7 @@
         "src/diagnosticar-mercadolivre.ts",
         "src/importar-cliente360.ts",
         "src/importar-uisa-operacional.ts",
+        "src/importar-otica.ts",
         "src/otica-isolamento-rotas.ts"
       ],
       "ignoreDependencies": ["sharp"]

@@ -42,7 +42,7 @@ interface PainelComprasEstoqueErpKyttoProps {
   exibirToast?: (msg: string) => void;
 }
 
-export interface ProdutoEstoqueGravado {
+interface ProdutoEstoqueGravado {
   id: string;
   codigo: string;
   descricao: string;
