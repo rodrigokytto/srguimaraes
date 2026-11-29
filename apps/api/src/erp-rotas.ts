@@ -2545,62 +2545,19 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 12. Boletos Bancários Híbridos Pix & CNAB 240/400
+  // 12. Boletos e Pix: emitidos pelo Asaas no razão (/api/admin/razao/lancamentos/:id/cobranca).
+  // A lista fixa de boletos (com sacados e CNPJs inventados) e a remessa fictícia saíram.
   // -------------------------------------------------------------------------
-  const boletosMemoria = [
-    {
-      id: "bol-01",
-      nossoNumero: "26000004521",
-      bancoCodigo: "748",
-      bancoNome: "Sicredi União MT",
-      sacadoNome: "Condomínio Edifício Royal Park",
-      sacadoCpfCnpj: "04.882.112/0001-94",
-      valorOriginal: 14500.0,
-      dataVencimento: "2026-11-20",
-      status: "emitido",
-      codigoBarras: "74891100000014500002600000452100000000014061",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136d8123-sicredi-hybrid-pix-4521520400005303986540814500.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***63047FA1",
-    },
-    {
-      id: "bol-02",
-      nossoNumero: "26000004522",
-      bancoCodigo: "756",
-      bancoNome: "Sicoob Credisul MT",
-      sacadoNome: "Agropecuária Vale do Parecis",
-      sacadoCpfCnpj: "18.334.901/0001-55",
-      valorOriginal: 3950.0,
-      dataVencimento: "2026-11-25",
-      status: "liquidado",
-      codigoBarras: "75691100000003950002600000452200098765432109",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136sicoob-hybrid-pix-452252040000530398654073950.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***6304A8C2",
-    },
-  ];
-
-  app.get("/api/admin/erp/boletos", async () => {
-    return {
-      sucesso: true,
-      total: boletosMemoria.length,
-      boletos: boletosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/boletos/gerar-remessa", async (req: FastifyRequest) => {
-    const corpo = req.body as { banco?: string; formato?: string };
-    const banco = corpo?.banco || "748-Sicredi";
-    const formato = corpo?.formato || "cnab240";
-    const nomeArquivo = `CB${new Date().toISOString().slice(5, 10).replace("-", "")}01.REM`;
-    return {
-      sucesso: true,
-      nomeArquivo,
-      banco,
-      formato,
-      totalTitulos: boletosMemoria.length,
-      valorTotal: boletosMemoria.reduce((acc, b) => acc + b.valorOriginal, 0),
-      mensagem: "Arquivo de remessa bancária gerado com sucesso.",
-    };
-  });
+  app.get("/api/admin/erp/boletos", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Os boletos e Pix são emitidos pelo Asaas e listados em /api/admin/razao/cobrancas (Financeiro > Cobranças).",
+    }),
+  );
+  app.post("/api/admin/erp/boletos/gerar-remessa", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "A cobrança é registrada direto no Asaas: não há arquivo de remessa a gerar. Emita pelo título no razão.",
+    }),
+  );
 
   // Respondia "4 títulos baixados" sem ler arquivo nenhum. O retorno CNAB 240/400 é lido de verdade no razão.
   app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest, reply: FastifyReply) =>
@@ -8333,76 +8290,14 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 20. EMISSOR PIX EMV INSTANTÂNEO COM CRC16 BACEN (QR CODE / COPIA E COLA)
+  // 20. O BR Code estático (chave fixa + CRC montado aqui) não é cobrança: não tem vencimento, baixa nem
+  // conciliação. O Pix dinâmico vem do Asaas, pela cobrança do título no razão.
   // -------------------------------------------------------------------------
-  function formatarCampoEmv(id: string, valor: string): string {
-    const tamanho = String(valor.length).padStart(2, "0");
-    return `${id}${tamanho}${valor}`;
-  }
-
-  function calcularCrc16Bacen(payload: string): string {
-    let crc = 0xffff;
-    const polynomial = 0x1021;
-    const bytes = Buffer.from(payload, "utf8");
-
-    for (const b of bytes) {
-      for (let i = 0; i < 8; i++) {
-        const bit = ((b >> (7 - i)) & 1) === 1;
-        const c15 = ((crc >> 15) & 1) === 1;
-        crc <<= 1;
-        if (c15 !== bit) crc ^= polynomial;
-      }
-    }
-    crc &= 0xffff;
-    return crc.toString(16).toUpperCase().padStart(4, "0");
-  }
-
-  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const chavePix = String(body.chavePix || "financeiro@casanova.kytto.com.br").trim();
-    const nomeRecebedor = String(body.nomeRecebedor || "CASA NOVA NEGOCIOS IMOB").slice(0, 25);
-    const cidadeRecebedor = String(body.cidadeRecebedor || "TANGARA DA SERRA").slice(0, 15);
-    const valorCentavos = Number(body.valorCentavos || 10000);
-    const txid = String(body.txid || `CSN${Date.now().toString(36).toUpperCase()}`).slice(0, 25);
-    const valorFormatado = (valorCentavos / 100).toFixed(2);
-
-    // Merchant Account Information (Tag 26)
-    const guiPix = formatarCampoEmv("00", "br.gov.bcb.pix");
-    const chaveEmv = formatarCampoEmv("01", chavePix);
-    const descricaoEmv = body.descricao ? formatarCampoEmv("02", String(body.descricao).slice(0, 25)) : "";
-    const tag26 = formatarCampoEmv("26", `${guiPix}${chaveEmv}${descricaoEmv}`);
-
-    // Additional Data Field (Tag 62 com TXID)
-    const tag62 = formatarCampoEmv("62", formatarCampoEmv("05", txid));
-
-    // Montagem preliminar do payload EMV QRCPS sem o CRC
-    const payloadSemCrc =
-      formatarCampoEmv("00", "01") +
-      tag26 +
-      formatarCampoEmv("52", "0000") +
-      formatarCampoEmv("53", "986") +
-      formatarCampoEmv("54", valorFormatado) +
-      formatarCampoEmv("58", "BR") +
-      formatarCampoEmv("59", nomeRecebedor) +
-      formatarCampoEmv("60", cidadeRecebedor) +
-      tag62 +
-      "6304";
-
-    const crc16 = calcularCrc16Bacen(payloadSemCrc);
-    const payloadPixCompleto = `${payloadSemCrc}${crc16}`;
-
-    return reply.send({
-      sucesso: true,
-      pixCopiaECola: payloadPixCompleto,
-      txid,
-      chavePix,
-      valorFormatado,
-      nomeRecebedor,
-      cidadeRecebedor,
-      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(payloadPixCompleto)}`,
-      padrao: "BR Code / EMV QRCPS Padrão Banco Central do Brasil",
-    });
-  });
+  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Pix de cobrança é emitido pelo Asaas (QR dinâmico com baixa automática): use /api/admin/razao/lancamentos/:id/cobranca.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
   // 21. BALANCETE CONSOLIDADO DAS 4 EMPRESAS DO GRUPO TANGARÁ DA SERRA

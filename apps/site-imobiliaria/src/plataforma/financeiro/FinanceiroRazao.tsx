@@ -40,6 +40,7 @@ import ConsolidacaoMultiEmpresaPanel from "./ConsolidacaoMultiEmpresaPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
+import ModalCobrancaAsaas from "./ModalCobrancaAsaas";
 import ModalEdicaoLancamento from "./ModalEdicaoLancamento";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
 import ModalGestaoAnexos from "./ModalGestaoAnexos";
@@ -150,6 +151,7 @@ export default function FinanceiroRazao({
   const [lancamentoEvidencia, setLancamentoEvidencia] = useState<Lancamento | null>(null);
   const [lancamentoParaEditar, setLancamentoParaEditar] = useState<Lancamento | null>(null);
   const [lancamentoParaMovimentar, setLancamentoParaMovimentar] = useState<Lancamento | null>(null);
+  const [lancamentoParaCobrar, setLancamentoParaCobrar] = useState<Lancamento | null>(null);
   const [lancamentoParaAnexos, setLancamentoParaAnexos] = useState<Lancamento | null>(null);
   const hojeStr = new Date().toISOString().slice(0, 10);
   const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "vencidos" | "hoje" | "pagos" | "todos">(
@@ -2235,6 +2237,28 @@ export default function FinanceiroRazao({
                             >
                               <ArrowRightLeft size={13} /> Movimentar
                             </button>
+                            {c.tipo === "receita" && c.status === "pendente" && (
+                              <button
+                                type="button"
+                                title="Emitir boleto/Pix pelo Asaas"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setLancamentoParaCobrar(c);
+                                }}
+                                style={{
+                                  border: "1px solid #bbf7d0",
+                                  background: "#f0fdf4",
+                                  color: "#15803d",
+                                  padding: "5px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Cobrar
+                              </button>
+                            )}
                             <button
                               type="button"
                               title="Gerenciar documentos e comprovantes anexos"
@@ -2921,6 +2945,14 @@ export default function FinanceiroRazao({
             setLancamentoParaMovimentar(null);
             carregarTudo();
           }}
+          exibirToast={mostrarToast}
+        />
+      )}
+      {lancamentoParaCobrar && (
+        <ModalCobrancaAsaas
+          lancamento={lancamentoParaCobrar}
+          onFechar={() => setLancamentoParaCobrar(null)}
+          aoEmitir={() => carregarTudo()}
           exibirToast={mostrarToast}
         />
       )}

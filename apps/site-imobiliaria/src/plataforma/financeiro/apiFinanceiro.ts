@@ -34,7 +34,46 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Cobrança emitida no Asaas para um título do razão (dados do provedor, nada montado na plataforma). */
+export interface CobrancaAsaas {
+  id: string;
+  lancamentoId: string;
+  asaasId: string;
+  forma: string;
+  valor: number;
+  vencimento: string;
+  status: "pendente" | "paga" | "vencida" | "estornada" | "cancelada";
+  statusProvedor: string;
+  nossoNumero: string | null;
+  linhaDigitavel: string | null;
+  pixCopiaECola: string | null;
+  pixQrCode: string | null;
+  invoiceUrl: string | null;
+  valorPago: number | null;
+  valorLiquido: number | null;
+  taxa: number | null;
+  pagoEm: string | null;
+  ambiente: string;
+}
+
 export const apiFinanceiro = {
+  async listarCobrancas(lancamentoId?: string): Promise<CobrancaAsaas[]> {
+    const p = new URLSearchParams();
+    if (lancamentoId) p.set("lancamentoId", lancamentoId);
+    return request<CobrancaAsaas[]>(`/api/admin/razao/cobrancas?${p.toString()}`);
+  },
+
+  async emitirCobranca(
+    lancamentoId: string,
+    corpo: { forma: string; pagador: { nome: string; cpfCnpj: string; email?: string } },
+  ): Promise<CobrancaAsaas> {
+    const r = await request<{ cobranca: CobrancaAsaas }>(
+      `/api/admin/razao/lancamentos/${encodeURIComponent(lancamentoId)}/cobranca`,
+      { method: "POST", body: JSON.stringify(corpo) },
+    );
+    return r.cobranca;
+  },
+
   // Lançamentos
   async listarLancamentos(filtros?: {
     tipo?: string;

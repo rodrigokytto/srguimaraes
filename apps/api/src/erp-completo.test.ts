@@ -141,27 +141,20 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(aceite.ok).toBe(true);
   });
 
-  it("8. Boletos Híbridos & CNAB: emite Pix Bacen, gera remessa e processa retorno", async () => {
+  it("8. Boletos e CNAB: lista fixa, remessa e retorno fictícios saíram (Asaas e razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/boletos",
-    });
-    expect(resp.statusCode).toBe(200);
-    const boletos = JSON.parse(resp.body);
-    expect(boletos.sucesso).toBe(true);
-    expect(boletos.boletos[0]).toHaveProperty("chavePixCopiaCola");
-    expect(boletos.boletos[0]).toHaveProperty("codigoBarras");
-
+    const resp = await app.inject({ method: "GET", url: "/api/admin/erp/boletos" });
+    expect(resp.statusCode).toBe(410);
+    expect(resp.json().erro).toContain("/api/admin/razao/cobrancas");
     const respRemessa = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/gerar-remessa",
       payload: { banco: "748-Sicredi", formato: "cnab240" },
     });
-    expect(respRemessa.statusCode).toBe(200);
-    const remessa = JSON.parse(respRemessa.body);
-    expect(remessa.sucesso).toBe(true);
-    expect(remessa.nomeArquivo).toMatch(/\.REM$/);
+    expect(respRemessa.statusCode).toBe(410);
+    const pix = await app.inject({ method: "POST", url: "/api/erp/financeiro/pix/gerar-cobranca", payload: {} });
+    expect(pix.statusCode).toBe(410);
+    expect(JSON.stringify(pix.json())).not.toContain("BR.GOV.BCB.PIX");
 
     const respRetorno = await app.inject({
       method: "POST",

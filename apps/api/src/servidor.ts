@@ -22,6 +22,7 @@ import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, precisaRenovar, renovarToken, senhaConfere } from "./acesso.ts";
+import { ClienteAsaas } from "./asaas-cliente.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
@@ -70,6 +71,7 @@ import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -778,6 +780,14 @@ const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+});
+// Boleto e Pix dinâmico do ERP pelo Asaas (503 sem ASAAS_API_KEY), baixa no razão pelo webhook com token.
+registrarCobrancaErp(app, {
+  repositorio: registros("dados"),
+  razao: razaoErp,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
 });
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),

@@ -230,6 +230,14 @@ export class ServicoRazao {
     return this.d.repositorio.transacao(tenant, (tx) => tx.listar<LancamentoErp>(TIPO.lancamento, empresa));
   }
 
+  async obter(tenant: string, empresa: string, id: string) {
+    const l = await this.d.repositorio.transacao(tenant, (tx) =>
+      tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`),
+    );
+    if (!l) throw new ErroRazao("Lançamento não encontrado.", 404);
+    return l;
+  }
+
   async listar(tenant: string, empresa: string, q: Record<string, string | undefined>) {
     let l = await this.lancamentos(tenant, empresa);
     if (q.tipo && q.tipo !== "todos") l = l.filter((x) => x.tipo === q.tipo);
@@ -1103,10 +1111,14 @@ export function calcularDreErp(
 const LER = ["*", "portal.financeiro", "financeiro.ler", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 const GRAVAR = ["*", "portal.financeiro", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 
-export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
-  const servico = new ServicoRazao(deps);
-  type Ctx = { tenant: string; empresa: string; autor: string };
-  const contexto = async (req: FastifyRequest, reply: FastifyReply, gravar: boolean): Promise<Ctx | null> => {
+export type CtxRazao = { tenant: string; empresa: string; autor: string };
+
+/**
+ * Embrulho das rotas do financeiro: 401 sem sessão, 403 sem permissão (leitura ou gravação), 404 sem empresa, e
+ * erros de validação como 400. Usado pelo razão e pelas rotas que gravam nele (cobrança, conta digital, painel).
+ */
+export function criarRotaFinanceiro(deps: Pick<DepsRazao, "sessao" | "resolverSite">) {
+  const contexto = async (req: FastifyRequest, reply: FastifyReply, gravar: boolean): Promise<CtxRazao | null> => {
     const s = await deps.sessao(req.headers.authorization);
     if (!s) {
       reply.code(401).send({ erro: "Entre no painel da equipe.", error: "Entre no painel da equipe." });
@@ -1125,8 +1137,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
     }
     return { tenant: e.tenantId, empresa: e.empresaId, autor: s.usuarioId };
   };
-  const rota =
-    (gravar: boolean, fn: (c: Ctx, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+  return (gravar: boolean, fn: (c: CtxRazao, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
       const c = await contexto(req, reply, gravar);
       if (!c) return;
@@ -1141,6 +1152,11 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
         throw e;
       }
     };
+}
+
+export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
+  const servico = new ServicoRazao(deps);
+  const rota = criarRotaFinanceiro(deps);
   const id = (req: FastifyRequest) => String((req.params as { id: string }).id);
   const P = "/api/admin/razao";
 
