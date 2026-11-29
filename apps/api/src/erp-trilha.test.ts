@@ -45,7 +45,7 @@ describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
       payload: { modulo: "otica", acao: "GRAVAR_RECEITA", entidadeAfetada: "Paciente Sintético" },
     });
     expect(r.statusCode).toBe(422);
-    for (const modulo of ["RECEITA_OTICA", "ótica-prontuário", "Otica Laboratorio"]) {
+    for (const modulo of ["RECEITA_OTICA", "ótica-prontuário", "Otica Laboratorio", "Oftalmologia", "OPTOMETRIA"]) {
       const sub = await app.inject({
         method: "POST",
         url: "/api/erp/gestao/auditoria-trilha/registrar",
@@ -54,10 +54,19 @@ describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
       });
       expect(sub.statusCode, modulo).toBe(422);
     }
+    // "Receita" do financeiro (faturamento) não é receita oftalmológica: segue na trilha geral.
+    const financeiro = await app.inject({
+      method: "POST",
+      url: "/api/erp/gestao/auditoria-trilha/registrar",
+      headers: { authorization: "Bearer adm" },
+      payload: { modulo: "Receitas", acao: "BAIXAR", entidadeAfetada: "Título" },
+    });
+    expect(financeiro.statusCode).toBe(201);
     const logs = (
       await app.inject({ url: "/api/erp/gestao/auditoria-trilha", headers: { authorization: "Bearer adm" } })
     ).json().logs;
-    expect(logs).toEqual([]);
+    expect(logs).toHaveLength(1);
+    expect(logs[0].modulo).toBe("Receitas");
   });
 
   it("começa vazia, encadeia cada registro no anterior e grava o autor da sessão", async () => {
