@@ -26,6 +26,7 @@ import { ClienteAsaas } from "./asaas-cliente.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { criarCofre } from "./avisos-equipe.ts";
 import { baixarImagemAcervo } from "./baixar-imagem.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
@@ -72,6 +73,7 @@ import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
+import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -788,6 +790,14 @@ registrarCobrancaErp(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
   asaas: () => new ClienteAsaas(),
+});
+// Conta digital: subconta Asaas por empresa (chave cifrada com o segredo do painel), saldo, extrato e transferências.
+registrarContaDigitalErp(app, {
+  repositorio: registros("dados"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
+  cofre: criarCofre(process.env.PAINEL_SEGREDO, "asaas-subcontas"),
 });
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),

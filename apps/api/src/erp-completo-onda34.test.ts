@@ -10,51 +10,12 @@ describe("ERP Completo - Onda v34", () => {
     return app;
   };
 
-  it("1. Deve consultar saldo e dados da Conta Digital Própria (BaaS)", async () => {
+  it("1 e 2. Conta digital com saldos fixos e split liquidado na hora saíram (Asaas por empresa)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/conta-digital/saldo-extrato?empresa=imobiliaria",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.subconta.empresa).toContain("Imobiliários");
-    expect(body.subconta.saldos.saldoDisponivelCentavos).toBeGreaterThan(0);
-    expect(body.bancoProvedorBaaS).toContain("Casa Nova Bank");
-  });
-
-  it("2. Deve executar split de pagamentos em tempo real entre empresas do grupo", async () => {
-    const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/conta-digital/split-pagamentos",
-      payload: {
-        transacaoOrigemId: "TX-VENDA-IMOB-1020",
-        valorBrutoCentavos: 1000000,
-        divisaoSplit: [
-          {
-            empresaOuFavorecido: "Casa Nova Imobiliária (Corretagem)",
-            chavePixOuConta: "financeiro@casanova.kytto.com.br",
-            percentualSplit: 50,
-            tipoRetencaoTributariaPct: 6,
-          },
-          {
-            empresaOuFavorecido: "Parceiro Corretor Vendedor",
-            chavePixOuConta: "corretor@gmail.com",
-            percentualSplit: 50,
-            tipoRetencaoTributariaPct: 11,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.splitLiquidado.quantidadeRecebedores).toBe(2);
-    expect(body.splitLiquidado.detalhesRepasses[0].statusRepassePix).toContain("LIQUIDADO_INSTANTANEO");
+    expect((await app.inject({ method: "GET", url: "/api/erp/conta-digital/saldo-extrato" })).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/conta-digital/split-pagamentos", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("3. Deve consultar status do Cofre de Certificado Digital A1 protegido por KMS/HSM", async () => {

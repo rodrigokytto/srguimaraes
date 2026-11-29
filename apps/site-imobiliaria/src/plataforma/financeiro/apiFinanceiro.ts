@@ -56,7 +56,39 @@ export interface CobrancaAsaas {
   ambiente: string;
 }
 
+export interface SituacaoContaDigital {
+  asaasConfigurado: boolean;
+  conta: { asaasContaId: string; walletId: string; nome: string; ambiente: string; criadaEm: string } | null;
+}
+export interface MovimentoContaDigital {
+  id: string;
+  data: string;
+  valor: number;
+  tipo: string;
+  descricao: string;
+}
+
 export const apiFinanceiro = {
+  contaDigital(): Promise<SituacaoContaDigital> {
+    return request<SituacaoContaDigital>("/api/admin/financeiro/conta-digital");
+  },
+  saldoContaDigital(): Promise<{ saldo: number; consultadoEm: string }> {
+    return request("/api/admin/financeiro/conta-digital/saldo");
+  },
+  extratoContaDigital(inicio: string, fim: string): Promise<{ movimentos: MovimentoContaDigital[] }> {
+    return request(`/api/admin/financeiro/conta-digital/extrato?inicio=${inicio}&fim=${fim}`);
+  },
+  transferirContaDigital(corpo: {
+    destinoEmpresaId: string;
+    valor: number;
+    descricao: string;
+  }): Promise<{ statusProvedor: string }> {
+    return request("/api/admin/financeiro/conta-digital/transferencias", {
+      method: "POST",
+      body: JSON.stringify(corpo),
+    });
+  },
+
   async listarCobrancas(lancamentoId?: string): Promise<CobrancaAsaas[]> {
     const p = new URLSearchParams();
     if (lancamentoId) p.set("lancamentoId", lancamentoId);

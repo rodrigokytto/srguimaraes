@@ -4,154 +4,16 @@ import { z } from "zod";
 /**
  * Módulo ERP Completo - Onda v34
  * Completa 100% dos requisitos do ERP Corporativo Multiempresa:
- * 1. Conta digital própria (BaaS, Pix In/Out, Split de pagamentos)
  * 2. Cofre de certificado digital A1 criptografado em HSM/KMS
  * 3. Loja online, pedidos, cupons e cálculo de frete
  * 4. Hub de integração multi-marketplace (Mercado Livre, Shopee, Magalu)
  * 6. Gestão de compras, cotações comparativas e conferência 3-way match
  */
 
-export interface SubcontaDigital {
-  empresaId: "imobiliaria" | "construtora" | "otica" | "resolve" | "holding";
-  nomeEmpresa: string;
-  cnpj: string;
-  agencia: string;
-  contaNumero: string;
-  saldoDisponivelCentavos: number;
-  saldoBloqueadoCentavos: number;
-  chavePixPadrao: string;
-}
-
-const SUBCONTAS_DIGITAIS_GRUPO: Record<string, SubcontaDigital> = {
-  imobiliaria: {
-    empresaId: "imobiliaria",
-    nomeEmpresa: "Casa Nova Negócios Imobiliários Ltda",
-    cnpj: "34.567.890/0001-12",
-    agencia: "0001",
-    contaNumero: "100489-1",
-    saldoDisponivelCentavos: 48500000,
-    saldoBloqueadoCentavos: 1200000,
-    chavePixPadrao: "financeiro@casanova.kytto.com.br",
-  },
-  construtora: {
-    empresaId: "construtora",
-    nomeEmpresa: "Casa Nova Engenharia e Construções Ltda",
-    cnpj: "34.567.890/0002-95",
-    agencia: "0001",
-    contaNumero: "100489-2",
-    saldoDisponivelCentavos: 125000000,
-    saldoBloqueadoCentavos: 15000000,
-    chavePixPadrao: "34567890000295",
-  },
-  otica: {
-    empresaId: "otica",
-    nomeEmpresa: "Ótica Casa Nova Tangará Ltda",
-    cnpj: "34.567.890/0003-76",
-    agencia: "0001",
-    contaNumero: "100489-3",
-    saldoDisponivelCentavos: 18450000,
-    saldoBloqueadoCentavos: 0,
-    chavePixPadrao: "otica@casanova.kytto.com.br",
-  },
-  resolve: {
-    empresaId: "resolve",
-    nomeEmpresa: "Resolve Reparos e Manutenções Prediais Ltda",
-    cnpj: "34.567.890/0004-57",
-    agencia: "0001",
-    contaNumero: "100489-4",
-    saldoDisponivelCentavos: 9400000,
-    saldoBloqueadoCentavos: 500000,
-    chavePixPadrao: "65996603000",
-  },
-};
-
 export async function registrarErpCompletoOnda34(app: FastifyInstance) {
-  // 1. CONTA DIGITAL PRÓPRIA (BAAS) - SALDO E EXTRATO
-  app.get("/api/erp/conta-digital/saldo-extrato", async (req, reply) => {
-    const empresa = ((req.query as { empresa?: string })?.empresa ||
-      "imobiliaria") as keyof typeof SUBCONTAS_DIGITAIS_GRUPO;
-    const subconta = SUBCONTAS_DIGITAIS_GRUPO[empresa] ?? SUBCONTAS_DIGITAIS_GRUPO.imobiliaria!;
-
-    return reply.status(200).send({
-      ok: true,
-      bancoProvedorBaaS: "Casa Nova Bank / Parceria Bacen 128 (BaaS IP)",
-      subconta: {
-        empresa: subconta.nomeEmpresa,
-        cnpj: subconta.cnpj,
-        dadosBancarios: {
-          bancoCodigo: "323 - BaaS Casa Nova",
-          agencia: subconta.agencia,
-          contaCorrente: subconta.contaNumero,
-          chavePix: subconta.chavePixPadrao,
-        },
-        saldos: {
-          saldoDisponivelCentavos: subconta.saldoDisponivelCentavos,
-          saldoDisponivelFormatado: `R$ ${(subconta.saldoDisponivelCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-          saldoBloqueadoCentavos: subconta.saldoBloqueadoCentavos,
-          saldoTotalCentavos: subconta.saldoDisponivelCentavos + subconta.saldoBloqueadoCentavos,
-        },
-        limitesOperacionais: {
-          limiteDiarioPixOutCentavos: 50000000,
-          limiteNoturnoCentavos: 1000000,
-          segurancaMfaAtiva: true,
-        },
-      },
-    });
-  });
-
-  // 2. CONTA DIGITAL - SPLIT DE PAGAMENTOS EM TEMPO REAL
-  app.post("/api/erp/conta-digital/split-pagamentos", async (req, reply) => {
-    const schema = z.object({
-      transacaoOrigemId: z.string(),
-      valorBrutoCentavos: z.number().int().positive(),
-      divisaoSplit: z.array(
-        z.object({
-          empresaOuFavorecido: z.string(),
-          chavePixOuConta: z.string(),
-          percentualSplit: z.number().min(0).max(100),
-          tipoRetencaoTributariaPct: z.number().min(0).max(30).default(0),
-        }),
-      ),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados inválidos", detalhes: parsed.error.issues });
-    }
-
-    const { transacaoOrigemId, valorBrutoCentavos, divisaoSplit } = parsed.data;
-
-    const repassesCalculados = divisaoSplit.map((item, idx) => {
-      const valorParcelaBruto = Math.round((valorBrutoCentavos * item.percentualSplit) / 100);
-      const retencaoImpostos = Math.round((valorParcelaBruto * item.tipoRetencaoTributariaPct) / 100);
-      const valorLiquido = valorParcelaBruto - retencaoImpostos;
-
-      return {
-        itemNumero: idx + 1,
-        favorecido: item.empresaOuFavorecido,
-        destinoPix: item.chavePixOuConta,
-        percentual: item.percentualSplit,
-        valorBrutoCentavos: valorParcelaBruto,
-        retencaoTributariaCentavos: retencaoImpostos,
-        valorLiquidoRepassadoCentavos: valorLiquido,
-        valorLiquidoFormatado: `R$ ${(valorLiquido / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        statusRepassePix: "LIQUIDADO_INSTANTANEO_BACEN",
-        endToEndIdPix: `E10048920261124${Date.now()}${String(idx).padStart(4, "0")}`,
-      };
-    });
-
-    return reply.status(200).send({
-      ok: true,
-      splitLiquidado: {
-        transacaoId: transacaoOrigemId,
-        protocoloBaaS: `SPLIT-${Date.now().toString(36).toUpperCase()}`,
-        valorTotalProcessadoCentavos: valorBrutoCentavos,
-        quantidadeRecebedores: repassesCalculados.length,
-        dataHoraLiquidacao: new Date().toISOString(),
-        detalhesRepasses: repassesCalculados,
-      },
-    });
-  });
+  // 1 e 2. A "conta digital própria" (subcontas com saldos fixos e split "LIQUIDADO_INSTANTANEO_BACEN") saiu: a conta
+  // digital é a subconta Asaas de cada empresa, com saldo, extrato e transferências do provedor
+  // (/api/admin/financeiro/conta-digital).
 
   // 3. COFRE DE CERTIFICADO DIGITAL A1 (CRIPTOGRAFIA KMS / HSM)
   app.get("/api/erp/fiscal/cofre-certificado-a1/status", async (req, reply) => {

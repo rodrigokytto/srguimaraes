@@ -37,6 +37,7 @@ import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
 import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
 import ConsolidacaoMultiEmpresaPanel from "./ConsolidacaoMultiEmpresaPanel";
+import ContaDigitalPanel from "./ContaDigitalPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
@@ -78,6 +79,7 @@ export type AbaFinanceiro =
   | "fechamento"
   | "conciliacao"
   | "tesouraria"
+  | "conta_digital"
   | "ajustes";
 
 interface Props {
@@ -743,6 +745,7 @@ export default function FinanceiroRazao({
             { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
             { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
             { id: "tesouraria", label: "Tesouraria & Cofre", icon: Lock },
+            { id: "conta_digital", label: "Conta Digital (Asaas)", icon: Landmark },
             { id: "ajustes", label: "Centros de Custo & Plano", icon: Layers },
           ].map((item) => {
             const ativo = aba === item.id;
@@ -2422,6 +2425,7 @@ export default function FinanceiroRazao({
       {/* ========================================================================= */}
       {/* ABA 8: TESOURARIA & COFRE */}
       {aba === "tesouraria" && <TesourariaCofrePanel toast={mostrarToast} />}
+      {aba === "conta_digital" && <ContaDigitalPanel toast={mostrarToast} />}
 
       {/* ========================================================================= */}
       {/* ABA 9: CENTROS DE CUSTO & AJUSTES */}

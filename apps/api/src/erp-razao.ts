@@ -1111,7 +1111,7 @@ export function calcularDreErp(
 const LER = ["*", "portal.financeiro", "financeiro.ler", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 const GRAVAR = ["*", "portal.financeiro", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 
-export type CtxRazao = { tenant: string; empresa: string; autor: string };
+export type CtxRazao = { tenant: string; empresa: string; autor: string; permissoes: string[] };
 
 /**
  * Embrulho das rotas do financeiro: 401 sem sessão, 403 sem permissão (leitura ou gravação), 404 sem empresa, e
@@ -1135,7 +1135,7 @@ export function criarRotaFinanceiro(deps: Pick<DepsRazao, "sessao" | "resolverSi
       reply.code(404).send({ erro: "Empresa não encontrada.", error: "Empresa não encontrada." });
       return null;
     }
-    return { tenant: e.tenantId, empresa: e.empresaId, autor: s.usuarioId };
+    return { tenant: e.tenantId, empresa: e.empresaId, autor: s.usuarioId, permissoes: s.permissoes };
   };
   return (gravar: boolean, fn: (c: CtxRazao, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
