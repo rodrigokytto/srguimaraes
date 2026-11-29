@@ -75,6 +75,12 @@ for (const caminho of [
   "/api/gestao-portal/telemetria/historico-sla",
   "/api/gestao-portal/atendimento/waha/observabilidade",
   "/trpc/credito.fontes.catalogo",
+  // Ondas 33 a 36 (pacote 10)
+  "/api/erp/conta-digital/saldo-extrato",
+  "/api/nossa-gente/colaboradores/perfil-360",
+  "/api/eventos/barramento-interno/eventos",
+  "/api/construtora/obras-sinapi-cronograma/detalhes",
+  "/api/armazenamento-seguro/recuperar-copia-dados",
 ]) {
   const r = await obter(caminho);
   anotar(`GET ${caminho} pede login`, r.status === 401, `HTTP ${r.status}`);

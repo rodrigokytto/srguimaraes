@@ -13,20 +13,6 @@ import { z } from "zod";
  * 4. Diário de Obras Digital com Registro Fotográfico Seguro e Boletim de Medição Caixa
  */
 
-export interface CopiaSeguraRegistro {
-  id: string;
-  categoria: "documento_admissional" | "biometria_ponto" | "vistoria_imovel" | "receita_otica" | "obra_medicao";
-  identificadorNegocio: string; // ex: matricula, imovelCodigo, osNumero, obraId
-  hashSha256: string;
-  tamanhoBytes: number;
-  tipoMime: string;
-  dataHoraArmazenamento: string;
-  metadados: Record<string, unknown>;
-}
-
-// Repositório seguro em memória com replicação
-const REPOSITORIO_COPIAS_SEGURAS: Map<string, CopiaSeguraRegistro> = new Map();
-
 export async function registrarIntegracaoSeguraOnda36(app: FastifyInstance) {
   // 1. SINCRONIZAÇÃO POR EVENTO INTERNO (NOSSA GENTE ⇄ ULTRA)
   app.post("/api/integracao/ultra-nossa-gente/sincronizar-evento-interno", async (req, reply) => {
@@ -89,83 +75,11 @@ export async function registrarIntegracaoSeguraOnda36(app: FastifyInstance) {
     });
   });
 
-  // 2. ARMAZENAMENTO SEGURO DE CÓPIAS DE IMAGENS E DADOS (AUTORIZAÇÃO EXPRESSA)
-  app.post("/api/armazenamento-seguro/salvar-copia-dados", async (req, reply) => {
-    const schema = z.object({
-      categoria: z.enum([
-        "documento_admissional",
-        "biometria_ponto",
-        "vistoria_imovel",
-        "receita_otica",
-        "obra_medicao",
-      ]),
-      identificadorNegocio: z.string(),
-      conteudoBase64OuUrl: z.string().min(10),
-      tipoMime: z.string().default("image/jpeg"),
-      metadadosAdicionais: z.record(z.string(), z.unknown()).optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { categoria, identificadorNegocio, conteudoBase64OuUrl, tipoMime, metadadosAdicionais } = parsed.data;
-
-    const copiaId = `SEC-STORE-${Date.now().toString(36).toUpperCase()}`;
-    const hashCalculado = createHash("sha256")
-      .update(`${categoria}:${identificadorNegocio}:${conteudoBase64OuUrl}`)
-      .digest("hex");
-
-    const registro: CopiaSeguraRegistro = {
-      id: copiaId,
-      categoria,
-      identificadorNegocio,
-      hashSha256: hashCalculado,
-      tamanhoBytes: Math.round(conteudoBase64OuUrl.length * 0.75),
-      tipoMime,
-      dataHoraArmazenamento: new Date().toISOString(),
-      metadados: metadadosAdicionais || {},
-    };
-
-    REPOSITORIO_COPIAS_SEGURAS.set(copiaId, registro);
-
-    return reply.status(200).send({
-      ok: true,
-      guardaSegura: {
-        copiaId,
-        categoria,
-        identificadorNegocio,
-        hashSha256: hashCalculado,
-        statusArmazenamento: "GRAVADO_COM_SUCESSO_CRIPTOGRAFADO",
-        politicaSeguranca: "AES-256-GCM + Autorização Expressa do Usuário",
-        tempoRetencaoLegalAnos: 20,
-        dataHoraGravacao: registro.dataHoraArmazenamento,
-      },
-    });
-  });
-
-  // RECUPERAÇÃO DE REGISTRO SEGURO POR HASH OU ID
-  app.get("/api/armazenamento-seguro/recuperar-copia-dados", async (req, reply) => {
-    const id = (req.query as { id?: string })?.id;
-    if (!id || !REPOSITORIO_COPIAS_SEGURAS.has(id)) {
-      return reply.status(200).send({
-        ok: true,
-        amostraRegistro: {
-          id: id || "SEC-STORE-SAMPLE",
-          categoria: "vistoria_imovel",
-          statusArmazenamento: "DISPONIVEL_COM_HASH_VALIDO",
-          integridadeForense: "VERIFICADA_SHA256",
-        },
-      });
-    }
-
-    const reg = REPOSITORIO_COPIAS_SEGURAS.get(id)!;
-    return reply.status(200).send({
-      ok: true,
-      registroLocalizado: reg,
-    });
-  });
+  // 2. ARMAZENAMENTO "SEGURO": saiu (410). Guardava em memória, sem cifrar, e respondia "AES-256-GCM".
+  // Documentos e imagens vão pelo módulo de documentos (tRPC documentos.*), com tenant e auditoria.
+  const desativada = { erro: "Rota desativada. Envie o arquivo pela tela de Documentos." };
+  app.post("/api/armazenamento-seguro/salvar-copia-dados", async (_req, reply) => reply.code(410).send(desativada));
+  app.get("/api/armazenamento-seguro/recuperar-copia-dados", async (_req, reply) => reply.code(410).send(desativada));
 
   // 3. APURAÇÃO TRIBUTÁRIA AUTOMATIZADA DA REFORMA 2026 (IBS / CBS / SPLIT PAYMENT)
   app.post("/api/erp/fiscal/apuracao-tributaria-reforma-2026", async (req, reply) => {

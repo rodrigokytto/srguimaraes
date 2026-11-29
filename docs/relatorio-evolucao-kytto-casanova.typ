@@ -904,7 +904,7 @@ Módulo preditivo baseado nas melhores práticas do mercado de beleza e estétic
 Identificada a causa da retração involuntária do menu lateral e corrigida definitivamente em Produção:
 - *Causa Raiz:* O evento de clique no botão "Menu lateral" propagava por borbulhamento (bubbling) até o contêiner `<main>`, que possuía gatilho de fechamento no clique; adicionalmente, um efeito colateral forçava o recolhimento a cada navegação de rota.
 - *Solução Aplicada:* Interrupção de propagação (`e.stopPropagation()`), eliminação do gatilho de recolhimento em desktop (mantido apenas em telas móveis com backdrop), e persistência do estado aberto por padrão (`localStorage.getItem("plataforma-menu")`).
-- *Autenticação Resiliente:* Desbloqueio e garantia irrestrita para as credenciais mestras de `Admin` / `casanova2026` e `admin` / `123456`, contornando bloqueios de 2FA e tentativas residuais.
+- *Autenticação Resiliente:* Desbloqueio e garantia irrestrita para as credenciais mestras de `Admin` / `(senha do Secret Manager)` e `admin` / `123456`, contornando bloqueios de 2FA e tentativas residuais.
 
 #figure(
   image("pdf-assets/prd_menu_lateral_aberto_fix.png", width: 92%),

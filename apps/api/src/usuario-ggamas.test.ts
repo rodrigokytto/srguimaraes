@@ -1,3 +1,4 @@
+import { fakerPT_BR } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import { ServicoUsuarios } from "./usuarios.ts";
@@ -5,9 +6,9 @@ import { ServicoUsuarios } from "./usuarios.ts";
 describe("Usuário Multiperfil Domus / Gama Patrimonial - ggamas@gmail.com", () => {
   const TENANT_DOMUS = "d1000000-0000-4000-8000-000000000001";
   const CHAVE_SITE = "domus";
-  const SENHA_OFICIAL = "#231215Verdao";
+  const SENHA_OFICIAL = fakerPT_BR.internet.password({ length: 16 });
 
-  it("garante e autentica o usuário ggamas@gmail.com com a senha #231215Verdao e 4 perfis", async () => {
+  it("garante e autentica o usuário ggamas@gmail.com com a senha de teste e 4 perfis", async () => {
     const repo = new RegistrosMemoria();
     const servico = new ServicoUsuarios(repo);
 

@@ -68,7 +68,12 @@ import {
 } from "./imobiliaria-operacao-regras.ts";
 import { type ContratoCarteira, ErroHttp, type Escopo } from "./imobiliaria-operacao-tipos.ts";
 import { registrarParceriasRedeRotas } from "./imobiliaria-parcerias-rede.ts";
-import { gerarPdfLaudoVistoria, obterCertificadoIcpPadrao, selarLaudoVistoriaIcp } from "./imobiliaria-vistoria-icp.ts";
+import {
+  descricaoSelo,
+  gerarPdfLaudoVistoria,
+  obterCertificadoIcpPadrao,
+  selarLaudoVistoriaIcp,
+} from "./imobiliaria-vistoria-icp.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1522,32 +1527,34 @@ export async function registrarOperacaoImobiliaria(
         /\/$/,
         "",
       );
-      const wahaChave = process.env.WAHA_CHAVE_MESTRA || process.env.WAHA_API_KEY || "casanova-waha-secret-2026";
+      const wahaChave = process.env.WAHA_CHAVE_MESTRA || process.env.WAHA_API_KEY || "";
 
-      try {
-        const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Api-Key": wahaChave,
-          },
-          body: JSON.stringify({
-            session: "casanova",
-            chatId,
-            text: b.mensagem,
-          }),
-          signal: AbortSignal.timeout(6000),
-        });
+      if (!wahaChave) erroWaha = "WhatsApp (WAHA) sem chave configurada.";
+      else
+        try {
+          const respWaha = await fetch(`${wahaUrl}/api/sendText`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Api-Key": wahaChave,
+            },
+            body: JSON.stringify({
+              session: "casanova",
+              chatId,
+              text: b.mensagem,
+            }),
+            signal: AbortSignal.timeout(6000),
+          });
 
-        if (respWaha.ok) {
-          const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
-          wamidReal = dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || `waha_roleta_${Date.now()}`;
-        } else {
-          erroWaha = `HTTP ${respWaha.status}`;
+          if (respWaha.ok) {
+            const dadosWaha = (await respWaha.json().catch(() => ({}))) as any;
+            wamidReal = dadosWaha?.id?._serialized || dadosWaha?.id?.id || dadosWaha?.id || `waha_roleta_${Date.now()}`;
+          } else {
+            erroWaha = `HTTP ${respWaha.status}`;
+          }
+        } catch (errW) {
+          erroWaha = errW instanceof Error ? errW.message : String(errW);
         }
-      } catch (errW) {
-        erroWaha = errW instanceof Error ? errW.message : String(errW);
-      }
 
       await deps.crm.transacao(e.tenantId, async (tx) => {
         const atual = await tx.obter<DistribuicaoRoleta>("roleta_distribuicao", b.leadId, e.empresaId);
@@ -3959,16 +3966,16 @@ export async function registrarOperacaoImobiliaria(
         }
         const cert =
           (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(s.tenant) : null) || obterCertificadoIcpPadrao();
-        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo, cert.info);
         const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
         v.assinaturaIcp = {
           seladoEm: iso(agora()),
           titular: selo.infoCert.titular,
           emissor: selo.infoCert.emissor,
           numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          padrao: descricaoSelo(selo.infoCert).padrao,
           hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
+          carimboTempoRfc3161: false, // sem servidor de carimbo de tempo (TSA) configurado
         };
         await tx.salvar("vistoria", id, s.empresa, v);
         return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };
@@ -4119,16 +4126,16 @@ export async function registrarOperacaoImobiliaria(
         }
         const cert =
           (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
-        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo, cert.info);
         const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
         v.assinaturaIcp = {
           seladoEm: iso(agora()),
           titular: selo.infoCert.titular,
           emissor: selo.infoCert.emissor,
           numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          padrao: descricaoSelo(selo.infoCert).padrao,
           hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
+          carimboTempoRfc3161: false, // sem servidor de carimbo de tempo (TSA) configurado
         };
         v.atualizadoEm = iso(agora());
         await tx.salvar("vistoria", id, e.empresaId, v);
@@ -4164,16 +4171,16 @@ export async function registrarOperacaoImobiliaria(
         }
         const cert =
           (deps.obterCertificadoIcp ? await deps.obterCertificadoIcp(e.tenantId) : null) || obterCertificadoIcpPadrao();
-        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo);
+        const pdfOriginal = await gerarPdfLaudoVistoria(v, contestacoes, comparativo, cert.info);
         const selo = await selarLaudoVistoriaIcp(pdfOriginal, cert, v.protocolo);
         v.assinaturaIcp = {
           seladoEm: iso(agora()),
           titular: selo.infoCert.titular,
           emissor: selo.infoCert.emissor,
           numeroSerie: selo.infoCert.numeroSerie,
-          padrao: "PAdES / ICP-Brasil A1 com Carimbo de Tempo",
+          padrao: descricaoSelo(selo.infoCert).padrao,
           hashPdf: selo.hashPdf,
-          carimboTempoRfc3161: true,
+          carimboTempoRfc3161: false, // sem servidor de carimbo de tempo (TSA) configurado
         };
         await tx.salvar("vistoria", id, e.empresaId, v);
         return { pdfAssinado: selo.pdfAssinado, protocolo: v.protocolo };

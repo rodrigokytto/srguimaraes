@@ -4,7 +4,7 @@ const BASE_URL = "https://casanova.kytto.com.br";
 const loginRes = await fetch(`${BASE_URL}/painel/entrar`, {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: "casanova2026" }),
+  body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
 });
 const { token, expiraEm } = await loginRes.json();
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox", "--disable-setuid-sandbox"] });

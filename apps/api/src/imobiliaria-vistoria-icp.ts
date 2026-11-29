@@ -88,11 +88,30 @@ export function obterCertificadoIcpPadrao(): CertificadoCarregado {
   return carregarCertificado(p12, "senha123");
 }
 
+/**
+ * Como o selo é descrito no PDF e na vistoria. Sem certificado da cadeia ICP-Brasil no cofre, o laudo sai assinado
+ * com certificado de teste e diz isso: não há carimbo de tempo nem validade jurídica de assinatura qualificada.
+ */
+export function descricaoSelo(info: { icpBrasil: boolean }) {
+  return info.icpBrasil
+    ? {
+        padrao: "PAdES / ICP-Brasil A1",
+        rodape: "Assinatura Digital ICP-Brasil (PAdES) / Lei 14.063/2020 e Lei 8.245/1991",
+        motivo: "com Assinatura Digital ICP-Brasil",
+      }
+    : {
+        padrao: "Assinatura de homologação (certificado de teste)",
+        rodape: "Assinatura de homologação com certificado de teste, sem validade ICP-Brasil",
+        motivo: "com assinatura de homologação (certificado de teste, sem validade ICP-Brasil)",
+      };
+}
+
 /** Gera o PDF oficial do Laudo Pericial de Vistoria formatado em padrão A4. */
 export async function gerarPdfLaudoVistoria(
   v: VistoriaParaLaudoIcp,
   contestacoes: ContestacaoIcp[] = [],
   comparativo?: ComparativoImagensResultado | null,
+  selo: { icpBrasil: boolean } = { icpBrasil: false },
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Laudo de Vistoria ${v.protocolo}`);
@@ -373,23 +392,26 @@ export async function gerarPdfLaudoVistoria(
 
   // Rodapé em todas as páginas
   for (const p of doc.getPages()) {
-    p.drawText(
-      `Laudo Pericial de Vistoria · ${v.protocolo} · Assinatura Digital ICP-Brasil (PAdES) / Lei 14.063/2020 e Lei 8.245/1991`,
-      { x: M, y: 15, size: 7, font: normal, color: rgb(0.4, 0.4, 0.4) },
-    );
+    p.drawText(`Laudo Pericial de Vistoria · ${v.protocolo} · ${descricaoSelo(selo).rodape}`, {
+      x: M,
+      y: 15,
+      size: 7,
+      font: normal,
+      color: rgb(0.4, 0.4, 0.4),
+    });
   }
 
   return await doc.save({ useObjectStreams: false });
 }
 
-/** Aplica a assinatura digital PAdES ICP-Brasil no PDF do laudo pericial. */
+/** Aplica a assinatura PAdES no PDF do laudo (ICP-Brasil só quando o certificado do cofre é da cadeia). */
 export async function selarLaudoVistoriaIcp(
   pdfBytes: Uint8Array,
   cert: CertificadoCarregado,
   protocolo: string,
 ): Promise<{ pdfAssinado: Uint8Array; hashPdf: string; infoCert: InfoCertificado }> {
   const assinado = await selarPdf(pdfBytes, cert, {
-    motivo: `Laudo Pericial de Vistoria de Imóvel ${protocolo} com Assinatura Digital ICP-Brasil`,
+    motivo: `Laudo Pericial de Vistoria de Imóvel ${protocolo} ${descricaoSelo(cert.info).motivo}`,
     local: "Tangará da Serra - MT",
     contato: "https://casanova.kytto.com.br/validar",
   });

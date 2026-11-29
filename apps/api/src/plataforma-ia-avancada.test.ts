@@ -210,8 +210,9 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
 
   // 8. Testes de Meta Lead Ads
   it("10. Valida handshake de webhook e processa Lead Ads do Instagram no CRM", () => {
-    const desafio = verificarDesafioMetaWebhook("subscribe", "casanova_meta_token_secreto_2026", "desafio_token_12345");
+    const desafio = verificarDesafioMetaWebhook("subscribe", "token-de-teste", "desafio_token_12345", "token-de-teste");
     expect(desafio).toBe("desafio_token_12345");
+    expect(verificarDesafioMetaWebhook("subscribe", "", "desafio", undefined)).toBeNull();
 
     const lead = processarLeadMetaWebhook(
       {

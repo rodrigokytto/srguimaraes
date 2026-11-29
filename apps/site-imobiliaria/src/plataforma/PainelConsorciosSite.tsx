@@ -209,11 +209,12 @@ export const PainelConsorciosSite: React.FC = () => {
 
   const dispararWebhookSimulado = () => {
     const adm = TABELAS_ADMINISTRADORAS[webhookAdminId] || TABELAS_ADMINISTRADORAS.porto_seguro;
+    const inicio = performance.now();
     const now = new Date();
-    const hash =
-      `0x${Math.random().toString(16).substring(2, 10)}${Math.random().toString(16).substring(2, 10)}`.toUpperCase();
+    const idTecnico = crypto.randomUUID().replace(/-/g, "");
+    const hash = `0x${idTecnico.slice(0, 16)}`.toUpperCase();
     const novoLog: LogTransmissaoApi = {
-      id: `WH-${Math.floor(1000 + Math.random() * 9000)}`,
+      id: `WH-${idTecnico.slice(16, 24).toUpperCase()}`,
       administradoraId: adm.id,
       administradoraNome: adm.nome,
       tipoEvento: "webhook_assembleia",
@@ -221,7 +222,7 @@ export const PainelConsorciosSite: React.FC = () => {
       endpoint: `/api/v2/webhooks/consorcios/${adm.id}/eventos`,
       statusHttp: 200,
       sucesso: true,
-      latenciaMs: Math.floor(45 + Math.random() * 75),
+      latenciaMs: Math.round(performance.now() - inicio),
       timestamp: now.toISOString().replace("T", " ").substring(0, 19),
       detalhePayload: JSON.stringify({
         event: webhookTipoEvento,
@@ -310,9 +311,10 @@ export const PainelConsorciosSite: React.FC = () => {
       prefill
         ? ({
             id: "",
-            numeroProposta: `PRP-${Math.floor(10000 + Math.random() * 90000)}`,
-            grupo: `10${Math.floor(10 + Math.random() * 90)}`,
-            cota: `0${Math.floor(100 + Math.random() * 900)}`,
+            // Proposta, grupo e cota vêm da administradora: começam vazios, sem número inventado.
+            numeroProposta: "",
+            grupo: "",
+            cota: "",
             versao: "00",
             clienteNome: "",
             clienteCpfCnpj: "",
@@ -2481,9 +2483,8 @@ export const PainelConsorciosSite: React.FC = () => {
                       <input
                         type="text"
                         name="numeroProposta"
-                        defaultValue={
-                          cotaEmEdicao?.numeroProposta || `PRP-${Math.floor(10000 + Math.random() * 90000)}`
-                        }
+                        defaultValue={cotaEmEdicao?.numeroProposta || ""}
+                        placeholder="Número informado pela administradora"
                       />
                     </div>
 

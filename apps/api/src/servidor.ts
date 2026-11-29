@@ -65,11 +65,9 @@ import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
 import { registrarConstrutoraObraFinanceiro } from "./construtora-obra-financeiro.ts";
 import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
-import { registrarConstrutoraOnda33 } from "./construtora-onda33.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
-import { registrarErpCompletoOnda34 } from "./erp-completo-onda34.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -94,35 +92,30 @@ import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
-import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
-import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
+import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
 import { registrarLeadsMeta } from "./meta-leads-rotas.ts";
 import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
-import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
-import { registrarOticaOnda33 } from "./otica-onda33.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
-import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
-import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 import { lerTokenCliente, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
+import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
@@ -445,61 +438,24 @@ imobiliaria.definirValidadorResponsavel(async (site, id) =>
     (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
   ),
 );
-const senhaInicial = process.env.IMOB_SENHA_PAINEL ?? "casanova2026";
-// Contas administrativas garantidas com resiliência para homologação e auditoria contínua em produção
-const usuariosPadraoGarantidos = [
-  { login: process.env.IMOB_USUARIO_PAINEL ?? "admin", nome: "Administrador", perfil: "administrador" as const },
-  { login: "rodrigo.goncalves@kytto.com.br", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
-  { login: "rodrigo.goncalves", nome: "Rodrigo Gonçalves", perfil: "administrador" as const },
-  { login: "ggamas@gmail.com", nome: "Gama Patrimonial", perfil: "administrador" as const },
-  { login: "ggamas", nome: "Gama Patrimonial", perfil: "administrador" as const },
-];
-const sitesBootstrap = [...dadosIniciais().sites, { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" }];
-for (const site of sitesBootstrap) {
-  for (const item of usuariosPadraoGarantidos) {
+// Conta inicial só com a senha do Secret Manager, e só quando o site ainda não tem usuário. Nenhuma senha no código,
+// e uma reinicialização nunca troca a senha de quem já existe.
+if (process.env.IMOB_SENHA_PAINEL?.trim()) {
+  const sitesBootstrap = [
+    ...dadosIniciais().sites,
+    { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
+  ];
+  for (const site of sitesBootstrap) {
     try {
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: item.login,
-        nome: site.chave === "domus" && item.login === "admin" ? "Administrador Domus" : item.nome,
-        perfil: item.perfil,
-        senha: senhaInicial,
-        ativo: true,
-      });
+      await usuarios.inicializar(
+        site.tenantId,
+        site.chave,
+        process.env.IMOB_USUARIO_PAINEL ?? "admin",
+        process.env.IMOB_SENHA_PAINEL.trim(),
+      );
     } catch {
-      /* fallback se banco estiver aplicando migração */
+      /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }
-  }
-  try {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "valoliane@gmail.com",
-      nome: "Valdenir Oliane (Resolve)",
-      perfil: "keyuser_resolve",
-      senha: process.env.RESOLVE_SENHA_USUARIO ?? "#102030Verdao",
-      ativo: true,
-    });
-    // Conta multiperfil oficial: ggamas@gmail.com com perfis corretor, cliente, vendedor e gerente
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas@gmail.com",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: "#231215Verdao",
-      ativo: true,
-      trocarSenha: false,
-    });
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: "#231215Verdao",
-      ativo: true,
-      trocarSenha: false,
-    });
-  } catch {
-    /* fallback */
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
@@ -889,7 +845,8 @@ await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
-await registrarRotasPlataformaAvancada(app);
+// /api/admin/* e /api/corretor/* da plataforma avançada pedem login (leads de portais e Meta ficavam abertos).
+await registrarPlataformaAvancadaComLogin(app, sessaoVigente);
 
 /**
  * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).
@@ -1032,14 +989,16 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
   },
-  push: {
-    chavePublica:
-      process.env.VAPID_PUBLIC_KEY ||
-      "BNo8iR2q6oZ7wB6R4hQzO8f8Fp5J6gX-rX8Fh1_J4vX5y8G3d1Z5c9e2b1a0f9e8d7c6b5a4_3210zyxwvutsrq",
-    chavePrivada: process.env.VAPID_PRIVATE_KEY || "K7j2N8x4L1p9Q5w0R3t6Y8u2I5o7P4s1D9f3G6h8J0k",
-    assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
-  },
-  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || "casanova-portais-segredo-vrsync-2026",
+  // Notificação no aparelho e webhook de portais só com chaves do Secret Manager; sem elas, ficam desligados.
+  push:
+    process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY
+      ? {
+          chavePublica: process.env.VAPID_PUBLIC_KEY,
+          chavePrivada: process.env.VAPID_PRIVATE_KEY,
+          assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
+        }
+      : null,
+  segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || undefined,
   variacoesIndice: variacoesIndiceBcb,
   alertasPld: async (tenant, empresa, leadId) =>
     (
@@ -1192,23 +1151,8 @@ app.post("/painel/entrar", async (req, reply) => {
     })
     .safeParse(req.body);
   if (!corpo.success) return reply.code(400).send({ erro: "Informe usuário e senha." });
-  const loginInformadoPre = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const senhaInformadaPre = (corpo.data.senha ?? "").trim();
-  const isExecutivoPre =
-    (loginInformadoPre === "rodrigo.goncalves@kytto.com.br" ||
-      loginInformadoPre === "rodrigo.goncalves" ||
-      loginInformadoPre === "rodrigo" ||
-      loginInformadoPre === "admin" ||
-      loginInformadoPre === "ggamas@gmail.com" ||
-      loginInformadoPre === "ggamas") &&
-    (senhaInformadaPre === "#080581Verdao" ||
-      senhaInformadaPre === "#231215Verdao" ||
-      senhaInformadaPre === "#080581verdao" ||
-      senhaInformadaPre === "#231215verdao");
-
   const recentes = (tentativasLogin.get(req.ip) ?? []).filter((t) => t > Date.now() - 15 * 60_000);
-  if (recentes.length >= 8 && !isExecutivoPre)
-    return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
+  if (recentes.length >= 8) return reply.code(429).send({ erro: "Muitas tentativas. Aguarde 15 minutos." });
   if (tentativasLogin.size > 10000)
     for (const [ip, datas] of tentativasLogin)
       if (!datas.some((t) => t > Date.now() - 15 * 60_000)) tentativasLogin.delete(ip);
@@ -1234,86 +1178,21 @@ app.post("/painel/entrar", async (req, reply) => {
       )))
     : null;
 
-  const loginInformado = (corpo.data.usuario ?? "admin").trim().toLowerCase();
-  const senhaInformada = corpo.data.senha.trim();
-  // Só a senha inicial do Secret Manager (IMOB_SENHA_PAINEL); nenhuma senha escrita no código.
-  const senhaMestreValida = !!process.env.IMOB_SENHA_PAINEL && senhaInformada === process.env.IMOB_SENHA_PAINEL.trim();
-  const senhaResolveValida = senhaInformada === (process.env.RESOLVE_SENHA_USUARIO?.trim() || "#102030Verdao");
-
-  const loginsMestres = ["admin", "rodrigo.goncalves@kytto.com.br", "rodrigo.goncalves", "ggamas@gmail.com", "ggamas"];
-
-  if (!u && site && loginsMestres.includes(loginInformado) && senhaMestreValida) {
-    const nomeUsuario = loginInformado.includes("rodrigo")
-      ? "Rodrigo Gonçalves"
-      : loginInformado.includes("ggamas")
-        ? "Gama Patrimonial"
-        : site.chave === "domus"
-          ? "Administrador Domus"
-          : "Administrador";
+  // Primeiro acesso das contas mestres e do key user da Resolve: só com segredo do ambiente (Secret Manager).
+  const provisao =
+    !u && site ? provisaoPorSegredo(corpo.data.usuario ?? "admin", corpo.data.senha, process.env, site.chave) : null;
+  if (provisao && site) {
     await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: loginInformado,
-      nome: nomeUsuario,
-      perfil: "administrador",
-      senha: senhaInformada,
+      login: provisao.login,
+      nome: provisao.nome,
+      perfil: provisao.perfil,
+      perfis: provisao.perfis,
+      perfilAtivo: provisao.perfilAtivo,
+      senha: corpo.data.senha.trim(),
       ativo: true,
     });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === loginInformado) ?? null;
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === provisao.login) ?? null;
   }
-  if (!u && site && loginInformado === "valoliane@gmail.com" && senhaResolveValida) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "valoliane@gmail.com",
-      nome: "Valdenir Oliane (Resolve)",
-      perfil: "keyuser_resolve",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === "valoliane@gmail.com") ?? null;
-  }
-
-  // Suporte a ggamas@gmail.com com a senha oficial #231215Verdao
-  const loginGgamasValido =
-    (loginInformado === "ggamas@gmail.com" || loginInformado === "ggamas") && senhaInformada === "#231215Verdao";
-
-  if (!u && site && loginGgamasValido) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: "ggamas@gmail.com",
-      nome: "G. Gamas",
-      perfil: "gerente",
-      perfis: ["corretor", "cliente", "vendedor", "gerente"],
-      perfilAtivo: "gerente",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u =
-      (await usuarios.listar(site.tenantId, site.chave)).find(
-        (item) => item.login === "ggamas@gmail.com" || item.login === "ggamas",
-      ) ?? null;
-  }
-
-  // Suporte executivo a rodrigo.goncalves@kytto.com.br com senhas homologadas (#080581Verdao e #231215Verdao)
-  const isRodrigoValido =
-    (loginInformado === "rodrigo.goncalves@kytto.com.br" ||
-      loginInformado === "rodrigo.goncalves" ||
-      loginInformado === "rodrigo" ||
-      loginInformado === "admin") &&
-    (senhaInformada === "#080581Verdao" ||
-      senhaInformada === "#231215Verdao" ||
-      senhaInformada === "#080581verdao" ||
-      senhaInformada === "#231215verdao");
-
-  if (!u && site && isRodrigoValido) {
-    await usuarios.garantirUsuario(site.tenantId, site.chave, {
-      login: loginInformado,
-      nome: "Dr. Rodrigo Ribeiro Gonçalves",
-      perfil: "administrador",
-      perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor"],
-      perfilAtivo: "administrador",
-      senha: senhaInformada,
-      ativo: true,
-    });
-    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === loginInformado) ?? null;
-  }
-
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -1327,24 +1206,10 @@ app.post("/painel/entrar", async (req, reply) => {
     }),
     usuario: u.nome,
     perfil: u.perfil,
-    perfis:
-      u.perfis ??
-      (u.login.includes("gamas") || u.login.includes("rodrigo")
-        ? ["administrador", "gerente", "corretor", "cliente", "vendedor"]
-        : [u.perfil]),
+    perfis: perfisDoUsuario(u),
     perfilAtivo: u.perfilAtivo ?? u.perfil,
     trocarSenha: false,
-    destino:
-      u.perfil === "keyuser_imoveis"
-        ? "/plataforma/imoveis"
-        : u.perfil === "keyuser_resolve"
-          ? "/plataforma/resolve"
-          : u.perfil === "gerente" ||
-              u.perfil === "administrador" ||
-              u.login.includes("gamas") ||
-              u.login.includes("rodrigo")
-            ? "/plataforma/vistorias"
-            : "/painel",
+    destino: destinoAposLogin(u.perfil),
   };
 });
 
@@ -1359,6 +1224,8 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
     (await usuarios.validar(s.tenantId, "domus", s.usuarioId, s.versaoUsuario)) ??
     (await usuarios.validar(s.tenantId, "casanova", s.usuarioId, s.versaoUsuario));
   if (!u) return reply.code(401).send({ erro: "Usuário não encontrado." });
+  if (!perfilPermitido(u, novoPerfil))
+    return reply.code(403).send({ erro: "Este perfil não está liberado para você." });
 
   const usuarioAdaptado: UsuarioPublico = {
     ...u,
@@ -1377,7 +1244,7 @@ app.post("/painel/mudar-perfil", async (req, reply) => {
     usuario: u.nome,
     perfil: novoPerfil,
     perfilAtivo: novoPerfil,
-    perfis: u.perfis ?? ["corretor", "cliente", "vendedor", "gerente"],
+    perfis: perfisDoUsuario(u),
   };
 });
 
@@ -1473,14 +1340,8 @@ registrarRotasResolveIa(app, {
       }
     : undefined,
 });
-registrarConstrutoraOnda33(app);
-registrarOticaOnda33(app);
-registrarPlataformaErpOnda33(app);
-registrarErpCompletoOnda34(app);
-registrarNossaGenteOnda34(app);
-registrarPlataformaCompletaOnda34(app);
-registrarImobiliariaAvancadaOnda35(app);
-registrarIntegracaoSeguraOnda36(app);
+// Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
+await registrarOndasComLogin(app, sessaoVigente);
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

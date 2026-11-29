@@ -9,7 +9,7 @@ O mesmo código atende qualquer imobiliária: marca (cores, logo), contatos, dom
 ```bash
 pnpm install
 pnpm dev:api          # API em :3000, com o acervo real da Casa Nova (355 imóveis)
-pnpm dev:site         # site em http://localhost:5173  ·  painel em /painel (senha: casanova2026)
+pnpm dev:site         # site em http://localhost:5173  ·  painel em /painel (senha: a de IMOB_SENHA_PAINEL no seu ambiente local)
 ```
 
 Produção (um serviço só): `pnpm --filter @plataforma/site-imobiliaria build` e suba a API com `SITE_DIR=apps/site-imobiliaria/dist`. A API serve o site, o `sitemap.xml`, o `robots.txt` e o feed dos portais.

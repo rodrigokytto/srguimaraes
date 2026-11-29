@@ -968,9 +968,10 @@ export function verificarDesafioMetaWebhook(
   mode: string,
   token: string,
   challenge: string,
-  secretConfigurado: string = "casanova_meta_token_secreto_2026",
+  secretConfigurado: string | undefined = process.env.WHATSAPP_VERIFY_TOKEN || process.env.META_VERIFY_TOKEN,
 ): string | null {
-  if (mode === "subscribe" && token === secretConfigurado) {
+  // Sem token configurado no Secret Manager, nenhum desafio é aceito.
+  if (secretConfigurado && mode === "subscribe" && token === secretConfigurado) {
     return challenge;
   }
   return null;

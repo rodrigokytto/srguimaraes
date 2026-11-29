@@ -1,3 +1,4 @@
+import { fakerPT_BR } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import { ServicoUsuarios } from "./usuarios.ts";
@@ -5,7 +6,7 @@ import { ServicoUsuarios } from "./usuarios.ts";
 describe("Key User Resolve - Isolamento de Acesso e Permissões", () => {
   const TENANT_CASANOVA = "a0000000-0000-4000-8000-000000000001";
   const login = "valoliane@gmail.com";
-  const senha = "#102030Verdao";
+  const senha = fakerPT_BR.internet.password({ length: 16 });
 
   it("cria e autentica o usuário exclusivo da Resolve com sucesso", async () => {
     const repo = new RegistrosMemoria();
