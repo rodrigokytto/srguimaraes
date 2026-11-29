@@ -49,6 +49,8 @@ export interface PedidoLoja {
 }
 
 const TIPO_PEDIDO = "erp_loja_pedido";
+/** Baixa de estoque/cupom já aplicada no catálogo para o pedido (idempotência do pagamento). */
+const TIPO_BAIXA_PEDIDO = "erp_loja_pedido_baixa";
 const centavos = (v: number) => Math.round(v * 100);
 const reais = (c: number) => Math.round(c) / 100;
 
@@ -291,6 +293,10 @@ export class ServicoPedidosLoja {
     if (!p || p.status === "pago") return;
     const agora = this.agora().toISOString();
     await this.d.catalogo.transacao(tenant, async (tx) => {
+      // Marca da baixa por pedido, na mesma transação do catálogo: repetir o aviso (ex.: falha ao gravar o pedido
+      // logo abaixo) não baixa estoque nem conta o cupom de novo.
+      if (await tx.obter(TIPO_BAIXA_PEDIDO, p.id, empresa)) return;
+      await tx.salvar(TIPO_BAIXA_PEDIDO, p.id, empresa, { pedidoId: p.id, numero: p.numero, em: agora });
       for (const r of p.reservas) {
         const it = await tx.obter<ItemCatalogoErp>(TIPO_REGISTRO_CATALOGO, r.itemId, empresa);
         if (!it) continue;

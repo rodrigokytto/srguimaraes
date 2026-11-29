@@ -6,13 +6,13 @@ import { describe, expect, it } from "vitest";
 import { ClienteAsaas } from "./asaas-cliente.ts";
 import { fetchAsaasFalso } from "./asaas-falso-teste.ts";
 import { TIPO_REGISTRO_CATALOGO } from "./erp-catalogo-servico.ts";
-import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
+import { type CobrancaErp, registrarCobrancaErp, type ServicoCobrancaErp } from "./erp-cobranca-asaas.ts";
 import {
   ServicoErpLojaOperacao,
   TIPO_REGISTRO_CUPOM_LOJA,
   TIPO_REGISTRO_FRETE_LOJA,
 } from "./erp-loja-operacao-servico.ts";
-import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
+import { type PedidoLoja, registrarPedidosLoja, ServicoPedidosLoja } from "./erp-loja-pedidos.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 
 const TENANT = "55555555-5555-4555-8555-555555555555";
@@ -252,5 +252,80 @@ describe("pedidos da loja online gravados", () => {
       await app.inject({ url: "/api/admin/razao/lancamentos?status=cancelado", headers: { authorization: "Bearer a" } })
     ).json();
     expect(titulos).toHaveLength(1);
+  });
+
+  it("pagamento repetido depois de falha ao gravar o pedido não baixa estoque nem conta cupom de novo", async () => {
+    const catalogo = new RegistrosMemoria();
+    const dados = new RegistrosMemoria();
+    const itemId = randomUUID();
+    const cupomId = randomUUID();
+    const pedidoId = randomUUID();
+    await catalogo.transacao(TENANT, async (tx) => {
+      await tx.salvar(TIPO_REGISTRO_CATALOGO, itemId, "emp-a", { id: itemId, estoqueAtual: 5, versao: 1 });
+      await tx.salvar(TIPO_REGISTRO_CUPOM_LOJA, cupomId, "emp-a", {
+        id: cupomId,
+        usosAtuais: 0,
+        totalEconomizadoCentavos: 0,
+        totalVendasGeradasCentavos: 0,
+        versao: 1,
+      });
+    });
+    await dados.transacao(TENANT, (tx) =>
+      tx.salvar("erp_loja_pedido", pedidoId, "emp-a", {
+        id: pedidoId,
+        numero: "LJ-1",
+        status: "aguardando_pagamento",
+        reservas: [{ itemId, quantidade: 2 }],
+        cupomId,
+        desconto: 10,
+        total: 90,
+      } as unknown as PedidoLoja),
+    );
+    // A primeira gravação do pedido falha depois que o catálogo já confirmou a baixa.
+    let falhar = true;
+    const repositorio = {
+      modo: "memoria" as const,
+      transacao: <T>(t: string, fn: Parameters<RegistrosMemoria["transacao"]>[1]) =>
+        dados.transacao(t, (tx) =>
+          fn({
+            ...tx,
+            salvar: async (tipo, id, e, v) => {
+              if (tipo === "erp_loja_pedido" && falhar) {
+                falhar = false;
+                throw new Error("falha simulada ao gravar o pedido");
+              }
+              return tx.salvar(tipo, id, e, v);
+            },
+          }),
+        ) as Promise<T>,
+    };
+    let ouvinte!: (tenant: string, empresa: string, c: CobrancaErp) => Promise<void>;
+    const cobranca = {
+      aoPagar: (_o: string, fn: typeof ouvinte) => {
+        ouvinte = fn;
+      },
+    } as unknown as ServicoCobrancaErp;
+    new ServicoPedidosLoja({
+      repositorio,
+      catalogo,
+      cobranca,
+      loja: {} as never,
+      razao: {} as never,
+      sessao: async () => null,
+      resolverSite: async () => null,
+    });
+    const c = { origemId: pedidoId, pagoEm: "2026-11-20" } as CobrancaErp;
+    await expect(ouvinte(TENANT, "emp-a", c)).rejects.toThrow("falha simulada");
+    await ouvinte(TENANT, "emp-a", c);
+    const [item, cup] = await catalogo.transacao(TENANT, (tx) =>
+      Promise.all([
+        tx.obter<{ estoqueAtual: number }>(TIPO_REGISTRO_CATALOGO, itemId, "emp-a"),
+        tx.obter<{ usosAtuais: number }>(TIPO_REGISTRO_CUPOM_LOJA, cupomId, "emp-a"),
+      ]),
+    );
+    expect(item?.estoqueAtual).toBe(3);
+    expect(cup?.usosAtuais).toBe(1);
+    const pedido = await dados.transacao(TENANT, (tx) => tx.obter<PedidoLoja>("erp_loja_pedido", pedidoId, "emp-a"));
+    expect(pedido).toMatchObject({ status: "pago", reservas: [] });
   });
 });
