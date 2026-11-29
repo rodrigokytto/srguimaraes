@@ -515,3 +515,206 @@ describe("E10 gêmeo digital do bairro (OpenStreetMap)", () => {
     ).toBe(404);
   });
 });
+
+describe("E11 assistente de condomínio", () => {
+  const cpf = () => faker.string.numeric(11);
+  const emissor = () => {
+    const pedidos: { valorCentavos: number; clienteCpfCnpj: string; referenciaExterna: string }[] = [];
+    return {
+      pedidos,
+      emitir: async (p: { valorCentavos: number; clienteCpfCnpj: string; referenciaExterna: string }) => {
+        pedidos.push(p);
+        return {
+          provedor: "asaas" as const,
+          asaasId: `pay_${pedidos.length}`,
+          nossoNumero: "1",
+          linhaDigitavel: "00000.00000 00000.000000 00000.000000 0 00000000000000",
+          codigoBarras: "0",
+          pixQrCode: "",
+          pixCopiaECola: "000201",
+          bankSlipUrl: `https://sandbox.asaas.com/b/pdf/pay_${pedidos.length}`,
+          invoiceUrl: "",
+          ambiente: "homologacao" as const,
+        };
+      },
+    };
+  };
+  const criar = async (app: Awaited<ReturnType<typeof montar>>["app"], sessao = "gestor") =>
+    app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/condominios",
+      headers: como(sessao),
+      payload: {
+        nome: "Residencial Sintético",
+        imovelCodigo: "CA1",
+        unidades: [
+          { identificacao: "101", fracaoIdeal: 1, responsavelNome: faker.person.fullName() },
+          { identificacao: "102", fracaoIdeal: 1, responsavelNome: faker.person.fullName() },
+          { identificacao: "201", fracaoIdeal: 2, responsavelNome: faker.person.fullName() },
+        ],
+      },
+    });
+  const despesa = (app: Awaited<ReturnType<typeof montar>>["app"], id: string, extra: Record<string, unknown> = {}) =>
+    app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${id}/despesas`,
+      headers: como("gestor"),
+      payload: {
+        competencia: "2026-11",
+        descricao: "Limpeza",
+        categoria: "ordinaria",
+        valorCentavos: 100_001,
+        ...extra,
+      },
+    });
+
+  it("regras: rateio fecha no centavo por fração e em partes iguais; redação da IA com valor estranho é recusada", async () => {
+    const { ratear, pautaPorRegra, redacaoPautaConfere } = await import("./imobiliaria-exclusivas-3-regras.ts");
+    const u = [
+      { id: "a", fracaoIdeal: 1 },
+      { id: "b", fracaoIdeal: 1 },
+      { id: "c", fracaoIdeal: 2 },
+    ];
+    expect(ratear(100_001, u, "fracao")).toEqual([25_000, 25_000, 50_001]);
+    expect(ratear(100, u, "igual")).toEqual([34, 33, 33]);
+    const itens = pautaPorRegra({
+      competencia: "2026-11",
+      despesas: [
+        {
+          id: "1",
+          competencia: "2026-11",
+          descricao: "Pintura",
+          categoria: "extraordinaria",
+          valorCentavos: 500_000,
+          rateio: "fracao",
+        },
+      ],
+      boletosVencidos: 0,
+      valorVencidoCentavos: 0,
+      assuntosExtras: [],
+    });
+    expect(itens.map((i) => i.titulo)).toEqual([
+      "Prestação de contas de 11/2026",
+      "Aprovação de despesa extraordinária: Pintura",
+    ]);
+    expect(redacaoPautaConfere("Aprovar a pintura de R$ 5.000,00.", itens)).toBe(true);
+    expect(redacaoPautaConfere("Aprovar a pintura de R$ 9.999,00.", itens)).toBe(false);
+  });
+
+  it("401 sem sessão, 403 sem permissão de gravar e 503 nos boletos sem Asaas", async () => {
+    const { app } = await montar();
+    expect((await app.inject({ method: "GET", url: "/api/imobiliaria/condominios" })).statusCode).toBe(401);
+    expect((await criar(app, "leitor")).statusCode).toBe(403);
+    const c = (await criar(app)).json().condominio;
+    await despesa(app, c.id);
+    const r = await app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c.id}/boletos`,
+      headers: como("gestor"),
+      payload: {
+        competencia: "2026-11",
+        vencimento: "2026-12-10",
+        pagadores: [{ unidadeId: c.unidades[0].id, cpfCnpj: cpf() }],
+      },
+    });
+    expect(r.statusCode).toBe(503);
+    expect(r.json().erro).toContain("ASAAS_API_KEY");
+  });
+
+  it("caminho feliz: rateio das despesas gravadas, pauta por regra sem IA e boletos no Asaas sem gravar CPF", async () => {
+    const e = emissor();
+    const { app, registros } = await montar({ extra: { cobranca: e } });
+    const c = (await criar(app)).json().condominio;
+    await despesa(app, c.id);
+    await despesa(app, c.id, { descricao: "Pintura da fachada", categoria: "extraordinaria", valorCentavos: 400_000 });
+    await despesa(app, c.id, { competencia: "2026-10", valorCentavos: 999 });
+    const rateio = (
+      await app.inject({
+        method: "GET",
+        url: `/api/imobiliaria/condominios/${c.id}/rateio?competencia=2026-11`,
+        headers: como("leitor"),
+      })
+    ).json().rateio;
+    expect(rateio.totalCentavos).toBe(500_001);
+    expect(rateio.unidades.map((u: { valorCentavos: number }) => u.valorCentavos)).toEqual([125_000, 125_000, 250_001]);
+
+    const p = await app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c.id}/pauta`,
+      headers: como("gestor"),
+      payload: { competencia: "2026-11", dataAssembleia: "2026-12-15" },
+    });
+    expect(p.statusCode).toBe(201);
+    expect(p.json().pauta.origem).toBe("regra");
+    expect(p.json().pauta.texto).toContain("Pintura da fachada");
+
+    const docs = c.unidades.map(() => cpf());
+    const b = await app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c.id}/boletos`,
+      headers: como("gestor"),
+      payload: {
+        competencia: "2026-11",
+        vencimento: "2026-12-10",
+        pagadores: c.unidades.map((u: { id: string }, n: number) => ({ unidadeId: u.id, cpfCnpj: docs[n] })),
+      },
+    });
+    expect(b.statusCode).toBe(201);
+    expect(b.json().boletos).toHaveLength(3);
+    expect(e.pedidos.map((x) => x.valorCentavos)).toEqual([125_000, 125_000, 250_001]);
+    const gravado = JSON.stringify(
+      await registros.transacao(TENANT, (tx) => tx.listar("imob_condominio_boleto", EMPRESA)),
+    );
+    for (const d of docs) expect(gravado).not.toContain(d);
+    // Idempotente por unidade e competência.
+    await app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c.id}/boletos`,
+      headers: como("gestor"),
+      payload: {
+        competencia: "2026-11",
+        vencimento: "2026-12-10",
+        pagadores: [{ unidadeId: c.unidades[0].id, cpfCnpj: docs[0] }],
+      },
+    });
+    expect(e.pedidos).toHaveLength(3);
+  });
+
+  it("com o Cérebro, o edital é redigido pela IA e conferido; valor inventado cai para regra", async () => {
+    const boa = await montar({
+      extra: { redigir: async () => ({ texto: "Edital: prestação de contas de 11/2026 com despesas gravadas." }) },
+    });
+    const c1 = (await criar(boa.app)).json().condominio;
+    const p1 = await boa.app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c1.id}/pauta`,
+      headers: como("gestor"),
+      payload: { competencia: "2026-11", dataAssembleia: "2026-12-15" },
+    });
+    expect(p1.json().pauta.origem).toBe("ia");
+    const ruim = await montar({
+      extra: { redigir: async () => ({ texto: "Rateio extra de R$ 77.777,00 aprovado." }) },
+    });
+    const c2 = (await criar(ruim.app)).json().condominio;
+    const p2 = await ruim.app.inject({
+      method: "POST",
+      url: `/api/imobiliaria/condominios/${c2.id}/pauta`,
+      headers: como("gestor"),
+      payload: { competencia: "2026-11", dataAssembleia: "2026-12-15" },
+    });
+    expect(p2.json().pauta.origem).toBe("regra");
+    expect(p2.json().pauta.texto).not.toContain("77.777");
+  });
+
+  it("isolamento: outra empresa não vê o condomínio e não usa imóvel de outra empresa", async () => {
+    const { app } = await montar();
+    const c = (await criar(app)).json().condominio;
+    expect(
+      (await app.inject({ method: "GET", url: `/api/imobiliaria/condominios/${c.id}`, headers: como("outra") }))
+        .statusCode,
+    ).toBe(404);
+    const lista = await app.inject({ method: "GET", url: "/api/imobiliaria/condominios", headers: como("outra") });
+    expect(lista.json().condominios).toEqual([]);
+    expect((await criar(app, "outra")).statusCode).toBe(404);
+  });
+});

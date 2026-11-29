@@ -9,6 +9,9 @@
  *   cache); relatório versionado com SHA-256, em tela e HTML para imprimir em PDF.
  * - E10 gêmeo digital do bairro: equipamentos públicos do OpenStreetMap (Overpass API) em volta da coordenada do
  *   imóvel, com distâncias calculadas e a consulta gravada com data; categoria sem dado aparece "sem registro".
+ * - E11 assistente de condomínio (imóveis administrados): unidades com fração ideal, despesas gravadas, rateio
+ *   que fecha no centavo, pauta de assembleia por regra (texto redigido pelo Cérebro quando há IA, conferido;
+ *   sem IA, texto por regra com `origem: "regra"`) e boletos pelo Asaas (sem chave, 503).
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -22,12 +25,14 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
 import {
   aluguelReferencia,
   assinaturaConfere,
   type Cdi,
   type ComodoTour,
   consultaOverpass,
+  type DespesaCondominio,
   dimensoesImagem,
   type EquipamentoBairro,
   ehEquirretangular,
@@ -40,10 +45,14 @@ import {
   type MimeImagem,
   montarRelatorioInvestimento,
   type PontoNavegacao,
+  pautaPorRegra,
   problemasRoteiro,
   type RelatorioInvestimento,
+  rateioCompetencia,
+  redacaoPautaConfere,
   resumoBairro,
   sha256,
+  textoPautaRegra,
   URL_SGS_4389,
   valorizacaoAcervo,
 } from "./imobiliaria-exclusivas-3-regras.ts";
@@ -54,6 +63,10 @@ const TIPO = {
   cdi: "imob_cdi_sgs4389",
   relatorioInvestimento: "imob_investimento_relatorio",
   bairro: "imob_bairro_osm",
+  condominio: "imob_condominio",
+  despesaCondominio: "imob_condominio_despesa",
+  boletoCondominio: "imob_condominio_boleto",
+  pautaCondominio: "imob_condominio_pauta",
 };
 const LER = "imobiliaria.lead.ler";
 const GRAVAR = "imobiliaria.lead.gravar";
@@ -113,6 +126,13 @@ export interface DepsExclusivas3 {
   requisitar?: typeof fetch;
   /** Endereço do Overpass (OVERPASS_URL); padrão: a instância pública principal. */
   urlOverpass?: string;
+  /** Cobrança pelo Asaas (ASAAS_API_KEY). Sem ela, os boletos do condomínio respondem 503. */
+  cobranca?: EmissorCobrancaAsaas;
+  /** Cérebro da plataforma (só com IA ligada). Sem ele, a pauta sai por regra. */
+  redigir?: (p: { tenantId: string; empresaId: string; tarefa: string; prompt: string }) => Promise<{
+    texto: string;
+    bloqueado?: boolean;
+  }>;
   agora?: () => Date;
 }
 
@@ -682,6 +702,337 @@ export async function registrarExclusivasImobiliaria3(app: FastifyInstance, deps
       };
       await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.bairro, chaveBairro(e, i.codigo), e.empresaId, consulta));
       return { ok: true, bairro: visaoBairro(i, consulta) };
+    }),
+  );
+
+  // ======================================================================== E11 — assistente de condomínio
+  interface Unidade {
+    id: string;
+    identificacao: string;
+    fracaoIdeal: number;
+    responsavelNome: string;
+    imovelCodigo: string | null;
+  }
+  interface Condominio {
+    id: string;
+    nome: string;
+    imovelCodigo: string;
+    unidades: Unidade[];
+    criadoEm: string;
+    criadoPor: string;
+  }
+  type Despesa = DespesaCondominio & { condominioId: string; registradoEm: string; registradoPor: string };
+  interface Boleto {
+    id: string;
+    condominioId: string;
+    competencia: string;
+    unidadeId: string;
+    valorCentavos: number;
+    vencimento: string;
+    provedor: "asaas";
+    cobrancaId: string;
+    faturaUrl: string;
+    linhaDigitavel: string | null;
+    pixCopiaECola: string | null;
+    status: "pendente" | "pago" | "cancelado";
+    emitidoEm: string;
+    emitidoPor: string;
+  }
+  interface Pauta {
+    id: string;
+    condominioId: string;
+    competencia: string;
+    dataAssembleia: string;
+    itens: { titulo: string; detalhe: string }[];
+    texto: string;
+    origem: "ia" | "regra";
+    aviso: string | null;
+    geradaEm: string;
+    geradaPor: string;
+  }
+  const competencia = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Competência no formato AAAA-MM.");
+  const dia = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Data no formato AAAA-MM-DD.");
+  const condominio = async (e: Escopo, id: string) => {
+    const c = await repo.transacao(e.tenantId, (tx) => tx.obter<Condominio>(TIPO.condominio, `${e.empresaId}:${id}`));
+    if (!c) throw new ErroHttp(404, "Condomínio não encontrado.");
+    return c;
+  };
+  const listarDoCondominio = async <T extends { condominioId: string }>(e: Escopo, tipo: string, id: string) =>
+    (await repo.transacao(e.tenantId, (tx) => tx.listar<T>(tipo, e.empresaId))).filter((x) => x.condominioId === id);
+  const rateioDe = (c: Condominio, despesas: Despesa[], comp: string) => {
+    const doMes = despesas.filter((d) => d.competencia === comp);
+    const linhas = rateioCompetencia(
+      c.unidades.map((u) => ({ id: u.id, fracaoIdeal: u.fracaoIdeal })),
+      doMes,
+    );
+    return {
+      competencia: comp,
+      totalCentavos: doMes.reduce((s, d) => s + d.valorCentavos, 0),
+      despesas: doMes.length,
+      unidades: linhas.map((l) => {
+        const u = c.unidades.find((x) => x.id === l.unidadeId)!;
+        return { ...l, identificacao: u.identificacao, fracaoIdeal: u.fracaoIdeal, responsavelNome: u.responsavelNome };
+      }),
+    };
+  };
+
+  app.get(
+    "/api/imobiliaria/condominios",
+    rota(LER, async (e) => ({
+      ok: true,
+      cobranca: !!deps.cobranca,
+      redacaoIa: !!deps.redigir,
+      condominios: (await repo.transacao(e.tenantId, (tx) => tx.listar<Condominio>(TIPO.condominio, e.empresaId))).sort(
+        (a, b) => a.nome.localeCompare(b.nome),
+      ),
+    })),
+  );
+
+  app.post(
+    "/api/imobiliaria/condominios",
+    rota(GRAVAR, async (e, req, reply) => {
+      const b = z
+        .object({
+          nome: z.string().trim().min(3).max(120),
+          imovelCodigo: z.string().trim().min(1).max(40),
+          unidades: z
+            .array(
+              z.object({
+                identificacao: z.string().trim().min(1).max(40),
+                fracaoIdeal: z.number().positive().max(1_000_000),
+                responsavelNome: z.string().trim().min(3).max(120),
+                imovelCodigo: z.string().trim().max(40).nullish(),
+              }),
+            )
+            .min(1)
+            .max(500),
+        })
+        .parse(req.body);
+      // Condomínio administrado: o prédio é um imóvel do acervo da empresa (e cada unidade ligada também).
+      const predio = await imovel(e, b.imovelCodigo);
+      for (const u of b.unidades) if (u.imovelCodigo) await imovel(e, u.imovelCodigo);
+      if (new Set(b.unidades.map((u) => u.identificacao)).size !== b.unidades.length)
+        throw new ErroHttp(400, "Identificação de unidade repetida.");
+      const c: Condominio = {
+        id: randomUUID(),
+        nome: b.nome,
+        imovelCodigo: predio.codigo,
+        unidades: b.unidades.map((u) => ({ ...u, id: randomUUID(), imovelCodigo: u.imovelCodigo || null })),
+        criadoEm: agora().toISOString(),
+        criadoPor: e.usuarioId,
+      };
+      await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.condominio, `${e.empresaId}:${c.id}`, e.empresaId, c));
+      return reply.code(201).send({ ok: true, condominio: c });
+    }),
+  );
+
+  app.get(
+    "/api/imobiliaria/condominios/:id",
+    rota(LER, async (e, req) => {
+      const c = await condominio(e, param(req, "id"));
+      const [despesas, boletos, pautas] = await Promise.all([
+        listarDoCondominio<Despesa>(e, TIPO.despesaCondominio, c.id),
+        listarDoCondominio<Boleto>(e, TIPO.boletoCondominio, c.id),
+        listarDoCondominio<Pauta>(e, TIPO.pautaCondominio, c.id),
+      ]);
+      return {
+        ok: true,
+        condominio: c,
+        despesas: despesas.sort((a, b) => b.competencia.localeCompare(a.competencia)),
+        boletos: boletos.sort((a, b) => b.emitidoEm.localeCompare(a.emitidoEm)),
+        pautas: pautas.sort((a, b) => b.geradaEm.localeCompare(a.geradaEm)),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/imobiliaria/condominios/:id/despesas",
+    rota(GRAVAR, async (e, req, reply) => {
+      const b = z
+        .object({
+          competencia,
+          descricao: z.string().trim().min(3).max(200),
+          categoria: z.enum(["ordinaria", "extraordinaria", "fundo_reserva"]),
+          valorCentavos: z.number().int().positive().max(10_000_000_00),
+          rateio: z.enum(["fracao", "igual"]).default("fracao"),
+        })
+        .parse(req.body);
+      const c = await condominio(e, param(req, "id"));
+      const d: Despesa = {
+        ...b,
+        id: randomUUID(),
+        condominioId: c.id,
+        registradoEm: agora().toISOString(),
+        registradoPor: e.usuarioId,
+      };
+      await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.despesaCondominio, d.id, e.empresaId, d));
+      return reply.code(201).send({ ok: true, despesa: d });
+    }),
+  );
+
+  app.get(
+    "/api/imobiliaria/condominios/:id/rateio",
+    rota(LER, async (e, req) => {
+      const comp = competencia.parse((req.query as { competencia?: string }).competencia);
+      const c = await condominio(e, param(req, "id"));
+      return {
+        ok: true,
+        rateio: rateioDe(c, await listarDoCondominio<Despesa>(e, TIPO.despesaCondominio, c.id), comp),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/imobiliaria/condominios/:id/pauta",
+    rota(GRAVAR, async (e, req, reply) => {
+      const b = z
+        .object({
+          competencia,
+          dataAssembleia: dia,
+          assuntosExtras: z.array(z.string().trim().min(3).max(200)).max(10).default([]),
+        })
+        .parse(req.body);
+      const c = await condominio(e, param(req, "id"));
+      const [despesas, boletos] = await Promise.all([
+        listarDoCondominio<Despesa>(e, TIPO.despesaCondominio, c.id),
+        listarDoCondominio<Boleto>(e, TIPO.boletoCondominio, c.id),
+      ]);
+      const hoje = agora().toISOString().slice(0, 10);
+      const vencidos = boletos.filter((x) => x.status === "pendente" && x.vencimento < hoje);
+      const itens = pautaPorRegra({
+        competencia: b.competencia,
+        despesas: despesas.filter((d) => d.competencia === b.competencia),
+        boletosVencidos: vencidos.length,
+        valorVencidoCentavos: vencidos.reduce((s, x) => s + x.valorCentavos, 0),
+        assuntosExtras: b.assuntosExtras,
+      });
+      let texto = textoPautaRegra(c.nome, b.dataAssembleia, itens);
+      let origem: Pauta["origem"] = "regra";
+      let aviso: string | null = deps.redigir ? null : "IA não configurada: edital redigido por regra.";
+      if (deps.redigir) {
+        try {
+          const r = await deps.redigir({
+            tenantId: e.tenantId,
+            empresaId: e.empresaId,
+            tarefa: "copiloto",
+            prompt: [
+              "Redija um edital de convocação de assembleia de condomínio em português do Brasil, formal e curto.",
+              "Use somente os itens abaixo, na mesma ordem, sem acrescentar valores, nomes ou assuntos.",
+              `Condomínio: ${c.nome}. Data: ${b.dataAssembleia.split("-").reverse().join("/")}.`,
+              ...itens.map((i, n) => `${n + 1}. ${i.titulo}. ${i.detalhe}`),
+            ].join("\n"),
+          });
+          if (!r.bloqueado && redacaoPautaConfere(r.texto, itens)) {
+            texto = r.texto.trim();
+            origem = "ia";
+          } else aviso = "A redação da IA citou valores fora da pauta ou foi bloqueada: edital por regra.";
+        } catch {
+          aviso = "Falha na redação pela IA: edital por regra.";
+        }
+      }
+      const pauta: Pauta = {
+        id: randomUUID(),
+        condominioId: c.id,
+        competencia: b.competencia,
+        dataAssembleia: b.dataAssembleia,
+        itens,
+        texto,
+        origem,
+        aviso,
+        geradaEm: agora().toISOString(),
+        geradaPor: e.usuarioId,
+      };
+      await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.pautaCondominio, pauta.id, e.empresaId, pauta));
+      return reply.code(201).send({ ok: true, pauta });
+    }),
+  );
+
+  /** Boletos da competência pelo Asaas, um por unidade com valor. CPF/CNPJ vai só ao provedor (não é gravado). */
+  app.post(
+    "/api/imobiliaria/condominios/:id/boletos",
+    rota(GRAVAR, async (e, req, reply) => {
+      if (!deps.cobranca) throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
+      const b = z
+        .object({
+          competencia,
+          vencimento: dia,
+          pagadores: z
+            .array(
+              z.object({
+                unidadeId: z.string().min(1).max(60),
+                cpfCnpj: z
+                  .string()
+                  .transform((v) => v.replace(/\D/g, ""))
+                  .refine((v) => v.length === 11 || v.length === 14, "CPF ou CNPJ do responsável inválido."),
+              }),
+            )
+            .min(1)
+            .max(500),
+        })
+        .parse(req.body);
+      const c = await condominio(e, param(req, "id"));
+      const [despesas, existentes] = await Promise.all([
+        listarDoCondominio<Despesa>(e, TIPO.despesaCondominio, c.id),
+        listarDoCondominio<Boleto>(e, TIPO.boletoCondominio, c.id),
+      ]);
+      const rateio = rateioDe(c, despesas, b.competencia);
+      if (rateio.totalCentavos <= 0) throw new ErroHttp(409, "Sem despesas gravadas na competência: nada a cobrar.");
+      const emitidos: Boleto[] = [];
+      const falhas: { unidadeId: string; erro: string }[] = [];
+      for (const p of b.pagadores) {
+        const linha = rateio.unidades.find((u) => u.unidadeId === p.unidadeId);
+        const unidade = c.unidades.find((u) => u.id === p.unidadeId);
+        if (!linha || !unidade) {
+          falhas.push({ unidadeId: p.unidadeId, erro: "Unidade não pertence ao condomínio." });
+          continue;
+        }
+        if (linha.valorCentavos <= 0) continue;
+        const ja = existentes.find(
+          (x) => x.unidadeId === p.unidadeId && x.competencia === b.competencia && x.status !== "cancelado",
+        );
+        if (ja) {
+          emitidos.push(ja);
+          continue;
+        }
+        const id = randomUUID();
+        try {
+          const dados = await deps.cobranca.emitir({
+            clienteNome: unidade.responsavelNome,
+            clienteCpfCnpj: p.cpfCnpj,
+            valorCentavos: linha.valorCentavos,
+            vencimento: b.vencimento,
+            descricao: `Condomínio ${c.nome} · unidade ${unidade.identificacao} · ${b.competencia}`,
+            referenciaExterna: `imob-cond:${id}`,
+          });
+          const boleto: Boleto = {
+            id,
+            condominioId: c.id,
+            competencia: b.competencia,
+            unidadeId: p.unidadeId,
+            valorCentavos: linha.valorCentavos,
+            vencimento: b.vencimento,
+            provedor: "asaas",
+            cobrancaId: dados.asaasId,
+            faturaUrl: dados.bankSlipUrl || dados.invoiceUrl,
+            linhaDigitavel: dados.linhaDigitavel || null,
+            pixCopiaECola: dados.pixCopiaECola || null,
+            status: "pendente",
+            emitidoEm: agora().toISOString(),
+            emitidoPor: e.usuarioId,
+          };
+          await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.boletoCondominio, id, e.empresaId, boleto));
+          emitidos.push(boleto);
+        } catch (erro) {
+          falhas.push({
+            unidadeId: p.unidadeId,
+            erro:
+              (erro as { statusCode?: number }).statusCode === 503
+                ? "Provedor de cobrança não configurado (ASAAS_API_KEY)."
+                : "O provedor de cobrança não criou o boleto.",
+          });
+        }
+      }
+      return reply.code(emitidos.length ? 201 : 502).send({ ok: emitidos.length > 0, boletos: emitidos, falhas });
     }),
   );
 }

@@ -5,17 +5,19 @@
  */
 import { useState } from "react";
 import Bairro from "./imovel-avancado/Bairro";
+import CondominioAssistente from "./imovel-avancado/Condominio";
 import CreditoLocatario from "./imovel-avancado/CreditoLocatario";
 import Investimento from "./imovel-avancado/Investimento";
 import Tour360 from "./imovel-avancado/Tour360";
 import "./operacao/operacao.css";
 
-type Aba = "credito" | "tour" | "investimento" | "bairro";
+type Aba = "credito" | "tour" | "investimento" | "bairro" | "condominio";
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "credito", rotulo: "Crédito do pretendente" },
   { id: "tour", rotulo: "Tour 360°" },
   { id: "investimento", rotulo: "Investimento" },
   { id: "bairro", rotulo: "Bairro" },
+  { id: "condominio", rotulo: "Condomínio" },
 ];
 
 export default function ImovelAvancado() {
@@ -44,6 +46,7 @@ export default function ImovelAvancado() {
       {aba === "tour" && <Tour360 />}
       {aba === "investimento" && <Investimento />}
       {aba === "bairro" && <Bairro />}
+      {aba === "condominio" && <CondominioAssistente />}
     </div>
   );
 }

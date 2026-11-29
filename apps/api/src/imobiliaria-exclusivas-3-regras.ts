@@ -404,3 +404,115 @@ export function resumoBairro(equipamentos: EquipamentoBairro[]): ResumoCategoria
     };
   });
 }
+
+// ============================================================================================ E11 — condomínio
+
+export interface UnidadeRateio {
+  id: string;
+  fracaoIdeal: number;
+}
+
+/**
+ * Rateio em centavos que fecha exatamente o total (maior resto): por fração ideal ou em partes iguais.
+ * Devolve centavos por unidade, na ordem recebida.
+ */
+export function ratear(totalCentavos: number, unidades: UnidadeRateio[], modo: "fracao" | "igual"): number[] {
+  if (!unidades.length || totalCentavos <= 0) return unidades.map(() => 0);
+  const pesos = unidades.map((u) => (modo === "igual" ? 1 : u.fracaoIdeal));
+  const soma = pesos.reduce((s, p) => s + p, 0);
+  const brutos = pesos.map((p) => (totalCentavos * p) / soma);
+  const base = brutos.map(Math.floor);
+  let falta = totalCentavos - base.reduce((s, v) => s + v, 0);
+  const ordem = brutos.map((b, i) => ({ i, resto: b - Math.floor(b) })).sort((a, b) => b.resto - a.resto || a.i - b.i);
+  for (const { i } of ordem) {
+    if (falta <= 0) break;
+    base[i]! += 1;
+    falta--;
+  }
+  return base;
+}
+
+export interface DespesaCondominio {
+  id: string;
+  competencia: string;
+  descricao: string;
+  categoria: "ordinaria" | "extraordinaria" | "fundo_reserva";
+  valorCentavos: number;
+  rateio: "fracao" | "igual";
+}
+
+/** Soma o rateio de todas as despesas da competência por unidade. */
+export function rateioCompetencia(unidades: UnidadeRateio[], despesas: DespesaCondominio[]) {
+  const totais = unidades.map(() => 0);
+  for (const d of despesas) {
+    const partes = ratear(d.valorCentavos, unidades, d.rateio);
+    for (const [i, v] of partes.entries()) totais[i]! += v;
+  }
+  return unidades.map((u, i) => ({ unidadeId: u.id, valorCentavos: totais[i]! }));
+}
+
+export interface ItemPauta {
+  titulo: string;
+  detalhe: string;
+}
+
+const centavosBr = (c: number) => (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/**
+ * Pauta da assembleia por regra explícita: prestação de contas da competência, despesas extraordinárias para
+ * aprovação, fundo de reserva, inadimplência (boletos vencidos sem baixa) e os assuntos pedidos pela equipe.
+ */
+export function pautaPorRegra(e: {
+  competencia: string;
+  despesas: DespesaCondominio[];
+  boletosVencidos: number;
+  valorVencidoCentavos: number;
+  assuntosExtras: string[];
+}): ItemPauta[] {
+  const itens: ItemPauta[] = [];
+  const total = e.despesas.reduce((s, d) => s + d.valorCentavos, 0);
+  const mes = e.competencia.split("-").reverse().join("/");
+  itens.push({
+    titulo: `Prestação de contas de ${mes}`,
+    detalhe: e.despesas.length
+      ? `${e.despesas.length} despesa(s) gravada(s) somando ${centavosBr(total)}.`
+      : "Sem despesas gravadas na competência.",
+  });
+  for (const d of e.despesas.filter((x) => x.categoria === "extraordinaria"))
+    itens.push({
+      titulo: `Aprovação de despesa extraordinária: ${d.descricao}`,
+      detalhe: `Valor ${centavosBr(d.valorCentavos)}.`,
+    });
+  const reserva = e.despesas.filter((x) => x.categoria === "fundo_reserva").reduce((s, d) => s + d.valorCentavos, 0);
+  if (reserva > 0)
+    itens.push({ titulo: "Fundo de reserva", detalhe: `Contribuição de ${centavosBr(reserva)} na competência.` });
+  if (e.boletosVencidos > 0)
+    itens.push({
+      titulo: "Inadimplência",
+      detalhe: `${e.boletosVencidos} boleto(s) vencido(s) sem baixa, somando ${centavosBr(e.valorVencidoCentavos)}.`,
+    });
+  for (const a of e.assuntosExtras) itens.push({ titulo: a, detalhe: "Assunto incluído pela administração." });
+  return itens;
+}
+
+export function textoPautaRegra(nome: string, dataAssembleia: string, itens: ItemPauta[]): string {
+  const data = dataAssembleia.split("-").reverse().join("/");
+  return [
+    `Edital de convocação · ${nome}`,
+    `Ficam convocados os condôminos para a assembleia geral em ${data}, para deliberar sobre a seguinte ordem do dia:`,
+    ...itens.map((i, n) => `${n + 1}. ${i.titulo}. ${i.detalhe}`),
+    "A administração.",
+  ].join("\n");
+}
+
+/** Texto redigido pela IA só passa se citar apenas valores em reais que existem nos itens da pauta. */
+export function redacaoPautaConfere(texto: string, itens: ItemPauta[]): boolean {
+  if (!texto.trim() || texto.length > 6000) return false;
+  const permitidos = new Set(
+    itens.flatMap((i) =>
+      [...`${i.titulo} ${i.detalhe}`.matchAll(/R\$\s?[\d.,]+/g)].map((m) => m[0].replace(/\s/g, "")),
+    ),
+  );
+  const citados = [...texto.matchAll(/R\$\s?[\d.,]+/g)].map((m) => m[0].replace(/\s/g, "").replace(/[.,]$/, ""));
+  return citados.every((c) => [...permitidos].some((p) => p.replace(/[.,]$/, "") === c));
+}

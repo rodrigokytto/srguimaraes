@@ -875,6 +875,14 @@ await registrarExclusivasImobiliaria3(app, {
   registros: registros("dados"),
   armazenamento: armazenamentoDossieDoAmbiente(),
   urlOverpass: process.env.OVERPASS_URL || undefined,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  // Edital do condomínio: Cérebro só com provedor de IA ligado; sem isso, texto por regra.
+  redigir: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {
