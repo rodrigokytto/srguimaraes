@@ -71,4 +71,19 @@ describe("cliente comum do Asaas", () => {
     expect(new Set(refs).size).toBe(4);
     expect(refs.every((r) => !r.includes(doc) && !r.includes("t-a"))).toBe(true);
   });
+
+  it("consultar cobrança: 404 do Asaas é 'não existe'; 5xx e falha de rede lançam (não viram 'recriar')", async () => {
+    const naoExiste = new ClienteAsaasHttp("chave-teste", "homologacao", fetchAsaasFalso({}).http);
+    expect(await naoExiste.consultar("pay_x")).toBeNull();
+    const fora = new ClienteAsaasHttp(
+      "chave-teste",
+      "homologacao",
+      (async () => new Response("{}", { status: 503 })) as unknown as typeof fetch,
+    );
+    await expect(fora.consultar("pay_x")).rejects.toThrow("HTTP 503");
+    const semRede = new ClienteAsaasHttp("chave-teste", "homologacao", (async () => {
+      throw new TypeError("fetch failed");
+    }) as unknown as typeof fetch);
+    await expect(semRede.consultar("pay_x")).rejects.toThrow("fetch failed");
+  });
 });

@@ -16,7 +16,7 @@ import { processarRetornoCnab240 } from "@plataforma/mod-credito";
 import { parseOFX } from "@plataforma/mod-financeiro";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { ASAAS_NAO_CONFIGURADO, ClienteAsaas } from "./asaas-cliente.ts";
+import { ASAAS_NAO_CONFIGURADO, ClienteAsaas, ErroAsaas } from "./asaas-cliente.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tipos e Interfaces
@@ -201,8 +201,11 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
         invoiceUrl: p.invoiceUrl || "",
         ambiente: this.cliente.ambiente,
       };
-    } catch {
-      return null;
+    } catch (e) {
+      // Só o 404 do Asaas significa "não existe". 5xx, tempo esgotado ou rede lançam: tratar como inexistente
+      // levaria a emitir a mesma cobrança de novo.
+      if (e instanceof ErroAsaas && e.statusProvedor === 404) return null;
+      throw e;
     }
   }
 }

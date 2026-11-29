@@ -63,10 +63,13 @@ export const STATUS_PAGO_ASAAS = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_
 
 export class ErroAsaas extends Error {
   status: number;
-  constructor(mensagem: string, status: number) {
+  /** Status HTTP que o próprio Asaas devolveu (ex.: 404 = recurso inexistente), quando houve resposta. */
+  statusProvedor: number | null;
+  constructor(mensagem: string, status: number, statusProvedor: number | null = null) {
     super(mensagem);
     this.name = "ErroAsaas";
     this.status = status;
+    this.statusProvedor = statusProvedor;
   }
 }
 
@@ -107,7 +110,7 @@ export class ClienteAsaas {
       headers: { "Content-Type": "application/json", access_token: this.apiKey, "User-Agent": "plataforma-erp/1.0" },
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
     });
-    if (!r.ok) throw new ErroAsaas(`O Asaas recusou a operação (HTTP ${r.status}).`, 502);
+    if (!r.ok) throw new ErroAsaas(`O Asaas recusou a operação (HTTP ${r.status}).`, 502, r.status);
     return (await r.json()) as T;
   }
 
