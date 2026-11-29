@@ -149,6 +149,15 @@ describe("folha gravada por competência", () => {
     expect(calc.json().folha.tabelas.inss.fonte).toContain("sintética");
     const antes = await app.inject({ url: `${P}/competencias/2026-11/esocial`, headers: adm });
     expect(antes.statusCode).toBe(409);
+    // Razão fora do ar: a folha não fecha sem o lançamento (fica calculada para tentar de novo).
+    lancarRazao.mockRejectedValueOnce(new Error("razão indisponível"));
+    const semRazao = await app.inject({ method: "POST", url: `${P}/competencias/2026-11/fechar`, headers: adm });
+    expect(semRazao.statusCode).toBe(503);
+    expect(semRazao.json().erro).toContain("não foi fechada");
+    expect((await app.inject({ url: `${P}/competencias/2026-11`, headers: adm })).json().folha).toMatchObject({
+      status: "calculada",
+      razaoLancado: false,
+    });
     const fechar = await app.inject({ method: "POST", url: `${P}/competencias/2026-11/fechar`, headers: adm });
     expect(fechar.json().folha).toMatchObject({ status: "fechada", razaoLancado: true });
     expect(lancarRazao).toHaveBeenCalledWith(

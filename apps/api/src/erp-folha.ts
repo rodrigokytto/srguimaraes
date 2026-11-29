@@ -430,14 +430,43 @@ export class ServicoFolhaErp {
       .map(({ linhas, ...resumo }) => ({ ...resumo, colaboradores: linhas.length }));
   }
 
+  /**
+   * Fecha a competência. O título no razão é lançado antes (chave `folha:<comp>`, idempotente): se o razão falhar,
+   * a folha continua calculada e o fechamento pode ser repetido; nunca fica fechada sem o lançamento.
+   */
   async fechar(tenant: string, empresa: string, autor: string, comp: string) {
+    const calculada = await this.obter(tenant, empresa, comp);
+    if (calculada.status === "fechada") throw new ErroOperacaoErp("Folha já fechada.", 409);
+    let razaoLancado = false;
+    if (this.d.lancarRazao && calculada.totais.brutoCentavos > 0) {
+      try {
+        await this.d.lancarRazao(tenant, empresa, {
+          chave: `folha:${comp}`,
+          tipo: "despesa",
+          categoria: "Salários e encargos",
+          descricao: `Folha ${comp} (${calculada.linhas.length} colaboradores)`,
+          valor: calculada.totais.brutoCentavos / 100,
+          vencimento: calculada.dataPagamento,
+          competencia: `${comp}-01`,
+          status: "pendente",
+          origem: "folha",
+          origemId: comp,
+        });
+      } catch {
+        throw new ErroOperacaoErp("Razão indisponível: a folha não foi fechada. Tente de novo.", 503);
+      }
+      razaoLancado = true;
+    }
     const r = await this.d.repositorio.transacao(tenant, async (tx) => {
       const f = await tx.obter<FolhaCompetencia>(T.folha, `${empresa}:${comp}`, empresa);
       if (!f) throw new ErroOperacaoErp("Folha da competência não calculada.", 404);
       if (f.status === "fechada") throw new ErroOperacaoErp("Folha já fechada.", 409);
+      if (f.totais.brutoCentavos !== calculada.totais.brutoCentavos)
+        throw new ErroOperacaoErp("A folha foi recalculada durante o fechamento: feche de novo.", 409);
       f.status = "fechada";
       f.fechadaEm = this.agora().toISOString();
       f.fechadaPor = autor;
+      f.razaoLancado = razaoLancado;
       await tx.salvar(T.folha, f.id, empresa, f);
       await this.trilha.registrarNaTransacao(tx, empresa, autor, {
         modulo: "FOLHA",
@@ -456,28 +485,7 @@ export class ServicoFolhaErp {
       return { f, eventoId };
     });
     if (r.eventoId) await this.eventos?.encaminhar(tenant, empresa, [r.eventoId]);
-    const f = r.f;
-    if (this.d.lancarRazao && f.totais.brutoCentavos > 0) {
-      try {
-        await this.d.lancarRazao(tenant, empresa, {
-          chave: `folha:${comp}`,
-          tipo: "despesa",
-          categoria: "Salários e encargos",
-          descricao: `Folha ${comp} (${f.linhas.length} colaboradores)`,
-          valor: f.totais.brutoCentavos / 100,
-          vencimento: f.dataPagamento,
-          competencia: `${comp}-01`,
-          status: "pendente",
-          origem: "folha",
-          origemId: comp,
-        });
-        f.razaoLancado = true;
-        await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(T.folha, f.id, empresa, f));
-      } catch {
-        f.razaoLancado = false;
-      }
-    }
-    return f;
+    return r.f;
   }
 
   /** XML S-1200 e S-1210 por trabalhador, com conferência de estrutura. Não transmite. */
