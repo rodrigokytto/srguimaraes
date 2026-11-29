@@ -13,6 +13,7 @@ const sessoes: Record<string, { usuarioId: string; permissoes: string[]; site: s
   "Bearer adm-a": { usuarioId: "u-a", permissoes: ["financeiro.admin"], site: "a" },
   "Bearer op-a": { usuarioId: "u-o", permissoes: ["financeiro.operar"], site: "a" },
   "Bearer adm-b": { usuarioId: "u-b", permissoes: ["financeiro.admin"], site: "b" },
+  "Bearer sem-fin": { usuarioId: "u-s", permissoes: ["imoveis.ver"], site: "a" },
 };
 
 function dadosEmpresa() {
@@ -81,6 +82,10 @@ describe("conta digital pelo Asaas", () => {
     const h = { authorization: "Bearer op-a" };
     expect((await app.inject({ url: P, headers: h })).json()).toEqual({ asaasConfigurado: true, conta: null });
     expect((await app.inject({ url: `${P}/saldo`, headers: h })).statusCode).toBe(404);
+    // Leitura exige permissão financeira (LER do razão): autenticado sem ela não vê saldo, extrato nem transferências.
+    const semFin = { authorization: "Bearer sem-fin" };
+    for (const u of [P, `${P}/saldo`, `${P}/extrato`, `${P}/transferencias`])
+      expect((await app.inject({ url: u, headers: semFin })).statusCode, u).toBe(403);
     expect(chamadas).toHaveLength(0);
   });
 
