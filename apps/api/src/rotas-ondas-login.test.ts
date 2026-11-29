@@ -71,7 +71,13 @@ describe("rotas das ondas 33 a 36 exigem login", () => {
 describe("plataforma avançada: área administrativa pede login", () => {
   it("leads de portais e da Meta só com sessão; rotas públicas seguem abertas", async () => {
     const app = Fastify();
-    await registrarPlataformaAvancadaComLogin(app, sessaoValida);
+    // Como no servidor: as rotas internas também recebem a sessão (com permissões) e conferem a permissão.
+    const sessaoEquipe = async (autorizacao?: string) =>
+      autorizacao === "Bearer valido" ? ({ tenantId: "t", site: "casanova", permissoes: ["*"] } as never) : null;
+    await registrarPlataformaAvancadaComLogin(app, sessaoValida, {
+      sessao: sessaoEquipe,
+      leadsPortais: async () => [],
+    });
     await app.ready();
     for (const url of [
       "/api/admin/portais/leads-integrados",

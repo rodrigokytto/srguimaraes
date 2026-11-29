@@ -18,7 +18,7 @@ import {
   notaLexica,
   precificar,
 } from "./ia-onda33.ts";
-import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
+import { registrarRotasImobiliariaAvancada, type TaxaParaSimulacao } from "./imobiliaria-avancada-onda32.ts";
 import { registrarRotasResolveIa, TABELA_RESOLVE } from "./resolve-ia-onda32.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
@@ -169,6 +169,7 @@ describe("IA da onda 33: funções", () => {
 });
 
 describe("IA da onda 33: rotas", () => {
+  let taxasEquipe: TaxaParaSimulacao[] = [];
   const sessao = (permissoes: string[]): Sessao => ({
     tenantId: TENANT,
     usuarioId: "u1",
@@ -188,7 +189,13 @@ describe("IA da onda 33: rotas", () => {
       ...base,
       registros,
       acervo: async () => [
-        imovel({ codigo: "CA-1", titulo: "Casa com piscina", caracteristicas: ["piscina"], precoVenda: 500000 }),
+        imovel({
+          codigo: "CA-1",
+          titulo: "Casa com piscina",
+          caracteristicas: ["piscina"],
+          precoVenda: 500000,
+          areaConstruida: 125,
+        }),
         imovel({
           codigo: "AP-2",
           titulo: "Apartamento",
@@ -197,7 +204,7 @@ describe("IA da onda 33: rotas", () => {
           fotos: [{ url: "https://exemplo.com.br/sala.jpg", ordem: 0 }],
         }),
       ],
-      creci: async () => "CRECI-MT 0000-J",
+      taxasFinanciamento: async () => taxasEquipe,
     });
     registrarRotasResolveIa(app, base);
     return { app, registros };
@@ -243,6 +250,51 @@ describe("IA da onda 33: rotas", () => {
       expect((await post(app, url)).statusCode, url).toBe(403);
   });
 
+  it("cadastro por texto: preço de referência vem da mediana do m² do acervo da empresa (com n)", async () => {
+    const { app } = montar(["imobiliaria.imovel.gravar"]);
+    const r = (
+      await post(app, "/api/imobiliaria/cadastro-inteligente-ia/analisar", {
+        textoLivre: "Casa no Centro com área construída de 100m2",
+      })
+    ).json();
+    expect(r.resultado.dadosCadastrais.valorVendaSugerido).toBe(400000); // 100 m² × R$ 4.000/m² (CA-1)
+    expect(r.resultado.origemValores.venda).toBe("acervo");
+    expect(r.resultado.origemValores.referencia).toMatchObject({ bairro: "Centro", amostrasVenda: 1 });
+    const semRef = (
+      await post(app, "/api/imobiliaria/cadastro-inteligente-ia/analisar", {
+        textoLivre: "Casa no Jardim Europa com área construída de 100m2",
+      })
+    ).json();
+    expect(semRef.resultado.dadosCadastrais.valorVendaSugerido).toBe(0);
+    expect(semRef.resultado.origemValores.venda).toBe("sem referência");
+  });
+
+  it("esteira habitacional: taxas da tabela da equipe, sem protocolo e etapas pendentes", async () => {
+    const { app } = montar(["imobiliaria.lead.gravar"]);
+    const corpo = { valorImovel: 400000, valorEntrada: 100000, rendaFamiliarBruta: 15000, prazoMeses: 360 };
+    taxasEquipe = [];
+    const vazio = (await post(app, "/api/imobiliaria/corban/esteira-habitacional", corpo)).json();
+    expect(vazio.esteira.comparativoBancario).toEqual([]);
+    expect(vazio.esteira.protocoloCorban).toBeNull();
+    expect(vazio.referenciaBcb.disponivel).toBe(false);
+    taxasEquipe = [
+      {
+        bancoNome: "Banco de Teste",
+        linha: "SBPE",
+        taxaNominalAa: 10,
+        prazoMaximoMeses: 420,
+        fonteOficial: "Tabela cadastrada",
+        vigenciaInicio: "2026-11-01",
+        atualizadoPor: "u1",
+      },
+    ];
+    const r = (await post(app, "/api/imobiliaria/corban/esteira-habitacional", corpo)).json();
+    expect(r.esteira.comparativoBancario).toHaveLength(1);
+    expect(r.esteira.comparativoBancario[0]).toMatchObject({ taxaNominalAnualPct: 10, fonteTaxa: "Tabela cadastrada" });
+    expect(r.esteira.etapasEsteiraCorban.every((e: { status: string }) => e.status === "pendente")).toBe(true);
+    expect(JSON.stringify(r)).not.toMatch(/SICAQ/);
+  });
+
   it("busca semântica usa o acervo real publicado, não uma lista fixa", async () => {
     const { app } = montar(["imobiliaria.lead.ler"]);
     const r = (await post(app, "/api/imobiliaria/busca-semantica", { consulta: "casa com piscina" })).json();
@@ -251,15 +303,16 @@ describe("IA da onda 33: rotas", () => {
     expect(r.iaReal).toBe(false);
   });
 
-  it("rede de parcerias sai do acervo à venda, com o CRECI da imobiliária", async () => {
-    const { app } = montar(["imobiliaria.lead.ler"]);
-    const r = (await post(app, "/api/imobiliaria/rede-parcerias/oportunidades")).json();
-    expect(r.totalOportunidades).toBe(1);
-    expect(r.oportunidades[0]).toMatchObject({
-      imovelCodigo: "CA-1",
-      valorHonorarioVendedor: 15000,
-      captadorCreci: "CRECI-MT 0000-J",
-    });
+  it("rotas antigas da rede (acervo próprio como 'MLS' com 6% fixo e termo sem assinatura) respondem 410", async () => {
+    const { app } = montar(["imobiliaria.lead.ler", "imobiliaria.lead.gravar"]);
+    for (const url of [
+      "/api/imobiliaria/rede-parcerias/oportunidades",
+      "/api/imobiliaria/rede-parcerias/termo-digital",
+    ]) {
+      const r = await post(app, url);
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("/api/mercado/parcerias");
+    }
   });
 
   it("fotos: analisa as fotos do imóvel pelo código, com o modelo de visão", async () => {

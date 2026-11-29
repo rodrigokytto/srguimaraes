@@ -1067,6 +1067,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     "/api/construtora/sketchup-video/projetos",
     "/api/construtora/sketchup-video/upload",
     "/api/contratos/minutas/auditar-guardrails",
+    "/api/construtora/suprimentos/cnd-anexar",
+    "/api/construtora/suprimentos/cnd-difal-frete",
+    "/api/construtora/suprimentos/cnds",
     "/api/erp/financeiro/razao-conciliacao-3bases",
     "/api/erp/financeiro/razao-conciliacao-3bases/liberar",
     "/api/erp/fiscal/classificacao-auditoria",
@@ -1450,56 +1453,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 5. CONTRATOS IMOBILIÁRIOS COM IA E GUARDRAILS LEGAIS
-  // -------------------------------------------------------------------------
-  app.post("/api/contratos/minutas/auditar-guardrails", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const {
-      tipoContrato,
-      estadoCivil,
-      valorImovel: _valorImovel,
-      temOutorgaConjugal,
-      multaRescisoriaPct,
-    } = req.body as {
-      tipoContrato: string;
-      estadoCivil: string;
-      valorImovel: number;
-      temOutorgaConjugal?: boolean;
-      multaRescisoriaPct?: number;
-    };
-
-    const guardrails = [
-      {
-        regra: "Outorga Conjugal (Art. 1.647 do Código Civil)",
-        status: estadoCivil === "Solteiro(a)" || temOutorgaConjugal ? "Aprovado" : "Alerta de Bloqueio",
-        mensagem:
-          estadoCivil !== "Solteiro(a)" && !temOutorgaConjugal
-            ? "Cônjuge deve assinar a outorga uxória/marital para validade da escritura e registro de imóveis."
-            : "Conformidade civil validada.",
-      },
-      {
-        regra: "Teto de Multa Rescisória (Lei nº 13.786/2018 do Distrato)",
-        status: (multaRescisoriaPct || 10) <= 25 ? "Aprovado" : "Reprovado por Abusividade",
-        mensagem: "Cláusula penal dentro do limite legal de até 25% dos valores pagos.",
-      },
-      {
-        regra: "Prevenção a Homônimos e PLD/CFT (Provimento CNJ nº 88/2019)",
-        status: "Aprovado",
-        mensagem: "Partes qualificadas com CPF ativo e filiação verificada na Receita Federal.",
-      },
-    ];
-
-    const todosAprovados = guardrails.every((g) => g.status === "Aprovado");
-
-    return reply.send({
-      ok: true,
-      aptoParaAssinatura: todosAprovados,
-      tipoContrato,
-      guardrails,
-      minutaTexto: `INSTRUMENTO PARTICULAR DE ${tipoContrato.toUpperCase()}...\n[Minuta auditada pelo Guardrail de IA da Casa Nova Imóveis].`,
-    });
-  });
+  // 5. Minutas imobiliárias: a redação (modelo + revisão por IA) e os guardrails reais ficam em
+  // /api/contratos/minutas-ia/redigir e /validar-guardrails (imobiliaria-operacao.ts). A rota antiga daqui
+  // devolvia texto fixo "auditado pelo Guardrail de IA" e PLD sempre aprovado, e foi removida.
 
   // -------------------------------------------------------------------------
   // 6. CONSTRUTORA: Vídeo da Obra a partir de Modelo 3D / SketchUp

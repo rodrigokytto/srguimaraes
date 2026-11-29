@@ -139,65 +139,41 @@ export function AtendimentoIaSuperHumana() {
   const [formNovoWhats, setFormNovoWhats] = useState({
     telefone: "",
     clienteNome: "",
-    imovelCodigo: "AP2670",
+    imovelCodigo: "",
     mensagemInicial: "",
   });
 
   // Servidor WAHA & IA Autônoma
+  // Sem afirmar nada antes do servidor responder: contadores e aparelho vêm de /waha/config.
   const [wahaConfig, setWahaConfig] = useState({
-    url: "https://waha.kytto.com.br",
-    sessao: "casanova-atendimento-ia",
-    chaveGuardada: true,
-    status: "WORKING" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
-    conectadoComo: "+55 65 99660-4681",
+    url: "",
+    sessao: "",
+    chaveGuardada: false,
+    status: "STOPPED" as "WORKING" | "SCAN_QR_CODE" | "STARTING" | "STOPPED",
+    conectadoComo: null as string | null,
     iaAutonomaAtiva: true,
     travaAntiAlucinacao: true,
     agendamentoAutomatico: true,
     envioVideoTourAutomatico: true,
-    modeloIa: "Casito Brain Orchestrator v2.4 (Inteligência Imobiliária Soberana)",
-    latenciaBridgeMs: 18,
-    totalMensagensWaha: 2418,
-    totalRespostasIa: 1894,
-    conversasAtivasWaha: 14,
-    ultimoEvento: new Date().toISOString(),
+    modeloIa: "",
+    latenciaBridgeMs: null as number | null,
+    totalMensagensWaha: 0,
+    totalRespostasIa: 0,
+    conversasAtivasWaha: null as number | null,
+    ultimoEvento: null as string | null,
   });
+  /** Mensagem do servidor quando o WhatsApp não está configurado (503). */
+  const [whatsappNaoConfigurado, setWhatsappNaoConfigurado] = useState<string | null>(null);
   const [wahaQr, setWahaQr] = useState<string | null>(null);
   const [wahaCodigo, setWahaCodigo] = useState<string | null>(null);
-  const [wahaNumeroInput, setWahaNumeroInput] = useState("5565996604681");
+  const [wahaNumeroInput, setWahaNumeroInput] = useState("");
   const [wahaOcupado, setWahaOcupado] = useState<string | null>(null);
   const [wahaSucesso, setWahaSucesso] = useState("");
   const [wahaErro, setWahaErro] = useState("");
-  const [wahaMensagemTeste, setWahaMensagemTeste] = useState(
-    "Olá, gostaria de saber se vocês têm apartamento de 3 quartos no Jardim Europa?",
-  );
+  const [wahaMensagemTeste, setWahaMensagemTeste] = useState("");
   const [wahaLogEventos, setWahaLogEventos] = useState<
     Array<{ hora: string; tipo: string; detalhe: string; status: string }>
-  >([
-    {
-      hora: "15:05:12",
-      tipo: "RECEIVE_MESSAGE",
-      detalhe: "Recebido 'oie' de +55 14 90000-0001 via sessão casanova-atendimento-ia",
-      status: "200 OK",
-    },
-    {
-      hora: "15:05:13",
-      tipo: "AI_PROCESS",
-      detalhe: "Casito Brain: Intenção 'saudacao_inicial' detectada com travas de segurança ativas",
-      status: "OK",
-    },
-    {
-      hora: "15:05:14",
-      tipo: "SEND_MESSAGE",
-      detalhe: "Resposta e Vídeo Tour AP2670 despachados via Servidor Kytto (Bridge latency: 18ms)",
-      status: "DELIVERED",
-    },
-    {
-      hora: "14:49:02",
-      tipo: "SESSION_HEALTH",
-      detalhe: "Ping/Pong de keep-alive Servidor Kytto bem-sucedido. Aparelho conectado: +55 65 99660-4681",
-      status: "WORKING",
-    },
-  ]);
+  >([]);
 
   const falarTexto = useCallback((texto: string) => {
     if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -279,7 +255,7 @@ export function AtendimentoIaSuperHumana() {
   const [formCampanha, setFormCampanha] = useState({
     titulo: "",
     publicoAlvo: "leads_recentes",
-    totalDestinatarios: 350,
+    totalDestinatarios: 0,
     mensagemTemplate: "",
   });
 
@@ -306,7 +282,14 @@ export function AtendimentoIaSuperHumana() {
         const jsonStatus = await resStatus.json();
         if (jsonStatus.ok) {
           setStatusConexao(jsonStatus);
+          setWhatsappNaoConfigurado(null);
         }
+      } else {
+        const jsonStatus = (await resStatus.json().catch(() => ({}))) as { erro?: string };
+        setWhatsappNaoConfigurado(
+          jsonStatus.erro ?? `WhatsApp não configurado (${resStatus.status}). Configure em Integrações.`,
+        );
+        setStatusConexao((ant) => ({ ...ant, status: "nao_configurado" }));
       }
 
       // 3. Conversas Oficiais
@@ -426,7 +409,7 @@ export function AtendimentoIaSuperHumana() {
           payload: {
             body: wahaMensagemTeste,
             from: "5565900000001@c.us",
-            pushName: "Rodrigo Gonçalves",
+            pushName: "Teste da equipe",
             sender: "5565900000001",
           },
         }),
@@ -882,7 +865,7 @@ export function AtendimentoIaSuperHumana() {
                   letterSpacing: "0.5px",
                 }}
               >
-                WHATSAPP OFICIAL (+55 65 99660-4681) · IA SOBERANA CASITO
+                WHATSAPP DA EMPRESA · IA CASITO
               </span>
               <span style={{ fontSize: "12px", color: "#e0f2fe" }}>CRECI J 6949 · Tangará da Serra/MT</span>
             </div>
@@ -890,9 +873,9 @@ export function AtendimentoIaSuperHumana() {
               Casito · Inteligência Imobiliária Super-Humana &amp; WhatsApp Oficial
             </h1>
             <p style={{ margin: "4px 0 0", color: "#e0f2fe", fontSize: "14px", maxWidth: "650px" }}>
-              Número homologado <strong>+55 65 99660-4681</strong> com Meta Cloud API Oficial. Integra e supera os motor
-              soberano de inteligência imobiliária com transcrição de áudio, visão computacional de fotos, travas
-              anti-alucinação, agendamento imediato de visitas e esteira bancária Corban integrada.
+              Atendimento pelo WhatsApp da empresa (Servidor Kytto/WAHA, com a Cloud API da Meta como alternativa quando
+              configurada). A situação da conexão e os números abaixo vêm do servidor; sem configuração, a tela diz que
+              não está configurado.
             </p>
           </div>
         </div>
@@ -975,13 +958,26 @@ export function AtendimentoIaSuperHumana() {
                 }}
               />
               <strong style={{ fontSize: "12px", color: "#a7f3d0", letterSpacing: "0.5px" }}>
-                WHATSAPP ATIVO &amp; ONLINE
+                {whatsappNaoConfigurado
+                  ? "WHATSAPP NÃO CONFIGURADO"
+                  : statusConexao.status === "conectado"
+                    ? "WHATSAPP CONECTADO"
+                    : `WHATSAPP: ${String(statusConexao.status).toUpperCase()}`}
               </strong>
             </div>
-            <div style={{ fontSize: "14px", fontWeight: 700, color: "#fff" }}>{statusConexao.numero}</div>
-            <div style={{ fontSize: "11px", color: "#e0f2fe" }}>
-              {statusConexao.nomeExibicao} · Webhook: {statusConexao.webhook.latenciaMs}ms
-            </div>
+            {whatsappNaoConfigurado ? (
+              <div role="alert" style={{ fontSize: "12px", color: "#fff" }}>
+                {whatsappNaoConfigurado}
+              </div>
+            ) : (
+              <>
+                <div style={{ fontSize: "14px", fontWeight: 700, color: "#fff" }}>{statusConexao.numero || "—"}</div>
+                <div style={{ fontSize: "11px", color: "#e0f2fe" }}>
+                  {statusConexao.nomeExibicao}
+                  {statusConexao.webhook.latenciaMs ? ` · Webhook: ${statusConexao.webhook.latenciaMs}ms` : ""}
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1820,7 +1816,7 @@ export function AtendimentoIaSuperHumana() {
                       enviarMensagemWhatsOficial({
                         texto: "Aqui está o link do vídeo tour para você conferir cada cômodo com som e narração! 🎬🏡",
                         linkTour: "https://casanova.kytto.com.br/tour/ap2670",
-                        imovelCodigo: "AP2670",
+                        imovelCodigo: "",
                         tipoAnexo: "tour",
                       })
                     }
@@ -2916,9 +2912,12 @@ export function AtendimentoIaSuperHumana() {
                 </span>
                 <Smartphone size={18} color="#0080a9" />
               </div>
-              <div style={{ fontSize: "20px", fontWeight: 800, color: "#111827" }}>{wahaConfig.conectadoComo}</div>
+              <div style={{ fontSize: "20px", fontWeight: 800, color: "#111827" }}>
+                {wahaConfig.conectadoComo ?? "Nenhum aparelho conectado"}
+              </div>
               <div style={{ fontSize: "12px", color: "#059669", marginTop: "4px", fontWeight: 600 }}>
-                ✓ Sessão: {wahaConfig.sessao} · Latência: {wahaConfig.latenciaBridgeMs}ms
+                Sessão: {wahaConfig.sessao || "não configurada"} · Latência:{" "}
+                {wahaConfig.latenciaBridgeMs === null ? "sem medição" : `${wahaConfig.latenciaBridgeMs}ms`}
               </div>
             </div>
 
@@ -2968,7 +2967,8 @@ export function AtendimentoIaSuperHumana() {
                 {wahaConfig.totalMensagensWaha} Mensagens
               </div>
               <div style={{ fontSize: "12px", color: "#4b5563", marginTop: "4px" }}>
-                {wahaConfig.conversasAtivasWaha} conversas simultâneas ativas
+                {wahaConfig.conversasAtivasWaha === null ? "sem medição" : wahaConfig.conversasAtivasWaha} conversas
+                simultâneas ativas
               </div>
             </div>
           </div>
@@ -3018,7 +3018,7 @@ export function AtendimentoIaSuperHumana() {
                   type="text"
                   value={wahaNumeroInput}
                   onChange={(e) => setWahaNumeroInput(e.target.value)}
-                  placeholder="5565996604681"
+                  placeholder="DDI + DDD + número"
                   style={{
                     padding: "8px 12px",
                     borderRadius: "8px",
@@ -3446,6 +3446,9 @@ export function AtendimentoIaSuperHumana() {
                   gap: "6px",
                 }}
               >
+                {wahaLogEventos.length === 0 && (
+                  <span style={{ color: "#94a3b8" }}>Nenhum evento registrado nesta sessão da tela.</span>
+                )}
                 {wahaLogEventos.map((ev) => (
                   <div
                     key={`${ev.hora}-${ev.tipo}-${ev.status}`}

@@ -1,6 +1,7 @@
 import { createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
+import { carregarCertificado, gerarCertificadoTeste } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import { type Imovel, type Lead, RepositorioMemoria } from "@plataforma/mod-imobiliaria";
 import Fastify from "fastify";
@@ -13,6 +14,7 @@ import {
   type InscricaoPush,
   registrarOperacaoImobiliaria,
 } from "./imobiliaria-operacao.ts";
+import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 
 faker.seed(1911);
 
@@ -135,6 +137,13 @@ async function montar(
     apiKeyBiro?: string;
     consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
     emissorAsaas?: Parameters<typeof registrarOperacaoImobiliaria>[1]["emissorAsaas"];
+    /** Dependências extras (sobrepõem as padrão). */
+    extra?: Partial<Parameters<typeof registrarOperacaoImobiliaria>[1]>;
+    /** Registra outras rotas no mesmo app antes do ready (ex.: rotas que delegam à operação). */
+    antesDoReady?: (
+      app: ReturnType<typeof Fastify>,
+      operacao: Awaited<ReturnType<typeof registrarOperacaoImobiliaria>>,
+    ) => Promise<void>;
   } = {},
 ): Promise<Montagem> {
   const repo = new RepositorioMemoria({
@@ -174,7 +183,13 @@ async function montar(
     },
   };
   const app = Fastify();
-  await registrarOperacaoImobiliaria(app, {
+  // Mesmo tratamento de erro do servidor.ts: só statusCode vira resposta 4xx; o resto é 500.
+  app.setErrorHandler((erro: { statusCode?: number }, _req, reply) => {
+    const status = erro.statusCode && erro.statusCode >= 400 ? erro.statusCode : 500;
+    if (status < 500) return reply.send(erro);
+    return reply.code(status).send({ erro: "falha interna" });
+  });
+  const operacao = await registrarOperacaoImobiliaria(app, {
     sessao: async (c) => sessoes[c?.replace("Bearer ", "") ?? ""] ?? null,
     site: async (chave) =>
       chave === "a"
@@ -233,7 +248,9 @@ async function montar(
     apiKeyBiro: opcoes.apiKeyBiro,
     consultarBiroMockavel: opcoes.consultarBiroMockavel,
     agora: () => AGORA,
+    ...opcoes.extra,
   });
+  await opcoes.antesDoReady?.(app, operacao);
   await app.ready();
   return { app, repo, crm, portal, pushes, carteira, arquivos, lancamentosContabeis };
 }
@@ -318,6 +335,21 @@ describe("roleta de leads", () => {
     expect(r.statusCode).toBe(404);
   });
 
+  it("configuração do corretor não ganha telefone, e-mail ou CRECI de exemplo", async () => {
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/corretores",
+      headers: como("gestorA"),
+      payload: { id: "ana", participa: true, status: "online" },
+    });
+    const gravado = await m.crm.transacao(TENANT_A, (tx) =>
+      tx.obter<Record<string, unknown>>("roleta_corretor", "ana", EMPRESA_A),
+    );
+    expect(gravado?.telefone).toBeUndefined();
+    expect(gravado?.email).toBeUndefined();
+    expect(gravado?.creci).toBeUndefined();
+  });
+
   it("distribui em rodízio, grava o responsável no pedido e avisa o corretor", async () => {
     const l1 = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
     const l2 = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
@@ -347,6 +379,29 @@ describe("roleta de leads", () => {
     expect(r2.lead.corretorAtribuidoId).toBe("belo");
     expect((await m.repo.obterLead(TENANT_A, l1.id))?.responsavelId).toBe("ana");
     expect(m.pushes.filter((p) => p.usuarioId === "ana")).toHaveLength(1);
+  });
+
+  it("lista a roleta só com o que foi gravado: sem corretor, telefone, imóvel ou métricas de exemplo", async () => {
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    await m.app.inject({
+      method: "POST",
+      url: "/api/crm/roleta-leads/distribuir",
+      headers: como("gestorA"),
+      payload: { leadId: l.id },
+    });
+    const r = (await m.app.inject({ url: "/api/crm/roleta-leads", headers: como("gestorA") })).json();
+    const texto = JSON.stringify(r);
+    expect(texto).not.toMatch(/Rodrigo|99987-1239|CS1042|cliente@casanova|Jardim Buritis|580000/);
+    expect(r.corretores.map((c: { nome: string }) => c.nome).sort()).toEqual(["Ana", "Belo", "Gestora"]);
+    for (const c of r.corretores) {
+      expect(c.tempoMedioPrimeiraRespostaSegundos).toBeNull();
+      expect(c.taxaConversao === null || typeof c.taxaConversao === "number").toBe(true);
+      expect(c.taxaConversao).not.toBe(19.5);
+    }
+    const item = r.leads.find((x: { leadId: string }) => x.leadId === l.id);
+    expect(item.imovelCodigo).toBeNull();
+    expect(item.valor).toBeNull();
+    expect(item.corretorNome).toBe("Ana");
   });
 
   it("transborda para o próximo quando o prazo de resposta vence", async () => {
@@ -924,102 +979,171 @@ describe("rateio de comissão e parcerias", () => {
     expect(pago.json().rateio.split[1].statusPagamento).toBe("pago");
   });
 
-  it("radar de IA de particulares em Tangará da Serra capta oportunidade, gera roteiro e sincroniza com o ERP por evento interno", async () => {
+  it("imóvel do acervo liberado para parceria gera minuta do termo (não assinada) e sincroniza com o ERP", async () => {
     const m = await montar();
-    // 1. Radar de oportunidades IA
-    const radar = (
-      await m.app.inject({
-        method: "GET",
-        url: "/api/mercado/parcerias/oportunidades-ia",
-        headers: como("gestorA"),
-      })
-    ).json();
-    expect(radar.cidade).toBe("Tangará da Serra - MT");
-    expect(radar.oportunidades.length).toBeGreaterThan(0);
-    const op1 = radar.oportunidades[0];
-
-    // 2. Roteiro IA
-    const rot = (
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-ERP"));
+    // 1. A equipe marca um imóvel real do acervo como disponível para parceria
+    const marcado = (
       await m.app.inject({
         method: "POST",
-        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/roteiro-personalizado`,
+        url: "/api/mercado/parcerias/compartilhar-imovel",
         headers: como("gestorA"),
-        payload: { tom: "investidor" },
+        payload: { imovelCodigo: "PAR-ERP", percentualComissao: 6, splitCaptadorPct: 50 },
       })
     ).json();
-    expect(rot.roteiroPersonalizado.whatsapp).toContain("deságio");
-    expect(rot.roteiroPersonalizado.ligacao).toContain("Casa Nova Imóveis");
+    expect(marcado.ok).toBe(true);
+    const imovelId = marcado.item.id;
 
-    // 3. Captação de oportunidade
-    const captada = (
-      await m.app.inject({
-        method: "POST",
-        url: `/api/mercado/parcerias/oportunidades-ia/${op1.id}/captar`,
-        headers: como("gestorA"),
-      })
-    ).json();
-    expect(captada.ok).toBe(true);
-    expect(captada.imovelCaptado.imovelCodigo).toBeDefined();
-    const imovelId = captada.imovelCaptado.id;
-
-    // 4. Upload seguro de foto com SHA-256
-    const fotoUpload = (
-      await m.app.inject({
-        method: "POST",
-        url: "/api/mercado/parcerias/upload-foto",
-        headers: como("gestorA"),
-        payload: {
-          nome: "fachada-principal.jpg",
-          fotoBase64: Buffer.from("conteudo-foto-tangara-segura").toString("base64"),
-        },
-      })
-    ).json();
-    expect(fotoUpload.ok).toBe(true);
-    expect(fotoUpload.hashSha256).toBeDefined();
-
-    // 5. Minuta Jurídica do Termo de Co-corretagem CRECI-MT
+    // 2. Minuta do termo de co-corretagem: sem rótulo de assinatura ICP que não houve
     const minuta = (
       await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/termo-juridico",
         headers: como("gestorA"),
         payload: {
-          imovelCodigo: captada.imovelCaptado.imovelCodigo,
-          tituloImovel: captada.imovelCaptado.titulo,
-          valorImovel: captada.imovelCaptado.valor,
+          imovelCodigo: marcado.item.imovelCodigo,
+          tituloImovel: marcado.item.titulo,
+          valorImovel: marcado.item.valor,
           percentualComissaoTotal: 6,
           splitCaptadorPct: 50,
           splitVendedorPct: 50,
-          captadorNome: "Ana Silva",
-          captadorCreci: "CRECI-MT 12345",
-          parceiroNome: "Carlos Santos",
-          parceiroCreci: "CRECI-MT 54321",
-          cidade: "Tangará da Serra",
+          captadorNome: faker.person.fullName(),
+          captadorCreci: "CRECI 12345",
+          parceiroNome: faker.person.fullName(),
+          parceiroCreci: "CRECI 54321",
+          cidade: "Cidade de Teste",
         },
       })
     ).json();
     expect(minuta.ok).toBe(true);
-    expect(minuta.minutaTexto).toContain("CRECI-MT");
-    expect(minuta.minutaTexto).toContain("Tangará da Serra");
+    expect(minuta.minutaTexto).toContain("CRECI 54321");
+    expect(minuta.minutaTexto).not.toMatch(/ICP-Brasil/);
+    expect(minuta.padraoAssinatura).toMatch(/não assinada/);
     expect(minuta.hashSha256).toBeDefined();
 
-    // 6. Sincronização por evento interno com ERP
-    const sinc = (
+    // 3. Sem razão do ERP ligado, não finge sincronização
+    const semRazao = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/sincronizar-erp",
+      headers: como("gestorA"),
+      payload: { parceriaId: imovelId },
+    });
+    expect(semRazao.statusCode).toBe(503);
+    expect(semRazao.body).not.toMatch(/SINCRONIZADO_TEMPO_REAL|aliquota/i);
+  });
+
+  it("sincronizar-erp lança a comissão do parceiro no razão real só depois do negócio fechado", async () => {
+    const lancados: { tenant: string; empresa: string; l: Record<string, unknown> }[] = [];
+    const m = await montar({
+      extra: {
+        lancarRazao: async (tenant, empresa, l) => {
+          lancados.push({ tenant, empresa, l: l as unknown as Record<string, unknown> });
+        },
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-RAZAO"));
+    const marcado = (
       await m.app.inject({
         method: "POST",
-        url: "/api/mercado/parcerias/sincronizar-erp",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
         headers: como("gestorA"),
-        payload: {
-          parceriaId: imovelId,
-          tipoEvento: "SPLIT_PARCERIA_SINCRONIZADO",
-        },
+        payload: { imovelCodigo: "PAR-RAZAO", percentualComissao: 6, splitCaptadorPct: 50 },
       })
     ).json();
-    expect(sinc.ok).toBe(true);
-    expect(sinc.eventoId).toBeDefined();
-    expect(sinc.hashSha256).toBeDefined();
-    expect(sinc.padraoArquitetura).toContain("Event-Driven Internal Sync");
-    expect(sinc.registroErp.apuracaoReforma2026.aliquotaTotalPct).toBe(26.3);
+    const id = marcado.item.id;
+    const sincronizar = (sessao: string, payload: Record<string, unknown>) =>
+      m.app.inject({ method: "POST", url: "/api/mercado/parcerias/sincronizar-erp", headers: como(sessao), payload });
+
+    expect((await m.app.inject({ method: "POST", url: "/api/mercado/parcerias/sincronizar-erp" })).statusCode).toBe(
+      401,
+    );
+    // Antes do negócio fechado não há comissão a lançar
+    expect((await sincronizar("gestorA", { parceriaId: id })).statusCode).toBe(409);
+    // Cadastro de fornecedor no ERP não é integrado
+    expect((await sincronizar("gestorA", { parceiroId: randomUUID() })).statusCode).toBe(501);
+    // Outra empresa não enxerga a parceria
+    expect((await sincronizar("gestorB", { parceriaId: id })).statusCode).toBe(404);
+    expect(lancados).toHaveLength(0);
+
+    await m.app.inject({
+      method: "PUT",
+      url: `/api/mercado/parcerias/imoveis/${id}`,
+      headers: como("gestorA"),
+      payload: { status: "vendido_em_parceria" },
+    });
+    const r = await sincronizar("gestorA", { parceriaId: id });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.status).toBe("lancado_no_razao");
+    expect(corpo.parceria.integradoErp).toBe(true);
+    expect(lancados).toHaveLength(1);
+    // 500.000 x 6% = 30.000; metade para o parceiro vendedor
+    expect(lancados[0]).toMatchObject({
+      tenant: TENANT_A,
+      empresa: EMPRESA_A,
+      l: { tipo: "despesa", status: "pendente", valor: 15000, origemId: id, chave: `imob:parceria:${id}` },
+    });
+  });
+
+  it("upload-foto de parceria grava no armazenamento da empresa ou responde 503", async () => {
+    const m = await montar();
+    const bytes = Buffer.alloc(400, 7);
+    const semSessao = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      payload: { fotoBase64: bytes.toString("base64") },
+    });
+    expect(semSessao.statusCode).toBe(401);
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      headers: como("gestorA"),
+      payload: { fotoBase64: `data:image/png;base64,${bytes.toString("base64")}`, nome: "fachada.png" },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.url).toBe(`/api/mercado/parcerias/fotos/${corpo.id}`);
+    expect(corpo.url).not.toMatch(/^data:/);
+    expect([...m.arquivos.keys()]).toEqual([expect.stringContaining(`${TENANT_A}/${EMPRESA_A}/`)]);
+    const lida = await m.app.inject({ url: corpo.url, headers: como("gestorA") });
+    expect(lida.statusCode).toBe(200);
+    expect(lida.headers["content-type"]).toBe("image/png");
+    expect(Buffer.compare(lida.rawPayload, bytes)).toBe(0);
+    expect((await m.app.inject({ url: corpo.url, headers: como("gestorB") })).statusCode).toBe(404);
+
+    const semArmazenamento = await montar({ extra: { arquivos: undefined } });
+    const r503 = await semArmazenamento.app.inject({
+      method: "POST",
+      url: "/api/mercado/parcerias/upload-foto",
+      headers: como("gestorA"),
+      payload: { fotoBase64: bytes.toString("base64") },
+    });
+    expect(r503.statusCode).toBe(503);
+  });
+});
+
+describe("jornada dos pedidos calculada dos dados gravados", () => {
+  it("sem pedidos, o funil é zero e as taxas nulas; com pedidos, conta pelo estágio de cada um", async () => {
+    const m = await montar();
+    const vazio = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorA") })).json();
+    expect(vazio.funilCicloVida.map((f: { total: number }) => f.total)).toEqual([0, 0, 0, 0, 0]);
+    expect(vazio.metricasAgregadas).toMatchObject({
+      totalPedidos: 0,
+      taxaConversaoGlobalPct: null,
+      tempoMedioPrimeiraRespostaSegundos: null,
+    });
+    expect(JSON.stringify(vazio)).not.toMatch(/76\.2|"total":42/);
+
+    for (const status of ["novo", "em_atendimento", "visita_agendada", "proposta", "ganho"] as const)
+      await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A, { status }));
+    await m.repo.salvarLead(lead(TENANT_B, EMPRESA_B, { status: "ganho" }));
+    const r = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorA") })).json();
+    expect(r.funilCicloVida.map((f: { total: number }) => f.total)).toEqual([5, 4, 3, 2, 1]);
+    expect(r.metricasAgregadas.taxaConversaoGlobalPct).toBe(20);
+    expect(r.funilCicloVida[0].conversaoParaProximoPct).toBe(80);
+    expect((await m.app.inject({ url: "/api/crm/jornada-leads/auditoria" })).statusCode).toBe(401);
+    const b = (await m.app.inject({ url: "/api/crm/jornada-leads/auditoria", headers: como("gestorB") })).json();
+    expect(b.metricasAgregadas.totalPedidos).toBe(1);
   });
 });
 
@@ -1314,7 +1438,7 @@ describe("vistorias", () => {
     expect(salaComp.statusComparacao).toBe("AVARIA_DETECTADA");
     expect(salaComp.responsabilidade).toBe("locatario");
 
-    // 7. Selamento PAdES ICP-Brasil (Gera laudo oficial com assinatura digital A1)
+    // 7. Sem certificado da empresa: assinatura eletrônica simples, sem rótulo ICP-Brasil nem carimbo do tempo
     const padesRes = await m.app.inject({
       method: "POST",
       url: `/api/locacao/vistorias/${vistoriaSaida.id}/assinar-pades-icp`,
@@ -1323,11 +1447,15 @@ describe("vistorias", () => {
     expect(padesRes.statusCode).toBe(200);
     const padesData = padesRes.json();
     expect(padesData.ok).toBe(true);
-    expect(padesData.assinaturaIcp).toBeDefined();
-    // Sem certificado ICP-Brasil no cofre, o selo diz que é de homologação (pacote 10).
-    expect(padesData.assinaturaIcp.padrao).toMatch(/homologação/);
-    expect(padesData.assinaturaIcp.carimboTempoRfc3161).toBe(false);
-    expect(padesData.assinaturaIcp.titular).toContain("CASA NOVA IMOVEIS");
+    expect(padesData.assinaturaIcp).toMatchObject({
+      assinatura: "eletronica_simples",
+      icpBrasil: false,
+      carimboTempoRfc3161: false,
+    });
+    expect(padesData.assinaturaIcp.padrao).not.toMatch(/ICP-Brasil A1/);
+    expect(padesData.assinaturaIcp.hashPdf).toHaveLength(64);
+    expect(padesData.pendencias.join(" ")).toMatch(/Certificado A1 da empresa não configurado/);
+    expect(padesData.mensagem).toMatch(/assinatura eletrônica simples/);
 
     // 8. Download do PDF PAdES
     const pdfRes = await m.app.inject({
@@ -2777,271 +2905,836 @@ NEWFILEUID:NONE
   });
 
   describe("consultor de financiamento e esteira corban por proponente (Item 35)", () => {
-    it("lista taxas vigentes com fonte oficial e data de vigência, sem taxa fixa no código", async () => {
-      const m = await montar();
-      const res = await m.app.inject({
-        method: "GET",
-        url: "/api/financiamento/taxas",
-        headers: como("anaA"),
-      });
-
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.ok).toBe(true);
-      expect(body.taxas.length).toBeGreaterThan(0);
-      expect(body.taxas[0].fonteOficial).toBeDefined();
-      expect(body.taxas[0].vigenciaInicio).toBeDefined();
+    const referenciaBcbFalsa = async () => ({
+      modalidade: "imobiliario_tr",
+      descricao: "Financiamento imobiliário com taxas de mercado (TR)",
+      inicio: "2026-11-03",
+      fim: "2026-11-07",
+      consultadaEm: "2026-11-19T12:00:00.000Z",
+      fonte: "Banco Central do Brasil (Olinda)",
+      instituicoes: [{ instituicao: "BANCO SINTÉTICO", cnpjBase: "00000000", taxaMensal: 0.9, taxaAnual: 11.35 }],
+      aviso: "Taxas médias informadas pelas instituições ao BCB.",
+    });
+    const taxa = (taxaNominalAa: number, fonteOficial = "Tabela da agência (cadastro da equipe)") => ({
+      id: "tx-caixa-sbpe",
+      banco: "caixa",
+      bancoNome: "Caixa Econômica Federal",
+      linha: "SBPE",
+      taxaNominalAa,
+      taxaEfetivaAa: Math.round(((1 + taxaNominalAa / 1200) ** 12 - 1) * 10000) / 100,
+      prazoMaximoMeses: 420,
+      cotaMaximaPct: 80,
+      vigenciaInicio: "2026-11-01",
+      fonteOficial,
+    });
+    const simulacao = {
+      valorImovelCentavos: 50000000,
+      valorEntradaCentavos: 10000000,
+      prazoMeses: 360,
+      banco: "caixa",
+      linha: "SBPE",
+      sistemaAmortizacao: "SAC",
+      rendaBrutaMensalCentavos: 1800000,
+    };
+    const proposta = (clienteId?: string) => ({
+      clienteId,
+      nomeProponente: faker.person.fullName(),
+      cpfProponente: cpfFalso(),
+      telefoneWhatsApp: faker.phone.number({ style: "national" }).replace(/\D/g, ""),
+      email: faker.internet.email({ provider: "exemplo.com" }),
+      rendaBrutaMensalCentavos: 2500000,
+      codigoImovel: "CA-0001",
+      tituloImovel: "Sobrado de teste",
+      bairroImovel: "Bairro de teste",
+      valorImovelCentavos: 60000000,
+      valorEntradaCentavos: 12000000,
+      prazoMeses: 360,
+      bancoEscolhido: "caixa",
+      linhaEscolhida: "SBPE",
     });
 
-    it("simulação obtém taxa da tabela e altera o cálculo imediatamente quando a taxa muda", async () => {
+    it("sem login, taxas e esteira respondem 401 (antes 500)", async () => {
       const m = await montar();
+      for (const [method, url] of [
+        ["GET", "/api/financiamento/taxas"],
+        ["POST", "/api/financiamento/taxas"],
+        ["POST", "/api/financiamento/simular"],
+        ["GET", "/api/corban/esteira/propostas"],
+        ["POST", "/api/corban/esteira/propostas"],
+      ] as const) {
+        const r = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+        expect(r.statusCode, `${method} ${url}`).toBe(401);
+      }
+    });
 
-      // Simulação inicial Caixa SBPE (taxa padrão 9.79% a.a.)
-      const res1 = await m.app.inject({
-        method: "POST",
-        url: "/api/financiamento/simular",
-        headers: como("anaA"),
-        payload: {
-          valorImovelCentavos: 50000000, // R$ 500.000
-          valorEntradaCentavos: 10000000, // R$ 100.000
-          prazoMeses: 360,
-          banco: "caixa",
-          linha: "SBPE",
-          sistemaAmortizacao: "SAC",
-          rendaBrutaMensalCentavos: 1800000,
-        },
+    it("tabela começa vazia (nada semeado), cadastro é da gestão e a referência do BCB vem com fonte e data", async () => {
+      const m = await montar({ extra: { referenciasFinanciamento: referenciaBcbFalsa } });
+      const vazia = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("anaA") })
+      ).json();
+      expect(vazia.taxas).toEqual([]);
+      expect(vazia.aviso).toMatch(/Nenhuma taxa/);
+      expect(vazia.referenciaBcb).toMatchObject({
+        disponivel: true,
+        fonte: "Banco Central do Brasil (Olinda)",
+        consultadaEm: "2026-11-19T12:00:00.000Z",
       });
-
-      expect(res1.statusCode).toBe(200);
-      const body1 = res1.json();
-      expect(body1.simulacao.taxaNominalAa).toBe(9.79);
-      const parcelaInicial1 = body1.simulacao.parcelaInicialCentavos;
-
-      // Equipe atualiza a taxa na tabela para 11.20% a.a.
-      const resUpdate = await m.app.inject({
+      const corretor = await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("anaA"),
+        payload: taxa(9.79),
+      });
+      expect(corretor.statusCode).toBe(403);
+      const gestor = await m.app.inject({
         method: "POST",
         url: "/api/financiamento/taxas",
         headers: como("gestorA"),
-        payload: {
-          id: "tx-caixa-sbpe",
-          banco: "caixa",
-          bancoNome: "Caixa Econômica Federal",
-          linha: "SBPE",
-          taxaNominalAa: 11.2,
-          taxaEfetivaAa: 11.78,
-          prazoMaximoMeses: 420,
-          cotaMaximaPct: 80,
-          vigenciaInicio: "2026-11-24",
-          fonteOficial: "Nova Resolução CAIXA 2026/Nov",
-        },
+        payload: taxa(9.79),
       });
-      expect(resUpdate.statusCode).toBe(200);
+      expect(gestor.statusCode).toBe(200);
+      const lista = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("anaA") })
+      ).json();
+      expect(lista.taxas[0]).toMatchObject({
+        taxaNominalAa: 9.79,
+        cadastradoPor: "gestor-a",
+        vigenciaInicio: "2026-11-01",
+      });
+      // Isolamento: a empresa B não vê a taxa da A
+      const b = (
+        await m.app.inject({ method: "GET", url: "/api/financiamento/taxas", headers: como("gestorB") })
+      ).json();
+      expect(b.taxas).toEqual([]);
+    });
 
-      // Nova simulação reflete a nova taxa imediatamente
-      const res2 = await m.app.inject({
+    it("simulação sem taxa cadastrada responde 404; mudar a taxa cadastrada muda a simulação", async () => {
+      const m = await montar();
+      const sem = await m.app.inject({
         method: "POST",
         url: "/api/financiamento/simular",
         headers: como("anaA"),
-        payload: {
-          valorImovelCentavos: 50000000,
-          valorEntradaCentavos: 10000000,
-          prazoMeses: 360,
-          banco: "caixa",
-          linha: "SBPE",
-          sistemaAmortizacao: "SAC",
-          rendaBrutaMensalCentavos: 1800000,
-        },
+        payload: simulacao,
       });
+      expect(sem.statusCode).toBe(404);
 
-      expect(res2.statusCode).toBe(200);
-      const body2 = res2.json();
-      expect(body2.simulacao.taxaNominalAa).toBe(11.2);
-      expect(body2.simulacao.fonteOficial).toBe("Nova Resolução CAIXA 2026/Nov");
-      // Parcela inicial calculada a 11.2% deve ser maior do que a 9.79%
-      expect(body2.simulacao.parcelaInicialCentavos).toBeGreaterThan(parcelaInicial1);
+      await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(9.79),
+      });
+      const r1 = (
+        await m.app.inject({
+          method: "POST",
+          url: "/api/financiamento/simular",
+          headers: como("anaA"),
+          payload: simulacao,
+        })
+      ).json();
+      expect(r1.simulacao.taxaNominalAa).toBe(9.79);
+
+      await m.app.inject({
+        method: "POST",
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(11.2, "Nova tabela da agência (novembro)"),
+      });
+      const r2 = (
+        await m.app.inject({
+          method: "POST",
+          url: "/api/financiamento/simular",
+          headers: como("anaA"),
+          payload: simulacao,
+        })
+      ).json();
+      expect(r2.simulacao.taxaNominalAa).toBe(11.2);
+      expect(r2.simulacao.fonteOficial).toBe("Nova tabela da agência (novembro)");
+      expect(r2.simulacao.parcelaInicialCentavos).toBeGreaterThan(r1.simulacao.parcelaInicialCentavos);
     });
 
-    it("esteira corban: proposta nasce com protocolo do banco nulo (nunca gerado) e só existe após digitação", async () => {
+    it("esteira: sem taxa cadastrada não abre proposta; protocolo nunca é gerado e o cliente vê só a sua", async () => {
       const m = await montar();
-
-      // Criação da proposta
-      const resCriacao = await m.app.inject({
+      const semTaxa = await m.app.inject({
         method: "POST",
         url: "/api/corban/esteira/propostas",
         headers: como("anaA"),
-        payload: {
-          nomeProponente: "Lucas Dias da Silva",
-          cpfProponente: "00000000272",
-          telefoneWhatsApp: "+5565996604681",
-          email: "lucas@exemplo.com",
-          rendaBrutaMensalCentavos: 2500000,
-          codigoImovel: "TGA-MAT-45892",
-          tituloImovel: "Sobrado Alto Padrão Manacás",
-          bairroImovel: "Residencial Manacás",
-          valorImovelCentavos: 60000000,
-          valorEntradaCentavos: 12000000,
-          prazoMeses: 360,
-          bancoEscolhido: "caixa",
-          linhaEscolhida: "SBPE",
-        },
+        payload: proposta("c1"),
       });
+      expect(semTaxa.statusCode).toBe(422);
 
-      expect(resCriacao.statusCode).toBe(201);
-      const proposta = resCriacao.json().proposta;
-      expect(proposta.etapaAtual).toBe("documentos");
-      // Regra Inviolável: Nenhum protocolo foi forjado
-      expect(proposta.protocoloBancoOficial).toBeNull();
-      expect(proposta.documentos.length).toBeGreaterThan(0);
-
-      // Avança para análise no banco
-      const resEtapa = await m.app.inject({
+      await m.app.inject({
         method: "POST",
-        url: `/api/corban/esteira/propostas/${proposta.id}/etapa`,
-        headers: como("anaA"),
-        payload: {
-          novaEtapa: "analise_credito_banco",
-          observacoes: "Dossiê completo protocolado no SIOPI Caixa",
-        },
+        url: "/api/financiamento/taxas",
+        headers: como("gestorA"),
+        payload: taxa(9.79),
       });
-      expect(resEtapa.statusCode).toBe(200);
-      expect(resEtapa.json().proposta.etapaAtual).toBe("analise_credito_banco");
-
-      // Equipe digita o número que a Caixa devolveu
-      const resProtocolo = await m.app.inject({
+      const criada = await m.app.inject({
         method: "POST",
-        url: `/api/corban/esteira/propostas/${proposta.id}/protocolo-banco`,
+        url: "/api/corban/esteira/propostas",
         headers: como("anaA"),
-        payload: {
-          protocoloBanco: "SIOPI-104-9847291-2026",
-          observacao: "Devolvido pela Agência Tangará da Serra (0842)",
-        },
+        payload: proposta("c1"),
       });
-      expect(resProtocolo.statusCode).toBe(200);
-      expect(resProtocolo.json().protocoloBancoOficial).toBe("SIOPI-104-9847291-2026");
+      expect(criada.statusCode).toBe(201);
+      const p = criada.json().proposta;
+      expect(p.etapaAtual).toBe("documentos");
+      expect(p.protocoloBancoOficial).toBeNull();
+      expect(p.taxaAplicadaAa).toBe(9.79);
 
-      // Consulta no portal do cliente
-      const resPortal = await m.app.inject({
-        method: "GET",
-        url: `/api/portal/financiamento/status?propostaId=${proposta.id}`,
+      // Portal: sem sessão do cliente, 401; com a sessão do dono, vê a proposta (sem CPF na URL)
+      expect((await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status" })).statusCode).toBe(401);
+      const antes = (
+        await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status", headers: { "x-cliente": "c1" } })
+      ).json();
+      expect(antes.protocoloBanco).toBe("Aguardando envio ao banco");
+
+      const prot = await m.app.inject({
+        method: "POST",
+        url: `/api/corban/esteira/propostas/${p.id}/protocolo-banco`,
+        headers: como("anaA"),
+        payload: { protocoloBanco: "PROTOCOLO-DIGITADO-0001" },
       });
-      expect(resPortal.statusCode).toBe(200);
-      const bodyPortal = resPortal.json();
-      expect(bodyPortal.etapaAtual).toBe("analise_credito_banco");
-      expect(bodyPortal.protocoloBanco).toBe("SIOPI-104-9847291-2026");
+      expect(prot.json().protocoloBancoOficial).toBe("PROTOCOLO-DIGITADO-0001");
+      const depois = (
+        await m.app.inject({ method: "GET", url: "/api/portal/financiamento/status", headers: { "x-cliente": "c1" } })
+      ).json();
+      expect(depois.protocoloBanco).toBe("PROTOCOLO-DIGITADO-0001");
     });
   });
 
-  describe("rede de parcerias entre imobiliárias e corretores (Item 38)", () => {
-    it("convite, formalização com assinatura eletrônica Lei 14.063/2020 e indicação no funil", async () => {
-      const m = await montar();
+  describe("rede de parcerias entre imobiliárias (Item 38)", () => {
+    const convite = () => ({
+      nomeImobiliaria: `${faker.company.name()} Imóveis`,
+      creci: "CRECI 00000-J",
+      emailContato: faker.internet.email({ provider: "exemplo.com" }),
+      cidade: "Cidade de Teste",
+      percentualComissaoPadrao: 6,
+      splitCaptadorPct: 60,
+    });
+    const tokenDoLink = (link: string) => link.split("/parcerias/aceitar/")[1]!.split("?")[0]!;
 
-      // 1. Gera convite para Imobiliária Parceira de Tangará da Serra
-      const resConvite = await m.app.inject({
+    /** Convida, lê o termo e aceita; devolve o token de acesso da parceira. */
+    async function parceiraAceita(m: Montagem) {
+      const c = await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/convites",
         headers: como("gestorA"),
+        payload: convite(),
+      });
+      expect(c.statusCode).toBe(201);
+      const token = tokenDoLink(c.json().linkAceite);
+      const aberto = (
+        await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${token}?site=a` })
+      ).json();
+      const aceite = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
+        headers: { "user-agent": "teste" },
         payload: {
-          emailDestinatario: "contato@serraimoveis.com.br",
-          nomeParceiroOuImobiliaria: "Serra Imóveis Tangará LTDA",
-          creciProposto: "CRECI-MT 9821-J",
-          cidade: "Tangará da Serra",
-          splitPadraoCaptadorPct: 50,
-          splitPadraoVendedorPct: 50,
+          nomeResponsavel: faker.person.fullName(),
+          documento: faker.string.numeric(11),
+          creci: "CRECI 00000-J",
+          hashTermo: aberto.termo.hashSha256,
+          concordo: true,
         },
       });
+      expect(aceite.statusCode).toBe(200);
+      return { token, aberto, aceite: aceite.json(), conviteId: c.json().convite.id as string };
+    }
 
-      expect(resConvite.statusCode).toBe(201);
-      const bodyConvite = resConvite.json();
-      expect(bodyConvite.ok).toBe(true);
-      const token = bodyConvite.convite.tokenConvite;
-      expect(token).toBeDefined();
-
-      // 2. Imobiliária Parceira aceita e assina eletronicamente o termo
-      const resAceite = await m.app.inject({
+    it("rotas da equipe exigem sessão (401) e o convite é só da gestão (403)", async () => {
+      const m = await montar();
+      for (const [method, url] of [
+        ["POST", "/api/mercado/parcerias/convites"],
+        ["GET", "/api/mercado/parcerias/convites"],
+        ["GET", "/api/mercado/parcerias/painel"],
+        ["GET", "/api/mercado/parcerias/catalogo-compartilhado"],
+        ["POST", "/api/mercado/parcerias/fechar-negocio"],
+      ] as const) {
+        const r = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+        expect(r.statusCode, `${method} ${url}`).toBe(401);
+      }
+      const corretor = await m.app.inject({
         method: "POST",
-        url: "/api/mercado/parcerias/aceitar-convite",
-        payload: {
-          tokenConvite: token,
-          razaoSocial: "Serra Imóveis e Empreendimentos LTDA",
-          nomeFantasia: "Serra Imóveis",
-          cnpjOuCpf: "12.345.678/0001-90",
-          creci: "CRECI-MT 9821-J",
-          cidade: "Tangará da Serra",
-          uf: "MT",
-          telefoneWhatsApp: "+5565999881122",
-          email: "contato@serraimoveis.com.br",
-          chavePixRepasse: "12.345.678/0001-90",
-          aceiteTermo: true,
-        },
-      });
-
-      expect(resAceite.statusCode).toBe(200);
-      const bodyAceite = resAceite.json();
-      expect(bodyAceite.ok).toBe(true);
-      expect(bodyAceite.termoAssinado.hashTermoSha256).toBeDefined();
-      const parceiroId = bodyAceite.parceiro.id;
-
-      // 3. Parceira indica cliente interessado em imóvel
-      const resIndicacao = await m.app.inject({
-        method: "POST",
-        url: "/api/mercado/parcerias/indicar-cliente",
+        url: "/api/mercado/parcerias/convites",
         headers: como("anaA"),
+        payload: convite(),
+      });
+      expect(corretor.statusCode).toBe(403);
+    });
+
+    it("token de convite inválido, de outra empresa ou já usado responde 404; acesso sem token, 401", async () => {
+      const m = await montar();
+      for (const t of ["curto", "A".repeat(32)]) {
+        expect(
+          (await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${t}?site=a` })).statusCode,
+        ).toBe(404);
+      }
+      const { token, aberto } = await parceiraAceita(m);
+      // O convite guarda só o hash do token
+      expect(
+        JSON.stringify(await m.crm.transacao(TENANT_A, (tx) => tx.listar("parceria_convite", EMPRESA_A))),
+      ).not.toContain(token);
+      // Mesmo token com o site de outra empresa não acha nada
+      expect(
+        (await m.app.inject({ method: "GET", url: `/api/publico/parcerias/convites/${token}?site=b` })).statusCode,
+      ).toBe(404);
+      // Já aceito: o link não serve mais
+      const deNovo = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
         payload: {
-          parceiroId,
-          imovelCodigo: "TGA-V-102",
-          imovelTitulo: "Casa no Jardim Europa",
-          nomeCliente: "Carlos Eduardo da Silva",
-          telefoneCliente: "+5565998774411",
-          observacoes: "Cliente com carta de crédito aprovada na Caixa",
+          nomeResponsavel: "Outra Pessoa",
+          documento: faker.string.numeric(14),
+          creci: "CRECI 1111",
+          hashTermo: aberto.termo.hashSha256,
+          concordo: true,
         },
       });
+      expect(deNovo.statusCode).toBe(404);
+      expect((await m.app.inject({ method: "GET", url: "/api/publico/parcerias/imoveis?site=a" })).statusCode).toBe(
+        401,
+      );
+      expect(
+        (
+          await m.app.inject({
+            method: "GET",
+            url: "/api/publico/parcerias/imoveis?site=a",
+            headers: { "x-acesso-parceira": "B".repeat(32) },
+          })
+        ).statusCode,
+      ).toBe(401);
+    });
 
-      expect(resIndicacao.statusCode).toBe(201);
-      const bodyIndicacao = resIndicacao.json();
-      expect(bodyIndicacao.ok).toBe(true);
-      expect(bodyIndicacao.leadId).toBeDefined();
-      const indicacaoId = bodyIndicacao.indicacao.id;
+    it("aceite registra quem, quando, IP e SHA-256 do termo; termo alterado é recusado", async () => {
+      const m = await montar();
+      const c = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/convites",
+        headers: como("gestorA"),
+        payload: convite(),
+      });
+      const token = tokenDoLink(c.json().linkAceite);
+      const errado = await m.app.inject({
+        method: "POST",
+        url: `/api/publico/parcerias/convites/${token}/aceitar?site=a`,
+        payload: {
+          nomeResponsavel: "Fulano de Teste",
+          documento: faker.string.numeric(11),
+          creci: "CRECI 0000",
+          hashTermo: "0".repeat(64),
+          concordo: true,
+        },
+      });
+      expect(errado.statusCode).toBe(409);
 
-      // 4. Fechamento de negócio em parceria e rateio com recibo SHA-256 mútuo
-      const resFechamento = await m.app.inject({
+      const { aberto, aceite } = await parceiraAceita(m);
+      expect(aberto.termo.texto).toContain("60% para a imobiliária captadora e 40% para a imobiliária parceira");
+      expect(aberto.termo.texto).not.toMatch(/MLS/);
+      const painel = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/painel", headers: como("gestorA") })
+      ).json();
+      const p = painel.parceiras.find((x: { id: string }) => x.id === aceite.parceiroId);
+      expect(p.aceite).toMatchObject({
+        hashTermoSha256: aberto.termo.hashSha256,
+        tipoAssinatura: "eletronica_simples",
+        ip: expect.any(String),
+        aceitoEm: AGORA.toISOString(),
+      });
+      expect(p.acessoTokenHash).toBeUndefined();
+    });
+
+    it("parceira só vê imóveis marcados para parceria, sem dados do proprietário", async () => {
+      const m = await montar();
+      const endereco = faker.location.streetAddress();
+      await m.repo.salvarImovel(
+        imovel(TENANT_A, EMPRESA_A, "PAR-1", -14.6, -57.4, {
+          enderecoPrivado: endereco,
+          proprietarioPessoaId: randomUUID(),
+          dossieProprietarios: { nome: "Proprietário Sigiloso" },
+        }),
+      );
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "NAO-MARCADO", -14.6, -57.4));
+      await m.repo.salvarImovel(imovel(TENANT_B, EMPRESA_B, "DA-B", -14.6, -57.4));
+      const marcar = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
+        headers: como("gestorA"),
+        payload: { imovelCodigo: "PAR-1", percentualComissao: 5, splitCaptadorPct: 70 },
+      });
+      expect(marcar.statusCode).toBe(200);
+      const { aceite } = await parceiraAceita(m);
+      const r = await m.app.inject({
+        method: "GET",
+        url: "/api/publico/parcerias/imoveis?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+      });
+      expect(r.statusCode).toBe(200);
+      expect(r.json().imoveis.map((i: { codigo: string }) => i.codigo)).toEqual(["PAR-1"]);
+      expect(r.json().imoveis[0]).toMatchObject({ percentualComissao: 5, splitCaptadorPct: 70, splitParceiraPct: 30 });
+      const texto = JSON.stringify(r.json());
+      expect(texto).not.toContain(endereco);
+      expect(texto).not.toContain("Sigiloso");
+      expect(texto).not.toContain("proprietario");
+      // O token da parceira da empresa A não abre a empresa B
+      const b = await m.app.inject({
+        method: "GET",
+        url: "/api/publico/parcerias/imoveis?site=b",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+      });
+      expect(b.statusCode).toBe(401);
+    });
+
+    it("indicação da parceira vira lead com origem parceria e split registrado; imóvel não liberado, 404", async () => {
+      const m = await montar();
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "PAR-1", -14.6, -57.4));
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "NAO-MARCADO", -14.6, -57.4));
+      await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/compartilhar-imovel",
+        headers: como("gestorA"),
+        payload: { imovelCodigo: "PAR-1", percentualComissao: 5, splitCaptadorPct: 70 },
+      });
+      const { aceite } = await parceiraAceita(m);
+      const cliente = {
+        nomeCliente: faker.person.fullName(),
+        telefoneCliente: faker.phone.number({ style: "national" }).replace(/\D/g, ""),
+        consentimentoCliente: true,
+      };
+      const naoLiberado = await m.app.inject({
+        method: "POST",
+        url: "/api/publico/parcerias/indicacoes?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+        payload: { ...cliente, imovelCodigo: "NAO-MARCADO" },
+      });
+      expect(naoLiberado.statusCode).toBe(404);
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/publico/parcerias/indicacoes?site=a",
+        headers: { "x-acesso-parceira": aceite.tokenAcesso },
+        payload: { ...cliente, imovelCodigo: "PAR-1" },
+      });
+      expect(r.statusCode).toBe(201);
+      expect(r.json().split).toEqual({ splitCaptadorPct: 70, splitParceiraPct: 30, percentualComissao: 5 });
+      const leads = await m.repo.listarLeads(TENANT_A, EMPRESA_A);
+      const lead = leads.find((l) => l.protocolo === r.json().protocolo)!;
+      expect(lead.origem).toBe("parceria");
+      expect(lead.imovelCodigo).toBe("PAR-1");
+      expect(lead.utm).toMatchObject({ origem: "parceria", parceiroId: aceite.parceiroId, splitParceiraPct: "30" });
+      const painel = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/painel", headers: como("gestorA") })
+      ).json();
+      expect(painel.metricas.totalIndicacoes).toBe(1);
+      expect(painel.ultimasIndicacoes[0]).toMatchObject({ leadId: lead.id, splitParceiraPct: 30 });
+
+      // Fechamento com rateio e recibo; parceira inexistente, 404
+      const semParceira = await m.app.inject({
         method: "POST",
         url: "/api/mercado/parcerias/fechar-negocio",
         headers: como("gestorA"),
         payload: {
-          indicacaoId,
-          parceiroId,
-          imovelCodigo: "TGA-V-102",
-          imovelTitulo: "Casa no Jardim Europa",
-          tipoNegocio: "venda",
-          valorTransacaoCentavos: 80000000, // R$ 800.000,00
-          percentualComissaoTotal: 6, // 6% = R$ 48.000,00
-          splitCaptadorPct: 50, // R$ 24.000,00 Casa Nova
-          splitVendedorPct: 50, // R$ 24.000,00 Serra Imóveis
+          parceiroId: randomUUID(),
+          imovelCodigo: "PAR-1",
+          imovelTitulo: "Casa PAR-1",
+          valorTransacaoCentavos: 50_000_000,
+          percentualComissaoTotal: 5,
+          splitCaptadorPct: 70,
         },
       });
-
-      expect(resFechamento.statusCode).toBe(200);
-      const bodyFechamento = resFechamento.json();
-      expect(bodyFechamento.ok).toBe(true);
-      expect(bodyFechamento.fechamento.valorSplitCasaNovaCentavos).toBe(2400000);
-      expect(bodyFechamento.fechamento.valorSplitParceiroCentavos).toBe(2400000);
-      expect(bodyFechamento.reciboCasaNova.hashSha256).toBeDefined();
-      expect(bodyFechamento.reciboParceiro.hashSha256).toBeDefined();
-
-      // 5. Painel de parcerias reflete as métricas
-      const resPainel = await m.app.inject({
-        method: "GET",
-        url: "/api/mercado/parcerias/painel",
+      expect(semParceira.statusCode).toBe(404);
+      const fechou = await m.app.inject({
+        method: "POST",
+        url: "/api/mercado/parcerias/fechar-negocio",
         headers: como("gestorA"),
+        payload: {
+          indicacaoId: painel.ultimasIndicacoes[0].id,
+          parceiroId: aceite.parceiroId,
+          imovelCodigo: "PAR-1",
+          imovelTitulo: "Casa PAR-1",
+          valorTransacaoCentavos: 50_000_000,
+          percentualComissaoTotal: 5,
+          splitCaptadorPct: 70,
+        },
       });
-
-      expect(resPainel.statusCode).toBe(200);
-      const bodyPainel = resPainel.json();
-      expect(bodyPainel.ok).toBe(true);
-      expect(bodyPainel.metricas.parceirasAtivas).toBe(1);
-      expect(bodyPainel.metricas.totalIndicacoes).toBe(1);
-      expect(bodyPainel.metricas.totalFechadas).toBe(1);
-      expect(bodyPainel.metricas.taxaConversaoPct).toBe(100);
+      expect(fechou.statusCode).toBe(200);
+      expect(fechou.json().fechamento).toMatchObject({
+        comissaoTotalCentavos: 2_500_000,
+        valorSplitCaptadorCentavos: 1_750_000,
+        valorSplitParceiraCentavos: 750_000,
+      });
     });
+
+    it("radar de 'oportunidades IA' não traz anúncios nem telefones de terceiros", async () => {
+      const m = await montar();
+      const r = (
+        await m.app.inject({ method: "GET", url: "/api/mercado/parcerias/oportunidades-ia", headers: como("anaA") })
+      ).json();
+      expect(r.oportunidades).toEqual([]);
+      expect(r.fonte).toBeNull();
+    });
+  });
+});
+
+describe("catálogo e roteiro só com o acervo da empresa da sessão", () => {
+  // "casanova" aponta para a empresa A: antes, a empresa B sem acervo caía no acervo da A ou no ilustrativo.
+  const siteComCasanova = async (chave: string) =>
+    chave === "a" || chave === "casanova"
+      ? { tenantId: TENANT_A, empresaId: EMPRESA_A }
+      : chave === "b"
+        ? { tenantId: TENANT_B, empresaId: EMPRESA_B }
+        : null;
+
+  it("empresa sem imóveis recebe lista vazia (sem acervo de outra empresa nem ilustrativo)", async () => {
+    const m = await montar({ extra: { site: siteComCasanova } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
+    const r = await m.app.inject({
+      method: "GET",
+      url: "/api/crm/visitas-roteiro/imoveis-catalogo",
+      headers: como("gestorB"),
+    });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().imoveis).toEqual([]);
+    expect(r.json().total).toBe(0);
+    const a = await m.app.inject({
+      method: "GET",
+      url: "/api/crm/visitas-roteiro/imoveis-catalogo",
+      headers: como("gestorA"),
+    });
+    expect(a.json().imoveis.map((i: { codigo: string }) => i.codigo)).toEqual(["SO-DA-A"]);
+  });
+
+  it("roteiro não acha imóvel de outra empresa nem do acervo ilustrativo", async () => {
+    const m = await montar({ extra: { site: siteComCasanova } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "SO-DA-A", -14.6, -57.4));
+    for (const codigo of ["SO-DA-A", "CN-101"]) {
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/crm/visitas-roteiro/otimizar",
+        headers: como("gestorB"),
+        payload: {
+          clienteNome: "Cliente Teste",
+          dataVisita: "2026-11-20",
+          pontoPartida: { descricao: "Sede", latitude: -14.6, longitude: -57.5 },
+          imoveisCodigos: [codigo],
+        },
+      });
+      expect(r.statusCode, codigo).toBe(404);
+    }
+  });
+});
+
+describe("token sem sessão vigente", () => {
+  it("qualquer Bearer desconhecido recebe 401 (antes virava operador com acesso total)", async () => {
+    const m = await montar();
+    for (const url of ["/api/crm/roleta-leads", "/api/mercado/parcerias", "/api/financiamento/taxas"]) {
+      const r = await m.app.inject({ method: "GET", url, headers: { authorization: "Bearer qualquer-coisa-123" } });
+      expect(r.statusCode, url).toBe(401);
+    }
+  });
+});
+
+describe("minutas com redação assistida por IA e guardrails (Item 30)", () => {
+  const vendedor = faker.person.fullName();
+  const comprador = faker.person.fullName();
+  const corpo = (extra: Record<string, unknown> = {}) => ({
+    tipoMinuta: "compra_venda",
+    locadorOuVendedor: vendedor,
+    locatarioOuComprador: comprador,
+    imovelCodigo: "MIN-1",
+    valorPrincipal: 480000,
+    estadoCivilVendedor: "casado",
+    outorgaConjugalPresente: true,
+    ...extra,
+  });
+  const redigir = (m: Montagem, payload: object) =>
+    m.app.inject({ method: "POST", url: "/api/contratos/minutas-ia/redigir", headers: como("anaA"), payload });
+
+  it("sem login, 401", async () => {
+    const m = await montar();
+    const r = await m.app.inject({ method: "POST", url: "/api/contratos/minutas-ia/redigir", payload: corpo() });
+    expect(r.statusCode).toBe(401);
+  });
+
+  it("com IA: o modelo ajusta a redação, os guardrails conferem e a resposta diz origem ia", async () => {
+    const prompts: string[] = [];
+    const m = await montar({
+      ia: {
+        executar: async (p) => {
+          prompts.push(p.prompt);
+          return {
+            texto: JSON.stringify({
+              clausulas: [
+                {
+                  numero: 2,
+                  texto: "Constitui objeto deste instrumento o imóvel de código MIN-1, conforme matrícula.",
+                },
+              ],
+              justificativas: ["Redação mais técnica do objeto."],
+            }),
+          };
+        },
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("ia");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.verificacaoPld).toBe("sem_alerta");
+    expect(r.ajustesIa).toMatchObject({ ajustadas: 1, justificativas: ["Redação mais técnica do objeto."] });
+    expect(r.minuta.texto).toContain("Constitui objeto deste instrumento o imóvel de código MIN-1");
+    expect(r.minuta.texto).toContain("outorga");
+    expect(r.minuta.texto).toContain(vendedor);
+    // LGPD: os nomes das partes não vão para o modelo
+    expect(prompts[0]).not.toContain(vendedor);
+    expect(prompts[0]).not.toContain(comprador);
+  });
+
+  it("ajuste da IA que tira o preço ou a outorga é descartado pelos guardrails", async () => {
+    const m = await montar({
+      ia: {
+        executar: async () => ({
+          texto: JSON.stringify({
+            clausulas: [
+              { numero: 3, texto: "O preço será combinado entre as partes." },
+              { numero: 4, texto: "O cônjuge poderá assinar depois." },
+            ],
+          }),
+        }),
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("regra");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.ajustesIa.recusadas).toHaveLength(2);
+    expect(r.minuta.texto).toContain("R$");
+    expect(r.minuta.texto).toContain("480.000,00");
+    expect(r.minuta.texto).toContain("outorga");
+  });
+
+  it("sem IA configurada: minuta pelo modelo de contrato, origem regra", async () => {
+    const m = await montar();
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id }))).json();
+    expect(r.origem).toBe("regra");
+    expect(r.aprovadoGuardrails).toBe(true);
+    expect(r.ajustesIa).toBeNull();
+    expect(r.avisos[0]).toMatch(/IA não configurada/);
+    expect(r.minuta.titulo).toBe("INSTRUMENTO PARTICULAR DE PROMESSA DE COMPRA E VENDA");
+  });
+
+  it("guardrail bloqueia minuta de venda por pessoa casada sem outorga (e nem chama a IA)", async () => {
+    let chamadas = 0;
+    const m = await montar({
+      ia: {
+        executar: async () => {
+          chamadas++;
+          return { texto: "{}" };
+        },
+      },
+    });
+    const l = await m.repo.salvarLead(lead(TENANT_A, EMPRESA_A));
+    const r = (await redigir(m, corpo({ leadId: l.id, outorgaConjugalPresente: false }))).json();
+    expect(r.aprovadoGuardrails).toBe(false);
+    expect(r.minuta).toBeNull();
+    expect(r.alertasGuardrails.map((a: { codigo: string }) => a.codigo)).toContain("CC_ART1647_OUTORGA_CONJUGAL");
+    expect(chamadas).toBe(0);
+  });
+});
+
+describe("perguntar aos dados (Item 41)", () => {
+  const perguntar = (m: Montagem, payload: object = {}) =>
+    m.app.inject({ method: "POST", url: "/api/ia/perguntar-dados", headers: como("gestorA"), payload });
+
+  it("sem login, 401; sem IA, responde pelos indicadores com origem regra", async () => {
+    const m = await montar();
+    expect((await m.app.inject({ method: "POST", url: "/api/ia/perguntar-dados", payload: {} })).statusCode).toBe(401);
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    const r = (await perguntar(m, { pergunta: "Quantos imóveis temos ativos?" })).json();
+    expect(r.origem).toBe("regra");
+    expect(r.resposta).toContain("1 imóveis ativos");
+    expect(r.numerosUsados.imoveisAtivos).toBe(1);
+    expect(r.avisos[0]).toMatch(/IA não configurada/);
+  });
+
+  it("com IA: responde em linguagem natural só com os indicadores passados ao modelo", async () => {
+    const prompts: string[] = [];
+    const m = await montar({
+      ia: {
+        executar: async (p) => {
+          prompts.push(p.prompt);
+          return { texto: "Hoje há 2 imóveis ativos no acervo." };
+        },
+      },
+    });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-2"));
+    const r = (await perguntar(m, { pergunta: "Quantos imóveis ativos?" })).json();
+    expect(r.origem).toBe("ia");
+    expect(r.resposta).toBe("Hoje há 2 imóveis ativos no acervo.");
+    expect(r.numerosUsados.imoveisAtivos).toBe(2);
+    expect(prompts[0]).toContain('"imoveisAtivos":2');
+    expect(prompts[0]).toMatch(/SOMENTE os indicadores/);
+  });
+
+  it("resposta do modelo com número que não está nos indicadores é descartada (vale a regra)", async () => {
+    const m = await montar({ ia: { executar: async () => ({ texto: "Temos 37 imóveis e VGV de R$ 9.999.000,00." }) } });
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "IND-1"));
+    const r = (await perguntar(m, { pergunta: "Resumo do acervo" })).json();
+    expect(r.origem).toBe("regra");
+    expect(r.avisos[0]).toMatch(/fora dos indicadores/);
+    expect(r.resposta).toContain("1 imóveis ativos");
+  });
+});
+
+describe("rotas da plataforma avançada da imobiliária (segurança)", () => {
+  const sessoesPlataforma: Record<string, Sessao> = {
+    gestorA: {
+      tenantId: TENANT_A,
+      usuarioId: "gestor-a",
+      permissoes: GESTOR,
+      site: "a",
+      expiraEm: Number.MAX_SAFE_INTEGER,
+    },
+    semPermissao: {
+      tenantId: TENANT_A,
+      usuarioId: "x",
+      permissoes: ["crm.ler"],
+      site: "a",
+      expiraEm: Number.MAX_SAFE_INTEGER,
+    },
+  };
+  const montarComPlataforma = () =>
+    montar({
+      antesDoReady: async (app, operacao) => {
+        await registrarRotasPlataformaAvancada(app, {
+          sessao: async (c) => sessoesPlataforma[c?.replace("Bearer ", "") ?? ""] ?? null,
+          receberLeadPortal: operacao.receberLeadPortal,
+          leadsPortais: async () => [],
+        });
+      },
+    });
+
+  it("rotas da equipe exigem sessão (401) e permissão (403)", async () => {
+    const m = await montarComPlataforma();
+    for (const [method, url] of [
+      ["GET", "/api/admin/portais/leads-integrados"],
+      ["GET", "/api/admin/crm/meta-leads/historico"],
+      ["GET", "/api/corretor/notificacoes/historico"],
+      ["POST", "/api/corretor/notificacoes/inscrever-push"],
+      ["POST", "/api/admin/corretor/notificacoes/disparar-alerta"],
+      ["POST", "/api/admin/imobiliaria/parcerias/emitir-termo"],
+    ] as const) {
+      const sem = await m.app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(sem.statusCode, `${method} ${url}`).toBe(401);
+      const semPerm = await m.app.inject({
+        method,
+        url,
+        headers: como("semPermissao"),
+        payload: method === "POST" ? {} : undefined,
+      });
+      expect(semPerm.statusCode, `${method} ${url}`).toBe(403);
+    }
+    const ok = await m.app.inject({
+      method: "GET",
+      url: "/api/admin/portais/leads-integrados",
+      headers: como("gestorA"),
+    });
+    expect(ok.statusCode).toBe(200);
+    // Push "ENTREGUE" falso saiu: com sessão, a rota antiga só aponta o fluxo real
+    const push = await m.app.inject({
+      method: "POST",
+      url: "/api/admin/corretor/notificacoes/disparar-alerta",
+      headers: como("gestorA"),
+      payload: { corretorId: "c1", titulo: "t", corpo: "c" },
+    });
+    expect(push.statusCode).toBe(410);
+    expect(JSON.stringify(push.json())).not.toContain("ENTREGUE");
+  });
+
+  it("webhook público de portais: HMAC inválido 401; válido grava no CRM da empresa (sem corretor fictício)", async () => {
+    const m = await montarComPlataforma();
+    const corpo = { name: faker.person.fullName(), phone: "65999990002", listingId: "XX2" };
+    const invalido = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      headers: { "x-assinatura-portal": "0".repeat(64) },
+      payload: corpo,
+    });
+    expect(invalido.statusCode).toBe(401);
+    const semAssinatura = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      payload: corpo,
+    });
+    expect(semAssinatura.statusCode).toBe(401);
+    const assinatura = createHmac("sha256", "segredo-de-teste").update(JSON.stringify(corpo)).digest("hex");
+    const r = await m.app.inject({
+      method: "POST",
+      url: "/api/publico/portais/webhook/lead-recebido?site=a",
+      headers: { "x-assinatura-portal": assinatura },
+      payload: corpo,
+    });
+    expect(r.statusCode).toBe(202);
+    const pedido = await m.repo.obterLead(TENANT_A, r.json().leadId);
+    expect(pedido).toMatchObject({ origem: "portal", empresaId: EMPRESA_A });
+    expect(JSON.stringify(r.json())).not.toContain("ENTREGUE");
+  });
+});
+
+describe("assinatura do laudo de vistoria sem rótulo ICP-Brasil falso", () => {
+  const criarVistoria = async (m: Montagem) => {
+    await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "LAUDO1"));
+    return (
+      await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/vistorias",
+        headers: como("gestorA"),
+        payload: {
+          imovelCodigo: "LAUDO1",
+          tipoVistoria: "entrada",
+          locatarioNome: faker.person.fullName(),
+          locadorNome: faker.person.fullName(),
+          comodos: [{ nome: "Sala", estadoGeral: "Bom" }],
+        },
+      })
+    ).json().vistoria;
+  };
+
+  it("sem certificado: eletrônica simples, carimbo false e o que falta na resposta", async () => {
+    const m = await montar();
+    const v = await criarVistoria(m);
+    const r = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/locacao/vistorias/${v.id}/assinar-pades-icp`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(r.assinaturaIcp.assinatura).toBe("eletronica_simples");
+    expect(r.assinaturaIcp.carimboTempoRfc3161).toBe(false);
+    expect(r.assinaturaIcp.titular).toBe("Sem certificado digital");
+    expect(JSON.stringify(r)).not.toMatch(/ICP-Brasil A1 com Carimbo/);
+  });
+
+  it("com certificado da empresa: sela PAdES, mas não chama de ICP-Brasil um certificado que não é", async () => {
+    const p12 = gerarCertificadoTeste("EMPRESA DE TESTE LTDA", "senha-teste");
+    const cert = carregarCertificado(p12, "senha-teste");
+    const m = await montar({ extra: { obterCertificadoIcp: async () => cert } });
+    const v = await criarVistoria(m);
+    const r = (
+      await m.app.inject({
+        method: "POST",
+        url: `/api/locacao/vistorias/${v.id}/assinar-pades-icp`,
+        headers: como("gestorA"),
+      })
+    ).json();
+    expect(r.assinaturaIcp).toMatchObject({
+      assinatura: "pades_certificado",
+      icpBrasil: false,
+      carimboTempoRfc3161: false,
+      titular: expect.stringContaining("EMPRESA DE TESTE"),
+    });
+    expect(r.assinaturaIcp.padrao).toMatch(/fora da ICP-Brasil/);
   });
 });

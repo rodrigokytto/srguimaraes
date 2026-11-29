@@ -152,25 +152,15 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.imoveis[0].scoreSimilaridadePct).toBeGreaterThan(90);
   });
 
-  it("deve auditar Guardrails em Minutas Imobiliárias (Art. 1647 CC e Distrato)", async () => {
+  it("não devolve mais minuta de texto fixo 'auditada pelo Guardrail de IA' (o fluxo real fica na operação)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
     const res = await app.inject({
       method: "POST",
       url: "/api/contratos/minutas/auditar-guardrails",
-      payload: {
-        tipoContrato: "Compra e Venda",
-        estadoCivil: "Casado(a)",
-        valorImovel: 850000,
-        temOutorgaConjugal: true,
-        multaRescisoriaPct: 10,
-      },
+      payload: { tipoContrato: "Compra e Venda", estadoCivil: "Casado(a)", temOutorgaConjugal: true },
     });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.aptoParaAssinatura).toBe(true);
-    expect(data.guardrails.length).toBe(3);
+    expect(res.statusCode).toBe(404);
   });
 
   it("vídeos do SketchUp: começa vazio, grava o projeto e não finge renderizar", async () => {

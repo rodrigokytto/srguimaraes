@@ -1,4 +1,12 @@
 import type { SugestaoAgente } from "./agentes.ts";
+import {
+  AVISO_HEDONICO,
+  areaHedonica,
+  type CoeficienteExplicado,
+  estimarHedonico,
+  SEM_AMOSTRA_HEDONICO,
+  treinarHedonico,
+} from "./hedonico.ts";
 import type { RegistroBusca } from "./inteligencia.ts";
 import { interpretarBusca } from "./linguagem.ts";
 import { indicadoresMercado } from "./mercado.ts";
@@ -38,6 +46,7 @@ const quantil = (v: number[], q: number) => {
   const b = Math.floor(i);
   return s[b]! + (s[Math.min(b + 1, s.length - 1)]! - s[b]!) * (i - b);
 };
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 const arredondar = (v: number) => (v >= 1_000_000 ? Math.round(v / 10_000) * 10_000 : Math.round(v / 1_000) * 1_000);
 
 export interface EntradaAvaliacao {
@@ -45,6 +54,8 @@ export interface EntradaAvaliacao {
   bairro: string;
   area: number;
   quartos?: number;
+  suites?: number;
+  vagas?: number;
   cidade?: string;
   uf?: string;
   agora?: Date;
@@ -66,19 +77,25 @@ export interface Avaliacao {
     "codigo" | "titulo" | "bairro" | "slug" | "precoVenda" | "areaConstruida" | "areaTerreno"
   >[];
   aviso: string;
+  /** Modelo hedônico usado (null quando caiu na mediana). */
+  modelo: { tipo: "hedonico"; nivelFaixa: 0.8; r2: number; coeficientes: CoeficienteExplicado[] } | null;
+  /** Por que não usou o modelo hedônico (ex.: amostra insuficiente). */
+  observacaoModelo: string | null;
 }
 
+const METODO_MEDIANA = "Mediana de preços anunciados de ofertas atuais; não são valores de transação";
+
 /**
- * Estimativa pelo m² mediano dos anúncios parecidos (mesmo grupo de tipo). Usa o bairro quando
+ * Com 15 ou mais anúncios comparáveis, usa o modelo hedônico (hedonico.ts) com intervalo de predição de 80%.
+ * Senão, a estimativa pelo m² mediano dos anúncios parecidos (mesmo grupo de tipo). Usa o bairro quando
  * há pelo menos 4 comparáveis; senão, a cidade toda, e diz isso. Não é laudo (NBR 14653).
  */
 export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao {
-  const aviso =
-    "Estimativa pelos anúncios do acervo; não é laudo de avaliação (NBR 14653). Um corretor confirma na visita.";
+  const aviso = `Estimativa pelos anúncios do acervo. ${AVISO_HEDONICO} Um corretor confirma na visita.`;
   const grupo = GRUPO[e.tipo];
   const vazio = (motivo: string): Avaliacao => ({
     possivel: false,
-    metodo: "Mediana de preços anunciados de ofertas atuais; não são valores de transação",
+    metodo: METODO_MEDIANA,
     idadeMaximaDias: 180,
     motivo,
     valorEstimado: null,
@@ -88,25 +105,48 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
     abrangencia: "bairro",
     comparaveis: [],
     aviso,
+    modelo: null,
+    observacaoModelo: null,
   });
   if (!grupo) return vazio("Para esse tipo de imóvel a avaliação é feita por um corretor.");
   if (!(e.area >= 20 && e.area <= 100_000)) return vazio("Informe a área em m².");
   const base = (i: Imovel) => (grupo === "terrenos" ? i.areaTerreno : i.areaConstruida);
-  const candidatos = imoveis.filter((i) => {
-    const preco = precoReferencia(i, "venda");
-    const area = base(i);
-    if (GRUPO[i.tipo] !== grupo || !preco || !area || area < 20) return false;
-    if (!STATUS_VISIVEIS.includes(i.status)) return false;
+  // Mesmo recorte (cidade, UF e idade do anúncio) para o modelo hedônico e para a mediana.
+  const noRecorte = (i: Imovel) => {
     if (e.cidade && normalizarTexto(i.cidade) !== normalizarTexto(e.cidade)) return false;
     if (e.uf && i.uf.toUpperCase() !== e.uf.toUpperCase()) return false;
     if (e.agora && (i.atualizadoEm > e.agora || i.atualizadoEm.getTime() < e.agora.getTime() - 180 * 86400000))
       return false;
+    return true;
+  };
+  const candidatos = imoveis.filter((i) => {
+    const preco = precoReferencia(i, "venda");
+    const area = base(i);
+    if (GRUPO[i.tipo] !== grupo || !preco || !area || area < 20) return false;
+    if (!STATUS_VISIVEIS.includes(i.status) || !noRecorte(i)) return false;
     const m2 = preco / area;
     return m2 >= 20 && m2 <= 30_000;
   });
   const doBairro = candidatos.filter((i) => normalizarTexto(i.bairro) === normalizarTexto(e.bairro));
   const usar = doBairro.length >= 4 ? doBairro : candidatos;
-  if (usar.length < 4) return vazio("Ainda não temos imóveis parecidos suficientes para comparar.");
+  const modelo = treinarHedonico(imoveis.filter(noRecorte), "venda");
+  const hed = modelo
+    ? estimarHedonico(modelo, {
+        tipo: e.tipo,
+        bairro: e.bairro,
+        area: e.area,
+        quartos: e.quartos,
+        suites: e.suites,
+        vagas: e.vagas,
+      })
+    : null;
+  const observacaoModelo = hed
+    ? null
+    : modelo
+      ? "Tipo ou bairro sem amostra no modelo hedônico; usada a mediana do m²."
+      : `${maiuscula(SEM_AMOSTRA_HEDONICO)}; usada a mediana do m².`;
+  if (!hed && usar.length < 4)
+    return { ...vazio("Ainda não temos imóveis parecidos suficientes para comparar."), observacaoModelo };
   // Parecidos de verdade primeiro: área próxima e mesmo número de quartos.
   const ordenados = [...usar].sort((a, b) => {
     const da =
@@ -118,11 +158,36 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
     return da - db;
   });
   const amostra = ordenados.slice(0, Math.max(4, Math.min(12, ordenados.length)));
+  const comparaveis = amostra.slice(0, 4).map((i) => ({
+    codigo: i.codigo,
+    titulo: i.titulo,
+    bairro: i.bairro,
+    slug: i.slug,
+    precoVenda: i.precoVenda,
+    areaConstruida: i.areaConstruida,
+    areaTerreno: i.areaTerreno,
+  }));
+  if (hed && modelo)
+    return {
+      possivel: true,
+      metodo: hed.metodo,
+      idadeMaximaDias: 180,
+      motivo: null,
+      valorEstimado: arredondar(hed.valorEstimado),
+      faixa: { min: arredondar(hed.faixa80.min), max: arredondar(hed.faixa80.max) },
+      precoM2: Math.round(hed.precoM2),
+      amostra: hed.amostra,
+      abrangencia: modelo.bairros.has(normalizarTexto(e.bairro)) ? "bairro" : "cidade",
+      comparaveis,
+      aviso,
+      modelo: { tipo: "hedonico", nivelFaixa: 0.8, r2: hed.r2, coeficientes: hed.coeficientes },
+      observacaoModelo: null,
+    };
   const m2s = amostra.map((i) => precoReferencia(i, "venda")! / base(i)!);
   const m2 = mediana(m2s);
   return {
     possivel: true,
-    metodo: "Mediana de preços anunciados de ofertas atuais; não são valores de transação",
+    metodo: METODO_MEDIANA,
     idadeMaximaDias: 180,
     motivo: null,
     valorEstimado: arredondar(m2 * e.area),
@@ -130,6 +195,8 @@ export function estimarValor(e: EntradaAvaliacao, imoveis: Imovel[]): Avaliacao 
     precoM2: Math.round(m2),
     amostra: amostra.length,
     abrangencia: usar === doBairro ? "bairro" : "cidade",
+    modelo: null,
+    observacaoModelo,
     comparaveis: amostra.slice(0, 4).map((i) => ({
       codigo: i.codigo,
       titulo: i.titulo,
@@ -318,6 +385,19 @@ export interface PainelProprietario {
   };
   numeros: { visualizacoes: number; pedidos: number; visitas: number; propostas: number; buscasQueAtende: number };
   mercado: { precoM2: number; medianaBairro: number; diferencaPct: number; amostra: number } | null;
+  /** Modelo hedônico do acervo (null com amostra insuficiente; aí vale a mediana de "mercado"). */
+  hedonico: {
+    valorEstimado: number;
+    faixa80: { min: number; max: number };
+    posicao: "abaixo" | "dentro" | "acima";
+    r2: number;
+    amostra: number;
+    coeficientes: CoeficienteExplicado[];
+    metodo: string;
+  } | null;
+  observacaoModelo: string | null;
+  /** Sempre presente: a base são anúncios, não negócios fechados. */
+  avisoPreco: string;
   propostas: { data: Date; valor: number; forma: string; status: string }[];
   linhaDoTempo: { data: Date; texto: string }[];
   recomendacoes: string[];
@@ -342,6 +422,28 @@ export function montarPainelProprietario(
   const m = indicadoresMercado(todos).get(imovel.id) ?? null;
   const buscasQueAtende = buscas.filter((b) => atendeFiltros(imovel, b.filtros)).length;
   const preco = precoReferencia(imovel);
+  const fin = precoReferencia(imovel, "venda") ? "venda" : "aluguel";
+  const modelo = treinarHedonico(todos, fin);
+  const area = areaHedonica(imovel);
+  const est = modelo && area ? estimarHedonico(modelo, { ...imovel, area }) : null;
+  const precoFin = precoReferencia(imovel, fin);
+  const hedonico =
+    est && precoFin
+      ? {
+          valorEstimado: arredondar(est.valorEstimado),
+          faixa80: { min: arredondar(est.faixa80.min), max: arredondar(est.faixa80.max) },
+          posicao:
+            precoFin > est.faixa80.max
+              ? ("acima" as const)
+              : precoFin < est.faixa80.min
+                ? ("abaixo" as const)
+                : ("dentro" as const),
+          r2: est.r2,
+          amostra: est.amostra,
+          coeficientes: est.coeficientes,
+          metodo: est.metodo,
+        }
+      : null;
   const rec: string[] = [];
   if (imovel.fotos.length < 8)
     rec.push(
@@ -349,7 +451,11 @@ export function montarPainelProprietario(
     );
   if (imovel.descricao.trim().length < 300)
     rec.push("A descrição está curta. O redator da imobiliária prepara um texto completo para você aprovar.");
-  if (m && m.diferencaPct >= 15)
+  if (hedonico?.posicao === "acima")
+    rec.push(
+      `O preço está acima da faixa de 80% que o modelo do acervo estima para um imóvel assim (${dinheiro(hedonico.faixa80.min)} a ${dinheiro(hedonico.faixa80.max)}, preços anunciados). Vale conversar sobre o preço com o corretor.`,
+    );
+  else if (m && m.diferencaPct >= 15)
     rec.push(
       `O m² está ${m.diferencaPct}% acima da mediana dos ${m.amostra} parecidos ${noBairro(imovel.bairro)}. Vale conversar sobre o preço com o corretor.`,
     );
@@ -400,6 +506,13 @@ export function montarPainelProprietario(
     mercado: m
       ? { precoM2: m.precoM2, medianaBairro: m.medianaBairro, diferencaPct: m.diferencaPct, amostra: m.amostra }
       : null,
+    hedonico,
+    observacaoModelo: hedonico
+      ? null
+      : modelo
+        ? "Tipo ou bairro sem amostra no modelo hedônico; vale a mediana do bairro."
+        : `${maiuscula(SEM_AMOSTRA_HEDONICO)}; vale a mediana do bairro.`,
+    avisoPreco: AVISO_HEDONICO,
     propostas: propostas.map((l) => ({
       data: l.criadoEm,
       valor: l.proposta!.valor,

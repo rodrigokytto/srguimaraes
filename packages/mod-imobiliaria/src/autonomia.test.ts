@@ -83,7 +83,7 @@ describe("agentes autônomos", () => {
   it("rodada agendada roda os agentes ligados", async () => {
     const { imob } = montar();
     const r = await imob.http.rodarAgentes("casanova");
-    expect(r!.agentes).toBe(9);
+    expect(r!.agentes).toBe(10);
     expect(await imob.http.rodarAgentes("nao-existe")).toBeNull();
   });
 });
@@ -171,7 +171,7 @@ describe("grafo", () => {
     await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
     const g = await equipe.admin.plataforma.grafo({ site: "casanova", minimoItem: 2 });
     expect(g.contagem.empresa).toBe(3);
-    expect(g.contagem.agente).toBe(9);
+    expect(g.contagem.agente).toBe(10);
     expect(g.contagem.cliente).toBe(1);
     const ids = new Set(g.nos.map((n) => n.id));
     expect(g.arestas.every((a) => ids.has(a.de) && ids.has(a.para))).toBe(true);

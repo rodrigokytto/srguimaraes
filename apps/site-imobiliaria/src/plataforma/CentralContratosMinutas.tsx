@@ -22,6 +22,7 @@ import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { ValidadorCriptograficoModal } from "./operacao/ValidadorCriptograficoModal";
 import "./contratos-minutas.css";
+import { RedigirMinutaImobiliaria } from "./RedigirMinutaImobiliaria";
 
 type MinutaGerada = Awaited<ReturnType<typeof api.construtora.compras.gerarMinutaContrato.mutate>>;
 
@@ -444,7 +445,10 @@ export default function CentralContratosMinutas() {
       )}
 
       {/* ABA 1: FORMULÁRIO DE GERAÇÃO */}
-      {abaAtiva === "novo" && (
+      {abaAtiva === "novo" && unidadeAtiva === "imobiliaria" && <RedigirMinutaImobiliaria />}
+
+      {/* Na Imobiliária a minuta sai pela redação com guardrails acima; este formulário é o da Construtora. */}
+      {abaAtiva === "novo" && (unidadeAtiva as string) === "construtora" && (
         <form onSubmit={handleGerarMinuta} className="cm-painel-bloco">
           <div className="flex items-center justify-between border-b pb-4 mb-6">
             <div>

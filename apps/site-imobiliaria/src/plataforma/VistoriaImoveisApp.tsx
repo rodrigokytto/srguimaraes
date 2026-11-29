@@ -1,5 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import {
+  DetalheAssinaturaLaudo,
+  type RegistroAssinaturaLaudo,
+  rotuloAssinaturaLaudo,
+} from "../components/AssinaturaLaudoVistoria";
 import { lerTokenPainel } from "../lib/api";
 import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
@@ -14,7 +19,8 @@ import "./operacao/operacao.css";
  * 3. Vistoria automática com IA (visão computacional, detecção de avarias e escore de conservação).
  * 4. Comparativo automático de imagens Entrada x Saída (distinção entre desgaste natural do Art. 23, III da Lei 8.245/91 e avarias).
  * 5. Assinatura eletrônica na tela do celular (touch) e link de anuência via WhatsApp.
- * 6. Assinatura digital ICP-Brasil (PAdES com certificado A1 e carimbo de tempo RFC 3161) e download do laudo oficial.
+ * 6. Assinatura do laudo: PAdES com o certificado da empresa quando configurado (ICP-Brasil só se o emissor for),
+ *    senão assinatura eletrônica simples; carimbo do tempo RFC 3161 ainda não ligado. Download do laudo.
  */
 
 type Estado = "Novo" | "Bom" | "Regular" | "Reparos Necessários" | "Danificado";
@@ -74,15 +80,7 @@ interface ComparativoResultado {
   itens: ComparativoItem[];
 }
 
-interface AssinaturaIcp {
-  seladoEm: string;
-  titular: string;
-  emissor: string;
-  numeroSerie: string;
-  padrao: string;
-  hashPdf: string;
-  carimboTempoRfc3161: boolean;
-}
+type AssinaturaIcp = RegistroAssinaturaLaudo;
 
 interface Vistoria {
   id: string;
@@ -396,9 +394,18 @@ export function VistoriaImoveisApp() {
     setSelandoIcp(true);
     setErro(null);
     try {
+      const r = await chamar<{ mensagem: string; pendencias: string[] }>(
+        `/api/locacao/vistorias/${aberta.id}/assinar-pades-icp`,
+        { corpo: {} },
+      );
       const ok = await acao(
-        chamar(`/api/locacao/vistorias/${aberta.id}/assinar-pades-icp`, { corpo: {} }),
-        "Laudo pericial assinado digitalmente com certificado ICP-Brasil PAdES A1!",
+        Promise.resolve(r),
+        r.ok
+          ? [
+              r.dados.mensagem,
+              ...(r.dados.pendencias.length ? [`Pendências: ${r.dados.pendencias.join(" ")}`] : []),
+            ].join(" ")
+          : "",
       );
       if (ok && aberta) await abrir(aberta.id);
     } finally {
@@ -427,7 +434,7 @@ export function VistoriaImoveisApp() {
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Laudo-Vistoria-${aberta.protocolo}-ICP-Brasil.pdf`;
+    a.download = `Laudo-Vistoria-${aberta.protocolo}-assinado.pdf`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -439,7 +446,8 @@ export function VistoriaImoveisApp() {
           <h1>Gestão de Vistorias de Imóveis</h1>
           <p>
             Vistoria inteligente com fotos periciais e observações, análise técnica e escore por IA, comparador de
-            desgaste natural (Lei 8.245/91), assinatura touch no celular e selamento digital ICP-Brasil PAdES.
+            desgaste natural (Lei 8.245/91), assinatura touch no celular e assinatura do laudo (PAdES quando há
+            certificado da empresa).
           </p>
         </div>
         <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
@@ -598,7 +606,7 @@ export function VistoriaImoveisApp() {
                     <th>Tipo</th>
                     <th>Data</th>
                     <th>Situação</th>
-                    <th>Assinatura ICP</th>
+                    <th>Assinatura do laudo</th>
                     <th />
                   </tr>
                 </thead>
@@ -620,7 +628,7 @@ export function VistoriaImoveisApp() {
                       </td>
                       <td>
                         {v.assinaturaIcp ? (
-                          <span className="op-badge-icp">✓ ICP-Brasil A1</span>
+                          <span className="op-badge-icp">{rotuloAssinaturaLaudo(v.assinaturaIcp)}</span>
                         ) : (
                           <span style={{ color: "#94a3b8", fontSize: "0.8rem" }}>Pendente</span>
                         )}
@@ -674,7 +682,7 @@ export function VistoriaImoveisApp() {
                   style={{ background: "#065f46", borderColor: "#065f46" }}
                   onClick={() => void baixarLaudoPadesIcp()}
                 >
-                  📄 Baixar Laudo Assinado ICP-Brasil (PDF PAdES)
+                  📄 Baixar laudo assinado (PDF) · {rotuloAssinaturaLaudo(aberta.assinaturaIcp)}
                 </button>
               ) : (
                 <button
@@ -684,7 +692,7 @@ export function VistoriaImoveisApp() {
                   disabled={selandoIcp}
                   onClick={() => void selarLaudoPadesIcp()}
                 >
-                  {selandoIcp ? "Selando Documento…" : "🔏 Selar com Certificado Digital ICP-Brasil (PAdES A1)"}
+                  {selandoIcp ? "Assinando o laudo…" : "🔏 Assinar o laudo (certificado da empresa, se configurado)"}
                 </button>
               )}
             </div>
@@ -698,7 +706,7 @@ export function VistoriaImoveisApp() {
               <span className="op-selo">{STATUS[aberta.status]}</span>
               {aberta.assinaturaIcp && (
                 <span className="op-badge-icp" style={{ marginLeft: "8px" }}>
-                  ✓ ICP-Brasil PAdES A1 Selado
+                  {rotuloAssinaturaLaudo(aberta.assinaturaIcp)}
                 </span>
               )}
             </div>
@@ -1183,36 +1191,7 @@ export function VistoriaImoveisApp() {
             })}
           </div>
 
-          {/* Selo ICP-Brasil Detalhado */}
-          {aberta.assinaturaIcp && (
-            <div
-              style={{
-                marginTop: "16px",
-                padding: "12px",
-                border: "1px solid #059669",
-                borderRadius: "8px",
-                background: "#ecfdf5",
-                fontSize: "0.85rem",
-                color: "#065f46",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <span className="op-badge-icp">✓ DOCUMENTO SELADO DIGITALMENTE ICP-BRASIL</span>
-                <span style={{ fontWeight: 600 }}>PAdES / ETSI TS 102 778</span>
-              </div>
-              <div style={{ marginTop: "6px" }}>
-                <strong>Titular Certificado:</strong> {aberta.assinaturaIcp.titular} ·{" "}
-                <strong>Autoridade Certificadora:</strong> {aberta.assinaturaIcp.emissor}
-              </div>
-              <div>
-                <strong>Carimbo de Tempo RFC 3161:</strong> Certificado e sincronizado ·{" "}
-                <strong>Data de Selamento:</strong> {new Date(aberta.assinaturaIcp.seladoEm).toLocaleString("pt-BR")}
-              </div>
-              <div style={{ fontFamily: "monospace", fontSize: "0.78rem", marginTop: "4px" }}>
-                Hash Criptográfico SHA-256: {aberta.assinaturaIcp.hashPdf}
-              </div>
-            </div>
-          )}
+          {aberta.assinaturaIcp && <DetalheAssinaturaLaudo a={aberta.assinaturaIcp} />}
         </section>
       )}
 

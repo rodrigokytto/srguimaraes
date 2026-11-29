@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
+import {
+  DetalheAssinaturaLaudo,
+  type RegistroAssinaturaLaudo,
+  rotuloAssinaturaLaudo,
+} from "../components/AssinaturaLaudoVistoria";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import "../plataforma/operacao/operacao.css";
 
@@ -9,7 +14,7 @@ import "../plataforma/operacao/operacao.css";
  * 3. Vistoria automática com IA de visão computacional (escore de conservação e detecção de avarias).
  * 4. Comparativo automático de imagens Entrada x Saída (distinguindo desgaste natural do Art. 23 da Lei 8.245/91).
  * 5. Assinatura eletrônica na tela touch do celular ou via link de anuência WhatsApp.
- * 6. Selamento e download do laudo oficial assinado com certificado digital ICP-Brasil PAdES A1.
+ * 6. Download do laudo assinado, com o tipo de assinatura que de fato foi feita (eletrônica simples ou PAdES).
  */
 
 interface Foto {
@@ -67,15 +72,7 @@ interface ComparativoResultado {
   itens: ComparativoItem[];
 }
 
-interface AssinaturaIcp {
-  seladoEm: string;
-  titular: string;
-  emissor: string;
-  numeroSerie: string;
-  padrao: string;
-  hashPdf: string;
-  carimboTempoRfc3161: boolean;
-}
+type AssinaturaIcp = RegistroAssinaturaLaudo;
 
 interface Vistoria {
   id: string;
@@ -280,7 +277,7 @@ export function PainelVistoriasCliente() {
                 <span className="op-selo">{STATUS[v.status] ?? v.status}</span>
                 {v.assinaturaIcp && (
                   <span className="op-badge-icp" style={{ marginLeft: "8px" }}>
-                    ✓ Selado ICP-Brasil A1 (PAdES)
+                    {rotuloAssinaturaLaudo(v.assinaturaIcp)}
                   </span>
                 )}
               </div>
@@ -341,7 +338,7 @@ export function PainelVistoriasCliente() {
                   className="op-botao"
                   style={{ background: "#065f46", borderColor: "#065f46", textDecoration: "none" }}
                 >
-                  📄 Baixar Laudo Oficial ICP-Brasil (PDF)
+                  📄 Baixar laudo assinado (PDF)
                 </a>
               )}
             </div>
@@ -651,30 +648,7 @@ export function PainelVistoriasCliente() {
               {jaAssinei && <span className="op-selo bom">✓ Você já assinou este laudo</span>}
             </div>
 
-            {/* Informações da Assinatura Digital ICP-Brasil */}
-            {v.assinaturaIcp && (
-              <div
-                style={{
-                  marginTop: "12px",
-                  padding: "10px",
-                  border: "1px solid #10b981",
-                  borderRadius: "6px",
-                  background: "#ecfdf5",
-                  fontSize: "0.82rem",
-                  color: "#065f46",
-                }}
-              >
-                <div>
-                  <strong>Certificação Digital ICP-Brasil:</strong> {v.assinaturaIcp.padrao}
-                </div>
-                <div>
-                  Titular: {v.assinaturaIcp.titular} · Emissor: {v.assinaturaIcp.emissor}
-                </div>
-                <div style={{ fontFamily: "monospace", fontSize: "0.75rem", marginTop: "2px" }}>
-                  Hash SHA-256 do Documento: {v.assinaturaIcp.hashPdf} · Carimbo do Tempo RFC 3161: Ativo
-                </div>
-              </div>
-            )}
+            {v.assinaturaIcp && <DetalheAssinaturaLaudo a={v.assinaturaIcp} />}
           </section>
         );
       })}

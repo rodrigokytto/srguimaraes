@@ -53,10 +53,12 @@ import {
   pessoas,
   poolGrupo,
   portal,
+  referenciasFinanciamento,
   registros,
   repositorioAcesso,
   segundoFator,
   servicosIaLocal,
+  temIA,
   usuarios,
 } from "./catalogo.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
@@ -92,7 +94,15 @@ import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
+import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
+import {
+  armazenamentoDossieDoAmbiente,
+  canalPosChaveDoAmbiente,
+  registrarExclusivasImobiliaria2,
+  servicosGrupoPosChave,
+} from "./imobiliaria-exclusivas-2.ts";
+import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
 import { registrarImoveisMidia } from "./imoveis-midia.ts";
@@ -109,7 +119,7 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { lerTokenCliente, registrarPortal } from "./portal.ts";
+import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
@@ -828,6 +838,31 @@ await registrarExclusivasImobiliaria(app, {
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  // Sinal da proposta: cobrança no Asaas (só com ASAAS_API_KEY) e confirmação pelo webhook com token.
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
+  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+});
+const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  armazenamento: armazenamentoDossieDoAmbiente(),
+  leitorDocumentos: leitoresImobiliaria.documentos,
+  consentimentoGrupo: async (_t, _e, lead) => lead.consentimentoGrupo === true,
+  contatosCrm: registros("crm"),
+  // Pessoa do C360 + consentimento vigente no Core + diário único de contatos do grupo (crm.contatos).
+  ...servicosGrupoPosChave(servicos),
+  // Canal oficial (Servidor Kytto/WAHA; Meta só se configurada): o número do ambiente é da empresa do site padrão.
+  enviarLembrete: canalPosChaveDoAmbiente(process.env, () =>
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+  ),
+  resolve: {
+    catalogo: (tenant, empresa, soAtivos) => servicoResolve.catalogo(tenant, empresa, soAtivos),
+    abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
+    site: process.env.RESOLVE_SITE ?? "casanova",
+  },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
 await registrarErpProtegido(app, sessaoVigente);
@@ -846,7 +881,15 @@ await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
 await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // /api/admin/* e /api/corretor/* da plataforma avançada pedem login (leads de portais e Meta ficavam abertos).
-await registrarPlataformaAvancadaComLogin(app, sessaoVigente);
+await registrarPlataformaAvancadaComLogin(app, sessaoVigente, {
+  sessao: sessaoVigente,
+  receberLeadPortal: (req, reply, portalOrigem) => operacaoImobiliaria.receberLeadPortal(req, reply, portalOrigem),
+  leadsPortais: async (s) => {
+    const site = await imobiliaria.repositorio.resolverSite(s.site);
+    if (!site || site.tenantId !== s.tenantId) return [];
+    return (await imobiliaria.repositorio.listarLeads(s.tenantId, site.empresaId)).filter((l) => l.origem === "portal");
+  },
+});
 
 /**
  * Locação vista pela régua e pela DIMOB: contratos de locação, cobranças e baixas do portal (schema portal).
@@ -978,6 +1021,7 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     return s ? { tenant: s.tenant, empresa: s.empresa, clienteId: s.clienteId } : null;
   },
   arquivos: arquivosEstudioPrivados,
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   ia: {
     transcrever: servicosIaLocal.disponiveis.transcricao
       ? async (audio, nome) => {
@@ -988,6 +1032,13 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
     embeddings: servicosIaLocal.disponiveis.embeddings ? (textos) => servicosIaLocal.embeddings(textos) : undefined,
     leitorFotos: leitoresImobiliaria.fotos,
     leitorDocumentos: leitoresImobiliaria.documentos,
+    // Minutas e perguntas aos dados: Cérebro só com provedor de IA ligado; sem isso, a resposta sai por regra.
+    executar: temIA
+      ? async (p) => {
+          const r = await cerebroIa.executar(p);
+          return { texto: r.texto, bloqueado: r.bloqueado };
+        }
+      : undefined,
   },
   // Notificação no aparelho e webhook de portais só com chaves do Secret Manager; sem elas, ficam desligados.
   push:
@@ -998,8 +1049,10 @@ const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
           assunto: process.env.VAPID_SUBJECT ?? "mailto:tecnologia@kytto.com.br",
         }
       : null,
+  // Sem segredo no ambiente, o webhook de portais responde 503 (um segredo fixo no código é público).
   segredoWebhookPortais: process.env.PORTAIS_WEBHOOK_SEGREDO || undefined,
   variacoesIndice: variacoesIndiceBcb,
+  referenciasFinanciamento,
   alertasPld: async (tenant, empresa, leadId) =>
     (
       await imobiliaria.repositorio.listarSugestoes(tenant, empresa, { status: ["pendente"], agente: ["compliance"] })
@@ -1064,6 +1117,13 @@ registrarAssinaturaPublica(app, {
 });
 const portalBancario = await registrarPortal(app, {
   telefoneParaLembrete: (tenant, empresa, pessoaId) => pessoas.servico.telefoneParaLembrete(tenant, empresa, pessoaId),
+  // Ordens da Resolve do cliente do portal: pelo telefone com consentimento de atendimento no Cliente 360.
+  ordensServicoDoCliente: async (tenant, empresa, cliente) => {
+    const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+    if (!cliente.pessoaId || !ativos.has("pessoas") || site?.tenantId !== tenant) return [];
+    const telefone = await pessoas.servico.telefoneParaLembrete(tenant, empresa, cliente.pessoaId);
+    return telefone ? ordensResolveDoTelefone(await servicoResolve.ordens(tenant, site.empresaId, {}), telefone) : [];
+  },
   validarImovelContrato: async (tenant, empresa, imovelId) =>
     (await imobiliaria.repositorio.obterImovel(tenant, imovelId))?.empresaId === empresa,
   relacionamentoCredito: async (tenant, andamento) => {
@@ -1323,10 +1383,9 @@ registrarRotasImobiliariaAvancada(app, {
   ia: iaOnda33,
   acervo: (tenant, empresa) => imobiliaria.repositorio.listarImoveis(tenant, empresa),
   registros: registros("dados"),
-  creci: async (tenant) => {
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return site && site.tenantId === tenant ? site.marca.creci : null;
-  },
+  taxasFinanciamento: (tenant, empresa) =>
+    listarTaxasVigentes(portal.repositorio, tenant, empresa, new Date().toISOString().slice(0, 10)),
+  referenciasFinanciamento,
 });
 registrarRotasResolveIa(app, {
   sessao: sessaoVigente,
@@ -1663,6 +1722,11 @@ app.post("/agentes/rodar", async (req, reply) => {
       req.log.warn("Conciliação bancária indisponível nesta rodada.");
     }
   }
+  // Rotina diária "Lembretes do pós-chave" (a marca do dia evita repetir nas rodadas seguintes).
+  if (siteEventos && Date.now() - inicioRodada < 70_000)
+    await exclusivasImobiliaria2
+      .rodarLembretesPosChave(siteEventos.tenantId, siteEventos.empresaId)
+      .catch((e: Error) => req.log.warn({ erro: e.name }, "Lembretes do pós-chave não concluídos nesta rodada."));
   // Mercado: uma fonte de concorrente por rodada, só se a rodada ainda tem folga de tempo.
   if (siteEventos && Date.now() - inicioRodada < 90_000)
     await cicloConcorrentes(siteEventos.tenantId, siteEventos.empresaId).catch((e: Error) =>

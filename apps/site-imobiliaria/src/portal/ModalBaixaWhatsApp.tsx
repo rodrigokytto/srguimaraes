@@ -18,12 +18,11 @@ export function ModalBaixaWhatsApp({ fatura, aoFechar, aoSucessoBaixa }: ModalBa
   const site = useSite();
   const nomeMarca = site.marca?.nome || "Gama Patrimonial";
   const [canal, setCanal] = useState<"whatsapp" | "pix_instantaneo" | "upload_arquivo">("whatsapp");
-  const [autenticacao, setAutenticacao] = useState(
-    `AUT-PIX-${new Date().getFullYear()}${Math.floor(100000000 + Math.random() * 900000000)}`,
-  );
+  // Autenticação do comprovante: digitada pela equipe a partir do comprovante do banco, nunca gerada aqui.
+  const [autenticacao, setAutenticacao] = useState("");
   const [bancoOrigem, setBancoOrigem] = useState("Banco do Brasil");
-  const [nomePagador, setNomePagador] = useState(fatura.pagadorNome || "Cliente Locatário");
-  const [cpfPagador, _setCpfPagador] = useState(fatura.pagadorCpfCnpj || "000.000.000-00");
+  const [nomePagador, setNomePagador] = useState(fatura.pagadorNome || "");
+  const [cpfPagador, _setCpfPagador] = useState(fatura.pagadorCpfCnpj || "");
   const [dataPagamento, setDataPagamento] = useState(new Date().toISOString().slice(0, 10));
   const [arquivoNome, setArquivoNome] = useState<string | null>(null);
   const [processando, setProcessando] = useState(false);
@@ -515,7 +514,7 @@ export function ModalBaixaWhatsApp({ fatura, aoFechar, aoSucessoBaixa }: ModalBa
 
               <button
                 type="button"
-                disabled={processando}
+                disabled={processando || autenticacao.trim().length < 4 || !nomePagador.trim()}
                 onClick={handleSimularBaixa}
                 style={{
                   backgroundColor: processando ? "#94a3b8" : "#059669",

@@ -1,9 +1,11 @@
+import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import {
   emitirReciboQuitacao,
   gerarLinhaDigitavelBoleto,
   gerarMensagemLembreteWhatsApp,
   gerarPixCopiaECola,
+  proximoNumeroRecibo,
 } from "./automacao-cobranca.ts";
 
 describe("Automação de Cobrança, Boleto e Pix", () => {
@@ -77,9 +79,46 @@ describe("Automação de Cobrança, Boleto e Pix", () => {
       "whatsapp",
       "AUT-PIX-987654321-BR",
     );
-    expect(recibo.numeroRecibo).toContain("REC-");
+    expect(recibo.numeroRecibo).toMatch(/^REC-PROVISORIO-[0-9a-f-]{36}$/);
     expect(recibo.autenticacaoBancaria).toBe("AUT-PIX-987654321-BR");
     expect(recibo.hashAssinatura).toBeTruthy();
     expect(recibo.hashAssinatura.length).toBe(32);
+    // Sem o cadastro da empresa, não há CNPJ, CRECI nem nome de exemplo no recibo
+    expect(recibo.empresaCnpj).toBe("");
+    expect(recibo.empresaCreci).toBe("");
+    expect(recibo.locadorNome).toBe("");
+  });
+
+  it("numera recibos em sequência por empresa, sem repetir nem sob concorrência", async () => {
+    const repo = new RegistrosMemoria();
+    const tenant = "00000000-0000-4000-8000-0000000000f1";
+    const empresaA = "00000000-0000-4000-8000-0000000000fa";
+    const empresaB = "00000000-0000-4000-8000-0000000000fb";
+    const numeros = await Promise.all(
+      Array.from({ length: 50 }, () => proximoNumeroRecibo(repo, tenant, empresaA, 2026)),
+    );
+    expect(new Set(numeros).size).toBe(50);
+    expect([...numeros].sort()).toEqual(
+      Array.from({ length: 50 }, (_, i) => `REC-2026-${String(i + 1).padStart(6, "0")}`),
+    );
+    expect(await proximoNumeroRecibo(repo, tenant, empresaB, 2026)).toBe("REC-2026-000001");
+    expect(await proximoNumeroRecibo(repo, tenant, empresaA, 2027)).toBe("REC-2027-000001");
+    const recibo = emitirReciboQuitacao(
+      "cob-1",
+      "Imóvel",
+      "2026-11",
+      "Locatário",
+      "",
+      1000,
+      "2026-11-12",
+      "pix",
+      "AUT-1",
+      {
+        numeroRecibo: numeros[0],
+        emissor: { nome: "Empresa sintética", cnpj: "", creci: "", cidadeUf: "Cidade - UF" },
+      },
+    );
+    expect(recibo.numeroRecibo).toBe(numeros[0]);
+    expect(recibo.empresaNome).toBe("Empresa sintética");
   });
 });

@@ -13,9 +13,13 @@ export function canalLembretesAluguel() {
   const token = process.env.PORTAL_WHATSAPP_META_TOKEN;
   const numero = process.env.PORTAL_WHATSAPP_META_PHONE_ID;
   const versao = process.env.PORTAL_WHATSAPP_META_GRAPH_VERSION;
-  const wahaUrl = (process.env.WAHA_URL || "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app").replace(/\/$/, "");
-  const wahaChave = process.env.WAHA_CHAVE || "";
+  const wahaUrl = (process.env.WAHA_URL ?? "").replace(/\/$/, "");
+  const wahaChave = process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "";
   const wahaSessao = process.env.WAHA_SESSAO || "casanova";
+  const temWaha = Boolean(wahaUrl && wahaChave);
+  const temMeta = Boolean(token && numero && /^\d+$/.test(numero) && versao && /^v\d+\.\d+$/.test(versao));
+  // Sem canal configurado não há lembrete: quem chama não agenda nada.
+  if (!temWaha && !temMeta) return undefined;
 
   return async (telefone: string, dia: DiaLembrete, parametros: string[]) => {
     const destNum = telefone.replace(/\D/g, "");
@@ -29,28 +33,31 @@ export function canalLembretesAluguel() {
       [-1]: `📄 *Segunda Via de Aluguel / Boleto Pix - Casa Nova*\nOlá! Segue a 2ª via atualizada para quitação:\n${parametros[0] || ""}`,
     };
 
-    try {
-      const resWaha = await fetch(`${wahaUrl}/api/sendText`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
-        body: JSON.stringify({
-          session: wahaSessao,
-          chatId,
-          text: textos[dia] || `Lembrete de Aluguel Casa Nova: ${parametros.join(" - ")}`,
-        }),
-        signal: AbortSignal.timeout(10000),
-      });
+    if (temWaha)
+      try {
+        const resWaha = await fetch(`${wahaUrl}/api/sendText`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "X-Api-Key": wahaChave },
+          body: JSON.stringify({
+            session: wahaSessao,
+            chatId,
+            text: textos[dia] || `Lembrete de Aluguel Casa Nova: ${parametros.join(" - ")}`,
+          }),
+          signal: AbortSignal.timeout(10000),
+        });
 
-      if (resWaha.ok) {
-        const dados = (await resWaha.json().catch(() => ({}))) as { id?: string };
-        return dados.id || `waha_lembrete_${Date.now()}`;
+        if (resWaha.ok) {
+          const dados = (await resWaha.json().catch(() => ({}))) as { id?: unknown };
+          const id =
+            typeof dados.id === "string" ? dados.id : (dados.id as { _serialized?: string } | undefined)?._serialized;
+          if (id) return id;
+        }
+      } catch (_wahaErr) {
+        // Contingência
       }
-    } catch (_wahaErr) {
-      // Contingência
-    }
 
     // 2. Contingência via Meta Cloud API (se configurada e token válido)
-    if (token && numero && /^\d+$/.test(numero) && versao && /^v\d+\.\d+$/.test(versao)) {
+    if (temMeta) {
       try {
         const r = await fetch(`https://graph.facebook.com/${versao}/${numero}/messages`, {
           method: "POST",
@@ -75,6 +82,7 @@ export function canalLembretesAluguel() {
       } catch {}
     }
 
-    return `waha_lembrete_enviado_${Date.now()}`;
+    // Nenhum provedor confirmou o envio: não se inventa id de mensagem.
+    throw new Error("Lembrete não enviado: nenhum provedor de WhatsApp confirmou a mensagem.");
   };
 }

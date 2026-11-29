@@ -1,30 +1,35 @@
 /**
  * Funções exclusivas da Imobiliária, gravadas no servidor:
- * - imóveis parados com sugestão de preço explicável e decisão registrada (o preço só muda com o aceite
- *   do proprietário registrado);
+ * - imóveis parados com sugestão de preço explicável pelo modelo hedônico do acervo (faixa de 80% e pesos;
+ *   sem amostra, mediana do bairro com aviso) e decisão registrada (o preço só muda com o aceite do
+ *   proprietário registrado);
  * - captação dirigida pela demanda (encomendas + buscas × acervo), com registro da captação feita;
  * - "valorize antes de anunciar": orçamento pelo catálogo da Resolve, leitura do espaço de preço no bairro
  *   e abertura da ordem na Resolve com autorização do proprietário;
  * - proposta digital com contraproposta: links separados para comprador e proprietário (token guardado só
  *   como hash), versões alternadas, aceite com assinatura eletrônica simples (Lei 14.063/2020) e SHA-256.
- *   Sinal por Pix ainda não: depende do provedor de cobrança da imobiliária.
+ *   Sinal por Pix cobrado no provedor de cobrança (Asaas, ASAAS_API_KEY) e confirmado só pelo webhook dele
+ *   (token ASAAS_WEBHOOK_TOKEN); sem provedor, 503 — nada de Pix ou QR montado aqui.
  */
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { Imovel, RepositorioImobiliaria, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
 import {
   analisarValorizacao,
-  comprovarSinalPix,
-  confirmarSinalPix,
-  criarSinalPix,
+  confirmarSinalPeloProvedor,
   demandaParaCaptacao,
   imoveisParados,
   type LadoNegociacao,
+  lerReferenciaSinal,
   type Negociacao,
+  referenciaSinal,
   responder,
+  type SinalPixNegociacao,
+  valorDoSinal,
   vezDe,
 } from "./imobiliaria-exclusivas-regras.ts";
 
@@ -35,7 +40,9 @@ const TIPO = {
   valorizacao: "imob_valorizacao",
   negociacao: "imob_negociacao",
   tokenNegociacao: "imob_negociacao_token",
+  sinalCobranca: "imob_negociacao_sinal",
 };
+const PADRAO_PARADOS = { diasReferencia: 120, reducaoMaximaPct: 10 };
 const LER = "imobiliaria.lead.ler";
 const GRAVAR = "imobiliaria.lead.gravar";
 
@@ -82,6 +89,10 @@ export interface DepsExclusivas {
       origemId: string;
     },
   ) => Promise<unknown>;
+  /** Provedor de cobrança (Asaas). Sem ele, o sinal responde 503: nada de Pix montado localmente. */
+  cobranca?: Pick<EmissorCobrancaAsaas, "emitir">;
+  /** Token do webhook do Asaas (cabeçalho asaas-access-token). Sem ele, o webhook do sinal responde 503. */
+  tokenWebhookAsaas?: string;
   urlPublica?: string;
   agora?: () => Date;
 }
@@ -118,17 +129,22 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     (req: FastifyRequest, reply: FastifyReply) =>
       tratar(reply, async () => fn(await escopo(req, permissao), req, reply));
 
-  const config = async (e: Escopo) =>
-    (await repo.transacao(e.tenantId, (tx) =>
+  const config = async (e: Escopo) => {
+    const salva = await repo.transacao(e.tenantId, (tx) =>
       tx.obter<{ diasReferencia: number; reducaoMaximaPct: number }>(TIPO.config, `${e.empresaId}:geral`),
-    )) ?? { diasReferencia: 120, reducaoMaximaPct: 10 };
+    );
+    // Sem configuração gravada, vale o padrão (e a tela mostra que é o padrão).
+    return salva ? { ...salva, padrao: false } : { ...PADRAO_PARADOS, padrao: true };
+  };
   const imovel = async (e: Escopo, codigo: string) => {
     const i = await deps.imobiliaria.obterImovelPorChave(e.tenantId, e.empresaId, codigo);
-    if (!i) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
+    if (!i || i.empresaId !== e.empresaId) throw new ErroHttp(404, `Imóvel ${codigo} não encontrado no acervo.`);
     return i;
   };
-  const todos = (e: Escopo) =>
-    deps.imobiliaria.listarImoveis(e.tenantId, e.empresaId, ["publicado", "reservado", "vendido", "alugado"]);
+  const todos = async (e: Escopo) =>
+    (
+      await deps.imobiliaria.listarImoveis(e.tenantId, e.empresaId, ["publicado", "reservado", "vendido", "alugado"])
+    ).filter((i) => i.empresaId === e.empresaId);
 
   // ------------------------------------------------------------ imóveis parados
   app.get(
@@ -421,18 +437,9 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
           },
         ],
         aceite: null,
-        sinal: d.sinalValor
-          ? criarSinalPix(
-              {
-                id: negId,
-                imovelCodigo: im.codigo,
-                precoAnunciado: im.precoVenda ?? null,
-                versoes: [{ valor }],
-              } as Negociacao,
-              { valorReais: d.sinalValor },
-              agora(),
-            )
-          : null,
+        // O valor combinado fica guardado; a cobrança é criada no provedor depois do aceite.
+        sinal: null,
+        sinalPrevistoReais: d.sinalValor ?? null,
         tokens: { comprador: hashToken(tokens.comprador), proprietario: hashToken(tokens.proprietario) },
         criadaEm: em,
         criadaPor: e.usuarioId,
@@ -468,58 +475,184 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     })),
   );
 
+  /**
+   * Cobrança do sinal no provedor (Asaas). CPF/CNPJ do pagador vai só ao provedor: não é gravado aqui nem
+   * aparece em log. Idempotente: com cobrança pendente ou paga, devolve a existente.
+   */
+  const pagador = z.object({
+    nome: z.string().trim().min(3).max(120),
+    cpfCnpj: z
+      .string()
+      .transform((v) => v.replace(/\D/g, ""))
+      .refine((v) => v.length === 11 || v.length === 14, "Informe o CPF ou CNPJ de quem paga o sinal."),
+  });
+  const emitirSinal = async (
+    alvo: { tenantId: string; empresaId: string; site: string; autor: string },
+    n: Negociacao,
+    entrada: { valorReais: number | null; pagador: z.infer<typeof pagador> },
+  ): Promise<Negociacao> => {
+    if (!deps.cobranca) throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
+    if (n.status !== "aceita") throw new ErroHttp(409, "O sinal é cobrado depois do aceite da proposta.");
+    if (n.sinal && n.sinal.status !== "cancelado") return n;
+    const valor = entrada.valorReais;
+    if (!valor) throw new ErroHttp(400, "Informe o valor do sinal combinado.");
+    const vencimento = new Date(agora().getTime() + 3 * 86_400_000).toISOString().slice(0, 10);
+    let dados: Awaited<ReturnType<EmissorCobrancaAsaas["emitir"]>>;
+    try {
+      dados = await deps.cobranca.emitir({
+        clienteNome: entrada.pagador.nome,
+        clienteCpfCnpj: entrada.pagador.cpfCnpj,
+        valorCentavos: Math.round(valor * 100),
+        vencimento,
+        descricao: `Sinal da proposta do imóvel ${n.imovelCodigo}`,
+        referenciaExterna: referenciaSinal(alvo.site, n.id),
+      });
+    } catch (err) {
+      if ((err as { statusCode?: number }).statusCode === 503)
+        throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
+      throw new ErroHttp(502, "O provedor de cobrança não criou a cobrança do sinal. Tente de novo em instantes.");
+    }
+    const em = agora().toISOString();
+    const sinal: SinalPixNegociacao = {
+      valorReais: valor,
+      status: "pendente",
+      provedor: "asaas",
+      cobrancaId: dados.asaasId,
+      pixCopiaECola: dados.pixCopiaECola,
+      qrCodeUrl: dados.pixQrCode,
+      faturaUrl: dados.invoiceUrl,
+      ambiente: dados.ambiente,
+      vencimento,
+      geradoEm: em,
+      geradoPor: alvo.autor,
+      confirmadoEm: null,
+      confirmadoPor: null,
+      pagamento: null,
+    };
+    const nova: Negociacao = { ...n, sinal, atualizadaEm: em };
+    await repo.transacao(alvo.tenantId, async (tx) => {
+      await tx.salvar(TIPO.negociacao, `${alvo.empresaId}:${n.id}`, alvo.empresaId, nova);
+      await tx.salvar(TIPO.sinalCobranca, `asaas:${dados.asaasId}`, alvo.empresaId, {
+        negociacaoId: n.id,
+        empresaId: alvo.empresaId,
+      });
+    });
+    return nova;
+  };
+
   app.post(
     "/api/imobiliaria/negociacoes/:id/gerar-sinal",
     rota(GRAVAR, async (e, req) => {
+      if (!deps.cobranca) throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
       const id = String((req.params as { id: string }).id);
       const d = z
         .object({
           valorReais: z.number().positive().max(10_000_000).optional(),
-          chavePix: z.string().trim().min(3).max(100).optional(),
+          nomePagador: z.string({ message: "Informe o nome de quem paga o sinal." }),
+          cpfCnpjPagador: z.string({ message: "Informe o CPF ou CNPJ de quem paga o sinal." }),
         })
         .parse(req.body ?? {});
+      const quem = pagador.parse({ nome: d.nomePagador, cpfCnpj: d.cpfCnpjPagador });
       const n = await repo.transacao(e.tenantId, (tx) => tx.obter<Negociacao>(TIPO.negociacao, `${e.empresaId}:${id}`));
       if (!n) throw new ErroHttp(404, "Negociação não encontrada.");
-      n.sinal = criarSinalPix(n, d, agora());
-      n.atualizadaEm = agora().toISOString();
-      await salvarNegociacao(e.tenantId, e.empresaId, n);
-      return { ok: true, negociacao: semTokens(n) };
-    }),
-  );
-
-  app.post(
-    "/api/imobiliaria/negociacoes/:id/confirmar-sinal",
-    rota(GRAVAR, async (e, req) => {
-      const id = String((req.params as { id: string }).id);
-      const n = await repo.transacao(e.tenantId, (tx) => tx.obter<Negociacao>(TIPO.negociacao, `${e.empresaId}:${id}`));
-      if (!n) throw new ErroHttp(404, "Negociação não encontrada.");
-      let nova: Negociacao;
-      try {
-        nova = confirmarSinalPix(n, e.usuarioId, agora());
-      } catch (err) {
-        throw new ErroHttp(400, (err as Error).message);
-      }
-      if (deps.lancarRazao && nova.sinal) {
-        await deps.lancarRazao(e.tenantId, e.empresaId, {
-          chave: `imob:sinal:${nova.id}`,
-          tipo: "receita",
-          categoria: "Sinal e Arras Imobiliárias",
-          descricao: `Sinal Pix Proposta Imóvel ${nova.imovelCodigo} (TxId: ${nova.sinal.txid})`,
-          valor: nova.sinal.valorReais,
-          vencimento: agora().toISOString().slice(0, 10),
-          status: "pago",
-          pagoEm: agora().toISOString(),
-          meioPagamento: "pix",
-          contraparteNome: nova.aceite?.assinadoPor ?? nova.versoes[0]?.assinadoPor ?? "Comprador",
-          documentoRef: nova.imovelCodigo,
-          origem: "imobiliaria_negociacao",
-          origemId: nova.id,
-        });
-      }
-      await salvarNegociacao(e.tenantId, e.empresaId, nova);
+      const nova = await emitirSinal({ ...e, autor: e.usuarioId }, n, {
+        valorReais: valorDoSinal(n, d.valorReais),
+        pagador: quem,
+      });
       return { ok: true, negociacao: semTokens(nova) };
     }),
   );
+
+  /** Não há baixa manual: a confirmação vem do webhook do provedor (evita sinal "pago" sem dinheiro). */
+  app.post(
+    "/api/imobiliaria/negociacoes/:id/confirmar-sinal",
+    rota(GRAVAR, async () => {
+      throw new ErroHttp(
+        409,
+        "A confirmação do sinal chega pelo provedor de cobrança (webhook do Asaas); não há baixa manual.",
+      );
+    }),
+  );
+
+  /** Aviso de pagamento do Asaas (token no cabeçalho asaas-access-token, comparado em tempo constante). */
+  app.post("/api/webhooks/cobranca/asaas/sinal", async (req, reply) => {
+    const esperado = deps.tokenWebhookAsaas;
+    if (!esperado)
+      return reply.code(503).send({ ok: false, erro: "Webhook do Asaas não configurado (ASAAS_WEBHOOK_TOKEN)." });
+    const a = Buffer.from(String(req.headers["asaas-access-token"] ?? ""));
+    const b = Buffer.from(esperado);
+    if (a.length !== b.length || !timingSafeEqual(a, b))
+      return reply.code(401).send({ ok: false, erro: "Token do webhook do Asaas inválido." });
+    const corpo = z
+      .object({
+        event: z.string().max(60),
+        payment: z.object({
+          id: z.string().min(1).max(80),
+          value: z.number().nonnegative().optional(),
+          externalReference: z.string().max(200).nullish(),
+          paymentDate: z.string().max(30).nullish(),
+          clientPaymentDate: z.string().max(30).nullish(),
+        }),
+      })
+      .safeParse(req.body);
+    if (!corpo.success) return reply.code(400).send({ ok: false, erro: "Aviso do Asaas em formato inesperado." });
+    const { event, payment } = corpo.data;
+    const ref = lerReferenciaSinal(payment.externalReference ?? "");
+    const site = ref ? await deps.site(ref.site) : null;
+    // Aviso de outra cobrança (aluguel, boleto): responde 200 para o Asaas não reenviar.
+    if (!ref || !site) return { ok: true, ignorado: true };
+    const indice = await repo.transacao(site.tenantId, (tx) =>
+      tx.obter<{ negociacaoId: string; empresaId: string }>(TIPO.sinalCobranca, `asaas:${payment.id}`),
+    );
+    if (!indice || indice.negociacaoId !== ref.negociacaoId) return { ok: true, ignorado: true };
+    const n = await repo.transacao(site.tenantId, (tx) =>
+      tx.obter<Negociacao>(TIPO.negociacao, `${indice.empresaId}:${indice.negociacaoId}`),
+    );
+    if (!n?.sinal || n.sinal.cobrancaId !== payment.id) return { ok: true, ignorado: true };
+    if (["PAYMENT_DELETED", "PAYMENT_REFUNDED"].includes(event) && n.sinal.status === "pendente") {
+      const cancelada: Negociacao = {
+        ...n,
+        sinal: { ...n.sinal, status: "cancelado" },
+        atualizadaEm: agora().toISOString(),
+      };
+      await salvarNegociacao(site.tenantId, indice.empresaId, cancelada);
+      return { ok: true, sinal: "cancelado" };
+    }
+    if (!["PAYMENT_RECEIVED", "PAYMENT_CONFIRMED"].includes(event)) return { ok: true, ignorado: true };
+    const data = payment.paymentDate ?? payment.clientPaymentDate ?? agora().toISOString().slice(0, 10);
+    const valorPago = Number(payment.value);
+    let resultado: ReturnType<typeof confirmarSinalPeloProvedor>;
+    try {
+      resultado = confirmarSinalPeloProvedor(
+        n,
+        { cobrancaId: payment.id, valorReais: valorPago, data, evento: event },
+        agora(),
+      );
+    } catch (erro) {
+      // Webhook autêntico, mas o valor não fecha: responde 200 para o provedor não reenviar e mantém pendente.
+      return { ok: true, ignorado: true, motivo: erro instanceof Error ? erro.message : String(erro) };
+    }
+    const { negociacao: nova, novo } = resultado;
+    if (!novo) return { ok: true, repetido: true };
+    await salvarNegociacao(site.tenantId, indice.empresaId, nova);
+    if (deps.lancarRazao)
+      await deps.lancarRazao(site.tenantId, indice.empresaId, {
+        chave: `imob:sinal:${nova.id}`,
+        tipo: "receita",
+        categoria: "Sinal e Arras Imobiliárias",
+        descricao: `Sinal da proposta do imóvel ${nova.imovelCodigo} (cobrança Asaas ${payment.id})`,
+        valor: valorPago,
+        vencimento: data,
+        status: "pago",
+        pagoEm: data,
+        meioPagamento: "pix",
+        contraparteNome: nova.aceite?.assinadoPor ?? nova.versoes[0]?.assinadoPor ?? "Comprador",
+        documentoRef: nova.imovelCodigo,
+        origem: "imobiliaria_negociacao",
+        origemId: nova.id,
+      });
+    return { ok: true, sinal: "confirmado" };
+  });
 
   // Link público: o token identifica a parte. Sem dado pessoal da outra parte (só valores e condições).
   const porToken = async (token: string, chaveSite: string) => {
@@ -547,9 +680,21 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     aceite: n.aceite
       ? { ...n.aceite, assinadoPor: n.aceite.lado === lado ? n.aceite.assinadoPor : "outra parte" }
       : null,
-    sinal: n.sinal ?? null,
+    sinal: n.sinal
+      ? {
+          valorReais: n.sinal.valorReais,
+          status: n.sinal.status,
+          provedor: n.sinal.provedor,
+          pixCopiaECola: n.sinal.pixCopiaECola,
+          qrCodeUrl: n.sinal.qrCodeUrl,
+          faturaUrl: n.sinal.faturaUrl,
+          vencimento: n.sinal.vencimento,
+          confirmadoEm: n.sinal.confirmadoEm ?? null,
+        }
+      : null,
+    sinalPrevistoReais: n.sinalPrevistoReais ?? null,
     aviso:
-      "Proposta e aceite com assinatura eletrônica simples (Lei 14.063/2020). Sinal oficial por Pix com garantia de reserva pela imobiliária.",
+      "Proposta e aceite com assinatura eletrônica simples (Lei 14.063/2020). O sinal é cobrado pelo provedor de cobrança da imobiliária e a confirmação chega pelo próprio provedor.",
   });
   app.get("/api/publico/negociacao/:token", (req, reply) =>
     tratar(reply, async () => {
@@ -591,44 +736,35 @@ export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps:
     }),
   );
 
+  /** O comprador pede a cobrança do sinal já combinado (não escolhe o valor). */
   app.post("/api/publico/negociacao/:token/gerar-sinal", (req, reply) =>
     tratar(reply, async () => {
-      const { n, lado, tenant, empresa } = await porToken(
-        String((req.params as { token: string }).token),
-        String((req.query as { site?: string }).site ?? "casanova"),
-      );
-      const d = z
-        .object({
-          valorReais: z.number().positive().max(10_000_000).optional(),
-        })
-        .parse(req.body ?? {});
-      n.sinal = criarSinalPix(n, d, agora());
-      n.atualizadaEm = agora().toISOString();
-      await salvarNegociacao(tenant, empresa, n);
-      return { ok: true, negociacao: visaoPublica(n, lado) };
+      const chaveSite = String((req.query as { site?: string }).site ?? "casanova");
+      const { n, lado, tenant, empresa } = await porToken(String((req.params as { token: string }).token), chaveSite);
+      if (!deps.cobranca) throw new ErroHttp(503, "Provedor de cobrança não configurado (ASAAS_API_KEY).");
+      if (lado !== "comprador") throw new ErroHttp(403, "Só o comprador pede a cobrança do sinal.");
+      const valor = valorDoSinal(n);
+      if (!valor && !n.sinal) throw new ErroHttp(409, "A imobiliária ainda não definiu o valor do sinal.");
+      const quem = pagador.parse(req.body ?? {});
+      const nova = await emitirSinal({ tenantId: tenant, empresaId: empresa, site: chaveSite, autor: "comprador" }, n, {
+        valorReais: valor,
+        pagador: quem,
+      });
+      return { ok: true, negociacao: visaoPublica(nova, lado) };
     }),
   );
 
+  /** Sem comprovante digitado: a confirmação vem do provedor de cobrança. */
   app.post("/api/publico/negociacao/:token/comprovar-sinal", (req, reply) =>
     tratar(reply, async () => {
-      const { n, lado, tenant, empresa } = await porToken(
+      await porToken(
         String((req.params as { token: string }).token),
         String((req.query as { site?: string }).site ?? "casanova"),
       );
-      const d = z
-        .object({
-          autenticacaoBancaria: z.string().trim().min(4).max(120),
-          dataHora: z.string().trim().max(50).optional(),
-        })
-        .parse(req.body);
-      let nova: Negociacao;
-      try {
-        nova = comprovarSinalPix(n, { ...d, nomePagador: lado }, agora());
-      } catch (e) {
-        throw new ErroHttp(400, (e as Error).message);
-      }
-      await salvarNegociacao(tenant, empresa, nova);
-      return { ok: true, negociacao: visaoPublica(nova, lado) };
+      throw new ErroHttp(
+        410,
+        "Não é preciso enviar comprovante: a confirmação do sinal chega pelo provedor de cobrança.",
+      );
     }),
   );
 }

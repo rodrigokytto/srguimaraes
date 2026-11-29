@@ -5,7 +5,7 @@ import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda3
 import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
 import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
 import { registrarOticaOnda33 } from "./otica-onda33.ts";
-import { registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
+import { type DepsPlataformaAvancada, registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
 import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
 
@@ -31,8 +31,17 @@ export async function registrarComLogin(
 }
 
 /** Plataforma avançada: /api/admin/* e /api/corretor/* só com sessão; /api/publico/* continua aberto. */
-export async function registrarPlataformaAvancadaComLogin(app: FastifyInstance, sessao: Sessao) {
-  await registrarComLogin(app, sessao, registrarRotasPlataformaAvancada, (c) => /^\/api\/(admin|corretor)\//.test(c));
+export async function registrarPlataformaAvancadaComLogin(
+  app: FastifyInstance,
+  sessao: Sessao,
+  deps: DepsPlataformaAvancada = {},
+) {
+  await registrarComLogin(
+    app,
+    sessao,
+    (escopo) => registrarRotasPlataformaAvancada(escopo, deps),
+    (c) => /^\/api\/(admin|corretor)\//.test(c),
+  );
 }
 
 /**

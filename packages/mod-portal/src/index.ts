@@ -401,54 +401,12 @@ export class ServicoPortal {
   async entrar(tenant: string, empresa: string, login: string, senha: string) {
     this.gravavel();
     const loginLimpo = login.trim().toLowerCase();
-    // Só a senha do Secret Manager; nenhuma senha escrita no código.
-    const senhaMestreValida =
-      !!process.env.IMOB_SENHA_PAINEL?.trim() && senha.trim() === process.env.IMOB_SENHA_PAINEL.trim();
-    const loginsMestres = [
-      "admin",
-      "rodrigo.goncalves@kytto.com.br",
-      "rodrigo.goncalves",
-      "ggamas@gmail.com",
-      "ggamas",
-    ];
-
-    let c = await this.repositorio.transacao(
+    // Só cliente convidado e ativado entra. Até 27/11/2026 havia logins "mestres" (com nomes de pessoas) que, com a
+    // senha do painel ou uma senha fixa no código, criavam cliente e abriam sessão em qualquer empresa.
+    const c = await this.repositorio.transacao(
       tenant,
       async (tx) => (await tx.listar<Cliente>("cliente", empresa)).find((item) => item.login === loginLimpo) ?? null,
     );
-
-    if (!c?.senhaHash && loginsMestres.includes(loginLimpo) && senhaMestreValida) {
-      const nomeCliente = loginLimpo.includes("rodrigo")
-        ? "Rodrigo Gonçalves"
-        : loginLimpo.includes("ggamas")
-          ? "Gama Patrimonial"
-          : "Administrador";
-      const derivada = await senhaHash(senha);
-      await this.repositorio.transacao(tenant, async (tx) => {
-        const existente = (await tx.listar<Cliente>("cliente", empresa)).find((item) => item.login === loginLimpo);
-        if (existente) {
-          existente.senhaHash = derivada;
-          existente.ativo = true;
-          existente.versao++;
-          await tx.salvar("cliente", existente.id, empresa, existente);
-          c = existente;
-        } else {
-          const novo: Cliente = {
-            id: randomUUID(),
-            empresa,
-            nome: nomeCliente,
-            login: loginLimpo,
-            papel: "cliente",
-            ativo: true,
-            versao: 1,
-            criadoEm: this.agora().toISOString(),
-            senhaHash: derivada,
-          };
-          await tx.salvar("cliente", novo.id, empresa, novo);
-          c = novo;
-        }
-      });
-    }
 
     const ok = await conferir(senha, c?.senhaHash);
     if (!ok || !c?.ativo || !c.senhaHash) return null;

@@ -64,6 +64,34 @@ export interface TaxaFinanciamentoParametrizada {
   fonteOficial: string;
   atualizadoEm: string;
   atualizadoPor: string;
+  /** Quem cadastrou a taxa pela primeira vez (a última alteração fica em atualizadoPor). */
+  cadastradoPor?: string;
+  cadastradoEm?: string;
+}
+
+/** Taxas de referência do Banco Central (Olinda/BCB), as mesmas que o site já consulta. */
+export interface ReferenciaTaxasBcb {
+  modalidade: string;
+  descricao: string;
+  inicio: string;
+  fim: string;
+  consultadaEm: string;
+  fonte: string;
+  instituicoes: { instituicao: string; cnpjBase: string; taxaMensal: number; taxaAnual: number }[];
+  aviso: string;
+}
+
+const TIPO_TAXA = "taxa_financiamento";
+
+/** Taxas cadastradas pela equipe da empresa e vigentes na data (nada é semeado: sem cadastro, lista vazia). */
+export async function listarTaxasVigentes(
+  repo: RepositorioRegistros,
+  tenantId: string,
+  empresaId: string,
+  hoje: string,
+): Promise<TaxaFinanciamentoParametrizada[]> {
+  const todas = await repo.transacao(tenantId, (tx) => tx.listar<TaxaFinanciamentoParametrizada>(TIPO_TAXA, empresaId));
+  return todas.filter((t) => t.vigenciaInicio.slice(0, 10) <= hoje && (!t.vigenciaFim || t.vigenciaFim >= hoje));
 }
 
 export interface ItemDocumentoEsteira {
@@ -131,9 +159,19 @@ export interface PropostaEsteiraCorban {
 export interface DependenciasFinanciamentoEsteira {
   crm: RepositorioRegistros;
   portal: RepositorioRegistros;
-  sessao: (req: FastifyRequest) => Promise<{ tenantId: string; empresaId: string; usuarioId: string } | null>;
+  /** Sessão da equipe; lança ErroHttp 401/403 (ou devolve null) quando não há sessão ou permissão. */
+  sessao: (
+    req: FastifyRequest,
+    permissao?: string,
+  ) => Promise<{ tenantId: string; empresaId: string; usuarioId: string; gestor?: boolean } | null>;
+  /** Sessão do cliente do Portal: o proponente acompanha só a própria proposta. */
+  sessaoCliente?: (req: FastifyRequest) => Promise<{ tenant: string; empresa: string; clienteId: string } | null>;
+  /** Taxas de referência do BCB que o site já consulta (mesma função e mesmo cache). */
+  referenciasFinanciamento?: () => Promise<ReferenciaTaxasBcb>;
   agora?: () => Date;
 }
+
+const PERMISSAO_GRAVAR = "imobiliaria.lead.gravar";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Funções de Cálculo Financeiro (SAC e PRICE)
@@ -250,82 +288,20 @@ export function criarDocumentosPadraoEsteira(): ItemDocumentoEsteira[] {
 export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: DependenciasFinanciamentoEsteira) {
   const agora = deps.agora ?? (() => new Date());
   const iso = (d = agora()) => d.toISOString();
-  const mapaPropostasTenants = new Map<string, { tenantId: string; empresaId: string }>();
 
-  async function obterTaxasVigentes(
-    tenantId: string,
-    empresaId: string,
-    usuarioId = "sistema",
-  ): Promise<TaxaFinanciamentoParametrizada[]> {
-    let taxas = await deps.portal.transacao(tenantId, (tx) =>
-      tx.listar<TaxaFinanciamentoParametrizada>("taxa_financiamento", empresaId),
-    );
-    if (taxas.length === 0) {
-      const padroes: TaxaFinanciamentoParametrizada[] = [
-        {
-          id: "tx-caixa-sbpe",
-          banco: "caixa",
-          bancoNome: "Caixa Econômica Federal",
-          linha: "SBPE",
-          taxaNominalAa: 9.79,
-          taxaEfetivaAa: 10.25,
-          prazoMaximoMeses: 420,
-          cotaMaximaPct: 80,
-          vigenciaInicio: "2026-01-01",
-          fonteOficial: "Circular CAIXA 104/2026 - Tabela Tarifária Habitacional SBPE",
-          atualizadoEm: iso(),
-          atualizadoPor: usuarioId,
-        },
-        {
-          id: "tx-caixa-mcmv3",
-          banco: "caixa",
-          bancoNome: "Caixa Econômica Federal",
-          linha: "MCMV_FAIXA3",
-          taxaNominalAa: 7.66,
-          taxaEfetivaAa: 7.93,
-          prazoMaximoMeses: 420,
-          cotaMaximaPct: 80,
-          vigenciaInicio: "2026-01-01",
-          fonteOficial: "Ministério das Cidades / Portaria MCID 2026 - MCMV Faixa 3",
-          atualizadoEm: iso(),
-          atualizadoPor: usuarioId,
-        },
-        {
-          id: "tx-bb-sbpe",
-          banco: "bb",
-          bancoNome: "Banco do Brasil S.A.",
-          linha: "SBPE",
-          taxaNominalAa: 9.89,
-          taxaEfetivaAa: 10.35,
-          prazoMaximoMeses: 420,
-          cotaMaximaPct: 80,
-          vigenciaInicio: "2026-01-01",
-          fonteOficial: "Tabela Tarifária BB Financiamento Imobiliário 2026",
-          atualizadoEm: iso(),
-          atualizadoPor: usuarioId,
-        },
-        {
-          id: "tx-itau-sbpe",
-          banco: "itau",
-          bancoNome: "Itaú Unibanco S.A.",
-          linha: "SBPE",
-          taxaNominalAa: 10.19,
-          taxaEfetivaAa: 10.68,
-          prazoMaximoMeses: 360,
-          cotaMaximaPct: 82,
-          vigenciaInicio: "2026-01-01",
-          fonteOficial: "Itaú Crédito Imobiliário - Condições Vigentes 2026",
-          atualizadoEm: iso(),
-          atualizadoPor: usuarioId,
-        },
-      ];
+  const hoje = () => iso().slice(0, 10);
+  const obterTaxasVigentes = (tenantId: string, empresaId: string) =>
+    listarTaxasVigentes(deps.portal, tenantId, empresaId, hoje());
 
-      for (const t of padroes) {
-        await deps.portal.transacao(tenantId, (tx) => tx.salvar("taxa_financiamento", t.id, empresaId, t));
-      }
-      taxas = padroes;
+  /** Referência do BCB com fonte e data; se a consulta falhar, diz que está indisponível (sem número inventado). */
+  async function referenciaBcb() {
+    if (!deps.referenciasFinanciamento)
+      return { disponivel: false as const, motivo: "Consulta ao BCB não configurada." };
+    try {
+      return { disponivel: true as const, ...(await deps.referenciasFinanciamento()) };
+    } catch {
+      return { disponivel: false as const, motivo: "Banco Central indisponível agora; tente mais tarde." };
     }
-    return taxas;
   }
 
   // Helper para calcular atraso com base na data da etapa e no SLA
@@ -348,15 +324,23 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
     const s = await deps.sessao(req);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
 
-    const taxas = await obterTaxasVigentes(s.tenantId, s.empresaId, s.usuarioId);
+    const taxas = await obterTaxasVigentes(s.tenantId, s.empresaId);
 
-    return reply.code(200).send({ ok: true, taxas });
+    return reply.code(200).send({
+      ok: true,
+      fonte: "tabela de taxas mantida pela equipe (por empresa, com vigência e responsável)",
+      taxas,
+      aviso: taxas.length === 0 ? "Nenhuma taxa vigente cadastrada pela equipe." : undefined,
+      referenciaBcb: await referenciaBcb(),
+    });
   });
 
   // 2. Criar ou Atualizar Taxa Parametrizada
   app.post("/api/financiamento/taxas", async (req, reply) => {
-    const s = await deps.sessao(req);
+    const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
+    if (!s.gestor)
+      return reply.code(403).send({ ok: false, erro: "Somente a gestão cadastra taxas de financiamento." });
 
     const schema = z.object({
       id: z.string().optional(),
@@ -367,7 +351,8 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
       taxaEfetivaAa: z.number().positive().max(40),
       prazoMaximoMeses: z.number().int().min(12).max(420),
       cotaMaximaPct: z.number().int().min(50).max(95),
-      vigenciaInicio: z.string().min(10),
+      vigenciaInicio: z.string().date(),
+      vigenciaFim: z.string().date().optional(),
       fonteOficial: z.string().trim().min(5, "Informe a fonte oficial da taxa (ex: Circular Caixa, Resolução CMN)."),
     });
 
@@ -378,6 +363,9 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
     const d = parsed.data;
     const taxaId = d.id || `tx-${d.banco}-${d.linha.toLowerCase()}`;
+    const anterior = await deps.portal.transacao(s.tenantId, (tx) =>
+      tx.obter<TaxaFinanciamentoParametrizada>(TIPO_TAXA, taxaId, s.empresaId),
+    );
 
     const registro: TaxaFinanciamentoParametrizada = {
       id: taxaId,
@@ -389,9 +377,12 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
       prazoMaximoMeses: d.prazoMaximoMeses,
       cotaMaximaPct: d.cotaMaximaPct,
       vigenciaInicio: d.vigenciaInicio,
+      vigenciaFim: d.vigenciaFim,
       fonteOficial: d.fonteOficial,
       atualizadoEm: iso(),
       atualizadoPor: s.usuarioId,
+      cadastradoPor: anterior?.cadastradoPor ?? anterior?.atualizadoPor ?? s.usuarioId,
+      cadastradoEm: anterior?.cadastradoEm ?? anterior?.atualizadoEm ?? iso(),
     };
 
     await deps.portal.transacao(s.tenantId, (tx) =>
@@ -432,7 +423,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
     } = parsed.data;
 
     // Busca a taxa vigente cadastrada na tabela para este banco e linha
-    const taxas = await obterTaxasVigentes(s.tenantId, s.empresaId, s.usuarioId);
+    const taxas = await obterTaxasVigentes(s.tenantId, s.empresaId);
 
     const taxaConfig = taxas.find((t) => t.banco === banco && t.linha === linha);
     if (!taxaConfig) {
@@ -482,6 +473,8 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
         taxaEfetivaAa: taxaConfig.taxaEfetivaAa,
         fonteOficial: taxaConfig.fonteOficial,
         dataVigencia: taxaConfig.vigenciaInicio,
+        taxaAtualizadaEm: taxaConfig.atualizadoEm,
+        taxaAtualizadaPor: taxaConfig.atualizadoPor,
         parcelaInicialCentavos: amort.parcelaInicialCentavos,
         parcelaFinalCentavos: amort.parcelaFinalCentavos,
         comprometimentoRendaPct,
@@ -496,7 +489,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
   // 4. Cadastrar Nova Proposta na Esteira
   app.post("/api/corban/esteira/propostas", async (req, reply) => {
-    const s = await deps.sessao(req);
+    const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
 
     const schema = z.object({
@@ -525,14 +518,17 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
     const d = parsed.data;
 
-    // Busca taxa vigente
-    const taxas = await deps.portal.transacao(s.tenantId, (tx) =>
-      tx.listar<TaxaFinanciamentoParametrizada>("taxa_financiamento", s.empresaId),
-    );
+    // Taxa vigente da tabela da equipe; sem taxa cadastrada, a proposta não nasce com taxa inventada.
+    const taxas = await obterTaxasVigentes(s.tenantId, s.empresaId);
     const taxaConfig = taxas.find((t) => t.banco === d.bancoEscolhido && t.linha === d.linhaEscolhida);
-    const taxaAplicadaAa = taxaConfig ? taxaConfig.taxaNominalAa : 9.79;
-    const fonteTaxa = taxaConfig ? taxaConfig.fonteOficial : "Tabela Padrão Regulatório";
-    const dataVigenciaTaxa = taxaConfig ? taxaConfig.vigenciaInicio : "2026-01-01";
+    if (!taxaConfig)
+      return reply.code(422).send({
+        ok: false,
+        erro: `Não há taxa vigente cadastrada para ${d.bancoEscolhido.toUpperCase()} na linha ${d.linhaEscolhida}. Cadastre a taxa antes de abrir a proposta.`,
+      });
+    const taxaAplicadaAa = taxaConfig.taxaNominalAa;
+    const fonteTaxa = taxaConfig.fonteOficial;
+    const dataVigenciaTaxa = taxaConfig.vigenciaInicio;
 
     const valorFinanciadoCentavos = d.valorImovelCentavos - d.valorEntradaCentavos;
     const amort = calcularAmortizacao(valorFinanciadoCentavos, taxaAplicadaAa, d.prazoMeses, d.sistemaAmortizacao);
@@ -592,11 +588,6 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
     await deps.portal.transacao(s.tenantId, (tx) =>
       tx.salvar("corban_esteira_proposta", proposta.id, s.empresaId, proposta),
     );
-    mapaPropostasTenants.set(proposta.id, { tenantId: s.tenantId, empresaId: s.empresaId });
-    mapaPropostasTenants.set(proposta.cpfProponente.replace(/\D/g, ""), {
-      tenantId: s.tenantId,
-      empresaId: s.empresaId,
-    });
 
     return reply.code(201).send({ ok: true, proposta, mensagem: "Proposta cadastrada com sucesso na esteira." });
   });
@@ -650,7 +641,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
   // 7. Avançar Etapa na Esteira Corban
   app.post("/api/corban/esteira/propostas/:id/etapa", async (req, reply) => {
-    const s = await deps.sessao(req);
+    const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
 
     const { id } = req.params as { id: string };
@@ -711,7 +702,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
   // 8. Digitação do Protocolo Oficial do Banco (NUNCA gerado pelo sistema)
   app.post("/api/corban/esteira/propostas/:id/protocolo-banco", async (req, reply) => {
-    const s = await deps.sessao(req);
+    const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
 
     const { id } = req.params as { id: string };
@@ -751,7 +742,7 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
 
   // 9. Atualização de Documento do Checklist
   app.post("/api/corban/esteira/propostas/:id/documentos", async (req, reply) => {
-    const s = await deps.sessao(req);
+    const s = await deps.sessao(req, PERMISSAO_GRAVAR);
     if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
 
     const { id } = req.params as { id: string };
@@ -809,30 +800,23 @@ export function registrarFinanciamentoEsteiraRotas(app: FastifyInstance, deps: D
   });
 
   // 10. Portal do Cliente: Acompanhamento de Etapa e Envio de Pendências
+  // O proponente logado no Portal vê só a própria proposta (nada de CPF na URL nem mapa em memória).
   app.get("/api/portal/financiamento/status", async (req, reply) => {
-    const q = req.query as { cpf?: string; propostaId?: string };
-    if (!q.cpf && !q.propostaId) {
-      return reply.code(400).send({ ok: false, erro: "Informe o CPF ou o ID da proposta." });
-    }
+    if (!deps.sessaoCliente) return reply.code(503).send({ ok: false, erro: "Portal do cliente não configurado." });
+    const c = await deps.sessaoCliente(req);
+    if (!c?.clienteId) return reply.code(401).send({ ok: false, erro: "Entre no Portal do cliente para acompanhar." });
+    const q = req.query as { propostaId?: string };
 
-    const lookup = (q.propostaId ? mapaPropostasTenants.get(q.propostaId) : null) ??
-      (q.cpf ? mapaPropostasTenants.get(q.cpf.replace(/\D/g, "")) : null) ?? {
-        tenantId: "tenant_casanova_default",
-        empresaId: "empresa_casanova_default",
-      };
-
-    const propostas = await deps.portal.transacao(lookup.tenantId, (tx) =>
-      tx.listar<PropostaEsteiraCorban>("corban_esteira_proposta", lookup.empresaId),
+    const propostas = await deps.portal.transacao(c.tenant, (tx) =>
+      tx.listar<PropostaEsteiraCorban>("corban_esteira_proposta", c.empresa),
     );
-
-    const encontrada = propostas.find(
-      (p) =>
-        (q.propostaId && p.id === q.propostaId) ||
-        (q.cpf && p.cpfProponente.replace(/\D/g, "") === q.cpf.replace(/\D/g, "")),
-    );
+    const encontrada = propostas
+      // Proposta sem cliente vinculado nunca aparece no portal de ninguém.
+      .filter((p) => Boolean(p.clienteId) && p.clienteId === c.clienteId)
+      .find((p) => !q.propostaId || p.id === q.propostaId);
 
     if (!encontrada) {
-      return reply.code(404).send({ ok: false, erro: "Proposta não localizada para os dados informados." });
+      return reply.code(404).send({ ok: false, erro: "Nenhuma proposta de financiamento em seu nome." });
     }
 
     const atraso = calcularAtraso(encontrada.dataEntradaEtapaAtual, encontrada.etapaAtual);

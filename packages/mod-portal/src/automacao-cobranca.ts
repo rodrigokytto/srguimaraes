@@ -1,3 +1,4 @@
+import type { RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 
 function calcularHashSimples(v: string): string {
@@ -258,7 +259,37 @@ export interface ReciboQuitacao {
   hashAssinatura: string;
 }
 
-/** Gera recibo oficial de quitação com hash criptográfico */
+/** Dados da empresa emissora, lidos do cadastro dela (nada de CNPJ ou CRECI de exemplo). */
+export interface EmissorRecibo {
+  nome: string;
+  cnpj: string;
+  creci: string;
+  cidadeUf: string;
+}
+
+/**
+ * Próximo número de recibo da empresa no ano: contador gravado no repositório de registros. A transação do
+ * repositório é serializada por tenant (advisory lock no Postgres), então dois recibos nunca saem com o mesmo número.
+ */
+export async function proximoNumeroRecibo(
+  repositorio: RepositorioRegistros,
+  tenantId: string,
+  empresaId: string,
+  ano = new Date().getFullYear(),
+): Promise<string> {
+  const n = await repositorio.transacao(tenantId, async (tx) => {
+    const atual = await tx.obter<{ ultimo: number }>("recibo_sequencia", String(ano), empresaId);
+    const proximo = (atual?.ultimo ?? 0) + 1;
+    await tx.salvar("recibo_sequencia", String(ano), empresaId, { ultimo: proximo });
+    return proximo;
+  });
+  return `REC-${ano}-${String(n).padStart(6, "0")}`;
+}
+
+/**
+ * Gera recibo de quitação com hash. O número oficial vem de `proximoNumeroRecibo` (sequência da empresa); sem ele,
+ * o recibo sai como provisório com identificador único (nunca um número sorteado que pode repetir).
+ */
 export function emitirReciboQuitacao(
   cobrancaId: string,
   imovelTitulo: string,
@@ -269,9 +300,10 @@ export function emitirReciboQuitacao(
   dataPagamento: string,
   canalBaixa: string,
   autenticacaoBancaria: string,
+  opcoes: { numeroRecibo?: string; emissor?: EmissorRecibo; locadorNome?: string } = {},
 ): ReciboQuitacao {
   const emitidoEm = new Date().toISOString();
-  const numeroRecibo = `REC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+  const numeroRecibo = opcoes.numeroRecibo ?? `REC-PROVISORIO-${crypto.randomUUID()}`;
   const assinaturaFonte = `${numeroRecibo}|${cobrancaId}|${valorPagoCentavos}|${autenticacaoBancaria}|${emitidoEm}`;
   const hashAssinatura = calcularHashSimples(assinaturaFonte);
 
@@ -282,7 +314,7 @@ export function emitirReciboQuitacao(
     competencia,
     locatarioNome,
     locatarioCpfCnpj: locatarioCpf,
-    locadorNome: "Casa Nova Empreendimentos Imobiliários Ltda",
+    locadorNome: opcoes.locadorNome ?? "",
     valorOriginalCentavos: valorPagoCentavos,
     jurosMultaCentavos: 0,
     descontoCentavos: 0,
@@ -291,10 +323,10 @@ export function emitirReciboQuitacao(
     canalBaixa,
     autenticacaoBancaria,
     emitidoEm,
-    empresaNome: "Casa Nova Imóveis - Grupo Kytto",
-    empresaCnpj: "00.000.000/0001-00",
-    empresaCreci: "CRECI-MT J 5892",
-    cidadeUf: "Tangará da Serra - MT",
+    empresaNome: opcoes.emissor?.nome ?? "",
+    empresaCnpj: opcoes.emissor?.cnpj ?? "",
+    empresaCreci: opcoes.emissor?.creci ?? "",
+    cidadeUf: opcoes.emissor?.cidadeUf ?? "",
     hashAssinatura,
   };
 }

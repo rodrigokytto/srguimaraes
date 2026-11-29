@@ -167,10 +167,11 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
 
     // 1. Criar ou buscar cliente
     let customerId = "";
-    const searchRes = await fetch(
-      `${this.baseUrl}/customers?cpfCnpj=${encodeURIComponent(pedido.clienteCpfCnpj.replace(/\D/g, ""))}`,
-      { headers: this.headers() },
-    );
+    // CPF/CNPJ nunca vai em URL (CLAUDE.md): a busca usa a referência externa, um hash do documento.
+    const referenciaCliente = `doc-${createHash("sha256").update(pedido.clienteCpfCnpj.replace(/\D/g, "")).digest("hex").slice(0, 32)}`;
+    const searchRes = await fetch(`${this.baseUrl}/customers?externalReference=${referenciaCliente}`, {
+      headers: this.headers(),
+    });
     if (searchRes.ok) {
       const data = (await searchRes.json()) as { data?: Array<{ id: string }> };
       if (data.data && data.data.length > 0) {
@@ -184,6 +185,7 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
         body: JSON.stringify({
           name: pedido.clienteNome,
           cpfCnpj: pedido.clienteCpfCnpj.replace(/\D/g, ""),
+          externalReference: referenciaCliente,
           email: pedido.clienteEmail || undefined,
           mobilePhone: pedido.clienteTelefone?.replace(/\D/g, "") || undefined,
         }),
@@ -253,8 +255,8 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
       codigoBarras,
       pixQrCode,
       pixCopiaECola,
-      bankSlipUrl: payment.bankSlipUrl || `https://sandbox.asaas.com/b/pdf/${payment.id}`,
-      invoiceUrl: payment.invoiceUrl || `https://sandbox.asaas.com/i/${payment.id}`,
+      bankSlipUrl: payment.bankSlipUrl || "",
+      invoiceUrl: payment.invoiceUrl || "",
       ambiente: this.baseUrl.includes("sandbox") ? "homologacao" : "producao",
     };
   }

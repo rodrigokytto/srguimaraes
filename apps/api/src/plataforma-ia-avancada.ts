@@ -1019,10 +1019,6 @@ export function processarLeadMetaWebhook(
   return leadSalvo;
 }
 
-export function listarLeadsMetaCrm(): RegistroLeadMetaCrm[] {
-  return [...memoriaLeadsMetaAds];
-}
-
 // ============================================================================
 // 9. ESTÚDIO DE VÍDEO E PUBLICAÇÃO AUTOMÁTICA NAS REDES SOCIAIS
 // ============================================================================

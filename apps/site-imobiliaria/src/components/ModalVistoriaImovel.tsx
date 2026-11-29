@@ -25,6 +25,7 @@ import { lerTokenPainel } from "../lib/api";
 import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "../plataforma/operacao/api";
+import { DetalheAssinaturaLaudo, type RegistroAssinaturaLaudo } from "./AssinaturaLaudoVistoria";
 
 interface Foto {
   id: string;
@@ -81,15 +82,7 @@ interface ComparativoResultado {
   itens: ComparativoItem[];
 }
 
-interface AssinaturaIcp {
-  seladoEm: string;
-  titular: string;
-  emissor: string;
-  numeroSerie: string;
-  padrao: string;
-  hashPdf: string;
-  carimboTempoRfc3161: boolean;
-}
+type AssinaturaIcp = RegistroAssinaturaLaudo;
 
 interface Vistoria {
   id: string;
@@ -580,9 +573,17 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
     setSelandoIcp(true);
     setErro(null);
     try {
-      const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/assinar-pades-icp`, { corpo: {} });
+      const resp = await chamar<{ mensagem: string; pendencias: string[] }>(
+        `/api/locacao/vistorias/${vistoriaAtiva.id}/assinar-pades-icp`,
+        { corpo: {} },
+      );
       if (resp.ok) {
-        setSucesso("Laudo selado e assinado digitalmente com certificado ICP-Brasil PAdES A1!");
+        setSucesso(
+          [
+            resp.dados.mensagem,
+            ...(resp.dados.pendencias.length ? [`Pendências: ${resp.dados.pendencias.join(" ")}`] : []),
+          ].join(" "),
+        );
         await abrirDetalhe(vistoriaAtiva.id);
         setAbaAtiva("assinaturas");
       } else {
@@ -611,11 +612,11 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
     const r = await fetch(`/api/locacao/vistorias/${vistoriaAtiva.id}/laudo-pades-icp`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
-    if (!r.ok) return setErro("Falha ao baixar laudo PDF ICP-Brasil.");
+    if (!r.ok) return setErro("Falha ao baixar o laudo assinado em PDF.");
     const blob = await r.blob();
     const a = document.createElement("a");
     a.href = URL.createObjectURL(blob);
-    a.download = `Laudo-Vistoria-${vistoriaAtiva.protocolo}-${imovel.codigo}-ICP.pdf`;
+    a.download = `Laudo-Vistoria-${vistoriaAtiva.protocolo}-${imovel.codigo}-assinado.pdf`;
     a.click();
     URL.revokeObjectURL(a.href);
   };
@@ -623,7 +624,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const copiarLinkAnuenciaWhatsapp = async () => {
     if (!vistoriaAtiva) return;
     const url = `${window.location.origin}/portal/vistorias?protocolo=${encodeURIComponent(vistoriaAtiva.protocolo)}`;
-    const msg = `*LAUDO DE VISTORIA PERICIAL — ${site.marca.nome.toUpperCase()}*\n\nPrezado(a) ${vistoriaAtiva.locatarioNome},\n\nA vistoria pericial do imóvel *${imovel.codigo}* (${imovel.titulo}) já está disponível para sua conferência e assinatura digital.\n\n📄 *Protocolo:* ${vistoriaAtiva.protocolo}\n🔍 *Link de Anuência e Fotos:* ${url}\n\nVocê pode conferir as fotos de cada cômodo, fazer apontamentos e assinar diretamente na tela do seu celular ou via certificado digital ICP-Brasil.`;
+    const msg = `*LAUDO DE VISTORIA PERICIAL — ${site.marca.nome.toUpperCase()}*\n\nPrezado(a) ${vistoriaAtiva.locatarioNome},\n\nA vistoria pericial do imóvel *${imovel.codigo}* (${imovel.titulo}) já está disponível para sua conferência e assinatura digital.\n\n📄 *Protocolo:* ${vistoriaAtiva.protocolo}\n🔍 *Link de Anuência e Fotos:* ${url}\n\nVocê pode conferir as fotos de cada cômodo, fazer apontamentos e assinar diretamente na tela do seu celular.`;
 
     try {
       await navigator.clipboard.writeText(msg);
@@ -988,7 +989,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     gap: "6px",
                   }}
                 >
-                  <FileCheck size={15} /> Assinaturas & ICP-Brasil ({vistoriaAtiva.assinaturas.length})
+                  <FileCheck size={15} /> Assinaturas ({vistoriaAtiva.assinaturas.length})
                 </button>
               </div>
 
@@ -1738,7 +1739,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                 </div>
               )}
 
-              {/* ABA 4: ASSINATURAS & ICP-BRASIL */}
+              {/* ABA 4: ASSINATURAS */}
               {abaAtiva === "assinaturas" && (
                 <div>
                   <div
@@ -1753,10 +1754,11 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                   >
                     <div>
                       <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
-                        Assinatura na Tela & Certificado Digital ICP-Brasil
+                        Assinatura na tela e assinatura do laudo
                       </h4>
                       <small style={{ color: "#64748b" }}>
-                        Assinatura eletrônica no celular (touch), envio via WhatsApp e selamento digital PAdES A1
+                        Assinatura eletrônica no celular (touch), envio via WhatsApp e selo PAdES quando houver
+                        certificado da empresa
                       </small>
                     </div>
                     <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -1825,7 +1827,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         }}
                       >
                         <ShieldCheck size={15} />
-                        {selandoIcp ? "Selando…" : "Selar com ICP-Brasil"}
+                        {selandoIcp ? "Assinando…" : "Assinar o laudo"}
                       </button>
                     </div>
                   </div>
@@ -1880,49 +1882,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     )}
                   </div>
 
-                  {/* Selo ICP-Brasil */}
-                  {vistoriaAtiva.assinaturaIcp && (
-                    <div
-                      style={{
-                        padding: "14px 16px",
-                        background: tema.fundoSecundario,
-                        border: `1px solid ${tema.primaria}`,
-                        borderRadius: "10px",
-                        marginBottom: "16px",
-                      }}
-                    >
-                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <ShieldCheck size={18} style={{ color: tema.primaria }} />
-                        <strong style={{ fontSize: "13px", color: "#121212" }}>
-                          Certificado Digital ICP-Brasil PAdES A1 (Válido em todo território nacional)
-                        </strong>
-                      </div>
-                      <div
-                        style={{
-                          display: "grid",
-                          gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-                          gap: "8px",
-                          marginTop: "10px",
-                          fontSize: "12px",
-                          color: "#4a4a4a",
-                        }}
-                      >
-                        <div>
-                          <strong>Titular:</strong> {vistoriaAtiva.assinaturaIcp.titular}
-                        </div>
-                        <div>
-                          <strong>Emissor:</strong> {vistoriaAtiva.assinaturaIcp.emissor}
-                        </div>
-                        <div>
-                          <strong>Padrão:</strong> {vistoriaAtiva.assinaturaIcp.padrao}
-                        </div>
-                        <div>
-                          <strong>Carimbo do Tempo RFC 3161:</strong>{" "}
-                          {vistoriaAtiva.assinaturaIcp.carimboTempoRfc3161 ? "Ativo" : "Não"}
-                        </div>
-                      </div>
-                    </div>
-                  )}
+                  {vistoriaAtiva.assinaturaIcp && <DetalheAssinaturaLaudo a={vistoriaAtiva.assinaturaIcp} />}
 
                   {/* Botões de Acesso ao Laudo */}
                   <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "12px" }}>
@@ -1962,7 +1922,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         gap: "6px",
                       }}
                     >
-                      <Download size={15} /> Baixar Laudo Assinado em PDF (ICP)
+                      <Download size={15} /> Baixar laudo assinado em PDF
                     </button>
                   </div>
                 </div>
