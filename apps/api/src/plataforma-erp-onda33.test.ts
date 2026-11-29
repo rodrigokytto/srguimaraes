@@ -197,18 +197,9 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.folhaPagamentoComissoes.totalColaboradores).toBe(2);
   });
 
-  it("8. Deve exportar arquivo SPED Fiscal para envio ao contador", async () => {
+  it("8. SPED com 7 linhas fixas e CNPJ fictício saiu (agora gerado do razão em fiscal-erp-rotas.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/exportar-sped-contador?mes=2026-11",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.exportacaoSped.layout).toContain("SPED Fiscal");
-    expect(body.exportacaoSped.conteudoArquivoTxt).toContain("|0000|");
-    expect(body.exportacaoSped.conteudoArquivoTxt).toContain("|9999|");
+    const resp = await app.inject({ method: "GET", url: "/api/erp/fiscal/exportar-sped-contador?mes=2026-11" });
+    expect(resp.statusCode).toBe(404);
   });
 });

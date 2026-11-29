@@ -130,6 +130,22 @@ async function montar(op: { token?: string; webhook?: string; resposta?: () => R
           decifrar: async () => Buffer.alloc(0),
         }
       : undefined,
+    lancamentosRazao: async (_t, empresa) =>
+      empresa === EMP_A
+        ? [
+            {
+              id: "lan-1",
+              tipo: "receita" as const,
+              categoria: "Serviços prestados",
+              descricao: "Ordem RES-1",
+              valor: 1500,
+              competencia: "2026-11-10",
+              status: "pago" as const,
+              dataPagamento: "2026-11-10",
+              documentoRef: "RES-1",
+            },
+          ]
+        : [],
     itemCatalogo: async (_t, empresa, id) => (empresa === EMP_A ? (CATALOGO[id] ?? null) : null),
     requisitar: requisitar as unknown as typeof fetch,
   });
@@ -419,5 +435,55 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
       (await app.inject({ method: "GET", url: "/api/erp/fiscal/ncm/classificacoes", headers: b })).json()
         .classificacoes,
     ).toEqual([]);
+  });
+  it("SPED: 401/403, arquivo do razão com CNPJ e IBGE do cadastro, isolado por empresa", async () => {
+    const { app } = await montar();
+    const url = "/api/erp/fiscal/sped/efd-contribuicoes?inicio=2026-11-01&fim=2026-11-30";
+    expect((await app.inject({ url })).statusCode).toBe(401);
+    expect((await app.inject({ url, headers: { authorization: "Bearer leitor" } })).statusCode).toBe(403);
+    const a = { authorization: "Bearer a" };
+    const emp = empresaFiscalSintetica({
+      regimeTributario: "normal",
+      apuracaoPisCofins: "cumulativo",
+      contador: { nome: faker.person.fullName(), cpf: "00000000191", crc: "MT-000000/O" },
+    });
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: a, payload: emp });
+    const r = await app.inject({ url, headers: a });
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["content-disposition"]).toContain(`EFD-Contribuicoes_${emp.cnpj}_202611.txt`);
+    expect(r.body).toContain(`|${emp.cnpj}|MT|5107958|`);
+    expect(r.body).toContain("|F100|1|");
+    const ecd = await app.inject({
+      url: "/api/erp/fiscal/sped/ecd?inicio=2026-01-01&fim=2026-12-31&formato=json",
+      headers: a,
+    });
+    expect(ecd.json().conteudo).toContain("|I250|");
+    // Empresa B sem cadastro fiscal: 409 (nunca CNPJ fictício).
+    expect((await app.inject({ url, headers: { authorization: "Bearer b" } })).statusCode).toBe(409);
+  });
+  it("pacote do contador: ZIP com SPED do razão e a relação de notas; sem cadastro fiscal, 409", async () => {
+    const { app } = await montar();
+    const url = "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11";
+    expect((await app.inject({ url })).statusCode).toBe(401);
+    expect((await app.inject({ url, headers: { authorization: "Bearer b" } })).statusCode).toBe(409);
+    const a = { authorization: "Bearer a" };
+    await app.inject({
+      method: "PUT",
+      url: "/api/erp/fiscal/empresa",
+      headers: a,
+      payload: empresaFiscalSintetica({
+        contador: { nome: faker.person.fullName(), cpf: "00000000191", crc: "MT-1/O" },
+      }),
+    });
+    const r = (await app.inject({ url, headers: a })).json();
+    // Simples Nacional: sem EFD-Contribuições (com aviso), com ECD e CSV das notas.
+    expect(r.arquivos.map((x: { nome: string }) => x.nome)).toEqual([
+      expect.stringMatching(/^ECD_\d{14}_2026\.txt$/),
+      "documentos-fiscais-2026-11.csv",
+    ]);
+    expect(r.avisos.join(" ")).toContain("Simples Nacional");
+    const zip = await app.inject({ url: `${url}&download=true`, headers: a });
+    expect(zip.headers["content-type"]).toBe("application/zip");
+    expect(zip.rawPayload.readUInt32LE(0)).toBe(0x04034b50);
   });
 });

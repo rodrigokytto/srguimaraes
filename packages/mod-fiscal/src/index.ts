@@ -49,6 +49,7 @@ export * from "./precificacao-avm.ts";
 export * from "./receita-cnpj-cadastral.ts";
 export * from "./receita-federal-rtc.ts";
 export * from "./saida.ts";
+export * from "./sped.ts";
 export * from "./split-payment-aberto.ts";
 export * from "./tabela-fipe-permuta.ts";
 export * from "./vistoria-visao-computacional.ts";

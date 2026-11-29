@@ -793,6 +793,8 @@ const fiscalErp = await registrarFiscalErp(app, {
     process.env.FOCUS_NFE_TOKEN ||
     process.env.FOCUS_NFSE_TOKEN,
   tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
+  // SPED do contador a partir do razão gravado da empresa.
+  lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
   // Classificação NCM: Cérebro só com provedor de IA ligado; sem isso, regra (busca na tabela NCM gravada).
   ia: temIA
     ? {

@@ -51,6 +51,8 @@ export const empresaFiscalSchema = z
     numero: z.string().trim().max(20).optional(),
     bairro: z.string().trim().max(80).optional(),
     regimeTributario: z.enum(["simples_nacional", "simples_excesso", "normal"]),
+    /** Regime de apuração do PIS/COFINS (regime normal): cumulativo (lucro presumido) ou não cumulativo (lucro real). */
+    apuracaoPisCofins: z.enum(["cumulativo", "nao_cumulativo"]).optional(),
     ambiente: z.enum(["homologacao", "producao"]),
     contador: z
       .object({

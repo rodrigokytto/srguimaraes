@@ -14,7 +14,7 @@ import {
   Sliders,
 } from "lucide-react";
 import type React from "react";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { fetchAutenticado } from "../lib/api";
 
 interface PainelPacoteContadorProps {
@@ -50,60 +50,47 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
   const [abaAtiva, setAbaAtiva] = useState<"pacote_zip" | "eventos_internos">("pacote_zip");
   const [baixando, setBaixando] = useState(false);
   const [enviando, setEnviando] = useState(false);
-  const [protocoloEnvio, setProtocoloEnvio] = useState<string | null>("CONT-202611-948123");
+  const [protocoloEnvio, setProtocoloEnvio] = useState<string | null>(null);
   const selectCompetenciaId = useId();
 
-  const arquivosNoPacote: ItemArquivoPacote[] = [
-    {
-      nome: `SPED-FISCAL-EFD-ICMS-IPI-${competencia}.txt`,
-      tipo: "sped",
-      tamanhoKb: 48.2,
-      descricao: "EFD ICMS/IPI (Blocos 0 a 9) no Leiaute 020 da SEFAZ-MT / PVA",
-      validacao: "Pré-PVA Válido (0 Erros / 0 Advertências)",
-    },
-    {
-      nome: `RELATORIO-FISCAL-FECHAMENTO-${competencia}.csv`,
-      tipo: "csv",
-      tamanhoKb: 12.6,
-      descricao: "Mapeamento analítico de vendas, CFOPs 5.102/5.405, CSTs e base de cálculo ICMS",
-      validacao: "Conciliado centavo a centavo com o Razão Contábil",
-    },
-    {
-      nome: `RESUMO-APURACAO-IMPOSTOS-${competencia}.json`,
-      tipo: "json",
-      tamanhoKb: 4.1,
-      descricao: "Metadados contábeis, apuração DAR-19 MT e DCTFWeb / EFD-Reinf",
-      validacao: "Assinatura Digital ICP-Brasil SHA-256",
-    },
-    {
-      nome: "xml/nfe-55-serie1-003290-autorizada.xml",
-      tipo: "xml",
-      tamanhoKb: 8.5,
-      descricao: "NF-e mod. 55 autorizada na SEFAZ-MT (Venda de Materiais de Construção)",
-      validacao: "Prot. Aut. 151260000329012 - Status 100",
-    },
-    {
-      nome: "xml/nfce-65-serie1-001482-autorizada.xml",
-      tipo: "xml",
-      tamanhoKb: 6.2,
-      descricao: "NFC-e mod. 65 autorizada na SEFAZ-MT (Frente de Caixa PDV Balcão)",
-      validacao: "Prot. Aut. 151260000148291 - Status 100",
-    },
-    {
-      nome: `guias/DAR19-ICMS-MT-${competencia}-PIX.txt`,
-      tipo: "guia",
-      tamanhoKb: 2.4,
-      descricao: "Guia DAR-19 ICMS Normal SEFAZ-MT (Cód. 1113) com QR Code Pix Bacen",
-      validacao: "Vencimento 10/12/2026 - R$ 2.212,11",
-    },
-    {
-      nome: `guias/DARF-DCTFWeb-REINF-${competencia}-PIX.txt`,
-      tipo: "guia",
-      tamanhoKb: 2.6,
-      descricao: "DARF Numerada DCTFWeb com retenções INSS/ISSQN CNO Tangará e Pix Bacen",
-      validacao: "Vencimento 20/12/2026 - R$ 1.720,00",
-    },
-  ];
+  // Conteúdo do pacote montado no servidor (SPED do razão e notas emitidas pela Focus); nada fixo na tela.
+  const [arquivosNoPacote, setArquivosNoPacote] = useState<ItemArquivoPacote[]>([]);
+  const [avisosPacote, setAvisosPacote] = useState<string[]>([]);
+  useEffect(() => {
+    let ativo = true;
+    fetchAutenticado(`/api/admin/erp/fiscal/pacote-contador?competencia=${competencia}`)
+      .then(async (r) => {
+        const d = (await r.json().catch(() => ({}))) as {
+          erro?: string;
+          avisos?: string[];
+          arquivos?: { nome: string; tamanhoBytes: number }[];
+        };
+        if (!ativo) return;
+        if (!r.ok) {
+          setArquivosNoPacote([]);
+          setAvisosPacote([d.erro ?? "Pacote indisponível."]);
+          return;
+        }
+        setAvisosPacote(d.avisos ?? []);
+        setArquivosNoPacote(
+          (d.arquivos ?? []).map((a) => ({
+            nome: a.nome,
+            tipo: a.nome.endsWith(".csv") ? "csv" : "sped",
+            tamanhoKb: Math.round(a.tamanhoBytes / 102.4) / 10,
+            descricao: a.nome.startsWith("ECD")
+              ? "ECD (SPED Contábil) gerada do razão do ERP"
+              : a.nome.startsWith("EFD")
+                ? "EFD-Contribuições gerada do razão do ERP"
+                : "Relação das notas emitidas pela Focus NFe no mês",
+            validacao: a.nome.endsWith(".csv") ? "Dados gravados" : "Validar e assinar no PVA da Receita",
+          })),
+        );
+      })
+      .catch(() => ativo && setAvisosPacote(["Sem conexão com o servidor."]));
+    return () => {
+      ativo = false;
+    };
+  }, [competencia]);
 
   const [eventosInternos, setEventosInternos] = useState<EventoInterno[]>([
     {
@@ -144,20 +131,29 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
   const dispararDownloadZip = async () => {
     setBaixando(true);
     try {
-      // Dispara download direto do arquivo ZIP montado no servidor
+      // Baixa o ZIP montado no servidor (com o token da sessão).
+      const r = await fetchAutenticado(
+        `/api/admin/erp/fiscal/pacote-contador?competencia=${competencia}&download=true`,
+      );
+      if (!r.ok) {
+        const d = (await r.json().catch(() => ({}))) as { erro?: string };
+        throw new Error(d.erro ?? "Pacote indisponível.");
+      }
+      const url = URL.createObjectURL(await r.blob());
       const link = document.createElement("a");
-      link.href = `/api/admin/erp/fiscal/pacote-contador?competencia=${competencia}&download=true`;
-      link.setAttribute("download", `Pacote-Contador-Kytto-CasaNossa-${competencia}.zip`);
+      link.href = url;
+      link.setAttribute("download", `Pacote-Contador-${competencia}.zip`);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
+      URL.revokeObjectURL(url);
 
       if (exibirToast) {
         exibirToast("Download do Pacote do Contador (.ZIP) iniciado com sucesso!", "sucesso");
       }
-    } catch {
+    } catch (erro) {
       if (exibirToast) {
-        exibirToast("Erro ao iniciar download do pacote contábil.", "erro");
+        exibirToast(erro instanceof Error ? erro.message : "Erro ao baixar o pacote contábil.", "erro");
       }
     } finally {
       setBaixando(false);
@@ -172,20 +168,14 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ competencia, emailContador: "contabil@casanossa.com.br" }),
       });
-      const dados = await resp.json();
-      if (dados.sucesso) {
+      const dados = (await resp.json().catch(() => ({}))) as { sucesso?: boolean; protocolo?: string; erro?: string };
+      if (resp.ok && dados.sucesso && dados.protocolo) {
         setProtocoloEnvio(dados.protocolo);
-        if (exibirToast) {
-          exibirToast(`Pacote contábil transmitido! Protocolo: ${dados.protocolo}`, "sucesso");
-        }
-      }
+        if (exibirToast) exibirToast(`Pacote enviado. Protocolo: ${dados.protocolo}`, "sucesso");
+      } else if (exibirToast)
+        exibirToast(dados.erro ?? "Envio ao escritório indisponível: baixe o pacote e envie.", "erro");
     } catch {
-      // Simulação local resiliente
-      const prot = `CONT-${competencia.replace("-", "")}-${Math.floor(100000 + Math.random() * 900000)}`;
-      setProtocoloEnvio(prot);
-      if (exibirToast) {
-        exibirToast(`Pacote contábil transmitido! Protocolo: ${prot}`, "sucesso");
-      }
+      if (exibirToast) exibirToast("Sem conexão com o servidor: nada foi enviado.", "erro");
     } finally {
       setEnviando(false);
     }
@@ -535,6 +525,13 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
                 </tr>
               </thead>
               <tbody>
+                {avisosPacote.map((a) => (
+                  <tr key={a}>
+                    <td colSpan={6} style={{ fontSize: 12, color: "#b45309", padding: "6px 16px" }}>
+                      {a}
+                    </td>
+                  </tr>
+                ))}
                 {arquivosNoPacote.map((arq, idx) => (
                   <tr
                     key={arq.nome}

@@ -402,35 +402,6 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 8. ERP CORPORATIVO - EXPORTAÇÃO FISCAL E CONTÁBIL SPED PARA O CONTADOR
-  app.get("/api/erp/fiscal/exportar-sped-contador", async (req, reply) => {
-    const mes = (req.query as { mes?: string })?.mes || "2026-11";
-    const dataInicioFormatada = `${mes}-01`;
-    const dataFimFormatada = `${mes}-30`;
-
-    const linhasSped = [
-      `|0000|018|0|${dataInicioFormatada.replace(/-/g, "")}|${dataFimFormatada.replace(/-/g, "")}|GRUPO CASA NOVA PARTICIPACOES LTDA|34567890000112|MT|5107909|134567890|0|A|1|`,
-      "|0001|0|",
-      "|0005|CASA NOVA TANGARA|78300000|AV BRASIL|450||CENTRO|6533261000|fiscal@casanova.kytto.com.br|",
-      "|0100|CONTADOR RESPONSAVEL|12345678900|CRC-MT 004891/O|11222333000181|78300000|RUA 19|100||CENTRO|6533262000|contabilidade@kytto.com.br|5107909|",
-      "|C100|0|1|CLI-01|55|00|1|000001|000001|20261115|20261115|184500.00|1|0.00|0.00|184500.00|9|0.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|",
-      "|C190|000|5102|0.00|184500.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00||",
-      "|9999|7|",
-    ];
-
-    return reply.status(200).send({
-      ok: true,
-      exportacaoSped: {
-        layout: "SPED Fiscal EFD ICMS/IPI Versão 018",
-        periodoApuracao: `${dataInicioFormatada} a ${dataFimFormatada}`,
-        empresa: "Grupo Casa Nova Participações Ltda",
-        cnpj: "34.567.890/0001-12",
-        uf: "MT",
-        municipioIbge: "5107909 (Tangará da Serra)",
-        totalRegistrosGerados: linhasSped.length,
-        conteudoArquivoTxt: linhasSped.join("\r\n"),
-        statusIntegracaoContador: "PRONTO_PARA_TRANSMISSAO_PVA",
-      },
-    });
-  });
+  // 8. SPED para o contador: saiu daqui (7 linhas fixas e CNPJ fictício). Ver fiscal-erp-rotas.ts
+  // (/api/erp/fiscal/sped/efd-contribuicoes e /ecd, gerados do razão e do cadastro fiscal da empresa).
 }

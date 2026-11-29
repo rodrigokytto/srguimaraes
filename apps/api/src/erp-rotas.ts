@@ -311,11 +311,6 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
   },
   {
     metodo: "POST",
-    rota: /^\/api\/admin\/erp\/sped\/validar-pre-pva$/,
-    mensagem: "Validação do SPED é feita no PVA oficial da Receita.",
-  },
-  {
-    metodo: "POST",
     rota: /^\/api\/admin\/erp\/comissoes\/liquidar-pix$/,
     mensagem: "Pagamento por Pix não está ligado a este módulo: pague pelo banco e registre o comprovante.",
   },
@@ -3014,142 +3009,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 19. SPED EFD ICMS/IPI Completo (Blocos 0 a 9) & Auditoria Pré-PVA MT
-  // -------------------------------------------------------------------------
-  const blocosSpedMemoria = [
-    {
-      bloco: "Bloco 0",
-      desc: "Abertura, Identificação e Referências do Estabelecimento MT",
-      registros: 148,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco B",
-      desc: "Escrituração e Apuração do ISS Tangará da Serra (NFS-e)",
-      registros: 94,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco C",
-      desc: "Documentos Fiscais I - Mercadorias (NF-e mod. 55 e NFC-e mod. 65)",
-      registros: 1482,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco D",
-      desc: "Documentos Fiscais II - Serviços de Transporte (CT-e / MDF-e)",
-      registros: 38,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco E",
-      desc: "Apuração do ICMS Próprio, ICMS-ST e Diferencial de Alíquota MT",
-      registros: 62,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco H",
-      desc: "Inventário Físico Anual e Valoração Contábil de Estoque",
-      registros: 840,
-      status: "validado",
-    },
-    { bloco: "Bloco K", desc: "Controle da Produção e do Estoque (K200 / K280)", registros: 420, status: "validado" },
-    {
-      bloco: "Bloco 1",
-      desc: "Outras Informações (Vendas Cartão/TEF, Adquirentes e DIMOB)",
-      registros: 312,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco 9",
-      desc: "Controle e Totalização do Arquivo Digital Transmitido",
-      registros: 1,
-      status: "validado",
-    },
-  ];
-
-  app.get("/api/admin/erp/sped/efd", async () => {
-    const totalLinhas = blocosSpedMemoria.reduce((acc, b) => acc + b.registros, 0);
-    return {
-      sucesso: true,
-      periodoMesAno: "11/2026",
-      leiaute: "020 (Ato COTEPE/ICMS)",
-      finalidade: "0 - Remessa do arquivo original",
-      estabelecimento: {
-        cnpj: "08.058.100/0001-81",
-        ie: "13.567.890-1",
-        razaoSocial: "GRUPO CASA NOVA MATERIAIS E SERVIÇOS LTDA",
-        municipio: "Tangará da Serra / MT",
-        ibge: "5107958",
-      },
-      apuracaoIcmsMt: {
-        debitoTotal: 18450.0,
-        creditoTotal: 12100.0,
-        saldoDevedorIcms: 6350.0,
-        icmsStMt: 2840.0,
-        difalNaoContribuinte: 640.0,
-        totalDar19: 9830.0,
-        codigoReceitaDar: "1122 - ICMS Normal Operações Próprias",
-        vencimentoDar19: "10/12/2026",
-      },
-      totalLinhasFormatadas: totalLinhas,
-      blocos: blocosSpedMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/sped/validar-pre-pva", async () => {
-    return {
-      sucesso: true,
-      conformidadePva: true,
-      errosImpeditivos: 0,
-      advertencias: 0,
-      resultadoChecagens: [
-        { regra: "REG-0001", descricao: "Abertura e fechamento de todos os blocos obrigatórios", status: "ok" },
-        { regra: "REG-C100", descricao: "Chaves de acesso de 44 dígitos com DV válidos na SEFAZ-MT", status: "ok" },
-        { regra: "REG-E110", descricao: "Totalizadores de débitos e créditos de ICMS sem divergência", status: "ok" },
-        { regra: "REG-K200", descricao: "Saldos de estoque e insumos sem valor negativo", status: "ok" },
-        {
-          regra: "REG-1601",
-          descricao: "Operações com instrumentos de pagamento (TEF/Pix/Cartão) conciliadas",
-          status: "ok",
-        },
-        {
-          regra: "REG-9999",
-          descricao: "Totalizador geral do arquivo coincide com a contagem física de linhas",
-          status: "ok",
-        },
-      ],
-      mensagem: "Arquivo 100% aprovado no Pré-PVA da Receita Federal e SEFAZ-MT. Pronto para assinatura A1.",
-    };
-  });
-
-  app.get("/api/admin/erp/sped/download-txt", async (_req, reply) => {
-    const linhas = [
-      "|0000|020|0|01112026|30112026|GRUPO CASA NOVA MATERIAIS LTDA|08058100000181||MT|135678901|5107958|||A|1|",
-      "|0001|0|",
-      "|0005|CASA NOVA RESOLVE|78300000|AV BRASIL|1200||CENTRO|6533112200||sac@kytto.com.br|",
-      "|0100|MARCOS VINICIUS CONTABILIDADE|00000001406|012345|01234567000189|78300000|RUA VINTE E SEIS|450||CENTRO|6533221100||contato@contabilmt.com.br|5107958|",
-      "|C001|0|",
-      "|C100|0|1|CLI-001|55|00|1|0000042|51261108058100000181550010000000421002|12112026|12112026|14500.00|1|0.00|0.00|14500.00|0|0.00|0.00|14500.00|2465.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|",
-      "|E001|0|",
-      "|E100|01112026|30112026|",
-      "|E110|18450.00|0.00|0.00|0.00|12100.00|0.00|0.00|0.00|6350.00|0.00|0.00|6350.00|0.00|0.00|",
-      "|E116|000|6350.00|10122026|1122|||||||112026|",
-      "|K001|0|",
-      "|K100|01112026|30112026|",
-      "|K200|30112026|MAT-ALM-001|420.000|0||",
-      "|K200|30112026|MAT-ELE-042|48.000|0||",
-      "|1001|0|",
-      "|1601|STONE PAGAMENTOS|94821045|14500.00|14333.25|166.75|",
-      "|9001|0|",
-      "|9999|3397|",
-    ];
-    return reply
-      .header("Content-Disposition", "attachment; filename=SPED_EFD_112026_08058100000181.txt")
-      .header("Content-Type", "text/plain; charset=ISO-8859-1")
-      .send(linhas.join("\r\n"));
-  });
+  // 19. SPED: saiu daqui (linhas fixas e CNPJ fictício). EFD-Contribuições e ECD do razão em fiscal-erp-rotas.ts
+  // (/api/erp/fiscal/sped/:tipo).
 
   // -------------------------------------------------------------------------
   // 20. MD-e Manifestação do Destinatário & Captura Automática SEFAZ Nacional / MT
@@ -3770,86 +3631,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 30. Pacote do Contador (ZIP Mensal) com XMLs NF-e/NFC-e, SPED e Guias Pix
-  // -------------------------------------------------------------------------
-  app.get("/api/admin/erp/fiscal/pacote-contador", async (req: FastifyRequest, reply: FastifyReply) => {
-    const query = req.query as { competencia?: string; download?: string };
-    const comp = query?.competencia || "2026-11";
-
-    const arquivos = [
-      {
-        nome: `SPED-FISCAL-EFD-ICMS-IPI-${comp}.txt`,
-        conteudo: `|0000|020|0|20261101|20261130|CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA|08058100000181||MT|135678901|5107958|5107958||A|1|\r\n|0001|0|\r\n|0990|3|\r\n|C001|0|\r\n|C100|0|1|CLI08058100|55|00|1|3290|51261108058100000181550010000032901928374650|20261114|20261114|12500,00|0|0,00|0,00|12500,00|9|0,00|0,00|0,00|12500,00|2125,00|0,00|0,00|0,00|0,00|81,25|375,00|0,00|0,00|\r\n|C190|5102|102|17,00|12500,00|12500,00|2125,00|0,00|0,00|0,00|0,00|\r\n|C990|4|\r\n|9001|0|\r\n|9900|0000|1|\r\n|9900|C100|1|\r\n|9900|9999|1|\r\n|9990|5|\r\n|9999|12|\r\n`,
-      },
-      {
-        nome: `RELATORIO-FISCAL-FECHAMENTO-${comp}.csv`,
-        conteudo:
-          "\uFEFFCOMPETENCIA;MODELO;SERIE;NUMERO;CHAVE;VALOR_TOTAL;BASE_ICMS;VALOR_ICMS;STATUS\r\n2026-11;55;1;3290;51261108058100000181550010000032901928374650;12500.00;12500.00;2125.00;AUTORIZADO\r\n2026-11;65;1;1482;51261108058100000181650010000014821837465912;512.40;512.40;87.11;AUTORIZADO\r\n",
-      },
-      {
-        nome: `RESUMO-APURACAO-IMPOSTOS-${comp}.json`,
-        conteudo: JSON.stringify(
-          {
-            competencia: comp,
-            empresa: "Casa Nova Materiais de Construção e Serviços Ltda",
-            cnpj: "08.058.100/0001-81",
-            totalDocumentosAutorizados: 2,
-            totalValorFaturado: 13012.4,
-            icmsProprioMt: 2212.11,
-            dar19Codigo: "1113",
-            dar19Vencimento: "2026-12-10",
-            darfDctfWebValor: 1720.0,
-            reinfTransmitido: true,
-            chavePixDAR: "08058100000181-202611-DAR19-SEFAZ-MT",
-          },
-          null,
-          2,
-        ),
-      },
-      {
-        nome: `xml/nfe-55-serie1-003290-autorizada.xml`,
-        conteudo: `<?xml version="1.0" encoding="UTF-8"?><nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe51261108058100000181550010000032901928374650" versao="4.00"><ide><cUF>51</cUF><cNF>92837465</cNF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie><nNF>3290</nNF><dhEmi>2026-11-14T10:30:00-04:00</dhEmi><tpNF>1</tpNF><idDest>1</idDest><cMunFG>5107958</cMunFG><tpImp>1</tpImp><tpEmis>1</tpEmis><cDV>0</cDV><tpAmb>1</tpAmb><finNFe>1</finNFe><indFinal>1</indFinal><indPres>1</indPres><procEmi>0</procEmi><verProc>KyttoERP-CasaNossa-4.0</verProc></ide><emit><CNPJ>08058100000181</CNPJ><xNome>CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA</xNome><enderEmit><xLgr>AVENIDA BRASIL</xLgr><nro>1200</nro><xBairro>CENTRO</xBairro><cMun>5107958</cMun><xMun>TANGARA DA SERRA</xMun><UF>MT</UF><CEP>78300000</CEP></enderEmit><IE>135678901</IE><CRT>3</CRT></emit><total><ICMSTot><vBC>12500.00</vBC><vICMS>2125.00</vICMS><vProd>12500.00</vProd><vNF>12500.00</vNF></ICMSTot></total></infNFe></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><verAplic>SEFAZ-MT-v4.00</verAplic><chNFe>51261108058100000181550010000032901928374650</chNFe><dhRecbto>2026-11-14T10:30:02-04:00</dhRecbto><nProt>151260000329012</nProt><digVal>4F8A9B2C3D==</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></nfeProc>`,
-      },
-      {
-        nome: `xml/nfce-65-serie1-001482-autorizada.xml`,
-        conteudo: `<?xml version="1.0" encoding="UTF-8"?><nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe51261108058100000181650010000014821837465912" versao="4.00"><ide><cUF>51</cUF><mod>65</mod><serie>1</serie><nNF>1482</nNF><dhEmi>2026-11-14T14:15:00-04:00</dhEmi><tpNF>1</tpNF><tpEmis>1</tpEmis><tpAmb>1</tpAmb></ide><emit><CNPJ>08058100000181</CNPJ><xNome>CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA</xNome></emit><total><ICMSTot><vBC>512.40</vBC><vICMS>87.11</vICMS><vProd>512.40</vProd><vNF>512.40</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`,
-      },
-      {
-        nome: `guias/DAR19-ICMS-MT-${comp}-PIX.txt`,
-        conteudo: `SECRETARIA DE ESTADO DE FAZENDA DE MATO GROSSO - SEFAZ-MT\nGUIA DE ARRECADACAO DAR-19 ICMS NORMAL\nCONTRIBUINTE: CASA NOVA MATERIAIS DE CONSTRUCAO LTDA (08.058.100/0001-81)\nCOMPETENCIA: ${comp}\nVALOR TOTAL: R$ 2.212,11\nVENCIMENTO: 10/12/2026\nCHAVE COPIA E COLA PIX:\n00020126580014br.gov.bcb.pix0136sefazmt-dar19-202611-0805810000018152040000530398654072212.115802BR5925SEFAZ ESTADO MATO GROSSO6006CUIABA62070503***6304D19F\n`,
-      },
-      {
-        nome: `guias/DARF-DCTFWeb-REINF-${comp}-PIX.txt`,
-        conteudo: `RECEITA FEDERAL DO BRASIL - DCTFWeb / EFD-REINF\nDOCUMENTO DE ARRECADACAO DE RECEITAS FEDERAIS - DARF NUMERADO\nCONTRIBUINTE: CASA NOVA MATERIAIS DE CONSTRUCAO LTDA\nCOMPETENCIA: ${comp}\nVALOR TOTAL: R$ 1.720,00\nVENCIMENTO: 20/12/2026\nCHAVE COPIA E COLA PIX:\n00020126580014br.gov.bcb.pix0136rfb-dctfweb-reinf-202611-0805810000018152040000530398654071720.005802BR5922SECRETARIA RECEITA FED6008BRASILIA62070503***6304E8A1\n`,
-      },
-    ];
-
-    const zipBuffer = montarZipBuffer(arquivos);
-    const sha256 = createHash("sha256").update(zipBuffer).digest("hex");
-
-    if (query?.download === "true") {
-      reply.header("Content-Type", "application/zip");
-      reply.header("Content-Disposition", `attachment; filename="Pacote-Contador-Kytto-CasaNossa-${comp}.zip"`);
-      reply.header("Content-Length", zipBuffer.length);
-      return reply.send(zipBuffer);
-    }
-
-    return {
-      sucesso: true,
-      competencia: comp,
-      totalArquivos: arquivos.length,
-      totalXmls: 2,
-      tamanhoZipBytes: zipBuffer.length,
-      sha256Integridade: sha256,
-      arquivos: arquivos.map((a) => ({
-        nome: a.nome,
-        tamanhoBytes: Buffer.byteLength(a.conteudo),
-      })),
-      zipBase64: zipBuffer.toString("base64"),
-    };
-  });
-
+  // 30. Pacote do Contador: o ZIP com SPED, XML e guias fixos saiu daqui. O pacote é montado do razão e das notas
+  // gravadas em fiscal-erp-rotas.ts (GET /api/admin/erp/fiscal/pacote-contador).
   app.post("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", async (req: FastifyRequest) => {
     const corpo = req.body as { competencia?: string; emailContador?: string };
     const comp = corpo?.competencia || "2026-11";

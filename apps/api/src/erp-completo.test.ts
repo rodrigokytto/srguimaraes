@@ -316,37 +316,14 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(conc.totalConciliadas).toBe(dados.totalTransacoes);
   });
 
-  it("15. SPED Fiscal EFD ICMS/IPI & Pré-PVA: audita blocos 0 a 9, DAR-19 MT e gera arquivo TXT", async () => {
+  it("15. SPED com linhas fixas saiu: arquivos do razão em /api/erp/fiscal/sped/:tipo (fiscal-erp-rotas.ts)", async () => {
     const app = await prepararApp();
-    const respEfd = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sped/efd",
-    });
-    expect(respEfd.statusCode).toBe(200);
-    const efd = JSON.parse(respEfd.body);
-    expect(efd.sucesso).toBe(true);
-    expect(efd.blocos.length).toBe(9);
-    expect(efd.apuracaoIcmsMt).toHaveProperty("totalDar19");
-    expect(efd.apuracaoIcmsMt.totalDar19).toBe(9830.0);
-
-    const respPva = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/sped/validar-pre-pva",
-    });
-    expect(respPva.statusCode).toBe(200);
-    const pva = JSON.parse(respPva.body);
-    expect(pva.sucesso).toBe(true);
-    expect(pva.conformidadePva).toBe(true);
-    expect(pva.errosImpeditivos).toBe(0);
-
-    const respTxt = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sped/download-txt",
-    });
-    expect(respTxt.statusCode).toBe(200);
-    expect(respTxt.headers["content-disposition"]).toContain("SPED_EFD_112026");
-    expect(respTxt.body).toContain("|0000|020|");
-    expect(respTxt.body).toContain("|9999|");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sped/efd"],
+      ["POST", "/api/admin/erp/sped/validar-pre-pva"],
+      ["GET", "/api/admin/erp/sped/download-txt"],
+    ] as const)
+      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
   });
 
   it("16. MD-e Manifestação do Destinatário: lista notas recebidas e confirma operação SEFAZ", async () => {
@@ -591,7 +568,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
   });
 
-  it("26. Pacote do Contador (ZIP Mensal): compactação PKZip, SPED EFD, CSV e Guias com Pix Bacen", async () => {
+  it("26. Pacote do Contador: compactação PKZip; o pacote fixo saiu do erp-rotas", async () => {
     // Teste unitário da função montarZipBuffer
     const arquivosExemplo = [
       { nome: "relatorio.csv", conteudo: "COMPETENCIA;VALOR\n2026-11;13012.40\n" },
@@ -605,30 +582,13 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(zipBuf.toString("utf8")).toContain("xml/nfe-3290.xml");
     expect(zipBuf.toString("utf8")).toContain("SPED-FISCAL.txt");
 
-    // Teste dos endpoints Fastify
+    // O pacote com SPED, XML e guias fixos saiu do erp-rotas (agora em fiscal-erp-rotas.ts, do razão gravado).
     const app = await prepararApp();
     const respPacote = await app.inject({
       method: "GET",
       url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11",
     });
-    expect(respPacote.statusCode).toBe(200);
-    const dados = JSON.parse(respPacote.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.competencia).toBe("2026-11");
-    expect(dados.totalArquivos).toBeGreaterThanOrEqual(6);
-    expect(dados.totalXmls).toBe(2);
-    expect(dados).toHaveProperty("sha256Integridade");
-    expect(dados).toHaveProperty("zipBase64");
-
-    // Teste do download direto binário do arquivo ZIP
-    const respDownload = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11&download=true",
-    });
-    expect(respDownload.statusCode).toBe(200);
-    expect(respDownload.headers["content-type"]).toBe("application/zip");
-    expect(respDownload.headers["content-disposition"]).toContain("Pacote-Contador-Kytto-CasaNossa-2026-11.zip");
-    expect(respDownload.rawPayload.readUInt32LE(0)).toBe(0x04034b50);
+    expect(respPacote.statusCode).toBe(404);
 
     // Teste de envio ao escritório contábil
     const respEnvio = await app.inject({

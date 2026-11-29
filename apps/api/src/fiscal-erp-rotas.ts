@@ -8,7 +8,7 @@
  * `emitirNfse(tenant, empresa, autor, entrada)` e `emitirNfce(tenant, empresa, autor, entrada)` do retorno de
  * `registrarFiscalErp`. A entrada segue `nfseEmissaoSchema`/`nfceEmissaoSchema` de `@plataforma/mod-fiscal`.
  */
-import { timingSafeEqual } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import {
   type AmbienteFiscal,
@@ -16,7 +16,10 @@ import {
   type EntradaNfce,
   type EntradaNfse,
   ErroFiscal,
+  gerarEcd,
+  gerarEfdContribuicoes,
   type IaClassificacao,
+  type LancamentoContabil,
   type ModeloFiscal,
   ServicoClassificacaoNcm,
   ServicoCofreCertificados,
@@ -25,6 +28,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import { montarZipBuffer } from "./erp-rotas.ts";
 
 export const PERMISSAO_FISCAL = {
   ler: "fiscal.ler",
@@ -42,6 +46,8 @@ export interface DepsFiscalErp {
   tokenFocus: (ambiente: AmbienteFiscal) => string | undefined;
   /** Token que a Focus envia no cabeçalho Authorization do webhook. Sem ele, o webhook responde 503. */
   tokenWebhookFocus?: string;
+  /** Lançamentos do razão do ERP (erp-razao.ts) da empresa, fonte do SPED. Sem isso, o SPED responde 503. */
+  lancamentosRazao?: (tenant: string, empresa: string) => Promise<LancamentoContabil[]>;
   /** Cérebro da plataforma (mod-ia). Sem ele, a classificação NCM sai pela regra (busca na tabela). */
   ia?: IaClassificacao;
   /** Cifra envelope do cofre de certificados (Google Cloud KMS). Sem ela, o envio do .pfx responde 503. */
@@ -314,6 +320,102 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
       ok: true,
       classificacao: await ncm.revisar(e.tenantId, e.empresaId, e.usuarioId, id(req), req.body),
     })),
+  );
+
+  // ------------------------------------------------------------ SPED para o contador (do razão gravado)
+  app.get(
+    `${P}/sped/:tipo`,
+    rota([PERMISSAO_FISCAL.configurar], async (e, req, reply) => {
+      const tipo = z.enum(["efd-contribuicoes", "ecd"]).parse((req.params as { tipo: string }).tipo);
+      const q = z
+        .object({ inicio: z.string(), fim: z.string(), formato: z.enum(["txt", "json"]).default("txt") })
+        .parse(req.query ?? {});
+      if (!deps.lancamentosRazao) throw new ErroFiscal("Razão do ERP não ligado ao SPED.", 503);
+      const [empresa, lancamentos] = await Promise.all([
+        emissao.empresa(e.tenantId, e.empresaId),
+        deps.lancamentosRazao(e.tenantId, e.empresaId),
+      ]);
+      const arquivo = (tipo === "ecd" ? gerarEcd : gerarEfdContribuicoes)(empresa, lancamentos, q.inicio, q.fim);
+      if (q.formato === "json") return { ok: true, ...arquivo };
+      // O PVA da Receita lê o arquivo em ISO-8859-1.
+      return reply
+        .header("content-type", "text/plain; charset=iso-8859-1")
+        .header("content-disposition", `attachment; filename="${arquivo.nome}"`)
+        .header("x-sped-registros", String(arquivo.registros))
+        .send(Buffer.from(arquivo.conteudo, "latin1"));
+    }),
+  );
+
+  // Pacote mensal do contador: SPED do razão + relação das notas emitidas pela Focus no mês. Nada fixo.
+  app.get(
+    "/api/admin/erp/fiscal/pacote-contador",
+    rota([PERMISSAO_FISCAL.configurar], async (e, req, reply) => {
+      const q = z
+        .object({
+          competencia: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Competência AAAA-MM."),
+          download: z.string().optional(),
+        })
+        .parse(req.query ?? {});
+      if (!deps.lancamentosRazao) throw new ErroFiscal("Razão do ERP não ligado ao pacote do contador.", 503);
+      const inicio = `${q.competencia}-01`;
+      const fim = new Date(Date.UTC(Number(q.competencia.slice(0, 4)), Number(q.competencia.slice(5, 7)), 0))
+        .toISOString()
+        .slice(0, 10);
+      const [empresa, lancamentos, notas] = await Promise.all([
+        emissao.empresa(e.tenantId, e.empresaId),
+        deps.lancamentosRazao(e.tenantId, e.empresaId),
+        emissao.listar(e.tenantId, e.empresaId),
+      ]);
+      const avisos: string[] = [];
+      const arquivos: { nome: string; conteudo: Buffer | string }[] = [];
+      for (const gerar of [gerarEfdContribuicoes, gerarEcd]) {
+        try {
+          const a = gerar(empresa, lancamentos, inicio, fim);
+          arquivos.push({ nome: a.nome, conteudo: Buffer.from(a.conteudo, "latin1") });
+          avisos.push(...a.avisos);
+        } catch (erro) {
+          // Simples Nacional não entrega EFD-Contribuições: segue sem ela, com aviso. Cadastro faltando barra o pacote.
+          if (erro instanceof ErroFiscal && erro.status === 422) avisos.push(erro.message);
+          else throw erro;
+        }
+      }
+      const doMes = notas.filter((n) => n.criadoEm.slice(0, 7) === q.competencia);
+      arquivos.push({
+        nome: `documentos-fiscais-${q.competencia}.csv`,
+        conteudo: `\uFEFFMODELO;AMBIENTE;ESTADO;NUMERO;SERIE;CHAVE;PROTOCOLO;VALOR;EMITIDA_EM\r\n${doMes
+          .map((n) =>
+            [
+              n.modelo,
+              n.ambiente,
+              n.estado,
+              n.numero ?? "",
+              n.serie ?? "",
+              n.chaveAcesso ?? "",
+              n.protocolo ?? "",
+              (n.valorTotalCentavos / 100).toFixed(2),
+              n.criadoEm,
+            ].join(";"),
+          )
+          .join("\r\n")}\r\n`,
+      });
+      const zip = montarZipBuffer(arquivos);
+      if (q.download === "true")
+        return reply
+          .header("content-type", "application/zip")
+          .header("content-disposition", `attachment; filename="Pacote-Contador-${q.competencia}.zip"`)
+          .send(zip);
+      return {
+        sucesso: true,
+        competencia: q.competencia,
+        totalArquivos: arquivos.length,
+        totalDocumentosFiscais: doMes.length,
+        tamanhoZipBytes: zip.length,
+        sha256Integridade: createHash("sha256").update(zip).digest("hex"),
+        arquivos: arquivos.map((a) => ({ nome: a.nome, tamanhoBytes: Buffer.byteLength(a.conteudo) })),
+        avisos,
+        zipBase64: zip.toString("base64"),
+      };
+    }),
   );
 
   // ------------------------------------------------------------ retorno da Focus (webhook)
