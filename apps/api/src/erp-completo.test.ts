@@ -63,26 +63,11 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(kpis.patrimonio.totalBens).toBe(6);
   });
 
-  it("4. Compras & Almoxarifado Central: lista estoque ABC e ordens de compra", async () => {
+  it("4. Compras & Almoxarifado: as listas fixas saíram (estoque em erp-estoque.ts, compras em erp-compras.ts)", async () => {
     const app = await prepararApp();
-    const respEstoque = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/estoque",
-    });
-    expect(respEstoque.statusCode).toBe(200);
-    const estoque = JSON.parse(respEstoque.body);
-    expect(estoque.sucesso).toBe(true);
-    expect(Array.isArray(estoque.itens)).toBe(true);
-    expect(estoque.itens[0]).toHaveProperty("curvaAbc");
-    expect(estoque.itens[0]).toHaveProperty("precoReferenciaSinapiMt");
-
-    const respOrdens = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/ordens",
-    });
-    expect(respOrdens.statusCode).toBe(200);
-    const ordens = JSON.parse(respOrdens.body);
-    expect(ordens.sucesso).toBe(true);
+    for (const url of ["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(404);
+    }
   });
 
   it("5. WhatsApp Cloud API & NPS: avalia canal oficial e régua de atendimento", async () => {
@@ -185,14 +170,8 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(perdas.totalPerdas).toBeGreaterThan(0);
     expect(perdas.perdas[0]).toHaveProperty("custoTotalPerda");
 
-    const respInv = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/inventarios-ciclicos",
-    });
-    expect(respInv.statusCode).toBe(200);
-    const inv = JSON.parse(respInv.body);
-    expect(inv.sucesso).toBe(true);
-    expect(inv.acuracidadeEstoquePct).toBeGreaterThanOrEqual(95);
+    // A acuracidade fixa de 98,6% saiu (estoque gravado em erp-estoque.ts).
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/inventarios-ciclicos" })).statusCode).toBe(404);
   });
 
   it("10. Cotações RFQ Fornecedores MT: compara propostas e homologa menor preço", async () => {

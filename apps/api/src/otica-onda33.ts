@@ -249,46 +249,8 @@ Podemos reservar um horário para você na nossa unidade da ${loja.endereco} (${
     });
   });
 
-  // 4. ESPECIALISTA DE ESTOQUE IA DAS 4 LOJAS (TANGARÁ DA SERRA)
-  app.post("/api/otica/ia/especialista-estoque", async (_req, reply) => {
-    return reply.status(200).send({
-      ok: true,
-      especialistaIaEstoque: {
-        analiseGeral: "Estoque balanceado com 92% de nível de serviço nas 4 lojas de Tangará da Serra.",
-        algoritmoPrevisaoDemanda: "Croston / SBA (Syntetos-Boylan Approximation para demanda intermitente)",
-        lojasMonitoradas: 4,
-        alertasRessuprimento: [
-          {
-            loja: "Ótica Casa Nova - Matriz Centro",
-            produto: "Lentes Multifocais Digitais FreeForm 1.67 Antirreflexo",
-            saldoAtual: 3,
-            pontoRessuprimento: 8,
-            acaoSugerida: "TRANSFERIR_LOJA_TARUMA",
-            detalhe: "Loja Tarumã possui 12 unidades com giro menor nos últimos 30 dias.",
-          },
-          {
-            loja: "Ótica Casa Nova - Filial Jardim Europa",
-            produto: "Armação Solar Acetato Clássica Unissex",
-            saldoAtual: 14,
-            pontoRessuprimento: 6,
-            acaoSugerida: "PROMOCAO_CROSS_SELLING_VERAO",
-            detalhe: "Alta taxa de visitação mas conversão abaixo da média; sugerir combo na venda de grau.",
-          },
-        ],
-        curvaAbcEstoque: {
-          classeA: { percentualFaturamento: 78.5, itensDestaque: ["Lentes Digitais", "Armações Grife Titânio"] },
-          classeB: {
-            percentualFaturamento: 16.2,
-            itensDestaque: ["Solares Esportivos", "Lentes Monofocais Antirreflexo"],
-          },
-          classeC: {
-            percentualFaturamento: 5.3,
-            itensDestaque: ["Cordões", "Estojos Térmicos", "Soluções de Limpeza"],
-          },
-        },
-      },
-    });
-  });
+  // 4. O "especialista de estoque" em JSON fixo saiu: o cálculo sobre o estoque gravado fica em erp-estoque.ts
+  //    (mesmo caminho, com sessão, empresa e origem "regra").
 
   // 5. ORDEM DE SERVIÇO DE LABORATÓRIO E AVISO "ÓCULOS PRONTOS" VIA WAHA
   app.post("/api/otica/laboratorio/ordem-servico-os", async (req, reply) => {

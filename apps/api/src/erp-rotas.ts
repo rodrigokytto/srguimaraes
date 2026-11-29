@@ -255,6 +255,12 @@ export async function registrarErpProtegido(
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
 const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+  {
+    metodo: "GET",
+    rota: /^\/api\/(erp\/compras\/(itens|estoque)|admin\/erp\/inventarios-ciclicos)$/,
+    mensagem:
+      "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
+  },
   ...["GET", "POST"].map((metodo) => ({
     metodo,
     rota: /^\/api\/admin\/erp\/sincronizacao-eventos(\/.*)?$/,
@@ -599,73 +605,7 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 6. Compras, Almoxarifado Central & Ordens de Compra
   // -------------------------------------------------------------------------
-  app.get("/api/erp/compras/itens", async () => {
-    return {
-      sucesso: true,
-      itens: [
-        {
-          id: "itm-01",
-          codigo: "MAT-ALM-001",
-          descricao: "Cimento CP II-Z-32 (Saco 50kg)",
-          categoria: "Alvenaria",
-          curvaAbc: "A",
-          saldoAtual: 420,
-          estoqueMinimo: 150,
-          custoMedio: 38.5,
-          precoReferenciaSinapiMt: 39.8,
-        },
-        {
-          id: "itm-02",
-          codigo: "MAT-ELE-042",
-          descricao: "Cabo Flexível 2.5mm² 750V (Rolo 100m)",
-          categoria: "Elétrica",
-          curvaAbc: "A",
-          saldoAtual: 48,
-          estoqueMinimo: 30,
-          custoMedio: 189.0,
-          precoReferenciaSinapiMt: 195.0,
-        },
-        {
-          id: "itm-03",
-          codigo: "MAT-HID-088",
-          descricao: "Tubo Soldável 25mm 3/4 (Barra 6m)",
-          categoria: "Hidráulica",
-          curvaAbc: "B",
-          saldoAtual: 310,
-          estoqueMinimo: 100,
-          custoMedio: 18.9,
-          precoReferenciaSinapiMt: 19.5,
-        },
-        {
-          id: "itm-04",
-          codigo: "MAT-PIN-110",
-          descricao: "Tinta Acrílica Fosca Premium Branco Neve 18L",
-          categoria: "Pintura",
-          curvaAbc: "B",
-          saldoAtual: 28,
-          estoqueMinimo: 20,
-          custoMedio: 249.9,
-          precoReferenciaSinapiMt: 259.0,
-        },
-        {
-          id: "itm-05",
-          codigo: "MAT-SEG-015",
-          descricao: "Fechadura Digital Biométrica Smart Wi-Fi",
-          categoria: "Segurança",
-          curvaAbc: "C",
-          saldoAtual: 14,
-          estoqueMinimo: 10,
-          custoMedio: 480.0,
-          precoReferenciaSinapiMt: 520.0,
-        },
-      ],
-    };
-  });
-  app.get("/api/erp/compras/estoque", async (_req, reply) => {
-    const itensResp = await app.inject({ method: "GET", url: "/api/erp/compras/itens" });
-    return reply.status(itensResp.statusCode).send(itensResp.body);
-  });
-
+  // Itens com "curva ABC" escrita à mão saíram: o estoque gravado fica em erp-estoque.ts (/api/admin/erp/estoque).
   app.get("/api/erp/compras/ordens", async () => {
     return {
       sucesso: true,
@@ -2659,16 +2599,6 @@ export async function registrarErp(app: FastifyInstance) {
       totalPerdas: perdasMemoria.length,
       valorTotalPerdas: perdasMemoria.reduce((acc, p) => acc + p.custoTotalPerda, 0),
       perdas: perdasMemoria,
-    };
-  });
-
-  app.get("/api/admin/erp/inventarios-ciclicos", async () => {
-    return {
-      sucesso: true,
-      acuracidadeEstoquePct: 98.6,
-      divergenciasPendentes: 1,
-      ultimoInventario: "14/11/2026",
-      responsavelAuditoria: "Auditoria Central Kytto TGA",
     };
   });
 
