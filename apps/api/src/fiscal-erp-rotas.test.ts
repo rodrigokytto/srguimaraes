@@ -365,6 +365,45 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
     });
     expect(outra.statusCode).toBe(404);
   });
+  it("emissor do PDV do ERP: venda vira NFC-e com o fiscal do catálogo; item sem cadastro fiscal não emite", async () => {
+    const { app, rotas, requisitar } = await montar();
+    await app.inject({
+      method: "PUT",
+      url: "/api/erp/fiscal/empresa",
+      headers: { authorization: "Bearer a" },
+      payload: empresaFiscalSintetica(),
+    });
+    const venda = {
+      tenantId: TENANT,
+      empresaId: EMP_A,
+      vendaId: "venda-pdv-1",
+      numeroVenda: 1,
+      itens: [{ produtoId: "item-ok", descricao: "Chave de fenda", quantidade: 2, valorUnitarioCentavos: 2300 }],
+      pagamentos: [{ meio: "pix" as const, valorCentavos: 4600 }],
+      totalCentavos: 4600,
+    };
+    const r = await rotas.emissorNfcePdv.emitirNfce(venda);
+    expect(r.status).toBe("autorizada");
+    expect(r.numero).toBe(9);
+    expect(r.chave).toMatch(/^51\d{42}$/);
+    const corpo = JSON.parse(String((requisitar.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    // NCM do catálogo; preço o que o caixa cobrou.
+    expect(corpo.items[0]).toMatchObject({ codigo_ncm: "82054000", valor_unitario_comercial: 23, valor_bruto: 46 });
+    expect(corpo.formas_pagamento[0]).toMatchObject({ forma_pagamento: "17" });
+    // Item avulso (sem produto) ou de outra empresa: erro claro, nada vai à Focus.
+    requisitar.mockClear();
+    await expect(
+      rotas.emissorNfcePdv.emitirNfce({
+        ...venda,
+        vendaId: "venda-pdv-2",
+        itens: [{ ...venda.itens[0]!, produtoId: null }],
+      }),
+    ).rejects.toThrow(/cadastro fiscal/);
+    await expect(
+      rotas.emissorNfcePdv.emitirNfce({ ...venda, empresaId: EMP_B, vendaId: "venda-pdv-3" }),
+    ).rejects.toThrow(/não encontrado/);
+    expect(requisitar).not.toHaveBeenCalled();
+  });
   it("cofre A1: 401 sem sessão, 403 sem administrador, 503 sem KMS, 422 com arquivo inválido", async () => {
     const corpo = { arquivoBase64: Buffer.from("isto não é um pfx válido").toString("base64"), senha: "x" };
     const { app } = await montar();

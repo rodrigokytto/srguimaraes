@@ -1002,6 +1002,8 @@ await registrarErpOperacao(app, {
   diarioEventos: registros("integracoes"),
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
+  // NFC-e do PDV pelo fiscal do ERP (Focus NFe), com o cadastro fiscal do catálogo da empresa.
+  nfce: fiscalErp.emissorNfcePdv,
   executarIa: temIA
     ? async (p) => {
         const r = await cerebroIa.executar(p);

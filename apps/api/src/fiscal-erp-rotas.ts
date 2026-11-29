@@ -28,6 +28,7 @@ import {
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import type { EmissorNfce } from "./erp-pdv.ts";
 import { montarZipBuffer } from "./erp-rotas.ts";
 
 const PERMISSAO_FISCAL = {
@@ -200,6 +201,41 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
       else if (nota.estado === "incerta") reply.code(202);
       return { ok: nota.estado !== "rejeitada" && nota.estado !== "denegada", nota };
     });
+  /**
+   * Itens da NFC-e a partir do catálogo gravado da empresa (NCM, CFOP e tributação do servidor). O preço é o do
+   * catálogo, salvo quando quem chama já cobrou outro valor (o caixa do PDV).
+   */
+  const itensDoCatalogo = async (
+    tenant: string,
+    empresa: string,
+    linhas: Array<{ itemId: string; quantidade: number; valorUnitarioCentavos?: number }>,
+  ) => {
+    if (!deps.itemCatalogo) throw new ErroFiscal("Catálogo do ERP não ligado ao PDV fiscal.", 503);
+    const itens = [];
+    for (const linha of linhas) {
+      const item = await deps.itemCatalogo(tenant, empresa, linha.itemId);
+      if (!item) throw new ErroFiscal("Item do catálogo não encontrado nesta empresa.", 404);
+      if (item.pendenciasFiscais.length) throw new ErroFiscal(`${item.nome}: ${item.pendenciasFiscais.join(" ")}`, 409);
+      const f = item.fiscal;
+      itens.push({
+        codigo: item.sku || item.id,
+        descricao: (f.descricaoFiscal || item.nome).slice(0, 120),
+        ncm: f.ncm,
+        ...(f.cest ? { cest: f.cest } : {}),
+        cfop: f.cfopInterno,
+        unidade: item.unidade || "UN",
+        quantidade: linha.quantidade,
+        valorUnitarioCentavos: linha.valorUnitarioCentavos ?? Math.round(item.preco * 100),
+        ...(/^\d{8,14}$/.test(item.codigoBarras) ? { gtin: item.codigoBarras } : {}),
+        ...(f.csosn || f.cstIcms ? { icmsSituacaoTributaria: f.csosn || f.cstIcms } : {}),
+        ...(f.aliquotaIcms !== null && f.aliquotaIcms !== undefined ? { icmsAliquota: f.aliquotaIcms } : {}),
+        ...(f.cstPis ? { pisSituacaoTributaria: f.cstPis } : {}),
+        ...(f.cstCofins ? { cofinsSituacaoTributaria: f.cstCofins } : {}),
+        ...(/^\d$/.test(f.origem) ? { origemMercadoria: Number(f.origem) } : {}),
+      });
+    }
+    return itens;
+  };
   // PDV do ERP: itens do catálogo da empresa (preço e fiscal do servidor) viram NFC-e pela Focus NFe.
   app.post(
     `${P}/pdv/nfce`,
@@ -217,30 +253,7 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
           consumidor: z.object({ nome: z.string().optional(), documento: z.string().optional() }).optional(),
         })
         .parse(req.body ?? {});
-      const itens = [];
-      for (const linha of corpo.itens) {
-        const item = await deps.itemCatalogo(e.tenantId, e.empresaId, linha.itemId);
-        if (!item) throw new ErroFiscal("Item do catálogo não encontrado nesta empresa.", 404);
-        if (item.pendenciasFiscais.length)
-          throw new ErroFiscal(`${item.nome}: ${item.pendenciasFiscais.join(" ")}`, 409);
-        const f = item.fiscal;
-        itens.push({
-          codigo: item.sku || item.id,
-          descricao: (f.descricaoFiscal || item.nome).slice(0, 120),
-          ncm: f.ncm,
-          ...(f.cest ? { cest: f.cest } : {}),
-          cfop: f.cfopInterno,
-          unidade: item.unidade || "UN",
-          quantidade: linha.quantidade,
-          valorUnitarioCentavos: Math.round(item.preco * 100),
-          ...(/^\d{8,14}$/.test(item.codigoBarras) ? { gtin: item.codigoBarras } : {}),
-          ...(f.csosn || f.cstIcms ? { icmsSituacaoTributaria: f.csosn || f.cstIcms } : {}),
-          ...(f.aliquotaIcms !== null && f.aliquotaIcms !== undefined ? { icmsAliquota: f.aliquotaIcms } : {}),
-          ...(f.cstPis ? { pisSituacaoTributaria: f.cstPis } : {}),
-          ...(f.cstCofins ? { cofinsSituacaoTributaria: f.cstCofins } : {}),
-          ...(/^\d$/.test(f.origem) ? { origemMercadoria: Number(f.origem) } : {}),
-        });
-      }
+      const itens = await itensDoCatalogo(e.tenantId, e.empresaId, corpo.itens);
       const nota = await emissao.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, {
         chave: corpo.chave,
         itens,
@@ -447,5 +460,41 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
     /** NFC-e em nome da empresa (ótica e PDV do ERP). */
     emitirNfce: (tenant: string, empresa: string, autor: string, entrada: EntradaNfce) =>
       emissao.emitirNfce(tenant, empresa, autor, entrada),
+    /**
+     * Emissor de NFC-e do PDV do ERP (contrato `EmissorNfce` de erp-pdv.ts): fiscal do item vem do catálogo gravado
+     * da empresa, o preço é o cobrado no caixa e a venda é a chave de idempotência. Item avulso não emite.
+     */
+    emissorNfcePdv: {
+      emitirNfce: async (v) => {
+        const avulso = v.itens.find((i) => !i.produtoId);
+        if (avulso)
+          throw new ErroFiscal(
+            `${avulso.descricao}: item sem cadastro fiscal no catálogo; a NFC-e não foi emitida.`,
+            409,
+          );
+        const itens = await itensDoCatalogo(
+          v.tenantId,
+          v.empresaId,
+          v.itens.map((i) => ({
+            itemId: i.produtoId as string,
+            quantidade: i.quantidade,
+            valorUnitarioCentavos: i.valorUnitarioCentavos,
+          })),
+        );
+        const nota = await emissao.emitirNfce(v.tenantId, v.empresaId, "pdv-erp", {
+          chave: `pdv-${v.vendaId}`,
+          itens,
+          pagamentos: v.pagamentos.map((p) => ({ forma: p.meio, valorCentavos: p.valorCentavos })),
+          origem: { modulo: "erp", referencia: `pdv-venda-${v.numeroVenda}` },
+        });
+        return {
+          status: nota.estado,
+          chave: nota.chaveAcesso,
+          numero: nota.numero ? Number(nota.numero) : null,
+          serie: nota.serie ? Number(nota.serie) : null,
+          ...(nota.mensagem ? { mensagem: nota.mensagem } : {}),
+        };
+      },
+    } satisfies EmissorNfce,
   };
 }
