@@ -2983,6 +2983,26 @@ NEWFILEUID:NONE
       });
       expect(r.statusCode).toBe(502);
       expect(r.json().erro).not.toContain(cpfSintetico);
+      // A mensagem externa do birô não é ecoada: resposta genérica, sem URL nem CPF.
+      expect(r.json().erro).toBe("Falha ao consultar o birô.");
+      const vazador = await montar({
+        clienteBiro: {
+          fornecedor: "Quod pela Direct Data",
+          async consultar(cpf: string) {
+            throw new TypeError(`fetch failed https://biro.exemplo.invalid/score?cpf=${cpf}`);
+          },
+        },
+      });
+      const r2 = await vazador.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(await pedido(vazador)),
+      });
+      expect(r2.statusCode).toBe(502);
+      expect(r2.json().erro).toBe("Falha ao consultar o birô.");
+      expect(r2.body).not.toContain("biro.exemplo");
+      expect(r2.body).not.toContain(cpfSintetico.replace(/\D/g, ""));
 
       const m2 = await montar({ clienteBiro: biroFalso().cliente });
       const idA = await pedido(m2);

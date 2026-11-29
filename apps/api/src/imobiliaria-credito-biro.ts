@@ -259,8 +259,9 @@ export function registrarCreditoBiroRotas(app: FastifyInstance, deps: Dependenci
       try {
         resultado = await biro.consultar(cpf);
       } catch (erro) {
-        // A mensagem do cliente HTTP já vem sem CPF nem URL.
-        throw falha(502, `Birô indisponível: ${(erro as Error).message}`);
+        // Mensagem externa não é ecoada (pode trazer URL ou documento): registra só o tipo do erro.
+        req.log.warn({ tipoErro: erro instanceof Error ? erro.name : typeof erro }, "falha ao consultar o birô");
+        throw falha(502, "Falha ao consultar o birô.");
       }
       const em = agora().toISOString();
       const total = d.valorAluguelCentavos + d.valorEncargosCentavos;
