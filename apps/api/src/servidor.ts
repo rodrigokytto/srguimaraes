@@ -10,6 +10,7 @@ import {
   saiuDoSiteAntigoCasaNova,
   sincronizarAcervo,
 } from "@plataforma/mod-imobiliaria";
+import { empresaOticaPadrao } from "@plataforma/mod-otica";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -50,6 +51,7 @@ import {
   leitoresImobiliaria,
   moduloCrm,
   oauthMercadoLivre,
+  otica,
   pessoas,
   poolGrupo,
   portal,
@@ -119,7 +121,7 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { registrarPlataformaIaOnda11 } from "./plataforma-ia-onda11.ts";
+import { depsPosVendaDoServidor, registrarPlataformaIaOnda11 } from "./plataforma-ia-onda11.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1412,6 +1414,17 @@ await registrarPlataformaIaOnda11(app, {
     imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
   ),
   ...servicosGrupoPosChave(servicos),
+  posVenda: depsPosVendaDoServidor({
+    statusOs: (tenant, protocolo) =>
+      otica.otica.statusPorProtocolo(tenant, process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant), protocolo),
+    ordensResolve: async (tenant) => {
+      const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+      return site?.tenantId === tenant ? servicoResolve.ordens(tenant, site.empresaId, {}) : [];
+    },
+    cobrancas: portal.repositorio,
+    asaas: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  }),
+  cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
 });
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {

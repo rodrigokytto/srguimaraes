@@ -4,7 +4,11 @@ import type { Lead, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
 import fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import type { Sessao } from "./acesso.ts";
-import { type DepsPlataformaIaOnda11, registrarPlataformaIaOnda11 } from "./plataforma-ia-onda11.ts";
+import {
+  type DepsPlataformaIaOnda11,
+  depsPosVendaDoServidor,
+  registrarPlataformaIaOnda11,
+} from "./plataforma-ia-onda11.ts";
 
 const TENANT = "00000000-0000-4000-8000-000000000001";
 const E1 = "00000000-0000-4000-8000-0000000000e1";
@@ -71,7 +75,7 @@ describe("SDR no WhatsApp pelo canal oficial", () => {
       } satisfies Partial<DepsPlataformaIaOnda11>,
     };
   };
-  const pedir = (app: Awaited<ReturnType<typeof montar>>["app"], token?: string, corpo?: unknown) =>
+  const pedir = (app: Awaited<ReturnType<typeof montar>>["app"], token?: string, corpo?: Record<string, unknown>) =>
     app.inject({
       method: "POST",
       url: "/api/plataforma/atendimento/sdr/enviar",
@@ -172,5 +176,126 @@ describe("SDR no WhatsApp pelo canal oficial", () => {
     expect(r.statusCode).toBe(502);
     expect(diario.cancelar).toHaveBeenCalled();
     expect(await registros.transacao(TENANT, (tx) => tx.listar("plataforma_sdr_envio", E1))).toEqual([]);
+  });
+});
+
+describe("Pós-venda pela IA com ferramentas reais", () => {
+  const os = {
+    protocolo: "OS-2026-000123",
+    loja: "Loja Centro",
+    laboratorio: "Lab A",
+    status: "no_laboratorio",
+    prazoPrometido: "2026-12-02",
+    atrasada: false,
+    diasAtraso: 0,
+  };
+  const ferramentas = {
+    statusOsOtica: vi.fn(async (_t: string, p: string) => (p === os.protocolo ? os : null)),
+    andamentoResolve: vi.fn(async () => null),
+    segundaVia: vi.fn(async (_t: string, empresa: string, id: string) =>
+      empresa === E1 && id === "cob-1"
+        ? {
+            cobrancaId: "cob-1",
+            vencimento: "2026-12-10",
+            valorCentavos: 150000,
+            pago: false,
+            boletoUrl: "https://sandbox.asaas.com/b/1",
+            faturaUrl: null,
+          }
+        : null,
+    ),
+  };
+  const perguntar = (
+    app: Awaited<ReturnType<typeof montar>>["app"],
+    token: string | undefined,
+    corpo: Record<string, unknown>,
+  ) =>
+    app.inject({
+      method: "POST",
+      url: "/api/plataforma/atendimento/pos-venda/perguntar",
+      headers: token ? { authorization: token } : {},
+      payload: corpo,
+    });
+
+  it("401 sem sessão", async () => {
+    const { app } = await montar({ posVenda: ferramentas });
+    expect((await perguntar(app, undefined, { pergunta: "Cadê minha OS-2026-000123?" })).statusCode).toBe(401);
+  });
+
+  it("sem IA: consulta a OS gravada e responde por regra marcada", async () => {
+    const { app, registros } = await montar({ posVenda: ferramentas });
+    const r = await perguntar(app, "Bearer a", { pergunta: "Meus óculos da OS-2026-000123 ficam prontos quando?" });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ origem: "regra", ferramenta: "otica_status_os", resultado: os });
+    expect(r.json().resposta).toContain("02/12/2026");
+    const outro = await perguntar(app, "Bearer a", { pergunta: "E a OS-2026-999999?" });
+    expect(outro.json().resposta).toMatch(/Não encontramos/);
+    expect(await registros.transacao(TENANT, (tx) => tx.listar("plataforma_pos_venda", E1))).toHaveLength(2);
+  });
+
+  it("com IA: o Cérebro redige só com o resultado da ferramenta", async () => {
+    const cerebro = vi.fn(async () => ({ texto: "Sua OS está no laboratório, prazo 02/12." }));
+    const { app } = await montar({ posVenda: ferramentas, cerebro });
+    const r = await perguntar(app, "Bearer a", { pergunta: "status", protocolo: "OS-2026-000123" });
+    expect(r.json()).toMatchObject({ origem: "ia", resposta: "Sua OS está no laboratório, prazo 02/12." });
+    expect(cerebro).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tenantId: TENANT,
+        tarefa: "atendimento_whatsapp",
+        prompt: expect.stringContaining("Lab A"),
+      }),
+    );
+  });
+
+  it("segunda via pelo Asaas respeita a empresa da sessão", async () => {
+    const { app } = await montar({ posVenda: ferramentas });
+    const r = await perguntar(app, "Bearer a", { pergunta: "Quero a segunda via do boleto", cobrancaId: "cob-1" });
+    expect(r.json().resposta).toContain("https://sandbox.asaas.com/b/1");
+    const b = await perguntar(app, "Bearer b", { pergunta: "Quero a segunda via do boleto", cobrancaId: "cob-1" });
+    expect(b.json()).toMatchObject({ resultado: null });
+    expect(b.json().resposta).toMatch(/Não encontramos/);
+  });
+
+  it("sem a ferramenta configurada: 503, nada inventado", async () => {
+    const { app } = await montar({});
+    const r = await perguntar(app, "Bearer a", { pergunta: "Segunda via", cobrancaId: "cob-1" });
+    expect(r.statusCode).toBe(503);
+  });
+});
+
+describe("ferramentas do pós-venda montadas do servidor", () => {
+  it("segunda via lê a cobrança da empresa, confere pagamento e consulta o Asaas na hora", async () => {
+    const cobrancas = new RegistrosMemoria();
+    await cobrancas.transacao(TENANT, async (tx) => {
+      await tx.salvar("cobranca", "c1", E1, {
+        id: "c1",
+        valorCentavos: 1000,
+        vencimento: "2026-12-10",
+        cancelada: false,
+        dadosProvedor: { asaasId: "pay_1", bankSlipUrl: "https://antigo", invoiceUrl: "" },
+      });
+      await tx.salvar("cobranca", "c2", E1, {
+        id: "c2",
+        valorCentavos: 500,
+        vencimento: "2026-11-10",
+        cancelada: false,
+      });
+      await tx.salvar("movimento", "m1", E1, { cobrancaId: "c2", tipo: "liquidacao", valorCentavos: 500 });
+    });
+    const consultar = vi.fn(async () => ({ bankSlipUrl: "https://atual", invoiceUrl: "https://fatura" }));
+    const f = depsPosVendaDoServidor({
+      statusOs: async () => null,
+      ordensResolve: async () => [
+        { protocolo: "RES-2026-000001", status: "agendada", agendamento: null, pagamento: null },
+      ],
+      cobrancas,
+      asaas: { consultar },
+    });
+    expect(await f.segundaVia!(TENANT, E1, "c1")).toMatchObject({ pago: false, boletoUrl: "https://atual" });
+    expect(await f.segundaVia!(TENANT, E1, "c2")).toMatchObject({ pago: true, boletoUrl: null });
+    expect(await f.segundaVia!(TENANT, E2, "c1")).toBeNull();
+    expect(consultar).toHaveBeenCalledTimes(1);
+    expect(await f.andamentoResolve!(TENANT, "RES-2026-000001")).toMatchObject({ status: "agendada", pago: false });
+    expect(await f.andamentoResolve!(TENANT, "RES-2026-000002")).toBeNull();
   });
 });
