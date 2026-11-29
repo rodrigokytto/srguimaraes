@@ -11,7 +11,7 @@ import {
   type StatusOrdemResolve,
   type TecnicoResolve,
 } from "../lib/resolveApi";
-import { CargaSinapiResolve } from "./resolve/ResolveOnda11";
+import { CargaSinapiResolve, ConversasWhatsappResolve } from "./resolve/ResolveOnda11";
 
 type Aba =
   | "ordens"
@@ -24,7 +24,8 @@ type Aba =
   | "frota"
   | "planos"
   | "repasses"
-  | "nfse_dre";
+  | "nfse_dre"
+  | "whatsapp";
 const PROXIMO: Partial<Record<StatusOrdemResolve, StatusOrdemResolve>> = {
   agendada: "a_caminho",
   a_caminho: "em_execucao",
@@ -103,6 +104,9 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
         </button>
         <button type="button" style={ativo("tecnicos")} onClick={() => setAba("tecnicos")}>
           Técnicos ({tecnicos.length})
+        </button>
+        <button type="button" style={ativo("whatsapp")} onClick={() => setAba("whatsapp")}>
+          WhatsApp
         </button>
         <button type="button" style={ativo("credenciamentos")} onClick={() => setAba("credenciamentos")}>
           Credenciamento de parceiros ({pedidos.filter((p) => p.status === "em_analise").length})
@@ -218,6 +222,7 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
         </>
       )}
       {aba === "tecnicos" && <Tecnicos tecnicos={tecnicos} agir={agir} botao={botao} />}
+      {aba === "whatsapp" && <ConversasWhatsappResolve />}
       {aba === "credenciamentos" && (
         <div>
           {pedidos.length === 0 && <p>Nenhum pedido de credenciamento.</p>}

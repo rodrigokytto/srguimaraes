@@ -7,6 +7,7 @@
  * - Cobrança da ordem no Asaas com baixa pelo webhook (resolve-pagamento.ts).
  * - Vistoria da locação vira ordem gravada e ligada ao Cliente 360 (resolve-locacao.ts, resolve-cliente360.ts).
  * - Orçamento express com o catálogo gravado, enviado pelo canal oficial com governança (resolve-whatsapp.ts).
+ * - Entrada do WhatsApp (WAHA) com triagem e pedido aberto a partir da conversa (resolve-whatsapp-entrada.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
@@ -18,6 +19,7 @@ import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
 import { registrarSinapiResolve, type ServicoSinapiResolve } from "./resolve-sinapi.ts";
 import { type CanalWhatsappResolve, registrarWhatsappResolve, ServicoWhatsappResolve } from "./resolve-whatsapp.ts";
+import { registrarEntradaWhatsappResolve } from "./resolve-whatsapp-entrada.ts";
 
 export interface DepsResolveOnda11 extends DepsProtecao {
   repositorio: RepositorioRegistros;
@@ -34,6 +36,8 @@ export interface DepsResolveOnda11 extends DepsProtecao {
   canal?: CanalWhatsappResolve;
   /** Diário único de contatos do grupo (crm.contatos). */
   diarioContatos?: DiarioContatosGrupo;
+  /** Segredo do webhook do WAHA (cabeçalho x-kytto-waha-bridge-secret). Sem ele, a entrada responde 503. */
+  segredoWebhookWaha?: string;
   agora?: () => Date;
 }
 
@@ -65,4 +69,15 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     agora: deps.agora,
   });
   registrarWhatsappResolve(app, whatsapp, { sessao: deps.sessao, site: deps.site });
+  registrarEntradaWhatsappResolve(app, {
+    sessao: deps.sessao,
+    site: deps.site,
+    repositorio: deps.repositorio,
+    servico: deps.servico,
+    siteResolve: deps.siteResolve,
+    ia: deps.ia,
+    canal: deps.canal,
+    segredoWebhook: deps.segredoWebhookWaha,
+    agora: deps.agora,
+  });
 }

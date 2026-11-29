@@ -216,6 +216,13 @@ export const resolveEquipe = {
       `${P}/sinapi/carga`,
       enviar("PUT", dados),
     ),
+  conversas: () => fetchPainel<{ conversas: ConversaResolveResumo[] }>(`${P}/conversas`),
+  conversa: (id: string) =>
+    fetchPainel<{ conversa: ConversaResolveResumo & { mensagens: MensagemConversaResolve[] } }>(`${P}/conversas/${id}`),
+  abrirPedidoDaConversa: (
+    id: string,
+    dados: { nome: string; endereco: string; bairro: string; servicos: { descricao: string }[] },
+  ) => fetchPainel<{ protocolo: string }>(`${P}/conversas/${id}/abrir-pedido`, enviar("POST", dados)),
   decidir: (id: string, aprovar: boolean, motivo = "") =>
     fetchPainel<{ pedido: CredenciamentoResolve }>(
       `${P}/credenciamentos/${id}/decidir`,
@@ -281,4 +288,22 @@ export function sinapiParaItemCatalogo(i: ItemSinapiResolve, ref: ReferenciaSina
     conta: "",
     especificacao: `Referência SINAPI ${ref.uf} ${ref.mes} (${ref.desoneracao === "desonerado" ? "desonerado" : "não desonerado"}) · fonte: ${ref.fonte}`,
   };
+}
+
+export interface MensagemConversaResolve {
+  id: string;
+  de: "cliente" | "bot" | "equipe";
+  texto: string;
+  em: string;
+  enviada?: boolean;
+  motivo?: string;
+}
+export interface ConversaResolveResumo {
+  id: string;
+  telefone: string;
+  ultimaMensagem: MensagemConversaResolve | null;
+  triagem: { categoria: string; urgencia: string; alerta: boolean; motor: string; iaReal: boolean } | null;
+  consentimento: { em: string } | null;
+  protocolo: string | null;
+  atualizadaEm: string;
 }

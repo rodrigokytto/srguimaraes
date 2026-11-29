@@ -337,6 +337,58 @@ const FINANCEIRO = [
 const FISCAL = ["fiscal.rascunho.gravar", "fiscal.configurar"];
 
 /**
+ * Triagem da mensagem do cliente: alerta de segurança por regra fixa (sempre) + classificação e resposta pelo
+ * Cérebro moderado. Usada pela tela da equipe e pela entrada do WhatsApp (resolve-whatsapp.ts).
+ */
+export async function triarComCerebro(
+  ia: IaOnda33,
+  e: { tenantId: string; empresaId: string },
+  mensagemCliente: string,
+) {
+  const regra = triarMensagemClienteIa(mensagemCliente, "Cliente");
+  const triagem = {
+    alertaRiscoCritico: regra.alertaRiscoCritico,
+    instrucaoSegurancaImediata: regra.instrucaoSegurancaImediata ?? null,
+    categoria: regra.categoriaSugerida as string,
+    urgencia: regra.urgenciaClassificada as string,
+    resposta: regra.respostaBotWhatsApp,
+    exigeAprovacaoHumana: false,
+  };
+  let motor = "regras (Cérebro não configurado)";
+  const avisos: string[] = [];
+  if (ia.executar) {
+    try {
+      const r = await ia.executar({
+        tenantId: e.tenantId,
+        empresaId: e.empresaId,
+        tarefa: "atendimento_whatsapp",
+        prompt: promptTriagem(mensagemCliente),
+      });
+      if (r.bloqueado) {
+        motor = "Cérebro (moderação barrou)";
+        avisos.push("A moderação barrou a análise do modelo; usei as regras seguras.");
+        // Triagem sem mensagem de bloqueio ao cliente: preserva a resposta das regras e encaminha para a equipe.
+        triagem.exigeAprovacaoHumana = true;
+      } else {
+        const t = lerTriagem(r.texto);
+        if (t) {
+          motor = "Cérebro (tarefa atendimento_whatsapp, moderada)";
+          triagem.categoria = regra.alertaRiscoCritico ? triagem.categoria : t.categoria;
+          triagem.urgencia = regra.alertaRiscoCritico ? "emergencia" : t.urgencia;
+          triagem.resposta = regra.alertaRiscoCritico
+            ? `${regra.instrucaoSegurancaImediata}\n\n${t.resposta}`
+            : t.resposta;
+          triagem.exigeAprovacaoHumana = r.exigeAprovacao === true;
+        } else avisos.push("O modelo não devolveu uma triagem válida; usei as regras.");
+      }
+    } catch {
+      avisos.push("Cérebro indisponível agora; usei as regras.");
+    }
+  }
+  return { motor, iaReal: motor.startsWith("Cérebro"), triagem, avisos };
+}
+
+/**
  * Rotas de IA da Resolve. Todas exigem login de equipe. O orçamento e a triagem usam o Cérebro; preço, BDI e
  * alertas de segurança continuam em regra fixa (o modelo escolhe itens, não inventa valor).
  */
@@ -374,47 +426,8 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
     "/api/erp/resolve/ia/chat-diagnostico",
     rota(EQUIPE, async (e, req, reply) => {
       const body = z.object({ mensagemCliente: z.string().trim().min(2).max(2000) }).parse(req.body || {});
-      const regra = triarMensagemClienteIa(body.mensagemCliente, "Cliente");
-      const triagem = {
-        alertaRiscoCritico: regra.alertaRiscoCritico,
-        instrucaoSegurancaImediata: regra.instrucaoSegurancaImediata ?? null,
-        categoria: regra.categoriaSugerida as string,
-        urgencia: regra.urgenciaClassificada as string,
-        resposta: regra.respostaBotWhatsApp,
-        exigeAprovacaoHumana: false,
-      };
-      let motor = "regras (Cérebro não configurado)";
-      const avisos: string[] = [];
-      if (ia.executar) {
-        try {
-          const r = await ia.executar({
-            tenantId: e.tenantId,
-            empresaId: e.empresaId,
-            tarefa: "atendimento_whatsapp",
-            prompt: promptTriagem(body.mensagemCliente),
-          });
-          if (r.bloqueado) {
-            motor = "Cérebro (moderação barrou)";
-            avisos.push("A moderação barrou a análise do modelo; usei as regras seguras.");
-            // Triagem sem mensagem de bloqueio ao cliente: preserva resposta acolhedora de regras e encaminha para equipe
-            triagem.exigeAprovacaoHumana = true;
-          } else {
-            const t = lerTriagem(r.texto);
-            if (t) {
-              motor = "Cérebro (tarefa atendimento_whatsapp, moderada)";
-              triagem.categoria = regra.alertaRiscoCritico ? triagem.categoria : t.categoria;
-              triagem.urgencia = regra.alertaRiscoCritico ? "emergencia" : t.urgencia;
-              triagem.resposta = regra.alertaRiscoCritico
-                ? `${regra.instrucaoSegurancaImediata}\n\n${t.resposta}`
-                : t.resposta;
-              triagem.exigeAprovacaoHumana = r.exigeAprovacao === true;
-            } else avisos.push("O modelo não devolveu uma triagem válida; usei as regras.");
-          }
-        } catch {
-          avisos.push("Cérebro indisponível agora; usei as regras.");
-        }
-      }
-      return reply.send({ ok: true, motor, iaReal: motor.startsWith("Cérebro"), triagem, avisos });
+      const r = await triarComCerebro(ia, e, body.mensagemCliente);
+      return reply.send({ ok: true, ...r });
     }),
   );
 

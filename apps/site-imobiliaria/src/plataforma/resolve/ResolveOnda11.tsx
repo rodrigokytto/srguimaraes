@@ -1,9 +1,15 @@
 /**
  * Telas da onda 11 da Resolve, todas lendo e gravando no servidor (nada fixo na tela):
- * - carga da tabela SINAPI do mês (com fonte), que alimenta a vitrine e a referência do catálogo.
+ * - carga da tabela SINAPI do mês (com fonte), que alimenta a vitrine e a referência do catálogo;
+ * - conversas do WhatsApp com triagem e abertura do pedido (só com o "SIM" do cliente).
  */
 import { useCallback, useEffect, useState } from "react";
-import { type ReferenciaSinapiResolve, resolveEquipe } from "../../lib/resolveApi";
+import {
+  type ConversaResolveResumo,
+  type MensagemConversaResolve,
+  type ReferenciaSinapiResolve,
+  resolveEquipe,
+} from "../../lib/resolveApi";
 
 const caixa: React.CSSProperties = {
   border: "1px solid #cbd5e1",
@@ -127,6 +133,120 @@ export function CargaSinapiResolve() {
             ))}
           </tbody>
         </table>
+      )}
+    </div>
+  );
+}
+
+/** Conversas que chegaram pelo WhatsApp oficial: triagem, mensagens e abertura do pedido com consentimento. */
+export function ConversasWhatsappResolve() {
+  const [conversas, setConversas] = useState<ConversaResolveResumo[]>([]);
+  const [aberta, setAberta] = useState<(ConversaResolveResumo & { mensagens: MensagemConversaResolve[] }) | null>(null);
+  const [f, setF] = useState({ nome: "", endereco: "", bairro: "", servico: "" });
+  const [msg, setMsg] = useState<string | null>(null);
+  const carregar = useCallback(async () => {
+    try {
+      setConversas((await resolveEquipe.conversas()).conversas);
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }, []);
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+  const abrir = async (id: string) => {
+    setMsg(null);
+    try {
+      setAberta((await resolveEquipe.conversa(id)).conversa);
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+  const abrirPedido = async () => {
+    if (!aberta) return;
+    setMsg(null);
+    try {
+      const r = await resolveEquipe.abrirPedidoDaConversa(aberta.id, {
+        nome: f.nome,
+        endereco: f.endereco,
+        bairro: f.bairro,
+        servicos: [{ descricao: f.servico }],
+      });
+      setMsg(`Pedido ${r.protocolo} aberto.`);
+      await abrir(aberta.id);
+      await carregar();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  };
+  return (
+    <div style={caixa}>
+      <h4 style={{ margin: "0 0 6px" }}>Conversas do WhatsApp</h4>
+      <p style={{ fontSize: 13, color: "#475569", margin: "0 0 8px" }}>
+        Mensagens que chegaram pelo canal oficial, com a triagem (regra de segurança + IA quando configurada). O pedido
+        só abre depois do SIM do cliente.
+      </p>
+      {msg && <p style={{ fontSize: 13 }}>{msg}</p>}
+      {conversas.length === 0 && <p style={{ fontSize: 13 }}>Nenhuma conversa recebida.</p>}
+      <ul style={{ paddingLeft: 18, fontSize: 13 }}>
+        {conversas.map((c) => (
+          <li key={c.id}>
+            <button type="button" style={campo} onClick={() => void abrir(c.id)}>
+              {c.telefone}
+            </button>{" "}
+            {c.triagem ? `${c.triagem.categoria} · ${c.triagem.urgencia}${c.triagem.alerta ? " · ALERTA" : ""}` : ""}
+            {c.consentimento ? " · autorizou" : " · sem autorização"}
+            {c.protocolo ? ` · pedido ${c.protocolo}` : ""}
+          </li>
+        ))}
+      </ul>
+      {aberta && (
+        <div style={{ marginTop: 8 }}>
+          <ol style={{ paddingLeft: 18, fontSize: 13 }}>
+            {aberta.mensagens.map((m) => (
+              <li key={m.id}>
+                <strong>{m.de}</strong> ({new Date(m.em).toLocaleString("pt-BR")}): {m.texto}
+                {m.enviada === false ? ` [não enviada: ${m.motivo}]` : ""}
+              </li>
+            ))}
+          </ol>
+          {!aberta.protocolo && (
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <input
+                placeholder="Nome"
+                value={f.nome}
+                onChange={(e) => setF({ ...f, nome: e.target.value })}
+                style={campo}
+              />
+              <input
+                placeholder="Endereço"
+                value={f.endereco}
+                onChange={(e) => setF({ ...f, endereco: e.target.value })}
+                style={campo}
+              />
+              <input
+                placeholder="Bairro"
+                value={f.bairro}
+                onChange={(e) => setF({ ...f, bairro: e.target.value })}
+                style={campo}
+              />
+              <input
+                placeholder="Serviço"
+                value={f.servico}
+                onChange={(e) => setF({ ...f, servico: e.target.value })}
+                style={campo}
+              />
+              <button
+                type="button"
+                style={campo}
+                disabled={!aberta.consentimento || !f.nome || !f.endereco || !f.bairro || !f.servico}
+                onClick={() => void abrirPedido()}
+              >
+                Abrir pedido
+              </button>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
