@@ -9,9 +9,9 @@ interface ModeloAberto {
   familia: string;
   parametros: string;
   hardwareGcp: string;
-  latenciaMediaMs: number;
-  tokensPorSegundo: number;
-  custoPorToken: number;
+  /** Latência medida agora na sonda do endpoint; null sem endpoint configurado. */
+  latenciaMediaMs: number | null;
+  licencaPesos?: string;
   status: string;
   casosDeUso: string[];
 }
@@ -570,16 +570,11 @@ export function GovernancaIaConhecimentoLgpd() {
             >
               <div>
                 <span style={{ fontSize: "12px", fontWeight: "bold", color: "#065f46" }}>
-                  Soberania de Dados & Custo Zero por Chamada:
+                  Modelos abertos aprovados (vendor/modelos.tsv)
                 </span>
                 <div style={{ fontSize: "12px", color: "#047857" }}>
-                  Cluster vLLM próprio hospedado no Google Cloud Platform (us-central1) com dados protegidos em VPC
-                  privada.
+                  Licença dos pesos conferida. A situação de cada endpoint é medida agora, no servidor configurado.
                 </div>
-              </div>
-              <div style={{ textAlign: "right" }}>
-                <span style={{ fontSize: "14px", fontWeight: "bold", color: "#065f46" }}>$0.00 / token</span>
-                <div style={{ fontSize: "10px", color: "#047857" }}>Economia: ~$1.420/mês</div>
               </div>
             </div>
 
@@ -652,16 +647,18 @@ export function GovernancaIaConhecimentoLgpd() {
                     }}
                   >
                     <div>
-                      <span style={{ color: "#64748b" }}>Latência Média:</span>
-                      <strong style={{ display: "block", color: "#0f172a" }}>{m.latenciaMediaMs} ms</strong>
+                      <span style={{ color: "#64748b" }}>Latência medida:</span>
+                      <strong style={{ display: "block", color: "#0f172a" }}>
+                        {m.latenciaMediaMs === null ? "—" : `${m.latenciaMediaMs} ms`}
+                      </strong>
                     </div>
                     <div>
-                      <span style={{ color: "#64748b" }}>Vazão:</span>
-                      <strong style={{ display: "block", color: "#0f172a" }}>{m.tokensPorSegundo} tokens/s</strong>
+                      <span style={{ color: "#64748b" }}>Licença dos pesos:</span>
+                      <strong style={{ display: "block", color: "#0f172a" }}>{m.licencaPesos ?? "—"}</strong>
                     </div>
                     <div>
-                      <span style={{ color: "#64748b" }}>Custo p/ Chamada:</span>
-                      <strong style={{ display: "block", color: "#166534" }}>R$ 0,00 (GCP Próprio)</strong>
+                      <span style={{ color: "#64748b" }}>Situação:</span>
+                      <strong style={{ display: "block", color: "#0f172a" }}>{m.status}</strong>
                     </div>
                   </div>
 
@@ -761,7 +758,7 @@ export function GovernancaIaConhecimentoLgpd() {
                   cursor: "pointer",
                 }}
               >
-                {carregandoInferencia ? "Processando no Cluster GCP..." : "Executar Inferência Sem Custo"}
+                {carregandoInferencia ? "Processando no Cérebro..." : "Executar inferência de teste"}
               </button>
             </form>
 
@@ -798,21 +795,13 @@ export function GovernancaIaConhecimentoLgpd() {
                     }}
                   >
                     <div>
-                      <strong>Provedor:</strong> {telemetriaInferencia.provedorExecucao || "GCP Vertex AI"}
+                      <strong>Provedor:</strong> {telemetriaInferencia.provedorExecucao}
                     </div>
                     <div>
                       <strong>Latência Real:</strong> {telemetriaInferencia.latenciaMs} ms
                     </div>
-                    <div>
-                      <strong>Tokens:</strong> {telemetriaInferencia.tokensEntrada} in /{" "}
-                      {telemetriaInferencia.tokensGerados} out
-                    </div>
-                    <div>
-                      <strong>Custo por Chamada:</strong>{" "}
-                      <span style={{ color: "#166534", fontWeight: "bold" }}>R$ 0,00 ($0.00)</span>
-                    </div>
-                    <div style={{ gridColumn: "1 / -1", wordBreak: "break-all", fontSize: "10px", color: "#64748b" }}>
-                      <strong>Hash Criptográfico de Auditoria (SHA-256):</strong> {telemetriaInferencia.hashAuditoria}
+                    <div style={{ gridColumn: "1 / -1", fontSize: "10px", color: "#64748b" }}>
+                      Custo, rastro e modelo usado ficam no painel do Cérebro (uso e rastros).
                     </div>
                   </div>
                 )}

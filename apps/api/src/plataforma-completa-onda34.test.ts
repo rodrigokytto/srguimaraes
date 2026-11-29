@@ -10,24 +10,10 @@ describe("Plataforma & IA 100% - Onda v34", () => {
     return app;
   };
 
-  it("1. Deve executar inferência em modelos abertos servidos internamente no GCP sem custo de token", async () => {
+  it("1. A rota de modelos abertos com custo e latência fixos não existe mais (404)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/plataforma/ia/modelos-abertos-gcp",
-      payload: {
-        modeloEscolhido: "deepseek_v3",
-        prompt: "Classifique o lead imobiliário com base na renda e perfil de crédito.",
-        temperatura: 0.2,
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.inferenciaGcpPropria.infraestrutura).toContain("Vertex AI");
-    expect(body.inferenciaGcpPropria.regiaoDatacenter).toContain("southamerica-east1");
-    expect(body.inferenciaGcpPropria.custoPorToken).toContain("R$ 0,00");
+    const resp = await app.inject({ method: "POST", url: "/api/plataforma/ia/modelos-abertos-gcp", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("2. Deve publicar ou agendar conteúdo multi-plataforma (Instagram, Facebook, TikTok)", async () => {

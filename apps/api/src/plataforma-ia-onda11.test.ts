@@ -560,3 +560,72 @@ describe("agentes declarados e Fotógrafo de acervo", () => {
     expect(outra.statusCode).toBe(404);
   });
 });
+
+describe("modelos abertos próprios: catálogo e saúde medida", () => {
+  const tsv = [
+    "# comentário",
+    "llm\tQwen/Qwen3.5-9B\tc202236235762e1c\tApache-2.0\tModelo principal\t-",
+    "embeddings\tBAAI/bge-m3\t5617a9f61b02\tMIT\tBusca semântica\t-",
+    "visao\tQwen/Qwen3-VL-8B-Instruct\t0c351dd0\tApache-2.0\tLeitura de documentos\treceita fica na ótica",
+  ].join("\n");
+
+  it("401 sem sessão; sem endpoint, não configurado; com endpoint, sonda com latência medida e gravada", async () => {
+    const requisitar = vi.fn(async (url: string | URL | Request) =>
+      String(url).startsWith("http://llm") ? new Response("{}", { status: 200 }) : new Response("x", { status: 503 }),
+    ) as unknown as typeof fetch;
+    const { app, registros } = await montar({
+      modelosAbertos: {
+        catalogo: async () => tsv,
+        endpoints: [
+          { papel: "llm", variavel: "IA_COMPATIVEL_URL", url: "http://llm:8080/v1", caminhoSaude: "/models" },
+          { papel: "embeddings", variavel: "IA_EMBEDDINGS_URL", url: "http://emb", caminhoSaude: "/health" },
+          { papel: "voz", variavel: "IA_TRANSCRICAO_URL", url: undefined, caminhoSaude: "/health" },
+        ],
+        requisitar,
+      },
+    });
+    expect((await app.inject({ method: "GET", url: "/api/ia/governanca/modelos-abertos" })).statusCode).toBe(401);
+    const r = (
+      await app.inject({
+        method: "GET",
+        url: "/api/ia/governanca/modelos-abertos",
+        headers: { authorization: "Bearer a" },
+      })
+    ).json();
+    expect(r.totalModelos).toBe(3);
+    expect(r.endpoints.map((x: { papel: string; estado: string }) => [x.papel, x.estado])).toEqual([
+      ["llm", "no_ar"],
+      ["embeddings", "fora_do_ar"],
+      ["voz", "nao_configurado"],
+    ]);
+    const llm = r.modelos.find((m: { familia: string }) => m.familia === "llm");
+    expect(llm).toMatchObject({ licencaPesos: "Apache-2.0", status: "no_ar", custoPorToken: null });
+    expect(typeof llm.latenciaMediaMs).toBe("number");
+    expect(r.modelos.find((m: { familia: string }) => m.familia === "visao").status).toBe("nao_configurado");
+    expect(JSON.stringify(r)).not.toMatch(/R\$ 0,00|412|DeepSeek|Llama/);
+    expect(requisitar).toHaveBeenCalledWith("http://llm:8080/v1/models", expect.anything());
+    expect(await registros.transacao(TENANT, (tx) => tx.listar("plataforma_ia_saude_modelo", E1))).toHaveLength(2);
+    expect(await registros.transacao(TENANT, (tx) => tx.listar("plataforma_ia_saude_modelo", E2))).toHaveLength(0);
+  });
+
+  it("inferência de teste vai ao Cérebro; sem IA, 503", async () => {
+    const sem = await montar({});
+    const r503 = await sem.app.inject({
+      method: "POST",
+      url: "/api/ia/governanca/inferencia",
+      headers: { authorization: "Bearer a" },
+      payload: { prompt: "Olá" },
+    });
+    expect(r503.statusCode).toBe(503);
+    const cerebro = vi.fn(async () => ({ texto: "Resposta do modelo." }));
+    const com = await montar({ cerebro });
+    const r = await com.app.inject({
+      method: "POST",
+      url: "/api/ia/governanca/inferencia",
+      headers: { authorization: "Bearer a" },
+      payload: { prompt: "Olá" },
+    });
+    expect(r.json()).toMatchObject({ ok: true, resposta: "Resposta do modelo." });
+    expect(cerebro).toHaveBeenCalledWith({ tenantId: TENANT, tarefa: "copiloto", prompt: "Olá" });
+  });
+});

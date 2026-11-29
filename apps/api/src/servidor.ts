@@ -123,6 +123,7 @@ import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import {
   depsPosVendaDoServidor,
+  endpointsModelosDoAmbiente,
   especialistaComiteDoModulo,
   especialistaOticaDoModulo,
   registrarPlataformaIaOnda11,
@@ -1431,6 +1432,11 @@ await registrarPlataformaIaOnda11(app, {
   }),
   cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
   modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
+  modelosAbertos: {
+    catalogo: () =>
+      readFile(process.env.IA_CATALOGO_MODELOS ?? new URL("../../../vendor/modelos.tsv", import.meta.url), "utf8"),
+    endpoints: endpointsModelosDoAmbiente(process.env),
+  },
   acervo: imobiliaria.repositorio,
   leitorFotos: leitoresImobiliaria.fotos,
   especialistas: {

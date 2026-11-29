@@ -10,6 +10,10 @@
  * - Especialistas com plano e aprovação humana: o especialista de estoque da ótica e o comitê de crédito leem o
  *   dado gravado (estoque inteligente; análise do dossiê), propõem um plano (justificativa pelo Cérebro ou por
  *   regra marcada) e nada executa antes da aprovação de outra pessoa com a permissão do especialista.
+ * - Modelos abertos próprios: catálogo de vendor/modelos.tsv (licença dos pesos e revisão) e saúde de cada
+ *   endpoint configurado (IA_COMPATIVEL_URL, IA_EMBEDDINGS_URL...) medida na hora, com timeout; o resultado e a
+ *   data ficam gravados. Sem endpoint, "não configurado"; nada de custo, latência ou região escritos no código.
+ *   A inferência de teste vai ao Cérebro; sem IA, 503.
  * - Agentes: a lista vem só dos agentes declarados pelos módulos ligados (`agentes` do contrato do modulo-sdk).
  *   O Fotógrafo de acervo mostra as análises gravadas pelo modelo de visão (nada de nota ou foto fixa).
  *
@@ -36,7 +40,55 @@ const TIPO = {
   posVenda: "plataforma_pos_venda",
   plano: "plataforma_plano_especialista",
   auditoria: "plataforma_ia_auditoria",
+  saudeModelo: "plataforma_ia_saude_modelo",
 };
+
+export type PapelModelo = "llm" | "guarda" | "embeddings" | "rerank" | "voz" | "visao" | "texto";
+export interface EndpointModelo {
+  papel: PapelModelo;
+  /** Variável de ambiente que configura o endpoint (o valor não é exposto). */
+  variavel: string;
+  url: string | undefined;
+  /** Caminho da sonda de saúde (llama.cpp e TEI: /health; compatível OpenAI: /models). */
+  caminhoSaude: string;
+}
+export interface LinhaModelo {
+  uso: string;
+  modelo: string;
+  revisao: string;
+  licencaPesos: string;
+  papel: string;
+  tratamento: string;
+}
+
+/** Lê o vendor/modelos.tsv (uso, modelo, revisão, licença dos pesos, papel, tratamento). */
+export function lerCatalogoModelos(tsv: string): LinhaModelo[] {
+  return tsv
+    .split("\n")
+    .map((l) => l.trimEnd())
+    .filter((l) => l && !l.startsWith("#"))
+    .map((l) => l.split("\t"))
+    .filter((c) => c.length >= 5)
+    .map(([uso, modelo, revisao, licencaPesos, papel, tratamento]) => ({
+      uso: uso ?? "",
+      modelo: modelo ?? "",
+      revisao: revisao ?? "",
+      licencaPesos: licencaPesos ?? "",
+      papel: papel ?? "",
+      tratamento: tratamento && tratamento !== "-" ? tratamento : "",
+    }));
+}
+
+/** Endpoints dos modelos próprios a partir do ambiente (mesmas variáveis do mod-ia). */
+export function endpointsModelosDoAmbiente(env: Record<string, string | undefined>): EndpointModelo[] {
+  return [
+    { papel: "llm", variavel: "IA_COMPATIVEL_URL", url: env.IA_COMPATIVEL_URL, caminhoSaude: "/models" },
+    { papel: "guarda", variavel: "IA_GUARDA_URL", url: env.IA_GUARDA_URL, caminhoSaude: "/health" },
+    { papel: "embeddings", variavel: "IA_EMBEDDINGS_URL", url: env.IA_EMBEDDINGS_URL, caminhoSaude: "/health" },
+    { papel: "rerank", variavel: "IA_RERANK_URL", url: env.IA_RERANK_URL, caminhoSaude: "/health" },
+    { papel: "voz", variavel: "IA_TRANSCRICAO_URL", url: env.IA_TRANSCRICAO_URL, caminhoSaude: "/health" },
+  ];
+}
 
 /** Cérebro da plataforma (mod-ia): executa a tarefa com moderação, rastro e custo. */
 export type ExecutarCerebro = (p: {
@@ -114,6 +166,13 @@ export interface DepsPlataformaIaOnda11 {
     listarImoveis: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
     obterImovelPorChave: (tenantId: string, empresaId: string, chave: string) => Promise<Imovel | null>;
     salvarImovel: (imovel: Imovel) => Promise<unknown>;
+  };
+  /** Modelos abertos: conteúdo do vendor/modelos.tsv e endpoints configurados. */
+  modelosAbertos?: {
+    catalogo: () => Promise<string>;
+    endpoints: EndpointModelo[];
+    requisitar?: typeof fetch;
+    tempoLimiteMs?: number;
   };
   /** Modelo de visão configurado (IMOB_LEITOR_FOTOS); null quando não há. */
   leitorFotos?: { descricao: string } | null;
@@ -802,6 +861,123 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
       });
       await auditar(e, "fotografo.capa.aceita", `${b.imovelCodigo}:${b.fotoId}`);
       return { ok: true, mensagem: `Capa do imóvel ${b.imovelCodigo} registrada.` };
+    }),
+  );
+
+  // -----------------------------------------------------------------------------------------------------------
+  // Modelos abertos próprios: catálogo com licença dos pesos e saúde medida do endpoint configurado
+  // -----------------------------------------------------------------------------------------------------------
+  type SaudeEndpoint = {
+    papel: PapelModelo;
+    variavel: string;
+    estado: "nao_configurado" | "no_ar" | "fora_do_ar";
+    http: number | null;
+    latenciaMs: number | null;
+    verificadoEm: string | null;
+    detalhe: string;
+  };
+  const sondar = async (ep: EndpointModelo): Promise<SaudeEndpoint> => {
+    const base = { papel: ep.papel, variavel: ep.variavel };
+    if (!ep.url)
+      return {
+        ...base,
+        estado: "nao_configurado",
+        http: null,
+        latenciaMs: null,
+        verificadoEm: null,
+        detalhe: `${ep.variavel} não definida.`,
+      };
+    const requisitar = deps.modelosAbertos?.requisitar ?? fetch;
+    const inicio = performance.now();
+    const em = agora().toISOString();
+    try {
+      const r = await requisitar(`${ep.url.replace(/\/+$/, "")}${ep.caminhoSaude}`, {
+        redirect: "error",
+        signal: AbortSignal.timeout(deps.modelosAbertos?.tempoLimiteMs ?? 5_000),
+      });
+      const latenciaMs = Math.round(performance.now() - inicio);
+      return {
+        ...base,
+        estado: r.ok ? "no_ar" : "fora_do_ar",
+        http: r.status,
+        latenciaMs,
+        verificadoEm: em,
+        detalhe: r.ok ? `Respondeu HTTP ${r.status}.` : `Respondeu HTTP ${r.status}.`,
+      };
+    } catch (err) {
+      return {
+        ...base,
+        estado: "fora_do_ar",
+        http: null,
+        latenciaMs: null,
+        verificadoEm: em,
+        detalhe: err instanceof Error && err.name === "TimeoutError" ? "Sem resposta no tempo limite." : "Sem conexão.",
+      };
+    }
+  };
+
+  app.get(
+    "/api/ia/governanca/modelos-abertos",
+    rota("ia.ler", async (e) => {
+      const m = deps.modelosAbertos;
+      if (!m) throw new ErroHttp(503, "Catálogo de modelos abertos indisponível neste servidor.");
+      const linhas = lerCatalogoModelos(await m.catalogo().catch(() => ""));
+      const saude = await Promise.all(m.endpoints.map(sondar));
+      await repo.transacao(e.tenantId, async (tx) => {
+        for (const s of saude.filter((x) => x.verificadoEm))
+          await tx.salvar(TIPO.saudeModelo, `${s.papel}:${s.verificadoEm}`, e.empresaId, s);
+      });
+      const porPapel = new Map(saude.map((s) => [s.papel, s]));
+      const ROTULO: Record<SaudeEndpoint["estado"], string> = {
+        nao_configurado: "Endpoint não configurado",
+        no_ar: "Endpoint no ar",
+        fora_do_ar: "Endpoint fora do ar",
+      };
+      return {
+        ok: true,
+        origem: "vendor/modelos.tsv + sonda dos endpoints",
+        endpoints: saude,
+        totalModelos: linhas.length,
+        modelos: linhas.map((l) => {
+          const s = porPapel.get(l.uso as PapelModelo);
+          return {
+            id: `${l.uso}:${l.modelo}`,
+            nome: l.modelo,
+            familia: l.uso,
+            parametros: `Pesos ${l.licencaPesos}`,
+            versao: l.revisao.slice(0, 12),
+            licencaPesos: l.licencaPesos,
+            hardwareGcp: s ? `${ROTULO[s.estado]} (${s.variavel})` : "Sem endpoint próprio nesta instalação",
+            latenciaMediaMs: s?.latenciaMs ?? null,
+            tokensPorSegundo: null,
+            custoPorToken: null,
+            status: s?.estado ?? "nao_configurado",
+            casosDeUso: [l.papel, ...(l.tratamento ? [l.tratamento] : [])],
+          };
+        }),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/ia/governanca/inferencia",
+    rota("ia.usar", async (e, req) => {
+      const b = z
+        .object({ prompt: z.string().trim().min(1).max(4000), modeloId: z.string().max(200).optional() })
+        .parse(req.body ?? {});
+      if (!deps.cerebro) throw new ErroHttp(503, "IA não configurada: nenhum provedor ligado ao Cérebro.");
+      const inicio = performance.now();
+      const r = await deps.cerebro({ tenantId: e.tenantId, tarefa: "copiloto", prompt: b.prompt });
+      const latenciaMs = Math.round(performance.now() - inicio);
+      if (r.bloqueado) throw new ErroHttp(422, "A moderação bloqueou este pedido.");
+      return {
+        ok: true,
+        resposta: r.texto,
+        latenciaMs,
+        provedorExecucao: "Cérebro da plataforma (rota da tarefa copiloto)",
+        // O modelo escolhido na tela não muda a rota: quem decide é a configuração da tarefa no Cérebro.
+        modeloSolicitado: b.modeloId ?? null,
+      };
     }),
   );
 

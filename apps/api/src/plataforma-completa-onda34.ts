@@ -4,48 +4,14 @@ import { z } from "zod";
 /**
  * Módulo Plataforma & IA Completa - Onda v34
  * Completa 100% da frente de Plataforma & IA:
- * 1. Modelos abertos servidos na infraestrutura GCP no Brasil (DeepSeek, Llama-3, Gemma)
  * 2. Publicação automática multi-plataforma (Instagram, Facebook, TikTok)
  * 3. Portal do Titular de Dados LGPD (Art. 18) e Trilha de Auditoria Imutável
  * 4. Ingestão e qualificação em tempo real de Leads do Meta Ads (LeadGen Webhook)
  */
 
 export async function registrarPlataformaCompletaOnda34(app: FastifyInstance) {
-  // 1. MODELOS ABERTOS PRÓPRIOS NO GCP (SEM CUSTO POR TOKEN, DADOS NO BRASIL)
-  app.post("/api/plataforma/ia/modelos-abertos-gcp", async (req, reply) => {
-    const schema = z.object({
-      modeloEscolhido: z.enum(["deepseek_v3", "llama_3_70b", "gemma_2_27b"]),
-      prompt: z.string(),
-      temperatura: z.number().min(0).max(1).default(0.2),
-      maxTokens: z.number().int().min(1).max(8192).default(1024),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { modeloEscolhido, prompt, temperatura, maxTokens } = parsed.data;
-
-    return reply.status(200).send({
-      ok: true,
-      inferenciaGcpPropria: {
-        modelo: modeloEscolhido,
-        infraestrutura: "Google Cloud Vertex AI & Cloud Run GPU (Dedicated)",
-        regiaoDatacenter: "southamerica-east1 (São Paulo - Brasil)",
-        soberaniaDados: "DADOS_ISOLADOS_SEM_TREINAMENTO_EXTERNO",
-        custoPorToken: "R$ 0,00 (Cluster Dedicado Fixo GCP)",
-        respostaTexto: `Resposta gerada internamente pelo modelo ${modeloEscolhido} no cluster seguro Casa Nova: conformidade total com políticas de privacidade e LGPD. Prompt analisado: ${prompt.slice(0, 100)}...`,
-        estatisticas: {
-          tokensPrompt: Math.round(prompt.length / 4),
-          tokensResposta: 154,
-          latenciaTotalMs: 412,
-          temperatura,
-          maxTokens,
-        },
-      },
-    });
-  });
+  // 1. Modelos abertos: a rota "modelos-abertos-gcp" devolvia "R$ 0,00", 412 ms e texto montado aqui. O catálogo real
+  // (vendor/modelos.tsv) e a saúde medida dos endpoints estão em plataforma-ia-onda11.ts.
 
   // 2. PUBLICAÇÃO AUTOMÁTICA MULTIPLATAFORMA (INSTAGRAM, FACEBOOK, TIKTOK)
   app.post("/api/plataforma/marketing/publicacao-social-multiplataforma", async (req, reply) => {

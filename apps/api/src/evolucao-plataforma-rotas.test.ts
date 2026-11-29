@@ -12,53 +12,13 @@ import {
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 
 describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
-  it("deve gerenciar Governança de IA com Modelos Abertos no GCP e custo zero por token", async () => {
+  it("a lista fixa de modelos no GCP e a inferência por emulação saíram deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/ia/governanca/modelos-abertos",
-    });
-
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.ok).toBe(true);
-    expect(data.modelos.length).toBeGreaterThanOrEqual(6);
-    expect(data.modelos[0].custoPorToken).toBe(0);
-    expect(data.soberaniaDados).toContain("VPC privada");
-    expect(data.statusCluster).toBe("operacional");
-
-    // Testar inferência
-    const resInf = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "Minuta de compra e venda de imóvel em Tangará da Serra",
-      },
-    });
-
-    expect(resInf.statusCode).toBe(200);
-    const dataInf = JSON.parse(resInf.payload);
-    expect(dataInf.ok).toBe(true);
-    expect(dataInf.custoApiExterna).toContain("$0.00");
-    expect(dataInf.tokensGerados).toBeGreaterThan(10);
-    expect(dataInf.tokensEntrada).toBeGreaterThan(0);
-    expect(dataInf.hashAuditoria).toBeDefined();
-    expect(dataInf.resposta).toContain("Tangará da Serra");
-
-    // Testar validação de prompt vazio
-    const resVazio = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "",
-      },
-    });
-    expect(resVazio.statusCode).toBe(400);
-  }, 15000);
+    expect((await app.inject({ method: "GET", url: "/api/ia/governanca/modelos-abertos" })).statusCode).toBe(404);
+    const inf = await app.inject({ method: "POST", url: "/api/ia/governanca/inferencia", payload: { prompt: "x" } });
+    expect(inf.statusCode).toBe(404);
+  });
 
   it("deve consultar a Base de Conhecimento Aprovada com Versão e Página Citada", async () => {
     const app = fastify();
