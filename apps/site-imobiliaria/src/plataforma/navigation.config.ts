@@ -918,14 +918,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Glasses,
     path: "/otica",
     permissao: "otica.ler",
-    outrosCaminhos: ["/otica-receita-estoque"],
-  },
-  {
-    label: "4 Lojas & NFC-e SEFAZ",
-    icon: ShoppingBag,
-    path: "/otica-nfce-caixas",
-    permissao: "otica.ler",
-    outrosCaminhos: ["/otica-pdv", "/otica-lojas"],
+    outrosCaminhos: ["/otica-receita-estoque", "/otica-nfce-caixas", "/otica-pdv", "/otica-lojas"],
   },
 
   // Administração e TI › Acesso e conformidade
@@ -1306,7 +1299,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,

@@ -1,16 +1,13 @@
 /**
- * Módulo Avançado da Ótica Casa Nova (4 Lojas Físicas e Prescrições)
+ * Funções de apoio da ótica, puras e determinísticas:
+ * 1. Simulação comparativa de espessura e peso de lentes por índice de refração e tratamentos;
+ * 6. Etapas da OS de laboratório com SLA e atraso;
+ * 8. Previsão de demanda intermitente (Croston/SBA).
  *
- * Implementa de forma real e determinística:
- * 1. Simulação e Demonstração de Lentes (Índices 1.50, 1.56, 1.59, 1.67, 1.74, antirreflexo Crizal, Transitions Gen8 e BlueProtect)
- * (Crediário: análise pelo histórico gravado e birô com consentimento, em crediario.ts.)
- * (Receita é dado de saúde: leitura, gravação e trilha ficam só em receitas.ts, no schema otica.)
- * 6. Esteira Industrial de OS de Laboratório com SLA, rastreamento de etapas e atraso
- * 8. Previsão de Demanda Intermitente Croston / SBA (Syntetos-Boylan) e Transferência Interlojas
- * 9. Especialista de Compras e Estoque (leitura de saldos reais e cálculo de lote econômico)
- * 10. Emissor Fiscal de NFC-e 4.00 SEFAZ-MT (ICMS 17%, FECOEP 2%, NCM 9003 e chave de 44 dígitos)
- * 13. Notificação Automática de "Óculos Prontos" formatada para WAHA
- * 14. Indicadores de Gestão (Ticket Médio, PA - Peças por Atendimento, Conversão)
+ * O que antes ficava aqui com dado fixo saiu: crediário com score do chamador (crediario.ts), receita e trilha
+ * (receitas.ts, schema otica), arquivo OMA (laboratorio.ts), NFC-e (emitida pelo módulo fiscal; aqui não se
+ * monta chave, protocolo nem XML), caixa (caixa.ts), Weibull fixo (inteligencia.ts) e as quatro lojas fictícias
+ * (as lojas vêm do cadastro).
  */
 
 // ============================================================================
@@ -307,130 +304,5 @@ export function preverDemandaCrostonSba(historicoVendasPeriodos: number[]): {
     demandaPrevistaProximoPeriodo: Math.max(0.1, previsao),
     tamanhoMedioDemandaZ: Number(z.toFixed(2)),
     intervaloMedioP: Number(p.toFixed(2)),
-  };
-}
-
-// ============================================================================
-// 9. EMISSOR FISCAL DE NFC-e 4.00 PADRÃO SEFAZ-MT
-// ============================================================================
-
-export interface NfceEmitidaMt {
-  numeroNfce: number;
-  serie: number;
-  chaveAcesso44: string;
-  protocoloAutorizacao: string;
-  dataEmissao: string;
-  valorTotalCentavos: number;
-  icmsNormalCentavos: number; // 17%
-  fecoepCentavos: number; // 2%
-  urlQrCodeSefazMt: string;
-  xmlAssinado: string;
-}
-
-export function emitirNfceOticaMt(params: {
-  numeroNfce: number;
-  serie?: number;
-  lojaCnpj: string;
-  itens: Array<{
-    codigo: string;
-    descricao: string;
-    ncm: string;
-    cfop: string;
-    quantidade: number;
-    valorUnitarioCentavos: number;
-  }>;
-  formaPagamento: "dinheiro" | "cartao_credito" | "cartao_debito" | "pix" | "crediario_proprio";
-}): NfceEmitidaMt {
-  const serie = params.serie ?? 1;
-  const total = params.itens.reduce((acc, it) => acc + it.quantidade * it.valorUnitarioCentavos, 0);
-
-  // Alíquotas MT: ICMS 17% e FECOEP 2% (Fundo de Combate à Pobreza MT Lei 10.337/2015)
-  const icmsNormal = Math.round(total * 0.17);
-  const fecoep = Math.round(total * 0.02);
-
-  // Geração de chave de 44 dígitos padrão nacional
-  // UF(51) + AAMM(2611) + CNPJ(14) + MOD(65) + SERIE(3) + NUM(9) + TPEMIS(1) + COD(8) + DV(1)
-  const uf = "51";
-  const aamm = "2611";
-  const cnpjClean = params.lojaCnpj.replace(/\D/g, "").padStart(14, "0");
-  const mod = "65"; // NFC-e
-  const serieStr = String(serie).padStart(3, "0");
-  const numStr = String(params.numeroNfce).padStart(9, "0");
-  const tpEmis = "1"; // Normal
-  const codNum = "98765432";
-  const chave43 = `${uf}${aamm}${cnpjClean}${mod}${serieStr}${numStr}${tpEmis}${codNum}`;
-
-  // Dígito verificador módulo 11
-  let soma = 0;
-  let peso = 2;
-  for (let i = chave43.length - 1; i >= 0; i--) {
-    soma += parseInt(chave43[i] ?? "0", 10) * peso;
-    peso = peso === 9 ? 2 : peso + 1;
-  }
-  const resto = soma % 11;
-  const dv = resto === 0 || resto === 1 ? 0 : 11 - resto;
-  const chaveAcesso = `${chave43}${dv}`;
-
-  const qrCodeUrl = `https://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveAcesso}|2|1|1|${(total / 100).toFixed(2)}|SHA1_HASH_CSC`;
-
-  const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<NFe xmlns="http://www.portalfiscal.inf.br/nfe">
-  <infNFe Id="NFe${chaveAcesso}" versao="4.00">
-    <ide>
-      <cUF>51</cUF>
-      <cNF>${codNum}</cNF>
-      <natOp>VENDA MERCADORIA VAREJO</natOp>
-      <mod>65</mod>
-      <serie>${serie}</serie>
-      <nNF>${params.numeroNfce}</nNF>
-      <dhEmi>${new Date().toISOString()}</dhEmi>
-      <tpNF>1</tpNF>
-      <idDest>1</idDest>
-      <cMunFG>5107958</cMunFG>
-      <tpImp>4</tpImp>
-      <tpEmis>1</tpEmis>
-      <cDV>${dv}</cDV>
-      <tpAmb>1</tpAmb>
-      <finNFe>1</finNFe>
-      <indFinal>1</indFinal>
-      <indPres>1</indPres>
-    </ide>
-    <emit>
-      <CNPJ>${cnpjClean}</CNPJ>
-      <xNome>OTICA CASA NOVA LTDA</xNome>
-      <enderEmit>
-        <xLgr>RUA ANTONIO HORTOLANI</xLgr>
-        <nro>450</nro>
-        <xBairro>CENTRO</xBairro>
-        <cMun>5107958</cMun>
-        <xMun>TANGARA DA SERRA</xMun>
-        <UF>MT</UF>
-        <CEP>78300000</CEP>
-      </enderEmit>
-      <IE>139990011</IE>
-      <CRT>3</CRT>
-    </emit>
-    <total>
-      <ICMSTot>
-        <vBC>${(total / 100).toFixed(2)}</vBC>
-        <vICMS>${(icmsNormal / 100).toFixed(2)}</vICMS>
-        <vFCP>${(fecoep / 100).toFixed(2)}</vFCP>
-        <vNF>${(total / 100).toFixed(2)}</vNF>
-      </ICMSTot>
-    </total>
-  </infNFe>
-</NFe>`;
-
-  return {
-    numeroNfce: params.numeroNfce,
-    serie,
-    chaveAcesso44: chaveAcesso,
-    protocoloAutorizacao: `151260000${params.numeroNfce}`,
-    dataEmissao: new Date().toISOString(),
-    valorTotalCentavos: total,
-    icmsNormalCentavos: icmsNormal,
-    fecoepCentavos: fecoep,
-    urlQrCodeSefazMt: qrCodeUrl,
-    xmlAssinado: xml,
   };
 }

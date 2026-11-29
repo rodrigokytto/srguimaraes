@@ -1,10 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  emitirNfceOticaMt,
-  gerenciarOsLaboratorio,
-  preverDemandaCrostonSba,
-  simularEspessuraEPesoLente,
-} from "./otica-avancada.ts";
+import { gerenciarOsLaboratorio, preverDemandaCrostonSba, simularEspessuraEPesoLente } from "./otica-avancada.ts";
 
 describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Competitiva", () => {
   it("1. deve simular espessura e peso de lentes comparando índices 1.50 a 1.74", () => {
@@ -50,31 +45,5 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     expect(prev.demandaPrevistaProximoPeriodo).toBeGreaterThan(0);
     expect(prev.tamanhoMedioDemandaZ).toBeGreaterThan(0);
     expect(prev.intervaloMedioP).toBeGreaterThan(0);
-  });
-
-  it("9. deve emitir NFC-e 4.00 SEFAZ-MT com ICMS 17%, FECOEP 2% e chave de 44 dígitos válida", () => {
-    const nfce = emitirNfceOticaMt({
-      numeroNfce: 1045,
-      serie: 1,
-      lojaCnpj: "12.345.678/0001-90",
-      itens: [
-        {
-          codigo: "ARM-101",
-          descricao: "Armação Acetato Casa Nova Classic",
-          ncm: "9003.11.00",
-          cfop: "5.102",
-          quantidade: 1,
-          valorUnitarioCentavos: 40000, // R$ 400,00
-        },
-      ],
-      formaPagamento: "pix",
-    });
-
-    expect(nfce.chaveAcesso44).toHaveLength(44);
-    expect(nfce.valorTotalCentavos).toBe(40000);
-    expect(nfce.icmsNormalCentavos).toBe(6800); // 17% de 400
-    expect(nfce.fecoepCentavos).toBe(800); // 2% de 400
-    expect(nfce.urlQrCodeSefazMt).toContain("sefaz.mt.gov.br/nfce");
-    expect(nfce.xmlAssinado).toContain("<vFCP>8.00</vFCP>");
   });
 });

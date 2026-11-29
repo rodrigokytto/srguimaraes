@@ -135,7 +135,6 @@ const FinanceiroRazao = lazy(() => import("./plataforma/financeiro/FinanceiroRaz
 const RoletaDistribuicaoLeads = lazy(() => import("./plataforma/RoletaDistribuicaoLeads"));
 const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCobrancaEDimob"));
 const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
-const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
 const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
 const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
@@ -927,17 +926,10 @@ export function App() {
         <Route path="obras-cronograma" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
         <Route path="sinapi-obras" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
 
-        {/* Ótica 4 Lojas Físicas Reais, Frente de Caixa & NFC-e SEFAZ */}
-        <Route
-          path="otica-nfce-caixas"
-          element={
-            <Suspense fallback={espera}>
-              <PainelOticaNfceCaixa />
-            </Suspense>
-          }
-        />
-        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
-        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+        {/* Lojas, caixa e PDV da ótica ficam na tela real; NFC-e só com a chave do provedor fiscal. */}
+        <Route path="otica-nfce-caixas" element={<Navigate to="/plataforma/otica" replace />} />
+        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica" replace />} />
+        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica" replace />} />
 
         <Route
           path="captacao"
