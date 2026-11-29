@@ -54,12 +54,26 @@ describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
       });
       expect(sub.statusCode, modulo).toBe(422);
     }
+    // Termo de saúde ocular na ação ou na entidade também fica fora, mesmo com módulo neutro.
+    for (const campos of [
+      { modulo: "Cadastros", acao: "LER_RECEITA_OFTALMOLOGICA", entidadeAfetada: "Registro" },
+      { modulo: "Cadastros", acao: "GRAVAR", entidadeAfetada: "Exame de optometria" },
+      { modulo: "Vendas", acao: "ver", entidadeAfetada: "Ficha da ótica" },
+    ]) {
+      const sub = await app.inject({
+        method: "POST",
+        url: "/api/erp/gestao/auditoria-trilha/registrar",
+        headers: { authorization: "Bearer adm" },
+        payload: campos,
+      });
+      expect(sub.statusCode, JSON.stringify(campos)).toBe(422);
+    }
     // "Receita" do financeiro (faturamento) não é receita oftalmológica: segue na trilha geral.
     const financeiro = await app.inject({
       method: "POST",
       url: "/api/erp/gestao/auditoria-trilha/registrar",
       headers: { authorization: "Bearer adm" },
-      payload: { modulo: "Receitas", acao: "BAIXAR", entidadeAfetada: "Título" },
+      payload: { modulo: "Receitas", acao: "BAIXAR_RECEITA", entidadeAfetada: "Título de receita" },
     });
     expect(financeiro.statusCode).toBe(201);
     const logs = (

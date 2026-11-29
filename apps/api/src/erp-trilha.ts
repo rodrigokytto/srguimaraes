@@ -175,13 +175,15 @@ export async function registrarTrilhaErp(app: FastifyInstance, deps: DepsBaseErp
   const registrarManual = rota(true, async (c, req, reply) => {
     const d = entradaManual.parse(req.body ?? {});
     // Acesso à receita oftalmológica tem trilha própria no schema otica: nunca entra na trilha geral.
-    // "RECEITA" sozinho não entra: no ERP é faturamento.
+    // Vale para módulo, ação e entidade. "RECEITA" sozinho não entra: no ERP é faturamento.
     if (
-      /OTICA|OFTALM|OPTOMETR/.test(
-        d.modulo
-          .normalize("NFD")
-          .replace(/[\u0300-\u036f]/g, "")
-          .toUpperCase(),
+      [d.modulo, d.acao, d.entidadeAfetada].some((campo) =>
+        /OTICA|OFTALM|OPTOMETR/.test(
+          String(campo ?? "")
+            .normalize("NFD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .toUpperCase(),
+        ),
       )
     )
       return reply.code(422).send({ ok: false, erro: "Acessos da Ótica ficam na trilha própria do módulo." });
