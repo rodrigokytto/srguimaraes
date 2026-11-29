@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { TokenMascarado } from "../components/TokenMascarado";
 import { chamar, dataBr, moeda } from "./operacao/api";
 
 /**
@@ -234,7 +235,7 @@ export function RedeParceriasEquipe() {
       {aviso && <p className="nota">{aviso}</p>}
       {link && (
         <p style={{ ...caixa, background: "#f0fdf4" }}>
-          Link de aceite (aparece só agora): <code style={{ wordBreak: "break-all" }}>{link}</code>
+          Link de aceite (aparece só agora): <TokenMascarado valor={link} rotulo="link" />
         </p>
       )}
 
