@@ -37,7 +37,7 @@ export function lerBase64(arquivo: File): Promise<string> {
 }
 
 /** Imóveis do acervo da empresa (código e título), para escolher nas abas. */
-export function useAcervo() {
+function useAcervo() {
   const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);
   useEffect(() => {
     chamar<{ imoveis: { codigo: string; titulo: string }[] }>("/api/imobiliaria/tour360").then(

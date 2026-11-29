@@ -20,12 +20,12 @@ import { criarClientesDirectd } from "./diligencia-fornecedores.ts";
 const TIPO = "analise_credito_locacao";
 const LER = "imobiliaria.lead.ler";
 const GRAVAR = "imobiliaria.lead.gravar";
-export const VERSAO_REGRAS_CREDITO = "locacao-2026.11";
+const VERSAO_REGRAS_CREDITO = "locacao-2026.11";
 
 export type DecisaoCredito = "aprovado" | "aprovado_com_garantia" | "reprovado";
-export type GarantiaLocaticia = "caucao" | "fiador" | "seguro_fianca" | "titulo_capitalizacao" | "credpago_fianca";
+type GarantiaLocaticia = "caucao" | "fiador" | "seguro_fianca" | "titulo_capitalizacao" | "credpago_fianca";
 
-export interface ConsentimentoPretendente {
+interface ConsentimentoPretendente {
   aceite: true;
   finalidade: "analise_locaticia";
   registradoEm: string;
@@ -90,11 +90,11 @@ export function clienteBiroDoAmbiente(
   return env.BIRO_DIRECTD === "quod" ? dd.biroQuod : dd.biroBoaVista;
 }
 
-export function limparDigitos(str: string): string {
+function limparDigitos(str: string): string {
   return str.replace(/\D/g, "");
 }
 
-export function cpfValido(cpfRaw: string): boolean {
+function cpfValido(cpfRaw: string): boolean {
   const d = limparDigitos(cpfRaw);
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
   for (const n of [9, 10]) {
@@ -105,7 +105,7 @@ export function cpfValido(cpfRaw: string): boolean {
   return true;
 }
 
-export function formatarMoedaCentavos(centavos: number): string {
+function formatarMoedaCentavos(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
@@ -116,7 +116,7 @@ const PESO: Record<RegraAplicada["resultado"], number> = { informativo: 0, ok: 0
  * pendências acima de R$ 2.000 reprovam, abaixo pedem garantia; restrição ou cheque sem fundo pedem garantia;
  * score abaixo de 400 reprova, abaixo de 600 pede garantia. Score ausente não aprova nem reprova: fica registrado.
  */
-export function parecerCredito(e: {
+function parecerCredito(e: {
   rendaComprovadaCentavos: number;
   totalLocacaoCentavos: number;
   biro: ResultadoBiro;

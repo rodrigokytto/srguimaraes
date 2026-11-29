@@ -90,7 +90,7 @@ export function problemasRoteiro(
 
 // ============================================================================================ E9 — investimento
 
-export const mediana = (v: number[]) => {
+const mediana = (v: number[]) => {
   if (!v.length) return null;
   const o = [...v].sort((a, b) => a - b);
   const m = Math.floor(o.length / 2);
@@ -99,7 +99,7 @@ export const mediana = (v: number[]) => {
 const arred = (n: number, casas = 2) => Math.round(n * 10 ** casas) / 10 ** casas;
 
 /** O mínimo do acervo para usar uma mediana (abaixo disso, a resposta é "sem registro"). */
-export const AMOSTRA_MINIMA = 3;
+const AMOSTRA_MINIMA = 3;
 
 export interface ImovelInvestimento {
   codigo: string;
@@ -195,7 +195,7 @@ export interface Cdi {
   serie: 4389;
   consultadoEm: string;
 }
-export const FONTE_CDI = "Banco Central do Brasil, SGS 4389 (taxa DI anualizada, base 252)";
+const FONTE_CDI = "Banco Central do Brasil, SGS 4389 (taxa DI anualizada, base 252)";
 export const URL_SGS_4389 = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json";
 
 /** Lê a resposta da série SGS 4389 (`[{data: "dd/mm/aaaa", valor: "14,90"}]`); null quando o formato não bate. */
@@ -299,7 +299,7 @@ export function jsonCanonico(v: unknown): string {
 
 // ============================================================================================ E10 — bairro (OSM)
 
-export const CATEGORIAS_BAIRRO = {
+const CATEGORIAS_BAIRRO = {
   escola: { rotulo: "Escolas e creches", filtros: [["amenity", "school|kindergarten|college|university"]] },
   saude: { rotulo: "Saúde", filtros: [["amenity", "hospital|clinic|doctors|pharmacy"]] },
   mercado: { rotulo: "Mercados e padarias", filtros: [["shop", "supermarket|convenience|bakery|greengrocer"]] },
@@ -314,7 +314,7 @@ export const CATEGORIAS_BAIRRO = {
   seguranca: { rotulo: "Segurança", filtros: [["amenity", "police|fire_station"]] },
   banco: { rotulo: "Bancos e caixas", filtros: [["amenity", "bank|atm"]] },
 } as const;
-export type CategoriaBairro = keyof typeof CATEGORIAS_BAIRRO;
+type CategoriaBairro = keyof typeof CATEGORIAS_BAIRRO;
 export const FONTE_OSM = "OpenStreetMap (Overpass API) · © colaboradores do OpenStreetMap, licença ODbL";
 
 /** Consulta Overpass QL dos equipamentos públicos num raio (metros) em volta do ponto. */
