@@ -163,14 +163,13 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(remessa.sucesso).toBe(true);
     expect(remessa.nomeArquivo).toMatch(/\.REM$/);
 
+    // O retorno fixo saiu: o arquivo do banco entra pelo razão (upload-cnab).
     const respRetorno = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/processar-retorno",
     });
-    expect(respRetorno.statusCode).toBe(200);
-    const retorno = JSON.parse(respRetorno.body);
-    expect(retorno.sucesso).toBe(true);
-    expect(retorno.conciliacaoD0).toBe(true);
+    expect(respRetorno.statusCode).toBe(410);
+    expect(JSON.parse(respRetorno.body).erro).toMatch(/upload-cnab/);
   });
 
   it("9. Perdas & Inventário Cíclico: audita avarias de canteiro e acuracidade Bloco K", async () => {

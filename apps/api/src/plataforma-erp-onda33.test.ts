@@ -129,7 +129,7 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.operacaoPdv.valorCentavos).toBe(185000);
   });
 
-  it("6. Deve processar conciliação bancária de extrato OFX/CNAB com lançamentos do razão", async () => {
+  it("6. Conciliação OFX/CNAB fixa foi desativada (410) em favor do razão", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
@@ -157,11 +157,9 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
       },
     });
 
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.conciliacaoBancaria.taxaSucessoConciliacaoPct).toBe(100.0);
-    expect(body.conciliacaoBancaria.totalLinhasConciliadas).toBe(2);
+    // A rota marcava tudo como conciliado sem ler arquivo: agora aponta para a conciliação real do razão.
+    expect(resp.statusCode).toBe(410);
+    expect(resp.json().erro).toMatch(/upload-cnab/);
   });
 
   it("7. Deve processar folha de pagamento, apurar comissões e gerar evento eSocial S-1200", async () => {

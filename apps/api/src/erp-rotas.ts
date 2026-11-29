@@ -2602,16 +2602,13 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest) => {
-    return {
-      sucesso: true,
-      titulosBaixados: 4,
-      valorLiquidado: 18450.0,
-      tarifasBancarias: 16.8,
-      conciliacaoD0: true,
-      mensagem: "Arquivo de retorno CNAB processado e títulos baixados no Razão Único.",
-    };
-  });
+  // Respondia "4 títulos baixados" fixos sem ler arquivo. O retorno CNAB real entra pelo razão.
+  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      sucesso: false,
+      erro: "Rota desativada. Envie o retorno CNAB em /api/admin/razao/conciliacao/upload-cnab e concilie as linhas.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
   // 13. Perdas, Avarias de Obra & Inventário Cíclico (SPED Bloco K)
