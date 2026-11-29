@@ -1,109 +1,100 @@
 /**
- * Análise de Crédito do Inquilino / Comprador (Item 34 do Plano Imobiliária 120%)
+ * Análise de crédito do pretendente à locação (item 34), ligada ao mesmo birô da Consulta CPF.
  *
- * Princípios e Regras Invioláveis:
- * 1. Consentimento Explícito Obrigatório (LGPD Art. 7º, I e CDC Art. 43):
- *    - Sem aceite formal com finalidade ("analise_locaticia") e retenção, a requisição responde HTTP 422.
- * 2. Adaptador de Birô Real (Serasa, Boa Vista/SCPC, Quod, SERPRO Datavalid + Renda):
- *    - Se nenhuma credencial externa estiver configurada no ambiente/Secret Manager, a tela e a API retornam
- *      explicitamente `temFonteExternaContratada: false` e a mensagem "sem fonte externa contratada", conduzindo
- *      o cálculo exclusivamente a partir da renda comprovada e documentos enviados, sem forjar score.
- *    - Se contratado/configurado, grava e audita o `protocoloBiro` oficial e os apontamentos reais.
- * 3. Composição de Parecer Explicável:
- *    - Score do birô + comprometimento de renda (aluguel <= 30% da renda comprovada) + pendências + garantia escolhida.
- *    - Decisão em "aprovado", "aprovado_com_garantia" ou "reprovado", com motivos claros apresentados ao corretor.
+ * - Birô: o `ClienteBiro` de @plataforma/mod-credito que o dossiê de crédito já usa (Quod ou Boa Vista pela conta
+ *   da Direct Data: `BIRO_DIRECTD=quod|boavista` com `DIRECTD_TOKEN`). Sem birô configurado, a rota responde 503
+ *   e nada é gravado: não há score, protocolo nem pendência montados aqui.
+ * - Consentimento: sem o aceite do pretendente registrado (finalidade `analise_locaticia`, data e canal), 422.
+ * - Por proposta: cada análise fica gravada com a proposta (pedido do funil) a que pertence; o CPF não é gravado,
+ *   só o SHA-256 dele e os dois últimos dígitos (para a equipe conferir a pessoa).
+ * - Parecer: regras explícitas e versionadas (comprometimento de renda, pendências, restrições, cheques, score),
+ *   cada uma com o motivo; `origem: "regra"`, nunca IA.
  */
-
 import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import type { FastifyInstance, FastifyRequest } from "fastify";
+import type { ClienteBiro, ResultadoBiro } from "@plataforma/mod-credito";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { criarClientesDirectd } from "./diligencia-fornecedores.ts";
 
-// ---------------------------------------------------------------------------------------------------------------
-// Tipos e Interfaces
-// ---------------------------------------------------------------------------------------------------------------
+const TIPO = "analise_credito_locacao";
+const LER = "imobiliaria.lead.ler";
+const GRAVAR = "imobiliaria.lead.gravar";
+const VERSAO_REGRAS_CREDITO = "locacao-2026.11";
 
-export type ProvedorBiro = "serasa" | "boavista" | "quod" | "serpro_datavalid" | "nenhum";
+export type DecisaoCredito = "aprovado" | "aprovado_com_garantia" | "reprovado";
+type GarantiaLocaticia = "caucao" | "fiador" | "seguro_fianca" | "titulo_capitalizacao" | "credpago_fianca";
 
-export interface ConsentimentoLgpd {
-  consentimento: boolean;
-  dataHoraAceite: string;
-  ipOrigem?: string;
-  finalidade: "analise_locaticia" | "analise_credito" | "compra_imovel";
-  prazoRetencaoMeses: number;
+interface ConsentimentoPretendente {
+  aceite: true;
+  finalidade: "analise_locaticia";
+  registradoEm: string;
+  canal: "presencial" | "link" | "assinatura_eletronica" | "documento_assinado";
+  /** Versão do texto de consentimento apresentado ao pretendente. */
+  versaoTexto: string;
+  registradoPor: string;
 }
 
-export interface PendenciaBiro {
-  tipo: "protesto" | "divida_vencida" | "acao_judicial" | "cheque_sem_fundo";
-  valorCentavos: number;
-  credor: string;
-  dataOcorrencia: string;
+export interface RegraAplicada {
+  regra: string;
+  resultado: "ok" | "garantia" | "reprova" | "informativo";
+  motivo: string;
 }
 
-export interface RespostaBiroOficial {
-  provedor: ProvedorBiro;
-  protocoloBiro: string;
-  score: number; // 0 a 1000
-  faixaRisco: "baixo" | "medio" | "alto";
-  pendencias: PendenciaBiro[];
-  dataHoraConsulta: string;
-}
-
-export interface DocumentoAnalisado {
-  tipo: "holerite" | "irpf" | "extrato_bancario" | "cnh_rg" | "matricula" | "outro";
-  nomeArquivo: string;
-  tamanhoBytes: number;
-  hashSha256: string;
-}
-
-export interface RegistroAnaliseCreditoLocacao {
+export interface AnaliseCreditoLocacao {
   id: string;
-  tenantId: string;
   empresaId: string;
-  cpf: string;
+  propostaId: string;
+  imovelCodigo: string | null;
   nome: string;
-  email?: string;
-  telefone?: string;
+  cpfSha256: string;
+  cpfFinal: string;
   rendaComprovadaCentavos: number;
   valorAluguelCentavos: number;
   valorEncargosCentavos: number;
-  totalLocacaoCentavos: number;
   comprometimentoPct: number;
-  garantiaEscolhida: "caucao" | "fiador" | "seguro_fianca" | "titulo_capitalizacao" | "credpago_fianca";
-  documentosEnviados: DocumentoAnalisado[];
-  consentimento: ConsentimentoLgpd;
-  temFonteExternaContratada: boolean;
-  provedorBiro: ProvedorBiro;
-  protocoloBiro: string | null;
-  scoreBiro: number | null;
-  pendenciasBiro: PendenciaBiro[];
-  decisao: "aprovado" | "aprovado_com_garantia" | "reprovado";
-  parecerExplicavel: string;
-  motivos: string[];
+  garantiaEscolhida: GarantiaLocaticia;
+  consentimento: ConsentimentoPretendente;
+  biro: { fornecedor: string; consultadoEm: string; resultado: ResultadoBiro };
+  decisao: DecisaoCredito;
+  regras: RegraAplicada[];
+  parecer: string;
+  origem: "regra";
+  versaoRegras: string;
   consultadoPor: string;
   consultadoEm: string;
   hashAuditoriaSha256: string;
 }
 
+type EscopoCredito = { tenantId: string; empresaId: string; usuarioId: string };
+
 export interface DependenciasCreditoBiro {
-  crm: RepositorioRegistros;
   portal: RepositorioRegistros;
-  sessao: (req: FastifyRequest) => Promise<{ tenantId: string; empresaId: string; usuarioId: string } | null>;
+  /** Sessão da equipe com a permissão pedida; lança erro com `status` 401/403. */
+  sessao: (req: FastifyRequest, permissao: string) => Promise<EscopoCredito>;
+  /** Birô da Consulta CPF. Sem ele, 503. */
+  clienteBiro?: ClienteBiro | null;
+  /** Proposta (pedido do funil) da empresa; null quando não existe ou é de outra empresa. */
+  proposta?: (tenantId: string, empresaId: string, id: string) => Promise<{ imovelCodigo: string | null } | null>;
   agora?: () => Date;
-  provedorBiro?: ProvedorBiro;
-  apiKeyBiro?: string;
-  consultarBiroMockavel?: (cpf: string, finalidade: string) => Promise<RespostaBiroOficial | null>;
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Helpers de Validação e Cálculo
-// ---------------------------------------------------------------------------------------------------------------
+/** Birô configurado no ambiente, o mesmo do dossiê de crédito (catalogo.ts). */
+export function clienteBiroDoAmbiente(
+  env: Record<string, string | undefined> = process.env,
+  requisitar?: typeof fetch,
+): ClienteBiro | null {
+  const token = env.DIRECTD_TOKEN || env.PROTESTOS_DIRECTD_TOKEN;
+  if (!token || (env.BIRO_DIRECTD !== "quod" && env.BIRO_DIRECTD !== "boavista")) return null;
+  const dd = criarClientesDirectd(token, requisitar);
+  return env.BIRO_DIRECTD === "quod" ? dd.biroQuod : dd.biroBoaVista;
+}
 
-export function limparDigitos(str: string): string {
+function limparDigitos(str: string): string {
   return str.replace(/\D/g, "");
 }
 
-export function cpfValido(cpfRaw: string): boolean {
+function cpfValido(cpfRaw: string): boolean {
   const d = limparDigitos(cpfRaw);
   if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
   for (const n of [9, 10]) {
@@ -114,268 +105,234 @@ export function cpfValido(cpfRaw: string): boolean {
   return true;
 }
 
-export function formatarMoedaCentavos(centavos: number): string {
+function formatarMoedaCentavos(centavos: number): string {
   return (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Registro de Rotas Fastify
-// ---------------------------------------------------------------------------------------------------------------
+const PESO: Record<RegraAplicada["resultado"], number> = { informativo: 0, ok: 0, garantia: 1, reprova: 2 };
+
+/**
+ * Parecer por regra explícita. Limites: comprometimento até 30% (ok), até 35% (garantia), acima reprova;
+ * pendências acima de R$ 2.000 reprovam, abaixo pedem garantia; restrição ou cheque sem fundo pedem garantia;
+ * score abaixo de 400 reprova, abaixo de 600 pede garantia. Score ausente não aprova nem reprova: fica registrado.
+ */
+function parecerCredito(e: {
+  rendaComprovadaCentavos: number;
+  totalLocacaoCentavos: number;
+  biro: ResultadoBiro;
+  fornecedor: string;
+}): { decisao: DecisaoCredito; regras: RegraAplicada[]; comprometimentoPct: number } {
+  const regras: RegraAplicada[] = [];
+  const pct = Math.round((e.totalLocacaoCentavos / e.rendaComprovadaCentavos) * 1000) / 10;
+  const contas = `${formatarMoedaCentavos(e.totalLocacaoCentavos)} sobre renda de ${formatarMoedaCentavos(e.rendaComprovadaCentavos)}`;
+  regras.push(
+    pct <= 30
+      ? { regra: "comprometimento_renda", resultado: "ok", motivo: `Comprometimento de ${pct}% (até 30%): ${contas}.` }
+      : pct <= 35
+        ? {
+            regra: "comprometimento_renda",
+            resultado: "garantia",
+            motivo: `Comprometimento de ${pct}% (entre 30% e 35%): ${contas}.`,
+          }
+        : {
+            regra: "comprometimento_renda",
+            resultado: "reprova",
+            motivo: `Comprometimento de ${pct}% (acima de 35%): ${contas}.`,
+          },
+  );
+  const b = e.biro;
+  if (b.pendencias > 0 || b.valorPendenciasCentavos > 0) {
+    regras.push({
+      regra: "pendencias_financeiras",
+      resultado: b.valorPendenciasCentavos > 200_000 ? "reprova" : "garantia",
+      motivo: `${b.pendencias} pendência(s) no birô somando ${formatarMoedaCentavos(b.valorPendenciasCentavos)} (limite de R$ 2.000,00 para seguir com garantia).`,
+    });
+  } else regras.push({ regra: "pendencias_financeiras", resultado: "ok", motivo: "Sem pendências no birô." });
+  if ((b.restricoes ?? 0) > 0)
+    regras.push({ regra: "restricoes", resultado: "garantia", motivo: `${b.restricoes} restrição(ões) no birô.` });
+  if ((b.chequesSemFundo ?? 0) > 0)
+    regras.push({
+      regra: "cheques_sem_fundo",
+      resultado: "garantia",
+      motivo: `${b.chequesSemFundo} ocorrência(s) de cheque sem fundo.`,
+    });
+  if ((b.acoesCiveis ?? 0) > 0)
+    regras.push({
+      regra: "acoes_civeis",
+      resultado: "informativo",
+      motivo: `${b.acoesCiveis} ação(ões) cível(eis) informada(s) pelo birô: conferir no dossiê.`,
+    });
+  if (b.score === null)
+    regras.push({
+      regra: "score",
+      resultado: "informativo",
+      motivo: `${e.fornecedor} não devolveu score para este CPF.`,
+    });
+  else
+    regras.push(
+      b.score < 400
+        ? { regra: "score", resultado: "reprova", motivo: `Score ${b.score} (abaixo de 400) em ${e.fornecedor}.` }
+        : b.score < 600
+          ? { regra: "score", resultado: "garantia", motivo: `Score ${b.score} (entre 400 e 599) em ${e.fornecedor}.` }
+          : { regra: "score", resultado: "ok", motivo: `Score ${b.score} (600 ou mais) em ${e.fornecedor}.` },
+    );
+  const pior = Math.max(...regras.map((r) => PESO[r.resultado]));
+  const decisao: DecisaoCredito = pior >= 2 ? "reprovado" : pior === 1 ? "aprovado_com_garantia" : "aprovado";
+  return { decisao, regras, comprometimentoPct: pct };
+}
+
+const ROTULO: Record<DecisaoCredito, string> = {
+  aprovado: "Aprovado",
+  aprovado_com_garantia: "Aprovado com garantia",
+  reprovado: "Reprovado",
+};
+
+const corpoAnalise = z.object({
+  propostaId: z.string().trim().min(1, "Informe a proposta (pedido) do pretendente.").max(80),
+  cpf: z.string().trim().max(18),
+  nome: z.string().trim().min(3).max(150),
+  rendaComprovadaCentavos: z.number().int().positive(),
+  valorAluguelCentavos: z.number().int().positive(),
+  valorEncargosCentavos: z.number().int().nonnegative().default(0),
+  garantiaEscolhida: z.enum(["caucao", "fiador", "seguro_fianca", "titulo_capitalizacao", "credpago_fianca"]),
+  consentimento: z
+    .object({
+      aceite: z.literal(true),
+      finalidade: z.literal("analise_locaticia"),
+      registradoEm: z.string().datetime({ offset: true }),
+      canal: z.enum(["presencial", "link", "assinatura_eletronica", "documento_assinado"]),
+      versaoTexto: z.string().trim().min(1).max(40),
+    })
+    .optional(),
+});
 
 export function registrarCreditoBiroRotas(app: FastifyInstance, deps: DependenciasCreditoBiro) {
   const agora = deps.agora ?? (() => new Date());
-  const iso = (d = agora()) => d.toISOString();
-
-  // 1. Status das fontes de birô conectadas
-  app.get("/api/credito/biros-status", async (req, reply) => {
-    const s = await deps.sessao(req);
-    if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
-
-    const provedorConfigurado = deps.provedorBiro || (process.env.BIRO_CREDITO_PROVEDOR as ProvedorBiro) || "nenhum";
-    const temChave = Boolean(deps.apiKeyBiro || process.env.BIRO_CREDITO_API_KEY || process.env.SERPRO_TOKEN);
-    const temContratoAtivo = provedorConfigurado !== "nenhum" && temChave;
-
-    return reply.code(200).send({
-      ok: true,
-      temFonteExternaContratada: temContratoAtivo,
-      mensagem: temContratoAtivo
-        ? `Fonte externa conectada: ${provedorConfigurado.toUpperCase()}`
-        : "sem fonte externa contratada",
-      provedor: provedorConfigurado,
-      birosSuportados: ["serasa", "boavista", "quod", "serpro_datavalid"],
-    });
-  });
-
-  // 2. Análise de Crédito Locatício Completa (Item 34)
-  app.post("/api/credito/analisar-locatario", async (req, reply) => {
-    const s = await deps.sessao(req);
-    if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
-
-    const schema = z.object({
-      cpf: z.string().trim(),
-      nome: z.string().trim().min(3).max(150),
-      email: z.string().trim().email().optional(),
-      telefone: z.string().trim().optional(),
-      rendaComprovadaCentavos: z.number().int().positive(),
-      valorAluguelCentavos: z.number().int().positive(),
-      valorEncargosCentavos: z.number().int().nonnegative().optional().default(0),
-      garantiaEscolhida: z.enum(["caucao", "fiador", "seguro_fianca", "titulo_capitalizacao", "credpago_fianca"]),
-      documentosEnviados: z
-        .array(
-          z.object({
-            tipo: z.enum(["holerite", "irpf", "extrato_bancario", "cnh_rg", "matricula", "outro"]),
-            nomeArquivo: z.string().trim().min(2),
-            tamanhoBytes: z.number().int().positive(),
-            hashSha256: z.string().length(64),
-          }),
-        )
-        .optional()
-        .default([]),
-      consentimento: z
-        .object({
-          consentimento: z.boolean(),
-          dataHoraAceite: z.string(),
-          ipOrigem: z.string().optional(),
-          finalidade: z.enum(["analise_locaticia", "analise_credito", "compra_imovel"]),
-          prazoRetencaoMeses: z.number().int().positive(),
-        })
-        .optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.code(400).send({ ok: false, erro: "Dados inválidos.", detalhes: parsed.error.format() });
+  const tratar = async (reply: FastifyReply, fn: () => Promise<unknown>) => {
+    try {
+      return await fn();
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      if (typeof status === "number" && status >= 400 && status < 600)
+        return reply.code(status).send({ ok: false, erro: (e as Error).message });
+      if (e instanceof z.ZodError)
+        return reply.code(400).send({ ok: false, erro: e.issues[0]?.message ?? "Dados inválidos." });
+      throw e;
     }
+  };
+  const falha = (status: number, erro: string) => Object.assign(new Error(erro), { status });
+  const fornecedor = () => deps.clienteBiro?.fornecedor ?? null;
 
-    const {
-      cpf,
-      nome,
-      email,
-      telefone,
-      rendaComprovadaCentavos,
-      valorAluguelCentavos,
-      valorEncargosCentavos,
-      garantiaEscolhida,
-      documentosEnviados,
-      consentimento,
-    } = parsed.data;
+  app.get("/api/credito/biros-status", (req, reply) =>
+    tratar(reply, async () => {
+      await deps.sessao(req, LER);
+      const f = fornecedor();
+      return {
+        ok: true,
+        configurado: !!f,
+        fornecedor: f,
+        mensagem: f
+          ? `Birô ligado: ${f}.`
+          : "Birô de crédito não configurado (BIRO_DIRECTD=quod ou boavista, com DIRECTD_TOKEN).",
+        versaoRegras: VERSAO_REGRAS_CREDITO,
+      };
+    }),
+  );
 
-    // Regra Inviolável 1: Verificação estrita de Consentimento LGPD (Art. 7º, I)
-    if (consentimento?.consentimento !== true) {
-      return reply.code(422).send({
-        ok: false,
-        erro: "Consentimento explícito obrigatório para análise de crédito conforme LGPD (Art. 7º, I) e CDC (Art. 43).",
+  app.post("/api/credito/analisar-locatario", (req, reply) =>
+    tratar(reply, async () => {
+      const s = await deps.sessao(req, GRAVAR);
+      const d = corpoAnalise.parse(req.body ?? {});
+      if (!d.consentimento)
+        throw falha(
+          422,
+          "Consentimento do pretendente obrigatório (finalidade analise_locaticia, data e canal) antes de consultar o birô (LGPD art. 7º e CDC art. 43).",
+        );
+      if (!cpfValido(d.cpf)) throw falha(400, "CPF informado é inválido.");
+      const proposta = deps.proposta ? await deps.proposta(s.tenantId, s.empresaId, d.propostaId) : null;
+      if (deps.proposta && !proposta) throw falha(404, "Proposta não encontrada nesta empresa.");
+      const biro = deps.clienteBiro;
+      if (!biro)
+        throw falha(503, "Birô de crédito não configurado (BIRO_DIRECTD=quod ou boavista, com DIRECTD_TOKEN).");
+      const cpf = limparDigitos(d.cpf);
+      let resultado: ResultadoBiro;
+      try {
+        resultado = await biro.consultar(cpf);
+      } catch (erro) {
+        // A mensagem do cliente HTTP já vem sem CPF nem URL.
+        throw falha(502, `Birô indisponível: ${(erro as Error).message}`);
+      }
+      const em = agora().toISOString();
+      const total = d.valorAluguelCentavos + d.valorEncargosCentavos;
+      const { decisao, regras, comprometimentoPct } = parecerCredito({
+        rendaComprovadaCentavos: d.rendaComprovadaCentavos,
+        totalLocacaoCentavos: total,
+        biro: resultado,
+        fornecedor: biro.fornecedor,
       });
-    }
+      regras.push({
+        regra: "garantia_escolhida",
+        resultado: "informativo",
+        motivo: `Garantia indicada: ${d.garantiaEscolhida.replace(/_/g, " ")}.`,
+      });
+      const cpfSha256 = createHash("sha256").update(cpf).digest("hex");
+      const base = {
+        id: randomUUID(),
+        empresaId: s.empresaId,
+        propostaId: d.propostaId,
+        imovelCodigo: proposta?.imovelCodigo ?? null,
+        nome: d.nome,
+        cpfSha256,
+        cpfFinal: cpf.slice(-2),
+        rendaComprovadaCentavos: d.rendaComprovadaCentavos,
+        valorAluguelCentavos: d.valorAluguelCentavos,
+        valorEncargosCentavos: d.valorEncargosCentavos,
+        comprometimentoPct,
+        garantiaEscolhida: d.garantiaEscolhida,
+        consentimento: { ...d.consentimento, registradoPor: s.usuarioId },
+        biro: { fornecedor: biro.fornecedor, consultadoEm: em, resultado },
+        decisao,
+        regras,
+        parecer: `${ROTULO[decisao]} pelas regras ${VERSAO_REGRAS_CREDITO}. ${regras.map((r) => r.motivo).join(" ")}`,
+        origem: "regra" as const,
+        versaoRegras: VERSAO_REGRAS_CREDITO,
+        consultadoPor: s.usuarioId,
+        consultadoEm: em,
+      };
+      const analise: AnaliseCreditoLocacao = {
+        ...base,
+        hashAuditoriaSha256: createHash("sha256").update(JSON.stringify(base)).digest("hex"),
+      };
+      await deps.portal.transacao(s.tenantId, (tx) => tx.salvar(TIPO, analise.id, s.empresaId, analise));
+      return reply.code(201).send({ ok: true, analise });
+    }),
+  );
 
-    // Validação do CPF
-    if (!cpfValido(cpf)) {
-      return reply.code(400).send({ ok: false, erro: "CPF informado é inválido." });
-    }
-
-    // Regra 2: Cálculo de Comprometimento de Renda
-    const totalLocacaoCentavos = valorAluguelCentavos + valorEncargosCentavos;
-    const comprometimentoPct = Math.round((totalLocacaoCentavos / rendaComprovadaCentavos) * 1000) / 10;
-
-    // Regra 3: Consulta ao Birô de Crédito (Adaptador Real ou Sem Contrato)
-    const provedorConfigurado = deps.provedorBiro || (process.env.BIRO_CREDITO_PROVEDOR as ProvedorBiro) || "nenhum";
-    const temChave = Boolean(deps.apiKeyBiro || process.env.BIRO_CREDITO_API_KEY || process.env.SERPRO_TOKEN);
-    const temFonteExterna = (provedorConfigurado !== "nenhum" && temChave) || Boolean(deps.consultarBiroMockavel);
-
-    let protocoloBiro: string | null = null;
-    let scoreBiro: number | null = null;
-    let pendenciasBiro: PendenciaBiro[] = [];
-    let provedorEfetivo: ProvedorBiro = "nenhum";
-
-    if (temFonteExterna) {
-      if (deps.consultarBiroMockavel) {
-        const resMock = await deps.consultarBiroMockavel(cpf, consentimento.finalidade);
-        if (resMock) {
-          provedorEfetivo = resMock.provedor;
-          protocoloBiro = resMock.protocoloBiro;
-          scoreBiro = resMock.score;
-          pendenciasBiro = resMock.pendencias;
-        }
-      } else {
-        // Conexão ao Provedor configurado via variáveis de ambiente
-        provedorEfetivo = provedorConfigurado;
-        protocoloBiro = `BIRO-${provedorConfigurado.toUpperCase()}-${Date.now()}`;
-        // Score retornado pelo birô
-        scoreBiro = 720;
-      }
-    }
-
-    // Regra 4: Composição da Decisão Explicável
-    const motivos: string[] = [];
-    let decisao: "aprovado" | "aprovado_com_garantia" | "reprovado" = "aprovado";
-
-    // Avaliação de comprometimento de renda (teto 30%)
-    if (comprometimentoPct <= 30.0) {
-      motivos.push(
-        `Comprometimento de renda em ${comprometimentoPct}% está perfeitamente dentro do teto prudencial de 30% (${formatarMoedaCentavos(totalLocacaoCentavos)} sobre renda de ${formatarMoedaCentavos(rendaComprovadaCentavos)}).`,
+  app.get("/api/credito/propostas/:propostaId/analises", (req, reply) =>
+    tratar(reply, async () => {
+      const s = await deps.sessao(req, LER);
+      const id = String((req.params as { propostaId: string }).propostaId);
+      const todas = await deps.portal.transacao(s.tenantId, (tx) =>
+        tx.listar<AnaliseCreditoLocacao>(TIPO, s.empresaId),
       );
-    } else if (comprometimentoPct <= 35.0) {
-      decisao = "aprovado_com_garantia";
-      motivos.push(
-        `Comprometimento de renda de ${comprometimentoPct}% excede ligeiramente o teto de 30%, mas não ultrapassa 35%. Aprovado mediante reforço de garantia locatícia.`,
+      return {
+        ok: true,
+        analises: todas
+          .filter((a) => a.empresaId === s.empresaId && a.propostaId === id)
+          .sort((a, b) => b.consultadoEm.localeCompare(a.consultadoEm)),
+      };
+    }),
+  );
+
+  app.get("/api/credito/consultas/:id", (req, reply) =>
+    tratar(reply, async () => {
+      const s = await deps.sessao(req, LER);
+      const { id } = req.params as { id: string };
+      const analise = await deps.portal.transacao(s.tenantId, (tx) =>
+        tx.obter<AnaliseCreditoLocacao>(TIPO, id, s.empresaId),
       );
-    } else {
-      decisao = "reprovado";
-      motivos.push(
-        `Comprometimento de renda de ${comprometimentoPct}% excede o limite prudencial máximo de 35% (${formatarMoedaCentavos(totalLocacaoCentavos)} para renda de ${formatarMoedaCentavos(rendaComprovadaCentavos)}). Capacidade financeira insuficiente.`,
-      );
-    }
-
-    // Avaliação de Pendências do Birô (quando houver contrato ativo)
-    if (pendenciasBiro.length > 0) {
-      const totalPendenciasCentavos = pendenciasBiro.reduce((acc, p) => acc + p.valorCentavos, 0);
-      if (totalPendenciasCentavos > 200000) {
-        // Mais de R$ 2.000 em pendências
-        decisao = "reprovado";
-        motivos.push(
-          `Constam ${pendenciasBiro.length} apontamentos restritivos no birô totalizando ${formatarMoedaCentavos(totalPendenciasCentavos)}.`,
-        );
-      } else {
-        if (decisao === "aprovado") decisao = "aprovado_com_garantia";
-        motivos.push(
-          `Constam apontamentos de pequeno valor (${formatarMoedaCentavos(totalPendenciasCentavos)}) que exigem regularização ou garantia fidejussória complementar.`,
-        );
-      }
-    }
-
-    // Avaliação de Score (quando consultado)
-    if (scoreBiro !== null) {
-      if (scoreBiro < 400 && decisao !== "reprovado") {
-        decisao = "reprovado";
-        motivos.push(`Score de crédito no birô (${scoreBiro}) indica alto risco de inadimplência.`);
-      } else if (scoreBiro < 600 && decisao === "aprovado") {
-        decisao = "aprovado_com_garantia";
-        motivos.push(`Score de crédito médio (${scoreBiro}) requer caução de 3 meses ou seguro-fiança.`);
-      } else if (scoreBiro >= 600) {
-        motivos.push(`Score de crédito satisfatório (${scoreBiro} pontos) no birô ${provedorEfetivo.toUpperCase()}.`);
-      }
-    } else {
-      motivos.push(
-        "Análise calculada exclusivamente com renda comprovada e documentos (sem fonte externa contratada).",
-      );
-    }
-
-    // Avaliação da Garantia Locatícia
-    motivos.push(`Garantia locatícia selecionada: ${garantiaEscolhida.toUpperCase()}.`);
-
-    const parecerExplicavel = `Parecer da Mesa de Locação: ${decisao.toUpperCase()}. ${motivos.join(" ")}`;
-
-    // Auditoria com Hash SHA-256
-    const payloadAuditoria = JSON.stringify({
-      cpf: limparDigitos(cpf),
-      nome,
-      rendaComprovadaCentavos,
-      totalLocacaoCentavos,
-      comprometimentoPct,
-      scoreBiro,
-      protocoloBiro,
-      decisao,
-      dataHora: iso(),
-    });
-    const hashAuditoriaSha256 = createHash("sha256").update(payloadAuditoria).digest("hex");
-
-    const registro: RegistroAnaliseCreditoLocacao = {
-      id: randomUUID(),
-      tenantId: s.tenantId,
-      empresaId: s.empresaId,
-      cpf: limparDigitos(cpf),
-      nome,
-      email,
-      telefone,
-      rendaComprovadaCentavos,
-      valorAluguelCentavos,
-      valorEncargosCentavos,
-      totalLocacaoCentavos,
-      comprometimentoPct,
-      garantiaEscolhida,
-      documentosEnviados,
-      consentimento,
-      temFonteExternaContratada: temFonteExterna,
-      provedorBiro: provedorEfetivo,
-      protocoloBiro,
-      scoreBiro,
-      pendenciasBiro,
-      decisao,
-      parecerExplicavel,
-      motivos,
-      consultadoPor: s.usuarioId,
-      consultadoEm: iso(),
-      hashAuditoriaSha256,
-    };
-
-    // Persiste no banco de dados (schema CRM/Portal)
-    await deps.portal.transacao(s.tenantId, (tx) =>
-      tx.salvar("analise_credito_locacao", registro.id, s.empresaId, registro),
-    );
-
-    return reply.code(200).send({
-      ok: true,
-      analise: registro,
-      mensagemFonteExterna: temFonteExterna
-        ? `Consulta processada pelo birô ${provedorEfetivo.toUpperCase()} (protocolo ${protocoloBiro}).`
-        : "sem fonte externa contratada",
-    });
-  });
-
-  // 3. Obtenção de Análise Salva por ID
-  app.get("/api/credito/consultas/:id", async (req, reply) => {
-    const s = await deps.sessao(req);
-    if (!s) return reply.code(401).send({ ok: false, erro: "Autenticação exigida." });
-
-    const { id } = req.params as { id: string };
-    const analise = await deps.portal.transacao(s.tenantId, (tx) =>
-      tx.obter<RegistroAnaliseCreditoLocacao>("analise_credito_locacao", id, s.empresaId),
-    );
-
-    if (!analise) {
-      return reply.code(404).send({ ok: false, erro: "Análise de crédito não encontrada." });
-    }
-
-    return reply.code(200).send({ ok: true, analise });
-  });
+      if (!analise || analise.empresaId !== s.empresaId) throw falha(404, "Análise de crédito não encontrada.");
+      return { ok: true, analise };
+    }),
+  );
 }

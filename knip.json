@@ -19,6 +19,7 @@
     "apps/site-imobiliaria": {
       "ignore": [
         "public/sw.js",
+        "public/vendor/**",
         "src/lib/transporte-estatico.ts",
         "src/components/RastreioResolve.tsx",
         "src/plataforma/CommandPaletteErpKytto.tsx",

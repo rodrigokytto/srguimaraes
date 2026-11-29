@@ -145,11 +145,13 @@ const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacao
 const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
 const DossieImovel = lazy(() => import("./plataforma/DossieImovel"));
 const PosChave = lazy(() => import("./plataforma/PosChave"));
+const ImovelAvancado = lazy(() => import("./plataforma/ImovelAvancado"));
 const FinanciamentoTaxasEsteira = lazy(() => import("./plataforma/FinanciamentoTaxasEsteira"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
 const AceiteParceria = lazy(() => import("./pages/ParceriaPublica"));
+const Tour360Publico = lazy(() => import("./pages/Tour360Publico"));
 const AreaParceira = lazy(() => import("./pages/ParceriaPublica").then((m) => ({ default: m.AreaParceira })));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
@@ -342,6 +344,14 @@ export function App() {
         element={
           <Suspense fallback={null}>
             <CasaNovaPublica />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/tour/:codigo"
+        element={
+          <Suspense fallback={null}>
+            <Tour360Publico />
           </Suspense>
         }
       />
@@ -721,6 +731,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PosChave />
+            </Suspense>
+          }
+        />
+        <Route
+          path="imovel-avancado"
+          element={
+            <Suspense fallback={espera}>
+              <ImovelAvancado />
             </Suspense>
           }
         />

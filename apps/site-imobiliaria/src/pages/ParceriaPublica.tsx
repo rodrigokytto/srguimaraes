@@ -8,6 +8,7 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import { TokenMascarado } from "../components/TokenMascarado";
 import { SITE } from "../lib/api";
 
 export interface ConvitePublico {
@@ -175,7 +176,7 @@ export default function AceiteParceria() {
             <strong>Seu token de acesso</strong> aparece só agora. Guarde em local seguro: ele abre a área da parceira.
           </p>
           <p>
-            <code style={{ wordBreak: "break-all", fontSize: 16 }}>{aceite.tokenAcesso}</code>
+            <TokenMascarado valor={aceite.tokenAcesso} rotulo="token" />
           </p>
           <Link to={`/parcerias/area${q}`}>Abrir a área da parceira</Link>
         </section>
@@ -343,6 +344,7 @@ export function AreaParceira() {
             Token de acesso recebido no aceite
             <input
               required
+              type="password"
               autoComplete="off"
               value={digitado}
               onChange={(e) => setDigitado(e.target.value)}

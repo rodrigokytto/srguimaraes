@@ -108,6 +108,7 @@ import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
+import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import {
   armazenamentoDossieDoAmbiente,
@@ -115,6 +116,7 @@ import {
   registrarExclusivasImobiliaria2,
   servicosGrupoPosChave,
 } from "./imobiliaria-exclusivas-2.ts";
+import { registrarExclusivasImobiliaria3 } from "./imobiliaria-exclusivas-3.ts";
 import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -946,6 +948,23 @@ const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
   },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
+// Tour 360°, investimento, bairro e condomínio (exclusivas E3, E9, E10 e E11).
+await registrarExclusivasImobiliaria3(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  armazenamento: armazenamentoDossieDoAmbiente(),
+  urlOverpass: process.env.OVERPASS_URL || undefined,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  // Edital do condomínio: Cérebro só com provedor de IA ligado; sem isso, texto por regra.
+  redigir: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
+});
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {
   repositorio: registros("construtora"),
@@ -1118,6 +1137,7 @@ async function variacoesIndiceBcb(indice: "IGPM" | "IPCA", de: string, ate: stri
 
 const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
   sessao: sessaoVigente,
+  clienteBiro: clienteBiroDoAmbiente(),
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   imobiliaria: imobiliaria.repositorio,
   usuarios: async (tenant, site) =>

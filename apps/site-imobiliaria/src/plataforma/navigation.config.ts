@@ -110,6 +110,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Inteligência comercial", icon: BarChart3, path: "/inteligencia-comercial", permissao: "imobiliaria.ler" },
   { label: "Dossiê do imóvel", icon: FileSearch, path: "/dossie-imovel", permissao: "imobiliaria.ler" },
   { label: "Pós-chave", icon: Home, path: "/pos-chave", permissao: "imobiliaria.ler" },
+  { label: "Imóvel avançado", icon: FileSearch, path: "/imovel-avancado", permissao: "imobiliaria.ler" },
   {
     label: "Financiamento: taxas e esteira",
     icon: BarChart3,
@@ -1065,6 +1066,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Roteiro de visitas",
       "Rede de parcerias & Co-corretagem",
       "Contatos do site",
+      "Imóvel avançado",
     ],
   },
   {
