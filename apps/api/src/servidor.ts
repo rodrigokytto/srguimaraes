@@ -77,6 +77,7 @@ import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
 import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
+import { registrarPainelErp } from "./erp-painel.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
@@ -899,12 +900,20 @@ await registrarErpLojaOperacao(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });
 // Checkout da loja online: pedido gravado, estoque reservado, frete e cupom do cadastro, pagamento pelo Asaas.
-registrarPedidosLoja(app, {
+const pedidosLoja = registrarPedidosLoja(app, {
   repositorio: registros("dados"),
   catalogo: registros("construtora"),
   loja: new ServicoErpLojaOperacao(registros("construtora")),
   razao: razaoErp,
   cobranca: cobrancaErp,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Painel de gestão (BI) só com números do razão, das cobranças e dos pedidos gravados da empresa.
+registrarPainelErp(app, {
+  razao: razaoErp,
+  cobranca: cobrancaErp,
+  pedidos: pedidosLoja,
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });

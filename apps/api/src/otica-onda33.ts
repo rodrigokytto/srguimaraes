@@ -354,28 +354,11 @@ Venha fazer o ajuste anatômico perfeito no seu rosto com nossa equipe! Esperamo
     });
   });
 
-  // 6. INDICADORES CONSOLIDADOS E BI DAS 4 LOJAS (TANGARÁ DA SERRA)
-  app.get("/api/otica/gestao/indicadores-reais-lojas", async (_req, reply) => {
-    return reply.status(200).send({
-      ok: true,
-      competenciaMes: "11/2026",
-      indicadoresConsolidados: {
-        faturamentoTotalMensalCentavos: 18450000,
-        faturamentoTotalFormatado: "R$ 184.500,00",
-        ticketMedioCentavos: 89000,
-        ticketMedioFormatado: "R$ 890,00",
-        pecasPorAtendimentoMedio: 1.85,
-        taxaConversaoBalcaoPct: 42.6,
-        desempenhoPorLoja: LOJAS_OTICA_TANGARA.map((loja, idx) => ({
-          lojaId: loja.id,
-          nome: loja.nome,
-          bairro: loja.bairro,
-          faturamentoMesCentavos: [6800000, 4200000, 3900000, 3550000][idx] ?? 3500000,
-          ticketMedioCentavos: [94000, 86000, 84000, 88000][idx] ?? 85000,
-          taxaConversaoPct: [45.2, 41.5, 40.8, 43.0][idx] ?? 40.0,
-          statusMeta: "META_ATINGIDA",
-        })),
-      },
-    });
-  });
+  // 6. Os "indicadores reais" das 4 lojas eram fixos (R$ 184.500, ticket e conversão inventados). O painel de
+  // gestão vem do razão da empresa da sessão (/api/admin/razao/painel). A rota segue atrás do login das ondas.
+  app.get("/api/otica/gestao/indicadores-reais-lojas", async (_req, reply) =>
+    reply.code(410).send({
+      erro: "Os indicadores vêm do razão e dos módulos gravados da empresa: use /api/admin/razao/painel.",
+    }),
+  );
 }

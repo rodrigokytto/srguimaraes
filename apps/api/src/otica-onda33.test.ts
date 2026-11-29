@@ -123,17 +123,14 @@ describe("Ótica Especializada - Onda v33", () => {
     expect(body.ordemServicoLaboratorio.wahaNotificacaoCliente.mensagem).toContain("já estão prontos para retirada");
   });
 
-  it("6. Deve retornar indicadores reais consolidados das 4 lojas de Tangará da Serra", async () => {
+  it("6. Indicadores fixos das 4 lojas saíram (painel do razão)", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "GET",
       url: "/api/otica/gestao/indicadores-reais-lojas",
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.indicadoresConsolidados.desempenhoPorLoja.length).toBe(4);
-    expect(body.indicadoresConsolidados.faturamentoTotalMensalCentavos).toBeGreaterThan(15000000);
+    // Sem faturamento fixo: o painel vem do razão.
+    expect(resp.statusCode).toBe(410);
+    expect(JSON.stringify(resp.json())).not.toContain("184");
   });
 });

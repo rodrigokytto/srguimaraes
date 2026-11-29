@@ -104,7 +104,26 @@ export interface BalanceteConsolidado {
   disponibilidades: Array<{ empresaId: string; empresa: string; saldoContas: number }>;
 }
 
+/** Painel de gestão: só números do razão e dos módulos gravados da empresa. */
+export interface PainelGestao {
+  mesAno: string;
+  agingReceber: { aVencer: number; ate30: number; de31a60: number; de61a90: number; acima90: number };
+  despesasPorCategoria: Array<{ categoria: string; grupoDre: string; total: number }>;
+  cobrancas: {
+    emAberto: number;
+    vencidas: number;
+    pagasNoMes: number;
+    recebidoNoMes: number;
+    taxasNoMes: number;
+  } | null;
+  loja: { pedidosNoMes: number; pedidosPagos: number; faturamentoPago: number; ticketMedio: number } | null;
+}
+
 export const apiFinanceiro = {
+  painel(mesAno: string): Promise<PainelGestao> {
+    return request<PainelGestao>(`/api/admin/razao/painel?mesAno=${mesAno}`);
+  },
+
   consolidado(mesAno: string): Promise<ConsolidadoGrupo> {
     return request<ConsolidadoGrupo>(`/api/admin/razao/consolidado?mesAno=${mesAno}`);
   },
