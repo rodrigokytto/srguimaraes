@@ -111,7 +111,7 @@ describe("envio do pedido OMA ao laboratório", () => {
       method: "PUT",
       url: `/api/otica/laboratorios/${lab.id}/envio`,
       headers: auth(B, TUDO),
-      payload: { protocolo: "ftp", endereco: "ftp.laboratorio.exemplo" },
+      payload: { protocolo: "ftp", endereco: "ftp.laboratorio.exemplo", aceitaSemCriptografia: true },
     });
     expect(configB.statusCode).toBe(404);
     const osB = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(B, TUDO) });
@@ -130,7 +130,10 @@ describe("envio do pedido OMA ao laboratório", () => {
     const { app, os } = await montar();
     const r = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(A, TUDO) });
     expect(r.statusCode).toBe(200);
-    expect(r.json()).toMatchObject({ enviado: false, arquivo: { nome: `${os.protocolo}.oma` } });
+    // O conteúdo (com a receita) não é ecoado: o download segue pelo procedimento com trilha de acesso.
+    expect(r.json()).toMatchObject({ enviado: false, download: { procedimento: "otica.os.arquivoOma", osId: os.id } });
+    expect(r.json()).not.toHaveProperty("arquivo");
+    expect(r.payload).not.toContain("JOB=");
     expect(r.json().motivo).toContain("sem envio configurado");
   });
 
@@ -189,9 +192,20 @@ describe("envio do pedido OMA ao laboratório", () => {
         method: "PUT",
         url: `/api/otica/laboratorios/${lab.id}/envio`,
         headers: auth(A, TUDO),
-        payload: { protocolo: "ftp", endereco: "127.0.0.1", porta, pasta: "pedidos", usuario: "loja", segredo },
+        payload: {
+          protocolo: "ftp",
+          endereco: "127.0.0.1",
+          porta,
+          pasta: "pedidos",
+          usuario: "loja",
+          segredo,
+          aceitaSemCriptografia: true,
+        },
       });
-    expect((await configurar("senha-certa")).statusCode).toBe(200);
+    const configurado = await configurar("senha-certa");
+    expect(configurado.statusCode).toBe(200);
+    expect(configurado.json().configuracao).toMatchObject({ aceitaSemCriptografia: true });
+    expect(configurado.json().configuracao.aviso).toContain("sem criptografia");
     const ok = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(A, TUDO) });
     expect(ok.statusCode).toBe(200);
     expect(ok.json().envio).toMatchObject({ situacao: "enviado", protocolo: "ftp" });
@@ -210,7 +224,48 @@ describe("envio do pedido OMA ao laboratório", () => {
     expect(falhou.json().envio).toMatchObject({ situacao: "falhou" });
     expect(falhou.json().envio.detalhe).toContain("recusou o usuário ou a senha");
     expect(falhou.payload).not.toContain("senha-errada");
-    expect(falhou.json().arquivo.nome).toBe(`${os.protocolo}.oma`);
+    expect(falhou.json()).not.toHaveProperty("arquivo");
+    expect(falhou.payload).not.toContain("JOB=");
+    expect(falhou.json().download).toMatchObject({ procedimento: "otica.os.arquivoOma", osId: os.id });
+  });
+
+  it("FTP sem TLS só com confirmação explícita; configuração antiga sem confirmação não envia", async () => {
+    const chamadas: string[] = [];
+    const { app, lab, os, repositorio } = await montar({
+      ftp: async (_d, nome) => {
+        chamadas.push(nome);
+        return "ok";
+      },
+    });
+    const semConfirmar = await app.inject({
+      method: "PUT",
+      url: `/api/otica/laboratorios/${lab.id}/envio`,
+      headers: auth(A, TUDO),
+      payload: { protocolo: "ftp", endereco: "ftp.laboratorio.exemplo", usuario: "loja", segredo: "x" },
+    });
+    expect(semConfirmar.statusCode).toBe(400);
+    expect(semConfirmar.json().erro).toContain("sem criptografia");
+    // Registro gravado antes da regra (sem a confirmação): o envio é recusado com motivo e nada sai.
+    const empresaId = "00000000-0000-4000-8000-0000000000e1";
+    await repositorio.transacao(A, (tx) =>
+      tx.salvar("lab_envio_config", lab.id, empresaId, {
+        laboratorioId: lab.id,
+        empresaId,
+        protocolo: "ftp",
+        endereco: "ftp.laboratorio.exemplo",
+        porta: null,
+        pasta: null,
+        usuario: "loja",
+        segredoCifrado: null,
+        ativo: true,
+        autor: "u",
+        atualizadoEm: "2026-11-01T00:00:00Z",
+      }),
+    );
+    const r = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(A, TUDO) });
+    expect(r.statusCode).toBe(502);
+    expect(r.json().envio.detalhe).toContain("sem criptografia");
+    expect(chamadas).toEqual([]);
   });
 
   it("SFTP sem cliente na instalação: falha com motivo claro e status gravado", async () => {

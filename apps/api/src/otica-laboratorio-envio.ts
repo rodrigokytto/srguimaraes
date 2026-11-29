@@ -5,9 +5,12 @@
  *   recusa da receita lida pela foto que não foi conferida).
  * - Configuração por empresa e laboratório: HTTP(S) (POST do arquivo), FTP (STOR em modo passivo) ou SFTP
  *   (só quando a instalação injeta um cliente SFTP; sem ele, o envio falha com motivo claro).
+ *   FTP não tem TLS (usuário, senha e arquivo trafegam abertos): só é aceito com `aceitaSemCriptografia: true`
+ *   na configuração, e a resposta traz o aviso para a tela.
  *   A senha/token fica cifrada (AES-256-GCM, como em avisos-equipe.ts) e nunca volta para a tela.
  * - Cada tentativa grava o status (enviado/falhou, motivo, tamanho e SHA-256 do arquivo; nunca o conteúdo).
- * - Sem configuração, só o download do arquivo, e a resposta diz isso.
+ * - Sem configuração (ou com falha), a resposta não ecoa o conteúdo do arquivo (que leva a receita): aponta o
+ *   download pelo procedimento `otica.os.arquivoOma`, que registra o acesso na trilha.
  */
 import { createHash, randomUUID } from "node:crypto";
 import { connect, type Socket } from "node:net";
@@ -36,6 +39,8 @@ interface ConfigEnvioGuardada {
   pasta: string | null;
   usuario: string | null;
   segredoCifrado: string | null;
+  /** FTP sem TLS confirmado por quem configurou. Ausente em registros antigos: o envio é recusado. */
+  aceitaSemCriptografia?: boolean;
   ativo: boolean;
   autor: string;
   atualizadoEm: string;
@@ -72,6 +77,12 @@ export interface TransportesLaboratorio {
   sftp?: Transporte;
 }
 
+const AVISO_FTP =
+  "FTP sem criptografia: usuário, senha e o pedido (com a receita) trafegam abertos. Prefira HTTPS ou SFTP.";
+const AVISO_FTP_CONFIRMAR = `${AVISO_FTP} Para usar mesmo assim, confirme com aceitaSemCriptografia: true.`;
+/** Onde baixar o arquivo quando o envio não acontece: o procedimento registra o acesso à receita. */
+const downloadOma = (osId: string) => ({ procedimento: "otica.os.arquivoOma", osId });
+
 const configEntrada = z
   .object({
     protocolo: z.enum(["http", "ftp", "sftp"]),
@@ -86,6 +97,8 @@ const configEntrada = z
     usuario: z.string().trim().max(120).optional(),
     /** Senha (ftp/sftp) ou token Bearer (http). Vazio mantém o já guardado. */
     segredo: z.string().max(500).optional(),
+    /** Obrigatório (true) para FTP: confirma que credenciais e arquivo trafegam sem criptografia. */
+    aceitaSemCriptografia: z.boolean().optional(),
     ativo: z.boolean().default(true),
   })
   .strict()
@@ -94,6 +107,8 @@ const configEntrada = z
       ctx.addIssue({ code: "custom", message: "Use um endereço HTTPS público do laboratório.", path: ["endereco"] });
     if (c.protocolo !== "http" && !/^[a-zA-Z0-9.-]+$/.test(c.endereco))
       ctx.addIssue({ code: "custom", message: "Informe só o nome do servidor (sem ftp://).", path: ["endereco"] });
+    if (c.protocolo === "ftp" && c.aceitaSemCriptografia !== true)
+      ctx.addIssue({ code: "custom", message: AVISO_FTP_CONFIRMAR, path: ["aceitaSemCriptografia"] });
   });
 
 // ---------- Transportes ----------
@@ -258,6 +273,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
       pasta: c.pasta,
       usuario: c.usuario,
       segredoGuardado: !!c.segredoCifrado,
+      aceitaSemCriptografia: c.protocolo === "ftp" ? c.aceitaSemCriptografia === true : false,
+      aviso: c.protocolo === "ftp" ? AVISO_FTP : null,
       ativo: c.ativo,
       atualizadoEm: c.atualizadoEm,
     };
@@ -300,6 +317,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         pasta: corpo.data.pasta || null,
         usuario: corpo.data.usuario || null,
         segredoCifrado: corpo.data.segredo ? cofre.cifrar(corpo.data.segredo) : (anterior?.segredoCifrado ?? null),
+        aceitaSemCriptografia: corpo.data.protocolo === "ftp" && corpo.data.aceitaSemCriptografia === true,
         ativo: corpo.data.ativo,
         autor: a.sessao.usuarioId,
         atualizadoEm: agora().toISOString(),
@@ -310,7 +328,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
     return reply.send({ ok: true, configuracao: publica(salvo) });
   });
 
-  /** Gera o OMA da OS e envia ao laboratório dela; sem configuração, devolve só o arquivo para download. */
+  /** Gera o OMA da OS e envia ao laboratório dela; sem configuração, indica o download (sem ecoar o arquivo). */
   app.post("/api/otica/os/:id/enviar-oma", async (req, reply) => {
     const a = await exigir(req, reply, "otica.os");
     if (!a) return;
@@ -347,7 +365,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         motivo: os.laboratorioId
           ? "Laboratório sem envio configurado: baixe o arquivo e envie pelo canal do laboratório."
           : "OS sem laboratório do cadastro: baixe o arquivo.",
-        arquivo,
+        download: downloadOma(os.id),
       });
     const transporte = transportes[config.protocolo];
     const envio: EnvioOma = {
@@ -366,6 +384,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
     };
     if (!transporte)
       envio.detalhe = "SFTP não está disponível nesta instalação: configure HTTP ou FTP, ou baixe o arquivo.";
+    else if (config.protocolo === "ftp" && config.aceitaSemCriptografia !== true)
+      envio.detalhe = `Envio não feito. ${AVISO_FTP_CONFIRMAR}`;
     else
       try {
         const segredo = config.segredoCifrado ? cofre.decifrar(config.segredoCifrado) : null;
@@ -390,8 +410,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
       ok: envio.situacao === "enviado",
       enviado: envio.situacao === "enviado",
       envio,
-      // Falhou? O arquivo continua disponível para envio manual.
-      ...(envio.situacao === "falhou" ? { arquivo } : {}),
+      // Falhou? O arquivo continua disponível para envio manual, pelo download com trilha (sem ecoar o conteúdo).
+      ...(envio.situacao === "falhou" ? { download: downloadOma(os.id) } : {}),
     });
   });
 
