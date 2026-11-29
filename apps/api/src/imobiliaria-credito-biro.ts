@@ -11,7 +11,7 @@
  *   cada uma com o motivo; `origem: "regra"`, nunca IA.
  */
 import { createHash, randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import type { CursorRegistros, RepositorioRegistros } from "@plataforma/db";
 import type { ClienteBiro, ResultadoBiro } from "@plataforma/mod-credito";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
@@ -312,15 +312,23 @@ export function registrarCreditoBiroRotas(app: FastifyInstance, deps: Dependenci
     tratar(reply, async () => {
       const s = await deps.sessao(req, LER);
       const id = String((req.params as { propostaId: string }).propostaId);
-      const todas = await deps.portal.transacao(s.tenantId, (tx) =>
-        tx.listar<AnaliseCreditoLocacao>(TIPO, s.empresaId),
-      );
-      return {
-        ok: true,
-        analises: todas
-          .filter((a) => a.empresaId === s.empresaId && a.propostaId === id)
-          .sort((a, b) => b.consultadoEm.localeCompare(a.consultadoEm)),
-      };
+      // Filtra pela proposta no banco (payload->>'propostaId'), da mais recente para a mais antiga.
+      const analises = await deps.portal.transacao(s.tenantId, async (tx) => {
+        const itens: AnaliseCreditoLocacao[] = [];
+        let antes: CursorRegistros | undefined;
+        do {
+          const p = await tx.paginaPorVinculo<AnaliseCreditoLocacao>(TIPO, s.empresaId, {
+            vinculo: { campo: "propostaId", valor: id },
+            campoOrdem: "consultadoEm",
+            limite: 50,
+            antes,
+          });
+          itens.push(...p.itens.map((i) => i.valor));
+          antes = p.proximo ?? undefined;
+        } while (antes);
+        return itens;
+      });
+      return { ok: true, analises: analises.filter((a) => a.empresaId === s.empresaId) };
     }),
   );
 

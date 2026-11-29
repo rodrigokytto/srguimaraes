@@ -2888,6 +2888,49 @@ NEWFILEUID:NONE
       expect(lista.json().analises).toHaveLength(1);
     });
 
+    it("lista as análises da proposta consultando pelo vínculo, sem carregar todas as da empresa", async () => {
+      const m = await montar({ clienteBiro: biroFalso().cliente });
+      const id = await pedido(m);
+      const outra = await pedido(m);
+      const gravar = (n: number, propostaId: string) =>
+        m.portal.transacao(TENANT_A, async (tx) => {
+          for (let i = 0; i < n; i++) {
+            const consultadoEm = new Date(AGORA.getTime() - i * 60_000).toISOString();
+            await tx.salvar("analise_credito_locacao", `${propostaId}-${i}`, EMPRESA_A, {
+              id: `${propostaId}-${i}`,
+              empresaId: EMPRESA_A,
+              propostaId,
+              consultadoEm,
+            });
+          }
+        });
+      await gravar(55, id);
+      await gravar(3, outra);
+      const transacaoOriginal = m.portal.transacao.bind(m.portal);
+      const listados: string[] = [];
+      m.portal.transacao = (tenant, executar) =>
+        transacaoOriginal(tenant, (tx) =>
+          executar({
+            ...tx,
+            listar: (tipo, empresa) => {
+              listados.push(tipo);
+              return tx.listar(tipo, empresa);
+            },
+          }),
+        );
+      const lista = await m.app.inject({
+        method: "GET",
+        url: `/api/credito/propostas/${id}/analises`,
+        headers: como("anaA"),
+      });
+      expect(lista.statusCode).toBe(200);
+      const analises = lista.json().analises as { propostaId: string; consultadoEm: string }[];
+      expect(analises).toHaveLength(55);
+      expect(analises.every((a) => a.propostaId === id)).toBe(true);
+      expect(analises[0]?.consultadoEm).toBe(AGORA.toISOString());
+      expect(listados).not.toContain("analise_credito_locacao");
+    });
+
     it("o birô do ambiente é o mesmo da Consulta CPF (Direct Data), com o CPF só na chamada ao fornecedor", async () => {
       expect(clienteBiroDoAmbiente({})).toBeNull();
       expect(clienteBiroDoAmbiente({ DIRECTD_TOKEN: "t" })).toBeNull();
