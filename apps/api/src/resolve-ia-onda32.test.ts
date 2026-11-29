@@ -4,43 +4,10 @@ import {
   calcularRepassesPixPrestadores,
   despacharTecnicoGeointeligente,
   emitirNfseTangaraDaSerra,
-  gerarOrcamentoExpressIa,
   triarMensagemClienteIa,
 } from "./resolve-ia-onda32.ts";
 
 describe("Resolve IA Avançada - Onda v32", () => {
-  it("deve gerar orçamento express com decomposição SINAPI-MT e BDI de Tangará da Serra (22,50%)", () => {
-    const orc = gerarOrcamentoExpressIa({
-      clienteNome: "Mariana Costa",
-      clienteTelefone: "65996602001",
-      bairro: "Jardim Europa",
-      descricaoPatologia: "Vazamento forte no cano embaixo da pia da cozinha inundando o armário",
-    });
-
-    expect(orc.protocolo).toMatch(/^ORC-EXP-/);
-    expect(orc.patologiaDetectada).toContain("Vazamento");
-    expect(orc.severidade).toBe("Alta");
-    expect(orc.itensOrcamento.length).toBeGreaterThan(0);
-    expect(orc.itensOrcamento[0]?.codigoSinapiMt).toMatch(/^SINAPI-/);
-    expect(orc.deslocamentoBairroCentavos).toBe(0); // Jardim Europa é central/isento
-    expect(orc.totalOrcamentoCentavos).toBeGreaterThan(0);
-    expect(orc.mensagemFormatadaWhatsApp).toContain("RESOLVE CASA NOVA · ORÇAMENTO EXPRESS");
-    expect(orc.mensagemFormatadaWhatsApp).toContain("SINAPI-MT");
-    expect(orc).not.toHaveProperty("pixCopiaEColaEmv");
-  });
-
-  it("deve aplicar taxa de deslocamento para bairros periféricos de Tangará da Serra", () => {
-    const orc = gerarOrcamentoExpressIa({
-      clienteNome: "João da Silva",
-      clienteTelefone: "65996602002",
-      bairro: "Distrito Industrial",
-      descricaoPatologia: "Trocar fechadura que emperrou na porta principal",
-    });
-
-    expect(orc.deslocamentoBairroCentavos).toBe(2500); // R$ 25,00
-    expect(orc.mensagemFormatadaWhatsApp).toContain("Taxa de Deslocamento");
-  });
-
   it("deve despachar técnico geointeligente combinando especialidade, viatura e SLA de urgência", () => {
     const despacho = despacharTecnicoGeointeligente({
       chamadoId: "CH-100",

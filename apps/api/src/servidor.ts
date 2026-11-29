@@ -128,6 +128,7 @@ import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { ServicoSinapiResolve } from "./resolve-sinapi.ts";
+import { canalResolveDe } from "./resolve-whatsapp.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
@@ -1407,6 +1408,13 @@ registrarResolveOnda11(app, {
   cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
   siteResolve: process.env.RESOLVE_SITE ?? "casanova",
+  ia: iaOnda33,
+  canal: canalResolveDe(
+    canalPosChaveDoAmbiente(process.env, () =>
+      imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova"),
+    ),
+  ),
+  diarioContatos: servicosGrupoPosChave(servicos).diarioContatos,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);

@@ -6,15 +6,18 @@
  * - Referência SINAPI carregada pela equipe (resolve-sinapi.ts).
  * - Cobrança da ordem no Asaas com baixa pelo webhook (resolve-pagamento.ts).
  * - Vistoria da locação vira ordem gravada e ligada ao Cliente 360 (resolve-locacao.ts, resolve-cliente360.ts).
+ * - Orçamento express com o catálogo gravado, enviado pelo canal oficial com governança (resolve-whatsapp.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
-import type { DepsProtecao } from "./ia-onda33.ts";
+import type { DepsProtecao, IaOnda33 } from "./ia-onda33.ts";
 import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
+import type { DiarioContatosGrupo } from "./imobiliaria-exclusivas-2.ts";
 import { registrarLocacaoResolve } from "./resolve-locacao.ts";
 import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
 import { registrarSinapiResolve, type ServicoSinapiResolve } from "./resolve-sinapi.ts";
+import { type CanalWhatsappResolve, registrarWhatsappResolve, ServicoWhatsappResolve } from "./resolve-whatsapp.ts";
 
 export interface DepsResolveOnda11 extends DepsProtecao {
   repositorio: RepositorioRegistros;
@@ -25,6 +28,12 @@ export interface DepsResolveOnda11 extends DepsProtecao {
   tokenWebhookAsaas?: string;
   /** Chave do site da Resolve (RESOLVE_SITE), onde nascem as ordens vindas da imobiliária e do WhatsApp. */
   siteResolve: string;
+  /** Cérebro da plataforma (sem ele, regra marcada como regra). */
+  ia?: IaOnda33;
+  /** Canal oficial (Servidor Kytto/WAHA; Meta só se configurada). Sem ele, só grava. */
+  canal?: CanalWhatsappResolve;
+  /** Diário único de contatos do grupo (crm.contatos). */
+  diarioContatos?: DiarioContatosGrupo;
   agora?: () => Date;
 }
 
@@ -45,4 +54,15 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     servico: deps.servico,
     siteResolve: deps.siteResolve,
   });
+  const whatsapp = new ServicoWhatsappResolve({
+    sessao: deps.sessao,
+    site: deps.site,
+    repositorio: deps.repositorio,
+    servico: deps.servico,
+    ia: deps.ia,
+    canal: deps.canal,
+    diarioContatos: deps.diarioContatos,
+    agora: deps.agora,
+  });
+  registrarWhatsappResolve(app, whatsapp, { sessao: deps.sessao, site: deps.site });
 }
