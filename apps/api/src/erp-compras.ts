@@ -330,7 +330,8 @@ export class ServicoComprasErp {
         itens: d.itens,
         nota,
         conferencia,
-        pagamento: conferencia.resultado === "conforme" ? "titulo_lancado" : "bloqueado",
+        // Conforme nasce aguardando o razão: só vira "titulo_lancado" depois que o título existe de fato.
+        pagamento: conferencia.resultado === "conforme" ? "razao_indisponivel" : "bloqueado",
         vencimento: d.vencimento,
         liberacao: null,
       };
@@ -378,8 +379,8 @@ export class ServicoComprasErp {
       return { pedido: p, rec, eventos };
     });
     await this.eventos?.encaminhar(tenant, empresa, r.eventos);
-    if (r.rec.pagamento === "titulo_lancado" && !(await this.lancarTitulo(tenant, empresa, r.pedido, r.rec)))
-      return this.marcarPagamento(tenant, empresa, r.pedido.id, r.rec.id, "razao_indisponivel");
+    if (r.rec.pagamento === "razao_indisponivel" && (await this.lancarTitulo(tenant, empresa, r.pedido, r.rec)))
+      return this.marcarPagamento(tenant, empresa, r.pedido.id, r.rec.id, "titulo_lancado");
     return r.pedido;
   }
 

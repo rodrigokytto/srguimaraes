@@ -1,5 +1,5 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
-import { RegistrosMemoria } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { calcularDigitoChaveNfe44, calcularDigitosCnpj } from "@plataforma/modulo-sdk";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
@@ -21,11 +21,11 @@ function chaveNfe(cnpj: string, numero: number) {
   return base43 + calcularDigitoChaveNfe44(base43);
 }
 
-async function montar() {
+async function montar(repositorio: RepositorioRegistros = new RegistrosMemoria()) {
   const app = Fastify();
-  const lancarRazao = vi.fn(async () => ({}));
+  const lancarRazao = vi.fn(async (..._: unknown[]): Promise<unknown> => ({}));
   const deps = {
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     resolverSite: resolverSiteErp,
     sessao: sessoesErp,
     agora: () => new Date("2026-11-29T15:00:00Z"),
@@ -182,6 +182,44 @@ describe("compras do ERP com recebimento e conferência 3-way", () => {
     expect(m.lancarRazao).toHaveBeenCalledTimes(1);
     const [prod] = await m.estoque.produtos(TENANT_ERP, "emp-a");
     expect(prod?.saldoTotal).toBe(8);
+  });
+
+  it("se o razão e a gravação seguinte falham, o recebimento não fica como título lançado", async () => {
+    const base = new RegistrosMemoria();
+    let bancoFora = false;
+    const repositorio: RepositorioRegistros = {
+      modo: base.modo,
+      transacao: (tenant, executar) =>
+        bancoFora ? Promise.reject(new Error("banco fora do ar")) : base.transacao(tenant, executar),
+    };
+    const m = await montar(repositorio);
+    m.lancarRazao.mockImplementation(async () => {
+      bancoFora = true;
+      throw new Error("razão fora do ar");
+    });
+    const cnpj = cnpjSintetico();
+    const id = await pedidoAprovado(m, cnpj);
+    const r = await m.app.inject({
+      method: "POST",
+      url: `${P}/${id}/recebimentos`,
+      headers: h,
+      payload: {
+        itens: [{ produtoId: m.produto.id, quantidadeRecebida: 10 }],
+        nota: {
+          chave: chaveNfe(cnpj, 777),
+          emissao: "2026-11-28",
+          valorTotalCentavos: 40000,
+          itens: [{ produtoId: m.produto.id, quantidade: 10, valorUnitarioCentavos: 4000 }],
+        },
+        vencimento: "2026-12-28",
+      },
+    });
+    // Sem depender de uma segunda gravação: o estado pendente já foi gravado com o recebimento.
+    expect(r.statusCode).toBe(201);
+    expect(r.json().pedido.recebimentos[0].pagamento).toBe("razao_indisponivel");
+    bancoFora = false;
+    const pedido = (await m.app.inject({ url: `${P}/${id}`, headers: h })).json().pedido;
+    expect(pedido.recebimentos[0].pagamento).toBe("razao_indisponivel");
   });
 
   it("isola pedidos por empresa", async () => {
