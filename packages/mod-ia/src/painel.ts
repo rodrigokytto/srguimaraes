@@ -435,6 +435,18 @@ export function criarRouterPainel(d: DependenciasPainel) {
             return item;
           }),
         ),
+      /** Aprovar ou rejeitar vários itens de uma vez: cada um é decidido e auditado individualmente. */
+      decidirLote: procedimentoComPermissao("ia.aprovar")
+        .input(
+          z.object({
+            ids: z.array(z.string().max(80)).min(1).max(100),
+            decisao: z.enum(["aprovar", "rejeitar"]),
+            motivo: z.string().trim().max(500).default(""),
+          }),
+        )
+        .mutation(({ ctx, input }) =>
+          tentar(() => d.caixa.decidirLote(ctx.tenantId, input.ids, input.decisao, quem(ctx), input.motivo)),
+        ),
     }),
 
     rastros: router({
