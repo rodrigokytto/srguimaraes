@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import type { LancamentoContabilImobiliaria } from "./imobiliaria-cobranca-asaas.ts";
 import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
+import { jsonCanonico } from "./imobiliaria-exclusivas-2-regras.ts";
 import {
   type ContratoCarteira,
   extrairDadosImovelTexto,
@@ -2883,6 +2884,9 @@ NEWFILEUID:NONE
       // SHA-256 puro do CPF seria revertido por força bruta (11 dígitos): só HMAC com segredo, ou nada.
       expect(JSON.stringify(a)).not.toContain(createHash("sha256").update(cpfSintetico).digest("hex"));
       expect(a.cpfSha256).toBeUndefined();
+      // Hash de auditoria sobre JSON canônico (chaves ordenadas): reconferível sem depender da ordem dos campos.
+      const { hashAuditoriaSha256, ...semHash } = a;
+      expect(hashAuditoriaSha256).toBe(createHash("sha256").update(jsonCanonico(semHash)).digest("hex"));
       const lista = await m.app.inject({
         method: "GET",
         url: `/api/credito/propostas/${id}/analises`,

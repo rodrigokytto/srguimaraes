@@ -16,6 +16,7 @@ import type { ClienteBiro, ResultadoBiro } from "@plataforma/mod-credito";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { criarClientesDirectd } from "./diligencia-fornecedores.ts";
+import { jsonCanonico } from "./imobiliaria-exclusivas-2-regras.ts";
 
 const TIPO = "analise_credito_locacao";
 const LER = "imobiliaria.lead.ler";
@@ -196,16 +197,16 @@ const corpoAnalise = z.object({
   valorAluguelCentavos: z.number().int().positive(),
   valorEncargosCentavos: z.number().int().nonnegative().default(0),
   garantiaEscolhida: z.enum(["caucao", "fiador", "seguro_fianca", "titulo_capitalizacao", "credpago_fianca"]),
-  consentimento: z
-    .object({
-      aceite: z.literal(true),
-      finalidade: z.literal("analise_locaticia"),
-      registradoEm: z.string().datetime({ offset: true }),
-      canal: z.enum(["presencial", "link", "assinatura_eletronica", "documento_assinado"]),
-      versaoTexto: z.string().trim().min(1).max(40),
-    })
-    .optional(),
+  consentimento: z.object({
+    aceite: z.literal(true),
+    finalidade: z.literal("analise_locaticia"),
+    registradoEm: z.string().datetime({ offset: true }),
+    canal: z.enum(["presencial", "link", "assinatura_eletronica", "documento_assinado"]),
+    versaoTexto: z.string().trim().min(1).max(40),
+  }),
 });
+const MSG_CONSENTIMENTO =
+  "Consentimento do pretendente obrigatório (finalidade analise_locaticia, data e canal) antes de consultar o birô (LGPD art. 7º e CDC art. 43).";
 
 export function registrarCreditoBiroRotas(app: FastifyInstance, deps: DependenciasCreditoBiro) {
   const agora = deps.agora ?? (() => new Date());
@@ -243,12 +244,10 @@ export function registrarCreditoBiroRotas(app: FastifyInstance, deps: Dependenci
   app.post("/api/credito/analisar-locatario", (req, reply) =>
     tratar(reply, async () => {
       const s = await deps.sessao(req, GRAVAR);
-      const d = corpoAnalise.parse(req.body ?? {});
-      if (!d.consentimento)
-        throw falha(
-          422,
-          "Consentimento do pretendente obrigatório (finalidade analise_locaticia, data e canal) antes de consultar o birô (LGPD art. 7º e CDC art. 43).",
-        );
+      // Obrigatório no schema; a ausência responde 422 com o motivo (e não o 400 genérico da validação).
+      const bruto = (req.body ?? {}) as Record<string, unknown>;
+      if (bruto.consentimento == null) throw falha(422, MSG_CONSENTIMENTO);
+      const d = corpoAnalise.parse(bruto);
       if (!cpfValido(d.cpf)) throw falha(400, "CPF informado é inválido.");
       const proposta = deps.proposta ? await deps.proposta(s.tenantId, s.empresaId, d.propostaId) : null;
       if (deps.proposta && !proposta) throw falha(404, "Proposta não encontrada nesta empresa.");
@@ -304,7 +303,8 @@ export function registrarCreditoBiroRotas(app: FastifyInstance, deps: Dependenci
       };
       const analise: AnaliseCreditoLocacao = {
         ...base,
-        hashAuditoriaSha256: createHash("sha256").update(JSON.stringify(base)).digest("hex"),
+        // JSON canônico (chaves ordenadas): o hash se reconfere sem depender da ordem dos campos.
+        hashAuditoriaSha256: createHash("sha256").update(jsonCanonico(base)).digest("hex"),
       };
       await deps.portal.transacao(s.tenantId, (tx) => tx.salvar(TIPO, analise.id, s.empresaId, analise));
       return reply.code(201).send({ ok: true, analise });
