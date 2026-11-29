@@ -410,28 +410,9 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(enc).toHaveProperty("protocoloEncerramento");
   });
 
-  it("20. Comissões, Repasses & Split Pix: calcula rateio e liquida em lote no Pix Bacen", async () => {
+  it("20. Comissões fixas desativadas (410): comissões do razão na folha gravada (erp-folha.ts)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/comissoes",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalGeral).toBeGreaterThan(0);
-    expect(dados.lancamentos[0]).toHaveProperty("chavePix");
-    expect(dados.lancamentos[0]).toHaveProperty("aliquotaPercentual");
-
-    const respLote = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/comissoes/liquidar-pix",
-      payload: { lote: true },
-    });
-    expect(respLote.statusCode).toBe(200);
-    const lote = JSON.parse(respLote.body);
-    expect(lote.sucesso).toBe(true);
-    expect(lote.totalLiquidados).toBe(dados.lancamentos.length);
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/comissoes" })).statusCode).toBe(410);
   });
 
   it("21. IA Advisor & Forecast 90d: projeta fluxo preditivo e analisa risco de liquidez", async () => {
@@ -474,29 +455,9 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(transm).toHaveProperty("protocoloDctfWeb");
   });
 
-  it("23. RH & Folha de Pagamento: proventos com periculosidade NR-10 e fechamento eSocial S-1200", async () => {
+  it("23. Folha fixa desativada (410): folha gravada por competência em erp-folha.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/rh/folha",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.colaboradoresQtd).toBeGreaterThanOrEqual(2);
-    expect(dados.totalProventos).toBeGreaterThan(0);
-    expect(dados.totalFgts).toBeGreaterThan(0);
-    expect(dados.colaboradores[0]).toHaveProperty("matricula");
-
-    const respFechar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/rh/folha/fechar-esocial",
-    });
-    expect(respFechar.statusCode).toBe(200);
-    const fech = JSON.parse(respFechar.body);
-    expect(fech.sucesso).toBe(true);
-    expect(fech).toHaveProperty("reciboS1200");
-    expect(fech).toHaveProperty("fgtsDigitalGuiaPix");
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/rh/folha" })).statusCode).toBe(410);
   });
 
   it("24. Usina de Concreto CCO: lista romaneios NBR 7212 e executa pesagem computadorizada", async () => {

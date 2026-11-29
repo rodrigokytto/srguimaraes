@@ -884,6 +884,7 @@ await registrarErpOperacao(app, {
   eventos,
   diarioEventos: registros("integracoes"),
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
 });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);

@@ -282,6 +282,17 @@ const ROTAS_ERP_DESATIVADAS: Array<{
       "As ordens e conferências fixas foram desativadas: pedido, recebimento e conferência 3-way gravados ficam em /api/admin/erp/compras/pedidos.",
   })),
   ...[
+    "/api/admin/erp/comissoes",
+    "/api/admin/erp/comissoes/liquidar-pix",
+    "/api/admin/erp/rh/folha",
+    "/api/admin/erp/rh/folha/fechar-esocial",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "A folha e as comissões fixas foram desativadas: a folha gravada por competência (INSS e IRRF pelas tabelas cadastradas, comissões do razão e XML do eSocial) fica em /api/admin/erp/folha.",
+  })),
+  ...[
     "/api/admin/fechamento-diario",
     "/api/admin/fechamento-diario/*",
     "/api/admin/erp/pdv/vendas",
@@ -2817,68 +2828,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 24. Comissões, Repasses & Split de Pagamentos Pix Bacen
-  // -------------------------------------------------------------------------
-  const comissoesMemoria = [
-    {
-      id: "com-01",
-      beneficiarioNome: "Valdir Pereira",
-      beneficiarioTipo: "tecnico_obra",
-      chavePix: "458.123.987-44",
-      tipoChavePix: "cpf",
-      origemDescricao: "OS-2026-101",
-      valorBase: 680.0,
-      aliquotaPercentual: 60.0,
-      valorLiquidoPix: 408.0,
-      status: "liberado_pagamento",
-    },
-    {
-      id: "com-02",
-      beneficiarioNome: "Fernando Lins (CRECI 12.890)",
-      beneficiarioTipo: "corretor_imob",
-      chavePix: "fernando.lins@kytto.com.br",
-      tipoChavePix: "aleatoria",
-      origemDescricao: "Venda Sobrado Cond. Manacás",
-      valorBase: 650000.0,
-      aliquotaPercentual: 3.5,
-      valorLiquidoPix: 22750.0,
-      status: "liquidado_pix",
-    },
-  ];
-
-  app.get("/api/admin/erp/comissoes", async () => {
-    const total = comissoesMemoria.reduce((acc, c) => acc + c.valorLiquidoPix, 0);
-    return {
-      sucesso: true,
-      totalGeral: total,
-      lancamentos: comissoesMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/comissoes/liquidar-pix", async (req: FastifyRequest) => {
-    const corpo = req.body as { id?: string; lote?: boolean };
-    if (corpo?.lote) {
-      for (const c of comissoesMemoria) {
-        c.status = "liquidado_pix";
-      }
-      return {
-        sucesso: true,
-        mensagem: "Lote de repasses liquidado via Pix Bacen com sucesso.",
-        totalLiquidados: comissoesMemoria.length,
-      };
-    }
-    const c = comissoesMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "liquidado_pix";
-    }
-    return {
-      sucesso: true,
-      mensagem: "Pix transferido instantaneamente via Sicredi MT Bacen.",
-      comprovanteE2E: `E7480810${Date.now()}BRMT99`,
-    };
-  });
-
-  // -------------------------------------------------------------------------
   // 25. IA Advisor, Previsão Preditiva & Forecast 30/60/90 Dias
   // -------------------------------------------------------------------------
   app.get("/api/admin/erp/ia-advisor/forecast", async (req: FastifyRequest) => {
@@ -2978,70 +2927,6 @@ export async function registrarErp(app: FastifyInstance) {
       reciboReinf: `2.2.202611.${Date.now().toString().slice(-9)}`,
       protocoloDctfWeb: `DCTFWEB-2026-11-${Math.floor(100000 + Math.random() * 900000)}`,
       mensagem: "Eventos R-2010/R-4020 transmitidos e DARF Previdenciário consolidado com QR Code Pix Bacen.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 27. RH & Folha de Pagamento com eSocial e FGTS Digital Pix
-  // -------------------------------------------------------------------------
-  const folhaRhMemoria = [
-    {
-      id: "rh-01",
-      matricula: "MAT-2024-012",
-      nome: "Valdir Pereira",
-      cargo: "Eletricista Instalador Master (NR-10)",
-      departamento: "tecnicos_resolve",
-      salarioBase: 3200.0,
-      periculosidade: 960.0,
-      totalProventos: 4937.27,
-      totalDescontos: 1723.3,
-      salarioLiquido: 3213.97,
-      fgts8Pct: 394.98,
-      inssPatronal20Pct: 987.45,
-      statusHolerite: "fechado",
-    },
-    {
-      id: "rh-02",
-      matricula: "MAT-2023-005",
-      nome: "Carlos Santana",
-      cargo: "Mestre de Obras Geral & Estrutural",
-      departamento: "canteiro_obras",
-      salarioBase: 5800.0,
-      insalubridade: 282.4,
-      totalProventos: 7198.76,
-      totalDescontos: 3162.35,
-      salarioLiquido: 4036.41,
-      fgts8Pct: 575.9,
-      inssPatronal20Pct: 1439.75,
-      statusHolerite: "fechado",
-    },
-  ];
-
-  app.get("/api/admin/erp/rh/folha", async () => {
-    const totalProventos = folhaRhMemoria.reduce((acc, f) => acc + f.totalProventos, 0);
-    const totalLiquido = folhaRhMemoria.reduce((acc, f) => acc + f.salarioLiquido, 0);
-    const totalFgts = folhaRhMemoria.reduce((acc, f) => acc + f.fgts8Pct, 0);
-    const totalInssPatronal = folhaRhMemoria.reduce((acc, f) => acc + f.inssPatronal20Pct, 0);
-
-    return {
-      sucesso: true,
-      competencia: "11/2026",
-      colaboradoresQtd: folhaRhMemoria.length,
-      totalProventos,
-      totalLiquido,
-      totalFgts,
-      totalInssPatronal,
-      totalEncargos: totalFgts + totalInssPatronal,
-      colaboradores: folhaRhMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/rh/folha/fechar-esocial", async () => {
-    return {
-      sucesso: true,
-      reciboS1200: `1.2.202611.${Date.now().toString().slice(-9)}`,
-      fgtsDigitalGuiaPix: "00020126580014BR.GOV.BCB.PIX0136fgts-digital-bacen-tga-202652040000",
-      mensagem: "Eventos S-1200 / S-1210 transmitidos ao eSocial vS-1.2 e FGTS Digital Pix Bacen gerado.",
     };
   });
 

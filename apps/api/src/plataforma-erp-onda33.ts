@@ -233,65 +233,8 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 7. ERP CORPORATIVO - FOLHA DE PAGAMENTO, COMISSÕES E ESOCIAL S-1200
-  app.post("/api/erp/rh/folha-comissoes-esocial", async (req, reply) => {
-    const schema = z.object({
-      mesCompetencia: z.string().default("2026-11"),
-      beneficiarios: z.array(
-        z.object({
-          cpf: z.string(),
-          nome: z.string(),
-          cargo: z.enum(["corretor_imobiliario", "tecnico_resolve", "vendedor_otica", "engenheiro_civil"]),
-          salarioBaseCentavos: z.number().int().nonnegative(),
-          comissoesVendasCentavos: z.number().int().nonnegative(),
-          esocialReciboId: z.string().optional(),
-        }),
-      ),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { mesCompetencia, beneficiarios } = parsed.data;
-
-    const folhaCalculada = beneficiarios.map((b) => {
-      const rendimentoBruto = b.salarioBaseCentavos + b.comissoesVendasCentavos;
-      const inssRetido = Math.round(rendimentoBruto * 0.11);
-      const irrfRetido = rendimentoBruto > 300000 ? Math.round(rendimentoBruto * 0.075) : 0;
-      const rendimentoLiquido = rendimentoBruto - inssRetido - irrfRetido;
-
-      return {
-        cpfMascarado: `${b.cpf.slice(0, 3)}.***.***-${b.cpf.slice(-2)}`,
-        nome: b.nome,
-        cargo: b.cargo,
-        proventos: {
-          salarioBaseCentavos: b.salarioBaseCentavos,
-          comissoesCentavos: b.comissoesVendasCentavos,
-          totalBrutoCentavos: rendimentoBruto,
-        },
-        descontos: {
-          inssCentavos: inssRetido,
-          irrfCentavos: irrfRetido,
-        },
-        valorLiquidoCentavos: rendimentoLiquido,
-        esocialReciboId: b.esocialReciboId ?? null,
-      };
-    });
-
-    return reply.status(200).send({
-      ok: true,
-      folhaPagamentoComissoes: {
-        competencia: mesCompetencia,
-        totalColaboradores: beneficiarios.length,
-        eventoEsocial: "S-1200 - Remuneração de Trabalhador vinculado ao RGPS",
-        totalFolhaBrutaCentavos: folhaCalculada.reduce((acc, f) => acc + f.proventos.totalBrutoCentavos, 0),
-        totalFolhaLiquidaCentavos: folhaCalculada.reduce((acc, f) => acc + f.valorLiquidoCentavos, 0),
-        colaboradoresFolha: folhaCalculada,
-      },
-    });
-  });
+  // 7. A folha com INSS de 11% e IRRF de 7,5% fixos saiu: a folha gravada por competência, com tabelas vigentes
+  //    cadastradas e XML do eSocial, fica em erp-folha.ts.
 
   // 8. ERP CORPORATIVO - EXPORTAÇÃO FISCAL E CONTÁBIL SPED PARA O CONTADOR
   app.get("/api/erp/fiscal/exportar-sped-contador", async (req, reply) => {

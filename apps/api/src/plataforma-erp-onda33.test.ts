@@ -126,37 +126,11 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.conciliacaoBancaria.totalLinhasConciliadas).toBe(2);
   });
 
-  it("7. Deve processar folha de pagamento, apurar comissões e gerar evento eSocial S-1200", async () => {
+  it("7. A folha com alíquotas fixas saiu (folha gravada em erp-folha.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/rh/folha-comissoes-esocial",
-      payload: {
-        mesCompetencia: "2026-11",
-        beneficiarios: [
-          {
-            cpf: "12345678900",
-            nome: "Rodrigo Gonçalves",
-            cargo: "corretor_imobiliario",
-            salarioBaseCentavos: 0,
-            comissoesVendasCentavos: 1250000,
-          },
-          {
-            cpf: "98765432100",
-            nome: "José Roberto Encanador",
-            cargo: "tecnico_resolve",
-            salarioBaseCentavos: 280000,
-            comissoesVendasCentavos: 145000,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.folhaPagamentoComissoes.eventoEsocial).toContain("S-1200");
-    expect(body.folhaPagamentoComissoes.totalColaboradores).toBe(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/rh/folha-comissoes-esocial", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("8. Deve exportar arquivo SPED Fiscal para envio ao contador", async () => {
