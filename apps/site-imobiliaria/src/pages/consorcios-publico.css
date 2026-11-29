@@ -682,3 +682,348 @@
   border-color: #dfbe7a;
   color: #ffffff !important;
 }
+
+/* ============================================================
+   BARRA DE PESQUISA & FICHA TÉCNICA DAS 26 ADMINISTRADORAS
+   ============================================================ */
+.consorcios-busca-adm-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.consorcios-busca-adm-input-box {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 10px 14px;
+  gap: 10px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.consorcios-busca-adm-input-box:focus-within {
+  border-color: #c6a15b;
+  box-shadow: 0 0 0 3px rgba(198, 161, 91, 0.18);
+}
+
+.consorcios-busca-adm-icon {
+  color: #a88440;
+  flex-shrink: 0;
+}
+
+.consorcios-busca-adm-input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: #1e293b;
+  font-size: 14px;
+  width: 100%;
+  font-family: inherit;
+}
+
+.consorcios-busca-adm-input::placeholder {
+  color: #94a3b8;
+}
+
+.consorcios-busca-adm-clear {
+  background: transparent;
+  border: none;
+  color: #94a3b8;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  border-radius: 4px;
+  transition: color 0.15s ease;
+}
+
+.consorcios-busca-adm-clear:hover {
+  color: #1e293b;
+}
+
+.consorcios-busca-adm-contador {
+  font-size: 13px;
+  color: #64748b;
+}
+
+.consorcios-busca-adm-contador strong {
+  color: #a88440;
+  font-weight: 700;
+}
+
+.consorcios-tabela-btn-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #faf6ee;
+  border: 1px solid #dfbe7a;
+  color: #a88440;
+  font-weight: 700;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+
+.consorcios-tabela-btn-ficha:hover {
+  background: #121212;
+  border-color: #c6a15b;
+  color: #ffffff;
+}
+
+/* Modal Ficha Técnica Regulatória */
+.consorcios-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(18, 18, 18, 0.75);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 20px;
+  animation: consorcioModalFadeIn 0.2s ease-out;
+}
+
+@keyframes consorcioModalFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.consorcios-modal-card {
+  background: #ffffff;
+  border: 1px solid #e5dec9;
+  border-radius: 16px;
+  width: 100%;
+  max-width: 680px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow:
+    0 25px 60px -15px rgba(0, 0, 0, 0.35),
+    0 0 0 1px rgba(198, 161, 91, 0.2);
+  display: flex;
+  flex-direction: column;
+}
+
+.consorcios-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 24px;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.consorcios-modal-badge-bacen {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #faf6ee;
+  border: 1px solid #dfbe7a;
+  color: #a88440;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 6px;
+  margin-bottom: 8px;
+}
+
+.consorcios-modal-title {
+  font-size: 20px;
+  font-weight: 800;
+  color: #121212;
+  margin: 0 0 4px 0;
+  letter-spacing: -0.02em;
+}
+
+.consorcios-modal-subtitle {
+  font-size: 13px;
+  color: #64748b;
+  margin: 0;
+}
+
+.consorcios-modal-close-btn {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #64748b;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.consorcios-modal-close-btn:hover {
+  background: #121212;
+  color: #c6a15b;
+  border-color: #121212;
+}
+
+.consorcios-modal-body {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.consorcios-ficha-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+
+@media (max-width: 600px) {
+  .consorcios-ficha-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.consorcios-ficha-item {
+  background: #faf6ee;
+  border: 1px solid #e5dec9;
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.consorcios-ficha-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6e685e;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.consorcios-ficha-valor {
+  font-size: 14px;
+  font-weight: 700;
+  color: #121212;
+}
+
+.consorcios-ficha-valor.destaque-ouro {
+  color: #a88440;
+  font-size: 15px;
+}
+
+.consorcios-ficha-telemetria-box {
+  background: #121212;
+  border: 1px solid #c6a15b;
+  border-radius: 12px;
+  padding: 16px;
+  color: #ffffff;
+}
+
+.consorcios-ficha-telemetria-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #f7f3ea;
+  margin-bottom: 10px;
+}
+
+.consorcios-ficha-telemetria-status {
+  margin-left: auto;
+  background: rgba(198, 161, 91, 0.2);
+  color: #c6a15b;
+  border: 1px solid #c6a15b;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.consorcios-ficha-telemetria-detalhes {
+  font-size: 12px;
+  color: #cbd5e1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.consorcios-ficha-telemetria-detalhes code {
+  background: #1f1f1f;
+  color: #dfbe7a;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.consorcios-ficha-segmentos {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.consorcios-ficha-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.consorcios-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px;
+  border-top: 1px solid #f1f5f9;
+  background: #faf6ee;
+  border-radius: 0 0 16px 16px;
+}
+
+.consorcios-btn-modal-fechar {
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.consorcios-btn-modal-fechar:hover {
+  color: #121212;
+  border-color: #94a3b8;
+}
+
+.consorcios-btn-modal-wpp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #c6a15b;
+  color: #121212 !important;
+  font-size: 13px;
+  font-weight: 800;
+  padding: 9px 18px;
+  border-radius: 8px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.consorcios-btn-modal-wpp:hover {
+  background: #a88440;
+  color: #ffffff !important;
+  transform: translateY(-1px);
+}

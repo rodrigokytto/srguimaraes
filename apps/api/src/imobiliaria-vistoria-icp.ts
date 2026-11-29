@@ -155,11 +155,30 @@ export async function assinarLaudoVistoria(
   };
 }
 
+/**
+ * Como o selo é descrito no PDF e na vistoria. Sem certificado da cadeia ICP-Brasil no cofre, o laudo sai assinado
+ * com certificado de teste e diz isso: não há carimbo de tempo nem validade jurídica de assinatura qualificada.
+ */
+export function descricaoSelo(info: { icpBrasil: boolean }) {
+  return info.icpBrasil
+    ? {
+        padrao: "PAdES / ICP-Brasil A1",
+        rodape: "Assinatura Digital ICP-Brasil (PAdES) / Lei 14.063/2020 e Lei 8.245/1991",
+        motivo: "com Assinatura Digital ICP-Brasil",
+      }
+    : {
+        padrao: "Assinatura de homologação (certificado de teste)",
+        rodape: "Assinatura de homologação com certificado de teste, sem validade ICP-Brasil",
+        motivo: "com assinatura de homologação (certificado de teste, sem validade ICP-Brasil)",
+      };
+}
+
 /** Gera o PDF oficial do Laudo Pericial de Vistoria formatado em padrão A4. */
 export async function gerarPdfLaudoVistoria(
   v: VistoriaParaLaudoIcp,
   contestacoes: ContestacaoIcp[] = [],
   comparativo?: ComparativoImagensResultado | null,
+  selo: { icpBrasil: boolean } = { icpBrasil: false },
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Laudo de Vistoria ${v.protocolo}`);

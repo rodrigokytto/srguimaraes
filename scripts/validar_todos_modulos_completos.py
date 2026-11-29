@@ -9,7 +9,7 @@ os.makedirs(PASTA_PRINTS, exist_ok=True)
 
 def obter_token(base_url):
     login_url = f"{base_url}/painel/entrar"
-    payload = json.dumps({"site": "casanova", "usuario": "gestor", "senha": "casanova2026"}).encode("utf-8")
+    payload = json.dumps({"site": "casanova", "usuario": "gestor", "senha": os.environ.get("SENHA_TESTE_PRD", "")}).encode("utf-8")
     req = urllib.request.Request(login_url, data=payload, headers={"Content-Type": "application/json"})
     with urllib.request.urlopen(req, timeout=15) as resp:
         data = json.loads(resp.read().decode("utf-8"))

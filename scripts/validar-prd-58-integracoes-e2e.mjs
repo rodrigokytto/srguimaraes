@@ -10,7 +10,7 @@ async function main() {
   const loginRes = await fetch(`${BASE_URL}/painel/entrar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: "casanova2026" }),
+    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
   });
   if (!loginRes.ok) {
     throw new Error(`Falha no login: ${loginRes.status} ${loginRes.statusText}`);

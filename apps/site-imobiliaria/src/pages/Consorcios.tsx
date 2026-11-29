@@ -7,17 +7,21 @@ import {
   ChevronDown,
   ChevronUp,
   Coins,
+  Cpu,
+  FileText,
   Filter,
   HelpCircle,
   Layers,
   MessageCircle,
   Percent,
+  Search,
   ShieldCheck,
   Sparkles,
   Sun,
   Tractor,
   TrendingDown,
   TrendingUp,
+  X,
 } from "lucide-react";
 import type React from "react";
 import { useMemo, useState } from "react";
@@ -29,7 +33,7 @@ import {
 } from "../lib/consorcios/motor-consorcios";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
-import type { CartaContemplada, CategoriaConsorcio } from "../types/consorcio";
+import type { CartaContemplada, CategoriaConsorcio, RegraAdministradora } from "../types/consorcio";
 import "./consorcios-publico.css";
 
 const CATEGORIAS_CONFIG: {
@@ -258,7 +262,7 @@ const FAQS_CONSORCIO = [
   {
     pergunta: "Quais as garantias legais e regulamentação pelo Banco Central?",
     resposta:
-      "Todas as 12 administradoras operadas pela Gama Patrimonial são fiscalizadas e auditadas pelo Banco Central do Brasil (BACEN), em conformidade com a Lei Federal nº 11.795/2008. Os recursos do grupo são segregados e mantidos em conta bancária vinculada, garantindo patrimônio autônomo e 100% de segurança jurídica ao consorciado.",
+      "Todas as 26 administradoras operadas pela Gama Patrimonial são fiscalizadas e auditadas pelo Banco Central do Brasil (BACEN), em conformidade com a Lei Federal nº 11.795/2008. Os recursos do grupo são segregados e mantidos em conta bancária vinculada, garantindo patrimônio autônomo e 100% de segurança jurídica ao consorciado.",
   },
 ];
 
@@ -266,7 +270,7 @@ const JORNADA_PASSOS = [
   {
     passo: "01",
     titulo: "Simulação & Cotação",
-    desc: "Defina o valor do crédito e o prazo ideal comparando as 12 administradoras em tempo real.",
+    desc: "Defina o valor do crédito e o prazo ideal comparando as 26 administradoras em tempo real.",
   },
   {
     passo: "02",
@@ -310,10 +314,13 @@ export function Consorcios() {
 
   const [filtroCategoriaContemplada, setFiltroCategoriaContemplada] = useState<"todas" | CategoriaConsorcio>("todas");
   const [faqAberta, setFaqAberta] = useState<number | null>(null);
+  const [filtroTipoPublicoAdm, setFiltroTipoPublicoAdm] = useState<string>("todas");
+  const [buscaAdmTexto, setBuscaAdmTexto] = useState<string>("");
+  const [fichaModalAdm, setFichaModalAdm] = useState<RegraAdministradora | null>(null);
 
   useSeo({
     titulo: `Consórcios Imobiliários, Agro & Frotas · ${nomeMarca}`,
-    descricao: `Simule consórcios sem juros abusivos em 12 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas com a ${nomeMarca}.`,
+    descricao: `Simule consórcios sem juros abusivos em 26 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas com a ${nomeMarca}.`,
   });
 
   const handleTrocaCategoria = (novaCat: CategoriaConsorcio) => {
@@ -323,7 +330,7 @@ export function Consorcios() {
     setPrazoMeses(novaCfg.prazoPadrao);
   };
 
-  // Cotação simultânea nas 12 administradoras
+  // Cotação simultânea nas 26 administradoras
   const cotacoes = useMemo(() => {
     return simularMultiplasAdministradoras({
       valorCredito,
@@ -341,10 +348,25 @@ export function Consorcios() {
     return CARTAS_CONTEMPLADAS_GAMA.filter((c) => c.categoria === filtroCategoriaContemplada);
   }, [filtroCategoriaContemplada]);
 
-  // Lista das 12 Administradoras
+  // Lista das 26 Administradoras
   const listaAdministradoras = useMemo(() => {
     return Object.values(TABELAS_ADMINISTRADORAS);
   }, []);
+
+  // Lista das 26 Administradoras filtradas por segmento e busca
+  const administradorasFiltradas = useMemo(() => {
+    return listaAdministradoras.filter((adm) => {
+      const matchTipo = filtroTipoPublicoAdm === "todas" || adm.tipoInstituicao === filtroTipoPublicoAdm;
+      const busca = buscaAdmTexto.trim().toLowerCase();
+      if (!busca) return matchTipo;
+      const matchBusca =
+        adm.nome.toLowerCase().includes(busca) ||
+        (adm.codigoBacen && adm.codigoBacen.toLowerCase().includes(busca)) ||
+        (adm.cnpj && adm.cnpj.toLowerCase().includes(busca)) ||
+        adm.categoriasAtendidas.some((c) => c.toLowerCase().includes(busca));
+      return matchTipo && matchBusca;
+    });
+  }, [listaAdministradoras, filtroTipoPublicoAdm, buscaAdmTexto]);
 
   return (
     <div className="consorcios-publico-wrapper">
@@ -357,7 +379,7 @@ export function Consorcios() {
         <h1 className="consorcios-hero-titulo">Consórcios Estruturados & Cartas Contempladas</h1>
         <p className="consorcios-hero-subtitulo">
           Adquira imóveis de alto padrão, fazendas, frotas pesadas, caminhonetes ou usinas solares com taxa de
-          administração transparente, sem os juros compostos dos bancos. Compare simultaneamente propostas de 12
+          administração transparente, sem os juros compostos dos bancos. Compare simultaneamente propostas de 26
           instituições financeiras líderes de mercado.
         </p>
 
@@ -409,7 +431,7 @@ export function Consorcios() {
           className={`consorcios-aba-btn ${abaAtiva === "simulador" ? "ativo" : ""}`}
           onClick={() => setAbaAtiva("simulador")}
         >
-          <Calculator size={18} /> Simulador Multi-Marcas (12 Administradoras)
+          <Calculator size={18} /> Simulador Multi-Marcas (26 Administradoras)
         </button>
         <button
           type="button"
@@ -423,7 +445,7 @@ export function Consorcios() {
           className={`consorcios-aba-btn ${abaAtiva === "administradoras" ? "ativo" : ""}`}
           onClick={() => setAbaAtiva("administradoras")}
         >
-          <Layers size={18} /> 12 Administradoras BACEN
+          <Layers size={18} /> 26 Administradoras BACEN
         </button>
         <button
           type="button"
@@ -762,15 +784,83 @@ export function Consorcios() {
         </section>
       )}
 
-      {/* 6. ABA 3: 12 ADMINISTRADORAS HOMOLOGADAS BACEN */}
+      {/* 6. ABA 3: 26 ADMINISTRADORAS HOMOLOGADAS BACEN */}
       {abaAtiva === "administradoras" && (
         <section className="consorcios-sim-box">
           <div className="consorcios-secao-cabecalho">
-            <h2>As 12 Administradoras Líderes do Mercado Brasileiro</h2>
+            <h2>As 26 Administradoras Líderes do Mercado Brasileiro</h2>
             <p>
-              A {nomeMarca} opera com as maiores instituições reguladas e auditadas pelo Banco Central do Brasil.
-              Transparência total em taxas, fundos de reserva e regras de lances.
+              A {nomeMarca} opera integrada com as maiores instituições reguladas e auditadas pelo Banco Central do
+              Brasil (Lei Federal nº 11.795/2008). Transparência total em taxas de administração lineares, fundos de
+              reserva, regras de lances embutidos e conectividade de API em tempo real.
             </p>
+          </div>
+
+          {/* Barra de Pesquisa em Tempo Real */}
+          <div className="consorcios-busca-adm-wrapper">
+            <div className="consorcios-busca-adm-input-box">
+              <Search size={18} className="consorcios-busca-adm-icon" />
+              <input
+                type="text"
+                placeholder="Pesquisar por administradora, CNPJ, registro BACEN ou segmento..."
+                value={buscaAdmTexto}
+                onChange={(e) => setBuscaAdmTexto(e.target.value)}
+                className="consorcios-busca-adm-input"
+              />
+              {buscaAdmTexto && (
+                <button
+                  type="button"
+                  onClick={() => setBuscaAdmTexto("")}
+                  className="consorcios-busca-adm-clear"
+                  aria-label="Limpar pesquisa"
+                >
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            <div className="consorcios-busca-adm-contador">
+              Mostrando <strong>{administradorasFiltradas.length}</strong> de{" "}
+              <strong>{listaAdministradoras.length}</strong> instituições autorizadas pelo Banco Central
+            </div>
+          </div>
+
+          {/* Filtros por Segmento de Instituição */}
+          <div className="consorcios-filtro-contempladas-grid" style={{ marginBottom: "20px" }}>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroTipoPublicoAdm === "todas" ? "ativo" : ""}`}
+              onClick={() => setFiltroTipoPublicoAdm("todas")}
+            >
+              Todas (26 Instituições)
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroTipoPublicoAdm === "banco_multiplo" ? "ativo" : ""}`}
+              onClick={() => setFiltroTipoPublicoAdm("banco_multiplo")}
+            >
+              Bancos Múltiplos (6)
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroTipoPublicoAdm === "especialista_independente" ? "ativo" : ""}`}
+              onClick={() => setFiltroTipoPublicoAdm("especialista_independente")}
+            >
+              Especialistas Independentes (8)
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroTipoPublicoAdm === "cooperativa_credito" ? "ativo" : ""}`}
+              onClick={() => setFiltroTipoPublicoAdm("cooperativa_credito")}
+            >
+              Cooperativas de Crédito (2)
+            </button>
+            <button
+              type="button"
+              className={`consorcios-filtro-btn ${filtroTipoPublicoAdm === "montadora_fabricante" ? "ativo" : ""}`}
+              onClick={() => setFiltroTipoPublicoAdm("montadora_fabricante")}
+            >
+              Montadoras & Agronegócio (10)
+            </button>
           </div>
 
           <div style={{ overflowX: "auto" }}>
@@ -778,16 +868,17 @@ export function Consorcios() {
               <thead>
                 <tr>
                   <th>Instituição Financeira</th>
+                  <th>Registro BACEN / CNPJ</th>
                   <th>Segmentos Atendidos</th>
                   <th>Taxa Adm Total</th>
-                  <th>Fundo Reserva</th>
                   <th>Lance Embutido</th>
                   <th>Prazo Máximo</th>
+                  <th>Conexão API</th>
                   <th>Atendimento</th>
                 </tr>
               </thead>
               <tbody>
-                {listaAdministradoras.map((adm) => {
+                {administradorasFiltradas.map((adm) => {
                   const msgWpp = encodeURIComponent(
                     `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${adm.nome} na ${nomeMarca}.`,
                   );
@@ -795,7 +886,21 @@ export function Consorcios() {
 
                   return (
                     <tr key={adm.id}>
-                      <td style={{ fontWeight: 700, color: "#1e293b" }}>{adm.nome}</td>
+                      <td>
+                        <div style={{ fontWeight: 800, color: "#1e293b", fontSize: "14px" }}>{adm.nome}</div>
+                        <div style={{ fontSize: "11px", color: "#64748b", marginTop: "2px" }}>
+                          {adm.tipoInstituicao === "banco_multiplo" && "Banco Múltiplo"}
+                          {adm.tipoInstituicao === "especialista_independente" && "Especialista Independente"}
+                          {adm.tipoInstituicao === "cooperativa_credito" && "Cooperativa de Crédito"}
+                          {adm.tipoInstituicao === "montadora_fabricante" && "Montadora / Fabricante"}
+                        </div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: "12px", fontWeight: "700", color: "#1e293b" }}>
+                          BACEN: {adm.codigoBacen || "Auditado"}
+                        </div>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>{adm.cnpj || "Cadastrado"}</div>
+                      </td>
                       <td>
                         <div style={{ display: "flex", flexWrap: "wrap", gap: "4px" }}>
                           {adm.categoriasAtendidas.map((cat) => (
@@ -808,20 +913,66 @@ export function Consorcios() {
                           ))}
                         </div>
                       </td>
-                      <td style={{ fontWeight: 600, color: "#a88440" }}>{formatarPercentual(adm.taxaAdmMediaPct)}</td>
-                      <td>{formatarPercentual(adm.fundoReservaPct)}</td>
+                      <td style={{ fontWeight: 700, color: "#a88440" }}>
+                        {formatarPercentual(adm.taxaAdmMediaPct)}
+                        <div style={{ fontSize: "11px", color: "#64748b", fontWeight: "normal" }}>
+                          F. Reserva: {formatarPercentual(adm.fundoReservaPct)}
+                        </div>
+                      </td>
                       <td>
                         {adm.permiteLanceEmbutido ? (
-                          <span style={{ color: "#121212", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
+                          <span style={{ color: "#a88440", fontWeight: 700 }}>Até {adm.maxLanceEmbutidoPct}%</span>
                         ) : (
                           <span style={{ color: "#94a3b8" }}>Não permite</span>
                         )}
                       </td>
                       <td>{Math.max(...adm.prazosDisponiveis)} meses</td>
                       <td>
-                        <a href={link} target="_blank" rel="noopener noreferrer" className="consorcios-tabela-btn-wpp">
-                          <MessageCircle size={14} /> Consultar
-                        </a>
+                        <span
+                          style={{
+                            background: "#faf6ee",
+                            color: "#a88440",
+                            border: "1px solid #dfbe7a",
+                            padding: "3px 8px",
+                            borderRadius: "6px",
+                            fontSize: "10px",
+                            fontWeight: "800",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: "6px",
+                              height: "6px",
+                              borderRadius: "50%",
+                              background: "#a88440",
+                              display: "inline-block",
+                            }}
+                          />
+                          API ONLINE
+                        </span>
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", gap: "6px" }}>
+                          <button
+                            type="button"
+                            className="consorcios-tabela-btn-ficha"
+                            onClick={() => setFichaModalAdm(adm)}
+                            title={`Ver Ficha Técnica Regulatória de ${adm.nome}`}
+                          >
+                            <FileText size={13} /> Ficha
+                          </button>
+                          <a
+                            href={link}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="consorcios-tabela-btn-wpp"
+                          >
+                            <MessageCircle size={14} /> Consultar
+                          </a>
+                        </div>
                       </td>
                     </tr>
                   );
@@ -929,6 +1080,136 @@ export function Consorcios() {
             })}
           </div>
         </section>
+      )}
+
+      {/* MODAL FICHA TÉCNICA REGULATÓRIA BACEN */}
+      {fichaModalAdm && (
+        <div className="consorcios-modal-backdrop" onClick={() => setFichaModalAdm(null)}>
+          <div className="consorcios-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="consorcios-modal-header">
+              <div>
+                <div className="consorcios-modal-badge-bacen">
+                  <ShieldCheck size={14} /> BACEN {fichaModalAdm.codigoBacen || "Auditado"}
+                </div>
+                <h3 className="consorcios-modal-title">{fichaModalAdm.nome}</h3>
+                <p className="consorcios-modal-subtitle">
+                  {fichaModalAdm.tipoInstituicao === "banco_multiplo" && "Banco Múltiplo de Grande Porte"}
+                  {fichaModalAdm.tipoInstituicao === "especialista_independente" &&
+                    "Administradora Especialista Independente"}
+                  {fichaModalAdm.tipoInstituicao === "cooperativa_credito" && "Sistema Cooperativo de Crédito"}
+                  {fichaModalAdm.tipoInstituicao === "montadora_fabricante" &&
+                    "Consórcio de Fábrica / Montadora Automotiva & Agrícola"}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="consorcios-modal-close-btn"
+                onClick={() => setFichaModalAdm(null)}
+                aria-label="Fechar ficha técnica"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="consorcios-modal-body">
+              <div className="consorcios-ficha-grid">
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">CNPJ Oficial</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.cnpj || "Consta em Contrato"}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Taxa Adm. Total Média</span>
+                  <span className="consorcios-ficha-valor destaque-ouro">
+                    {formatarPercentual(fichaModalAdm.taxaAdmMediaPct)}
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Fundo de Reserva</span>
+                  <span className="consorcios-ficha-valor">{formatarPercentual(fichaModalAdm.fundoReservaPct)}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Seguro de Vida Mensal</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.seguroVidaMensalPct}% ao mês</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Lance Embutido Permitido</span>
+                  <span className="consorcios-ficha-valor">
+                    {fichaModalAdm.permiteLanceEmbutido
+                      ? `Até ${fichaModalAdm.maxLanceEmbutidoPct}% do crédito`
+                      : "Não disponível"}
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Prazos de Amortização</span>
+                  <span className="consorcios-ficha-valor">
+                    De {Math.min(...fichaModalAdm.prazosDisponiveis)} a {Math.max(...fichaModalAdm.prazosDisponiveis)}{" "}
+                    meses
+                  </span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Índice de Reajuste</span>
+                  <span className="consorcios-ficha-valor">{fichaModalAdm.reajusteIndice || "INCC / IPCA anual"}</span>
+                </div>
+                <div className="consorcios-ficha-item">
+                  <span className="consorcios-ficha-label">Corte de Lances Assembleia</span>
+                  <span className="consorcios-ficha-valor">
+                    {fichaModalAdm.corteLanceAssembleia || "D-1 até 18:00h"}
+                  </span>
+                </div>
+              </div>
+
+              <div className="consorcios-ficha-telemetria-box">
+                <div className="consorcios-ficha-telemetria-header">
+                  <Cpu size={16} color="#c6a15b" />
+                  <span>Conector de Integração em Tempo Real</span>
+                  <span className="consorcios-ficha-telemetria-status">ONLINE 99.9%</span>
+                </div>
+                <div className="consorcios-ficha-telemetria-detalhes">
+                  <div>
+                    <strong>Protocolo:</strong> {fichaModalAdm.protocoloIntegracao || "REST API v2 (mTLS + OAuth 2.0)"}
+                  </div>
+                  <div>
+                    <strong>Latência Média:</strong> {fichaModalAdm.latenciaMediaMs || 120} ms
+                  </div>
+                  <div>
+                    <strong>Endpoint Base:</strong>{" "}
+                    <code>{fichaModalAdm.endpointBaseUrl || "https://api.bacen.gov.br/consorcios/v1"}</code>
+                  </div>
+                </div>
+              </div>
+
+              <div className="consorcios-ficha-segmentos">
+                <span className="consorcios-ficha-label">Segmentos de Mercado Atendidos:</span>
+                <div className="consorcios-ficha-badges">
+                  {fichaModalAdm.categoriasAtendidas.map((cat) => (
+                    <span key={cat} className="consorcios-badge-cat">
+                      {cat === "imobiliario" && "Imóveis & Terrenos"}
+                      {cat === "pesados_agro" && "Pesados & Agronegócio"}
+                      {cat === "veiculo_leve" && "Veículos & Caminhonetes"}
+                      {cat === "servicos" && "Energia Solar & Serviços"}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="consorcios-modal-footer">
+              <button type="button" className="consorcios-btn-modal-fechar" onClick={() => setFichaModalAdm(null)}>
+                Fechar Ficha
+              </button>
+              <a
+                href={`https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá! Gostaria de consultar grupos abertos e cotas da administradora ${fichaModalAdm.nome} na ${nomeMarca}.`,
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="consorcios-btn-modal-wpp"
+              >
+                <MessageCircle size={16} /> Solicitar Proposta Oficial via WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

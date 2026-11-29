@@ -1234,16 +1234,9 @@ export const canais = criarModuloCanais({
   adaptador: new ClienteCloudApi(),
   segredo: (nome: string) => {
     if (process.env[nome]) return process.env[nome];
-    if (nome === "WHATSAPP_APP_SECRET") return process.env.WHATSAPP_APP_SECRET || "casanova_meta_secret_2026_prod";
-    if (nome === "WHATSAPP_VERIFY_TOKEN")
-      return process.env.WHATSAPP_VERIFY_TOKEN || "casanova_verify_token_2026_oficial";
+    // Sem valor padrão: segredo ausente desliga o webhook ou o envio (503), nunca usa texto do código.
     if (nome.startsWith("WHATSAPP_") || nome.startsWith("WAHA_"))
-      return (
-        process.env.WAHA_API_KEY ||
-        process.env.WAHA_CHAVE ||
-        process.env.WHATSAPP_TOKEN_CASANOVA ||
-        "waha-kytto-casanova-ativo"
-      );
+      return process.env.WAHA_API_KEY || process.env.WAHA_CHAVE || process.env.WHATSAPP_TOKEN_CASANOVA || undefined;
     return undefined;
   },
   cerebro: {

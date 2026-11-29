@@ -4,13 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
-import {
-  PainelAlmoxarifadoKardex,
-  PainelBimSinapiQto,
-  PainelLinhaBalancoLob,
-  PainelTributarioIndicesMt,
-} from "./ConstrutoraModulosAvancados";
+import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModulosAvancados";
+import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
+import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
+import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
+import { ObraRetFiscal } from "./ObraRetFiscal";
 import "./grupo.css";
 import "./otica.css";
 import "./construtora.css";
@@ -30,6 +29,9 @@ type Aba =
   | "diario"
   | "medicoes"
   | "compras"
+  | "financeiro"
+  | "ret"
+  | "qualidade"
   | "vendas"
   | "linhaBalanco"
   | "estoqueKardex"
@@ -449,6 +451,9 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["diario", "Diário"],
     ["medicoes", "Medições"],
     ["compras", "Compras"],
+    ["financeiro", "Pagar e receber"],
+    ["ret", "RET e DARF"],
+    ["qualidade", "Qualidade (FVS)"],
     ["linhaBalanco", "Linha de Balanço (LOB)"],
     ["estoqueKardex", "Almoxarifado & Kardex"],
     ["bimSinapi", "BIM / IFC & SINAPI-MT"],
@@ -537,9 +542,12 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "diario" && <AbaDiario resumo={resumo} obra={obra} />}
         {aba === "medicoes" && <AbaMedicoes resumo={resumo} obra={obra} />}
         {aba === "compras" && <AbaCompras resumo={resumo} obra={obra} />}
+        {aba === "financeiro" && <ObraFinanceiroRazao obraId={obra.id} />}
+        {aba === "ret" && <ObraRetFiscal obraId={obra.id} />}
+        {aba === "qualidade" && <ObraQualidadeFvs obraId={obra.id} />}
         {aba === "vendas" && <AbaVendas resumo={resumo} obra={obra} />}
-        {aba === "linhaBalanco" && <PainelLinhaBalancoLob />}
-        {aba === "estoqueKardex" && <PainelAlmoxarifadoKardex />}
+        {aba === "linhaBalanco" && <PainelLinhaBalancoObra obraId={obra.id} />}
+        {aba === "estoqueKardex" && <PainelAlmoxarifadoObra obraId={obra.id} />}
         {aba === "bimSinapi" && <PainelBimSinapiQto />}
         {aba === "tributarioIndices" && <PainelTributarioIndicesMt />}
       </section>

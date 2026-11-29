@@ -52,7 +52,7 @@ Em conformidade com as diretrizes de governança e segregação de funções, fo
 ================================================================================
 Nome do Colaborador:   Valdenir Oliane
 E-mail / Login:        valoliane@gmail.com
-Senha Provisória:      #102030Verdao
+Senha Provisória:      (fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)
 Perfil de Acesso:      Key User Resolve (keyuser_resolve)
 Empresa Vinculada:     Resolve Casa Nova (Assistência 360) · CNPJ 51.340.778/0001-44
 Status do Usuário:     Ativo e Provisionado em Produção
@@ -96,7 +96,7 @@ Redirecionamento Auto: Sim (/plataforma/resolve)
    👉 **`https://casanova.kytto.com.br/painel`** ou **`https://casanova.kytto.com.br/plataforma/resolve`**
 2. **Identificação do Usuário:**
    * No campo **Usuário**, digite: `valoliane@gmail.com`
-   * No campo **Senha**, digite: `#102030Verdao`
+   * No campo **Senha**, digite: `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`
 3. **Entrada na Plataforma:**
    * Clique no botão **Entrar no Painel**.
    * O sistema autenticará as credenciais e redirecionará automaticamente para a tela **`Resolve Casa Nova & Obras 360`** (`/plataforma/resolve`).

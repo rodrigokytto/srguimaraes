@@ -48,28 +48,10 @@ describe("Integração Segura e Event-Driven - Onda v36", () => {
     expect(body.conectividadeSistemas.padraoArquitetura).toContain("Event-Driven");
   });
 
-  it("3. Deve armazenar cópia segura de imagem/documento com hash SHA-256 (autorização expressa)", async () => {
+  it("rota antiga de cópia responde 410 (dado sensível fora do módulo próprio)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/armazenamento-seguro/salvar-copia-dados",
-      payload: {
-        categoria: "biometria_ponto",
-        identificadorNegocio: "CN-00481",
-        conteudoBase64OuUrl: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD...",
-        tipoMime: "image/jpeg",
-        metadadosAdicionais: {
-          livenessPassou: true,
-          cidade: "Tangará da Serra",
-        },
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.guardaSegura.statusArmazenamento).toContain("GRAVADO_COM_SUCESSO");
-    expect(body.guardaSegura.politicaSeguranca).toContain("Autorização Expressa");
+    const resp = await app.inject({ method: "POST", url: "/api/armazenamento-seguro/salvar-copia-dados", payload: {} });
+    expect(resp.statusCode).toBe(410);
   });
 
   it("4. Deve calcular apuração tributária da Reforma 2026 com Split Payment", async () => {

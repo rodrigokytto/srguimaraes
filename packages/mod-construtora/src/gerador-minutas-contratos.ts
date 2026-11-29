@@ -932,9 +932,23 @@ export class GeradorMinutasContratos {
         '<span style="background: #ecfdf5; color: #065f46; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-weight: bold;">ASSINADO DIGITALMENTE — LEI 14.063/2020</span>',
     }[faseCiclo];
 
-    const unidadeNome =
-      unidade === "imobiliaria" ? "GAMA PATRIMONIAL (CRECI-MT J-14280)" : "GAMA PATRIMONIAL EMPREENDIMENTOS";
-    const corTema = unidade === "imobiliaria" ? "#C6A15B" : "#121212";
+    const tenantId = (entrada as { tenantId?: string }).tenantId;
+    const ehGama = tenantId === "domus" || (typeof tenantId === "string" && tenantId.toLowerCase().includes("gama"));
+    const marcaNome = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA";
+    const unidadeNome = ehGama
+      ? unidade === "imobiliaria"
+        ? "GAMA PATRIMONIAL (CRECI-MT J-14280)"
+        : "GAMA PATRIMONIAL EMPREENDIMENTOS"
+      : unidade === "imobiliaria"
+        ? "CASA NOVA IMÓVEIS (CRECI-MT J 6949)"
+        : "CONSTRUTORA CASA NOVA (CREA-MT)";
+    const corTema = ehGama
+      ? unidade === "imobiliaria"
+        ? "#C6A15B"
+        : "#121212"
+      : unidade === "imobiliaria"
+        ? "#0080a9"
+        : "#0f766e";
 
     const guardrailsHtml = guardrails
       .map(
@@ -994,7 +1008,7 @@ export class GeradorMinutasContratos {
 <body>
   <div class="cabecalho">
     <div>
-      <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase;">GAMA PATRIMONIAL · PLATAFORMA DE GESTÃO</div>
+      <div style="font-size: 11px; font-weight: 700; color: #64748b; letter-spacing: 0.5px; text-transform: uppercase;">${marcaNome} · PLATAFORMA DE GESTÃO</div>
       <div class="empresa">${unidadeNome}</div>
       <div style="font-size: 12px; color: #64748b;">Unidade de Negócio: <strong>${unidade.toUpperCase()}</strong> · Tangará da Serra - MT</div>
     </div>

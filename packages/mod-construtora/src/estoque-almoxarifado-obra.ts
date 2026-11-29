@@ -119,7 +119,7 @@ export function processarEntradaNfeAlmoxarifado(params: {
   };
 
   const movimento: MovimentoKardex = {
-    id: `kdx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    id: `kdx-${globalThis.crypto.randomUUID()}`,
     obraId: params.itemAtual.obraId,
     materialId: params.itemAtual.id,
     tipoMovimento: "entrada_nfe",
@@ -161,7 +161,7 @@ export function processarSaidaMaterialAlmoxarifado(params: {
   };
 
   const movimento: MovimentoKardex = {
-    id: `kdx-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+    id: `kdx-${globalThis.crypto.randomUUID()}`,
     obraId: params.itemAtual.obraId,
     materialId: params.itemAtual.id,
     tipoMovimento: "saida_requisicao_eap",

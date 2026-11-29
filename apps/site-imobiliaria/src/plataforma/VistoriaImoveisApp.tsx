@@ -6,8 +6,10 @@ import {
   rotuloAssinaturaLaudo,
 } from "../components/AssinaturaLaudoVistoria";
 import { lerTokenPainel } from "../lib/api";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "./operacao/api";
+import { ValidadorCriptograficoModal } from "./operacao/ValidadorCriptograficoModal";
 import "./operacao/operacao.css";
 
 /**
@@ -110,6 +112,10 @@ const STATUS: Record<Vistoria["status"], string> = {
 };
 
 export function VistoriaImoveisApp() {
+  const site = useSite();
+  const ehGama = ehGamaPatrimonial(site);
+  const corPrimaria = ehGama ? "#C6A15B" : "#0080A9";
+  const nomeMarca = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA IMÓVEIS";
   const [lista, setLista] = useState<Vistoria[]>([]);
   const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);
   const [aberta, setAberta] = useState<
@@ -120,6 +126,8 @@ export function VistoriaImoveisApp() {
   >(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [modalValidadorAberto, setModalValidadorAberto] = useState(false);
+  const [hashParaValidar, setHashParaValidar] = useState<string | undefined>(undefined);
 
   // Modal para upload de foto com observação individual por foto
   const [modalFoto, setModalFoto] = useState<{
@@ -206,9 +214,9 @@ export function VistoriaImoveisApp() {
     // Carimbo pericial visual na foto
     ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
     ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
-    ctx.fillStyle = "#C6A15B";
+    ctx.fillStyle = corPrimaria;
     ctx.font = "bold 15px sans-serif";
-    const carimbo = `GAMA PATRIMONIAL · LAUDO PERICIAL · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
+    const carimbo = `${nomeMarca} · LAUDO PERICIAL IA · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
     ctx.fillText(carimbo, 16, canvas.height - 16);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
@@ -226,7 +234,7 @@ export function VistoriaImoveisApp() {
     );
 
     pararCamera();
-  }, [modalFoto, pararCamera]);
+  }, [modalFoto, pararCamera, corPrimaria, nomeMarca]);
 
   const selecionarArquivoFoto = (file: File) => {
     const reader = new FileReader();
@@ -441,6 +449,30 @@ export function VistoriaImoveisApp() {
             desgaste natural (Lei 8.245/91), assinatura touch no celular e assinatura do laudo (PAdES quando há
             certificado da empresa).
           </p>
+        </div>
+        <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+          <button
+            type="button"
+            onClick={() => {
+              setHashParaValidar(aberta?.protocolo || "LAUDO-2026-TGA-001");
+              setModalValidadorAberto(true);
+            }}
+            style={{
+              background: "#121212",
+              color: "#C6A15B",
+              border: "1px solid #C6A15B",
+              borderRadius: "8px",
+              padding: "8px 14px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            🛡️ Validador Criptográfico & Certidão
+          </button>
         </div>
       </div>
 
@@ -1292,8 +1324,7 @@ export function VistoriaImoveisApp() {
                           textAlign: "left",
                         }}
                       >
-                        GAMA PATRIMONIAL · CÂMERA AO VIVO ·{" "}
-                        {cameraFacingMode === "environment" ? "TRASEIRA" : "FRONTAL"}
+                        {nomeMarca} · CÂMERA AO VIVO · {cameraFacingMode === "environment" ? "TRASEIRA" : "FRONTAL"}
                       </div>
                     </div>
                     <div
@@ -1676,6 +1707,17 @@ export function VistoriaImoveisApp() {
             }
           }}
           onCancelar={() => setModalAssinatura(null)}
+        />
+      )}
+
+      {/* Modal do Validador Criptográfico Público */}
+      {modalValidadorAberto && (
+        <ValidadorCriptograficoModal
+          hashInicial={hashParaValidar}
+          onClose={() => {
+            setModalValidadorAberto(false);
+            setHashParaValidar(undefined);
+          }}
         />
       )}
     </div>

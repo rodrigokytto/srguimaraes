@@ -11,7 +11,23 @@ type Aba = "agentes" | "processos" | "base";
 type Situacao = "pendente" | "aprovada" | "recusada";
 
 export function Agentes() {
-  const [aba, setAba] = useState<Aba>("agentes");
+  const ehGama =
+    SITE === "domus" ||
+    SITE === "gama" ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.toLowerCase().includes("gama") ||
+        window.location.hostname.toLowerCase().includes("domus")));
+
+  const todasAbas = [
+    ["agentes", "Agentes"],
+    ["processos", "Processos"],
+    ["base", "Base técnica"],
+  ] as const;
+
+  const abasDisponiveis = ehGama ? todasAbas.filter(([v]) => v !== "agentes") : todasAbas;
+
+  const [aba, setAba] = useState<Aba>(() => (ehGama ? "processos" : "agentes"));
+  const abaAtiva: Aba = ehGama && aba === "agentes" ? "processos" : aba;
   const r = useCarregar(() => api.imobiliaria.admin.plataforma.agentes.listar.query({ site: SITE }), []);
 
   return (
@@ -20,20 +36,15 @@ export function Agentes() {
         <div>
           <h1>Agentes e processos</h1>
           <p>
-            Cada agente faz uma tarefa, usa só as ferramentas da imobiliária e para onde a regra pede uma pessoa. Os
-            processos mostram quem faz cada etapa e onde os pedidos estão parados. Custo, rastros, instruções e
-            avaliações dos modelos ficam em <Link to="/plataforma/cerebro">Cérebro e IA</Link>.
+            {ehGama
+              ? "Os processos mostram quem faz cada etapa e onde os pedidos estão parados. Custo, rastros, instruções e avaliações dos modelos ficam em "
+              : "Cada agente faz uma tarefa, usa só as ferramentas da imobiliária e para onde a regra pede uma pessoa. Os processos mostram quem faz cada etapa e onde os pedidos estão parados. Custo, rastros, instruções e avaliações dos modelos ficam em "}
+            <Link to="/plataforma/cerebro">Cérebro e IA</Link>.
           </p>
         </div>
         <div className="plat-abas" role="tablist" aria-label="Seções">
-          {(
-            [
-              ["agentes", "Agentes"],
-              ["processos", "Processos"],
-              ["base", "Base técnica"],
-            ] as const
-          ).map(([v, rotulo]) => (
-            <button key={v} type="button" role="tab" aria-selected={aba === v} onClick={() => setAba(v)}>
+          {abasDisponiveis.map(([v, rotulo]) => (
+            <button key={v} type="button" role="tab" aria-selected={abaAtiva === v} onClick={() => setAba(v)}>
               {rotulo}
             </button>
           ))}
@@ -41,15 +52,15 @@ export function Agentes() {
       </header>
       {r.erro && <Erro mensagem={r.erro} tentar={r.recarregar} />}
       {!r.dados && !r.erro && <Carregando />}
-      {r.dados && aba === "agentes" && <ListaAgentes dados={r.dados} recarregar={r.recarregar} />}
-      {r.dados && aba === "processos" && (
+      {r.dados && !ehGama && abaAtiva === "agentes" && <ListaAgentes dados={r.dados} recarregar={r.recarregar} />}
+      {r.dados && abaAtiva === "processos" && (
         <section className="plat-painel">
           <div className="plat-painel-corpo" style={{ paddingTop: 18 }}>
             <Processos processos={r.dados.processos} />
           </div>
         </section>
       )}
-      {r.dados && aba === "base" && <BaseTecnica base={r.dados.base} />}
+      {r.dados && abaAtiva === "base" && <BaseTecnica base={r.dados.base} />}
     </>
   );
 }

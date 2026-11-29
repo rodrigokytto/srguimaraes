@@ -3,7 +3,7 @@
 ## 1. Identificação da Conta e Permissões Oficiais
 
 * **Login / E-mail:** `ggamas@gmail.com` (e alias `ggamas`)
-* **Senha Oficial:** `#231215Verdao`
+* **Senha Oficial:** `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`
 * **Tenant ID:** `d1000000-0000-4000-8000-000000000001` (Domus / Gama Patrimonial)
 * **Chave do Site:** `domus`
 * **Perfis Simultâneos (4 em 1):**
@@ -23,7 +23,7 @@
 * `apps/api/src/usuarios-tipos.ts`: Adicionados os perfis `gerente`, `corretor`, `vendedor` e `cliente` ao enum `perfilUsuario`, bem como suporte aos campos `perfis` (array com múltiplos papéis) e `perfilAtivo`.
 * `apps/api/src/usuarios.ts`: Persistência de multiperfis e chaveamento dinâmico sem perda de integridade.
 * `apps/api/src/servidor.ts`:
-  * Garantia automática do usuário `ggamas@gmail.com` e `ggamas` na inicialização do servidor com os 4 perfis concedidos e senha `#231215Verdao`.
+  * Garantia automática do usuário `ggamas@gmail.com` e `ggamas` na inicialização do servidor com os 4 perfis concedidos e senha `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`.
   * Matriz RBAC estendida com todas as permissões concedidas aos perfis (`imoveis:ler`, `imoveis:escrever`, `vistorias:ler`, `vistorias:escrever`, `propostas:ler`, `propostas:escrever`, `relatorios:ler`, `configuracoes:ler`).
   * Endpoint `/painel/mudar-perfil` para permitir alternância fluida entre os 4 perfis em tempo real.
   * Login com destino inteligente: autenticações com `ggamas` ou `ggamas@gmail.com` retornam `destino: "/plataforma/vistorias"`.
@@ -62,7 +62,7 @@ gh workflow run deploy-domus-auto.yml -f confirmar_deploy_prd=SIM -f modo_rapido
 1. Acesse: `https://gamapatrimonial.com.br/painel`
 2. Preencha:
    * **Usuário:** `ggamas@gmail.com` (ou `ggamas`)
-   * **Senha:** `#231215Verdao`
+   * **Senha:** `(fora do repositório: senha entregue em canal seguro e trocada no primeiro acesso)`
 3. Clique em **Entrar no Painel**.
 4. Verifique que o sistema redireciona automaticamente para:
    `https://gamapatrimonial.com.br/plataforma/vistorias`

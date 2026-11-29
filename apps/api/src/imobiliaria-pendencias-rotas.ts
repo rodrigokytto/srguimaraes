@@ -156,7 +156,9 @@ export async function registrarRotasPendenciasImobiliaria(
     const tel = (body.telefone ?? "").replace(/\D/g, "");
     if (tel.length < 10) return reply.code(400).send({ ok: false, erro: "Informe o telefone de destino." });
     const msg = body.mensagemTexto || "Ficha do Imóvel Casa Nova";
-    const linkWaMe = `https://wa.me/55${tel.replace(/^55/, "")}?text=${encodeURIComponent(msg)}`;
+    // Com 10 ou 11 dígitos é DDD + número (o DDD 55 existe, no RS): sempre recebe o 55 do país.
+    const telInternacional = tel.length >= 12 && tel.startsWith("55") ? tel : `55${tel}`;
+    const linkWaMe = `https://wa.me/${telInternacional}?text=${encodeURIComponent(msg)}`;
     return reply.send({
       ok: true,
       telefoneDestino: tel,

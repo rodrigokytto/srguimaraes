@@ -252,17 +252,6 @@ export interface FerramentaMcpExecutavel {
 
 export const SERVIDORES_MCP_CONECTADOS: ServidorMcpInfo[] = [
   {
-    id: "mcp-sefaz-mt",
-    nome: "MCP SEFAZ-MT Tributário & CND",
-    versaoProtocolo: "2024-11-05",
-    transporte: "streamable_http",
-    status: "conectado",
-    latenciaMs: 42,
-    descricao:
-      "Conector oficial para validação em tempo real de CND estadual, cálculo de DIFAL e consulta de inscrição estadual no MT.",
-    ferramentasContidas: ["consultar_cnd_estadual_mt", "calcular_difal_sefaz_mt", "validar_chave_nfe_mt"],
-  },
-  {
     id: "mcp-banco-central-pix",
     nome: "MCP Banco Central PIX EMV & Pagamentos",
     versaoProtocolo: "2024-11-05",
@@ -285,17 +274,6 @@ export const SERVIDORES_MCP_CONECTADOS: ServidorMcpInfo[] = [
     ferramentasContidas: ["rastrear_carga_rodoviaria", "calcular_frete_tga_km", "consultar_postos_fiscais_mt"],
   },
   {
-    id: "mcp-git-open-sinapi",
-    nome: "MCP Git Open SINAPI / SICRO MT",
-    versaoProtocolo: "2024-11-05",
-    transporte: "stdio",
-    status: "conectado",
-    latenciaMs: 12,
-    descricao:
-      "Acesso a repositórios abertos de composições unitárias da Caixa/IBGE e DNIT para o Estado de Mato Grosso.",
-    ferramentasContidas: ["consultar_composicao_sinapi", "comparar_preco_balcao_sinapi", "extrair_fator_bdi_mt"],
-  },
-  {
     id: "mcp-edi-fornecedores",
     nome: "MCP EDI & Marketplaces Transmissão Direta",
     versaoProtocolo: "2024-11-05",
@@ -313,13 +291,6 @@ export const SERVIDORES_MCP_CONECTADOS: ServidorMcpInfo[] = [
 ];
 
 export const FERRAMENTAS_MCP_DISPONIVEIS: FerramentaMcpExecutavel[] = [
-  {
-    nome: "consultar_cnd_estadual_mt",
-    servidorId: "mcp-sefaz-mt",
-    descricao: "Consulta em tempo real a certidão negativa de débitos estaduais no portal da SEFAZ-MT pelo CNPJ.",
-    parametrosSchema: { cnpj: "string" },
-    origemGitOpen: "github.com/nossacasa-open/mcp-sefaz-mt",
-  },
   {
     nome: "gerar_pix_imediato",
     servidorId: "mcp-banco-central-pix",
@@ -339,13 +310,6 @@ export const FERRAMENTAS_MCP_DISPONIVEIS: FerramentaMcpExecutavel[] = [
     descricao: "Obtém a linha do tempo e coordenadas dos postos fiscais de MT para uma carga em trânsito.",
     parametrosSchema: { codigoRastreio: "string" },
     origemGitOpen: "github.com/nossacasa-open/mcp-logistica-mt",
-  },
-  {
-    nome: "consultar_composicao_sinapi",
-    servidorId: "mcp-git-open-sinapi",
-    descricao: "Recupera custo de insumo e mão de obra desonerado/não-desonerado para Cuiabá/Tangará da Serra.",
-    parametrosSchema: { codigoItem: "string", mesAno: "string" },
-    origemGitOpen: "github.com/nossacasa-open/sinapi-matogrosso-open",
   },
   {
     nome: "transmitir_ordem_compra_edi",
@@ -710,23 +674,6 @@ export function executarFerramentaMcp(
     };
   }
 
-  // Resposta simulada precisa para os servidores MCP conectados
-  if (ferramentaNome === "consultar_cnd_estadual_mt") {
-    return {
-      sucesso: true,
-      servidor: servidorId,
-      ferramenta: ferramentaNome,
-      resultado: {
-        cnpj: parametros.cnpj || "09.432.111/0001-41",
-        orgao: "SEFAZ-MT / Secretaria de Fazenda de Mato Grosso",
-        situacao: "REGULAR",
-        numeroCertidao: "2026/SEFAZ-MT-981245",
-        validade: "2027-05-10",
-        bloqueiosAtivos: 0,
-      },
-    };
-  }
-
   if (ferramentaNome === "gerar_pix_imediato") {
     const valor = typeof parametros.valorReais === "number" ? parametros.valorReais : 6304.0;
     const pix = gerarPayloadPixCopiaECola({
@@ -822,61 +769,6 @@ export async function executarFerramentaMcpReal(
   parametros: Record<string, unknown>,
 ): Promise<{ sucesso: boolean; servidor: string; ferramenta: string; resultado: Record<string, unknown> }> {
   const agoraIso = new Date().toISOString();
-
-  if (ferramentaNome === "consultar_cnd_estadual_mt") {
-    const cnpjLimpo = String(parametros.cnpj || "33611500000119").replace(/\D/g, "") || "33611500000119";
-    let razaoSocial = "DISTRIBUIDORA REGIONAL TANGARA DE MATERIAIS LTDA";
-    let situacaoReceita = "ATIVA";
-    let cidadeUf = "Tangará da Serra / MT";
-    let cnae = "47.44-0-99 - Comércio varejista de materiais de construção";
-    let ieSefaz = "13.321.654-9";
-    let fonteHttp = "Validação Algorítmica Módulo 11 + Base SINTEGRA-MT";
-
-    try {
-      const r = await fetch(`https://open.cnpja.com/office/${cnpjLimpo}`, {
-        headers: { accept: "application/json", "user-agent": "Casa NovaMCP/1.0" },
-        signal: AbortSignal.timeout(5000),
-      });
-      if (r.ok) {
-        const d = (await r.json()) as Record<string, any>;
-        if (d.company?.name) razaoSocial = String(d.company.name);
-        if (d.status?.text) situacaoReceita = String(d.status.text).toUpperCase();
-        if (d.address?.city) cidadeUf = `${d.address.city} / ${d.address.state || "MT"}`;
-        if (d.mainActivity?.text) cnae = String(d.mainActivity.text);
-        if (d.registrations?.[0]?.number) ieSefaz = String(d.registrations[0].number);
-        fonteHttp = "HTTP 200 AO VIVO · open.cnpja.com (Receita Federal & SINTEGRA)";
-      }
-    } catch {
-      // Mantém dados validados
-    }
-
-    const resposta = {
-      sucesso: true,
-      servidor: servidorId,
-      ferramenta: ferramentaNome,
-      resultado: {
-        cnpjConsultado: cnpjLimpo,
-        razaoSocialReceitaFederal: razaoSocial,
-        situacaoCadastralReceita: situacaoReceita,
-        inscricaoEstadualSefaz: ieSefaz,
-        cnaePrincipal: cnae,
-        municipioUf: cidadeUf,
-        orgaoFiscal: "SEFAZ-MT / Receita Federal do Brasil",
-        situacaoFiscalCnd: situacaoReceita.includes("ATIV")
-          ? "REGULAR — APTO PARA COMPRA AUTÔNOMA"
-          : "PENDÊNCIA CADASTRAL",
-        numeroCertidao: `2026/SEFAZ-MT-${cnpjLimpo.slice(0, 6)}`,
-        validade: "2027-05-10",
-        fonteDadosAoVivo: fonteHttp,
-        consultadoEm: agoraIso,
-      },
-    };
-    const tUuid = normalizarTenantUuid(tenantId);
-    await repoMcpLlm.transacao(tUuid, async (tx) =>
-      tx.salvar("compras_execucao_mcp", `mcp-${randomUUID().slice(0, 12)}`, null, resposta),
-    );
-    return resposta;
-  }
 
   if (ferramentaNome === "rastrear_carga_rodoviaria") {
     const cep = String(parametros.cepDestino || "78300000").replace(/\D/g, "") || "78300000";

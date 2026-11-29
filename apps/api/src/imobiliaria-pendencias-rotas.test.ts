@@ -100,6 +100,14 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
       payload: { telefone, mensagemTexto: "Confira a ficha do imóvel" },
     });
     expect(wpp.json().linkWaMe).toContain(`wa.me/55${telefone}`);
+    // DDD 55 (RS) não pode ser confundido com o código do país.
+    const ddd55 = `55${fakerPT_BR.string.numeric(9)}`;
+    const wppRs = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",
+      payload: { telefone: ddd55, mensagemTexto: "x" },
+    });
+    expect(wppRs.json().linkWaMe).toContain(`wa.me/55${ddd55}?`);
     const semTelefone = await app.inject({
       method: "POST",
       url: "/api/imoveis/cadastro-inteligente-ia/compartilhar-whatsapp",

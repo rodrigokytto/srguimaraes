@@ -52,20 +52,21 @@ describe("Onda 11: Integrações Avançadas - LLMs Open, MCPs e Checkout de Comp
 
   describe("2. Hub de Servidores e Ferramentas MCP (Model Context Protocol)", () => {
     it("deve listar servidores MCP com protocolo 2024-11-05 e ferramentas ativas", () => {
-      expect(SERVIDORES_MCP_CONECTADOS.length).toBeGreaterThanOrEqual(5);
+      expect(SERVIDORES_MCP_CONECTADOS.length).toBeGreaterThanOrEqual(3);
       const nomes = SERVIDORES_MCP_CONECTADOS.map((s) => s.id);
-      expect(nomes).toContain("mcp-sefaz-mt");
+      // CND estadual não é "consultada" por MCP: só certidão enviada pela equipe (suprimentos-fiscais-mt).
+      expect(nomes).not.toContain("mcp-sefaz-mt");
       expect(nomes).toContain("mcp-banco-central-pix");
       expect(nomes).toContain("mcp-logistica-rastreamento");
-      expect(nomes).toContain("mcp-git-open-sinapi");
+      // SINAPI vem da base gravada, pela ferramenta de agente construtora_consultar_composicao_sinapi.
+      expect(nomes).not.toContain("mcp-git-open-sinapi");
       expect(nomes).toContain("mcp-edi-fornecedores");
     });
 
-    it("deve executar a ferramenta MCP de consulta CND SEFAZ-MT", () => {
-      const resp = executarFerramentaMcp("mcp-sefaz-mt", "consultar_cnd_estadual_mt", { cnpj: "09.432.111/0001-41" });
-      expect(resp.sucesso).toBe(true);
-      expect(resp.resultado.situacao).toBe("REGULAR");
-      expect(resp.resultado.orgao).toContain("SEFAZ-MT");
+    it("não existe ferramenta MCP que devolva CND 'REGULAR' fixa", () => {
+      const resp = executarFerramentaMcp("mcp-sefaz-mt", "consultar_cnd_estadual_mt", { cnpj: "11.222.333/0001-81" });
+      expect(resp.sucesso).toBe(false);
+      expect(JSON.stringify(resp)).not.toContain("REGULAR");
     });
 
     it("deve executar a ferramenta MCP de geração de PIX com CRC16 válido", () => {

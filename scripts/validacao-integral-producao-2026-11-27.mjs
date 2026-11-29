@@ -107,7 +107,7 @@ async function validarTudo() {
   const login = await fetchSeguro(`${BASE}/painel/entrar`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: "casanova2026" }),
+    body: JSON.stringify({ site: "casanova", usuario: "gestor", senha: process.env.SENHA_TESTE_PRD ?? "" }),
   });
   const token = login.json?.token;
   registrar(
@@ -283,7 +283,7 @@ async function validarTudo() {
       console.log("Preenchendo formulário de login na interface...");
       await inputUsuario.fill("gestor");
       const inputSenha = page.locator("input[name='senha'], input#senha").first();
-      await inputSenha.fill("casanova2026");
+      await inputSenha.fill(process.env.SENHA_TESTE_PRD ?? "");
       const btnSubmit = page.locator("button[type='submit']").first();
       await btnSubmit.click();
       await page.waitForTimeout(4000);

@@ -303,7 +303,7 @@ describe("Central de Minutas & Contratos em Minutos com Auditoria IA", () => {
 
     expect(minuta.numeroContrato).toMatch(/^CTR(-(IMOB|CONST))?-\d{4}-\d{4}$/);
     expect(minuta.clausulas.length).toBeGreaterThanOrEqual(4);
-    expect(minuta.conteudoHtml).toContain("GAMA PATRIMONIAL · PLATAFORMA DE GESTÃO");
+    expect(minuta.conteudoHtml).toContain("CASA NOVA · PLATAFORMA DE GESTÃO");
     expect(minuta.conteudoHtml).toContain("Tangará da Serra - MT");
     expect(minuta.conteudoHtml).toContain("&lt;img src=x onerror=alert(1)&gt;");
     expect(minuta.conteudoHtml).not.toContain("<img src=x");
