@@ -3,8 +3,6 @@ import {
   type criarModuloOtica,
   MATERIAIS_LENTES_CATALOGO,
   QUATRO_LOJAS_CASA_NOVA,
-  realizarFechamentoCegoCaixa,
-  ServicoLivroReceitas,
   simularEspessuraEPesoLente,
   TRATAMENTOS_LENTES,
   verificarReceitaVencida,
@@ -220,56 +218,43 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 8. FECHAMENTO CEGO DE CAIXA DIÁRIO (PDV ÓTICA - SEGURANÇA E AUDITORIA)
+  // 8. CAIXA COM FECHAMENTO CEGO (esperado calculado das vendas gravadas)
   // --------------------------------------------------------------------------
+  // Antes, os "totais do sistema" vinham no corpo de quem fechava. Agora o operador informa só o contado.
+  app.post("/api/otica/caixa/abrir", async (req, reply) => {
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const parsed = z
+      .object({ lojaId: z.string().uuid(), saldoAberturaCentavos: z.number().int().nonnegative() })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success) return reply.status(400).send({ ok: false, erro: "Informe a loja e o troco de abertura." });
+    try {
+      return reply.send({ ok: true, caixa: await c.caixa.abrir(parsed.data) });
+    } catch (e) {
+      return falha(reply, e);
+    }
+  });
   app.post("/api/otica/caixa/fechamento-cego", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      turnoId: z.string(),
-      operadorId: z.string(),
-      operadorNome: z.string(),
-      saldoAberturaCentavos: z.number().int().nonnegative(),
-      totalVendasSistema: z.object({
-        dinheiro: z.number().int().nonnegative(),
-        pix: z.number().int().nonnegative(),
-        cartaoCredito: z.number().int().nonnegative(),
-        cartaoDebito: z.number().int().nonnegative(),
-        crediarioProprio: z.number().int().nonnegative().optional().default(0),
-      }),
-      dinheiroFisicoGavetaDeclaradoCentavos: z.number().int().nonnegative(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const parsed = z
+      .object({
+        caixaId: z.string().uuid(),
+        dinheiroContadoCentavos: z.number().int().nonnegative(),
+        observacao: z.string().max(500).optional(),
+      })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success)
       return reply
         .status(400)
-        .send({ ok: false, erro: "Dados de fechamento de caixa inválidos", detalhes: parsed.error.issues });
+        .send({ ok: false, erro: "Informe o caixa e o dinheiro contado na gaveta (os totais saem das vendas)." });
+    try {
+      return reply.send({ ok: true, caixa: await c.caixa.fechar(parsed.data) });
+    } catch (e) {
+      return falha(reply, e);
     }
-
-    const totalVendas = {
-      dinheiro: parsed.data.totalVendasSistema.dinheiro,
-      pix: parsed.data.totalVendasSistema.pix,
-      cartaoCredito: parsed.data.totalVendasSistema.cartaoCredito,
-      cartaoDebito: parsed.data.totalVendasSistema.cartaoDebito,
-      crediario: parsed.data.totalVendasSistema.crediarioProprio ?? 0,
-      totalGeral:
-        parsed.data.totalVendasSistema.dinheiro +
-        parsed.data.totalVendasSistema.pix +
-        parsed.data.totalVendasSistema.cartaoCredito +
-        parsed.data.totalVendasSistema.cartaoDebito +
-        (parsed.data.totalVendasSistema.crediarioProprio ?? 0),
-    };
-    const fechamento = realizarFechamentoCegoCaixa({
-      ...parsed.data,
-      totalVendasSistema: totalVendas,
-    });
-    return reply.send({
-      ok: true,
-      mensagem: "Fechamento cego auditado com sucesso",
-      fechamento,
-    });
   });
 
   // --------------------------------------------------------------------------
@@ -313,76 +298,54 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 10. LIVRO DE REGISTRO DE RECEITAS SANITÁRIO (VISA / ANVISA - DEC. 24.492/34)
+  // 10. LIVRO DE REGISTRO DE RECEITAS (Decreto 24.492/1934): referência à receita + SHA-256 encadeado
   // --------------------------------------------------------------------------
+  // Antes, recebia nome e graus do paciente no corpo e guardava num serviço em memória que nunca era configurado.
   app.post("/api/otica/livro-receitas/registrar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      empresaId: z.string().default("otica-kytto-matriz"),
-      dataEntrada: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-      pacienteNome: z.string().min(2),
-      pacienteTelefone: z.string().optional(),
-      prescritor: z.object({
-        nome: z.string().min(2),
-        conselho: z.string().min(2),
-      }),
-      olhoDireito: z.object({
-        esferico: z.number(),
-        cilindrico: z.number().default(0),
-        eixo: z.number().default(0),
-        adicao: z.number().optional(),
-        dnp: z.number().default(31.5),
-      }),
-      olhoEsquerdo: z.object({
-        esferico: z.number(),
-        cilindrico: z.number().default(0),
-        eixo: z.number().default(0),
-        adicao: z.number().optional(),
-        dnp: z.number().default(31.5),
-      }),
-      tipoLente: z.enum(["monofocal", "bifocal", "multifocal"]),
-      materialLente: z.string().optional().default("resina_cr39"),
-      ordemServicoId: z.string().optional(),
-      responsavelTecnico: z.object({
-        nome: z.string().min(2),
-        registro: z.string().min(2),
-      }),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply
-        .status(400)
-        .send({ ok: false, erro: "Dados de registro no livro sanitário inválidos", detalhes: parsed.error.issues });
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const parsed = z
+      .object({
+        receitaId: z.string().uuid(),
+        pessoaId: z.string().uuid(),
+        ordemServicoId: z.string().uuid().optional(),
+        dataEntrada: z.string().date().optional(),
+        responsavelTecnico: z.object({ nome: z.string().min(2), registro: z.string().min(2) }).strict(),
+      })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success)
+      return reply.status(400).send({
+        ok: false,
+        erro: "Informe a receita gravada, o cliente e o responsável técnico.",
+        detalhes: parsed.error.issues,
+      });
+    try {
+      return reply.send({ ok: true, registro: await c.livro.registrar(parsed.data) });
+    } catch (e) {
+      return falha(reply, e);
     }
-
-    const tenantId = sessao.tenantId || "casanova-tenant";
-    const registro = await ServicoLivroReceitas.registrarReceita(tenantId, parsed.data.empresaId, parsed.data);
-
-    return reply.send({
-      ok: true,
-      mensagem: "Receita escriturada no Livro de Registro Sanitário com Hash Criptográfico",
-      normaSanitaria: "Decreto Federal nº 24.492/1934 e RDC ANVISA",
-      registro,
-    });
   });
 
   app.get("/api/otica/livro-receitas/listar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
+    const c = await chamador(req, reply);
+    if (!c) return;
+    try {
+      const livro = await c.livro.listar();
+      return reply.send({ ok: true, totalRegistros: livro.length, livroSanitario: livro });
+    } catch (e) {
+      return falha(reply, e);
+    }
+  });
 
-    const tenantId = sessao.tenantId || "casanova-tenant";
-    const empresaId = (req.query as any)?.empresaId || "otica-kytto-matriz";
-    const lista = await ServicoLivroReceitas.listar(tenantId, empresaId);
-
-    return reply.send({
-      ok: true,
-      empresaId,
-      totalRegistros: lista.length,
-      livroSanitario: lista,
-    });
+  app.get("/api/otica/livro-receitas/verificar", async (req, reply) => {
+    const c = await chamador(req, reply);
+    if (!c) return;
+    try {
+      return reply.send({ ok: true, ...(await c.livro.verificar()) });
+    } catch (e) {
+      return falha(reply, e);
+    }
   });
 
   // --------------------------------------------------------------------------

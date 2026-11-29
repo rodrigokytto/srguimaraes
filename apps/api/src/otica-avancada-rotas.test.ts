@@ -191,3 +191,76 @@ describe("laboratório: fila e arquivo VCA", () => {
     expect(vca.statusCode).toBe(410);
   });
 });
+
+describe("livro de receitas e fechamento cego pela API", () => {
+  it("401, 403, livro por referência à receita gravada e caixa calculado das vendas, isolado por tenant", async () => {
+    const { app, otica } = await montarApp();
+    const TUDO = [...BALCAO, "otica.receita.conferir"];
+    expect((await app.inject({ method: "GET", url: "/api/otica/livro-receitas/listar" })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/otica/livro-receitas/listar", headers: auth(A, ["otica.ler"]) }))
+        .statusCode,
+    ).toBe(403);
+    const op = operar(otica, A, TUDO);
+    const loja = await op.lojas.salvar({ codigo: "OT-01", nome: "Loja", cidade: "Cuiabá" });
+    const pessoaId = faker.string.uuid();
+    const r = await op.receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2026-11-01",
+      profissional: { nome: "Profissional Sintético", registro: "CRM-MT 0000" },
+      olhoDireito: { esferico: -1, cilindrico: 0, eixo: 0, adicao: null, dnp: 31, altura: null },
+      olhoEsquerdo: { esferico: -1, cilindrico: 0, eixo: 0, adicao: null, dnp: 31, altura: null },
+    });
+    // Corpo antigo (nome e graus do paciente) é recusado.
+    const antigo = await app.inject({
+      method: "POST",
+      url: "/api/otica/livro-receitas/registrar",
+      headers: auth(A, TUDO),
+      payload: { pacienteNome: "Paciente Sintético", olhoDireito: { esferico: -1 } },
+    });
+    expect(antigo.statusCode).toBe(400);
+    const reg = await app.inject({
+      method: "POST",
+      url: "/api/otica/livro-receitas/registrar",
+      headers: auth(A, TUDO),
+      payload: { receitaId: r.id, pessoaId, responsavelTecnico: { nome: "Técnico Sintético", registro: "CRTO 1" } },
+    });
+    expect(reg.statusCode).toBe(200);
+    expect(reg.json().registro).toMatchObject({ numeroOrdem: 1, receitaId: r.id });
+    const ver = await app.inject({ method: "GET", url: "/api/otica/livro-receitas/verificar", headers: auth(A, TUDO) });
+    expect(ver.json()).toMatchObject({ integro: true, lancamentos: 1 });
+    const listaB = await app.inject({ method: "GET", url: "/api/otica/livro-receitas/listar", headers: auth(B, TUDO) });
+    expect(listaB.json().totalRegistros).toBe(0);
+
+    const ab = await app.inject({
+      method: "POST",
+      url: "/api/otica/caixa/abrir",
+      headers: auth(A, TUDO),
+      payload: { lojaId: loja.id, saldoAberturaCentavos: 5000 },
+    });
+    expect(ab.statusCode).toBe(200);
+    const caixaId = ab.json().caixa.id;
+    const comTotais = await app.inject({
+      method: "POST",
+      url: "/api/otica/caixa/fechamento-cego",
+      headers: auth(A, TUDO),
+      payload: { caixaId, dinheiroContadoCentavos: 5000, totalVendasSistema: { dinheiro: 0 } },
+    });
+    expect(comTotais.statusCode).toBe(400);
+    const deB = await app.inject({
+      method: "POST",
+      url: "/api/otica/caixa/fechamento-cego",
+      headers: auth(B, TUDO),
+      payload: { caixaId, dinheiroContadoCentavos: 5000 },
+    });
+    expect(deB.statusCode).toBe(400);
+    const fecha = await app.inject({
+      method: "POST",
+      url: "/api/otica/caixa/fechamento-cego",
+      headers: auth(A, TUDO),
+      payload: { caixaId, dinheiroContadoCentavos: 5000 },
+    });
+    expect(fecha.json().caixa.fechamento).toMatchObject({ situacao: "conforme", vendasConsideradas: 0 });
+  });
+});

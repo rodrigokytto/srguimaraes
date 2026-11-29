@@ -10,7 +10,6 @@
  * 8. Previsão de Demanda Intermitente Croston / SBA (Syntetos-Boylan) e Transferência Interlojas
  * 9. Especialista de Compras e Estoque (leitura de saldos reais e cálculo de lote econômico)
  * 10. Emissor Fiscal de NFC-e 4.00 SEFAZ-MT (ICMS 17%, FECOEP 2%, NCM 9003 e chave de 44 dígitos)
- * 11. Frente de Caixa PDV com abertura, sangria e fechamento cego de operador
  * 12. Modelo Confiabilístico de Recompra de Weibull
  * 13. Notificação Automática de "Óculos Prontos" formatada para WAHA
  * 14. Indicadores de Gestão (Ticket Médio, PA - Peças por Atendimento, Conversão)
@@ -494,63 +493,6 @@ export function emitirNfceOticaMt(params: {
     fecoepCentavos: fecoep,
     urlQrCodeSefazMt: qrCodeUrl,
     xmlAssinado: xml,
-  };
-}
-
-// ============================================================================
-// 10. FRENTE DE CAIXA PDV E FECHAMENTO CEGO DE OPERADOR
-// ============================================================================
-
-export interface FechamentoCaixaPdvOtica {
-  turnoId: string;
-  operadorId: string;
-  operadorNome: string;
-  saldoAberturaCentavos: number;
-  totalVendasSistemaCentavos: {
-    dinheiro: number;
-    pix: number;
-    cartaoCredito: number;
-    cartaoDebito: number;
-    crediario: number;
-    totalGeral: number;
-  };
-  totalDeclaradoOperadorCentavos: {
-    dinheiro: number;
-    totalGeral: number;
-  };
-  diferencaQuebraCaixaCentavos: number; // Positivo = sobra, negativo = falta
-  status: "fechado_conforme" | "fechado_com_quebra";
-  fechadoEm: string;
-}
-
-export function realizarFechamentoCegoCaixa(params: {
-  turnoId: string;
-  operadorId: string;
-  operadorNome: string;
-  saldoAberturaCentavos: number;
-  totalVendasSistema: FechamentoCaixaPdvOtica["totalVendasSistemaCentavos"];
-  dinheiroFisicoGavetaDeclaradoCentavos: number;
-}): FechamentoCaixaPdvOtica {
-  const esperadoDinheiro = params.saldoAberturaCentavos + params.totalVendasSistema.dinheiro;
-  const diferenca = params.dinheiroFisicoGavetaDeclaradoCentavos - esperadoDinheiro;
-
-  return {
-    turnoId: params.turnoId,
-    operadorId: params.operadorId,
-    operadorNome: params.operadorNome,
-    saldoAberturaCentavos: params.saldoAberturaCentavos,
-    totalVendasSistemaCentavos: params.totalVendasSistema,
-    totalDeclaradoOperadorCentavos: {
-      dinheiro: params.dinheiroFisicoGavetaDeclaradoCentavos,
-      totalGeral:
-        params.dinheiroFisicoGavetaDeclaradoCentavos +
-        params.totalVendasSistema.pix +
-        params.totalVendasSistema.cartaoCredito +
-        params.totalVendasSistema.cartaoDebito,
-    },
-    diferencaQuebraCaixaCentavos: diferenca,
-    status: diferenca === 0 ? "fechado_conforme" : "fechado_com_quebra",
-    fechadoEm: new Date().toISOString(),
   };
 }
 

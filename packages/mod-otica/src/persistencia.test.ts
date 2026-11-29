@@ -162,5 +162,18 @@ describe("persistência da ótica no schema otica (PGlite + RLS)", () => {
     expect(lida?.conferidaEm).toBe("2026-10-21T15:00:00.000Z");
     const acoes = (await m.receitas.repo.acessos(A, E)).filter((a) => a.pessoaId === pessoaId).map((a) => a.acao);
     expect(acoes.sort()).toEqual(["conferir", "gravar", "ler"]);
+
+    // Livro de receitas no registro do schema otica: outra instância lê o mesmo livro e a cadeia confere.
+    const livro = await chamador(m, A, ["otica.receita.gravar"]).livro.registrar({
+      receitaId: r.id,
+      pessoaId,
+      responsavelTecnico: { nome: "Técnico Sintético", registro: "CRTO-MT 0000" },
+    });
+    const outra = chamador(montar(), A, ["otica.receita.ler"]);
+    expect((await outra.livro.listar()).map((l) => l.hashSha256)).toEqual([livro.hashSha256]);
+    expect(await outra.livro.verificar()).toMatchObject({ integro: true, lancamentos: 1 });
+    expect(await chamador(montar(), B, ["otica.receita.ler"]).livro.listar()).toEqual([]);
+    const linha = await pg.query("select payload from otica.registro where tipo = 'livro_receita'");
+    expect(JSON.stringify(linha.rows)).not.toContain("esferico");
   });
 });

@@ -5,7 +5,6 @@ import {
   gerenciarOsLaboratorio,
   preverDemandaCrostonSba,
   QUATRO_LOJAS_CASA_NOVA,
-  realizarFechamentoCegoCaixa,
   simularEspessuraEPesoLente,
   verificarReceitaVencida,
 } from "./otica-avancada.ts";
@@ -98,27 +97,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     expect(nfce.fecoepCentavos).toBe(800); // 2% de 400
     expect(nfce.urlQrCodeSefazMt).toContain("sefaz.mt.gov.br/nfce");
     expect(nfce.xmlAssinado).toContain("<vFCP>8.00</vFCP>");
-  });
-
-  it("10. deve realizar fechamento cego de caixa por operador com apuração de quebra", () => {
-    const fechamento = realizarFechamentoCegoCaixa({
-      turnoId: "TURNO-TGA-01-20261121",
-      operadorId: "op-1",
-      operadorNome: "Maria Clara",
-      saldoAberturaCentavos: 10000, // R$ 100,00 troco inicial
-      totalVendasSistema: {
-        dinheiro: 50000, // R$ 500,00
-        pix: 120000,
-        cartaoCredito: 300000,
-        cartaoDebito: 80000,
-        crediario: 150000,
-        totalGeral: 700000,
-      },
-      dinheiroFisicoGavetaDeclaradoCentavos: 60000, // Exatamente 100 + 500 = 600
-    });
-
-    expect(fechamento.status).toBe("fechado_conforme");
-    expect(fechamento.diferencaQuebraCaixaCentavos).toBe(0);
   });
 
   it("11. deve estimar probabilidade de recompra por curva de Weibull com base nos meses decorridos", () => {

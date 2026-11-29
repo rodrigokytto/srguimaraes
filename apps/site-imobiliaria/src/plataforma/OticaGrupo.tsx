@@ -141,7 +141,7 @@ export default function OticaGrupo() {
     ["metricas", "Indicadores"],
     ["demonstracao", "🔬 Demonstração Lentes"],
     ["crediario", "Crediário"],
-    ["nfce_caixa", "🧾 NFC-e & 4 Lojas MT"],
+    ["nfce_caixa", "Caixa da loja"],
     ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -206,7 +206,7 @@ export default function OticaGrupo() {
         {aba === "recompra" && <Recompra resumo={resumo} />}
         {aba === "metricas" && <Metricas />}
         {aba === "receitas" && <Receitas resumo={resumo} />}
-        <PaineisAvancadosOtica aba={aba} />
+        <PaineisAvancadosOtica aba={aba} resumo={resumo} />
       </section>
     </div>
   );
@@ -1544,6 +1544,114 @@ function Receitas({ resumo }: { resumo: Resumo }) {
   );
 }
 
+type CaixaOtica = Awaited<ReturnType<typeof api.otica.caixa.listar.query>>[number];
+/**
+ * Caixa por loja com fechamento cego: abre com o troco, informa só o dinheiro contado e o esperado sai das vendas
+ * pagas gravadas no turno. NFC-e: a emissão fica com o módulo fiscal; esta tela não mostra autorização da SEFAZ.
+ */
+function CaixaLoja({ resumo }: { resumo: Resumo }) {
+  const [lojaId, setLojaId] = useState(resumo.lojas[0]?.id ?? "");
+  const [caixas, setCaixas] = useState<CaixaOtica[] | null>(null);
+  const acao = useAcao();
+  const carregar = async (id = lojaId) => setCaixas(id ? await api.otica.caixa.listar.query({ lojaId: id }) : []);
+  const aberto = caixas?.find((c) => c.status === "aberto");
+  const abrir = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    await acao.executar(async () => {
+      await api.otica.caixa.abrir.mutate({ lojaId, saldoAberturaCentavos: Math.round(numero(f, "troco") * 100) });
+      await carregar();
+    }, "Caixa aberto.");
+  };
+  const fechar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!aberto) return;
+    const f = new FormData(e.currentTarget);
+    await acao.executar(async () => {
+      await api.otica.caixa.fechar.mutate({
+        caixaId: aberto.id,
+        dinheiroContadoCentavos: Math.round(numero(f, "contado") * 100),
+        observacao: texto(f, "obs") || undefined,
+      });
+      await carregar();
+    }, "Caixa fechado: confira o resultado abaixo.");
+  };
+  if (!resumo.lojas.length) return <Vazio>Cadastre as lojas na aba Estoque por loja para usar o caixa.</Vazio>;
+  return (
+    <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">
+      <div className="grupo-cartao">
+        <h2>Caixa da loja (fechamento cego)</h2>
+        <p className="grupo-ajuda">
+          O operador informa só o dinheiro contado na gaveta. O esperado é calculado das vendas pagas gravadas nesta
+          loja durante o turno. NFC-e: emitida pelo módulo fiscal; sem a chave do provedor, a venda não aparece como
+          autorizada.
+        </p>
+        <div className="grupo-acoes">
+          <label>
+            Loja
+            <select
+              value={lojaId}
+              onChange={(e) => {
+                setLojaId(e.target.value);
+                void carregar(e.target.value);
+              }}
+            >
+              {resumo.lojas.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="plat-botao secundario" onClick={() => void carregar()}>
+            Ver caixas
+          </button>
+        </div>
+        {acao.avisos}
+        {caixas && !aberto && (
+          <form className="grupo-acoes" onSubmit={abrir}>
+            <label>
+              Troco de abertura (R$)
+              <input name="troco" type="number" min={0} step={0.01} required />
+            </label>
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Abrir caixa
+            </button>
+          </form>
+        )}
+        {aberto && (
+          <form className="grupo-acoes" onSubmit={fechar}>
+            <span>Caixa aberto em {new Date(aberto.abertoEm).toLocaleString("pt-BR")}</span>
+            <label>
+              Dinheiro contado na gaveta (R$)
+              <input name="contado" type="number" min={0} step={0.01} required />
+            </label>
+            <label>
+              Observação
+              <input name="obs" maxLength={500} />
+            </label>
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Fechar caixa
+            </button>
+          </form>
+        )}
+        {caixas?.filter((c) => c.fechamento).length === 0 && <Vazio>Nenhum caixa fechado nesta loja.</Vazio>}
+        {caixas
+          ?.filter((c) => c.fechamento)
+          .map((c) => (
+            <div key={c.id} className="grupo-ajuda">
+              {new Date(c.fechamento!.fechadoEm).toLocaleString("pt-BR")}: esperado na gaveta{" "}
+              {reais(c.fechamento!.esperado.dinheiroNaGaveta)}, contado {reais(c.fechamento!.dinheiroContadoCentavos)} (
+              {c.fechamento!.situacao}
+              {c.fechamento!.diferencaCentavos ? ` de ${reais(Math.abs(c.fechamento!.diferencaCentavos))}` : ""}) ·{" "}
+              {c.fechamento!.vendasConsideradas} venda(s), total {reais(c.fechamento!.esperado.totalVendas)}
+            </div>
+          ))}
+      </div>
+    </section>
+  );
+}
+
 type AnaliseCrediario = Awaited<ReturnType<typeof api.otica.crediario.analisar.query>>;
 const DECISAO_CREDIARIO: Record<AnaliseCrediario["decisao"], string> = {
   aprovado: "Aprovado",
@@ -1629,7 +1737,7 @@ function CrediarioAnalise() {
   );
 }
 
-function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
+function PaineisAvancadosOtica({ aba, resumo }: { aba: Aba; resumo: Resumo }) {
   return (
     <>
       {aba === "demonstracao" && (
@@ -1707,62 +1815,7 @@ function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
 
       {aba === "crediario" && <CrediarioAnalise />}
 
-      {aba === "nfce_caixa" && (
-        <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">
-          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
-            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-              🧾 Gestão das 4 Lojas Físicas e Frente de Caixa NFC-e SEFAZ-MT
-            </h3>
-            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-              Operação consolidada das 4 unidades do Grupo Casa Nova em Tangará da Serra, Cuiabá e Rondonópolis, com
-              emissão de NFC-e 4.00 e fechamento cego de caixa.
-            </p>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                gap: 14,
-                marginTop: 16,
-              }}
-            >
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 01 · Tangará Matriz Centro</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0001-90 | IE: 13.999.001-1</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 3.450,00 (Vendas Dia: R$ 9.840,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>
-                  Última NFC-e autorizada: Nº 1045 (Chave 512611...4)
-                </div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 02 · Shopping Tarumã (TGA)</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0002-71 | IE: 13.999.002-0</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 2.100,00 (Vendas Dia: R$ 7.620,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 320 armações | 12 transferências no mês</div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 03 · Cuiabá Av. CPA</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0003-52 | IE: 13.999.003-8</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 5.200,00 (Vendas Dia: R$ 15.400,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 650 armações | Meta atingida: 85.5%</div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 04 · Rondonópolis Centro</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0004-33 | IE: 13.999.004-6</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 2.800,00 (Vendas Dia: R$ 8.900,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 390 armações | Meta atingida: 80.9%</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {aba === "nfce_caixa" && <CaixaLoja resumo={resumo} />}
     </>
   );
 }

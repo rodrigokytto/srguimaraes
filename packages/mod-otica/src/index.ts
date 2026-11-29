@@ -10,6 +10,7 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { aberturaCaixa, CaixasOtica, fechamentoCaixa } from "./caixa.ts";
 import {
   decidirCrediario,
   historicoCrediario,
@@ -58,6 +59,7 @@ import {
   remontagemEntrada,
 } from "./laboratorio.ts";
 import { conferirArquivo, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
+import { entradaLivro, LivroReceitas } from "./livro-receitas.ts";
 import {
   centragem,
   compararMateriais,
@@ -70,6 +72,7 @@ import {
 } from "./optica.ts";
 import { olhoSchema, type RepositorioReceitas, receitaEntrada, receitaPendente, ServicoReceitas } from "./receitas.ts";
 
+export * from "./caixa.ts";
 export * from "./crediario.ts";
 export * from "./dominio.ts";
 export * from "./inteligencia.ts";
@@ -224,6 +227,13 @@ export function criarModuloOtica(config: ConfigOtica) {
   const otica = new ServicoOtica(config.repositorio, agora);
   const receitas = new ServicoReceitas(
     config.receitas,
+    async (t, e, lojaId) => (await otica.listarLojas(t, e)).some((l) => l.id === lojaId && l.ativa),
+    agora,
+  );
+  const livro = new LivroReceitas(config.repositorio, receitas, agora);
+  const caixas = new CaixasOtica(
+    config.repositorio,
+    (t, e) => otica.listarVendas(t, e),
     async (t, e, lojaId) => (await otica.listarLojas(t, e)).some((l) => l.id === lojaId && l.ativa),
     agora,
   );
@@ -692,6 +702,44 @@ export function criarModuloOtica(config: ConfigOtica) {
           return armacoesParecidas(base, catalogo);
         }),
     }),
+    /** Livro de registro de receitas: referência à receita isolada + SHA-256 encadeado. */
+    livro: router({
+      registrar: procedimentoComPermissao("otica.receita.gravar")
+        .input(entradaLivro)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => livro.registrar(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      listar: procedimentoComPermissao("otica.receita.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return livro.listar(ctx.tenantId, e.id);
+      }),
+      verificar: procedimentoComPermissao("otica.receita.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return livro.verificar(ctx.tenantId, e.id, autor(ctx));
+      }),
+    }),
+    /** Caixa da loja com fechamento cego: o esperado sai das vendas gravadas, nunca de quem fecha. */
+    caixa: router({
+      listar: procedimentoComPermissao("otica.vender")
+        .input(filtroLoja)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return caixas.listar(ctx.tenantId, e.id, input?.lojaId);
+        }),
+      abrir: procedimentoComPermissao("otica.vender")
+        .input(aberturaCaixa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => caixas.abrir(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      fechar: procedimentoComPermissao("otica.vender")
+        .input(fechamentoCaixa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => caixas.fechar(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+    }),
     crediario: router({
       /** Baixa de uma parcela do crediário (data em que o cliente pagou): é o histórico que a análise usa. */
       registrarPagamento: procedimentoComPermissao("otica.vender")
@@ -982,6 +1030,8 @@ export function criarModuloOtica(config: ConfigOtica) {
   return {
     otica,
     receitas,
+    livro,
+    caixas,
     comercial,
     /** Há modelo de visão ligado (OTICA_LEITOR_RECEITA)? Sem ele a leitura pela foto responde 503. */
     leitorReceitaDisponivel: !!config.leitorReceita,
