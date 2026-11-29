@@ -30,7 +30,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { montarZipBuffer } from "./erp-rotas.ts";
 
-export const PERMISSAO_FISCAL = {
+const PERMISSAO_FISCAL = {
   ler: "fiscal.ler",
   configurar: "fiscal.configurar",
   emitir: "fiscal.nfse.homologacao",
