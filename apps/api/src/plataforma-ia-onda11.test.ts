@@ -17,6 +17,7 @@ const E2 = "00000000-0000-4000-8000-0000000000e2";
 const sessoes: Record<string, Sessao> = {
   "Bearer a": { tenantId: TENANT, usuarioId: "ana", permissoes: ["*"], site: "casanova", expiraEm: 0 },
   "Bearer b": { tenantId: TENANT, usuarioId: "bia", permissoes: ["*"], site: "outra", expiraEm: 0 },
+  "Bearer carla": { tenantId: TENANT, usuarioId: "carla", permissoes: ["*"], site: "casanova", expiraEm: 0 },
   "Bearer leitor": {
     tenantId: TENANT,
     usuarioId: "leo",
@@ -297,5 +298,147 @@ describe("ferramentas do pós-venda montadas do servidor", () => {
     expect(consultar).toHaveBeenCalledTimes(1);
     expect(await f.andamentoResolve!(TENANT, "RES-2026-000001")).toMatchObject({ status: "agendada", pago: false });
     expect(await f.andamentoResolve!(TENANT, "RES-2026-000002")).toBeNull();
+  });
+});
+
+describe("especialistas com plano e aprovação humana", () => {
+  const L1 = faker.string.uuid();
+  const L2 = faker.string.uuid();
+  const P1 = faker.string.uuid();
+  const estoque = {
+    itens: [
+      {
+        lojaId: L1,
+        produtoId: P1,
+        codigo: "LEN-01",
+        descricao: "Lente monofocal 1.56",
+        saldo: 2,
+        pontoPedido: 8,
+        comprarSugerido: 10,
+        diasSemVenda: 3,
+        valorParadoCentavos: 0,
+        situacao: "falta" as const,
+      },
+    ],
+    transferencias: [
+      {
+        produtoId: P1,
+        codigo: "LEN-01",
+        descricao: "Lente monofocal 1.56",
+        origemId: L2,
+        destinoId: L1,
+        quantidade: 3,
+        motivo: "sobra na outra loja",
+      },
+    ],
+  };
+  const inj = (
+    app: Awaited<ReturnType<typeof montar>>["app"],
+    method: "GET" | "POST",
+    url: string,
+    token?: string,
+    payload?: Record<string, unknown>,
+  ) => app.inject({ method, url, headers: token ? { authorization: token } : {}, ...(payload ? { payload } : {}) });
+
+  it("401 sem sessão em todas as rotas e 403 sem permissão do especialista", async () => {
+    const { app } = await montar({ especialistas: { otica: { estoque: async () => estoque } } });
+    for (const [m, u] of [
+      ["GET", "/api/otica/estoque/especialista-ia"],
+      ["POST", "/api/otica/estoque/perguntar-ia"],
+      ["POST", "/api/plataforma/ia/especialistas/otica_estoque/planos"],
+      ["GET", "/api/plataforma/ia/especialistas/planos"],
+      ["POST", "/api/plataforma/ia/especialistas/planos/x/decidir"],
+    ] as const)
+      expect((await inj(app, m, u)).statusCode).toBe(401);
+    expect(
+      (await inj(app, "POST", "/api/plataforma/ia/especialistas/otica_estoque/planos", "Bearer leitor")).statusCode,
+    ).toBe(403);
+  });
+
+  it("painel da ótica vem do estoque gravado; sem IA a resposta é regra marcada", async () => {
+    const { app } = await montar({ especialistas: { otica: { estoque: async () => estoque } } });
+    const painel = (await inj(app, "GET", "/api/otica/estoque/especialista-ia", "Bearer a")).json();
+    expect(painel.analiseGiroEstoque.alertaReposicaoLentesGiroRapido).toEqual([
+      expect.objectContaining({ estoqueAtual: 2, estoqueMinimo: 8, status: "COMPRAR_URGENTE" }),
+    ]);
+    expect(painel.analiseGiroEstoque.marcasMaisVendidasCurvaA).toEqual([]);
+    const vazio = await montar({
+      especialistas: { otica: { estoque: async () => ({ itens: [], transferencias: [] }) } },
+    });
+    const p2 = (await inj(vazio.app, "GET", "/api/otica/estoque/especialista-ia", "Bearer a")).json();
+    expect(p2.analiseGiroEstoque.armaçoesParadasMais90Dias).toEqual([]);
+    const r = (
+      await inj(app, "POST", "/api/otica/estoque/perguntar-ia", "Bearer a", { pergunta: "O que repor?" })
+    ).json();
+    expect(r).toMatchObject({ origem: "regra" });
+    expect(r.resposta).toContain("1 em falta");
+    const sem = await montar({});
+    expect((await inj(sem.app, "GET", "/api/otica/estoque/especialista-ia", "Bearer a")).statusCode).toBe(503);
+  });
+
+  it("plano da ótica só executa depois da aprovação de outra pessoa", async () => {
+    const transferir = vi.fn(async () => ({}));
+    const cerebro = vi.fn(async () => ({ texto: "Transferir antes de comprar evita capital parado." }));
+    const { app } = await montar({ cerebro, especialistas: { otica: { estoque: async () => estoque, transferir } } });
+    const criado = (await inj(app, "POST", "/api/plataforma/ia/especialistas/otica_estoque/planos", "Bearer a")).json();
+    expect(criado.plano).toMatchObject({ estado: "aguardando_aprovacao", origem: "ia", autor: "ana" });
+    expect(criado.plano.acoes.map((a: { tipo: string }) => a.tipo)).toEqual(["transferir", "comprar"]);
+    expect(transferir).not.toHaveBeenCalled();
+    const url = `/api/plataforma/ia/especialistas/planos/${criado.plano.id}/decidir`;
+    expect((await inj(app, "POST", url, "Bearer a", { decisao: "aprovar" })).statusCode).toBe(409);
+    // Outra empresa não enxerga nem decide o plano.
+    expect((await inj(app, "POST", url, "Bearer b", { decisao: "aprovar" })).statusCode).toBe(404);
+    expect((await inj(app, "GET", "/api/plataforma/ia/especialistas/planos", "Bearer b")).json().planos).toEqual([]);
+    const ok = (await inj(app, "POST", url, "Bearer carla", { decisao: "aprovar", motivo: "conferido" })).json();
+    expect(ok.plano.estado).toBe("executado_parcial");
+    expect(ok.plano.execucao.resultados).toEqual([
+      expect.objectContaining({ ok: true }),
+      expect.objectContaining({ ok: false, detalhe: expect.stringContaining("equipe") }),
+    ]);
+    expect(transferir).toHaveBeenCalledWith(
+      TENANT,
+      "carla",
+      expect.objectContaining({ origemId: L2, destinoId: L1, produtoId: P1, quantidade: 3 }),
+    );
+    expect((await inj(app, "POST", url, "Bearer carla", { decisao: "aprovar" })).statusCode).toBe(409);
+  });
+
+  it("comitê de crédito: recomendação pelas regras e decisão no dossiê só após aprovação", async () => {
+    const decidir = vi.fn(async () => ({}));
+    const analise = {
+      numero: "CR-2026-0001",
+      etapa: "analise",
+      operacao: "financiamento",
+      versaoRegistro: 4,
+      alcada: "simples",
+      impedimentos: [],
+      checklistCompleto: true,
+      documentosDisponiveis: true,
+      indicadores: { comprometimentoRenda: 0.25 },
+    };
+    const { app } = await montar({
+      especialistas: { comite: { analisar: async (_t, id) => (id === "d1" ? analise : null), decidir } },
+    });
+    expect(
+      (await inj(app, "POST", "/api/plataforma/ia/especialistas/comite_credito/planos", "Bearer a", { dossieId: "zz" }))
+        .statusCode,
+    ).toBe(404);
+    const criado = (
+      await inj(app, "POST", "/api/plataforma/ia/especialistas/comite_credito/planos", "Bearer a", { dossieId: "d1" })
+    ).json();
+    expect(criado.plano).toMatchObject({ origem: "regra", estado: "aguardando_aprovacao" });
+    expect(criado.plano.acoes[0].parametros).toMatchObject({ resultado: "aprovar", versaoRegistro: 4 });
+    const url = `/api/plataforma/ia/especialistas/planos/${criado.plano.id}/decidir`;
+    expect((await inj(app, "POST", url, "Bearer carla", { decisao: "aprovar", motivo: "curto" })).statusCode).toBe(400);
+    const ok = (
+      await inj(app, "POST", url, "Bearer carla", { decisao: "aprovar", motivo: "Renda e documentos conferidos." })
+    ).json();
+    expect(ok.plano.estado).toBe("executado");
+    expect(decidir).toHaveBeenCalledWith(TENANT, "carla", {
+      id: "d1",
+      versaoRegistro: 4,
+      resultado: "aprovar",
+      motivo: "Renda e documentos conferidos.",
+    });
   });
 });

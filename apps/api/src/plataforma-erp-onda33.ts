@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * Módulo Plataforma, Event-Driven Sync e ERP - Onda v33
  * Cobertura de Barramento de Eventos Internos (Nossa Gente ⇄ Ultra),
- * 2º Voto de Crédito, RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
+ * RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
  */
 
 export interface EventoInterno {
@@ -91,61 +91,8 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
   // 2. SDR e pós-venda: a antiga rota "waha-roteador-unificado" respondia "ENVIADO_SUCESSO" sem enviar. O envio
   // real (canal oficial, consentimento e limite do grupo) está em plataforma-ia-onda11.ts.
 
-  // 3. MESA DE CRÉDITO COM 2º VOTO COLEGIADO REAL
-  app.post("/api/credito/mesa/segundo-voto-colegiado", async (req, reply) => {
-    const schema = z.object({
-      propostaId: z.string(),
-      clienteNome: z.string(),
-      valorSolicitadoCentavos: z.number().int().positive(),
-      scorePrimeiroVotoMotor: z.number().int().min(0).max(1000),
-      parecerPrimeiroVoto: z.enum(["APROVADO", "REPROVADO", "EM_ANALISE_MESA"]),
-      diretorResponsavel: z.string().default("Diretoria de Crédito do Grupo"),
-      decisaoSegundoVoto: z.enum(["HOMOLOGADO_COMITE", "REJEITADO_COMITE", "CONDICIONADO_AVAL"]),
-      justificativaTecnica: z.string(),
-      certificadoAssinatura: z.string().optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const {
-      propostaId,
-      clienteNome,
-      valorSolicitadoCentavos,
-      scorePrimeiroVotoMotor,
-      parecerPrimeiroVoto,
-      diretorResponsavel,
-      decisaoSegundoVoto,
-      justificativaTecnica,
-    } = parsed.data;
-
-    const carimboTempo = new Date().toISOString();
-    const protocoloColegiado = `MESA-VOTO-${Date.now().toString(36).toUpperCase()}`;
-
-    return reply.status(200).send({
-      ok: true,
-      comiteCredito: {
-        protocoloAta: protocoloColegiado,
-        propostaId,
-        cliente: clienteNome,
-        valorOperacaoCentavos: valorSolicitadoCentavos,
-        votoMotorAutomatico: {
-          score5Cs: scorePrimeiroVotoMotor,
-          parecer: parecerPrimeiroVoto,
-        },
-        segundoVotoDiretoria: {
-          responsavel: diretorResponsavel,
-          decisao: decisaoSegundoVoto,
-          justificativa: justificativaTecnica,
-          dataHoraVoto: carimboTempo,
-          certificadoAssinatura: parsed.data.certificadoAssinatura ?? null,
-        },
-        statusFinalProposta: decisaoSegundoVoto === "HOMOLOGADO_COMITE" ? "CREDITO_CONCEDIDO" : "CREDITO_RECUSADO",
-      },
-    });
-  });
+  // 3. Comitê de crédito: a antiga rota "segundo-voto-colegiado" devolvia o voto digitado como "CREDITO_CONCEDIDO".
+  // O plano do comitê (dossiê gravado, aprovação humana antes de decidir) está em plataforma-ia-onda11.ts.
 
   // 4. BASE DE DOCUMENTOS REGULATÓRIOS COM VERSÃO E PÁGINA CITADA (RAG TÉCNICO)
   app.post("/api/plataforma/ia/base-conhecimento-documentos/consultar", async (req, reply) => {

@@ -243,18 +243,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.mensagem).toContain("mod-otica");
   });
 
-  it("deve consultar o Especialista de Estoque IA da Ótica", async () => {
+  it("o especialista de estoque da ótica com dados fixos saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/otica/estoque/especialista-ia",
-    });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.especialistaNome).toContain("Íris");
-    expect(data.analiseGiroEstoque.alertaReposicaoLentesGiroRapido.length).toBeGreaterThan(0);
+    const res = await app.inject({ method: "GET", url: "/api/otica/estoque/especialista-ia" });
+    expect(res.statusCode).toBe(404);
   });
 
   it("deve gerenciar o Cofre de Certificado Digital A1 lendo a validade real do cofre fiscal e testar comunicação SEFAZ-MT", async () => {
@@ -617,17 +610,13 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resDelib.statusCode).toBe(200);
     expect(resDelib.json().pedido.status).toBe("atendido");
 
-    // 3. Consultar Dra. Íris na Ótica
+    // 3. A "Dra. Íris" de respostas fixas saiu: o especialista real está em plataforma-ia-onda11.ts.
     const resIris = await app.inject({
       method: "POST",
       url: "/api/otica/estoque/perguntar-ia",
-      payload: {
-        pergunta: "Quais blocos de resina e lentes estão em estoque abaixo do mínimo para reposição?",
-      },
+      payload: { pergunta: "Quais lentes estão abaixo do mínimo?" },
     });
-    expect(resIris.statusCode).toBe(200);
-    expect(resIris.json().especialistaNome).toContain("Dra. Íris");
-    expect(resIris.json().resposta).toContain("Diagnóstico de Giro & Curva ABC");
+    expect(resIris.statusCode).toBe(404);
 
     // 4. Cofre A1 enriquecido com serviços habilitados e regra de alerta
     const resCofre = await app.inject({

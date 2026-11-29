@@ -7,12 +7,17 @@
  * - Pós-venda: agente com ferramentas reais (andamento da OS da ótica, protocolo da Resolve, segunda via da
  *   cobrança pelo Asaas quando houver). O texto final sai do Cérebro quando há IA; sem IA, por regra marcada
  *   (`origem: "regra"`). A ferramenta escolhida e o resultado vêm do dado gravado, nunca de texto fixo.
+ * - Especialistas com plano e aprovação humana: o especialista de estoque da ótica e o comitê de crédito leem o
+ *   dado gravado (estoque inteligente; análise do dossiê), propõem um plano (justificativa pelo Cérebro ou por
+ *   regra marcada) e nada executa antes da aprovação de outra pessoa com a permissão do especialista.
  *
  * Toda rota exige sessão da equipe (401), permissão (403) e grava por tenant e empresa.
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
+import type { DocumentosDaPessoa, Dossie, ServicoCredito } from "@plataforma/mod-credito";
 import type { Lead, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
+import { inteligenciaEstoque, type ServicoOtica } from "@plataforma/mod-otica";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -26,6 +31,8 @@ const dataBr = (iso: string) =>
 const TIPO = {
   envioSdr: "plataforma_sdr_envio",
   posVenda: "plataforma_pos_venda",
+  plano: "plataforma_plano_especialista",
+  auditoria: "plataforma_ia_auditoria",
 };
 
 /** Cérebro da plataforma (mod-ia): executa a tarefa com moderação, rastro e custo. */
@@ -97,8 +104,93 @@ export interface DepsPlataformaIaOnda11 {
   };
   /** Cérebro (mod-ia). Sem ele, as respostas saem por regra e dizem isso. */
   cerebro?: ExecutarCerebro;
+  /** Dados e executores dos especialistas. Sem um deles, a rota daquele especialista responde 503. */
+  especialistas?: {
+    otica?: {
+      estoque: (tenantId: string) => Promise<EstoqueOtica>;
+      /** Transferência entre lojas (mod-otica); só roda depois da aprovação. */
+      transferir?: (
+        tenantId: string,
+        autor: string,
+        t: { origemId: string; destinoId: string; produtoId: string; quantidade: number; referencia: string },
+      ) => Promise<unknown>;
+    };
+    comite?: {
+      analisar: (tenantId: string, dossieId: string) => Promise<AnaliseDossie | null>;
+      /** Decisão no dossiê (mod-credito), sempre em nome de quem aprovou o plano. */
+      decidir?: (
+        tenantId: string,
+        autor: string,
+        e: { id: string; versaoRegistro: number; resultado: "aprovar" | "recusar" | "devolver"; motivo: string },
+      ) => Promise<unknown>;
+    };
+  };
   agora?: () => Date;
 }
+
+export interface EstoqueOtica {
+  itens: {
+    lojaId: string;
+    produtoId: string;
+    codigo: string;
+    descricao: string;
+    saldo: number;
+    pontoPedido: number;
+    comprarSugerido: number;
+    diasSemVenda: number | null;
+    valorParadoCentavos: number;
+    situacao: "falta" | "repor" | "ok" | "excesso" | "parado" | "sem_giro";
+  }[];
+  transferencias: {
+    produtoId: string;
+    codigo: string;
+    descricao: string;
+    origemId: string;
+    destinoId: string;
+    quantidade: number;
+    motivo: string;
+  }[];
+}
+/** Resumo da análise do dossiê, sem nome, CPF ou contato do cliente. */
+export interface AnaliseDossie {
+  numero: string;
+  etapa: string;
+  operacao: string;
+  versaoRegistro: number;
+  alcada: string;
+  impedimentos: string[];
+  checklistCompleto: boolean;
+  documentosDisponiveis: boolean;
+  indicadores: Record<string, unknown>;
+}
+
+type IdEspecialista = "otica_estoque" | "comite_credito";
+interface AcaoPlano {
+  tipo: "transferir" | "comprar" | "promover" | "decidir_credito";
+  descricao: string;
+  /** Executada pela plataforma depois da aprovação; senão, fica para a equipe fazer (e o plano diz isso). */
+  executavel: boolean;
+  parametros: Record<string, unknown>;
+}
+export interface PlanoEspecialista {
+  id: string;
+  especialista: IdEspecialista;
+  titulo: string;
+  contexto: Record<string, unknown>;
+  acoes: AcaoPlano[];
+  justificativa: string;
+  origem: "ia" | "regra";
+  /** aprovado_manual: aprovado, mas as ações são para a equipe fazer (nenhuma tem executor na plataforma). */
+  estado: "aguardando_aprovacao" | "recusado" | "executado" | "executado_parcial" | "aprovado_manual";
+  autor: string;
+  criadoEm: string;
+  decisao?: { por: string; em: string; motivo: string; decisao: "aprovar" | "recusar" };
+  execucao?: { em: string; resultados: { acao: number; ok: boolean; detalhe: string }[] };
+}
+const PERMISSOES_ESPECIALISTA: Record<IdEspecialista, { ler: string; propor: string; aprovar: string }> = {
+  otica_estoque: { ler: "otica.ler", propor: "otica.estoque", aprovar: "otica.estoque" },
+  comite_credito: { ler: "credito.ler", propor: "credito.analisar", aprovar: "credito.decidir" },
+};
 
 export interface EscopoEquipe {
   tenantId: string;
@@ -111,17 +203,41 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
   const agora = deps.agora ?? (() => new Date());
   const repo = deps.registros;
 
-  const escopo = async (req: FastifyRequest, permissao: string): Promise<EscopoEquipe> => {
+  const escopo = async (req: FastifyRequest, permissao: string | null): Promise<EscopoEquipe> => {
     const s = await deps.sessao(req.headers.authorization);
     if (!s) throw new ErroHttp(401, "Acesso restrito à equipe autorizada. Faça login na plataforma.");
-    if (!s.permissoes.includes("*") && !s.permissoes.includes(permissao))
+    if (permissao && !s.permissoes.includes("*") && !s.permissoes.includes(permissao))
       throw new ErroHttp(403, "Seu perfil não tem permissão para esta ação.");
     const site = await deps.site(s.site);
     if (!site || site.tenantId !== s.tenantId) throw new ErroHttp(403, "Empresa da sessão não encontrada.");
     return { tenantId: s.tenantId, empresaId: site.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes };
   };
+  const pode = (e: EscopoEquipe, permissao: string) => e.permissoes.includes("*") || e.permissoes.includes(permissao);
+  const auditar = (e: EscopoEquipe, acao: string, alvo: string, detalhe?: string) =>
+    repo.transacao(e.tenantId, (tx) =>
+      tx.salvar(TIPO.auditoria, randomUUID(), e.empresaId, {
+        acao,
+        alvo,
+        ator: e.usuarioId,
+        em: agora().toISOString(),
+        ...(detalhe ? { detalhe } : {}),
+      }),
+    );
+  /** Texto pelo Cérebro quando há IA e ele respondeu; senão o texto da regra, marcado como regra. */
+  const redigir = async (
+    tenantId: string,
+    tarefa: string,
+    prompt: string,
+    regra: string,
+  ): Promise<{ texto: string; origem: "ia" | "regra" }> => {
+    if (!deps.cerebro) return { texto: regra, origem: "regra" };
+    const r = await deps.cerebro({ tenantId, tarefa, prompt }).catch(() => null);
+    return r && !r.bloqueado && r.texto.trim()
+      ? { texto: r.texto.trim(), origem: "ia" }
+      : { texto: regra, origem: "regra" };
+  };
   const rota =
-    (permissao: string, fn: (e: EscopoEquipe, req: FastifyRequest) => Promise<unknown>) =>
+    (permissao: string | null, fn: (e: EscopoEquipe, req: FastifyRequest) => Promise<unknown>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
       try {
         const e = await escopo(req, permissao);
@@ -292,6 +408,304 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
     }),
   );
 
+  // -----------------------------------------------------------------------------------------------------------
+  // Especialistas com plano e aprovação humana (ótica: estoque; crédito: comitê)
+  // -----------------------------------------------------------------------------------------------------------
+  const estoqueOtica = async (tenantId: string) => {
+    const o = deps.especialistas?.otica;
+    if (!o) throw new ErroHttp(503, "Estoque da ótica indisponível neste servidor.");
+    return o.estoque(tenantId);
+  };
+  const resumoEstoque = (est: EstoqueOtica) => ({
+    itens: est.itens.length,
+    falta: est.itens.filter((i) => i.situacao === "falta").length,
+    repor: est.itens.filter((i) => i.situacao === "repor").length,
+    parados: est.itens.filter((i) => i.situacao === "parado").length,
+    valorParadoCentavos: est.itens.reduce((t, i) => t + (i.situacao === "parado" ? i.valorParadoCentavos : 0), 0),
+    transferencias: est.transferencias.length,
+  });
+
+  /** Painel do especialista de estoque da ótica, calculado do estoque gravado (listas vazias sem dado). */
+  app.get(
+    "/api/otica/estoque/especialista-ia",
+    rota("otica.ler", async (e) => {
+      const est = await estoqueOtica(e.tenantId);
+      return {
+        ok: true,
+        especialistaNome: "Especialista de estoque da ótica",
+        origem: "estoque_gravado",
+        resumo: resumoEstoque(est),
+        analiseGiroEstoque: {
+          armaçoesParadasMais90Dias: est.itens
+            .filter((i) => (i.diasSemVenda ?? 0) > 90 && i.saldo > 0)
+            .sort((a, b) => (b.diasSemVenda ?? 0) - (a.diasSemVenda ?? 0))
+            .slice(0, 20)
+            .map((i) => ({
+              modelo: `${i.descricao} (${i.codigo})`,
+              diasEstoque: i.diasSemVenda,
+              acaoSugerida: "Propor no plano do especialista (aprovação humana).",
+            })),
+          alertaReposicaoLentesGiroRapido: est.itens
+            .filter((i) => i.situacao === "falta" || i.situacao === "repor")
+            .slice(0, 20)
+            .map((i) => ({
+              grau: `${i.descricao} (${i.codigo})`,
+              estoqueAtual: i.saldo,
+              estoqueMinimo: i.pontoPedido,
+              status: i.situacao === "falta" ? "COMPRAR_URGENTE" : "REPOR",
+            })),
+          // Sem venda por marca no estoque inteligente: lista vazia em vez de percentuais inventados.
+          marcasMaisVendidasCurvaA: [] as string[],
+        },
+        transferenciasSugeridas: est.transferencias,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/otica/estoque/perguntar-ia",
+    rota("otica.ler", async (e, req) => {
+      const b = z.object({ pergunta: z.string().trim().min(3).max(1000) }).parse(req.body ?? {});
+      const est = await estoqueOtica(e.tenantId);
+      const r = resumoEstoque(est);
+      const regra = `Estoque gravado: ${r.itens} itens; ${r.falta} em falta, ${r.repor} para repor, ${r.parados} parados (${reais(r.valorParadoCentavos)} parados) e ${r.transferencias} transferências sugeridas entre lojas. Gere um plano do especialista para propor as ações.`;
+      const t = await redigir(
+        e.tenantId,
+        "copiloto",
+        [
+          "Você é o especialista de estoque da ótica. Responda em português do Brasil usando só os dados abaixo.",
+          "Não fale de receita, grau ou dados de saúde de clientes. Não invente número.",
+          `Pergunta: ${b.pergunta}`,
+          `Resumo do estoque: ${JSON.stringify(r)}`,
+          `Itens em falta ou para repor: ${JSON.stringify(
+            est.itens
+              .filter((i) => i.situacao === "falta" || i.situacao === "repor")
+              .slice(0, 15)
+              .map((i) => ({
+                codigo: i.codigo,
+                descricao: i.descricao,
+                saldo: i.saldo,
+                pontoPedido: i.pontoPedido,
+                comprarSugerido: i.comprarSugerido,
+              })),
+          )}`,
+        ].join("\n"),
+        regra,
+      );
+      return {
+        ok: true,
+        especialistaNome: "Especialista de estoque da ótica",
+        pergunta: b.pergunta,
+        resposta: t.texto,
+        origem: t.origem,
+      };
+    }),
+  );
+
+  const salvarPlano = (e: EscopoEquipe, p: PlanoEspecialista) =>
+    repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.plano, p.id, e.empresaId, p));
+
+  app.post(
+    "/api/plataforma/ia/especialistas/:especialista/planos",
+    rota(null, async (e, req) => {
+      const especialista = z
+        .enum(["otica_estoque", "comite_credito"])
+        .parse((req.params as { especialista: string }).especialista);
+      if (!pode(e, PERMISSOES_ESPECIALISTA[especialista].propor))
+        throw new ErroHttp(403, "Seu perfil não tem permissão para esta ação.");
+      let titulo: string;
+      let contexto: Record<string, unknown>;
+      let acoes: AcaoPlano[];
+      let regra: string;
+      let prompt: string;
+      let tarefa: string;
+      if (especialista === "otica_estoque") {
+        const est = await estoqueOtica(e.tenantId);
+        const podeTransferir = !!deps.especialistas?.otica?.transferir;
+        acoes = [
+          ...est.transferencias.slice(0, 15).map(
+            (t): AcaoPlano => ({
+              tipo: "transferir",
+              descricao: `Transferir ${t.quantidade} un. de ${t.descricao} (${t.codigo}) entre lojas: ${t.motivo}`,
+              executavel: podeTransferir,
+              parametros: {
+                origemId: t.origemId,
+                destinoId: t.destinoId,
+                produtoId: t.produtoId,
+                quantidade: t.quantidade,
+              },
+            }),
+          ),
+          ...est.itens
+            .filter((i) => (i.situacao === "falta" || i.situacao === "repor") && i.comprarSugerido > 0)
+            .slice(0, 15)
+            .map(
+              (i): AcaoPlano => ({
+                tipo: "comprar",
+                descricao: `Comprar ${i.comprarSugerido} un. de ${i.descricao} (${i.codigo}): saldo ${i.saldo}, ponto de pedido ${i.pontoPedido}`,
+                executavel: false,
+                parametros: { produtoId: i.produtoId, lojaId: i.lojaId, quantidade: i.comprarSugerido },
+              }),
+            ),
+          ...est.itens
+            .filter((i) => i.situacao === "parado")
+            .slice(0, 10)
+            .map(
+              (i): AcaoPlano => ({
+                tipo: "promover",
+                descricao: `Girar ${i.descricao} (${i.codigo}): parado há ${i.diasSemVenda ?? "?"} dias, ${reais(i.valorParadoCentavos)} em estoque`,
+                executavel: false,
+                parametros: { produtoId: i.produtoId, lojaId: i.lojaId },
+              }),
+            ),
+        ];
+        if (!acoes.length) throw new ErroHttp(409, "O estoque gravado não pede nenhuma ação agora.");
+        contexto = resumoEstoque(est);
+        titulo = `Plano de estoque da ótica: ${acoes.length} ações`;
+        regra = `Plano montado pelas regras do estoque inteligente (ponto de pedido, cobertura e itens parados há mais de 180 dias): ${contexto.transferencias} transferências antes de comprar, ${contexto.falta} itens em falta e ${contexto.repor} para repor.`;
+        tarefa = "copiloto";
+        prompt = [
+          "Você é o especialista de estoque da ótica. Justifique em até 5 frases, em português do Brasil, o plano abaixo.",
+          "Use só os dados fornecidos; não invente número nem fale de dados de saúde.",
+          `Resumo: ${JSON.stringify(contexto)}`,
+          `Ações: ${JSON.stringify(acoes.map((a) => a.descricao))}`,
+        ].join("\n");
+      } else {
+        const b = z.object({ dossieId: z.string().min(1).max(80) }).parse(req.body ?? {});
+        const c = deps.especialistas?.comite;
+        if (!c) throw new ErroHttp(503, "Mesa de crédito indisponível neste servidor.");
+        const a = await c.analisar(e.tenantId, b.dossieId);
+        if (!a) throw new ErroHttp(404, "Dossiê não encontrado.");
+        if (a.etapa !== "analise" && a.etapa !== "decisao")
+          throw new ErroHttp(409, "O dossiê não está aguardando decisão.");
+        const resultado = a.impedimentos.length ? "recusar" : !a.checklistCompleto ? "devolver" : "aprovar";
+        acoes = [
+          {
+            tipo: "decidir_credito",
+            descricao: `Registrar "${resultado}" no dossiê ${a.numero} (alçada ${a.alcada})`,
+            executavel: !!c.decidir,
+            parametros: { dossieId: b.dossieId, versaoRegistro: a.versaoRegistro, resultado },
+          },
+        ];
+        contexto = { ...a };
+        titulo = `Comitê de crédito: dossiê ${a.numero}`;
+        regra = a.impedimentos.length
+          ? `Recusar pela política de crédito: ${a.impedimentos.join("; ")}.`
+          : !a.checklistCompleto
+            ? a.documentosDisponiveis
+              ? "Devolver: faltam documentos obrigatórios aprovados na revisão."
+              : "Devolver: a situação dos documentos não pôde ser conferida neste servidor."
+            : `Aprovar: checklist completo e sem impedimentos na política (alçada ${a.alcada}).`;
+        tarefa = "parecer_credito";
+        prompt = [
+          "Você apoia o comitê de crédito. Em até 5 frases, em português do Brasil, justifique a recomendação abaixo",
+          "usando só os indicadores e regras fornecidos. A decisão final é de uma pessoa; não prometa aprovação.",
+          `Recomendação pelas regras: ${resultado}`,
+          `Análise: ${JSON.stringify(a)}`,
+        ].join("\n");
+      }
+      const j = await redigir(e.tenantId, tarefa, prompt, regra);
+      const plano: PlanoEspecialista = {
+        id: randomUUID(),
+        especialista,
+        titulo,
+        contexto,
+        acoes,
+        justificativa: j.texto,
+        origem: j.origem,
+        estado: "aguardando_aprovacao",
+        autor: e.usuarioId,
+        criadoEm: agora().toISOString(),
+      };
+      await salvarPlano(e, plano);
+      await auditar(e, "especialista.plano.proposto", plano.id, especialista);
+      return { ok: true, plano };
+    }),
+  );
+
+  app.get(
+    "/api/plataforma/ia/especialistas/planos",
+    rota(null, async (e) => {
+      const planos = await repo.transacao(e.tenantId, (tx) => tx.listar<PlanoEspecialista>(TIPO.plano, e.empresaId));
+      return {
+        ok: true,
+        planos: planos
+          .filter((p) => pode(e, PERMISSOES_ESPECIALISTA[p.especialista].ler))
+          .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
+          .slice(0, 200),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/plataforma/ia/especialistas/planos/:id/decidir",
+    rota(null, async (e, req) => {
+      const b = z
+        .object({ decisao: z.enum(["aprovar", "recusar"]), motivo: z.string().trim().max(500).default("") })
+        .parse(req.body ?? {});
+      const id = (req.params as { id: string }).id;
+      const plano = await repo.transacao(e.tenantId, (tx) => tx.obter<PlanoEspecialista>(TIPO.plano, id, e.empresaId));
+      if (!plano) throw new ErroHttp(404, "Plano não encontrado.");
+      if (!pode(e, PERMISSOES_ESPECIALISTA[plano.especialista].aprovar))
+        throw new ErroHttp(403, "Seu perfil não tem permissão para aprovar este plano.");
+      if (plano.estado !== "aguardando_aprovacao") throw new ErroHttp(409, "Este plano já foi decidido.");
+      if (plano.autor === e.usuarioId && b.decisao === "aprovar")
+        throw new ErroHttp(409, "A aprovação precisa ser de outra pessoa, não de quem pediu o plano.");
+      if (b.motivo.length < (b.decisao === "recusar" ? 3 : plano.especialista === "comite_credito" ? 10 : 0))
+        throw new ErroHttp(400, "Informe o motivo da decisão.");
+      const em = agora().toISOString();
+      plano.decisao = { por: e.usuarioId, em, motivo: b.motivo, decisao: b.decisao };
+      if (b.decisao === "recusar") {
+        plano.estado = "recusado";
+      } else {
+        const resultados: { acao: number; ok: boolean; detalhe: string }[] = [];
+        for (const [i, a] of plano.acoes.entries()) {
+          if (!a.executavel) {
+            resultados.push({
+              acao: i,
+              ok: false,
+              detalhe: "Ação para a equipe executar (sem executor na plataforma).",
+            });
+            continue;
+          }
+          try {
+            if (a.tipo === "transferir" && deps.especialistas?.otica?.transferir) {
+              await deps.especialistas.otica.transferir(e.tenantId, e.usuarioId, {
+                ...(a.parametros as { origemId: string; destinoId: string; produtoId: string; quantidade: number }),
+                referencia: `Plano ${plano.id.slice(0, 8)} aprovado`,
+              });
+              resultados.push({ acao: i, ok: true, detalhe: "Transferência registrada no estoque da ótica." });
+            } else if (a.tipo === "decidir_credito" && deps.especialistas?.comite?.decidir) {
+              const p = a.parametros as {
+                dossieId: string;
+                versaoRegistro: number;
+                resultado: "aprovar" | "recusar" | "devolver";
+              };
+              await deps.especialistas.comite.decidir(e.tenantId, e.usuarioId, {
+                id: p.dossieId,
+                versaoRegistro: p.versaoRegistro,
+                resultado: p.resultado,
+                motivo: b.motivo,
+              });
+              resultados.push({ acao: i, ok: true, detalhe: `Decisão "${p.resultado}" registrada no dossiê.` });
+            } else resultados.push({ acao: i, ok: false, detalhe: "Executor indisponível." });
+          } catch (err) {
+            resultados.push({ acao: i, ok: false, detalhe: err instanceof Error ? err.message : String(err) });
+          }
+        }
+        plano.execucao = { em, resultados };
+        const executaveis = plano.acoes.filter((a) => a.executavel).length;
+        const feitas = resultados.filter((r) => r.ok).length;
+        // Executado só quando todas as ações foram feitas pela plataforma; ações da equipe deixam o plano parcial.
+        plano.estado =
+          executaveis === 0 ? "aprovado_manual" : feitas === plano.acoes.length ? "executado" : "executado_parcial";
+      }
+      await salvarPlano(e, plano);
+      await auditar(e, `especialista.plano.${b.decisao === "aprovar" ? "aprovado" : "recusado"}`, plano.id, b.motivo);
+      return { ok: true, plano };
+    }),
+  );
+
   app.get(
     "/api/plataforma/atendimento/sdr/envios",
     rota("imobiliaria.lead.ler", async (e) => {
@@ -369,5 +783,52 @@ export function depsPosVendaDoServidor(f: {
         faturaUrl: pago ? null : fatura,
       };
     },
+  };
+}
+
+/** Especialista da ótica montado do módulo: estoque inteligente gravado e transferência entre lojas. */
+export function especialistaOticaDoModulo(
+  otica: Pick<ServicoOtica, "hoje" | "listarProdutos" | "saldosCrus" | "todosMovimentos" | "transferir">,
+  empresaDe: (tenantId: string) => string,
+  prazoReposicaoDias = 15,
+): NonNullable<NonNullable<DepsPlataformaIaOnda11["especialistas"]>["otica"]> {
+  return {
+    estoque: async (tenantId) => {
+      const empresa = empresaDe(tenantId);
+      return inteligenciaEstoque({
+        hoje: otica.hoje(),
+        produtos: await otica.listarProdutos(tenantId, empresa),
+        saldos: await otica.saldosCrus(tenantId, empresa),
+        movimentos: await otica.todosMovimentos(tenantId, empresa),
+        prazoReposicaoDias,
+      });
+    },
+    transferir: (tenantId, autor, t) => otica.transferir(tenantId, empresaDe(tenantId), autor, t),
+  };
+}
+
+/** Comitê de crédito montado do módulo: análise do dossiê gravado e decisão pela regra do próprio módulo. */
+export function especialistaComiteDoModulo(
+  credito: Pick<ServicoCredito, "obter" | "analise" | "decidir">,
+  documentosDe: (tenantId: string) => DocumentosDaPessoa,
+): NonNullable<NonNullable<DepsPlataformaIaOnda11["especialistas"]>["comite"]> {
+  return {
+    analisar: async (tenantId, dossieId) => {
+      const d: Dossie | null = await credito.obter(tenantId, dossieId).catch(() => null);
+      if (!d) return null;
+      const a = await credito.analise(tenantId, d, documentosDe(tenantId));
+      return {
+        numero: d.numero,
+        etapa: d.etapa,
+        operacao: d.operacao,
+        versaoRegistro: d.versaoRegistro,
+        alcada: a.regras.alcada,
+        impedimentos: a.regras.impedimentos,
+        checklistCompleto: a.checklistCompleto,
+        documentosDisponiveis: a.documentosDisponiveis,
+        indicadores: { ...a.indicadores },
+      };
+    },
+    decidir: (tenantId, autor, e) => credito.decidir(tenantId, autor, e, documentosDe(tenantId)),
   };
 }

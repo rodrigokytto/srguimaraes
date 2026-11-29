@@ -1101,8 +1101,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     "/api/otica/estoque/aplicar-desconto",
     "/api/otica/estoque/destacar-vitrine",
     "/api/otica/estoque/emitir-pedido-compra",
-    "/api/otica/estoque/especialista-ia",
-    "/api/otica/estoque/perguntar-ia",
     "/api/otica/os/criar",
     "/api/otica/prontuarios-os",
     "/api/otica/receita/analisar-foto",
@@ -1750,60 +1748,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 11. ÓTICA: Especialista de Estoque IA (Curva ABC e Giro)
-  // -------------------------------------------------------------------------
-  app.get("/api/otica/estoque/especialista-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
-      analiseGiroEstoque: {
-        armaçoesParadasMais90Dias: [
-          {
-            modelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-            diasEstoque: 112,
-            acaoSugerida: "Aplicar desconto de 25% no combo com lente multifocal.",
-          },
-          {
-            modelo: "Óculos de Sol Esportivo Polarizado - Ref. SL808",
-            diasEstoque: 94,
-            acaoSugerida: "Destacar na vitrine frontal da loja e WhatsApp.",
-          },
-        ],
-        alertaReposicaoLentesGiroRapido: [
-          {
-            grau: "Esférico -1.50 a -2.50 Monofocal BlueCut",
-            estoqueAtual: 3,
-            estoqueMinimo: 10,
-            status: "COMPRAR_URGENTE",
-          },
-        ],
-        marcasMaisVendidasCurvaA: ["Ray-Ban (34%)", "Vogue Eyewear (22%)", "Linha Própria Ótica Casa Nova (28%)"],
-      },
-    });
-  });
-
-  app.post("/api/otica/estoque/perguntar-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { pergunta } = req.body as { pergunta?: string };
-    const p = (pergunta || "").toLowerCase();
-    let resposta =
-      "Recomendo lente em Policarbonato 1.59 ou Resina High-Index 1.67 com tratamento Antirreflexo Crizal Sapphire e filtro BlueCut UV400. No estoque atual da Ótica Casa Nova, priorize o combo com as armações em acetato tartaruga (Ref. OT402, 112 dias em estoque) com 25% de benefício no pacote completo.";
-    if (p.includes("reposi") || p.includes("estoque") || p.includes("giro") || p.includes("curva")) {
-      resposta =
-        "Diagnóstico de Giro & Curva ABC: 1) Emitir pedido imediato de 20 pares de blocos Monofocal BlueCut (-1.50 a -2.50), cujo estoque atual (3 unid.) está abaixo do mínimo de segurança (10 unid.); 2) Ativar campanha de giro rápido para Ref. OT402 (112 dias) e Ref. SL808 (94 dias); 3) Manter reposição automática das linhas Curva A (Ray-Ban 34%, Linha Própria Casa Nova 28% e Vogue 22%).";
-    } else if (p.includes("multifocal") || p.includes("perto") || p.includes("presbiopia")) {
-      resposta =
-        "Para presbiopia (+1.50 a +2.50 de adição), a recomendação técnica da Dra. Íris é a lente Multifocal Digital Free-Form com corredor progressivo personalizado pela DNP medida (62,5 mm), reduzindo aberrações laterais e garantindo adaptação imediata.";
-    }
-    return reply.send({
-      ok: true,
-      especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
-      pergunta: pergunta || "",
-      resposta,
-    });
-  });
+  // 11. ÓTICA: o especialista de estoque (painel e perguntas) saiu daqui: respondia armações, grau e marcas fixos.
+  // Agora calcula do estoque gravado e propõe plano com aprovação humana (plataforma-ia-onda11.ts).
 
   // -------------------------------------------------------------------------
   // 12. ERP FISCAL: Cofre de Certificado Digital A1 PKCS#12

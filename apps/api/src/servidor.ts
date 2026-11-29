@@ -121,7 +121,12 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
-import { depsPosVendaDoServidor, registrarPlataformaIaOnda11 } from "./plataforma-ia-onda11.ts";
+import {
+  depsPosVendaDoServidor,
+  especialistaComiteDoModulo,
+  especialistaOticaDoModulo,
+  registrarPlataformaIaOnda11,
+} from "./plataforma-ia-onda11.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1425,6 +1430,21 @@ await registrarPlataformaIaOnda11(app, {
     asaas: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   }),
   cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
+  especialistas: {
+    otica: especialistaOticaDoModulo(
+      otica.otica,
+      (tenant) => process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+      Number(process.env.OTICA_PRAZO_REPOSICAO_DIAS ?? 15),
+    ),
+    comite: especialistaComiteDoModulo(credito.servico, (tenant) =>
+      servicos.existe("documentos.situacao")
+        ? (pessoaId) =>
+            servicos
+              .obter<{ daPessoa(t: string, p: string): Promise<never[]> }>("documentos.situacao")
+              .daPessoa(tenant, pessoaId)
+        : null,
+    ),
+  },
 });
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {

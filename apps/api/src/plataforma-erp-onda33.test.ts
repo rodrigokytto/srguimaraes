@@ -52,29 +52,10 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(resp.statusCode).toBe(404);
   });
 
-  it("3. Deve registrar 2º voto colegiado na Mesa de Crédito", async () => {
+  it("3. A rota do comitê que devolvia o voto digitado como concedido não existe mais (404)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/credito/mesa/segundo-voto-colegiado",
-      payload: {
-        propostaId: "PROP-CRED-2026-99",
-        clienteNome: "Carlos Eduardo Souza",
-        valorSolicitadoCentavos: 35000000,
-        scorePrimeiroVotoMotor: 820,
-        parecerPrimeiroVoto: "APROVADO",
-        diretorResponsavel: "Diretoria de Crédito do Grupo",
-        decisaoSegundoVoto: "HOMOLOGADO_COMITE",
-        justificativaTecnica:
-          "Capacidade de pagamento comprovada com margem consignável e patrimônio imobiliário compatível.",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.comiteCredito.statusFinalProposta).toBe("CREDITO_CONCEDIDO");
-    expect(body.comiteCredito.segundoVotoDiretoria.decisao).toBe("HOMOLOGADO_COMITE");
+    const resp = await app.inject({ method: "POST", url: "/api/credito/mesa/segundo-voto-colegiado", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("4. Deve consultar base de documentos regulatórios com versão e página citada", async () => {
