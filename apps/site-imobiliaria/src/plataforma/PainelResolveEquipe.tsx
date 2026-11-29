@@ -11,7 +11,13 @@ import {
   type StatusOrdemResolve,
   type TecnicoResolve,
 } from "../lib/resolveApi";
-import { CargaSinapiResolve, ConversasWhatsappResolve, CopilotoResolve } from "./resolve/ResolveOnda11";
+import {
+  CargaSinapiResolve,
+  ConversasWhatsappResolve,
+  CopilotoResolve,
+  NfseOrdem,
+  ParametrosNfseResolve,
+} from "./resolve/ResolveOnda11";
 
 type Aba =
   | "ordens"
@@ -424,6 +430,7 @@ function AcoesOrdem({
         )}
         {ordem.pagamento && <span>Pago ({ordem.pagamento.forma})</span>}
       </div>
+      {ordem.pagamento && <NfseOrdem protocolo={ordem.protocolo} agir={agir} botao={botao} />}
       <div style={{ display: "flex", gap: 6 }}>
         <input
           placeholder="Nota interna"
@@ -854,74 +861,7 @@ function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResol
         </div>
       )}
 
-      {aba === "nfse_dre" && (
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>📊 NFS-e Integrada e DRE Operacional com EBITDA</h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Emissão eletrônica de NFS-e padrão ABRASF Tangará da Serra MT (ISS 3%) e DRE operacional com apuração
-            pericial de margem de contribuição.
-          </p>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 14,
-              marginTop: 12,
-            }}
-          >
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-              <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 8 }}>Última NFS-e Emitida</div>
-              <div style={{ fontSize: 13, lineHeight: "1.8" }}>
-                <div>
-                  <strong>NFS-e Nº:</strong> 20260000104
-                </div>
-                <div>
-                  <strong>Código Verificação:</strong> D4E982A1
-                </div>
-                <div>
-                  <strong>Tomador:</strong> Condomínio Tangará (04.888.777/0001-22)
-                </div>
-                <div>
-                  <strong>Valor do Serviço:</strong> R$ 1.500,00
-                </div>
-                <div>
-                  <strong>Alíquota ISS Tangará da Serra:</strong> 3.00% (R$ 36,00)
-                </div>
-              </div>
-            </div>
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-              <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 8 }}>DRE Operacional do Mês</div>
-              <div style={{ fontSize: 13, lineHeight: "1.8" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Receita Bruta:</span>
-                  <strong>R$ 38.450,00</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#b91c1c" }}>
-                  <span>(-) ISS Tangará (3%):</span>
-                  <span>- R$ 1.153,50</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#b91c1c" }}>
-                  <span>(-) Repasses e Materiais:</span>
-                  <span>- R$ 26.915,00</span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    borderTop: "1px solid #e2e8f0",
-                    paddingTop: 4,
-                    fontWeight: 700,
-                    color: "#047857",
-                  }}
-                >
-                  <span>EBITDA Operacional:</span>
-                  <span>R$ 10.381,50 (27.8%)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {aba === "nfse_dre" && <ParametrosNfseResolve />}
     </>
   );
 }

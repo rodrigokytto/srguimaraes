@@ -1424,6 +1424,7 @@ registrarResolveOnda11(app, {
   ),
   diarioContatos: servicosGrupoPosChave(servicos).diarioContatos,
   segredoWebhookWaha: process.env.WAHA_CONTROL_BRIDGE_SECRET || undefined,
+  nfse: ativos.has("fiscal") ? fiscal.notas : undefined,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);

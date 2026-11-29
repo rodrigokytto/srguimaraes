@@ -2,17 +2,20 @@
  * Telas da onda 11 da Resolve, todas lendo e gravando no servidor (nada fixo na tela):
  * - carga da tabela SINAPI do mês (com fonte), que alimenta a vitrine e a referência do catálogo;
  * - conversas do WhatsApp com triagem e abertura do pedido (só com o "SIM" do cliente);
- * - copiloto de diagnóstico com o histórico de ordens (Cérebro, ou regra rotulada).
+ * - copiloto de diagnóstico com o histórico de ordens (Cérebro, ou regra rotulada);
+ * - NFS-e da ordem pelo módulo Fiscal e os dados fiscais da Resolve.
  */
 import { useCallback, useEffect, useState } from "react";
 import {
   type ConversaResolveResumo,
   type MensagemConversaResolve,
+  type NfseResolve,
   type ReferenciaSinapiResolve,
   type RespostaCopilotoResolve,
   reaisCentavos,
   resolveEquipe,
 } from "../../lib/resolveApi";
+import { operacaoResolveApi, type ParametrosResolve } from "../../lib/resolveOperacaoApi";
 
 const caixa: React.CSSProperties = {
   border: "1px solid #cbd5e1",
@@ -341,6 +344,139 @@ export function CopilotoResolve() {
           )}
         </div>
       )}
+    </div>
+  );
+}
+
+/** NFS-e da ordem paga: emite pelo módulo Fiscal e mostra só o que o provedor devolveu. */
+export function NfseOrdem({
+  protocolo,
+  agir,
+  botao,
+}: {
+  protocolo: string;
+  agir: (fn: () => Promise<unknown>) => Promise<void>;
+  botao: React.CSSProperties;
+}) {
+  const [doc, setDoc] = useState("");
+  const [nfse, setNfse] = useState<NfseResolve | null>(null);
+  useEffect(() => {
+    resolveEquipe
+      .consultarNfse(protocolo)
+      .then((r) => setNfse(r.nfse))
+      .catch(() => setNfse(null));
+  }, [protocolo]);
+  if (nfse && nfse.estado !== "rejeitada")
+    return (
+      <div>
+        NFS-e: {nfse.estado}
+        {nfse.numero ? ` nº ${nfse.numero} (verificação ${nfse.verificacao ?? "—"})` : ""}
+        {nfse.ambiente === "homologacao" ? " · homologação, sem valor fiscal" : ""}
+        {nfse.mensagem ? ` · ${nfse.mensagem}` : ""}
+      </div>
+    );
+  return (
+    <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+      <input
+        placeholder="CPF/CNPJ do tomador (NFS-e)"
+        value={doc}
+        onChange={(e) => setDoc(e.target.value)}
+        style={botao}
+        autoComplete="off"
+      />
+      <button
+        type="button"
+        style={botao}
+        disabled={doc.replace(/\D/g, "").length < 11}
+        onClick={() =>
+          agir(async () => {
+            const r = await resolveEquipe.emitirNfse(protocolo, { tomadorDocumento: doc });
+            setNfse(r.nfse);
+            setDoc("");
+          })
+        }
+      >
+        Emitir NFS-e
+      </button>
+      {nfse?.estado === "rejeitada" && <span>Rejeitada: {nfse.mensagem}</span>}
+    </div>
+  );
+}
+
+/** Dados fiscais da Resolve para a NFS-e (emitente e serviço), gravados por empresa. */
+export function ParametrosNfseResolve() {
+  const vazio = {
+    razaoSocial: "",
+    cnpj: "",
+    inscricaoMunicipal: "",
+    codigoMunicipio: "",
+    itemListaServico: "",
+    codigoTributarioMunicipio: "",
+    aliquotaIssPct: "",
+    optanteSimples: false,
+  };
+  const [f, setF] = useState(vazio);
+  const [atual, setAtual] = useState<ParametrosResolve | null>(null);
+  const [msg, setMsg] = useState<string | null>(null);
+  const carregar = useCallback(async () => {
+    const r = await operacaoResolveApi.parametros();
+    if (!r.ok) return setMsg(r.erro);
+    setAtual(r.dados.parametros);
+    const n = r.dados.parametros?.nfse;
+    if (n) setF({ ...n, aliquotaIssPct: String(n.aliquotaIssPct) });
+  }, []);
+  useEffect(() => {
+    void carregar();
+  }, [carregar]);
+  const salvar = async () => {
+    const r = await operacaoResolveApi.salvarParametros({
+      taxaPlataformaPct: atual?.taxaPlataformaPct ?? null,
+      issRetidoPct: atual?.issRetidoPct ?? null,
+      nfse: { ...f, aliquotaIssPct: Number(f.aliquotaIssPct) },
+    });
+    setMsg(r.ok ? "Dados da NFS-e gravados." : r.erro);
+    if (r.ok) await carregar();
+  };
+  const campos: [keyof typeof vazio, string][] = [
+    ["razaoSocial", "Razão social"],
+    ["cnpj", "CNPJ"],
+    ["inscricaoMunicipal", "Inscrição municipal"],
+    ["codigoMunicipio", "Código IBGE do município"],
+    ["itemListaServico", "Item LC 116 (ex.: 7.02)"],
+    ["codigoTributarioMunicipio", "Código tributário municipal"],
+    ["aliquotaIssPct", "Alíquota ISS (%)"],
+  ];
+  return (
+    <div style={caixa}>
+      <h4 style={{ margin: "0 0 6px" }}>NFS-e da Resolve</h4>
+      <p style={{ fontSize: 13, color: "#475569", margin: "0 0 8px" }}>
+        A emissão é a do módulo Fiscal (Focus NFe): na ordem paga, use "Emitir NFS-e". O número só aparece quando a
+        prefeitura autoriza. O resultado do mês fica em Resolve &gt; Operação &gt; Financeiro.
+      </p>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        {campos.map(([k, rotulo]) => (
+          <input
+            key={k}
+            placeholder={rotulo}
+            aria-label={rotulo}
+            value={String(f[k])}
+            onChange={(e) => setF({ ...f, [k]: e.target.value })}
+            style={campo}
+          />
+        ))}
+        <label style={{ fontSize: 13 }}>
+          <input
+            type="checkbox"
+            checked={f.optanteSimples}
+            onChange={(e) => setF({ ...f, optanteSimples: e.target.checked })}
+          />{" "}
+          Optante do Simples
+        </label>
+        <button type="button" style={campo} onClick={() => void salvar()}>
+          Gravar
+        </button>
+      </div>
+      {msg && <p style={{ fontSize: 13 }}>{msg}</p>}
     </div>
   );
 }

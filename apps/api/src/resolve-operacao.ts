@@ -1117,7 +1117,7 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
     const reg = await this.d.repositorio.transacao(tenant, (tx) =>
       tx.obter<RepasseRegistro>(TIPO.repasse, `${empresa}:${protocolo}`),
     );
-    if (!reg || reg.forma !== "pix_asaas" || reg.referencia !== transferenciaId || reg.situacao !== "solicitada")
+    if (reg?.forma !== "pix_asaas" || reg.referencia !== transferenciaId || reg.situacao !== "solicitada")
       return "ignorado";
     if (evento === "TRANSFER_DONE") {
       const pago: RepasseRegistro = { ...reg, situacao: "paga", pagoEm: this.iso() };

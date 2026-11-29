@@ -195,8 +195,10 @@ export const resolveEquipe = {
       enviar("POST", dados),
     ),
   planos: () => fetchPainel<{ sucesso: boolean; planos: any[] }>(`${P}/planos`),
-  emitirNfse: (dados: unknown) =>
-    fetchPainel<{ sucesso: boolean; nfse: any }>(`${P}/nfse/emitir`, enviar("POST", dados)),
+  /** NFS-e da ordem pelo módulo Fiscal (Focus NFe); o número só aparece quando o provedor autoriza. */
+  emitirNfse: (protocolo: string, dados: { tomadorDocumento: string; tomadorEmail?: string }) =>
+    fetchPainel<{ nfse: NfseResolve }>(`${P}/ordens/${protocolo}/nfse`, enviar("POST", dados)),
+  consultarNfse: (protocolo: string) => fetchPainel<{ nfse: NfseResolve | null }>(`${P}/ordens/${protocolo}/nfse`),
   dreOperacional: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; dre: any }>(`${P}/dre-operacional`, enviar("POST", dados)),
   sinapiCargas: () =>
@@ -325,4 +327,13 @@ export interface RespostaCopilotoResolve {
   }[];
   referenciaHistorica: { mediaCentavos: number; casos: number } | null;
   avisos: string[];
+}
+
+export interface NfseResolve {
+  id: string;
+  estado: "rascunho" | "enviando" | "processando" | "autorizada" | "rejeitada" | "incerta" | "cancelada";
+  numero?: string | null;
+  verificacao?: string | null;
+  mensagem?: string | null;
+  ambiente?: "homologacao" | "producao";
 }

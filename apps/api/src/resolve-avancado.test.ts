@@ -5,7 +5,6 @@ import {
   COORDENADAS_TANGARA,
   calcularReputacaoPrestador,
   consolidarDreResolve,
-  emitirNfseResolve,
   gerarCertificadoGarantia,
   gerarOrcamentoExpress,
   otimizarRotaTecnico,
@@ -192,27 +191,6 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(planoRes).toBeDefined();
     expect(planoRes?.mensalidadeCentavos).toBe(14990);
     expect(planoRes?.descontoServicosAvulsosPct).toBe(25);
-  });
-
-  it("9. deve emitir NFS-e padrão ABRASF Tangará da Serra MT com alíquota de 3%", () => {
-    const nfse = emitirNfseResolve({
-      numeroRps: 104,
-      tomadorNome: "Condomínio Residencial Tangará",
-      tomadorCpfCnpj: "04.888.777/0001-22",
-      endereco: "Av. Tancredo Neves, 1200",
-      bairro: "Centro",
-      servicosExecutados: "Manutenção do barrilete e bombas de recalque",
-      valorServicosCentavos: 150000, // R$ 1.500,00
-      deducaoMateriaisCentavos: 30000, // R$ 300,00 de canos PVC
-    });
-
-    // Base: 1500 - 300 = 1200. Alíquota 3% = 36 (3600 centavos)
-    expect(nfse.servico.baseCalculoIssCentavos).toBe(120000);
-    expect(nfse.servico.aliquotaIssPct).toBe(3.0);
-    expect(nfse.servico.valorIssCentavos).toBe(3600);
-    expect(nfse.prestador.municipioIbge).toBe("5107958");
-    expect(nfse.xmlRpsGerado).toContain("<ItemListaServico>07.02</ItemListaServico>");
-    expect(nfse.codigoVerificacaoAutenticidade).toHaveLength(8);
   });
 
   it("10. deve consolidar DRE operacional com cálculo de EBITDA e margem de contribuição", () => {

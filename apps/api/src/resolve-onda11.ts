@@ -10,6 +10,7 @@
  * - Entrada do WhatsApp (WAHA) com triagem e pedido aberto a partir da conversa (resolve-whatsapp-entrada.ts).
  * - Copiloto de diagnóstico pelo Cérebro com o histórico de ordens (resolve-copiloto.ts).
  * - Parâmetros financeiros por empresa e aviso da transferência Pix do repasse (resolve-financeiro.ts).
+ * - NFS-e da ordem pelo emissor do módulo Fiscal (resolve-nfse.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
@@ -23,6 +24,7 @@ import {
   type ServicoParametrosResolve,
 } from "./resolve-financeiro.ts";
 import { registrarLocacaoResolve } from "./resolve-locacao.ts";
+import { type EmissorNfseResolve, registrarNfseResolve } from "./resolve-nfse.ts";
 import type { OperacaoResolve } from "./resolve-operacao.ts";
 import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
@@ -47,6 +49,8 @@ export interface DepsResolveOnda11 extends DepsProtecao {
   canal?: CanalWhatsappResolve;
   /** Diário único de contatos do grupo (crm.contatos). */
   diarioContatos?: DiarioContatosGrupo;
+  /** Emissor de NFS-e do módulo Fiscal (`fiscal.notas`). Sem ele, 503. */
+  nfse?: EmissorNfseResolve;
   /** Segredo do webhook do WAHA (cabeçalho x-kytto-waha-bridge-secret). Sem ele, a entrada responde 503. */
   segredoWebhookWaha?: string;
   agora?: () => Date;
@@ -71,6 +75,15 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     agora: deps.agora,
   });
   registrarParametrosResolve(app, { sessao: deps.sessao, site: deps.site, parametros: deps.parametros });
+  registrarNfseResolve(app, {
+    sessao: deps.sessao,
+    site: deps.site,
+    repositorio: deps.repositorio,
+    servico: deps.servico,
+    parametros: deps.parametros,
+    nfse: deps.nfse,
+    agora: deps.agora,
+  });
   registrarLocacaoResolve(app, {
     sessao: deps.sessao,
     site: deps.site,

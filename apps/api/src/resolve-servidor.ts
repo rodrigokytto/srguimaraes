@@ -20,7 +20,6 @@ import {
   acionarSinistroGarantia,
   calcularReputacaoPrestador,
   consolidarDreResolve,
-  emitirNfseResolve,
   gerarCertificadoGarantia,
   gerarOrcamentoExpress,
   otimizarRotaTecnico,
@@ -984,15 +983,6 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
       sucesso: true,
       planos: PLANOS_CATALOGO_RESOLVE,
     }));
-  });
-
-  app.post(`${P}/nfse/emitir`, async (req, reply) => {
-    const c = await equipe(req, reply);
-    if (!c) return;
-    return responder(reply, async () => {
-      const nfse = emitirNfseResolve(req.body as any);
-      return { sucesso: true, nfse };
-    });
   });
 
   app.post(`${P}/dre-operacional`, async (req, reply) => {
