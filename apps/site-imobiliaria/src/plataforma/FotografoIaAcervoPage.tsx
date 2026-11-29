@@ -127,11 +127,11 @@ export function FotografoIaAcervoPage() {
         fotos?: FotoAcervo[];
       }>("/api/imoveis/fotografo-ia/acervo");
 
-      if (res.ok && res.dados) {
+      if (res.ok) {
         setFotos(res.dados.fotos ?? []);
         if (res.dados.resumoQualidade) setResumo(res.dados.resumoQualidade);
       } else {
-        setErro(res.erro ?? "Não foi possível carregar as análises gravadas do acervo.");
+        setErro(res.erro || "Não foi possível carregar as análises gravadas do acervo.");
       }
 
       const resStatus = await chamar<StatusFotos>("/api/imoveis/fotos-ia/status");
@@ -229,9 +229,13 @@ export function FotografoIaAcervoPage() {
         { id: `estudio-${Date.now()}`, base64: estudioBase64, mime: mimeAceito(estudioArquivo) },
       ]);
       setPassoProcessamento(4);
-      const a = res.dados?.fotosAnalisadas?.[0];
-      if (!res.ok || !a) {
-        setErro(res.erro ?? "A análise não foi feita pelo servidor.");
+      if (!res.ok) {
+        setErro(res.erro || "A análise não foi feita pelo servidor.");
+        return;
+      }
+      const a = res.dados.fotosAnalisadas?.[0];
+      if (!a) {
+        setErro("A análise não foi feita pelo servidor.");
         return;
       }
       if (a.erro || a.nota === undefined) {
@@ -275,9 +279,13 @@ export function FotografoIaAcervoPage() {
         })),
       );
       const res = await analisarNoServidor(loteImovelCodigo, arquivos);
-      const lista = res.dados?.fotosAnalisadas;
-      if (!res.ok || !lista) {
-        setErro(res.erro ?? "A análise do lote não foi feita pelo servidor.");
+      if (!res.ok) {
+        setErro(res.erro || "A análise do lote não foi feita pelo servidor.");
+        return;
+      }
+      const lista = res.dados.fotosAnalisadas;
+      if (!lista) {
+        setErro("A análise do lote não foi feita pelo servidor.");
         return;
       }
       setResultadoLote(
@@ -845,7 +853,7 @@ export function FotografoIaAcervoPage() {
                     }}
                   >
                     <img
-                      src={urlAtual}
+                      src={urlAtual ?? undefined}
                       alt={foto.ambiente}
                       style={{ width: "100%", height: "100%", objectFit: "cover", transition: "filter 0.3s ease" }}
                       loading="lazy"
@@ -1084,7 +1092,7 @@ export function FotografoIaAcervoPage() {
                       )}
 
                       <a
-                        href={foto.urlDepois}
+                        href={foto.urlDepois ?? undefined}
                         target="_blank"
                         rel="noreferrer"
                         download={`${foto.imovelCodigo}-${foto.id}-hdr.webp`}
@@ -1451,7 +1459,7 @@ export function FotografoIaAcervoPage() {
                       Original ({resultadoEstudio.notaOriginal}/100)
                     </div>
                     <img
-                      src={resultadoEstudio.urlAntes}
+                      src={resultadoEstudio.urlAntes ?? undefined}
                       alt="Original"
                       style={{
                         width: "100%",
@@ -1476,7 +1484,7 @@ export function FotografoIaAcervoPage() {
                       HDR Calibrado ({resultadoEstudio.notaPosIa}/100)
                     </div>
                     <img
-                      src={resultadoEstudio.urlDepois}
+                      src={resultadoEstudio.urlDepois ?? undefined}
                       alt="Melhorada"
                       style={{
                         width: "100%",
@@ -1531,7 +1539,7 @@ export function FotografoIaAcervoPage() {
                     Ver no Acervo
                   </button>
                   <a
-                    href={resultadoEstudio.urlDepois}
+                    href={resultadoEstudio.urlDepois ?? undefined}
                     target="_blank"
                     rel="noreferrer"
                     download="imovel-calibrado-hdr.webp"
@@ -1887,7 +1895,7 @@ export function FotografoIaAcervoPage() {
               }}
             >
               <img
-                src={fotoModal.urlDepois}
+                src={fotoModal.urlDepois ?? undefined}
                 alt={fotoModal.ambiente}
                 style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain" }}
               />
@@ -1906,7 +1914,7 @@ export function FotografoIaAcervoPage() {
                 Nota Pós-IA: {fotoModal.notaPosIa}/100 — Calibrada para Portais VRSync
               </div>
               <a
-                href={fotoModal.urlDepois}
+                href={fotoModal.urlDepois ?? undefined}
                 target="_blank"
                 rel="noreferrer"
                 download={`${fotoModal.imovelCodigo}-${fotoModal.id}.webp`}
