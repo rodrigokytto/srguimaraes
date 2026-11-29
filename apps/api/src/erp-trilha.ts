@@ -58,6 +58,18 @@ export function calcularHashTrilha(r: Omit<RegistroTrilha, "hash">): string {
 
 const idRegistro = (empresa: string, seq: number) => `${empresa}:${String(seq).padStart(12, "0")}`;
 
+/** Termos de saúde ocular (módulo, ação ou entidade). "RECEITA" sozinho não entra: no ERP é faturamento. */
+function tocaSaudeOcular(...campos: (string | null | undefined)[]): boolean {
+  return campos.some((campo) =>
+    /OTICA|OFTALM|OPTOMETR/.test(
+      String(campo ?? "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toUpperCase(),
+    ),
+  );
+}
+
 export class ServicoTrilhaErp {
   private d: DepsBaseErp;
   private agora: () => Date;
@@ -68,6 +80,9 @@ export class ServicoTrilhaErp {
 
   /** Grava dentro da transação de quem faz a operação: a operação e o registro de auditoria entram juntos. */
   async registrarNaTransacao(tx: TransacaoRegistros, empresa: string, autor: string, e: EntradaTrilha) {
+    // Saúde ocular tem trilha própria no schema otica: nem o backend grava isso na trilha geral.
+    if (tocaSaudeOcular(e.modulo, e.acao, e.entidade))
+      throw new ErroOperacaoErp("Acessos da Ótica ficam na trilha própria do módulo.", 422);
     const cabeca = (await tx.obter<{ seq: number; hash: string }>(TIPO_CABECA, empresa)) ?? {
       seq: 0,
       hash: HASH_INICIAL,
@@ -176,16 +191,7 @@ export async function registrarTrilhaErp(app: FastifyInstance, deps: DepsBaseErp
     const d = entradaManual.parse(req.body ?? {});
     // Acesso à receita oftalmológica tem trilha própria no schema otica: nunca entra na trilha geral.
     // Vale para módulo, ação e entidade. "RECEITA" sozinho não entra: no ERP é faturamento.
-    if (
-      [d.modulo, d.acao, d.entidadeAfetada].some((campo) =>
-        /OTICA|OFTALM|OPTOMETR/.test(
-          String(campo ?? "")
-            .normalize("NFD")
-            .replace(/[\u0300-\u036f]/g, "")
-            .toUpperCase(),
-        ),
-      )
-    )
+    if (tocaSaudeOcular(d.modulo, d.acao, d.entidadeAfetada))
       return reply.code(422).send({ ok: false, erro: "Acessos da Ótica ficam na trilha própria do módulo." });
     // Operador e IP vêm da sessão, não do corpo: antes o cliente podia escrever quem fez.
     const r = await servico.registrar(c.tenant, c.empresa, c.autor, {

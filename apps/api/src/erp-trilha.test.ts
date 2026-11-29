@@ -17,6 +17,17 @@ async function montar() {
 }
 
 describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
+  it("o serviço também recusa registro da Ótica quando chamado pelo próprio backend", async () => {
+    const { trilha } = await montar();
+    await expect(
+      trilha.registrar(TENANT_ERP, "emp-a", "sistema", {
+        modulo: "PDV",
+        acao: "VENDA",
+        entidade: "Receita oftalmológica",
+      }),
+    ).rejects.toMatchObject({ status: 422 });
+  });
+
   it("exige sessão e permissão de auditoria", async () => {
     const { app } = await montar();
     expect((await app.inject({ url: "/api/admin/erp/trilha" })).statusCode).toBe(401);
