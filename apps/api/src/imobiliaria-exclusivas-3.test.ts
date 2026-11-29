@@ -401,3 +401,117 @@ describe("E9 relatório de investimento", () => {
     expect(r.json().relatorio.aluguel.n).toBe(3);
   });
 });
+
+describe("E10 gêmeo digital do bairro (OpenStreetMap)", () => {
+  const LAT = -14.62;
+  const LON = -57.49;
+  const overpass = {
+    elements: [
+      {
+        type: "node",
+        id: 1,
+        lat: -14.621,
+        lon: -57.49,
+        tags: { amenity: "school", name: "Escola Estadual Sintética" },
+      },
+      { type: "way", id: 2, center: { lat: -14.625, lon: -57.495 }, tags: { amenity: "pharmacy" } },
+      { type: "node", id: 3, lat: -14.6201, lon: -57.4901, tags: { highway: "bus_stop" } },
+      { type: "node", id: 4, lat: -14.62, lon: -57.49, tags: { shop: "clothes" } },
+    ],
+  };
+  const montarE10 = async (requisitar?: typeof fetch) => {
+    const m = await montar({ extra: { requisitar, urlOverpass: "https://overpass.exemplo.invalid/api/interpreter" } });
+    await m.repo.salvarImovel(imovel("GEO1", EMPRESA, { latitude: LAT, longitude: LON }));
+    return m;
+  };
+
+  it("regras: consulta Overpass com as categorias, distância haversine e categoria vazia como sem registro", async () => {
+    const { consultaOverpass, lerOverpass, resumoBairro, distanciaM } = await import(
+      "./imobiliaria-exclusivas-3-regras.ts"
+    );
+    expect(consultaOverpass(LAT, LON, 1500)).toContain(`nwr(around:1500,${LAT},${LON})["amenity"~"^(school`);
+    expect(distanciaM(LAT, LON, -14.621, LON)).toBe(111);
+    const eq = lerOverpass(overpass, LAT, LON)!;
+    expect(eq.map((x) => x.categoria)).toEqual(["transporte", "escola", "saude"]);
+    const r = resumoBairro(eq);
+    expect(r.find((c) => c.categoria === "escola")).toMatchObject({
+      total: 1,
+      maisProximoM: 111,
+      situacao: "com_registro",
+    });
+    expect(r.find((c) => c.categoria === "seguranca")).toMatchObject({
+      total: 0,
+      maisProximoM: null,
+      situacao: "sem_registro",
+    });
+    expect(lerOverpass({ nada: 1 }, LAT, LON)).toBeNull();
+  });
+
+  it("401 sem sessão; 403 sem permissão de atualizar", async () => {
+    const { app } = await montarE10();
+    expect((await app.inject({ method: "GET", url: "/api/imobiliaria/bairro/GEO1" })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/imobiliaria/bairro/GEO1/atualizar", headers: como("leitor") }))
+        .statusCode,
+    ).toBe(403);
+  });
+
+  it("caminho feliz: consulta gravada com data e fonte; sem consulta é sem registro; sem coordenada é 422", async () => {
+    const corpos: string[] = [];
+    const requisitar = (async (url: string, init: RequestInit) => {
+      expect(url).toBe("https://overpass.exemplo.invalid/api/interpreter");
+      corpos.push(String(init.body));
+      return new Response(JSON.stringify(overpass), { status: 200 });
+    }) as unknown as typeof fetch;
+    const { app } = await montarE10(requisitar);
+    const antes = await app.inject({ method: "GET", url: "/api/imobiliaria/bairro/GEO1", headers: como("leitor") });
+    expect(antes.json().bairro).toMatchObject({ consultado: false, categorias: null });
+    expect(antes.json().bairro.mensagem).toContain("Sem registro");
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/bairro/GEO1/atualizar",
+      headers: como("gestor"),
+      payload: { raioM: 1000 },
+    });
+    expect(r.statusCode).toBe(200);
+    expect(decodeURIComponent(corpos[0]!)).toContain("around:1000");
+    const depois = (
+      await app.inject({ method: "GET", url: "/api/imobiliaria/bairro/GEO1", headers: como("leitor") })
+    ).json().bairro;
+    expect(depois).toMatchObject({
+      consultado: true,
+      consultadoEm: AGORA.toISOString(),
+      raioM: 1000,
+      desatualizado: false,
+    });
+    expect(depois.fonte).toContain("OpenStreetMap");
+    expect(depois.equipamentos).toHaveLength(3);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/imobiliaria/bairro/CA1/atualizar", headers: como("gestor") }))
+        .statusCode,
+    ).toBe(422);
+  });
+
+  it("Overpass fora do ar vira 502 sem gravar nada inventado", async () => {
+    const { app } = await montarE10((async () => new Response("x", { status: 504 })) as unknown as typeof fetch);
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/bairro/GEO1/atualizar",
+      headers: como("gestor"),
+    });
+    expect(r.statusCode).toBe(502);
+    const g = await app.inject({ method: "GET", url: "/api/imobiliaria/bairro/GEO1", headers: como("leitor") });
+    expect(g.json().bairro.consultado).toBe(false);
+  });
+
+  it("isolamento: outra empresa não lê nem atualiza o bairro do imóvel da empresa A", async () => {
+    const { app } = await montarE10();
+    expect(
+      (await app.inject({ method: "GET", url: "/api/imobiliaria/bairro/GEO1", headers: como("outra") })).statusCode,
+    ).toBe(404);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/imobiliaria/bairro/GEO1/atualizar", headers: como("outra") }))
+        .statusCode,
+    ).toBe(404);
+  });
+});

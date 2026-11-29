@@ -874,6 +874,7 @@ await registrarExclusivasImobiliaria3(app, {
   imobiliaria: imobiliaria.repositorio,
   registros: registros("dados"),
   armazenamento: armazenamentoDossieDoAmbiente(),
+  urlOverpass: process.env.OVERPASS_URL || undefined,
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {

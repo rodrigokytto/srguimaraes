@@ -296,3 +296,111 @@ export function jsonCanonico(v: unknown): string {
       .join(",")}}`;
   return JSON.stringify(v);
 }
+
+// ============================================================================================ E10 — bairro (OSM)
+
+export const CATEGORIAS_BAIRRO = {
+  escola: { rotulo: "Escolas e creches", filtros: [["amenity", "school|kindergarten|college|university"]] },
+  saude: { rotulo: "Saúde", filtros: [["amenity", "hospital|clinic|doctors|pharmacy"]] },
+  mercado: { rotulo: "Mercados e padarias", filtros: [["shop", "supermarket|convenience|bakery|greengrocer"]] },
+  transporte: {
+    rotulo: "Transporte público",
+    filtros: [
+      ["highway", "bus_stop"],
+      ["amenity", "bus_station"],
+    ],
+  },
+  lazer: { rotulo: "Praças e lazer", filtros: [["leisure", "park|playground|sports_centre|pitch"]] },
+  seguranca: { rotulo: "Segurança", filtros: [["amenity", "police|fire_station"]] },
+  banco: { rotulo: "Bancos e caixas", filtros: [["amenity", "bank|atm"]] },
+} as const;
+export type CategoriaBairro = keyof typeof CATEGORIAS_BAIRRO;
+export const FONTE_OSM = "OpenStreetMap (Overpass API) · © colaboradores do OpenStreetMap, licença ODbL";
+
+/** Consulta Overpass QL dos equipamentos públicos num raio (metros) em volta do ponto. */
+export function consultaOverpass(lat: number, lon: number, raioM: number): string {
+  const partes = Object.values(CATEGORIAS_BAIRRO).flatMap((c) =>
+    c.filtros.map(([chave, valores]) => `nwr(around:${Math.round(raioM)},${lat},${lon})["${chave}"~"^(${valores})$"];`),
+  );
+  return `[out:json][timeout:25];(${partes.join("")});out center tags;`;
+}
+
+/** Distância em metros entre dois pontos (haversine, raio médio da Terra). */
+export function distanciaM(lat1: number, lon1: number, lat2: number, lon2: number): number {
+  const r = (g: number) => (g * Math.PI) / 180;
+  const a =
+    Math.sin(r(lat2 - lat1) / 2) ** 2 + Math.cos(r(lat1)) * Math.cos(r(lat2)) * Math.sin(r(lon2 - lon1) / 2) ** 2;
+  return Math.round(2 * 6_371_000 * Math.asin(Math.sqrt(a)));
+}
+
+export interface EquipamentoBairro {
+  osmId: string;
+  categoria: CategoriaBairro;
+  tipo: string;
+  nome: string | null;
+  lat: number;
+  lon: number;
+  distanciaM: number;
+}
+
+/** Lê a resposta do Overpass e classifica cada elemento; o que não cai em categoria nenhuma é descartado. */
+export function lerOverpass(corpo: unknown, lat: number, lon: number): EquipamentoBairro[] | null {
+  const elementos = (corpo as { elements?: unknown })?.elements;
+  if (!Array.isArray(elementos)) return null;
+  const saida: EquipamentoBairro[] = [];
+  for (const bruto of elementos) {
+    const e = bruto as {
+      type?: string;
+      id?: number;
+      lat?: number;
+      lon?: number;
+      center?: { lat: number; lon: number };
+      tags?: Record<string, string>;
+    };
+    const p = typeof e.lat === "number" ? { lat: e.lat, lon: e.lon! } : e.center;
+    if (!p || typeof p.lat !== "number" || typeof p.lon !== "number" || !e.tags) continue;
+    for (const [categoria, c] of Object.entries(CATEGORIAS_BAIRRO) as [
+      CategoriaBairro,
+      (typeof CATEGORIAS_BAIRRO)[CategoriaBairro],
+    ][]) {
+      const filtro = c.filtros.find(
+        ([chave, valores]) => e.tags?.[chave] && valores.split("|").includes(e.tags[chave]!),
+      );
+      if (!filtro) continue;
+      saida.push({
+        osmId: `${e.type ?? "node"}/${e.id ?? ""}`,
+        categoria,
+        tipo: e.tags[filtro[0]]!,
+        nome: e.tags.name?.slice(0, 120) ?? null,
+        lat: p.lat,
+        lon: p.lon,
+        distanciaM: distanciaM(lat, lon, p.lat, p.lon),
+      });
+      break;
+    }
+  }
+  return saida.sort((a, b) => a.distanciaM - b.distanciaM);
+}
+
+export interface ResumoCategoria {
+  categoria: CategoriaBairro;
+  rotulo: string;
+  total: number;
+  maisProximoM: number | null;
+  proximos: { nome: string | null; tipo: string; distanciaM: number }[];
+  situacao: "com_registro" | "sem_registro";
+}
+
+export function resumoBairro(equipamentos: EquipamentoBairro[]): ResumoCategoria[] {
+  return (Object.keys(CATEGORIAS_BAIRRO) as CategoriaBairro[]).map((categoria) => {
+    const lista = equipamentos.filter((e) => e.categoria === categoria);
+    return {
+      categoria,
+      rotulo: CATEGORIAS_BAIRRO[categoria].rotulo,
+      total: lista.length,
+      maisProximoM: lista[0]?.distanciaM ?? null,
+      proximos: lista.slice(0, 3).map(({ nome, tipo, distanciaM: d }) => ({ nome, tipo, distanciaM: d })),
+      situacao: lista.length ? "com_registro" : "sem_registro",
+    };
+  });
+}

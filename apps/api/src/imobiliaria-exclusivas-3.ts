@@ -7,6 +7,8 @@
  * - E9 relatório de investimento: yield pelo aluguel do acervo da empresa, valorização pelo histórico do próprio
  *   acervo (com n) e comparação com o CDI da série SGS 4389 do BCB (fonte e data, último valor guardado como
  *   cache); relatório versionado com SHA-256, em tela e HTML para imprimir em PDF.
+ * - E10 gêmeo digital do bairro: equipamentos públicos do OpenStreetMap (Overpass API) em volta da coordenada do
+ *   imóvel, com distâncias calculadas e a consulta gravada com data; categoria sem dado aparece "sem registro".
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -25,17 +27,22 @@ import {
   assinaturaConfere,
   type Cdi,
   type ComodoTour,
+  consultaOverpass,
   dimensoesImagem,
+  type EquipamentoBairro,
   ehEquirretangular,
+  FONTE_OSM,
   htmlRelatorioInvestimento,
   type ImovelInvestimento,
   jsonCanonico,
+  lerOverpass,
   lerSgs4389,
   type MimeImagem,
   montarRelatorioInvestimento,
   type PontoNavegacao,
   problemasRoteiro,
   type RelatorioInvestimento,
+  resumoBairro,
   sha256,
   URL_SGS_4389,
   valorizacaoAcervo,
@@ -46,6 +53,7 @@ const TIPO = {
   visualizacoes: "imob_tour360_visualizacoes",
   cdi: "imob_cdi_sgs4389",
   relatorioInvestimento: "imob_investimento_relatorio",
+  bairro: "imob_bairro_osm",
 };
 const LER = "imobiliaria.lead.ler";
 const GRAVAR = "imobiliaria.lead.gravar";
@@ -101,8 +109,10 @@ export interface DepsExclusivas3 {
   registros: RepositorioRegistros;
   /** Armazenamento privado (DOCUMENTOS_GCS). Sem ele, o tour responde 503: foto 360° sem arquivo não serve. */
   armazenamento?: ArmazenamentoDocumentos;
-  /** HTTP para fontes públicas (BCB SGS). Padrão: fetch; nos testes, mockado. */
+  /** HTTP para fontes públicas (BCB SGS e Overpass). Padrão: fetch; nos testes, mockado. */
   requisitar?: typeof fetch;
+  /** Endereço do Overpass (OVERPASS_URL); padrão: a instância pública principal. */
+  urlOverpass?: string;
   agora?: () => Date;
 }
 
@@ -582,6 +592,96 @@ export async function registrarExclusivasImobiliaria3(app: FastifyInstance, deps
         .header("content-type", "text/html; charset=utf-8")
         .header("cache-control", "private, no-store")
         .send(r.html);
+    }),
+  );
+
+  // ======================================================================== E10 — gêmeo digital do bairro
+  interface ConsultaBairro {
+    codigo: string;
+    lat: number;
+    lon: number;
+    raioM: number;
+    consultadoEm: string;
+    fonte: string;
+    equipamentos: EquipamentoBairro[];
+  }
+  const chaveBairro = (e: Escopo, codigo: string) => `${e.empresaId}:${codigo}`;
+  const coordenada = (i: Imovel) => {
+    if (typeof i.latitude !== "number" || typeof i.longitude !== "number")
+      throw new ErroHttp(
+        422,
+        "Imóvel sem coordenada (latitude e longitude): cadastre o ponto no mapa antes de consultar o bairro.",
+      );
+    return { lat: i.latitude, lon: i.longitude };
+  };
+  const visaoBairro = (i: Imovel, c: ConsultaBairro | null) => {
+    if (!c)
+      return {
+        codigo: i.codigo,
+        consultado: false,
+        mensagem: "Sem registro: o bairro deste imóvel ainda não foi consultado no OpenStreetMap.",
+        categorias: null,
+      };
+    const desatualizado = c.lat !== i.latitude || c.lon !== i.longitude;
+    return {
+      codigo: i.codigo,
+      consultado: true,
+      consultadoEm: c.consultadoEm,
+      fonte: c.fonte,
+      raioM: c.raioM,
+      coordenada: { lat: c.lat, lon: c.lon },
+      desatualizado,
+      aviso:
+        "Distâncias em linha reta a partir da coordenada cadastrada do imóvel (pode ser aproximada, como o centro da quadra).",
+      categorias: resumoBairro(c.equipamentos),
+      equipamentos: c.equipamentos,
+    };
+  };
+
+  app.get(
+    "/api/imobiliaria/bairro/:codigo",
+    rota(LER, async (e, req) => {
+      const i = await imovel(e, param(req, "codigo"));
+      const c = await repo.transacao(e.tenantId, (tx) =>
+        tx.obter<ConsultaBairro>(TIPO.bairro, chaveBairro(e, i.codigo)),
+      );
+      return { ok: true, bairro: visaoBairro(i, c) };
+    }),
+  );
+
+  app.post(
+    "/api/imobiliaria/bairro/:codigo/atualizar",
+    rota(GRAVAR, async (e, req) => {
+      const { raioM } = z.object({ raioM: z.number().int().min(200).max(3000).default(1500) }).parse(req.body ?? {});
+      const i = await imovel(e, param(req, "codigo"));
+      const { lat, lon } = coordenada(i);
+      let equipamentos: EquipamentoBairro[] | null;
+      try {
+        const r = await requisitar(deps.urlOverpass ?? "https://overpass-api.de/api/interpreter", {
+          method: "POST",
+          headers: { "content-type": "application/x-www-form-urlencoded", accept: "application/json" },
+          body: `data=${encodeURIComponent(consultaOverpass(lat, lon, raioM))}`,
+          signal: AbortSignal.timeout(30_000),
+        });
+        if (r.status === 429) throw new ErroHttp(503, "Overpass API com limite de consultas: tente em alguns minutos.");
+        if (!r.ok) throw new ErroHttp(502, `Overpass API indisponível (HTTP ${r.status}).`);
+        equipamentos = lerOverpass(await r.json(), lat, lon);
+      } catch (erro) {
+        if (erro instanceof ErroHttp) throw erro;
+        throw new ErroHttp(502, "Overpass API indisponível (falha de rede).");
+      }
+      if (!equipamentos) throw new ErroHttp(502, "Overpass API respondeu em formato inesperado.");
+      const consulta: ConsultaBairro = {
+        codigo: i.codigo,
+        lat,
+        lon,
+        raioM,
+        consultadoEm: agora().toISOString(),
+        fonte: FONTE_OSM,
+        equipamentos: equipamentos.filter((x) => x.distanciaM <= raioM).slice(0, 500),
+      };
+      await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.bairro, chaveBairro(e, i.codigo), e.empresaId, consulta));
+      return { ok: true, bairro: visaoBairro(i, consulta) };
     }),
   );
 }

@@ -4,16 +4,18 @@
  * mostra a resposta honesta do servidor.
  */
 import { useState } from "react";
+import Bairro from "./imovel-avancado/Bairro";
 import CreditoLocatario from "./imovel-avancado/CreditoLocatario";
 import Investimento from "./imovel-avancado/Investimento";
 import Tour360 from "./imovel-avancado/Tour360";
 import "./operacao/operacao.css";
 
-type Aba = "credito" | "tour" | "investimento";
+type Aba = "credito" | "tour" | "investimento" | "bairro";
 const ABAS: { id: Aba; rotulo: string }[] = [
   { id: "credito", rotulo: "Crédito do pretendente" },
   { id: "tour", rotulo: "Tour 360°" },
   { id: "investimento", rotulo: "Investimento" },
+  { id: "bairro", rotulo: "Bairro" },
 ];
 
 export default function ImovelAvancado() {
@@ -41,6 +43,7 @@ export default function ImovelAvancado() {
       {aba === "credito" && <CreditoLocatario />}
       {aba === "tour" && <Tour360 />}
       {aba === "investimento" && <Investimento />}
+      {aba === "bairro" && <Bairro />}
     </div>
   );
 }
