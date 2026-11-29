@@ -231,6 +231,67 @@ describe("compras do ERP com recebimento e conferência 3-way", () => {
     expect((await m.app.inject({ method: "POST", url: `${P}/${id}/aprovar`, headers: outra })).statusCode).toBe(404);
   });
 
+  it("a mesma chave de NF-e não entra em duas empresas do tenant (nem duas vezes na mesma), sem listar pedidos", async () => {
+    const repo = new RegistrosMemoria();
+    const m = await montar(repo);
+    const cnpj = cnpjSintetico();
+    const chave = chaveNfe(cnpj, 77);
+    const corpo = (produtoId: string) => ({
+      itens: [{ produtoId, quantidadeRecebida: 10 }],
+      nota: {
+        chave,
+        emissao: "2026-11-28",
+        valorTotalCentavos: 40000,
+        itens: [{ produtoId, quantidade: 10, valorUnitarioCentavos: 4000 }],
+      },
+      vencimento: "2026-12-28",
+    });
+    const idA = await pedidoAprovado(m, cnpj);
+    const idA2 = await pedidoAprovado(m, cnpj);
+    const outra = { authorization: "Bearer outra" };
+    const prodB = await m.estoque.salvarProduto(TENANT_ERP, "emp-b", "u", { codigo: "CIM", descricao: "Cimento" });
+    const localB = await m.estoque.salvarLocal(TENANT_ERP, "emp-b", "u", { nome: "Depósito" });
+    const criadoB = await m.app.inject({
+      method: "POST",
+      url: P,
+      headers: outra,
+      payload: {
+        fornecedor: { nome: faker.company.name(), cnpj },
+        itens: [{ produtoId: prodB.id, descricao: "Cimento", quantidade: 10, valorUnitarioCentavos: 4000 }],
+        localEstoqueId: localB.id,
+      },
+    });
+    const idB = criadoB.json().pedido.id as string;
+    await m.app.inject({ method: "POST", url: `${P}/${idB}/aprovar`, headers: outra });
+    const receber = (id: string, headers: Record<string, string>, produtoId: string) =>
+      m.app.inject({ method: "POST", url: `${P}/${id}/recebimentos`, headers, payload: corpo(produtoId) });
+    expect((await receber(idA, h, m.produto.id)).statusCode).toBe(201);
+    // A conferência é por índice da chave (leitura direta), não pela listagem dos pedidos.
+    const original = repo.transacao.bind(repo);
+    const tiposListados: string[] = [];
+    vi.spyOn(repo, "transacao").mockImplementation((t, executar) =>
+      original(t, (tx) =>
+        executar({
+          ...tx,
+          listar: (tipo, empresa) => {
+            tiposListados.push(tipo);
+            return tx.listar(tipo, empresa);
+          },
+        }),
+      ),
+    );
+    const naOutraEmpresa = await receber(idB, outra, prodB.id);
+    expect(naOutraEmpresa.statusCode).toBe(409);
+    expect(naOutraEmpresa.json().erro ?? naOutraEmpresa.body).toMatch(/já foi recebida/);
+    // A recusa não vaza o pedido nem a empresa onde a nota entrou.
+    expect(naOutraEmpresa.body).not.toContain(idA);
+    expect(naOutraEmpresa.body).not.toContain("emp-a");
+    expect((await receber(idA2, h, m.produto.id)).statusCode).toBe(409);
+    expect(tiposListados).not.toContain("erp_compra_pedido");
+    // Nada mudou no pedido recusado da outra empresa.
+    expect((await m.app.inject({ url: `${P}/${idB}`, headers: outra })).json().pedido.status).toBe("aprovado");
+  });
+
   it("conferir3Way aponta emitente diferente, item fora do pedido e total da nota", () => {
     const r = conferir3Way(
       {

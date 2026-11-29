@@ -29,7 +29,11 @@ import {
 import type { LancamentoAutomatico } from "./erp-razao.ts";
 import type { ServicoTrilhaErp } from "./erp-trilha.ts";
 
-const T = { pedido: "erp_compra_pedido" };
+/**
+ * `notaChave`: índice da chave de NF-e no tenant (id = chave de 44 dígitos, sem empresa no id). Uma nota tem um
+ * destinatário só, então a mesma chave não entra em duas empresas do grupo; a conferência é leitura direta.
+ */
+const T = { pedido: "erp_compra_pedido", notaChave: "erp_compra_nota_chave" };
 /** Tolerância de preço unitário entre pedido e nota (0,5%), para arredondamento do fornecedor. */
 const TOLERANCIA_PRECO = 0.005;
 
@@ -309,9 +313,9 @@ export class ServicoComprasErp {
       if (!p) throw new ErroOperacaoErp("Pedido de compra não encontrado.", 404);
       if (p.status !== "aprovado")
         throw new ErroOperacaoErp("Só pedido aprovado e ainda não recebido é recebido.", 409);
-      const todos = await tx.listar<PedidoCompra>(T.pedido, empresa);
-      if (todos.some((o) => o.recebimentos.some((x) => x.nota.chave === chave.chaveLimpa)))
-        throw new ErroOperacaoErp("Esta nota já foi recebida em outro pedido.", 409);
+      // Leitura pelo índice do tenant inteiro; a recusa não revela em qual empresa ou pedido a nota entrou.
+      if (await tx.obterRegistro(T.notaChave, chave.chaveLimpa))
+        throw new ErroOperacaoErp("Esta nota já foi recebida neste ou em outro pedido do grupo.", 409);
       const nota: NotaRecebida = {
         chave: chave.chaveLimpa,
         numero: String(Number(chave.numeroNota)),
@@ -356,6 +360,7 @@ export class ServicoComprasErp {
       p.recebimentos.push(rec);
       p.status = "recebido";
       await tx.salvar(T.pedido, `${empresa}:${p.id}`, empresa, p);
+      await tx.salvar(T.notaChave, chave.chaveLimpa, empresa, { pedidoId: p.id, recebimentoId: rec.id, em: rec.em });
       await this.trilha.registrarNaTransacao(tx, empresa, autor, {
         modulo: "COMPRAS",
         acao: conferencia.resultado === "conforme" ? "RECEBIMENTO_CONFORME" : "RECEBIMENTO_DIVERGENTE",
