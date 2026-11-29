@@ -58,6 +58,10 @@ export function lerRetornoCnab(conteudo: string): RetornoCnab {
   const largura = linhas[0]?.length ?? 0;
   if (!linhas.length || (largura !== 240 && largura !== 400) || linhas.some((l) => l.length !== largura))
     throw new Error("Arquivo não é um retorno CNAB 240 ou 400 (linhas de largura fixa).");
+  // O primeiro registro tem de ser o header do arquivo: tipo 0 na posição 8 (240) ou na posição 1 (400).
+  const primeira = linhas[0] as string;
+  if ((largura === 240 ? campo(primeira, 8, 8) : campo(primeira, 1, 1)) !== "0")
+    throw new Error("Retorno CNAB sem o registro de header do arquivo na primeira linha.");
   const sha256 = createHash("sha256").update(conteudo).digest("hex");
   return largura === 240 ? ler240(linhas, sha256) : ler400(linhas, sha256);
 }

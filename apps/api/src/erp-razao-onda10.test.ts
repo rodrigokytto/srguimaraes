@@ -304,7 +304,17 @@ describe("consolidação com eliminação entre empresas do grupo", () => {
       empresaContraparteId: "emp-a",
     });
 
-    const r = await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h });
+    // Operador ou leitor de uma empresa não vê os números do grupo.
+    expect((await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).statusCode).toBe(403);
+    expect(
+      (
+        await app.inject({
+          url: "/api/admin/razao/consolidado?mesAno=2026-11",
+          headers: { authorization: "Bearer leitor" },
+        })
+      ).statusCode,
+    ).toBe(403);
+    const r = await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: hb });
     expect(r.statusCode).toBe(200);
     const c = r.json();
     expect(c.empresas.map((e: { empresa: string }) => e.empresa)).toEqual(["Empresa A", "Empresa B"]);

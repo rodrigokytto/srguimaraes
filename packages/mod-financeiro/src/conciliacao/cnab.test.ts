@@ -96,6 +96,16 @@ describe("retorno CNAB 240 (FEBRABAN)", () => {
   it("recusa arquivo que não é CNAB", () => {
     expect(() => lerRetornoCnab("OFXHEADER:100\n<OFX></OFX>")).toThrow(/CNAB/);
     expect(() => lerRetornoCnab("")).toThrow(/CNAB/);
+    // Linha de largura certa, mas sem o header do arquivo no começo.
+    expect(() =>
+      lerRetornoCnab(
+        linha(240, [
+          [1, "748"],
+          [8, "3"],
+          [14, "T"],
+        ]),
+      ),
+    ).toThrow(/header/);
   });
 });
 

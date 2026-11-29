@@ -168,7 +168,14 @@ describe("razão do ERP gravado por empresa", () => {
         },
       });
     expect((await app.inject({ url: "/api/admin/razao/lancamentos", headers: h })).json()).toHaveLength(1);
-    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).json();
+    // O consolidado mostra todas as empresas do grupo: o financeiro de uma empresa só não vê.
+    expect((await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).statusCode).toBe(403);
+    const c = (
+      await app.inject({
+        url: "/api/admin/razao/consolidado?mesAno=2026-11",
+        headers: { authorization: "Bearer outra" },
+      })
+    ).json();
     expect(c.empresas).toHaveLength(2);
     expect(c.total.faturamentoBruto).toBe(700);
   });

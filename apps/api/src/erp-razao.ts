@@ -1129,7 +1129,7 @@ export class ServicoRazao {
    */
   async importarRetornoCnab(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
     const d = z
-      .object({ contaId: z.string().min(1).max(80), conteudo: z.string().min(20).max(5_000_000) })
+      .object({ contaId: z.string().min(1).max(80), conteudo: z.string().min(20).max(20_000_000) })
       .parse(corpo);
     await this.contaExistente(tenant, empresa, d.contaId);
     let retorno: ReturnType<typeof lerRetornoCnab>;
@@ -1380,19 +1380,30 @@ export function calcularDreErp(
 
 const LER = ["*", "portal.financeiro", "financeiro.ler", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 const GRAVAR = ["*", "portal.financeiro", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
+/** O consolidado mostra os números de todas as empresas do grupo: só quem fecha ou administra o financeiro. */
+const CONSOLIDAR = ["*", "financeiro.fechar", "financeiro.admin", "acesso.gerenciar"];
 
 export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   const servico = new ServicoRazao(deps);
   type Ctx = { tenant: string; empresa: string; autor: string };
-  const contexto = async (req: FastifyRequest, reply: FastifyReply, gravar: boolean): Promise<Ctx | null> => {
+  const contexto = async (
+    req: FastifyRequest,
+    reply: FastifyReply,
+    gravar: boolean | "consolidar",
+  ): Promise<Ctx | null> => {
     const s = await deps.sessao(req.headers.authorization);
     if (!s) {
       reply.code(401).send({ erro: "Entre no painel da equipe.", error: "Entre no painel da equipe." });
       return null;
     }
-    const lista = gravar ? GRAVAR : LER;
+    const lista = gravar === "consolidar" ? CONSOLIDAR : gravar ? GRAVAR : LER;
     if (!s.permissoes.some((p) => lista.includes(p))) {
-      const m = gravar ? "Sem permissão para lançar no financeiro." : "Sem permissão para ver o financeiro.";
+      const m =
+        gravar === "consolidar"
+          ? "Sem permissão para ver o consolidado do grupo (fechamento ou administração do financeiro)."
+          : gravar
+            ? "Sem permissão para lançar no financeiro."
+            : "Sem permissão para ver o financeiro.";
       reply.code(403).send({ erro: m, error: m });
       return null;
     }
@@ -1404,7 +1415,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
     return { tenant: e.tenantId, empresa: e.empresaId, autor: s.usuarioId };
   };
   const rota =
-    (gravar: boolean, fn: (c: Ctx, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    (gravar: boolean | "consolidar", fn: (c: Ctx, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
     async (req: FastifyRequest, reply: FastifyReply) => {
       const c = await contexto(req, reply, gravar);
       if (!c) return;
@@ -1503,7 +1514,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   );
   app.get(
     `${P}/consolidado`,
-    rota(false, (c, req) =>
+    rota("consolidar", (c, req) =>
       servico.consolidado(
         c.tenant,
         (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7),
@@ -1562,7 +1573,8 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   );
   app.post(
     `${P}/conciliacao/upload-cnab`,
-    { bodyLimit: 6 * 1024 * 1024 },
+    // Retorno CNAB com muitos títulos: ~500 bytes por título no 240 (segmentos T e U).
+    { bodyLimit: 24 * 1024 * 1024 },
     rota(true, (c, req) => servico.importarRetornoCnab(c.tenant, c.empresa, req.body, c.autor)),
   );
   app.get(
