@@ -1079,6 +1079,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Roteiro de visitas",
       "Rede de parcerias & Co-corretagem",
       "Contatos do site",
+      "Imóvel avançado",
     ],
   },
   {
