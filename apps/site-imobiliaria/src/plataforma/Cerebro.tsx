@@ -1583,12 +1583,44 @@ const TIPO_ITEM = { aprendizado: "Aprendizado", acao_sensivel: "Ação sensível
 function Caixa({ resumo }: { resumo: Resumo }) {
   const [estado, setEstado] = useState<"pendente" | "aprovado" | "editado" | "rejeitado">("pendente");
   const r = useCarregar(() => api.ia.painel.caixa.listar.query({ estado }), [estado]);
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [motivoLote, setMotivoLote] = useState("");
+  const lote = useAcao(() => {
+    setSelecionados(new Set());
+    r.recarregar();
+  });
+  const alternar = (id: string) =>
+    setSelecionados((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  const decidirLote = (decisao: "aprovar" | "rejeitar") =>
+    lote.executar(async () => {
+      const res = await api.ia.painel.caixa.decidirLote.mutate({ ids: [...selecionados], decisao, motivo: motivoLote });
+      if (res.falhas > 0) {
+        setSelecionados(new Set(res.resultados.filter((x) => !x.ok).map((x) => x.id)));
+        r.recarregar();
+        const motivos = res.resultados.filter((x) => !x.ok).map((x) => x.erro);
+        throw new Error(`${res.decididos} decididos; ${res.falhas} não: ${[...new Set(motivos)].join(" ")}`);
+      }
+      return res;
+    }, "Decisões registradas, uma por item.");
   return (
     <>
       <fieldset className="plat-filtros" style={{ border: 0, padding: 0, margin: 0 }}>
         <legend className="so-leitor">Situação</legend>
         {(["pendente", "aprovado", "editado", "rejeitado"] as const).map((v) => (
-          <button key={v} type="button" aria-pressed={estado === v} onClick={() => setEstado(v)}>
+          <button
+            key={v}
+            type="button"
+            aria-pressed={estado === v}
+            onClick={() => {
+              setSelecionados(new Set());
+              setEstado(v);
+            }}
+          >
             {{ pendente: "Pendentes", aprovado: "Aprovados", editado: "Editados", rejeitado: "Rejeitados" }[v]}
           </button>
         ))}
@@ -1605,17 +1637,59 @@ function Caixa({ resumo }: { resumo: Resumo }) {
               {estado === "pendente" ? "Nada para aprovar agora." : "Nenhum item nesta situação."}
             </p>
           ) : (
-            <div className="plat-fila">
-              {itens.map((i) => (
-                <ItemCaixaCartao
-                  key={i.id}
-                  item={i}
-                  podeDecidir={resumo.permissoes.aprovar}
-                  usuario={resumo.usuario}
-                  aoDecidir={r.recarregar}
-                />
-              ))}
-            </div>
+            <>
+              {estado === "pendente" && resumo.permissoes.aprovar && (
+                <fieldset className="plat-sugestao">
+                  <legend className="so-leitor">Decisão em lote</legend>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={selecionados.size > 0 && itens.every((i) => selecionados.has(i.id))}
+                      onChange={(e) => setSelecionados(e.target.checked ? new Set(itens.map((i) => i.id)) : new Set())}
+                    />{" "}
+                    Selecionar todos ({selecionados.size} de {itens.length})
+                  </label>
+                  <label className="cer-form" style={{ maxWidth: "none" }}>
+                    Motivo do lote (obrigatório para rejeitar; fica registrado em cada item)
+                    <input value={motivoLote} onChange={(e) => setMotivoLote(e.target.value)} maxLength={500} />
+                  </label>
+                  {lote.avisos}
+                  <div className="plat-acoes">
+                    <button
+                      type="button"
+                      className="plat-botao primario"
+                      disabled={selecionados.size === 0 || lote.ocupado}
+                      onClick={() => decidirLote("aprovar")}
+                    >
+                      Aprovar selecionados
+                    </button>
+                    <button
+                      type="button"
+                      className="plat-botao"
+                      disabled={selecionados.size === 0 || lote.ocupado}
+                      onClick={() => decidirLote("rejeitar")}
+                    >
+                      Rejeitar selecionados
+                    </button>
+                  </div>
+                </fieldset>
+              )}
+              <div className="plat-fila">
+                {itens.map((i) => (
+                  <ItemCaixaCartao
+                    key={i.id}
+                    item={i}
+                    podeDecidir={resumo.permissoes.aprovar}
+                    usuario={resumo.usuario}
+                    aoDecidir={r.recarregar}
+                    selecionado={selecionados.has(i.id)}
+                    aoSelecionar={
+                      i.estado === "pendente" && resumo.permissoes.aprovar ? () => alternar(i.id) : undefined
+                    }
+                  />
+                ))}
+              </div>
+            </>
           )
         }
       </Estado>
@@ -1630,11 +1704,15 @@ function ItemCaixaCartao({
   podeDecidir,
   usuario,
   aoDecidir,
+  selecionado = false,
+  aoSelecionar,
 }: {
   item: ItemCaixaTela;
   podeDecidir: boolean;
   usuario: string;
   aoDecidir: () => void;
+  selecionado?: boolean;
+  aoSelecionar?: () => void;
 }) {
   const acao = useAcao(aoDecidir);
   const [motivo, setMotivo] = useState("");
@@ -1655,6 +1733,14 @@ function ItemCaixaCartao({
   return (
     <article className={`plat-sugestao ${item.exemplo ? "cer-exemplo" : ""}`}>
       <div className="plat-sugestao-topo">
+        {aoSelecionar && (
+          <input
+            type="checkbox"
+            aria-label={`Selecionar ${item.titulo}`}
+            checked={selecionado}
+            onChange={aoSelecionar}
+          />
+        )}
         <div>
           <h3>{item.titulo}</h3>
           <p>

@@ -473,6 +473,42 @@ describe("caixa de aprovação", () => {
     expect(JSON.stringify(reiniciado.doGenerateCalls[0]!.prompt)).toContain("distância até a escola mais próxima");
   });
 
+  it("decisão em lote: cada item é decidido e auditado individualmente; falha de um não desfaz os outros", async () => {
+    const { chamador, ia } = montar();
+    const g = chamador(GESTOR);
+    for (const texto of ["Cite a escola.", "Cite o mercado.", "Cite a praça."])
+      await g.aprendizados.propor({ tarefa: "redacao_anuncio", texto, origem: "conversas" });
+    const pendentes = await g.painel.caixa.listar({ estado: "pendente" });
+    expect(pendentes).toHaveLength(3);
+    const ids = pendentes.map((p) => p.id);
+    await g.painel.caixa.decidir({ id: ids[0]!, decisao: "aprovar", motivo: "" });
+    await expect(
+      chamador(["ia.ler"]).painel.caixa.decidirLote({ ids, decisao: "aprovar", motivo: "" }),
+    ).rejects.toThrow(/ia.aprovar/);
+    await expect(g.painel.caixa.decidirLote({ ids, decisao: "rejeitar", motivo: "" })).resolves.toMatchObject({
+      decididos: 0,
+      falhas: 3,
+    });
+    // Outro tenant não decide os itens deste.
+    const outro = await chamador(GESTOR, "ana", OUTRO).painel.caixa.decidirLote({
+      ids,
+      decisao: "rejeitar",
+      motivo: "não é meu",
+    });
+    expect(outro).toMatchObject({ decididos: 0, falhas: 3 });
+    const r = await g.painel.caixa.decidirLote({ ids, decisao: "aprovar", motivo: "lote revisado" });
+    expect(r).toMatchObject({ decididos: 2, falhas: 1 });
+    expect(r.resultados.find((x) => x.id === ids[0])?.erro).toMatch(/já foi decidido/);
+    expect(await g.painel.caixa.listar({ estado: "aprovado" })).toHaveLength(3);
+    const auditoria = await ia.governanca.repo.transacao(T, (tx) =>
+      tx.listar<{ acao: string; alvo: string; motivo?: string }>("auditoria"),
+    );
+    for (const id of ids.slice(1))
+      expect(auditoria.filter((a) => a.alvo === id && a.acao === "ia.caixa.aprendizado.aprovado")).toEqual([
+        expect.objectContaining({ motivo: "lote revisado" }),
+      ]);
+  });
+
   it("resposta que a moderação mandou revisar entra na caixa com prazo de 24 h; ver_conteudo mostra o texto", async () => {
     const { chamador, ia } = montar();
     const cpf = cpfFalso();

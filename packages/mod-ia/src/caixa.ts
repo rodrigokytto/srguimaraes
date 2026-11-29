@@ -129,4 +129,41 @@ export class CaixaAprovacao {
     });
     return atualizado;
   }
+
+  /**
+   * Aprova ou rejeita vários itens de uma vez. Cada item passa pela mesma regra de `decidir` e ganha a própria
+   * linha de auditoria; a falha de um (já decidido, exige outra pessoa, não encontrado) não desfaz os outros.
+   * "Editar" fica de fora: o texto editado é sempre de um item só.
+   */
+  async decidirLote(
+    tenantId: string,
+    ids: string[],
+    decisao: Exclude<DecisaoCaixa, "editar">,
+    por: string,
+    motivo: string,
+  ): Promise<ResultadoLoteCaixa> {
+    const unicos = [...new Set(ids)];
+    if (unicos.length === 0) throw new Error("Selecione ao menos um item.");
+    if (unicos.length > 100) throw new Error("Decida no máximo 100 itens por vez.");
+    const resultados: ResultadoLoteCaixa["resultados"] = [];
+    for (const id of unicos) {
+      try {
+        const item = await this.decidir(tenantId, id, decisao, por, motivo);
+        resultados.push({ id, ok: true, estado: item.estado });
+      } catch (e) {
+        resultados.push({ id, ok: false, erro: e instanceof Error ? e.message : String(e) });
+      }
+    }
+    return {
+      decididos: resultados.filter((r) => r.ok).length,
+      falhas: resultados.filter((r) => !r.ok).length,
+      resultados,
+    };
+  }
+}
+
+export interface ResultadoLoteCaixa {
+  decididos: number;
+  falhas: number;
+  resultados: { id: string; ok: boolean; estado?: EstadoItemCaixa; erro?: string }[];
 }

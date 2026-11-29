@@ -11,6 +11,7 @@ import {
   saiuDoSiteAntigoCasaNova,
   sincronizarAcervo,
 } from "@plataforma/mod-imobiliaria";
+import { empresaOticaPadrao } from "@plataforma/mod-otica";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -53,6 +54,7 @@ import {
   leitoresImobiliaria,
   moduloCrm,
   oauthMercadoLivre,
+  otica,
   pessoas,
   poolGrupo,
   portal,
@@ -130,6 +132,13 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import {
+  depsPosVendaDoServidor,
+  endpointsModelosDoAmbiente,
+  especialistaComiteDoModulo,
+  especialistaOticaDoModulo,
+  registrarPlataformaIaOnda11,
+} from "./plataforma-ia-onda11.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1500,6 +1509,58 @@ await registrarOndasComLogin(app, sessaoVigente, {
       const e = await fiscalErp.escopo(autorizacao, ["otica.vender", "fiscal.nfse.homologacao"]);
       return fiscalErp.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, { ...entrada, origem: { modulo: "otica" } });
     },
+  },
+});
+// Plataforma e IA (onda 11): SDR pelo canal oficial com consentimento e limite do grupo, no lugar das respostas fixas.
+await registrarPlataformaIaOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  registros: registros("dados"),
+  leads: imobiliaria.repositorio,
+  canalWhatsapp: canalPosChaveDoAmbiente(process.env, () =>
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+  ),
+  ...servicosGrupoPosChave(servicos),
+  posVenda: depsPosVendaDoServidor({
+    statusOs: (tenant, protocolo) =>
+      otica.otica.statusPorProtocolo(tenant, process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant), protocolo),
+    ordensResolve: async (tenant) => {
+      const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+      return site?.tenantId === tenant ? servicoResolve.ordens(tenant, site.empresaId, {}) : [];
+    },
+    cobrancas: portal.repositorio,
+    asaas: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  }),
+  cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
+  modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
+  redes: redesEstudio,
+  rotinaMercado: { repositorio: registros("leiloes") },
+  metaLeads: {
+    entradas: registros("integracoes"),
+    pessoaDaFonte: (t, e, sistema, id) => pessoas.servico.pessoaDaFonte(t, e, sistema, id),
+    scores: (t, p) => pessoas.servico.scoresGravados(t, p),
+  },
+  modelosAbertos: {
+    catalogo: () =>
+      readFile(process.env.IA_CATALOGO_MODELOS ?? new URL("../../../vendor/modelos.tsv", import.meta.url), "utf8"),
+    endpoints: endpointsModelosDoAmbiente(process.env),
+  },
+  acervo: imobiliaria.repositorio,
+  leitorFotos: leitoresImobiliaria.fotos,
+  especialistas: {
+    otica: especialistaOticaDoModulo(
+      otica.otica,
+      (tenant) => process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+      Number(process.env.OTICA_PRAZO_REPOSICAO_DIAS ?? 15),
+    ),
+    comite: especialistaComiteDoModulo(credito.servico, (tenant) =>
+      servicos.existe("documentos.situacao")
+        ? (pessoaId) =>
+            servicos
+              .obter<{ daPessoa(t: string, p: string): Promise<never[]> }>("documentos.situacao")
+              .daPessoa(tenant, pessoaId)
+        : null,
+    ),
   },
 });
 

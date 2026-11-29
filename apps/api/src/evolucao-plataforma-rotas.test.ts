@@ -12,53 +12,13 @@ import {
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 
 describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
-  it("deve gerenciar Governança de IA com Modelos Abertos no GCP e custo zero por token", async () => {
+  it("a lista fixa de modelos no GCP e a inferência por emulação saíram deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/ia/governanca/modelos-abertos",
-    });
-
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.ok).toBe(true);
-    expect(data.modelos.length).toBeGreaterThanOrEqual(6);
-    expect(data.modelos[0].custoPorToken).toBe(0);
-    expect(data.soberaniaDados).toContain("VPC privada");
-    expect(data.statusCluster).toBe("operacional");
-
-    // Testar inferência
-    const resInf = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "Minuta de compra e venda de imóvel em Tangará da Serra",
-      },
-    });
-
-    expect(resInf.statusCode).toBe(200);
-    const dataInf = JSON.parse(resInf.payload);
-    expect(dataInf.ok).toBe(true);
-    expect(dataInf.custoApiExterna).toContain("$0.00");
-    expect(dataInf.tokensGerados).toBeGreaterThan(10);
-    expect(dataInf.tokensEntrada).toBeGreaterThan(0);
-    expect(dataInf.hashAuditoria).toBeDefined();
-    expect(dataInf.resposta).toContain("Tangará da Serra");
-
-    // Testar validação de prompt vazio
-    const resVazio = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "",
-      },
-    });
-    expect(resVazio.statusCode).toBe(400);
-  }, 15000);
+    expect((await app.inject({ method: "GET", url: "/api/ia/governanca/modelos-abertos" })).statusCode).toBe(404);
+    const inf = await app.inject({ method: "POST", url: "/api/ia/governanca/inferencia", payload: { prompt: "x" } });
+    expect(inf.statusCode).toBe(404);
+  });
 
   it("deve consultar a Base de Conhecimento Aprovada com Versão e Página Citada", async () => {
     const app = fastify();
@@ -243,18 +203,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.mensagem).toContain("mod-otica");
   });
 
-  it("deve consultar o Especialista de Estoque IA da Ótica", async () => {
+  it("o especialista de estoque da ótica com dados fixos saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/otica/estoque/especialista-ia",
-    });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.especialistaNome).toContain("Íris");
-    expect(data.analiseGiroEstoque.alertaReposicaoLentesGiroRapido.length).toBeGreaterThan(0);
+    const res = await app.inject({ method: "GET", url: "/api/otica/estoque/especialista-ia" });
+    expect(res.statusCode).toBe(404);
   });
 
   it("deve gerenciar o Cofre de Certificado Digital A1 lendo a validade real do cofre fiscal e testar comunicação SEFAZ-MT", async () => {
@@ -299,32 +252,12 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataTestar.comunicacaoSefazMt).toContain("VÁLIDO NO COFRE FISCAL");
   });
 
-  it("deve auditar e melhorar fotos de imóveis por IA (Agente Fotógrafo HDR e Virtual Staging)", async () => {
+  it("o Fotógrafo com fotos e notas fixas saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const resGet = await app.inject({
-      method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
-    });
-    expect(resGet.statusCode).toBe(200);
-    const dataGet = JSON.parse(resGet.payload);
-    expect(dataGet.fotos.length).toBeGreaterThanOrEqual(3);
-
-    const resPost = await app.inject({
-      method: "POST",
-      url: "/api/imoveis/fotografo-ia/melhorar",
-      payload: {
-        imovelCodigo: "CN-TGA-500",
-        ambiente: "Área Gourmet & Piscina",
-        pipeline: "auto_hdr",
-        definirComoCapa: true,
-      },
-    });
-    expect(resPost.statusCode).toBe(200);
-    const dataPost = JSON.parse(resPost.payload);
-    expect(dataPost.fotoProcessada.notaPosIa).toBeGreaterThanOrEqual(95);
-    expect(dataPost.fotoProcessada.ehCapaRecomendada).toBe(true);
+    for (const url of ["/api/imoveis/fotografo-ia/melhorar", "/api/imoveis/fotografo-ia/analisar-lote"])
+      expect((await app.inject({ method: "POST", url, payload: {} })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/imoveis/fotografo-ia/acervo" })).statusCode).toBe(404);
   });
 
   it("deve integrar portais com entrada automática do lead no funil e notificação Web Push VAPID", async () => {
@@ -416,7 +349,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 1. Sem token -> 401
     const resSemToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
     });
     expect(resSemToken.statusCode).toBe(401);
 
@@ -429,7 +362,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 2. Com token válido -> 200
     const resComToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resComToken.statusCode).toBe(200);
@@ -590,17 +523,13 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resDelib.statusCode).toBe(200);
     expect(resDelib.json().pedido.status).toBe("atendido");
 
-    // 3. Consultar Dra. Íris na Ótica
+    // 3. A "Dra. Íris" de respostas fixas saiu: o especialista real está em plataforma-ia-onda11.ts.
     const resIris = await app.inject({
       method: "POST",
       url: "/api/otica/estoque/perguntar-ia",
-      payload: {
-        pergunta: "Quais blocos de resina e lentes estão em estoque abaixo do mínimo para reposição?",
-      },
+      payload: { pergunta: "Quais lentes estão abaixo do mínimo?" },
     });
-    expect(resIris.statusCode).toBe(200);
-    expect(resIris.json().especialistaNome).toContain("Dra. Íris");
-    expect(resIris.json().resposta).toContain("Diagnóstico de Giro & Curva ABC");
+    expect(resIris.statusCode).toBe(404);
 
     // 4. Cofre A1 enriquecido com serviços habilitados e regra de alerta
     const resCofre = await app.inject({
@@ -975,40 +904,14 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.portaisNotificados).toContain("VivaReal");
   });
 
-  it("27. Inteligência Competitiva: Radar de Brechas e Quedas de Preço de Concorrentes em Tangará", async () => {
+  it("27/28. O radar de brechas público com constantes saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/inteligencia/competitiva/radar-brechas",
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.totalConcorrentesMonitorados).toBe(28);
-    expect(body.totalImoveisMapeados).toBe(2275);
-    expect(body.matrizVantagemCompetitiva.length).toBeGreaterThanOrEqual(5);
-    expect(body.quedasDePrecoDetectadas.length).toBeGreaterThanOrEqual(2);
-    expect(body.imoveisEncalhadosConcorrencia.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("28. Inteligência Competitiva: Acolhimento e Ação de Capturar Brecha para Corretor", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/inteligencia/competitiva/capturar-brecha",
-      payload: {
-        brechaId: "enc-01",
-        corretorId: "Rodrigo Gonçalves",
-        estrategia: "Tour 3D + Crédito Caixa Express",
-      },
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.protocolo).toContain("BRECHA-TGA-");
-    expect(body.detalhes.corretorResponsavel).toContain("Rodrigo Gonçalves");
+    expect((await app.inject({ method: "GET", url: "/api/inteligencia/competitiva/radar-brechas" })).statusCode).toBe(
+      404,
+    );
+    const cap = await app.inject({ method: "POST", url: "/api/inteligencia/competitiva/capturar-brecha", payload: {} });
+    expect(cap.statusCode).toBe(404);
   });
 
   it("29. Conexão Ativa & Performance: Barramento de Eventos e Cockpit 360", async () => {

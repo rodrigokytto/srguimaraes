@@ -371,6 +371,32 @@ describe("plataforma da imobiliária", () => {
     ).rejects.toThrow();
   });
 
+  it("decisão em lote: cada sugestão é decidida e auditada individualmente", async () => {
+    const { equipe, leitor, outro, repo } = montar();
+    await equipe.admin.plataforma.agentes.executar({ site: "casanova" });
+    const pendentes = (
+      await equipe.admin.plataforma.sugestoes.listar({ site: "casanova", status: ["pendente"] })
+    ).slice(0, 3);
+    expect(pendentes.length).toBeGreaterThanOrEqual(2);
+    const ids = pendentes.map((s) => s.id);
+    await expect(
+      leitor.admin.plataforma.sugestoes.decidirLote({ site: "casanova", ids, decisao: "recusar" }),
+    ).rejects.toThrow();
+    await expect(
+      outro.admin.plataforma.sugestoes.decidirLote({ site: "casanova", ids, decisao: "recusar" }),
+    ).rejects.toThrow(/outro cliente/);
+    await equipe.admin.plataforma.sugestoes.decidir({ site: "casanova", id: ids[0]!, decisao: "recusar" });
+    const r = await equipe.admin.plataforma.sugestoes.decidirLote({ site: "casanova", ids, decisao: "recusar" });
+    expect(r.decididas).toBe(ids.length - 1);
+    expect(r.resultados[0]).toMatchObject({ id: ids[0], ok: false, erro: "Esta sugestão já foi decidida." });
+    const empresaId = pendentes[0]!.empresaId;
+    const auditoria = await repo.listarAuditoria(DEMO_TENANT, empresaId, 1000);
+    for (const id of ids.slice(1)) {
+      expect(auditoria.filter((a) => a.alvo === id)).toHaveLength(1);
+      expect((await repo.obterSugestao(DEMO_TENANT, id))!.status).toBe("recusada");
+    }
+  });
+
   it("Site e portais traz acervo, procura, funil e portais", async () => {
     const { equipe, visitante } = montar();
     await visitante.publico.registrarBusca({
