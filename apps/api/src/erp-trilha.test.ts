@@ -45,6 +45,15 @@ describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
       payload: { modulo: "otica", acao: "GRAVAR_RECEITA", entidadeAfetada: "Paciente Sintético" },
     });
     expect(r.statusCode).toBe(422);
+    for (const modulo of ["RECEITA_OTICA", "ótica-prontuário", "Otica Laboratorio"]) {
+      const sub = await app.inject({
+        method: "POST",
+        url: "/api/erp/gestao/auditoria-trilha/registrar",
+        headers: { authorization: "Bearer adm" },
+        payload: { modulo, acao: "GRAVAR", entidadeAfetada: "Registro" },
+      });
+      expect(sub.statusCode, modulo).toBe(422);
+    }
     const logs = (
       await app.inject({ url: "/api/erp/gestao/auditoria-trilha", headers: { authorization: "Bearer adm" } })
     ).json().logs;
