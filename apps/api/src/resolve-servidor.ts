@@ -22,7 +22,6 @@ import {
   calcularReputacaoPrestador,
   consolidarDreResolve,
   converterVistoriaEmChamadoResolve,
-  emitirNfseResolve,
   gerarCertificadoGarantia,
   gerarDiagnosticoPreditivo,
   gerarOrcamentoExpress,
@@ -1172,15 +1171,6 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     return responder(reply, async () => {
       const rep = calcularRepasseTecnico(req.body as any);
       return { sucesso: true, repasse: rep };
-    });
-  });
-
-  app.post(`${P}/nfse/emitir`, async (req, reply) => {
-    const c = await equipe(req, reply);
-    if (!c) return;
-    return responder(reply, async () => {
-      const nfse = emitirNfseResolve(req.body as any);
-      return { sucesso: true, nfse };
     });
   });
 

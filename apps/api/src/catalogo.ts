@@ -54,7 +54,7 @@ import {
   validarArquivoColetado,
 } from "@plataforma/mod-documentos";
 import { moduloFinanceiro } from "@plataforma/mod-financeiro";
-import { criarModuloFiscal, emailFiscalPorAmbiente, ProvedorNfseCertificadoA1 } from "@plataforma/mod-fiscal";
+import { criarModuloFiscal, emailFiscalPorAmbiente, FocusNfse } from "@plataforma/mod-fiscal";
 import {
   configPorAmbiente,
   criarLeitorImagem,
@@ -336,18 +336,15 @@ export const fiscal = criarModuloFiscal({
   repositorio: registros("fiscal"),
   resolverEmpresa,
   producao: process.env.NODE_ENV === "production",
+  // NFS-e do módulo fiscal pela Focus NFe, só com token e emitente configurados (nada de emitente padrão).
   nfse: {
     ambiente: ambienteFiscal,
-    empresaId: process.env.EMPRESA_ID || process.env.FOCUS_EMPRESA_ID || "resolve-casanova",
-    tenantId: process.env.TENANT_ID || process.env.FOCUS_TENANT_ID || "casanova",
-    cnpj: (process.env.EMPRESA_CNPJ || process.env.FOCUS_CNPJ)?.replace(/\D/g, "") || "51340778000109",
-    provedor: new ProvedorNfseCertificadoA1({
-      cnpjEmitente: (process.env.EMPRESA_CNPJ || process.env.FOCUS_CNPJ)?.replace(/\D/g, "") || "51340778000109",
-      razaoSocial: process.env.EMPRESA_RAZAO_SOCIAL || "RESOLVE MANUTENCAO & ASSISTENCIA 360 LTDA",
-      ambiente: ambienteFiscal,
-    }),
-    padraoMunicipalValidado: true,
-    producaoLiberada: true,
+    empresaId: process.env.FOCUS_EMPRESA_ID,
+    tenantId: process.env.FOCUS_TENANT_ID,
+    cnpj: process.env.FOCUS_CNPJ?.replace(/\D/g, ""),
+    provedor: process.env.FOCUS_NFSE_TOKEN ? new FocusNfse(process.env.FOCUS_NFSE_TOKEN, ambienteFiscal) : undefined,
+    padraoMunicipalValidado: process.env.FISCAL_PADRAO_MUNICIPAL_VALIDADO === "1",
+    producaoLiberada: process.env.FISCAL_PRODUCAO_LIBERADA === "1",
   },
 });
 const construtoraHabilitada =

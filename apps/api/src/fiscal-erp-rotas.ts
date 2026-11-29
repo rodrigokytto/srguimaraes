@@ -1,0 +1,187 @@
+/**
+ * Fiscal do ERP gravado por empresa (sessão da equipe, permissão e empresa da sessão em toda rota):
+ * - cadastro fiscal da empresa (CNPJ, IE/IM, município IBGE, regime, ambiente e contador);
+ * - emissão de NFS-e, NF-e 55 e NFC-e 65 pela Focus NFe, consulta, cancelamento e retorno (webhook com token).
+ *   Sem token da Focus, 503 "Focus NFe não configurada": nenhum número, chave ou protocolo é montado aqui.
+ *
+ * Serviços exportados para outros módulos (a Resolve, a ótica e o PDV chamam em nome da empresa da sessão deles):
+ * `emitirNfse(tenant, empresa, autor, entrada)` e `emitirNfce(tenant, empresa, autor, entrada)` do retorno de
+ * `registrarFiscalErp`. A entrada segue `nfseEmissaoSchema`/`nfceEmissaoSchema` de `@plataforma/mod-fiscal`.
+ */
+import { timingSafeEqual } from "node:crypto";
+import type { RepositorioRegistros } from "@plataforma/db";
+import {
+  type AmbienteFiscal,
+  type EntradaNfce,
+  type EntradaNfse,
+  ErroFiscal,
+  type ModeloFiscal,
+  ServicoEmissaoFiscal,
+} from "@plataforma/mod-fiscal";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+import { z } from "zod";
+import type { Sessao } from "./acesso.ts";
+
+export const PERMISSAO_FISCAL = {
+  ler: "fiscal.ler",
+  configurar: "fiscal.configurar",
+  emitir: "fiscal.nfse.homologacao",
+  producao: "fiscal.nfse.producao",
+  certificado: "acesso.gerenciar",
+} as const;
+
+export interface DepsFiscalErp {
+  sessao: (cabecalho?: string) => Promise<Sessao | null>;
+  resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string } | null>;
+  repositorio: RepositorioRegistros;
+  /** Token da conta Focus NFe por ambiente (cofre do servidor). */
+  tokenFocus: (ambiente: AmbienteFiscal) => string | undefined;
+  /** Token que a Focus envia no cabeçalho Authorization do webhook. Sem ele, o webhook responde 503. */
+  tokenWebhookFocus?: string;
+  requisitar?: typeof fetch;
+  agora?: () => Date;
+}
+
+export type EscopoFiscal = { tenantId: string; empresaId: string; usuarioId: string; permissoes: string[] };
+
+const tem = (s: { permissoes: string[] }, p: string) => s.permissoes.includes("*") || s.permissoes.includes(p);
+
+export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalErp) {
+  const emissao = new ServicoEmissaoFiscal({
+    repositorio: deps.repositorio,
+    tokenFocus: deps.tokenFocus,
+    requisitar: deps.requisitar,
+    agora: deps.agora,
+  });
+
+  /** Sessão + uma das permissões + empresa da sessão. Usado também pela ótica/PDV. */
+  const escopo = async (autorizacao: string | undefined, permissoes: string[]): Promise<EscopoFiscal> => {
+    const s = await deps.sessao(autorizacao);
+    if (!s) throw new ErroFiscal("Entre no painel da equipe.", 401);
+    if (!permissoes.some((p) => tem(s, p))) throw new ErroFiscal("Seu perfil não tem permissão para esta ação.", 403);
+    const e = await deps.resolverSite(s.site);
+    if (!e || e.tenantId !== s.tenantId) throw new ErroFiscal("Empresa da sessão não encontrada.", 403);
+    return { tenantId: e.tenantId, empresaId: e.empresaId, usuarioId: s.usuarioId, permissoes: s.permissoes };
+  };
+  const tratar = async (reply: FastifyReply, fn: () => Promise<unknown>) => {
+    try {
+      return await fn();
+    } catch (e) {
+      if (e instanceof ErroFiscal) return reply.code(e.status).send({ ok: false, erro: e.message });
+      if (e instanceof z.ZodError)
+        return reply.code(400).send({ ok: false, erro: e.issues[0]?.message ?? "Dados inválidos." });
+      throw e;
+    }
+  };
+  const rota =
+    (permissoes: string[], fn: (e: EscopoFiscal, req: FastifyRequest, reply: FastifyReply) => Promise<unknown>) =>
+    (req: FastifyRequest, reply: FastifyReply) =>
+      tratar(reply, async () => fn(await escopo(req.headers.authorization, permissoes), req, reply));
+  /** Emissão e cancelamento em produção exigem permissão própria. */
+  const exigirProducao = async (e: EscopoFiscal) => {
+    const cadastro = await emissao.empresa(e.tenantId, e.empresaId);
+    if (cadastro?.ambiente === "producao" && !tem(e, PERMISSAO_FISCAL.producao))
+      throw new ErroFiscal("Emitir ou cancelar em produção exige a permissão de emissão em produção.", 403);
+  };
+  const id = (req: FastifyRequest) => String((req.params as { id: string }).id);
+  const P = "/api/erp/fiscal";
+
+  // ------------------------------------------------------------ cadastro fiscal da empresa
+  app.get(
+    `${P}/empresa`,
+    rota([PERMISSAO_FISCAL.ler], async (e) => ({
+      ok: true,
+      empresa: await emissao.empresa(e.tenantId, e.empresaId),
+      pendencias: await emissao.pendencias(e.tenantId, e.empresaId),
+    })),
+  );
+  app.put(
+    `${P}/empresa`,
+    rota([PERMISSAO_FISCAL.configurar], async (e, req) => {
+      const ambiente = (req.body as { ambiente?: string } | null)?.ambiente;
+      if (ambiente === "producao" && !tem(e, PERMISSAO_FISCAL.producao))
+        throw new ErroFiscal("Liberar o ambiente de produção exige a permissão de emissão em produção.", 403);
+      return { ok: true, empresa: await emissao.salvarEmpresa(e.tenantId, e.empresaId, e.usuarioId, req.body) };
+    }),
+  );
+
+  // ------------------------------------------------------------ documentos fiscais
+  app.get(
+    `${P}/notas`,
+    rota([PERMISSAO_FISCAL.ler], async (e, req) => {
+      const q = (req.query as { modelo?: string; estado?: string }) ?? {};
+      const notas = await emissao.listar(e.tenantId, e.empresaId, q);
+      return { ok: true, total: notas.length, notas };
+    }),
+  );
+  app.get(
+    `${P}/notas/:id`,
+    rota([PERMISSAO_FISCAL.ler], async (e, req) => {
+      const nota = await emissao.obter(e.tenantId, e.empresaId, id(req));
+      if (!nota) throw new ErroFiscal("Documento fiscal não encontrado.", 404);
+      return { ok: true, nota };
+    }),
+  );
+  app.post(
+    `${P}/notas/:id/consultar`,
+    rota([PERMISSAO_FISCAL.emitir], async (e, req) => ({
+      ok: true,
+      nota: await emissao.consultar(e.tenantId, e.empresaId, e.usuarioId, id(req)),
+    })),
+  );
+  app.post(
+    `${P}/notas/:id/cancelar`,
+    rota([PERMISSAO_FISCAL.emitir], async (e, req) => {
+      await exigirProducao(e);
+      const { justificativa } = z.object({ justificativa: z.string() }).parse(req.body ?? {});
+      return { ok: true, nota: await emissao.cancelar(e.tenantId, e.empresaId, e.usuarioId, id(req), justificativa) };
+    }),
+  );
+  const emitir = (modelo: ModeloFiscal) =>
+    rota([PERMISSAO_FISCAL.emitir], async (e, req, reply) => {
+      await exigirProducao(e);
+      const corpo = { origem: { modulo: "erp" }, ...(req.body as object) };
+      const nota =
+        modelo === "nfse"
+          ? await emissao.emitirNfse(e.tenantId, e.empresaId, e.usuarioId, corpo as EntradaNfse)
+          : modelo === "nfe"
+            ? await emissao.emitirNfe(e.tenantId, e.empresaId, e.usuarioId, corpo as never)
+            : await emissao.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, corpo as EntradaNfce);
+      // Rejeitada ou incerta não é sucesso: a tela mostra o estado e a mensagem do provedor.
+      if (nota.estado === "rejeitada" || nota.estado === "denegada") reply.code(422);
+      else if (nota.estado === "incerta") reply.code(202);
+      return { ok: nota.estado !== "rejeitada" && nota.estado !== "denegada", nota };
+    });
+  app.post(`${P}/nfse/emitir`, emitir("nfse"));
+  app.post(`${P}/nfe/emitir`, emitir("nfe"));
+  app.post(`${P}/nfce/emitir`, emitir("nfce"));
+
+  // ------------------------------------------------------------ retorno da Focus (webhook)
+  app.post("/api/fiscal/focus/retorno/:tenant", async (req, reply) =>
+    tratar(reply, async () => {
+      if (!deps.tokenWebhookFocus) throw new ErroFiscal("Retorno da Focus NFe não configurado.", 503);
+      const recebido = Buffer.from(String(req.headers.authorization ?? ""));
+      const esperado = Buffer.from(deps.tokenWebhookFocus);
+      if (recebido.length !== esperado.length || !timingSafeEqual(recebido, esperado))
+        throw new ErroFiscal("Não autorizado.", 401);
+      const tenant = z
+        .string()
+        .uuid("Tenant inválido.")
+        .parse((req.params as { tenant: string }).tenant);
+      const { ref } = z.object({ ref: z.string().min(1).max(80) }).parse(req.body ?? {});
+      const nota = await emissao.processarRetorno(tenant, ref);
+      return { ok: true, estado: nota.estado };
+    }),
+  );
+
+  return {
+    emissao,
+    escopo,
+    /** NFS-e em nome da empresa (Resolve e outros módulos chamam com o escopo já validado por eles). */
+    emitirNfse: (tenant: string, empresa: string, autor: string, entrada: EntradaNfse) =>
+      emissao.emitirNfse(tenant, empresa, autor, entrada),
+    /** NFC-e em nome da empresa (ótica e PDV do ERP). */
+    emitirNfce: (tenant: string, empresa: string, autor: string, entrada: EntradaNfce) =>
+      emissao.emitirNfce(tenant, empresa, autor, entrada),
+  };
+}

@@ -90,6 +90,7 @@ import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
 import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
+import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
@@ -778,6 +779,17 @@ const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+});
+// Fiscal do ERP: NFS-e, NF-e e NFC-e pela Focus NFe (token no cofre; sem ele, 503), por empresa.
+await registrarFiscalErp(app, {
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  repositorio: registros("fiscal"),
+  tokenFocus: (ambiente) =>
+    (ambiente === "homologacao" ? process.env.FOCUS_NFE_TOKEN_HOMOLOGACAO : undefined) ||
+    process.env.FOCUS_NFE_TOKEN ||
+    process.env.FOCUS_NFSE_TOKEN,
+  tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
 });
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),

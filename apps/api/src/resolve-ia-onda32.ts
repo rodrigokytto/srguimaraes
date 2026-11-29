@@ -569,83 +569,6 @@ export function calcularRepassesPixPrestadores(
 }
 
 // =============================================================================================================
-// 6. Emissor de NFS-e Tangará da Serra (ABRASF / IPM)
-// =============================================================================================================
-
-export interface NfseTangaraResultado {
-  /** Rascunho: o RPS não foi assinado nem transmitido à prefeitura, então não há NFS-e. */
-  situacao: "rps_rascunho";
-  transmitida: false;
-  numeroRps: string;
-  numeroNfse: null;
-  dataGeracaoIso: string;
-  tomador: { nome: string; documentoMascarado: string };
-  servico: {
-    codigoTributacaoMunicipio: string;
-    itemListaLc116: string;
-    discriminacaoServico: string;
-    valorServicosCentavos: number;
-    aliquotaIssqnPct: number;
-    valorIssqnCentavos: number;
-    retencoesFederaisCentavos: number;
-    valorLiquidoCentavos: number;
-  };
-  xmlRpsSemAssinatura: string;
-  comoEmitir: string;
-}
-
-const escaparXml = (t: string) =>
-  t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-
-/**
- * Monta o rascunho do RPS (ABRASF) com o ISSQN de Tangará da Serra. Não emite: a emissão oficial é do módulo
- * Fiscal (com Certificado Digital A1 ICP-Brasil e credenciamento da empresa). Antes esta função sorteava um número de NFS-e
- * e um link de verificação que não existiam.
- */
-export function emitirNfseTangaraDaSerra(dados: {
-  ordemProtocolo: string;
-  tomadorNome: string;
-  tomadorCpfCnpj: string;
-  tomadorEmail: string;
-  descricaoServico: string;
-  valorServicoCentavos: number;
-  codigoLc116?: string; // padrão 14.01
-}): NfseTangaraResultado {
-  const rps = `RPS-${Date.now().toString().slice(-6)}`;
-  const codLc = dados.codigoLc116 || "14.01";
-  const aliquotaIss = 3.0; // 3% ISSQN Tangará da Serra
-  const issValor = Math.round(dados.valorServicoCentavos * (aliquotaIss / 100));
-  const retencoes = 0;
-  const liquido = dados.valorServicoCentavos - issValor - retencoes;
-  const data = new Date().toISOString();
-  const doc = dados.tomadorCpfCnpj.replace(/\D/g, "");
-  const tagDoc = doc.length === 14 ? "Cnpj" : "Cpf";
-  const xmlRps = `<Rps xmlns="http://www.abrasf.org.br/nfse.xsd"><InfRps><IdentificacaoRps><Numero>${rps}</Numero><Serie>1</Serie><Tipo>1</Tipo></IdentificacaoRps><DataEmissao>${data}</DataEmissao><NaturezaOperacao>1</NaturezaOperacao><Status>1</Status><Servico><Valores><ValorServicos>${(dados.valorServicoCentavos / 100).toFixed(2)}</ValorServicos><Aliquota>${(aliquotaIss / 100).toFixed(4)}</Aliquota><ValorIss>${(issValor / 100).toFixed(2)}</ValorIss><ValorLiquidoNfse>${(liquido / 100).toFixed(2)}</ValorLiquidoNfse></Valores><ItemListaServico>${escaparXml(codLc)}</ItemListaServico><CodigoTributacaoMunicipio>140101</CodigoTributacaoMunicipio><Discriminacao>${escaparXml(dados.descricaoServico)} - Ref. OS ${escaparXml(dados.ordemProtocolo)}</Discriminacao><CodigoMunicipio>5107958</CodigoMunicipio></Servico><Tomador><IdentificacaoTomador><CpfCnpj><${tagDoc}>${doc}</${tagDoc}></CpfCnpj></IdentificacaoTomador><RazaoSocial>${escaparXml(dados.tomadorNome)}</RazaoSocial><Contato><Email>${escaparXml(dados.tomadorEmail)}</Email></Contato></Tomador></InfRps></Rps>`;
-
-  return {
-    situacao: "rps_rascunho",
-    transmitida: false,
-    numeroRps: rps,
-    numeroNfse: null,
-    dataGeracaoIso: data,
-    tomador: { nome: dados.tomadorNome, documentoMascarado: doc.length > 4 ? `***${doc.slice(-4)}` : "***" },
-    servico: {
-      codigoTributacaoMunicipio: "140101 - Reparação e Conservação",
-      itemListaLc116: codLc,
-      discriminacaoServico: dados.descricaoServico,
-      valorServicosCentavos: dados.valorServicoCentavos,
-      aliquotaIssqnPct: aliquotaIss,
-      valorIssqnCentavos: issValor,
-      retencoesFederaisCentavos: retencoes,
-      valorLiquidoCentavos: liquido,
-    },
-    xmlRpsSemAssinatura: xmlRps,
-    comoEmitir:
-      "Rascunho, sem valor fiscal. Para emitir a NFS-e, use o módulo Fiscal (/plataforma/fiscal), que realiza a emissão direta com o Certificado Digital A1 da empresa.",
-  };
-}
-
-// =============================================================================================================
 // Registro das Rotas HTTP Fastify do Módulo Resolve IA
 // =============================================================================================================
 
@@ -663,7 +586,6 @@ const FINANCEIRO = [
   "acesso.gerenciar",
   "imobiliaria.financeiro",
 ];
-const FISCAL = ["fiscal.rascunho.gravar", "fiscal.configurar"];
 
 export const TABELA_RESOLVE: ItemTabela[] = Object.values(CATALOGO_SINAPI_MT_TANGARA).map((t) => ({
   codigo: t.codigoSinapi,
@@ -893,25 +815,6 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
         valorTotalRepassarCentavos: repasses.reduce((acc, r) => acc + r.valorLiquidoRepasseCentavos, 0),
         repasses,
       });
-    }),
-  );
-
-  // 6. NFS-e: só o rascunho do RPS; a emissão oficial é no módulo Fiscal
-  app.post(
-    "/api/erp/resolve/fiscal/emitir-nfse",
-    rota(FISCAL, async (_e, req, reply) => {
-      const body = z
-        .object({
-          ordemProtocolo: z.string().min(1),
-          tomadorNome: z.string().min(3),
-          tomadorCpfCnpj: z.string().min(11),
-          tomadorEmail: z.string().email(),
-          descricaoServico: z.string().min(5),
-          valorServicoCentavos: z.number().min(100),
-          codigoLc116: z.string().optional(),
-        })
-        .parse(req.body || {});
-      return reply.send({ ok: true, nfse: emitirNfseTangaraDaSerra(body) });
     }),
   );
 }

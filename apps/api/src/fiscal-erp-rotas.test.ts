@@ -1,0 +1,252 @@
+import { fakerPT_BR as faker } from "@faker-js/faker";
+import { RegistrosMemoria } from "@plataforma/db";
+import Fastify from "fastify";
+import { describe, expect, it, vi } from "vitest";
+import type { Sessao } from "./acesso.ts";
+import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
+
+faker.seed(2911);
+const TENANT = "00000000-0000-4000-8000-00000000f011";
+const EMP_A = "00000000-0000-4000-8000-0000000000a1";
+const EMP_B = "00000000-0000-4000-8000-0000000000b1";
+const SITES: Record<string, string> = { a: EMP_A, b: EMP_B };
+
+/** CNPJ e CPF sintéticos com dígitos válidos. */
+function cnpjSintetico() {
+  const base = `${faker.string.numeric(8)}0001`;
+  const dv = (b: string) => {
+    const pesos = b.length === 12 ? [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2] : [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
+    const s = [...b].reduce((acc, c, i) => acc + Number(c) * pesos[i]!, 0) % 11;
+    return s < 2 ? 0 : 11 - s;
+  };
+  const d1 = dv(base);
+  return `${base}${d1}${dv(base + d1)}`;
+}
+
+function empresaFiscalSintetica(extra: Record<string, unknown> = {}) {
+  return {
+    razaoSocial: faker.company.name(),
+    cnpj: cnpjSintetico(),
+    inscricaoEstadual: faker.string.numeric(9),
+    inscricaoMunicipal: faker.string.numeric(6),
+    uf: "MT",
+    municipio: "Tangará da Serra",
+    codigoMunicipioIbge: "5107958",
+    regimeTributario: "simples_nacional",
+    ambiente: "homologacao",
+    ...extra,
+  };
+}
+
+const json = (corpo: unknown, status = 200) =>
+  new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
+
+async function montar(op: { token?: string; webhook?: string; resposta?: () => Response } = {}) {
+  const app = Fastify();
+  const sessoes: Record<string, Sessao> = {
+    "Bearer a": {
+      tenantId: TENANT,
+      usuarioId: "u-a",
+      permissoes: ["fiscal.ler", "fiscal.configurar", "fiscal.nfse.homologacao"],
+      site: "a",
+      expiraEm: 0,
+    },
+    "Bearer b": {
+      tenantId: TENANT,
+      usuarioId: "u-b",
+      permissoes: ["fiscal.ler", "fiscal.configurar", "fiscal.nfse.homologacao"],
+      site: "b",
+      expiraEm: 0,
+    },
+    "Bearer leitor": { tenantId: TENANT, usuarioId: "u-l", permissoes: ["crm.ler"], site: "a", expiraEm: 0 },
+  };
+  const requisitar = vi.fn(async () =>
+    (
+      op.resposta ??
+      (() =>
+        json({
+          status: "autorizado",
+          numero: "9",
+          serie: "1",
+          chave_nfe: `51${faker.string.numeric(42)}`,
+          protocolo: "1",
+        }))
+    )(),
+  );
+  const rotas = await registrarFiscalErp(app, {
+    sessao: async (c) => (c ? (sessoes[c] ?? null) : null),
+    resolverSite: async (chave) => (SITES[chave] ? { tenantId: TENANT, empresaId: SITES[chave]! } : null),
+    repositorio: new RegistrosMemoria(),
+    tokenFocus: () => (op.token === undefined ? "tok" : op.token || undefined),
+    tokenWebhookFocus: op.webhook,
+    requisitar: requisitar as unknown as typeof fetch,
+  });
+  await app.ready();
+  return { app, rotas, requisitar };
+}
+
+const nfce = (chave = "venda-0001") => ({
+  chave,
+  itens: [{ codigo: "A1", descricao: "Armação", ncm: "90031100", quantidade: 1, valorUnitarioCentavos: 30000 }],
+  pagamentos: [{ forma: "pix", valorCentavos: 30000 }],
+});
+
+describe("Rotas do fiscal do ERP (Focus NFe)", () => {
+  it("sem sessão, 401; sem permissão, 403", async () => {
+    const { app } = await montar();
+    for (const [method, url] of [
+      ["GET", "/api/erp/fiscal/empresa"],
+      ["PUT", "/api/erp/fiscal/empresa"],
+      ["GET", "/api/erp/fiscal/notas"],
+      ["POST", "/api/erp/fiscal/nfse/emitir"],
+      ["POST", "/api/erp/fiscal/nfe/emitir"],
+      ["POST", "/api/erp/fiscal/nfce/emitir"],
+      ["POST", "/api/erp/fiscal/notas/x/cancelar"],
+    ] as const) {
+      expect((await app.inject({ method, url, payload: {} })).statusCode, url).toBe(401);
+      expect(
+        (await app.inject({ method, url, payload: {}, headers: { authorization: "Bearer leitor" } })).statusCode,
+        url,
+      ).toBe(403);
+    }
+  });
+
+  it("caminho feliz: cadastra a empresa, emite NFC-e e lista a nota", async () => {
+    const { app } = await montar();
+    const h = { authorization: "Bearer a" };
+    expect(
+      (
+        await app.inject({
+          method: "PUT",
+          url: "/api/erp/fiscal/empresa",
+          headers: h,
+          payload: empresaFiscalSintetica(),
+        })
+      ).statusCode,
+    ).toBe(200);
+    const r = await app.inject({ method: "POST", url: "/api/erp/fiscal/nfce/emitir", headers: h, payload: nfce() });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().nota.chaveAcesso).toHaveLength(44);
+    expect(r.json().nota.origem).toEqual({ modulo: "erp" });
+    const lista = (await app.inject({ method: "GET", url: "/api/erp/fiscal/notas", headers: h })).json();
+    expect(lista.notas).toHaveLength(1);
+  });
+
+  it("sem token da Focus, 503 honesto", async () => {
+    const { app, requisitar } = await montar({ token: "" });
+    const h = { authorization: "Bearer a" };
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: h, payload: empresaFiscalSintetica() });
+    const r = await app.inject({ method: "POST", url: "/api/erp/fiscal/nfce/emitir", headers: h, payload: nfce() });
+    expect(r.statusCode).toBe(503);
+    expect(r.json().erro).toContain("Focus NFe não configurada");
+    expect(requisitar).not.toHaveBeenCalled();
+    const p = (await app.inject({ method: "GET", url: "/api/erp/fiscal/empresa", headers: h })).json();
+    expect(p.pendencias.join(" ")).toContain("FOCUS_NFE_TOKEN");
+  });
+
+  it("isolamento: a empresa B não vê nem cancela a nota da empresa A", async () => {
+    const { app } = await montar();
+    const a = { authorization: "Bearer a" };
+    const b = { authorization: "Bearer b" };
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: a, payload: empresaFiscalSintetica() });
+    const nota = (
+      await app.inject({ method: "POST", url: "/api/erp/fiscal/nfce/emitir", headers: a, payload: nfce() })
+    ).json().nota;
+    expect((await app.inject({ method: "GET", url: "/api/erp/fiscal/notas", headers: b })).json().notas).toEqual([]);
+    expect((await app.inject({ method: "GET", url: `/api/erp/fiscal/notas/${nota.id}`, headers: b })).statusCode).toBe(
+      404,
+    );
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: `/api/erp/fiscal/notas/${nota.id}/cancelar`,
+          headers: b,
+          payload: { justificativa: "Teste de cancelamento indevido" },
+        })
+      ).statusCode,
+    ).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/erp/fiscal/empresa", headers: b })).json().empresa).toBeNull();
+  });
+
+  it("produção exige permissão própria", async () => {
+    const { app } = await montar();
+    const r = await app.inject({
+      method: "PUT",
+      url: "/api/erp/fiscal/empresa",
+      headers: { authorization: "Bearer a" },
+      payload: empresaFiscalSintetica({ ambiente: "producao" }),
+    });
+    expect(r.statusCode).toBe(403);
+  });
+
+  it("rejeição do provedor responde 422 com a mensagem dele", async () => {
+    const { app } = await montar({ resposta: () => json({ mensagem: "NCM inexistente" }, 422) });
+    const h = { authorization: "Bearer a" };
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: h, payload: empresaFiscalSintetica() });
+    const r = await app.inject({ method: "POST", url: "/api/erp/fiscal/nfce/emitir", headers: h, payload: nfce() });
+    expect(r.statusCode).toBe(422);
+    expect(r.json().nota.estado).toBe("rejeitada");
+    expect(r.json().nota.mensagem).toBe("NCM inexistente");
+  });
+
+  it("webhook: sem token configurado 503, token errado 401, certo consulta a Focus pela referência", async () => {
+    let n = 0;
+    const chave = `51${faker.string.numeric(42)}`;
+    const { app, requisitar } = await montar({
+      webhook: "segredo-webhook-teste",
+      resposta: () =>
+        ++n === 1
+          ? json({ status: "processando_autorizacao" })
+          : json({ status: "autorizado", numero: "3", serie: "1", chave_nfe: chave, protocolo: "5" }),
+    });
+    const h = { authorization: "Bearer a" };
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: h, payload: empresaFiscalSintetica() });
+    const nota = (
+      await app.inject({ method: "POST", url: "/api/erp/fiscal/nfce/emitir", headers: h, payload: nfce() })
+    ).json().nota;
+    expect(nota.estado).toBe("processando");
+    const url = `/api/fiscal/focus/retorno/${TENANT}`;
+    expect(
+      (await app.inject({ method: "POST", url, payload: { ref: nota.ref }, headers: { authorization: "errado" } }))
+        .statusCode,
+    ).toBe(401);
+    // O corpo do webhook não é confiado: mesmo dizendo "cancelado", vale a consulta ao provedor.
+    const ok = await app.inject({
+      method: "POST",
+      url,
+      payload: { ref: nota.ref, status: "cancelado" },
+      headers: { authorization: "segredo-webhook-teste" },
+    });
+    expect(ok.statusCode).toBe(200);
+    expect(ok.json().estado).toBe("autorizada");
+    expect(requisitar).toHaveBeenCalledTimes(2);
+    const { app: semToken } = await montar();
+    expect((await semToken.inject({ method: "POST", url, payload: { ref: nota.ref } })).statusCode).toBe(503);
+  });
+
+  it("serviço emitirNfse exportado para a Resolve grava a nota da empresa com origem resolve", async () => {
+    const { app, rotas } = await montar({
+      resposta: () => json({ status: "autorizado", numero: "44", codigo_verificacao: "AB12" }),
+    });
+    await app.inject({
+      method: "PUT",
+      url: "/api/erp/fiscal/empresa",
+      headers: { authorization: "Bearer a" },
+      payload: empresaFiscalSintetica(),
+    });
+    const nota = await rotas.emitirNfse(TENANT, EMP_A, "resolve", {
+      chave: "resolve:RES-2026-000001",
+      tomador: { nome: faker.person.fullName(), documento: cnpjSintetico() },
+      discriminacao: "Reparo hidráulico",
+      valorCentavos: 20000,
+      itemListaServico: "7.02",
+      codigoTributarioMunicipio: "070201",
+      aliquotaIss: 3,
+      origem: { modulo: "resolve", referencia: "RES-2026-000001" },
+    });
+    expect(nota.estado).toBe("autorizada");
+    expect(nota.numero).toBe("44");
+    expect(nota.destinatario.documentoMascarado).toMatch(/^\*\*\*\d{4}$/);
+  });
+});

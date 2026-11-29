@@ -1030,87 +1030,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosAtualizar.eventoDespachado.destino).toBe("nossagente_rh");
     expect(dadosAtualizar.eventoDespachado.payload.inscricaoMunicipal).toBe("33102");
   });
-  it("37. Emissão de Notas Fiscais com Valores Simbólicos (R$ 1,00 e R$ 0,01): homologação SEFAZ-MT e Tangará da Serra com eventos internos", async () => {
+  it("37. Notas fiscais saíram da lista na memória: emissão real só pela Focus NFe (fiscal-erp-rotas.ts)", async () => {
     const app = await prepararApp();
-
-    // 1. Listagem de notas fiscais com filtro de valores simbólicos
-    const respNotas = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/notas?somenteSimbolicas=true",
-    });
-    expect(respNotas.statusCode).toBe(200);
-    const dadosNotas = JSON.parse(respNotas.body);
-    expect(dadosNotas.sucesso).toBe(true);
-    expect(dadosNotas.total).toBeGreaterThanOrEqual(2);
-    expect(dadosNotas.notas.every((n: any) => n.valorSimbolico)).toBe(true);
-
-    // 2. Emissão de NFS-e com valor simbólico de R$ 1,00 para E. P. DE SOUZA LTDA (IM: 33102)
-    const respEmitir1Real = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/notas/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        tipo: "NFS-e",
-        cliente: "Secretaria de Fazenda / Homologação Teste SEFAZ-MT",
-        documento: "56.099.531/0001-38",
-        servicoOuItem:
-          "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração fiscal com valor simbólico de R$ 1,00",
-        valorBruto: 1.0,
-        valorSimbolico: true,
-        finalidade: "simbolico_teste",
-        ambiente: "homologacao",
-      },
-    });
-    expect(respEmitir1Real.statusCode).toBe(200);
-    const dadosEmitir1Real = JSON.parse(respEmitir1Real.body);
-    expect(dadosEmitir1Real.sucesso).toBe(true);
-    expect(dadosEmitir1Real.nota.valorBruto).toBe(1.0);
-    expect(dadosEmitir1Real.nota.valorSimbolico).toBe(true);
-    expect(dadosEmitir1Real.nota.imEmitente).toBe("33102");
-    expect(dadosEmitir1Real.nota.cnpjEmitente).toBe("56.099.531/0001-38");
-    expect(dadosEmitir1Real.nota.status).toBe("AUTORIZADA");
-    expect(dadosEmitir1Real.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_emitida");
-    expect(dadosEmitir1Real.eventoDespachado.destino).toBe("nossagente_rh");
-    expect(dadosEmitir1Real.eventoDespachado.payload.valorBruto).toBe(1.0);
-
-    // 3. Emissão de NF-e Mod 55 com valor simbólico de R$ 0,01 (centavo simbólico)
-    const respEmitirCentavo = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/notas/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        tipo: "NF-e Mod 55",
-        cliente: "Suple Forc Nutrição & Treinamento Ltda",
-        documento: "56.099.531/0001-38",
-        servicoOuItem: "[VALOR SIMBÓLICO] Remessa em bonificação / amostra técnica com valor de 1 centavo (CFOP 5.910)",
-        valorBruto: 0.01,
-        valorSimbolico: true,
-        finalidade: "bonificacao",
-        ambiente: "homologacao",
-      },
-    });
-    expect(respEmitirCentavo.statusCode).toBe(200);
-    const dadosEmitirCentavo = JSON.parse(respEmitirCentavo.body);
-    expect(dadosEmitirCentavo.sucesso).toBe(true);
-    expect(dadosEmitirCentavo.nota.valorBruto).toBe(0.01);
-    expect(dadosEmitirCentavo.nota.ieEmitente).toBe("13.456.789-0");
-    expect(dadosEmitirCentavo.nota.xml).toContain("<vNF>0.01</vNF>");
-    expect(dadosEmitirCentavo.nota.xml).toContain("<tpAmb>2</tpAmb>");
-
-    // 4. Cancelamento de nota fiscal com justificativa regulamentar SEFAZ
-    const notaId = dadosEmitir1Real.nota.id;
-    const respCancelar = await app.inject({
-      method: "POST",
-      url: `/api/erp/fiscal/notas/${notaId}/cancelar`,
-      payload: {
-        justificativa: "Cancelamento de nota fiscal teste emitida em ambiente de homologação com valor simbólico.",
-      },
-    });
-    expect(respCancelar.statusCode).toBe(200);
-    const dadosCancelar = JSON.parse(respCancelar.body);
-    expect(dadosCancelar.sucesso).toBe(true);
-    expect(dadosCancelar.nota.status).toBe("CANCELADA");
-    expect(dadosCancelar.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_cancelada");
+    for (const [method, url] of [
+      ["GET", "/api/erp/fiscal/notas"],
+      ["POST", "/api/erp/fiscal/notas/emitir"],
+      ["POST", "/api/erp/fiscal/notas/nf-prd-001/cancelar"],
+      ["POST", "/api/erp/fiscal/nfe/emitir"],
+      ["POST", "/api/erp/fiscal/nfce/emitir"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        404,
+      );
   });
   it("38. Monitor de WebServices SEFAZ-MT e Emissão Avançada de NF-e Mod 55 e NFC-e Mod 65 com QR-Code em Produção", async () => {
     const app = await prepararApp();
@@ -1125,69 +1056,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosStatus.sucesso).toBe(true);
     expect(dadosStatus.statusGeral).toBe("OPERACIONAL_100_PCT");
     expect(dadosStatus.servicos.length).toBeGreaterThanOrEqual(7);
-
-    // 2. Emissão de NF-e Mod 55 completa em PRD para Stallone Nutre Sport (E. P. DE SOUZA - IM: 33102, IE: 13.456.789-0)
-    const respNfe = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/nfe/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        destinatarioNome: "Academia Pantanal Fitness Ltda",
-        destinatarioDoc: "41.982.341/0001-19",
-        ambiente: "producao",
-        itens: [
-          {
-            descricao: "Suplemento Whey Protein Isolado 900g Baunilha",
-            ncm: "2106.90.90",
-            cfop: "5.102",
-            quantidade: 10,
-            valorUnitario: 180.0,
-            valorTotal: 1800.0,
-          },
-          {
-            descricao: "Creatina Creapure 300g Micronizada",
-            ncm: "2106.90.90",
-            cfop: "5.102",
-            quantidade: 5,
-            valorUnitario: 120.0,
-            valorTotal: 600.0,
-          },
-        ],
-        valorFrete: 50.0,
-      },
-    });
-    expect(respNfe.statusCode).toBe(200);
-    const dadosNfe = JSON.parse(respNfe.body);
-    expect(dadosNfe.sucesso).toBe(true);
-    expect(dadosNfe.nota.tipo).toBe("NF-e Mod 55");
-    expect(dadosNfe.nota.valorBruto).toBe(2450.0);
-    expect(dadosNfe.chaveAcesso).toHaveLength(44);
-    expect(dadosNfe.nota.imEmitente).toBe("33102");
-    expect(dadosNfe.nota.ieEmitente).toBe("13.456.789-0");
-    expect(dadosNfe.eventoDespachado.tipo).toBe("fiscal.nfe_emitida_prd");
-    expect(dadosNfe.eventoDespachado.destino).toBe("ultra_operacoes");
-
-    // 3. Emissão de NFC-e Mod 65 para PDV Balcão com QR-Code Oficial SEFAZ-MT
-    const respNfce = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/nfce/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        valorTotal: 85.5,
-        formaPagamento: "Pix Bacen",
-        consumidorNome: "Carlos Eduardo Silva",
-        consumidorCpf: "034.882.109-88",
-        ambiente: "producao",
-        descricao: "Barra de Proteína Suple Forc + Bebida Isotônica",
-      },
-    });
-    expect(respNfce.statusCode).toBe(200);
-    const dadosNfce = JSON.parse(respNfce.body);
-    expect(dadosNfce.sucesso).toBe(true);
-    expect(dadosNfce.nota.tipo).toBe("NFC-e Mod 65");
-    expect(dadosNfce.qrCodeUrl).toContain("sefaz.mt.gov.br/nfce/consultaqr");
-    expect(dadosNfce.cupomTermicoDanfe.larguraMm).toBe(80);
-    expect(dadosNfce.eventoDespachado.tipo).toBe("fiscal.nfce_emitida_prd");
   });
 
   it("39. Carta de Correção Eletrônica (CC-e) e Inutilização de Faixa Fiscal na SEFAZ-MT com Barramento de Eventos", async () => {
@@ -1504,7 +1372,7 @@ describe("ERP protegido pela sessão da equipe", () => {
     for (const [method, url] of [
       ["GET", "/api/erp/agro/fazendas"],
       ["GET", "/api/erp/holding/governanca"],
-      ["POST", "/api/erp/fiscal/nfe/emitir"],
+      ["POST", "/api/erp/fiscal/cce/emitir"],
       ["POST", "/api/erp/fiscal/certificados/upload"],
       ["POST", "/api/admin/erp/comissoes/liquidar-pix"],
       ["POST", "/api/erp/fiscal/whatsapp/enviar-comprovante"],
@@ -1526,7 +1394,7 @@ describe("ERP protegido pela sessão da equipe", () => {
       ).statusCode,
     ).toBe(403);
     for (const url of [
-      "/api/erp/fiscal/nfe/emitir",
+      "/api/erp/fiscal/cce/emitir",
       "/api/erp/balanca-romaneios/pesar",
       "/api/admin/erp/comissoes/liquidar-pix",
     ]) {

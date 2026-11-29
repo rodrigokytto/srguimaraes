@@ -236,7 +236,6 @@ describe("IA da onda 33: rotas", () => {
     "/api/erp/resolve/imobiliaria/chamados-locacao",
     "/api/erp/resolve/ia/chat-diagnostico",
     "/api/erp/resolve/financeiro/repasses-pix",
-    "/api/erp/resolve/fiscal/emitir-nfse",
   ];
 
   it("todas as rotas recusam quem não está logado (antes respondiam a qualquer um)", async () => {
@@ -396,21 +395,5 @@ describe("IA da onda 33: rotas", () => {
     expect(r.triagem.urgencia).toBe("emergencia");
     expect(r.triagem.resposta).toContain("registro");
     expect(r.triagem.resposta).toContain("Qual seu bairro?");
-  });
-
-  it("NFS-e pela rota: rascunho, nunca número de nota", async () => {
-    const { app } = montar(["fiscal.rascunho.gravar"]);
-    const r = (
-      await post(app, "/api/erp/resolve/fiscal/emitir-nfse", {
-        ordemProtocolo: "RES-1",
-        tomadorNome: fakerPT_BR.person.fullName(),
-        tomadorCpfCnpj: fakerPT_BR.string.numeric(11),
-        tomadorEmail: fakerPT_BR.internet.email(),
-        descricaoServico: "Troca de disjuntor",
-        valorServicoCentavos: 10000,
-      })
-    ).json();
-    expect(r.nfse.numeroNfse).toBeNull();
-    expect(r.nfse.transmitida).toBe(false);
   });
 });

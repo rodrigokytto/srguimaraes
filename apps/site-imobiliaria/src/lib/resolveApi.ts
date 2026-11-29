@@ -180,8 +180,6 @@ export const resolveEquipe = {
   planos: () => fetchPainel<{ sucesso: boolean; planos: any[] }>(`${P}/planos`),
   calcularRepasse: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; repasse: any }>(`${P}/repasses/calcular`, enviar("POST", dados)),
-  emitirNfse: (dados: unknown) =>
-    fetchPainel<{ sucesso: boolean; nfse: any }>(`${P}/nfse/emitir`, enviar("POST", dados)),
   dreOperacional: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; dre: any }>(`${P}/dre-operacional`, enviar("POST", dados)),
   integracaoLocacao: (dados: unknown) =>
