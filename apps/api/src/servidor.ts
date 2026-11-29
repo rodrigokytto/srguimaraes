@@ -778,6 +778,17 @@ const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+  // Criação, baixa, cancelamento e conciliação vão para o outbox (financeiro.* declarados no módulo).
+  eventos: { publicar: (tipo, tenant, dados) => eventos.publicar(tipo, tenant, dados) },
+  // Nome da empresa no consolidado: a marca do site da empresa, entre os sites configurados.
+  nomeEmpresa: async (tenant, empresaId) => {
+    const chaves = new Set([process.env.IMOB_SITE_PADRAO ?? "casanova", "casanova", "domus"]);
+    for (const chave of chaves) {
+      const site = await imobiliaria.repositorio.resolverSite(chave).catch(() => null);
+      if (site?.tenantId === tenant && site.empresaId === empresaId) return site.marca.nome;
+    }
+    return null;
+  },
 });
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),

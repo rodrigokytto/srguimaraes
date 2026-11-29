@@ -8,10 +8,15 @@
  * - DRE, fluxo e resumo são calculados só com os lançamentos da empresa.
  * - O extrato OFX é lido de verdade (parseOFX) e a conciliação baixa o título com a data do banco.
  * - Outros módulos (Resolve, por exemplo) lançam no razão por `lancar`, com chave única (sem duplicar).
+ * - O retorno de cobrança CNAB 240 (e o 400 do Bradesco) entra como linha de extrato e concilia pelo nosso número.
+ * - Toda gravação entra numa trilha de auditoria por empresa, encadeada por SHA-256 (cada evento leva o hash do
+ *   anterior); `/trilha/verificar` recalcula a cadeia e aponta o primeiro evento adulterado.
+ * - Lançamento entre empresas do grupo leva `empresaContraparteId`; o consolidado elimina essas operações.
+ * - Criação, baixa, cancelamento e conciliação são publicados no barramento de eventos (outbox), sem dado de pessoa.
  */
-import { randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
-import { dividirEmParcelas, parseOFX, somarMeses } from "@plataforma/mod-financeiro";
+import { createHash, randomUUID } from "node:crypto";
+import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { dividirEmParcelas, lerRetornoCnab, parseOFX, somarMeses } from "@plataforma/mod-financeiro";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -50,6 +55,8 @@ export interface LancamentoErp {
   dataPagamento: string | null;
   meioPagamento: string | null;
   contraparteNome: string | null;
+  /** Empresa do mesmo grupo (tenant) do outro lado da operação; o consolidado elimina esses lançamentos. */
+  empresaContraparteId?: string | null;
   documentoRef: string | null;
   origem: string;
   origemId: string | null;
@@ -104,6 +111,9 @@ export interface LinhaExtratoErp {
   valor: number;
   tipoTransacao: "CREDIT" | "DEBIT";
   descricaoOfx: string;
+  /** Nosso número do boleto, quando a linha veio do retorno CNAB. */
+  nossoNumero?: string | null;
+  origemArquivo?: "ofx" | "cnab";
   statusConciliacao: "pendente" | "conciliado" | "ignorado";
   lancamentoId: string | null;
   importadoEm: string;
@@ -115,7 +125,56 @@ const TIPO = {
   centro: "erp_centro_custo",
   categoria: "erp_categoria",
   extrato: "erp_extrato_linha",
+  trilha: "erp_trilha",
+  trilhaTopo: "erp_trilha_topo",
 };
+
+/** Evento da trilha de auditoria. Guarda o fato (ação, alvo, valor, status), nunca nome ou documento de pessoa. */
+export interface EventoTrilhaErp {
+  sequencia: number;
+  em: string;
+  autor: string;
+  acao: string;
+  alvoId: string;
+  resumo: Record<string, string | number | boolean | null>;
+  hashAnterior: string;
+  hash: string;
+}
+const HASH_INICIAL = "0".repeat(64);
+function jsonCanonico(v: unknown): string {
+  if (v === null || typeof v !== "object") return JSON.stringify(v ?? null);
+  if (Array.isArray(v)) return `[${v.map(jsonCanonico).join(",")}]`;
+  const o = v as Record<string, unknown>;
+  return `{${Object.keys(o)
+    .sort()
+    .filter((k) => o[k] !== undefined)
+    .map((k) => `${JSON.stringify(k)}:${jsonCanonico(o[k])}`)
+    .join(",")}}`;
+}
+export function hashEventoTrilha(e: Omit<EventoTrilhaErp, "hash">): string {
+  return createHash("sha256")
+    .update(`${e.hashAnterior}|${jsonCanonico(e)}`)
+    .digest("hex");
+}
+const resumoLancamento = (l: LancamentoErp) => ({
+  tipo: l.tipo,
+  valor: l.valor,
+  status: l.status,
+  competencia: l.competencia,
+  origem: l.origem,
+});
+/** Dados do evento de domínio: identificadores e valores, sem contraparte nem descrição (podem ter nome de pessoa). */
+const dadosEvento = (l: LancamentoErp) => ({
+  lancamentoId: l.id,
+  empresaId: l.empresaId,
+  tipo: l.tipo,
+  valor: l.valor,
+  competencia: l.competencia,
+  vencimento: l.vencimento,
+  dataPagamento: l.dataPagamento,
+  origem: l.origem,
+  empresaContraparteId: l.empresaContraparteId ?? null,
+});
 
 /** Plano de categorias inicial (configuração, sem valores). A empresa pode criar as suas. */
 export const CATEGORIAS_INICIAIS: Array<[CategoriaErp["tipo"], string, GrupoDreErp]> = [
@@ -166,6 +225,7 @@ const novoLancamento = z.object({
   meioPagamento: z.enum(MEIOS).optional(),
   contaBancariaId: z.string().max(80).optional(),
   contraparteNome: texto(160).optional(),
+  empresaContraparteId: z.string().trim().min(1).max(80).optional(),
   documentoRef: texto(80).optional(),
   observacoes: texto(1000).optional(),
   meses: z.number().int().min(1).max(120).default(1),
@@ -181,6 +241,10 @@ export interface DepsRazao {
   resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string } | null>;
   sessao: (cabecalho?: string) => Promise<Sessao | null>;
   agora?: () => Date;
+  /** Barramento de eventos (outbox). Sem ele, o razão funciona e não publica. */
+  eventos?: { publicar: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown> };
+  /** Nome da empresa do grupo, para o consolidado. */
+  nomeEmpresa?: (tenant: string, empresaId: string) => Promise<string | null>;
 }
 
 export interface LancamentoAutomatico {
@@ -195,6 +259,7 @@ export interface LancamentoAutomatico {
   meioPagamento?: string;
   contraparteNome?: string;
   documentoRef?: string;
+  empresaContraparteId?: string;
   origem: string;
   origemId: string;
   /** Centro de custo (100%) do lançamento, por exemplo o da obra. */
@@ -212,6 +277,72 @@ export class ServicoRazao {
   }
   private iso() {
     return this.agora().toISOString();
+  }
+
+  /** Acrescenta um evento à trilha da empresa, dentro da mesma transação da gravação (serializada por tenant). */
+  private async trilha(
+    tx: TransacaoRegistros,
+    empresa: string,
+    autor: string,
+    acao: string,
+    alvoId: string,
+    resumo: EventoTrilhaErp["resumo"],
+  ) {
+    const topo = await tx.obter<{ sequencia: number; hash: string }>(TIPO.trilhaTopo, empresa);
+    const base = {
+      sequencia: (topo?.sequencia ?? 0) + 1,
+      em: this.iso(),
+      autor,
+      acao,
+      alvoId,
+      resumo,
+      hashAnterior: topo?.hash ?? HASH_INICIAL,
+    };
+    const evento: EventoTrilhaErp = { ...base, hash: hashEventoTrilha(base) };
+    await tx.salvar(TIPO.trilha, `${empresa}:${String(evento.sequencia).padStart(12, "0")}`, empresa, evento);
+    await tx.salvar(TIPO.trilhaTopo, empresa, empresa, { sequencia: evento.sequencia, hash: evento.hash });
+  }
+
+  /** Publica no barramento depois de gravar. Falha ao publicar não desfaz a gravação: fica registrada no log. */
+  private async publicar(tenant: string, tipo: string, l: LancamentoErp, extra: Record<string, unknown> = {}) {
+    if (!this.d.eventos) return;
+    try {
+      await this.d.eventos.publicar(tipo, tenant, { ...dadosEvento(l), ...extra });
+    } catch (e) {
+      console.error(`razão: evento ${tipo} não publicado (${l.id}): ${(e as Error).message}`);
+    }
+  }
+
+  private validarContraparte(empresa: string, contraparte?: string | null) {
+    if (contraparte && contraparte === empresa)
+      throw new ErroRazao("A empresa não é contraparte de si mesma: informe outra empresa do grupo.");
+  }
+
+  async trilhaEventos(tenant: string, empresa: string, limite = 200) {
+    const eventos = await this.d.repositorio.transacao(tenant, (tx) =>
+      tx.listar<EventoTrilhaErp>(TIPO.trilha, empresa),
+    );
+    eventos.sort((a, b) => a.sequencia - b.sequencia);
+    return { total: eventos.length, eventos: eventos.slice(-Math.max(1, Math.min(limite, 1000))) };
+  }
+
+  /** Recalcula a cadeia inteira: sequência sem buraco, hash anterior igual ao do evento anterior e hash correto. */
+  async verificarTrilha(tenant: string, empresa: string) {
+    const [eventos, topo] = await this.d.repositorio.transacao(tenant, async (tx) => [
+      await tx.listar<EventoTrilhaErp>(TIPO.trilha, empresa),
+      await tx.obter<{ sequencia: number; hash: string }>(TIPO.trilhaTopo, empresa),
+    ]);
+    eventos.sort((a, b) => a.sequencia - b.sequencia);
+    let anterior = HASH_INICIAL;
+    for (const [i, e] of eventos.entries()) {
+      const { hash, ...resto } = e;
+      if (e.sequencia !== i + 1 || e.hashAnterior !== anterior || hashEventoTrilha(resto) !== hash)
+        return { integra: false, total: eventos.length, quebraEm: e.sequencia || i + 1 };
+      anterior = hash;
+    }
+    if ((topo?.sequencia ?? 0) !== eventos.length || (topo && topo.hash !== anterior))
+      return { integra: false, total: eventos.length, quebraEm: eventos.length + 1 };
+    return { integra: true, total: eventos.length, quebraEm: null, ultimoHash: anterior };
   }
   hoje() {
     // Dia local de Cuiabá (UTC-4) para vencimentos.
@@ -243,6 +374,7 @@ export class ServicoRazao {
 
   async criar(tenant: string, empresa: string, autor: string, corpo: unknown) {
     const d = novoLancamento.parse(corpo);
+    this.validarContraparte(empresa, d.empresaContraparteId);
     if (d.rateio.length) {
       const soma = d.rateio.reduce((s, r) => s + r.percentual, 0);
       if (Math.abs(soma - 100) > 0.01) throw new ErroRazao("O rateio precisa somar 100%.");
@@ -266,6 +398,7 @@ export class ServicoRazao {
       dataPagamento: d.status === "pago" ? this.hoje() : null,
       meioPagamento: d.meioPagamento ?? null,
       contraparteNome: d.contraparteNome || null,
+      empresaContraparteId: d.empresaContraparteId ?? null,
       documentoRef: d.documentoRef || null,
       origem: "manual",
       origemId: null,
@@ -283,8 +416,15 @@ export class ServicoRazao {
       criadoPor: autor,
     }));
     await this.d.repositorio.transacao(tenant, async (tx) => {
-      for (const n of novos) await tx.salvar(TIPO.lancamento, `${empresa}:${n.id}`, empresa, n);
+      for (const n of novos) {
+        await tx.salvar(TIPO.lancamento, `${empresa}:${n.id}`, empresa, n);
+        await this.trilha(tx, empresa, autor, "lancamento.criado", n.id, resumoLancamento(n));
+      }
     });
+    for (const n of novos) {
+      await this.publicar(tenant, "financeiro.lancamento.criado", n);
+      if (n.status === "pago") await this.publicar(tenant, "financeiro.lancamento.baixado", n);
+    }
     return novos;
   }
 
@@ -307,10 +447,12 @@ export class ServicoRazao {
         origemId: z.string().min(1).max(120),
         centroCustoId: z.string().min(1).max(80).optional(),
         competencia: data.optional(),
+        empresaContraparteId: z.string().trim().min(1).max(80).optional(),
       })
       .parse(a);
+    this.validarContraparte(empresa, d.empresaContraparteId);
     const id = `auto-${Buffer.from(d.chave).toString("base64url").slice(0, 100)}`;
-    return this.d.repositorio.transacao(tenant, async (tx) => {
+    const r = await this.d.repositorio.transacao(tenant, async (tx) => {
       const existente = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
       const agora = this.iso();
       const base: LancamentoErp = existente ?? {
@@ -328,6 +470,7 @@ export class ServicoRazao {
         dataPagamento: null,
         meioPagamento: null,
         contraparteNome: d.contraparteNome ?? null,
+        empresaContraparteId: d.empresaContraparteId ?? null,
         documentoRef: d.documentoRef ?? null,
         origem: d.origem,
         origemId: d.origemId,
@@ -344,7 +487,8 @@ export class ServicoRazao {
         atualizadoEm: agora,
         criadoPor: d.origem,
       };
-      if (existente?.status === "pago" || existente?.status === "cancelado") return existente;
+      if (existente?.status === "pago" || existente?.status === "cancelado")
+        return { l: existente, criado: false, baixado: false };
       base.valor = reais(d.valor);
       if (d.centroCustoId) base.rateios = [{ centroCustoId: d.centroCustoId, percentual: 100, valor: base.valor }];
       if (d.status === "pago") {
@@ -356,8 +500,19 @@ export class ServicoRazao {
       }
       base.atualizadoEm = agora;
       await tx.salvar(TIPO.lancamento, `${empresa}:${id}`, empresa, base);
-      return base;
+      await this.trilha(
+        tx,
+        empresa,
+        d.origem,
+        existente ? "lancamento.automatico.atualizado" : "lancamento.automatico.criado",
+        id,
+        resumoLancamento(base),
+      );
+      return { l: base, criado: !existente, baixado: base.status === "pago" };
     });
+    if (r.criado) await this.publicar(tenant, "financeiro.lancamento.criado", r.l);
+    if (r.baixado) await this.publicar(tenant, "financeiro.lancamento.baixado", r.l);
+    return r.l;
   }
 
   /** Lançamentos (não cancelados) com rateio no centro de custo, com a parte do centro em `valorCentro`. */
@@ -377,6 +532,7 @@ export class ServicoRazao {
     id: string,
     autor: string,
     fn: (l: LancamentoErp) => string | void,
+    acao = "lancamento.alterado",
   ) {
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const l = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
@@ -385,6 +541,7 @@ export class ServicoRazao {
       l.atualizadoEm = this.iso();
       if (nota) l.historico.push({ em: l.atualizadoEm, autor, texto: nota });
       await tx.salvar(TIPO.lancamento, `${empresa}:${id}`, empresa, l);
+      await this.trilha(tx, empresa, autor, acao, id, resumoLancamento(l));
       return l;
     });
   }
@@ -401,31 +558,45 @@ export class ServicoRazao {
       })
       .parse(corpo);
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
-    return this.alterar(tenant, empresa, id, autor, (l) => {
-      if (l.status === "cancelado" && d.status !== "cancelado")
-        throw new ErroRazao("Lançamento cancelado não volta: crie outro.", 409);
-      if (l.status === "pago" && d.status === "cancelado")
-        throw new ErroRazao("Título pago não é cancelado: estorne a baixa primeiro (status pendente).", 409);
-      l.status = d.status;
-      if (d.status === "pago") {
-        const dia = (d.dataPagamento ?? this.hoje()).slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) throw new ErroRazao("Data de pagamento inválida.");
-        l.dataPagamento = dia;
-        l.pagoEm = d.dataPagamento && d.dataPagamento.length > 10 ? d.dataPagamento : `${dia}T12:00:00.000Z`;
-        if (d.meioPagamento) l.meioPagamento = d.meioPagamento;
-        if (d.contaBancariaId) l.contaBancariaId = d.contaBancariaId;
-        if (d.autenticacaoBancaria) l.autenticacaoBancaria = d.autenticacaoBancaria;
-      } else {
-        l.pagoEm = null;
-        l.dataPagamento = null;
-      }
-      if (d.observacao) l.observacoes = [l.observacoes, d.observacao].filter(Boolean).join("\n");
-      return d.status === "pago"
-        ? `Baixado em ${l.dataPagamento}.`
-        : d.status === "pendente"
-          ? "Baixa estornada."
-          : "Cancelado.";
-    });
+    let antes: LancamentoErp["status"] | null = null;
+    const alterado = await this.alterar(
+      tenant,
+      empresa,
+      id,
+      autor,
+      (l) => {
+        antes = l.status;
+        if (l.status === "cancelado" && d.status !== "cancelado")
+          throw new ErroRazao("Lançamento cancelado não volta: crie outro.", 409);
+        if (l.status === "pago" && d.status === "cancelado")
+          throw new ErroRazao("Título pago não é cancelado: estorne a baixa primeiro (status pendente).", 409);
+        l.status = d.status;
+        if (d.status === "pago") {
+          const dia = (d.dataPagamento ?? this.hoje()).slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) throw new ErroRazao("Data de pagamento inválida.");
+          l.dataPagamento = dia;
+          l.pagoEm = d.dataPagamento && d.dataPagamento.length > 10 ? d.dataPagamento : `${dia}T12:00:00.000Z`;
+          if (d.meioPagamento) l.meioPagamento = d.meioPagamento;
+          if (d.contaBancariaId) l.contaBancariaId = d.contaBancariaId;
+          if (d.autenticacaoBancaria) l.autenticacaoBancaria = d.autenticacaoBancaria;
+        } else {
+          l.pagoEm = null;
+          l.dataPagamento = null;
+        }
+        if (d.observacao) l.observacoes = [l.observacoes, d.observacao].filter(Boolean).join("\n");
+        return d.status === "pago"
+          ? `Baixado em ${l.dataPagamento}.`
+          : d.status === "pendente"
+            ? "Baixa estornada."
+            : "Cancelado.";
+      },
+      "lancamento.status",
+    );
+    if (antes !== d.status) {
+      if (d.status === "pago") await this.publicar(tenant, "financeiro.lancamento.baixado", alterado);
+      if (d.status === "cancelado") await this.publicar(tenant, "financeiro.lancamento.cancelado", alterado);
+    }
+    return alterado;
   }
 
   async editar(tenant: string, empresa: string, autor: string, id: string, corpo: unknown) {
@@ -437,6 +608,7 @@ export class ServicoRazao {
         competencia: data.optional(),
         categoria: texto(120).min(2).optional(),
         contraparteNome: texto(160).optional(),
+        empresaContraparteId: z.string().trim().max(80).optional(),
         documentoRef: texto(80).optional(),
         observacoes: texto(1000).optional(),
         contaBancariaId: z.string().max(80).optional(),
@@ -444,23 +616,33 @@ export class ServicoRazao {
         tipo: z.enum(["receita", "despesa"]).optional(),
       })
       .parse(corpo ?? {});
+    this.validarContraparte(empresa, d.empresaContraparteId);
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
-    return this.alterar(tenant, empresa, id, autor, (l) => {
-      if (l.status === "pago" && (d.valor !== undefined || d.tipo !== undefined))
-        throw new ErroRazao("Título pago: estorne a baixa antes de mudar valor ou tipo.", 409);
-      Object.assign(l, Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
-      if (d.valor !== undefined) l.valor = reais(d.valor);
-      return "Lançamento editado.";
-    });
+    return this.alterar(
+      tenant,
+      empresa,
+      id,
+      autor,
+      (l) => {
+        if (l.status === "pago" && (d.valor !== undefined || d.tipo !== undefined))
+          throw new ErroRazao("Título pago: estorne a baixa antes de mudar valor ou tipo.", 409);
+        Object.assign(l, Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)));
+        if (d.empresaContraparteId !== undefined) l.empresaContraparteId = d.empresaContraparteId || null;
+        if (d.valor !== undefined) l.valor = reais(d.valor);
+        return "Lançamento editado.";
+      },
+      "lancamento.editado",
+    );
   }
 
-  async excluir(tenant: string, empresa: string, id: string) {
+  async excluir(tenant: string, empresa: string, id: string, autor = "sistema") {
     await this.d.repositorio.transacao(tenant, async (tx) => {
       const l = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
       if (!l) throw new ErroRazao("Lançamento não encontrado.", 404);
       if (l.status === "pago") throw new ErroRazao("Título pago não é excluído: estorne a baixa antes.", 409);
       if (l.origem !== "manual") throw new ErroRazao("Lançamento automático: cancele em vez de excluir.", 409);
       await tx.remover(TIPO.lancamento, `${empresa}:${id}`);
+      await this.trilha(tx, empresa, autor, "lancamento.excluido", id, resumoLancamento(l));
     });
   }
 
@@ -481,21 +663,35 @@ export class ServicoRazao {
         }),
       })
       .parse(corpo).anexo;
-    const l = await this.alterar(tenant, empresa, id, autor, (x) => {
-      if (x.comprovantes.length >= 10) throw new ErroRazao("Limite de 10 anexos por lançamento.");
-      x.comprovantes.push({ ...a, id: a.id ?? `anx-${randomUUID()}`, criadoEm: this.iso() });
-      return `Anexo ${a.nome} incluído.`;
-    });
+    const l = await this.alterar(
+      tenant,
+      empresa,
+      id,
+      autor,
+      (x) => {
+        if (x.comprovantes.length >= 10) throw new ErroRazao("Limite de 10 anexos por lançamento.");
+        x.comprovantes.push({ ...a, id: a.id ?? `anx-${randomUUID()}`, criadoEm: this.iso() });
+        return `Anexo ${a.nome} incluído.`;
+      },
+      "lancamento.anexo.incluido",
+    );
     return l.comprovantes;
   }
 
   async removerAnexo(tenant: string, empresa: string, autor: string, id: string, anexoId: string) {
-    const l = await this.alterar(tenant, empresa, id, autor, (x) => {
-      const i = x.comprovantes.findIndex((c) => c.id === anexoId);
-      if (i < 0) throw new ErroRazao("Anexo não encontrado.", 404);
-      const [c] = x.comprovantes.splice(i, 1);
-      return `Anexo ${c?.nome ?? ""} removido.`;
-    });
+    const l = await this.alterar(
+      tenant,
+      empresa,
+      id,
+      autor,
+      (x) => {
+        const i = x.comprovantes.findIndex((c) => c.id === anexoId);
+        if (i < 0) throw new ErroRazao("Anexo não encontrado.", 404);
+        const [c] = x.comprovantes.splice(i, 1);
+        return `Anexo ${c?.nome ?? ""} removido.`;
+      },
+      "lancamento.anexo.removido",
+    );
     return l.comprovantes;
   }
 
@@ -514,28 +710,50 @@ export class ServicoRazao {
     if (b.acao === "transferir_conta") {
       if (!b.novaContaBancariaId) throw new ErroRazao("Informe a conta.");
       await this.contaExistente(tenant, empresa, b.novaContaBancariaId);
-      const l = await this.alterar(tenant, empresa, id, autor, (x) => {
-        x.contaBancariaId = b.novaContaBancariaId ?? null;
-        return "Conta bancária alterada.";
-      });
+      const l = await this.alterar(
+        tenant,
+        empresa,
+        id,
+        autor,
+        (x) => {
+          x.contaBancariaId = b.novaContaBancariaId ?? null;
+          return "Conta bancária alterada.";
+        },
+        "lancamento.conta",
+      );
       return { ok: true, mensagem: "Título movido para a nova conta.", lancamento: l };
     }
     if (b.acao === "prorrogar_vencimento") {
       if (!b.novoVencimento) throw new ErroRazao("Informe o novo vencimento.");
-      const l = await this.alterar(tenant, empresa, id, autor, (x) => {
-        if (x.status !== "pendente") throw new ErroRazao("Só título pendente é prorrogado.", 409);
-        const antes = x.vencimento;
-        x.vencimento = b.novoVencimento ?? x.vencimento;
-        return `Vencimento de ${antes} para ${x.vencimento}: ${b.justificativa || "sem justificativa"}.`;
-      });
+      const l = await this.alterar(
+        tenant,
+        empresa,
+        id,
+        autor,
+        (x) => {
+          if (x.status !== "pendente") throw new ErroRazao("Só título pendente é prorrogado.", 409);
+          const antes = x.vencimento;
+          x.vencimento = b.novoVencimento ?? x.vencimento;
+          return `Vencimento de ${antes} para ${x.vencimento}: ${b.justificativa || "sem justificativa"}.`;
+        },
+        "lancamento.prorrogado",
+      );
       return { ok: true, mensagem: `Vencimento prorrogado para ${l.vencimento}.`, lancamento: l };
     }
     if (b.acao === "reclassificar") {
-      const l = await this.alterar(tenant, empresa, id, autor, (x) => {
-        if (b.novaCategoria) x.categoria = b.novaCategoria;
-        if (b.novoCentroCustoId) x.rateios = [{ centroCustoId: b.novoCentroCustoId, percentual: 100, valor: x.valor }];
-        return `Reclassificado para ${x.categoria}.`;
-      });
+      const l = await this.alterar(
+        tenant,
+        empresa,
+        id,
+        autor,
+        (x) => {
+          if (b.novaCategoria) x.categoria = b.novaCategoria;
+          if (b.novoCentroCustoId)
+            x.rateios = [{ centroCustoId: b.novoCentroCustoId, percentual: 100, valor: x.valor }];
+          return `Reclassificado para ${x.categoria}.`;
+        },
+        "lancamento.reclassificado",
+      );
       return { ok: true, mensagem: `Classificação atualizada para ${l.categoria}.`, lancamento: l };
     }
     // desdobrar
@@ -569,6 +787,7 @@ export class ServicoRazao {
         alvo.atualizadoEm = agora;
         alvo.historico.push({ em: agora, autor, texto: `Desdobrado em ${n} parcelas.` });
         await tx.salvar(TIPO.lancamento, `${empresa}:${alvo.id}`, empresa, alvo);
+        await this.trilha(tx, empresa, autor, "lancamento.desdobrado", alvo.id, resumoLancamento(alvo));
         if (p.parcela > 1) novos.push(alvo);
       }
       return {
@@ -604,7 +823,7 @@ export class ServicoRazao {
       .sort((a, b) => a.nome.localeCompare(b.nome));
   }
 
-  async salvarConta(tenant: string, empresa: string, corpo: unknown) {
+  async salvarConta(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
     const d = z
       .object({
         id: z.string().max(80).optional(),
@@ -627,7 +846,10 @@ export class ServicoRazao {
       saldoInicial: reais(d.saldoInicial),
       ativo: d.ativo,
     };
-    await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(TIPO.conta, `${empresa}:${c.id}`, empresa, c));
+    await this.d.repositorio.transacao(tenant, async (tx) => {
+      await tx.salvar(TIPO.conta, `${empresa}:${c.id}`, empresa, c);
+      await this.trilha(tx, empresa, autor, "cadastro.conta", c.id, { saldoInicial: c.saldoInicial, ativo: c.ativo });
+    });
     return { ...c, saldoAtual: c.saldoInicial };
   }
 
@@ -636,7 +858,7 @@ export class ServicoRazao {
       (a, b) => (a.codigo ?? a.nome).localeCompare(b.codigo ?? b.nome),
     );
   }
-  async salvarCentro(tenant: string, empresa: string, corpo: unknown) {
+  async salvarCentro(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
     const d = z
       .object({
         id: z.string().max(80).optional(),
@@ -653,7 +875,10 @@ export class ServicoRazao {
       descricao: d.descricao ?? null,
       ativo: d.ativo,
     };
-    await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(TIPO.centro, `${empresa}:${c.id}`, empresa, c));
+    await this.d.repositorio.transacao(tenant, async (tx) => {
+      await tx.salvar(TIPO.centro, `${empresa}:${c.id}`, empresa, c);
+      await this.trilha(tx, empresa, autor, "cadastro.centro_custo", c.id, { ativo: c.ativo });
+    });
     return c;
   }
 
@@ -668,7 +893,7 @@ export class ServicoRazao {
       ativo: true,
     }));
   }
-  async salvarCategoria(tenant: string, empresa: string, corpo: unknown) {
+  async salvarCategoria(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
     const d = z
       .object({
         id: z.string().max(80).optional(),
@@ -699,6 +924,7 @@ export class ServicoRazao {
           });
       const c: CategoriaErp = { ...d, id: d.id ?? `cat-${randomUUID()}` };
       await tx.salvar(TIPO.categoria, `${empresa}:${c.id}`, empresa, c);
+      await this.trilha(tx, empresa, autor, "cadastro.categoria", c.id, { tipo: c.tipo, grupoDre: c.grupoDre });
       return c;
     });
   }
@@ -762,36 +988,97 @@ export class ServicoRazao {
     };
   }
 
-  /** Consolidação das empresas do mesmo grupo (tenant): DRE do mês por empresa e total. */
-  async consolidado(tenant: string, mesAno: string, nomes: (empresaId: string) => string) {
+  /**
+   * Consolidação das empresas do mesmo grupo (tenant). Por empresa, o DRE do mês é o da própria empresa. No total,
+   * saem os lançamentos entre empresas do grupo (`empresaContraparteId`): receita de uma com despesa da outra, mesma
+   * competência e mesmo valor, formam um par eliminado; o lado sem par também sai do total e fica apontado para
+   * acerto.
+   */
+  async consolidado(tenant: string, mesAno: string, nomes: (empresaId: string) => string | Promise<string>) {
     if (!/^\d{4}-\d{2}$/.test(mesAno)) throw new ErroRazao("Mês no formato AAAA-MM.");
     const todos = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<LancamentoErp>(TIPO.lancamento));
     const porEmpresa = new Map<string, LancamentoErp[]>();
     for (const l of todos) porEmpresa.set(l.empresaId, [...(porEmpresa.get(l.empresaId) ?? []), l]);
+    const grupo = new Set(porEmpresa.keys());
+    const doMes = (l: LancamentoErp) => l.status !== "cancelado" && l.competencia.slice(0, 7) === mesAno;
+    const interno = (l: LancamentoErp) => !!l.empresaContraparteId && grupo.has(l.empresaContraparteId);
+    const nome = new Map<string, string>();
+    for (const id of grupo) nome.set(id, await nomes(id));
+
+    // Pares receita (empresa X, contraparte Y) × despesa (empresa Y, contraparte X), mesma competência e valor.
+    const internos = todos.filter((l) => doMes(l) && interno(l));
+    const usados = new Set<string>();
+    let pares = 0;
+    for (const r of internos.filter((l) => l.tipo === "receita")) {
+      const d = internos.find(
+        (x) =>
+          !usados.has(x.id) &&
+          x.tipo === "despesa" &&
+          x.empresaId === r.empresaContraparteId &&
+          x.empresaContraparteId === r.empresaId &&
+          Math.abs(x.valor - r.valor) <= 0.01,
+      );
+      if (d) {
+        usados.add(r.id).add(d.id);
+        pares++;
+      }
+    }
+    const semPar = internos
+      .filter((l) => !usados.has(l.id))
+      .map((l) => ({
+        lancamentoId: l.id,
+        empresaId: l.empresaId,
+        empresa: nome.get(l.empresaId) ?? l.empresaId,
+        contraparte: nome.get(l.empresaContraparteId ?? "") ?? l.empresaContraparteId,
+        tipo: l.tipo,
+        valor: l.valor,
+      }));
+
     const empresas = await Promise.all(
       [...porEmpresa].map(async ([empresaId, lancs]) => {
-        const dre = calcularDreErp(lancs, await this.categorias(tenant, empresaId), mesAno, "competencia");
-        return { empresaId, empresa: nomes(empresaId), dre };
+        const cats = await this.categorias(tenant, empresaId);
+        return {
+          empresaId,
+          empresa: nome.get(empresaId) ?? empresaId,
+          dre: calcularDreErp(lancs, cats, mesAno, "competencia"),
+          dreSemGrupo: calcularDreErp(
+            lancs.filter((l) => !interno(l)),
+            cats,
+            mesAno,
+            "competencia",
+          ),
+        };
       }),
     );
     const soma = (k: keyof DreErp) =>
-      reais(empresas.reduce((s, e) => s + (typeof e.dre[k] === "number" ? (e.dre[k] as number) : 0), 0));
+      reais(
+        empresas.reduce((s, e) => s + (typeof e.dreSemGrupo[k] === "number" ? (e.dreSemGrupo[k] as number) : 0), 0),
+      );
+    const somaTipo = (t: LancamentoErp["tipo"]) =>
+      reais(internos.filter((l) => l.tipo === t).reduce((s, l) => s + l.valor, 0));
     return {
       mesAno,
-      empresas: empresas.sort((a, b) => a.empresa.localeCompare(b.empresa)),
+      empresas: empresas.map(({ dreSemGrupo: _, ...e }) => e).sort((a, b) => a.empresa.localeCompare(b.empresa)),
       total: {
         faturamentoBruto: soma("faturamentoBruto"),
         receitaLiquida: soma("receitaLiquida"),
         ebitda: soma("ebitda"),
         lucroLiquido: soma("lucroLiquido"),
       },
+      eliminacoes: {
+        pares,
+        valorEliminado: somaTipo("receita"),
+        receitasEliminadas: somaTipo("receita"),
+        despesasEliminadas: somaTipo("despesa"),
+        semPar,
+      },
       observacao:
-        "Soma simples por empresa (sem eliminação de operações entre empresas do grupo). Lançamentos entre empresas aparecem nas duas.",
+        'Total do grupo sem as operações entre empresas do grupo (lançamentos com empresa contraparte). Lançamento entre empresas sem o par do outro lado também sai do total e aparece em "sem par" para acerto.',
     };
   }
 
   // ----- conciliação -----
-  async importarOfx(tenant: string, empresa: string, corpo: unknown) {
+  async importarOfx(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
     const d = z
       .object({ contaId: z.string().min(1).max(80), conteudo: z.string().min(20).max(5_000_000) })
       .parse(corpo);
@@ -818,6 +1105,7 @@ export class ServicoRazao {
           valor: t.tipo === "DEBIT" ? -Math.abs(t.valor) : Math.abs(t.valor),
           tipoTransacao: t.tipo,
           descricaoOfx: t.descricao.slice(0, 200),
+          origemArquivo: "ofx",
           statusConciliacao: "pendente",
           lancamentoId: null,
           importadoEm: agora,
@@ -825,7 +1113,89 @@ export class ServicoRazao {
         await tx.salvar(TIPO.extrato, `${empresa}:${id}`, empresa, linha);
         importadas++;
       }
+      await this.trilha(tx, empresa, autor, "extrato.importado", extratoId, {
+        arquivo: "ofx",
+        sha256: extrato.sha256,
+        importadas,
+        ignoradas,
+      });
       return { ok: true, importadas, ignoradas, extratoId };
+    });
+  }
+
+  /**
+   * Retorno de cobrança do banco (CNAB 240, ou 400 do Bradesco). Só as ocorrências de liquidação viram linha de
+   * extrato (crédito na data de crédito, pelo valor creditado); a baixa continua pela conciliação.
+   */
+  async importarRetornoCnab(tenant: string, empresa: string, corpo: unknown, autor = "sistema") {
+    const d = z
+      .object({ contaId: z.string().min(1).max(80), conteudo: z.string().min(20).max(5_000_000) })
+      .parse(corpo);
+    await this.contaExistente(tenant, empresa, d.contaId);
+    let retorno: ReturnType<typeof lerRetornoCnab>;
+    try {
+      retorno = lerRetornoCnab(d.conteudo);
+    } catch (e) {
+      throw new ErroRazao((e as Error).message);
+    }
+    const extratoId = `cnab-${retorno.sha256.slice(0, 16)}`;
+    const agora = this.iso();
+    return this.d.repositorio.transacao(tenant, async (tx) => {
+      let importadas = 0;
+      let ignoradas = 0;
+      let semLiquidacao = 0;
+      for (const t of retorno.titulos) {
+        if (!t.liquidacao || !t.nossoNumero) {
+          semLiquidacao++;
+          continue;
+        }
+        const dia = t.dataCredito ?? t.dataOcorrencia;
+        const fitid = `CNAB:${t.nossoNumero}:${t.ocorrencia}:${dia ?? ""}`;
+        const id = `${d.contaId}:${fitid}`;
+        if (await tx.obter<LinhaExtratoErp>(TIPO.extrato, `${empresa}:${id}`)) {
+          ignoradas++;
+          continue;
+        }
+        const valorLinha = reais(t.valorCreditado || t.valorPago);
+        if (!dia || valorLinha <= 0) {
+          semLiquidacao++;
+          continue;
+        }
+        const linha: LinhaExtratoErp = {
+          id,
+          extratoId,
+          contaId: d.contaId,
+          fitid,
+          dataTransacao: dia,
+          valor: valorLinha,
+          tipoTransacao: "CREDIT",
+          descricaoOfx: `Liquidação de boleto, nosso número ${t.nossoNumero}`,
+          nossoNumero: t.nossoNumero,
+          origemArquivo: "cnab",
+          statusConciliacao: "pendente",
+          lancamentoId: null,
+          importadoEm: agora,
+        };
+        await tx.salvar(TIPO.extrato, `${empresa}:${id}`, empresa, linha);
+        importadas++;
+      }
+      await this.trilha(tx, empresa, autor, "extrato.importado", extratoId, {
+        arquivo: `cnab${retorno.formato}`,
+        banco: retorno.banco,
+        sha256: retorno.sha256,
+        importadas,
+        ignoradas,
+        semLiquidacao,
+      });
+      return {
+        ok: true,
+        formato: retorno.formato,
+        banco: retorno.banco,
+        importadas,
+        ignoradas,
+        semLiquidacao,
+        extratoId,
+      };
     });
   }
 
@@ -861,7 +1231,7 @@ export class ServicoRazao {
 
   async conciliar(tenant: string, empresa: string, autor: string, linhaId: string, corpo: unknown) {
     const d = z.object({ lancamentoId: z.string().min(1).max(200) }).parse(corpo);
-    return this.d.repositorio.transacao(tenant, async (tx) => {
+    const r = await this.d.repositorio.transacao(tenant, async (tx) => {
       const linha = await tx.obter<LinhaExtratoErp>(TIPO.extrato, `${empresa}:${linhaId}`);
       if (!linha) throw new ErroRazao("Linha do extrato não encontrada.", 404);
       if (linha.statusConciliacao !== "pendente") throw new ErroRazao("Linha já conciliada.", 409);
@@ -872,29 +1242,39 @@ export class ServicoRazao {
       if (Math.abs(Math.abs(linha.valor) - l.valor) > 0.01)
         throw new ErroRazao("Valor do extrato diferente do lançamento: ajuste o lançamento antes.");
       const agora = this.iso();
-      if (l.status !== "pago") {
+      const baixou = l.status !== "pago";
+      if (baixou) {
         l.status = "pago";
         l.dataPagamento = linha.dataTransacao;
         l.pagoEm = `${linha.dataTransacao}T12:00:00.000Z`;
       }
       l.contaBancariaId = linha.contaId;
-      l.autenticacaoBancaria = `OFX ${linha.fitid}`;
+      l.autenticacaoBancaria = linha.nossoNumero ? `CNAB ${linha.nossoNumero}` : `OFX ${linha.fitid}`;
       l.atualizadoEm = agora;
       l.historico.push({ em: agora, autor, texto: `Conciliado com o extrato (${linha.fitid}).` });
       linha.statusConciliacao = "conciliado";
       linha.lancamentoId = l.id;
       await tx.salvar(TIPO.lancamento, `${empresa}:${l.id}`, empresa, l);
       await tx.salvar(TIPO.extrato, `${empresa}:${linhaId}`, empresa, linha);
-      return { ok: true };
+      await this.trilha(tx, empresa, autor, "conciliacao.efetuada", l.id, {
+        ...resumoLancamento(l),
+        linhaExtrato: linha.id,
+        arquivo: linha.origemArquivo ?? "ofx",
+      });
+      return { l, baixou, linha };
     });
+    if (r.baixou) await this.publicar(tenant, "financeiro.lancamento.baixado", r.l);
+    await this.publicar(tenant, "financeiro.conciliacao.efetuada", r.l, { linhaExtratoId: r.linha.id });
+    return { ok: true };
   }
 
-  async ignorarLinha(tenant: string, empresa: string, linhaId: string) {
+  async ignorarLinha(tenant: string, empresa: string, linhaId: string, autor = "sistema") {
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const linha = await tx.obter<LinhaExtratoErp>(TIPO.extrato, `${empresa}:${linhaId}`);
       if (!linha) throw new ErroRazao("Linha do extrato não encontrada.", 404);
       linha.statusConciliacao = "ignorado";
       await tx.salvar(TIPO.extrato, `${empresa}:${linhaId}`, empresa, linha);
+      await this.trilha(tx, empresa, autor, "extrato.linha.ignorada", linhaId, { valor: linha.valor });
       return { ok: true };
     });
   }
@@ -905,6 +1285,11 @@ function sugerir(linha: LinhaExtratoErp, pendentes: LancamentoErp[], usados: Set
   let melhor: { lancamento: LancamentoErp; score: number } | null = null;
   for (const l of pendentes) {
     if (usados.has(l.id) || l.tipo !== tipo || Math.abs(l.valor - Math.abs(linha.valor)) > 0.01) continue;
+    // Retorno CNAB: o nosso número igual ao documento do título é a prova mais forte (qualquer data).
+    if (linha.nossoNumero && l.documentoRef && l.documentoRef.trim() === linha.nossoNumero) {
+      melhor = { lancamento: l, score: 100 };
+      break;
+    }
     const dias = Math.abs((Date.parse(linha.dataTransacao) - Date.parse(l.vencimento)) / 86_400_000);
     if (dias > 5) continue;
     let score = dias === 0 ? 90 : 80;
@@ -1065,7 +1450,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   app.delete(
     `${P}/lancamentos/:id`,
     rota(true, async (c, req) => {
-      await servico.excluir(c.tenant, c.empresa, id(req));
+      await servico.excluir(c.tenant, c.empresa, id(req), c.autor);
       return { ok: true };
     }),
   );
@@ -1119,10 +1504,24 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   app.get(
     `${P}/consolidado`,
     rota(false, (c, req) =>
-      servico.consolidado(c.tenant, (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7), (e) =>
-        e === c.empresa ? "Esta empresa" : e,
+      servico.consolidado(
+        c.tenant,
+        (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7),
+        async (e) =>
+          (deps.nomeEmpresa ? await deps.nomeEmpresa(c.tenant, e).catch(() => null) : null) ??
+          (e === c.empresa ? "Esta empresa" : `Empresa ${e.slice(0, 8)}`),
       ),
     ),
+  );
+  app.get(
+    `${P}/trilha`,
+    rota(false, (c, req) =>
+      servico.trilhaEventos(c.tenant, c.empresa, Number((req.query as { limite?: string }).limite) || 200),
+    ),
+  );
+  app.get(
+    `${P}/trilha/verificar`,
+    rota(false, (c) => servico.verificarTrilha(c.tenant, c.empresa)),
   );
 
   app.get(
@@ -1131,7 +1530,9 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   );
   app.post(
     `${P}/contas-bancarias`,
-    rota(true, async (c, req, reply) => reply.code(201).send(await servico.salvarConta(c.tenant, c.empresa, req.body))),
+    rota(true, async (c, req, reply) =>
+      reply.code(201).send(await servico.salvarConta(c.tenant, c.empresa, req.body, c.autor)),
+    ),
   );
   app.get(
     `${P}/centros-custo`,
@@ -1140,7 +1541,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   app.post(
     `${P}/centros-custo`,
     rota(true, async (c, req, reply) =>
-      reply.code(201).send(await servico.salvarCentro(c.tenant, c.empresa, req.body)),
+      reply.code(201).send(await servico.salvarCentro(c.tenant, c.empresa, req.body, c.autor)),
     ),
   );
   app.get(
@@ -1150,14 +1551,19 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   app.post(
     `${P}/categorias`,
     rota(true, async (c, req, reply) =>
-      reply.code(201).send(await servico.salvarCategoria(c.tenant, c.empresa, req.body)),
+      reply.code(201).send(await servico.salvarCategoria(c.tenant, c.empresa, req.body, c.autor)),
     ),
   );
 
   app.post(
     `${P}/conciliacao/upload-ofx`,
     { bodyLimit: 6 * 1024 * 1024 },
-    rota(true, (c, req) => servico.importarOfx(c.tenant, c.empresa, req.body)),
+    rota(true, (c, req) => servico.importarOfx(c.tenant, c.empresa, req.body, c.autor)),
+  );
+  app.post(
+    `${P}/conciliacao/upload-cnab`,
+    { bodyLimit: 6 * 1024 * 1024 },
+    rota(true, (c, req) => servico.importarRetornoCnab(c.tenant, c.empresa, req.body, c.autor)),
   );
   app.get(
     `${P}/conciliacao/linhas`,
@@ -1171,7 +1577,7 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
   );
   app.post(
     `${P}/conciliacao/linhas/:id/ignorar`,
-    rota(true, (c, req) => servico.ignorarLinha(c.tenant, c.empresa, id(req))),
+    rota(true, (c, req) => servico.ignorarLinha(c.tenant, c.empresa, id(req), c.autor)),
   );
   return servico;
 }
