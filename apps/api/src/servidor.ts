@@ -1432,6 +1432,11 @@ await registrarPlataformaIaOnda11(app, {
   }),
   cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
   modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
+  metaLeads: {
+    entradas: registros("integracoes"),
+    pessoaDaFonte: (t, e, sistema, id) => pessoas.servico.pessoaDaFonte(t, e, sistema, id),
+    scores: (t, p) => pessoas.servico.scoresGravados(t, p),
+  },
   modelosAbertos: {
     catalogo: () =>
       readFile(process.env.IA_CATALOGO_MODELOS ?? new URL("../../../vendor/modelos.tsv", import.meta.url), "utf8"),

@@ -629,3 +629,68 @@ describe("modelos abertos próprios: catálogo e saúde medida", () => {
     expect(cerebro).toHaveBeenCalledWith({ tenantId: TENANT, tarefa: "copiloto", prompt: "Olá" });
   });
 });
+
+describe("Meta Lead Ads com score real do Cliente 360", () => {
+  it("lista leads da empresa com o score gravado; sem score, null; 401 sem sessão", async () => {
+    const entradas = new RegistrosMemoria();
+    const id1 = "a".repeat(64);
+    const id2 = "b".repeat(64);
+    await entradas.transacao(TENANT, async (tx) => {
+      await tx.salvar("meta_lead_entrada", id1, E1, {
+        id: id1,
+        estado: "entregue",
+        formularioId: "123",
+        atualizadoEm: "2026-11-28T10:00:00Z",
+      });
+      await tx.salvar("meta_lead_entrada", id2, E1, {
+        id: id2,
+        estado: "sem_consentimento",
+        formularioId: "123",
+        atualizadoEm: "2026-11-28T09:00:00Z",
+      });
+      await tx.salvar("meta_lead_entrada", "c".repeat(64), E2, {
+        id: "c".repeat(64),
+        estado: "entregue",
+        formularioId: "9",
+        atualizadoEm: "2026-11-28T08:00:00Z",
+      });
+    });
+    const pessoaDaFonte = vi.fn(async (_t: string, _e: string, sistema: string, idExterno: string) =>
+      sistema === "meta-leads" && idExterno.startsWith("aaaaaaaa-") ? "pessoa-1" : null,
+    );
+    const { app } = await montar({
+      metaLeads: {
+        entradas,
+        pessoaDaFonte,
+        scores: async () => [
+          { tipo: "propensao_compra", escopo: E1, valor: 63, faixa: "media", calculadoEm: "2026-11-28T11:00:00Z" },
+          { tipo: "risco_churn", escopo: E2, valor: 90, faixa: "alta", calculadoEm: "2026-11-28T11:00:00Z" },
+        ],
+      },
+    });
+    expect((await app.inject({ method: "GET", url: "/api/plataforma/leads/meta/recentes" })).statusCode).toBe(401);
+    const r = (
+      await app.inject({
+        method: "GET",
+        url: "/api/plataforma/leads/meta/recentes",
+        headers: { authorization: "Bearer a" },
+      })
+    ).json();
+    expect(r.leads).toHaveLength(2);
+    expect(r.leads[0]).toMatchObject({
+      estado: "entregue",
+      pessoaId: "pessoa-1",
+      score: { valor: 63, faixa: "media" },
+    });
+    expect(r.leads[1]).toMatchObject({ estado: "sem_consentimento", score: null });
+    expect(JSON.stringify(r)).not.toContain("88");
+    const b = (
+      await app.inject({
+        method: "GET",
+        url: "/api/plataforma/leads/meta/recentes",
+        headers: { authorization: "Bearer b" },
+      })
+    ).json();
+    expect(b.leads).toHaveLength(1);
+  });
+});

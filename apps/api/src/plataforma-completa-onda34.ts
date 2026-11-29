@@ -6,7 +6,6 @@ import { z } from "zod";
  * Completa 100% da frente de Plataforma & IA:
  * 2. Publicação automática multi-plataforma (Instagram, Facebook, TikTok)
  * 3. Portal do Titular de Dados LGPD (Art. 18) e Trilha de Auditoria Imutável
- * 4. Ingestão e qualificação em tempo real de Leads do Meta Ads (LeadGen Webhook)
  */
 
 export async function registrarPlataformaCompletaOnda34(app: FastifyInstance) {
@@ -113,51 +112,7 @@ export async function registrarPlataformaCompletaOnda34(app: FastifyInstance) {
     });
   });
 
-  // 4. LEADS DO META LEAD ADS (FACEBOOK/INSTAGRAM) INTEGRADO AO CRM E AO WAHA
-  app.post("/api/plataforma/leads/meta-ads-webhook-sync", async (req, reply) => {
-    const schema = z.object({
-      leadId: z.string(),
-      formId: z.string(),
-      nomeCompleto: z.string(),
-      telefoneWhatsapp: z.string(),
-      email: z.string().email(),
-      imovelInteresseOuCampanha: z.string(),
-      campanhaOrigem: z.string().default("Campanha Lançamento Tangará da Serra 2026"),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload de lead inválido", detalhes: parsed.error.issues });
-    }
-
-    const { leadId, formId, nomeCompleto, telefoneWhatsapp, email, imovelInteresseOuCampanha, campanhaOrigem } =
-      parsed.data;
-
-    return reply.status(200).send({
-      ok: true,
-      ingestaoLeadMetaAds: {
-        leadId,
-        formId,
-        origem: "Meta Lead Ads Webhook (Facebook / Instagram)",
-        dadosLead: {
-          nome: nomeCompleto,
-          telefone: telefoneWhatsapp,
-          email,
-          interesse: imovelInteresseOuCampanha,
-          campanha: campanhaOrigem,
-        },
-        acoesAutomaticasExecutadas: {
-          crmEntradaCriada: true,
-          leadScoreIa: 88,
-          corretorPlantaoAtribuido: "Plantão Vendas Tangará Centro",
-          notificacaoWahaDisparada: {
-            canal: "WAHA Cloud Run Proxy",
-            status: "ENVIADO_PRIMEIRO_CONTATO_SDR",
-            tempoRespostaSegundos: 3,
-          },
-        },
-        dataHoraRecebimento: new Date().toISOString(),
-      },
-    });
-  });
+  // 4. Meta Lead Ads: a rota "meta-ads-webhook-sync" devolvia "leadScore 88", corretor e envio WAHA fixos sem gravar
+  // nada. A entrada real é o webhook oficial (meta-leads.ts); a lista com o score do Cliente 360 está em
+  // plataforma-ia-onda11.ts.
 }

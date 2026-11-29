@@ -58,25 +58,9 @@ describe("Plataforma & IA 100% - Onda v34", () => {
     expect(body.portalLgpd.trilhaAuditoriaForense.prontoParaAuditoriaAnpd).toBe(true);
   });
 
-  it("4. Deve ingerir lead do Meta Ads, qualificar com IA e despachar via WAHA", async () => {
+  it("4. A rota de lead do Meta com score 88 fixo não existe mais (404)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/plataforma/leads/meta-ads-webhook-sync",
-      payload: {
-        leadId: "LEAD-META-9912",
-        formId: "FORM-TANGARA-2026",
-        nomeCompleto: "Felipe Rodrigues",
-        telefoneWhatsapp: "65996603000",
-        email: "felipe.rodrigues@email.com",
-        imovelInteresseOuCampanha: "Sobrado 3 Suítes Jardim Europa",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.ingestaoLeadMetaAds.acoesAutomaticasExecutadas.crmEntradaCriada).toBe(true);
-    expect(body.ingestaoLeadMetaAds.acoesAutomaticasExecutadas.notificacaoWahaDisparada.status).toContain("ENVIADO");
+    const resp = await app.inject({ method: "POST", url: "/api/plataforma/leads/meta-ads-webhook-sync", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 });

@@ -14,6 +14,8 @@
  *   endpoint configurado (IA_COMPATIVEL_URL, IA_EMBEDDINGS_URL...) medida na hora, com timeout; o resultado e a
  *   data ficam gravados. Sem endpoint, "não configurado"; nada de custo, latência ou região escritos no código.
  *   A inferência de teste vai ao Cérebro; sem IA, 503.
+ * - Meta Lead Ads: os leads recebidos pelo webhook oficial (meta-leads.ts) com o score gravado no Cliente 360
+ *   (nada de "leadScore 88" fixo); sem pessoa ou sem score calculado, null.
  * - Agentes: a lista vem só dos agentes declarados pelos módulos ligados (`agentes` do contrato do modulo-sdk).
  *   O Fotógrafo de acervo mostra as análises gravadas pelo modelo de visão (nada de nota ou foto fixa).
  *
@@ -166,6 +168,15 @@ export interface DepsPlataformaIaOnda11 {
     listarImoveis: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
     obterImovelPorChave: (tenantId: string, empresaId: string, chave: string) => Promise<Imovel | null>;
     salvarImovel: (imovel: Imovel) => Promise<unknown>;
+  };
+  /** Leads do Meta (entradas gravadas pelo webhook) e os scores do Cliente 360. */
+  metaLeads?: {
+    entradas: RepositorioRegistros;
+    pessoaDaFonte: (tenantId: string, empresaId: string, sistema: string, idExterno: string) => Promise<string | null>;
+    scores: (
+      tenantId: string,
+      pessoaId: string,
+    ) => Promise<{ tipo: string; escopo: string; valor: number; faixa: string; calculadoEm: string }[]>;
   };
   /** Modelos abertos: conteúdo do vendor/modelos.tsv e endpoints configurados. */
   modelosAbertos?: {
@@ -978,6 +989,56 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
         // O modelo escolhido na tela não muda a rota: quem decide é a configuração da tarefa no Cérebro.
         modeloSolicitado: b.modeloId ?? null,
       };
+    }),
+  );
+
+  // -----------------------------------------------------------------------------------------------------------
+  // Meta Lead Ads: leads recebidos pelo webhook oficial com o score real do Cliente 360
+  // -----------------------------------------------------------------------------------------------------------
+  app.get(
+    "/api/plataforma/leads/meta/recentes",
+    rota("crm.ler", async (e) => {
+      const m = deps.metaLeads;
+      if (!m) throw new ErroHttp(503, "Entrada de leads do Meta não configurada (META_LEADS_*).");
+      const entradas = (
+        await m.entradas.transacao(e.tenantId, (tx) =>
+          tx.listar<{ id: string; estado: string; formularioId: string; atualizadoEm: string }>(
+            "meta_lead_entrada",
+            e.empresaId,
+          ),
+        )
+      )
+        .sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm))
+        .slice(0, 100);
+      const leads = await Promise.all(
+        entradas.map(async (x) => {
+          let pessoaId: string | null = null;
+          let score: { tipo: string; valor: number; faixa: string; calculadoEm: string } | null = null;
+          if (x.estado === "entregue") {
+            // Mesmo id que a ponte do Meta usa ao identificar a pessoa no Cliente 360.
+            const h = x.id.slice(0, 32);
+            const leadId = `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+            pessoaId = await m.pessoaDaFonte(e.tenantId, e.empresaId, "meta-leads", leadId).catch(() => null);
+            if (pessoaId) {
+              const scores = await m.scores(e.tenantId, pessoaId).catch(() => []);
+              const daEmpresa = scores.filter((s) => s.escopo === e.empresaId || s.escopo === "grupo");
+              const melhor = daEmpresa.sort((a, b) => b.valor - a.valor)[0];
+              score = melhor
+                ? { tipo: melhor.tipo, valor: melhor.valor, faixa: melhor.faixa, calculadoEm: melhor.calculadoEm }
+                : null;
+            }
+          }
+          return {
+            entrada: x.id.slice(0, 12),
+            formularioId: x.formularioId,
+            estado: x.estado,
+            recebidoEm: x.atualizadoEm,
+            pessoaId,
+            score,
+          };
+        }),
+      );
+      return { ok: true, origem: "webhook_meta + cliente_360", leads };
     }),
   );
 
