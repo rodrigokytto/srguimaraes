@@ -780,14 +780,26 @@ const razaoErp = await registrarRazaoErp(app, {
   sessao: sessaoVigente,
   // Criação, baixa, cancelamento e conciliação vão para o outbox (financeiro.* declarados no módulo).
   eventos: { publicar: (tipo, tenant, dados) => eventos.publicar(tipo, tenant, dados) },
-  // Nome da empresa no consolidado: a marca do site da empresa, entre os sites configurados.
+  // Nome da empresa no consolidado: o cadastro de empresas do tenant no Core (nome fantasia ou razão social).
+  // Sem o Core no ar, cai para a marca do site padrão; senão o razão mostra um identificador curto.
   nomeEmpresa: async (tenant, empresaId) => {
-    const chaves = new Set([process.env.IMOB_SITE_PADRAO ?? "casanova", "casanova", "domus"]);
-    for (const chave of chaves) {
-      const site = await imobiliaria.repositorio.resolverSite(chave).catch(() => null);
-      if (site?.tenantId === tenant && site.empresaId === empresaId) return site.marca.nome;
+    if (ativos.has("core") && banco) {
+      type EmpresaCore = { id: string; razaoSocial: string; nomeFantasia: string | null };
+      const core = moduloCore.router.createCaller({
+        tenantId: tenant,
+        usuarioId: "financeiro-consolidado",
+        permissoes: new Set<string>(),
+        db: banco,
+        eventos,
+        servicos,
+      }) as unknown as { empresas: { listar(): Promise<EmpresaCore[]> } };
+      const e = (await core.empresas.listar().catch(() => [])).find((x) => x.id === empresaId);
+      if (e) return e.nomeFantasia || e.razaoSocial;
     }
-    return null;
+    const site = await imobiliaria.repositorio
+      .resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova")
+      .catch(() => null);
+    return site?.tenantId === tenant && site.empresaId === empresaId ? site.marca.nome : null;
   },
 });
 await registrarConstrutoraObraFinanceiro(app, {
