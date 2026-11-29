@@ -12,7 +12,7 @@
  * "sincronizadas com a SEFAZ" sem transmissão.
  */
 import { randomUUID } from "node:crypto";
-import type { TransacaoRegistros } from "@plataforma/db";
+import { listarPorVinculo, type TransacaoRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { ServicoEstoqueErp } from "./erp-estoque.ts";
@@ -470,10 +470,12 @@ export class ServicoPdvErp {
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const c = await tx.obter<CaixaPdv>(T.caixa, `${empresa}:${caixaId}`, empresa);
       if (!c) throw new ErroOperacaoErp("Caixa não encontrado.", 404);
-      const vendas = (await tx.listar<VendaPdv>(T.venda, empresa)).filter((v) => v.caixaId === caixaId);
-      const movimentos = (await tx.listar<{ caixaId: string; em: string }>(T.movimento, empresa)).filter(
-        (m) => m.caixaId === caixaId,
-      );
+      // Filtro por caixa no banco: não carrega as vendas e movimentos de todos os caixas da empresa.
+      const doCaixa = { vinculo: { campo: "caixaId", valor: caixaId }, campoOrdem: "em" };
+      const vendas = (await listarPorVinculo<VendaPdv>(tx, T.venda, empresa, doCaixa)).reverse();
+      const movimentos = (
+        await listarPorVinculo<{ caixaId: string; em: string }>(tx, T.movimento, empresa, doCaixa)
+      ).reverse();
       return { caixa: this.visao(c), vendas, movimentos };
     });
   }

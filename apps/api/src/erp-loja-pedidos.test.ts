@@ -53,7 +53,30 @@ async function montar(opcoes: { chave?: string } = {}) {
     tokenWebhook: () => TOKEN,
   });
   const loja = new ServicoErpLojaOperacao(catalogo, agora);
-  registrarPedidosLoja(app, { repositorio: dados, catalogo, loja, razao, cobranca, sessao, resolverSite, agora });
+  // Conta as listagens completas de pedidos: a reserva do checkout deve filtrar os pendentes no banco.
+  const listagensPedidos = { n: 0 };
+  const repoPedidos: RegistrosMemoria = Object.assign(Object.create(dados), {
+    transacao: <T>(t: string, fn: Parameters<RegistrosMemoria["transacao"]>[1]) =>
+      dados.transacao(t, (tx) =>
+        fn({
+          ...tx,
+          listar: (tipo, e) => {
+            if (tipo === "erp_loja_pedido") listagensPedidos.n++;
+            return tx.listar(tipo, e);
+          },
+        }),
+      ) as Promise<T>,
+  });
+  registrarPedidosLoja(app, {
+    repositorio: repoPedidos,
+    catalogo,
+    loja,
+    razao,
+    cobranca,
+    sessao,
+    resolverSite,
+    agora,
+  });
 
   // Cadastro: um produto com 5 unidades, um frete fixo de R$ 15 e um cupom de 10%.
   const itemId = randomUUID();
@@ -131,7 +154,7 @@ async function montar(opcoes: { chave?: string } = {}) {
     )?.estoqueAtual;
   const cupom = async () =>
     catalogo.transacao(TENANT, (tx) => tx.obter<{ usosAtuais: number }>(TIPO_REGISTRO_CUPOM_LOJA, cupomId, "emp-a"));
-  return { app, itemId, freteId, pagamento, estoque, cupom };
+  return { app, itemId, freteId, pagamento, estoque, cupom, listagensPedidos };
 }
 
 const pagador = () => ({ nome: faker.person.fullName(), cpfCnpj: faker.string.numeric(11) });
@@ -152,7 +175,7 @@ describe("pedidos da loja online gravados", () => {
   });
 
   it("grava o pedido com preço do catálogo, frete e cupom do cadastro, reserva estoque e baixa no pagamento", async () => {
-    const { app, itemId, freteId, pagamento, estoque, cupom } = await montar();
+    const { app, itemId, freteId, pagamento, estoque, cupom, listagensPedidos } = await montar();
     const r = await app.inject({
       method: "POST",
       url: "/api/loja-resolve/pedidos?site=loja-a",
@@ -186,6 +209,8 @@ describe("pedidos da loja online gravados", () => {
     });
     expect(excesso.statusCode).toBe(409);
     expect(await estoque()).toBe(5);
+    // A reserva vem só dos pedidos pendentes, filtrados no banco (sem carregar todos os pedidos da empresa).
+    expect(listagensPedidos.n).toBe(0);
 
     // Cupom inexistente recusa com motivo.
     const semCupom = await app.inject({

@@ -10,8 +10,23 @@ import { ServicoTrilhaErp } from "./erp-trilha.ts";
 async function montar(nfce: EmissorNfce | null = null) {
   const app = Fastify();
   const lancarRazao = vi.fn(async () => ({}));
+  const base = new RegistrosMemoria();
+  // Registra os tipos listados por inteiro, para provar que o detalhe filtra no banco.
+  const listados: string[] = [];
+  const repositorio: RegistrosMemoria = Object.assign(Object.create(base), {
+    transacao: <T>(t: string, fn: Parameters<RegistrosMemoria["transacao"]>[1]) =>
+      base.transacao(t, (tx) =>
+        fn({
+          ...tx,
+          listar: (tipo, e) => {
+            listados.push(tipo);
+            return tx.listar(tipo, e);
+          },
+        }),
+      ) as Promise<T>,
+  });
   const deps = {
-    repositorio: new RegistrosMemoria(),
+    repositorio,
     resolverSite: resolverSiteErp,
     sessao: sessoesErp,
     agora: () => new Date("2026-11-29T15:00:00Z"),
@@ -22,7 +37,7 @@ async function montar(nfce: EmissorNfce | null = null) {
   const eventos = new ServicoEventosErp(deps);
   const estoque = new ServicoEstoqueErp(deps, trilha, eventos);
   await registrarPdvErp(app, deps, trilha, eventos, estoque);
-  return { app, lancarRazao, estoque, trilha, eventos };
+  return { app, lancarRazao, estoque, trilha, eventos, listados };
 }
 
 const h = { authorization: "Bearer fin" };
@@ -218,5 +233,37 @@ describe("PDV com caixa gravado", () => {
       },
     });
     expect(vendaOutra.statusCode).toBe(404);
+  });
+
+  it("detalhe do caixa traz só as vendas e movimentos dele, filtrados no banco", async () => {
+    const { app, listados } = await montar();
+    const cx1 = await abrir(app);
+    const cx2 = await abrir(app, { terminal: "T2" });
+    const vender = (cx: string, valor: number) =>
+      app.inject({
+        method: "POST",
+        url: `${P}/${cx}/vendas`,
+        headers: h,
+        payload: {
+          itens: [{ descricao: "Item", quantidade: 1, valorUnitarioCentavos: valor }],
+          pagamentos: [{ meio: "pix", valorCentavos: valor }],
+        },
+      });
+    await vender(cx1, 100);
+    await vender(cx2, 200);
+    await vender(cx2, 300);
+    await app.inject({
+      method: "POST",
+      url: `${P}/${cx2}/suprimento`,
+      headers: h,
+      payload: { valorCentavos: 500, motivo: "Troco" },
+    });
+    listados.length = 0;
+    const d = (await app.inject({ url: `${P}/${cx2}`, headers: h })).json();
+    expect(d.vendas.map((v: { totalCentavos: number }) => v.totalCentavos).sort()).toEqual([200, 300]);
+    expect(d.movimentos.length).toBeGreaterThan(0);
+    expect(d.movimentos.every((m: { caixaId: string }) => m.caixaId === cx2)).toBe(true);
+    expect(listados).not.toContain("erp_pdv_venda");
+    expect(listados).not.toContain("erp_pdv_movimento");
   });
 });

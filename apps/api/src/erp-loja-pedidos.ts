@@ -12,7 +12,7 @@
  * - O título a receber vai para o razão (chave loja:pedido:<id>) e é baixado pelo webhook do Asaas.
  */
 import { randomUUID } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import { listarPorVinculo, type RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { ErroAsaas } from "./asaas-cliente.ts";
@@ -106,9 +106,14 @@ export class ServicoPedidosLoja {
 
   private async reservado(tenant: string, empresa: string) {
     const r = new Map<string, number>();
-    for (const p of await this.listar(tenant, empresa))
-      if (p.status === "aguardando_pagamento")
-        for (const x of p.reservas) r.set(x.itemId, (r.get(x.itemId) ?? 0) + x.quantidade);
+    // Só os pedidos que ainda seguram estoque, filtrados no banco (não carrega todo o histórico da empresa).
+    const pendentes = await this.d.repositorio.transacao(tenant, (tx) =>
+      listarPorVinculo<PedidoLoja>(tx, TIPO_PEDIDO, empresa, {
+        vinculo: { campo: "status", valor: "aguardando_pagamento" },
+        campoOrdem: "criadoEm",
+      }),
+    );
+    for (const p of pendentes) for (const x of p.reservas) r.set(x.itemId, (r.get(x.itemId) ?? 0) + x.quantidade);
     return r;
   }
 
