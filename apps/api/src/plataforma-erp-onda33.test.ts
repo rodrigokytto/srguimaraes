@@ -84,25 +84,11 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.respostasCitadas[0].norma).toContain("NBR 15575");
   });
 
-  it("5. Deve registrar operação de frente de caixa PDV no ERP", async () => {
+  it("5. A frente de caixa que só ecoava saiu (PDV gravado em erp-pdv.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/vendas/pdv-frente-caixa",
-      payload: {
-        empresaId: "otica",
-        operadorCaixaNome: "Marcos Operador",
-        tipoOperacao: "venda_balcao",
-        valorCentavos: 185000,
-        historicoOuMotivo: "Venda de armação solar com cupom NFC-e",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.operacaoPdv.protocoloPdv).toContain("PDV-OTI-");
-    expect(body.operacaoPdv.valorCentavos).toBe(185000);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/vendas/pdv-frente-caixa", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("6. Deve processar conciliação bancária de extrato OFX/CNAB com lançamentos do razão", async () => {

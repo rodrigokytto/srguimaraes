@@ -166,39 +166,7 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 5. ERP CORPORATIVO - PDV E FRENTE DE CAIXA UNIFICADA
-  app.post("/api/erp/vendas/pdv-frente-caixa", async (req, reply) => {
-    const schema = z.object({
-      empresaId: z.enum(["imobiliaria", "construtora", "otica", "resolve"]),
-      operadorCaixaNome: z.string().default("Operador PDV"),
-      tipoOperacao: z.enum(["abertura_caixa", "venda_balcao", "sangria", "suprimento", "fechamento_cego"]),
-      valorCentavos: z.number().int().nonnegative(),
-      historicoOuMotivo: z.string().optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados inválidos", detalhes: parsed.error.issues });
-    }
-
-    const { empresaId, operadorCaixaNome, tipoOperacao, valorCentavos, historicoOuMotivo } = parsed.data;
-    const protocoloPdv = `PDV-${empresaId.toUpperCase().slice(0, 3)}-${Date.now().toString(36).toUpperCase()}`;
-
-    return reply.status(200).send({
-      ok: true,
-      operacaoPdv: {
-        protocoloPdv,
-        empresa: empresaId,
-        operador: operadorCaixaNome,
-        tipo: tipoOperacao,
-        valorCentavos,
-        valorFormatado: `R$ ${(valorCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        dataHoraOperacao: new Date().toISOString(),
-        statusCaixa: tipoOperacao === "fechamento_cego" ? "FECHADO_CONCILIADO" : "CAIXA_ABERTO_OPERACIONAL",
-        observacoes: historicoOuMotivo || "Operação registrada com integridade fiscal no razão do ERP.",
-      },
-    });
-  });
+  // 5. A frente de caixa que só ecoava o pedido saiu: o PDV com caixa gravado fica em erp-pdv.ts.
 
   // 6. ERP CORPORATIVO - CONCILIAÇÃO BANCÁRIA COM OFX E CNAB 240/400
   app.post("/api/erp/financeiro/conciliacao-ofx-cnab", async (req, reply) => {

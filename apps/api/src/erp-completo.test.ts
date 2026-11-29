@@ -17,28 +17,17 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     }
   });
 
-  it("2. Fechamento Diário: confere caixas balcão/móveis e executa homologação", async () => {
+  it("2. Fechamento Diário: os caixas em memória foram desativados (410) (caixa gravado em erp-pdv.ts)", async () => {
     const app = await prepararApp();
-    const respCaixas = await app.inject({
-      method: "GET",
-      url: "/api/admin/fechamento-diario?data=2026-11-14",
-    });
-    expect(respCaixas.statusCode).toBe(200);
-    const dados = JSON.parse(respCaixas.body);
-    expect(dados.ok).toBe(true);
-    expect(Array.isArray(dados.caixas)).toBe(true);
-    expect(dados.totais).toHaveProperty("geral");
-    expect(dados.totais).toHaveProperty("pix");
-
-    const respFech = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/executar",
-      payload: { empresaId: "casanossa", fecharCaixasAbertos: true },
-    });
-    expect(respFech.statusCode).toBe(200);
-    const fechamento = JSON.parse(respFech.body);
-    expect(fechamento.ok).toBe(true);
-    expect(fechamento.caixasFechados).toBeGreaterThan(0);
+    for (const [method, url] of [
+      ["GET", "/api/admin/fechamento-diario?data=2026-11-14"],
+      ["POST", "/api/admin/fechamento-diario/executar"],
+      ["POST", "/api/admin/fechamento-diario/ajuste-quebra"],
+      ["GET", "/api/admin/erp/pdv/vendas"],
+      ["POST", "/api/admin/erp/pdv/sincronizar-contingencia"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("3. Patrimônio & Ativos: lista bens tombados com depreciação linear", async () => {
@@ -63,10 +52,10 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(kpis.patrimonio.totalBens).toBe(6);
   });
 
-  it("4. Compras & Almoxarifado: as listas fixas saíram (estoque em erp-estoque.ts, compras em erp-compras.ts)", async () => {
+  it("4. Compras & Almoxarifado: as listas fixas foram desativados (410) (estoque em erp-estoque.ts, compras em erp-compras.ts)", async () => {
     const app = await prepararApp();
     for (const url of ["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"]) {
-      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(404);
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(410);
     }
   });
 
@@ -171,7 +160,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(perdas.perdas[0]).toHaveProperty("custoTotalPerda");
 
     // A acuracidade fixa de 98,6% saiu (estoque gravado em erp-estoque.ts).
-    expect((await app.inject({ method: "GET", url: "/api/admin/erp/inventarios-ciclicos" })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/inventarios-ciclicos" })).statusCode).toBe(410);
   });
 
   it("10. Cotações RFQ Fornecedores MT: compara propostas e homologa menor preço", async () => {
@@ -548,28 +537,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dos.romaneio.volumeM3).toBe(8.0);
   });
 
-  it("25. Frente de Caixa PDV Balcão Offline: gerencia contingência e sincroniza em lote na SEFAZ", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/pdv/vendas",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalVendas).toBeGreaterThanOrEqual(2);
-    expect(dados.pendentesSincronizacao).toBeGreaterThanOrEqual(1);
-
-    const respSinc = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/pdv/sincronizar-contingencia",
-    });
-    expect(respSinc.statusCode).toBe(200);
-    const sinc = JSON.parse(respSinc.body);
-    expect(sinc.sucesso).toBe(true);
-    expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
-  });
-
   it("26. Pacote do Contador (ZIP Mensal): compactação PKZip, SPED EFD, CSV e Guias com Pix Bacen", async () => {
     // Teste unitário da função montarZipBuffer
     const arquivosExemplo = [
@@ -630,7 +597,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
       ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
       ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
     ] as const) {
-      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
     }
   });
 
@@ -908,7 +875,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
       ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
       ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
     ] as const) {
-      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
     }
   });
 
@@ -1291,28 +1258,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosCalcObra.icms.valor).toBe(170.0);
     expect(dadosCalcObra.ibpt.federal).toBe(42.0);
     expect(dadosCalcObra.ibpt.estadual).toBe(170.0);
-  });
-
-  it("43. Fechamento Diário: executa ajuste contábil de quebra e sobra de caixa com contrapartida", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/ajuste-quebra",
-      payload: {
-        caixaId: "cx-1",
-        tipo: "quebra",
-        valor: 15.5,
-        motivo: "Diferença de troco miúdo no caixa balcão loja Centro",
-        supervisor: "Mariana Costa · Controladoria",
-      },
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.ajuste.tipo).toBe("quebra");
-    expect(dados.ajuste.valor).toBe(15.5);
-    expect(dados.ajuste.contaDebito).toContain("Despesas com Quebra de Caixa");
-    expect(dados.ajuste.lancamentoRazaoId).toBeDefined();
   });
 
   it("44. Fechamento Mensal: consulta apuração e executa bloqueio formal de período contábil", async () => {

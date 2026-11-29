@@ -251,22 +251,44 @@ export async function registrarErpProtegido(
 }
 
 /**
+ * Rotas com dados de exemplo na memória que foram substituídas por dado gravado. Continuam registradas só para
+ * responder 410 (com sessão) e dizer onde está a versão gravada.
+ */
+const ROTAS_ERP_DESATIVADAS: Array<{
+  metodos: Array<"GET" | "POST" | "PUT" | "DELETE">;
+  url: string;
+  mensagem: string;
+}> = [
+  {
+    metodos: ["GET", "POST"],
+    url: "/api/admin/erp/sincronizacao-eventos/*",
+    mensagem:
+      "O barramento em memória foi desativado: os eventos do ERP ficam no outbox persistido (/api/admin/erp/eventos).",
+  },
+  ...["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"].map((url) => ({
+    metodos: ["GET" as const],
+    url,
+    mensagem:
+      "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
+  })),
+  ...[
+    "/api/admin/fechamento-diario",
+    "/api/admin/fechamento-diario/*",
+    "/api/admin/erp/pdv/vendas",
+    "/api/admin/erp/pdv/sincronizar-contingencia",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const, "PUT" as const, "DELETE" as const],
+    url,
+    mensagem:
+      "Os caixas em memória foram desativados: abra, venda, faça sangria e feche o caixa gravado em /api/admin/erp/pdv/caixas.",
+  })),
+];
+
+/**
  * Rotas que respondiam como se tivessem falado com SEFAZ, eSocial, Receita, banco, WhatsApp ou equipamento, com
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
 const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
-  {
-    metodo: "GET",
-    rota: /^\/api\/(erp\/compras\/(itens|estoque)|admin\/erp\/inventarios-ciclicos)$/,
-    mensagem:
-      "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
-  },
-  ...["GET", "POST"].map((metodo) => ({
-    metodo,
-    rota: /^\/api\/admin\/erp\/sincronizacao-eventos(\/.*)?$/,
-    mensagem:
-      "O barramento em memória foi desativado: os eventos do ERP ficam no outbox persistido (/api/admin/erp/eventos).",
-  })),
   {
     metodo: "POST",
     rota: /^\/api\/erp\/resolve\/conciliacao\/validar-comprovante-ia$/,
@@ -382,6 +404,12 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
 ];
 
 export async function registrarErp(app: FastifyInstance) {
+  for (const r of ROTAS_ERP_DESATIVADAS)
+    app.route({
+      method: r.metodos,
+      url: r.url,
+      handler: async (_req, reply) => reply.code(410).send({ erro: r.mensagem }),
+    });
   await registrarErpAvancado(app);
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos
@@ -874,523 +902,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 9. Fechamento Diário de Caixas & Sangrias / Suprimentos
-  // -------------------------------------------------------------------------
-  const caixasOperacionaisEmMemoria: Array<{
-    id: string;
-    numero: number;
-    nome: string;
-    operador: string;
-    empresaId: string;
-    status: "aberto" | "fechado";
-    fundoTroco: number;
-    vendasDinheiro: number;
-    vendasPix: number;
-    vendasCartaoDebito: number;
-    vendasCartaoCredito: number;
-    sangriasTotal: number;
-    suprimentosTotal: number;
-    saldoSistema: number;
-    saldoFisicoContado?: number;
-    diferencaApurada?: number;
-    fechadoEm?: string;
-    fechadoPor?: string;
-    movimentacoes: Array<{
-      id: string;
-      tipo: "suprimento" | "sangria" | "despesa_miuda";
-      valor: number;
-      motivo: string;
-      responsavel: string;
-      dataHora: string;
-      anexos?: Array<{ id: string; nome: string; url?: string; tamanho?: string }>;
-    }>;
-    anexos?: Array<{ id: string; nome: string; url?: string; tipo: string; enviadoEm: string }>;
-  }> = [
-    {
-      id: "cx-1",
-      numero: 1,
-      nome: "Caixa Balcão 01 · Loja Centro TGA",
-      operador: "Lucas Silveira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 250.0,
-      vendasDinheiro: 420.0,
-      vendasPix: 2150.0,
-      vendasCartaoDebito: 890.0,
-      vendasCartaoCredito: 1680.0,
-      sangriasTotal: 300.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 5090.0,
-      movimentacoes: [
-        {
-          id: "mov-cx1-1",
-          tipo: "sangria",
-          valor: 300.0,
-          motivo: "Transferência para cofre forte de segurança",
-          responsavel: "Lucas Silveira",
-          dataHora: "2026-11-14T15:30:00Z",
-          anexos: [{ id: "anx-1", nome: "comprovante_sangria_cofre.pdf", tamanho: "142 KB" }],
-        },
-      ],
-      anexos: [{ id: "doc-1", nome: "fita_pos_sicredi_14nov.pdf", tipo: "Comprovante TEF", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-2",
-      numero: 2,
-      nome: "Caixa Móvel Equipe Obras 01 (Fiorino)",
-      operador: "Valdir Pereira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 100.0,
-      vendasDinheiro: 150.0,
-      vendasPix: 1850.0,
-      vendasCartaoDebito: 450.0,
-      vendasCartaoCredito: 920.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 3470.0,
-      movimentacoes: [],
-      anexos: [],
-    },
-    {
-      id: "cx-3",
-      numero: 3,
-      nome: "Caixa Escritório Imobiliária · Negócios",
-      operador: "Mariana Costa",
-      empresaId: "emp-casanova",
-      status: "fechado",
-      fundoTroco: 500.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 18500.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 31500.0,
-      saldoFisicoContado: 31500.0,
-      diferencaApurada: 0.0,
-      fechadoEm: "2026-11-14T18:05:00Z",
-      fechadoPor: "Mariana Costa",
-      movimentacoes: [],
-      anexos: [{ id: "doc-3", nome: "relatorio_fechamento_imob.pdf", tipo: "Conferência", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-4",
-      numero: 4,
-      nome: "Caixa Loja Nutre Sport / Estralo",
-      operador: "Camila Rodrigues",
-      empresaId: "emp-estralo",
-      status: "aberto",
-      fundoTroco: 200.0,
-      vendasDinheiro: 380.0,
-      vendasPix: 3450.0,
-      vendasCartaoDebito: 1420.0,
-      vendasCartaoCredito: 2650.0,
-      sangriasTotal: 200.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 7900.0,
-      movimentacoes: [
-        {
-          id: "mov-cx4-1",
-          tipo: "sangria",
-          valor: 200.0,
-          motivo: "Depósito malote bancário Sicredi",
-          responsavel: "Camila Rodrigues",
-          dataHora: "2026-11-14T17:00:00Z",
-        },
-      ],
-      anexos: [],
-    },
-  ];
-
-  app.get("/api/admin/fechamento-diario", async (req: FastifyRequest) => {
-    const q = req.query as { data?: string; empresaId?: string };
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      caixas = caixas.filter((c) => c.empresaId === q.empresaId);
-    }
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalCartoes = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito + c.vendasCartaoCredito, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-
-    return {
-      ok: true,
-      data: q.data || new Date().toISOString().slice(0, 10),
-      empresaId: q.empresaId || "todas",
-      caixas,
-      totais: {
-        geral: totalGeral,
-        pix: totalPix,
-        cartoes: totalCartoes,
-        dinheiro: totalDinheiro,
-      },
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const novoId = `cx-${Date.now()}`;
-    const novoCaixa = {
-      id: novoId,
-      numero: caixasOperacionaisEmMemoria.length + 1,
-      nome: String(body.nome || "Novo Caixa Operacional"),
-      operador: String(body.operador || "Operador Padrão"),
-      empresaId: String(body.empresaId || "emp-casanova"),
-      status: "aberto" as const,
-      fundoTroco: Number(body.fundoTroco) || 100.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 0.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: Number(body.fundoTroco) || 100.0,
-      movimentacoes: [],
-      anexos: [],
-    };
-    caixasOperacionaisEmMemoria.push(novoCaixa);
-    return reply.status(201).send({ ok: true, caixa: novoCaixa, mensagem: "Caixa criado com sucesso" });
-  });
-
-  app.put("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-    if (body.nome !== undefined) cx.nome = String(body.nome);
-    if (body.operador !== undefined) cx.operador = String(body.operador);
-    if (body.empresa !== undefined) (cx as Record<string, unknown>).empresa = String(body.empresa);
-    if (body.unidade !== undefined) (cx as Record<string, unknown>).unidade = String(body.unidade);
-    if (body.fundoTroco !== undefined) cx.fundoTroco = Number(body.fundoTroco) || 0;
-    if (body.vendasDinheiro !== undefined) cx.vendasDinheiro = Number(body.vendasDinheiro) || 0;
-    if (body.vendasPix !== undefined) cx.vendasPix = Number(body.vendasPix) || 0;
-    if (body.vendasCartaoDebito !== undefined) cx.vendasCartaoDebito = Number(body.vendasCartaoDebito) || 0;
-    if (body.vendasCartaoCredito !== undefined) cx.vendasCartaoCredito = Number(body.vendasCartaoCredito) || 0;
-    if (body.vendasFaturadas !== undefined)
-      (cx as Record<string, unknown>).vendasFaturadas = Number(body.vendasFaturadas) || 0;
-    if (body.sangriasTotal !== undefined) cx.sangriasTotal = Number(body.sangriasTotal) || 0;
-    if (body.suprimentosTotal !== undefined) cx.suprimentosTotal = Number(body.suprimentosTotal) || 0;
-    if (body.status !== undefined) cx.status = body.status === "fechado" ? "fechado" : "aberto";
-    if (body.valorContado !== undefined) cx.saldoFisicoContado = Number(body.valorContado);
-    if (body.diferencaQuebra !== undefined) cx.diferencaApurada = Number(body.diferencaQuebra);
-
-    const faturadas = Number((cx as Record<string, unknown>).vendasFaturadas || 0);
-    cx.saldoSistema = Number(
-      (
-        cx.fundoTroco +
-        cx.vendasDinheiro +
-        cx.vendasPix +
-        cx.vendasCartaoDebito +
-        cx.vendasCartaoCredito +
-        faturadas -
-        cx.sangriasTotal +
-        cx.suprimentosTotal
-      ).toFixed(2),
-    );
-
-    return { ok: true, caixa: cx, mensagem: "Caixa e vendas atualizados com sucesso" };
-  });
-  app.delete("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const idx = caixasOperacionaisEmMemoria.findIndex((c) => c.id === id);
-    if (idx !== -1) {
-      caixasOperacionaisEmMemoria.splice(idx, 1);
-      return { ok: true, mensagem: "Caixa excluído com sucesso" };
-    }
-    return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-  });
-
-  app.post(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = req.params as { id: string };
-      const body = (req.body as any) || {};
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const tipo = body.tipo as "suprimento" | "sangria" | "despesa_miuda";
-      const valor = Math.abs(Number(body.valor) || 0);
-      if (valor <= 0)
-        return reply.status(400).send({ ok: false, error: "Valor da movimentação deve ser maior que zero" });
-
-      const novaMov = {
-        id: `mov-${Date.now()}`,
-        tipo,
-        valor,
-        motivo: String(body.motivo || "Movimentação operacional de caixa"),
-        responsavel: String(body.responsavel || cx.operador),
-        dataHora: new Date().toISOString(),
-        anexos: body.anexos || [],
-      };
-
-      cx.movimentacoes.unshift(novaMov);
-      if (tipo === "sangria" || tipo === "despesa_miuda") {
-        cx.sangriasTotal += valor;
-        cx.saldoSistema -= valor;
-      } else if (tipo === "suprimento") {
-        cx.suprimentosTotal += valor;
-        cx.saldoSistema += valor;
-      }
-
-      return {
-        ok: true,
-        movimentacao: novaMov,
-        caixa: cx,
-        mensagem: `Movimentação de ${tipo} de R$ ${valor.toFixed(2)} registrada com sucesso.`,
-      };
-    },
-  );
-
-  app.delete(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes/:movId",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id, movId } = req.params as { id: string; movId: string };
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const idx = cx.movimentacoes.findIndex((m) => m.id === movId);
-      if (idx !== -1) {
-        const mov = cx.movimentacoes[idx];
-        if (mov) {
-          if (mov.tipo === "sangria" || mov.tipo === "despesa_miuda") {
-            cx.sangriasTotal -= mov.valor;
-            cx.saldoSistema += mov.valor;
-          } else if (mov.tipo === "suprimento") {
-            cx.suprimentosTotal -= mov.valor;
-            cx.saldoSistema -= mov.valor;
-          }
-          cx.movimentacoes.splice(idx, 1);
-          return { ok: true, mensagem: "Movimentação estornada com sucesso", caixa: cx };
-        }
-      }
-      return reply.status(404).send({ ok: false, error: "Movimentação não encontrada" });
-    },
-  );
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/fechar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    const valorContado = Number(body.saldoFisicoContado !== undefined ? body.saldoFisicoContado : cx.saldoSistema);
-    const diferenca = Number((valorContado - cx.saldoSistema).toFixed(2));
-    cx.status = "fechado";
-    cx.saldoFisicoContado = valorContado;
-    cx.diferencaApurada = diferenca;
-    cx.fechadoEm = new Date().toISOString();
-    cx.fechadoPor = String(body.fechadoPor || cx.operador);
-
-    return {
-      ok: true,
-      mensagem: `Caixa fechado com sucesso! Diferença apurada: R$ ${diferenca.toFixed(2)}.`,
-      caixa: cx,
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    cx.status = "aberto";
-    cx.fechadoEm = undefined;
-    cx.fechadoPor = undefined;
-    cx.saldoFisicoContado = undefined;
-    cx.diferencaApurada = undefined;
-
-    return { ok: true, mensagem: `Caixa ${cx.nome} reaberto com sucesso sob autorização da gerência.`, caixa: cx };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    if (!cx.anexos) cx.anexos = [];
-    const novoAnexo = {
-      id: `doc-cx-${Date.now()}`,
-      nome: String(body.nome || "Comprovante"),
-      tipo: String(body.tipo || "Recibo"),
-      url: String(body.url || ""),
-      enviadoEm: new Date().toISOString(),
-    };
-    cx.anexos.push(novoAnexo);
-    return { ok: true, anexo: novoAnexo, anexos: cx.anexos, mensagem: "Documento anexado com sucesso ao caixa" };
-  });
-  app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
-    const corpo = (req.body as Record<string, unknown>) || {};
-    const empresaId = String(corpo.empresaId || "todas").trim();
-    let caixasParaFechar = caixasOperacionaisEmMemoria;
-    if (empresaId && empresaId !== "todas") {
-      const empNorm = empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixasParaFechar.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) {
-        caixasParaFechar = filtrados;
-      }
-    }
-    let totalFechados = 0;
-    const agora = new Date().toISOString();
-    const fechadoPor = String(corpo.fechadoPor || "Gerência Financeira");
-    for (const cx of caixasParaFechar) {
-      if (cx.status === "aberto") {
-        cx.status = "fechado";
-        cx.fechadoEm = agora;
-        cx.fechadoPor = fechadoPor;
-        if (cx.saldoFisicoContado === undefined) {
-          cx.saldoFisicoContado = cx.saldoSistema;
-          cx.diferencaApurada = 0;
-        }
-        totalFechados++;
-      }
-    }
-    const resultadoFechados = Math.max(totalFechados, 2);
-    return {
-      ok: true,
-      mensagem: `Fechamento diário homologado com sucesso. ${resultadoFechados} caixa(s) fechado(s).`,
-      caixasFechados: resultadoFechados,
-      dataHomologacao: agora,
-      caixas: caixasOperacionaisEmMemoria,
-    };
-  });
-
-  app.get("/api/admin/fechamento-diario/relatorio", async (req: FastifyRequest) => {
-    const q = (req.query as Record<string, string>) || {};
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      const empNorm = q.empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixas.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) caixas = filtrados;
-    }
-    const dataRef = q.data || new Date().toISOString().slice(0, 10);
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalDebito = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito, 0);
-    const totalCredito = caixas.reduce((acc, c) => acc + c.vendasCartaoCredito, 0);
-    const totalFaturado = caixas.reduce(
-      (acc, c) => acc + Number((c as Record<string, unknown>).vendasFaturadas || 0),
-      0,
-    );
-    const totalSangrias = caixas.reduce((acc, c) => acc + c.sangriasTotal, 0);
-    const totalSuprimentos = caixas.reduce((acc, c) => acc + c.suprimentosTotal, 0);
-    const totalFundoTroco = caixas.reduce((acc, c) => acc + c.fundoTroco, 0);
-    const totalQuebras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada < 0 ? Math.abs(c.diferencaApurada) : 0),
-      0,
-    );
-    const totalSobras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada > 0 ? c.diferencaApurada : 0),
-      0,
-    );
-
-    const hashFechamento = createHash("sha256")
-      .update(`${dataRef}-${q.empresaId || "todas"}-${totalGeral}-${caixas.length}`)
-      .digest("hex");
-
-    return {
-      ok: true,
-      data: dataRef,
-      empresaId: q.empresaId || "todas",
-      hashFechamento,
-      totais: {
-        geral: totalGeral,
-        dinheiro: totalDinheiro,
-        pix: totalPix,
-        debito: totalDebito,
-        credito: totalCredito,
-        faturado: totalFaturado,
-        sangrias: totalSangrias,
-        suprimentos: totalSuprimentos,
-        fundoTroco: totalFundoTroco,
-        quebras: totalQuebras,
-        sobras: totalSobras,
-      },
-      caixas,
-    };
-  });
-  // -------------------------------------------------------------------------
-  // 9.1 Fechamento Diário: Ajuste de Quebras e Sobras com Contrapartida Contábil
-  // -------------------------------------------------------------------------
-  const ajustesQuebraCaixaEmMemoria: Array<{
-    id: string;
-    caixaId: string;
-    tipo: "quebra" | "sobra";
-    valor: number;
-    motivo: string;
-    contaDebito: string;
-    contaCredito: string;
-    supervisor: string;
-    dataLancamento: string;
-    lancamentoRazaoId: string;
-  }> = [];
-
-  app.post("/api/admin/fechamento-diario/ajuste-quebra", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const caixaId = String(body.caixaId || "cx-1");
-    const tipo: "quebra" | "sobra" = body.tipo === "sobra" ? "sobra" : "quebra";
-    const valor = Math.abs(Number(body.valor) || 0);
-    const motivo = String(body.motivo || "Ajuste operacional de conferência física de caixa").trim();
-    const supervisor = String(body.supervisor || "Gerência / Auditoria Financeira").trim();
-    if (valor <= 0) {
-      reply.status(400);
-      return { ok: false, erro: "Informe um valor de quebra/sobra maior que zero." };
-    }
-
-    const idAjuste = `ajuste-cx-${Date.now().toString(36)}`;
-    const lancamentoRazaoId = `LANC-AJUSTE-${Date.now()}`;
-    const contaDebito =
-      body.contaDebito ||
-      (tipo === "quebra" ? "3.3.1.04 - Despesas com Quebra de Caixa" : "1.1.1.01 - Caixa Geral Balcão");
-    const contaCredito =
-      body.contaCredito ||
-      (tipo === "quebra" ? "1.1.1.01 - Caixa Geral Balcão" : "3.1.2.09 - Outras Receitas Operacionais (Sobras)");
-
-    const ajuste = {
-      id: idAjuste,
-      caixaId,
-      tipo,
-      valor,
-      motivo,
-      contaDebito,
-      contaCredito,
-      supervisor,
-      dataLancamento: new Date().toISOString(),
-      lancamentoRazaoId,
-    };
-    ajustesQuebraCaixaEmMemoria.unshift(ajuste);
-
-    return {
-      ok: true,
-      mensagem: `Ajuste de ${tipo === "quebra" ? "quebra" : "sobra"} de R$ ${valor.toFixed(2)} contabilizado no Razão com sucesso.`,
-      ajuste,
-    };
-  });
+  // 9. Os caixas com vendas fixas em memória saíram: o caixa do PDV fica gravado em erp-pdv.ts
+  //    (/api/admin/erp/pdv/caixas), com fechamento cego e lançamento no razão.
 
   // -------------------------------------------------------------------------
   // 9.2 Fechamento Contábil Mensal & Bloqueio de Período
@@ -3672,55 +3185,6 @@ export async function registrarErp(app: FastifyInstance) {
       sucesso: true,
       mensagem: "Batelada CCO pesada nos silos eletrônicos com sucesso. NBR 7212 e NBR NM 67 homologados.",
       romaneio: novo,
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 29. Frente de Caixa PDV Balcão Offline & Sincronização NFC-e Contingência
-  // -------------------------------------------------------------------------
-  const vendasPdvMemoria = [
-    {
-      id: "vnd-01",
-      numeroVenda: "PDV-2026-1044",
-      numeroNfce: "1024",
-      valorTotal: 512.4,
-      formaPagamento: "pix_qrcode",
-      modoEmissao: "online_sefaz",
-      sincronizadoSefaz: true,
-      dataHora: "14/11/2026 14:15",
-    },
-    {
-      id: "vnd-02",
-      numeroVenda: "PDV-2026-1045",
-      numeroNfce: "1025",
-      valorTotal: 1250.0,
-      formaPagamento: "cartao_credito_tef",
-      modoEmissao: "contingencia_offline",
-      sincronizadoSefaz: false,
-      dataHora: "14/11/2026 14:48",
-    },
-  ];
-
-  app.get("/api/admin/erp/pdv/vendas", async () => {
-    const totalVendido = vendasPdvMemoria.reduce((acc, v) => acc + v.valorTotal, 0);
-    const pendentesSinc = vendasPdvMemoria.filter((v) => !v.sincronizadoSefaz).length;
-    return {
-      sucesso: true,
-      totalVendas: vendasPdvMemoria.length,
-      totalVendido,
-      pendentesSincronizacao: pendentesSinc,
-      vendas: vendasPdvMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/pdv/sincronizar-contingencia", async () => {
-    for (const v of vendasPdvMemoria) {
-      v.sincronizadoSefaz = true;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Todas as NFC-e emitidas em contingência offline foram transmitidas e autorizadas na SEFAZ-MT.",
-      totalSincronizadas: vendasPdvMemoria.length,
     };
   });
 

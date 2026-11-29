@@ -5,13 +5,18 @@
 import type { FastifyInstance } from "fastify";
 import { registrarEstoqueErp } from "./erp-estoque.ts";
 import { type DepsEventosErp, registrarEventosErp } from "./erp-eventos.ts";
+import { type EmissorNfce, registrarPdvErp } from "./erp-pdv.ts";
 import { registrarTrilhaErp } from "./erp-trilha.ts";
 
-export type DepsErpOperacao = DepsEventosErp;
+export interface DepsErpOperacao extends DepsEventosErp {
+  /** Serviço fiscal de NFC-e (mod-fiscal). Sem ele, a venda do PDV responde "NFC-e não configurada". */
+  nfce?: EmissorNfce | null;
+}
 
 export async function registrarErpOperacao(app: FastifyInstance, deps: DepsErpOperacao) {
   const trilha = await registrarTrilhaErp(app, deps);
   const eventos = await registrarEventosErp(app, deps);
   const estoque = await registrarEstoqueErp(app, deps, trilha, eventos);
-  return { trilha, eventos, estoque };
+  const pdv = await registrarPdvErp(app, deps, trilha, eventos, estoque);
+  return { trilha, eventos, estoque, pdv };
 }
