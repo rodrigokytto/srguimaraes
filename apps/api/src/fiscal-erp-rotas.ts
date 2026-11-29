@@ -38,8 +38,33 @@ export interface DepsFiscalErp {
   tokenFocus: (ambiente: AmbienteFiscal) => string | undefined;
   /** Token que a Focus envia no cabeçalho Authorization do webhook. Sem ele, o webhook responde 503. */
   tokenWebhookFocus?: string;
+  /** Item do catálogo do ERP com o cadastro fiscal (PDV do ERP). Sem isso, o PDV fiscal responde 503. */
+  itemCatalogo?: (tenant: string, empresa: string, id: string) => Promise<ItemCatalogoFiscal | null>;
   requisitar?: typeof fetch;
   agora?: () => Date;
+}
+
+/** O que o PDV precisa do item do catálogo: preço e cadastro fiscal vêm do servidor, nunca do navegador. */
+export interface ItemCatalogoFiscal {
+  id: string;
+  sku: string;
+  nome: string;
+  unidade: string;
+  preco: number;
+  codigoBarras: string;
+  pendenciasFiscais: string[];
+  fiscal: {
+    descricaoFiscal: string;
+    origem: string;
+    ncm: string;
+    cest: string;
+    cfopInterno: string;
+    cstIcms: string;
+    csosn: string;
+    aliquotaIcms: number | null;
+    cstPis: string;
+    cstCofins: string;
+  };
 }
 
 export type EscopoFiscal = { tenantId: string; empresaId: string; usuarioId: string; permissoes: string[] };
@@ -68,8 +93,11 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
       return await fn();
     } catch (e) {
       if (e instanceof ErroFiscal) return reply.code(e.status).send({ ok: false, erro: e.message });
-      if (e instanceof z.ZodError)
-        return reply.code(400).send({ ok: false, erro: e.issues[0]?.message ?? "Dados inválidos." });
+      if (e instanceof z.ZodError) {
+        const i = e.issues[0];
+        const campo = i?.path.length ? `${i.path.join(".")}: ` : "";
+        return reply.code(400).send({ ok: false, erro: i ? `${campo}${i.message}` : "Dados inválidos." });
+      }
       throw e;
     }
   };
@@ -152,6 +180,59 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
       else if (nota.estado === "incerta") reply.code(202);
       return { ok: nota.estado !== "rejeitada" && nota.estado !== "denegada", nota };
     });
+  // PDV do ERP: itens do catálogo da empresa (preço e fiscal do servidor) viram NFC-e pela Focus NFe.
+  app.post(
+    `${P}/pdv/nfce`,
+    rota([PERMISSAO_FISCAL.emitir], async (e, req, reply) => {
+      if (!deps.itemCatalogo) throw new ErroFiscal("Catálogo do ERP não ligado ao PDV fiscal.", 503);
+      await exigirProducao(e);
+      const corpo = z
+        .object({
+          chave: z.string(),
+          itens: z
+            .array(z.object({ itemId: z.string().min(1).max(80), quantidade: z.number().positive().max(100_000) }))
+            .min(1)
+            .max(200),
+          pagamentos: z.array(z.object({ forma: z.string(), valorCentavos: z.number().int().positive() })).min(1),
+          consumidor: z.object({ nome: z.string().optional(), documento: z.string().optional() }).optional(),
+        })
+        .parse(req.body ?? {});
+      const itens = [];
+      for (const linha of corpo.itens) {
+        const item = await deps.itemCatalogo(e.tenantId, e.empresaId, linha.itemId);
+        if (!item) throw new ErroFiscal("Item do catálogo não encontrado nesta empresa.", 404);
+        if (item.pendenciasFiscais.length)
+          throw new ErroFiscal(`${item.nome}: ${item.pendenciasFiscais.join(" ")}`, 409);
+        const f = item.fiscal;
+        itens.push({
+          codigo: item.sku || item.id,
+          descricao: (f.descricaoFiscal || item.nome).slice(0, 120),
+          ncm: f.ncm,
+          ...(f.cest ? { cest: f.cest } : {}),
+          cfop: f.cfopInterno,
+          unidade: item.unidade || "UN",
+          quantidade: linha.quantidade,
+          valorUnitarioCentavos: Math.round(item.preco * 100),
+          ...(/^\d{8,14}$/.test(item.codigoBarras) ? { gtin: item.codigoBarras } : {}),
+          ...(f.csosn || f.cstIcms ? { icmsSituacaoTributaria: f.csosn || f.cstIcms } : {}),
+          ...(f.aliquotaIcms !== null && f.aliquotaIcms !== undefined ? { icmsAliquota: f.aliquotaIcms } : {}),
+          ...(f.cstPis ? { pisSituacaoTributaria: f.cstPis } : {}),
+          ...(f.cstCofins ? { cofinsSituacaoTributaria: f.cstCofins } : {}),
+          ...(/^\d$/.test(f.origem) ? { origemMercadoria: Number(f.origem) } : {}),
+        });
+      }
+      const nota = await emissao.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, {
+        chave: corpo.chave,
+        itens,
+        pagamentos: corpo.pagamentos as EntradaNfce["pagamentos"],
+        ...(corpo.consumidor ? { consumidor: corpo.consumidor } : {}),
+        origem: { modulo: "erp", referencia: "pdv" },
+      });
+      if (nota.estado === "rejeitada" || nota.estado === "denegada") reply.code(422);
+      else if (nota.estado === "incerta") reply.code(202);
+      return { ok: nota.estado !== "rejeitada" && nota.estado !== "denegada", nota };
+    }),
+  );
   app.post(`${P}/nfse/emitir`, emitir("nfse"));
   app.post(`${P}/nfe/emitir`, emitir("nfe"));
   app.post(`${P}/nfce/emitir`, emitir("nfce"));

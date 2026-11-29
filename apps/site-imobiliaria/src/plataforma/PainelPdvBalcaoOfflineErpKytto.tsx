@@ -58,6 +58,14 @@ export interface VendaPdvFinalizada {
   itensQtd: number;
 }
 
+const FORMA_FISCAL_PDV: Record<VendaPdvFinalizada["formaPagamento"], string> = {
+  pix_qrcode: "pix",
+  cartao_credito_tef: "credito",
+  cartao_debito_tef: "debito",
+  dinheiro: "dinheiro",
+  crediario_proprio: "crediario",
+};
+
 export default function PainelPdvBalcaoOfflineErpKytto({
   empresaAtivaId = "todas",
   exibirToast,
@@ -66,8 +74,9 @@ export default function PainelPdvBalcaoOfflineErpKytto({
   const [catalogoCarregando, setCatalogoCarregando] = useState(false);
   const [catalogoErro, setCatalogoErro] = useState<string | null>(null);
   const [carrinho, setCarrinho] = useState<ItemVendaPdv[]>([]);
-  // O histórico começa vazio: nenhuma venda ou documento fiscal é fabricado no frontend.
-  const [historicoVendas] = useState<VendaPdvFinalizada[]>([]);
+  // O histórico começa vazio: só entra a NFC-e devolvida pelo servidor (Focus NFe).
+  const [historicoVendas, setHistoricoVendas] = useState<VendaPdvFinalizada[]>([]);
+  const [emitindo, setEmitindo] = useState(false);
   const [buscaProduto, setBuscaProduto] = useState("");
   const [formaPagamentoSelecionada, setFormaPagamentoSelecionada] = useState<
     "pix_qrcode" | "cartao_credito_tef" | "cartao_debito_tef" | "dinheiro" | "crediario_proprio"
@@ -169,7 +178,7 @@ export default function PainelPdvBalcaoOfflineErpKytto({
     setCarrinho((atuais) => atuais.filter((it) => it.id !== id));
   };
 
-  const finalizarVendaBalcaoNfce = () => {
+  const finalizarVendaBalcaoNfce = async () => {
     if (carrinho.length === 0) {
       if (exibirToast) exibirToast("Carrinho vazio! Selecione um item do catálogo ERP.");
       return;
@@ -183,10 +192,66 @@ export default function PainelPdvBalcaoOfflineErpKytto({
       }
       return;
     }
-    if (exibirToast) {
-      exibirToast(
-        "Emissão fiscal indisponível: depende de provedor homologado. O cadastro não autoriza nota; nenhum pagamento, estoque ou histórico foi alterado.",
-      );
+    const forma = FORMA_FISCAL_PDV[formaPagamentoSelecionada];
+    const valorPago =
+      formaPagamentoSelecionada === "dinheiro" ? Math.max(valorRecebidoDinheiro, totalVendaAtual) : totalVendaAtual;
+    setEmitindo(true);
+    try {
+      const resposta = await fetchAutenticado("/api/erp/fiscal/pdv/nfce", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chave: `pdv-${crypto.randomUUID()}`,
+          itens: carrinho.map((it) => ({ itemId: it.itemId, quantidade: it.quantidade })),
+          pagamentos: [{ forma, valorCentavos: Math.round(valorPago * 100) }],
+        }),
+      });
+      const corpo = (await resposta.json().catch(() => ({}))) as {
+        erro?: string;
+        nota?: {
+          id: string;
+          estado: string;
+          numero: string | null;
+          serie: string | null;
+          chaveAcesso: string | null;
+          mensagem: string | null;
+          criadoEm: string;
+        };
+      };
+      const nota = corpo.nota;
+      if (!nota) {
+        if (exibirToast) exibirToast(corpo.erro ?? "Não foi possível emitir a NFC-e. Nada foi alterado.");
+        return;
+      }
+      const autorizada = nota.estado === "autorizada";
+      setHistoricoVendas((atual) => [
+        {
+          id: nota.id,
+          numeroVenda: nota.id.slice(0, 8),
+          numeroNfce: nota.numero ?? "—",
+          serie: nota.serie ?? "—",
+          chaveAcessoNfce: nota.chaveAcesso ?? "",
+          dataHora: new Date(nota.criadoEm).toLocaleString("pt-BR"),
+          formaPagamento: formaPagamentoSelecionada,
+          valorTotal: totalVendaAtual,
+          troco: trocoCalculado || undefined,
+          modoEmissao: "online_sefaz",
+          sincronizadoSefaz: autorizada,
+          itensQtd: carrinho.reduce((acc, it) => acc + it.quantidade, 0),
+        },
+        ...atual,
+      ]);
+      if (autorizada) setCarrinho([]);
+      if (exibirToast)
+        exibirToast(
+          autorizada
+            ? `NFC-e ${nota.numero} autorizada.`
+            : `NFC-e ${nota.estado}${nota.mensagem ? `: ${nota.mensagem}` : ""}.`,
+        );
+    } catch {
+      if (exibirToast) exibirToast("Sem conexão com o servidor: nenhuma NFC-e foi emitida.");
+    } finally {
+      setEmitindo(false);
     }
   };
 
@@ -607,7 +672,7 @@ export default function PainelPdvBalcaoOfflineErpKytto({
             <button
               type="button"
               onClick={finalizarVendaBalcaoNfce}
-              disabled={carrinho.length === 0}
+              disabled={carrinho.length === 0 || emitindo}
               style={{
                 width: "100%",
                 background: "#64748b",

@@ -1,6 +1,7 @@
 import { CheckCircle2, Edit, FileText, Paperclip, Plus, Printer, Send, Trash2, Upload, X } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { fetchAutenticado } from "../lib/api";
 
 export interface AnexoOtica {
   id: string;
@@ -267,12 +268,23 @@ export default function PainelOticaNfceCaixa() {
   const [novoAnexoTipo, setNovoAnexoTipo] = useState<AnexoOtica["tipo"]>("receita_oftalmo");
 
   // Venda PDV
-  const [clientePdv, setClientePdv] = useState("Cleuza Regina dos Santos");
-  const [cpfPdv, setCpfPdv] = useState("042.891.221-50");
-  const [itemPdv, setItemPdv] = useState("Óculos Completo Armação Titanium + Lente Crizal");
-  const [valorPdv, setValorPdv] = useState(1280.0);
+  const [clientePdv, setClientePdv] = useState("");
+  const [cpfPdv, setCpfPdv] = useState("");
+  const [itemPdv, setItemPdv] = useState("");
+  const [ncmPdv, setNcmPdv] = useState("");
+  const [valorPdv, setValorPdv] = useState(0);
   const [formaPdv, setFormaPdv] = useState("Pix Dinâmico");
-  const [chaveNfceGerada, setChaveNfceGerada] = useState<string | null>(null);
+  const [emitindoPdv, setEmitindoPdv] = useState(false);
+  // NFC-e devolvida pelo servidor (Focus NFe). Chave, número e protocolo só existem se o provedor devolveu.
+  const [notaPdv, setNotaPdv] = useState<{
+    estado: string;
+    numeroNfce: string | null;
+    chaveAcesso: string | null;
+    protocoloAutorizacao: string | null;
+    cnpjEmitente: string;
+    ambiente: string;
+    mensagem: string | null;
+  } | null>(null);
 
   // Form states para Nova/Edição OS
   const [formOs, setFormOs] = useState<Partial<OsLaboratorio>>({});
@@ -474,23 +486,65 @@ export default function PainelOticaNfceCaixa() {
     exibirToast(`✓ WhatsApp enviado para ${os.clienteTelefone}: "${msg.slice(0, 50)}..."`);
   };
 
-  // EMITIR NFC-e SEFAZ-MT NO PDV
-  const emitirNfceSefaz = () => {
-    const randomChave = `512611${Date.now().toString().padEnd(38, "0").slice(0, 38)}`;
-    setChaveNfceGerada(randomChave);
-
-    const lojasAtualizadas = lojas.map((l) =>
-      l.id === lojaSelecionada.id
-        ? {
-            ...l,
-            saldoCaixa: l.saldoCaixa + valorPdv,
-            totalVendasDia: l.totalVendasDia + valorPdv,
-          }
-        : l,
-    );
-    atualizarEGuardarLojas(lojasAtualizadas);
-
-    exibirToast("✓ NFC-e Modelo 65 Autorizada pela SEFAZ-MT! DANFE e QR Code gerados com sucesso.");
+  // EMITIR NFC-e NO PDV: pelo servidor (fiscal do ERP, Focus NFe), nunca montada no navegador.
+  const FORMA_PDV: Record<string, string> = {
+    "Pix Dinâmico": "pix",
+    "Cartão de Crédito": "cartao_credito",
+    "Cartão de Débito": "cartao_debito",
+  };
+  const emitirNfceSefaz = async () => {
+    const forma = FORMA_PDV[formaPdv];
+    if (!forma) {
+      exibirToast("Forma de pagamento sem emissão fiscal no balcão: use Pix ou cartão.");
+      return;
+    }
+    setEmitindoPdv(true);
+    try {
+      const resp = await fetchAutenticado("/api/otica/vendas/pdv-balcao", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          chave: `otica-${crypto.randomUUID()}`,
+          lojaId: lojaSelecionada.id,
+          ...(clientePdv ? { clienteNome: clientePdv } : {}),
+          ...(cpfPdv ? { clienteCpf: cpfPdv } : {}),
+          itensVenda: [
+            {
+              descricao: itemPdv,
+              tipo: "armacao",
+              ncm: ncmPdv,
+              quantidade: 1,
+              valorUnitarioCentavos: Math.round(valorPdv * 100),
+            },
+          ],
+          formaPagamento: forma,
+        }),
+      });
+      const corpo = (await resp.json().catch(() => ({}))) as {
+        erro?: string;
+        venda?: { documentoFiscal: NonNullable<typeof notaPdv> };
+      };
+      const doc = corpo.venda?.documentoFiscal;
+      if (!doc) {
+        exibirToast(corpo.erro ?? "Não foi possível emitir a NFC-e.");
+        return;
+      }
+      setNotaPdv(doc);
+      if (doc.estado === "autorizada") {
+        atualizarEGuardarLojas(
+          lojas.map((l) =>
+            l.id === lojaSelecionada.id
+              ? { ...l, saldoCaixa: l.saldoCaixa + valorPdv, totalVendasDia: l.totalVendasDia + valorPdv }
+              : l,
+          ),
+        );
+        exibirToast(`NFC-e ${doc.numeroNfce} autorizada (${doc.ambiente}).`);
+      } else exibirToast(`NFC-e ${doc.estado}${doc.mensagem ? `: ${doc.mensagem}` : ""}.`);
+    } catch {
+      exibirToast("Sem conexão com o servidor: nenhuma NFC-e foi emitida.");
+    } finally {
+      setEmitindoPdv(false);
+    }
   };
 
   // ABRIR/FECHAR CAIXA DA LOJA
@@ -997,11 +1051,11 @@ export default function PainelOticaNfceCaixa() {
         <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 24 }}>
           <div style={{ marginBottom: 20 }}>
             <h3 style={{ fontSize: 18, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-              Frente de Caixa PDV & Emissor Oficial de NFC-e (Modelo 65 — SEFAZ-MT)
+              Frente de Caixa PDV & NFC-e (Modelo 65)
             </h3>
             <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-              Loja Selecionada: <strong>{lojaSelecionada.nome}</strong> · CNPJ: 11.222.333/0001-81 · SEFAZ Mato Grosso
-              Produção
+              Loja Selecionada: <strong>{lojaSelecionada.nome}</strong> · Emissão pela Focus NFe com o cadastro fiscal
+              da empresa (Fiscal do ERP)
             </p>
           </div>
 
@@ -1067,6 +1121,25 @@ export default function PainelOticaNfceCaixa() {
                   />
                 </div>
 
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    NCM do item (8 dígitos)
+                  </label>
+                  <input
+                    type="text"
+                    value={ncmPdv}
+                    onChange={(e) => setNcmPdv(e.target.value)}
+                    placeholder="0000.00.00"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
                   <div>
                     <label
@@ -1118,6 +1191,7 @@ export default function PainelOticaNfceCaixa() {
                 <button
                   type="button"
                   onClick={emitirNfceSefaz}
+                  disabled={emitindoPdv}
                   style={{
                     marginTop: 10,
                     padding: "12px",
@@ -1131,7 +1205,7 @@ export default function PainelOticaNfceCaixa() {
                     boxShadow: "0 4px 10px rgba(2, 132, 199, 0.25)",
                   }}
                 >
-                  Emitir & Transmitir NFC-e SEFAZ-MT
+                  {emitindoPdv ? "Emitindo..." : "Emitir NFC-e"}
                 </button>
               </div>
             </div>
@@ -1141,12 +1215,10 @@ export default function PainelOticaNfceCaixa() {
               <div
                 style={{ textAlign: "center", borderBottom: "1px dashed #cbd5e1", paddingBottom: 12, marginBottom: 12 }}
               >
-                <strong style={{ display: "block", fontSize: 14, color: "#0f172a" }}>
-                  CASA NOVA OTICA E CONSTRUTORA LTDA
-                </strong>
+                <strong style={{ display: "block", fontSize: 14, color: "#0f172a" }}>{lojaSelecionada.nome}</strong>
                 <span style={{ fontSize: 11, color: "#64748b" }}>{lojaSelecionada.endereco}</span>
                 <div style={{ fontSize: 11, color: "#64748b", marginTop: 2 }}>
-                  CNPJ: 11.222.333/0001-81 · IE: 13.984.102-0
+                  CNPJ emitente: {notaPdv?.cnpjEmitente ?? "—"}
                 </div>
                 <div style={{ fontSize: 13, fontWeight: 800, color: "#0284c7", marginTop: 6 }}>
                   DANFE NFC-e — Documento Auxiliar da Nota Fiscal de Consumidor Eletrônica
@@ -1185,14 +1257,19 @@ export default function PainelOticaNfceCaixa() {
                 </div>
                 <div style={{ marginTop: 10, padding: 10, background: "#f8fafc", borderRadius: 6, fontSize: 11 }}>
                   <div>
-                    Status SEFAZ-MT: <strong style={{ color: "#16a34a" }}>Autorizada para Uso</strong>
+                    Situação:{" "}
+                    <strong style={{ color: notaPdv?.estado === "autorizada" ? "#16a34a" : "#b45309" }}>
+                      {notaPdv ? notaPdv.estado : "nenhuma NFC-e emitida"}
+                    </strong>
+                    {notaPdv?.mensagem ? ` · ${notaPdv.mensagem}` : ""}
                   </div>
                   <div>
-                    Protocolo: <strong style={{ fontFamily: "monospace" }}>151260009481920</strong>
+                    Protocolo:{" "}
+                    <strong style={{ fontFamily: "monospace" }}>{notaPdv?.protocoloAutorizacao ?? "—"}</strong>
                   </div>
                   <div>Chave de Acesso Modelo 65:</div>
                   <div style={{ fontFamily: "monospace", fontSize: 10, wordBreak: "break-all", color: "#0284c7" }}>
-                    {chaveNfceGerada || "51261100000000000191650010000048191000048194"}
+                    {notaPdv?.chaveAcesso ?? "—"}
                   </div>
                 </div>
               </div>

@@ -91,109 +91,149 @@ export function calcularProbabilidadeRecompraWeibull(diasDesdeUltimaCompra: numb
   };
 }
 
-export async function registrarOticaOnda33(app: FastifyInstance) {
-  // 1. VENDA BALCÃO PDV COM BAIXA DE ESTOQUE REAL E NFC-E
+/** Emissão de NFC-e do balcão pelo fiscal do ERP (Focus NFe), na empresa da sessão de quem vende. */
+export interface DepsOticaOnda33 {
+  emitirNfce?: (
+    autorizacao: string | undefined,
+    entrada: {
+      chave: string;
+      consumidor?: { nome?: string; documento?: string };
+      itens: {
+        codigo: string;
+        descricao: string;
+        ncm: string;
+        cfop?: string;
+        gtin?: string;
+        quantidade: number;
+        valorUnitarioCentavos: number;
+      }[];
+      pagamentos: { forma: "pix" | "credito" | "debito" | "crediario"; valorCentavos: number }[];
+    },
+  ) => Promise<{
+    estado: string;
+    numero: string | null;
+    serie: string | null;
+    chaveAcesso: string | null;
+    protocolo: string | null;
+    qrcodeUrl: string | null;
+    urlConsulta: string | null;
+    mensagem: string | null;
+    ambiente: string;
+    cnpjEmitente: string;
+  }>;
+}
+
+const FORMA_FISCAL = {
+  pix: "pix",
+  cartao_credito: "credito",
+  cartao_debito: "debito",
+  crediario_proprio: "crediario",
+} as const;
+
+export async function registrarOticaOnda33(app: FastifyInstance, deps: DepsOticaOnda33 = {}) {
+  // 1. VENDA BALCÃO PDV COM NFC-E PELA FOCUS NFE (chave, número e protocolo só do provedor)
   app.post("/api/otica/vendas/pdv-balcao", async (req, reply) => {
     try {
       const schema = z.object({
+        chave: z.string().regex(/^[a-zA-Z0-9_:.-]{8,120}$/),
         lojaId: z.string().default("otica-loja-01"),
-        vendedorNome: z.string().default("Camila Vendedora"),
-        clienteNome: z.string(),
-        clienteCpf: z.string(),
-        itensVenda: z.array(
-          z.object({
-            codigoEan: z.string(),
-            descricao: z.string(),
-            tipo: z.enum(["armacao", "lente_oftalmica", "solar", "acessorio"]),
-            loteEstoque: z.string(),
-            quantidade: z.number().int().positive(),
-            valorUnitarioCentavos: z.number().int().positive(),
-          }),
-        ),
+        vendedorNome: z.string().optional(),
+        clienteNome: z.string().optional(),
+        clienteCpf: z.string().optional(),
+        itensVenda: z
+          .array(
+            z.object({
+              codigoEan: z.string().optional(),
+              descricao: z.string().min(2).max(120),
+              tipo: z.enum(["armacao", "lente_oftalmica", "solar", "acessorio"]),
+              loteEstoque: z.string().optional(),
+              ncm: z.string().regex(/^\d{4}\.?\d{2}\.?\d{2}$/, "Informe o NCM do item (8 dígitos)."),
+              cfop: z
+                .string()
+                .regex(/^\d{4}$/)
+                .optional(),
+              quantidade: z.number().int().positive(),
+              valorUnitarioCentavos: z.number().int().positive(),
+            }),
+          )
+          .min(1),
         formaPagamento: z.enum(["pix", "cartao_credito", "cartao_debito", "crediario_proprio"]),
         parcelas: z.number().int().min(1).max(10).default(1),
-        documentoFiscal: z
-          .object({
-            numeroNfce: z.number().int().positive().optional(),
-            serie: z.number().int().positive().optional(),
-            chaveAcesso: z.string().length(44).optional(),
-            protocoloAutorizacaoSefazMt: z.string().optional(),
-            urlQrCodeSefaz: z.string().url().optional(),
-          })
-          .optional(),
       });
 
       const parsed = schema.safeParse(req.body);
       if (!parsed.success) {
-        return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
+        const i = parsed.error.issues[0];
+        return reply
+          .status(400)
+          .send({ ok: false, erro: i ? `${i.path.join(".")}: ${i.message}` : "Payload inválido" });
       }
+      if (!deps.emitirNfce)
+        return reply.status(503).send({ ok: false, erro: "Emissor de NFC-e (Focus NFe) não configurado." });
 
-      const { lojaId, vendedorNome, clienteNome, clienteCpf, itensVenda, formaPagamento, parcelas } = parsed.data;
-      const loja = LOJAS_OTICA_TANGARA.find((l) => l.id === lojaId) ?? (LOJAS_OTICA_TANGARA[0] as LojaOticaInfo);
+      const { chave, lojaId, vendedorNome, clienteNome, clienteCpf, itensVenda, formaPagamento, parcelas } =
+        parsed.data;
+      const totalCentavos = itensVenda.reduce((acc, item) => acc + item.valorUnitarioCentavos * item.quantidade, 0);
+      const documento = clienteCpf?.replace(/\D/g, "");
 
-      const subtotalCentavos = itensVenda.reduce((acc, item) => acc + item.valorUnitarioCentavos * item.quantidade, 0);
-      const descontoCentavos = formaPagamento === "pix" ? Math.round(subtotalCentavos * 0.05) : 0;
-      const totalLiquidoCentavos = subtotalCentavos - descontoCentavos;
-
-      const vendaNumero = `VND-OT-${Date.now().toString(36).toUpperCase()}`;
-      const sefaz = parsed.data.documentoFiscal;
-      const nfceNumero = sefaz?.numeroNfce ?? 100001;
-      const cnpjNumeros = loja.cnpj.replace(/\D/g, "").padStart(14, "0");
-      const chaveNfce =
-        sefaz?.chaveAcesso ?? `512611${cnpjNumeros}65001${String(nfceNumero).padStart(9, "0")}1004891234`;
-      const protocoloAutorizacaoSefazMt = sefaz?.protocoloAutorizacaoSefazMt ?? null;
-
-      const baixasEstoqueKardex = itensVenda.map((it) => ({
-        item: it.descricao,
-        ean: it.codigoEan,
-        lote: it.loteEstoque,
-        quantidadeBaixada: it.quantidade,
-        lojaOrigem: loja.nome,
-        statusEstoque: "BAIXA_CONFIRMADA",
-        dataHoraMovimento: new Date().toISOString(),
-      }));
-
-      const valorFormatado = (totalLiquidoCentavos / 100).toFixed(2).replace(".", ",");
-
-      return reply.status(200).send({
-        ok: true,
-        venda: {
-          numeroVenda: vendaNumero,
-          loja: loja.nome,
-          cnpjEmissor: loja.cnpj,
-          vendedor: vendedorNome,
-          cliente: {
-            nome: clienteNome,
-            cpfMascarado: `${clienteCpf.slice(0, 3)}.***.***-${clienteCpf.slice(-2)}`,
-          },
-          totais: {
-            subtotalCentavos,
-            descontoCentavos,
-            totalLiquidoCentavos,
-            totalLiquidoFormatado: `R$ ${valorFormatado}`,
-          },
-          pagamento: {
-            forma: formaPagamento,
-            parcelas,
-            valorParcelaCentavos: Math.round(totalLiquidoCentavos / parcelas),
-            status: "APROVADO_IMEDIATO",
-          },
-          documentoFiscal: {
-            modelo: "NFC-e (Nota Fiscal de Consumidor Eletrônica - Mod 65)",
-            numeroNfce: nfceNumero,
-            serie: sefaz?.serie ?? 1,
-            chaveAcesso: chaveNfce,
-            protocoloAutorizacaoSefazMt,
-            urlQrCodeSefaz:
-              sefaz?.urlQrCodeSefaz ??
-              (chaveNfce ? `https://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveNfce}` : null),
-          },
-          movimentacaoKardex: baixasEstoqueKardex,
-        },
+      const nota = await deps.emitirNfce(req.headers.authorization, {
+        chave,
+        ...(clienteNome || documento
+          ? { consumidor: { ...(clienteNome ? { nome: clienteNome } : {}), ...(documento ? { documento } : {}) } }
+          : {}),
+        itens: itensVenda.map((it, i) => ({
+          codigo: it.codigoEan || `${it.tipo}-${i + 1}`,
+          descricao: it.descricao,
+          ncm: it.ncm,
+          ...(it.cfop ? { cfop: it.cfop } : {}),
+          ...(it.codigoEan && /^\d{8,14}$/.test(it.codigoEan) ? { gtin: it.codigoEan } : {}),
+          quantidade: it.quantidade,
+          valorUnitarioCentavos: it.valorUnitarioCentavos,
+        })),
+        pagamentos: [{ forma: FORMA_FISCAL[formaPagamento], valorCentavos: totalCentavos }],
       });
+
+      const autorizada = nota.estado === "autorizada";
+      return reply
+        .status(autorizada ? 200 : nota.estado === "rejeitada" || nota.estado === "denegada" ? 422 : 202)
+        .send({
+          ok: autorizada,
+          venda: {
+            lojaId,
+            vendedor: vendedorNome ?? null,
+            cliente: {
+              nome: clienteNome ?? null,
+              cpfMascarado: documento ? `***${documento.slice(-4)}` : null,
+            },
+            totais: { totalCentavos },
+            pagamento: { forma: formaPagamento, parcelas },
+            documentoFiscal: {
+              modelo: "NFC-e (modelo 65)",
+              estado: nota.estado,
+              ambiente: nota.ambiente,
+              cnpjEmitente: nota.cnpjEmitente,
+              numeroNfce: nota.numero,
+              serie: nota.serie,
+              chaveAcesso: nota.chaveAcesso,
+              protocoloAutorizacao: nota.protocolo,
+              urlQrCode: nota.qrcodeUrl,
+              urlConsulta: nota.urlConsulta,
+              mensagem: nota.mensagem,
+            },
+            // Estoque não é baixado aqui: a baixa é feita pelo estoque da ótica.
+          },
+        });
     } catch (err: unknown) {
+      if (err instanceof z.ZodError) {
+        const i = err.issues[0];
+        return reply
+          .status(400)
+          .send({ ok: false, erro: i ? `${i.path.join(".")}: ${i.message}` : "Dados inválidos." });
+      }
+      const status = (err as { status?: number }).status;
       const msg = err instanceof Error ? err.message : String(err);
-      return reply.status(500).send({ ok: false, erro: "Falha ao processar venda", detalhe: msg });
+      if (status && status >= 400 && status < 600) return reply.status(status).send({ ok: false, erro: msg });
+      return reply.status(500).send({ ok: false, erro: "Falha ao processar venda." });
     }
   });
 

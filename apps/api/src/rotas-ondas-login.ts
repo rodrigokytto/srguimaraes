@@ -4,7 +4,7 @@ import { registrarErpCompletoOnda34 } from "./erp-completo-onda34.ts";
 import { registrarImobiliariaAvancadaOnda35 } from "./imobiliaria-avancada-onda35.ts";
 import { registrarIntegracaoSeguraOnda36 } from "./integracao-segura-onda36.ts";
 import { registrarNossaGenteOnda34 } from "./nossa-gente-onda34.ts";
-import { registrarOticaOnda33 } from "./otica-onda33.ts";
+import { type DepsOticaOnda33, registrarOticaOnda33 } from "./otica-onda33.ts";
 import { type DepsPlataformaAvancada, registrarRotasPlataformaAvancada } from "./plataforma-avancada-rotas.ts";
 import { registrarPlataformaCompletaOnda34 } from "./plataforma-completa-onda34.ts";
 import { registrarPlataformaErpOnda33 } from "./plataforma-erp-onda33.ts";
@@ -48,10 +48,14 @@ export async function registrarPlataformaAvancadaComLogin(
  * Rotas das ondas 33 a 36: só com sessão da equipe. Antes, as 50 respondiam sem login, e algumas recebiam CPF e
  * grau de receita.
  */
-export async function registrarOndasComLogin(app: FastifyInstance, sessao: Sessao) {
+export async function registrarOndasComLogin(
+  app: FastifyInstance,
+  sessao: Sessao,
+  deps: { otica?: DepsOticaOnda33 } = {},
+) {
   await registrarComLogin(app, sessao, async (escopo) => {
     await registrarConstrutoraOnda33(escopo);
-    await registrarOticaOnda33(escopo);
+    await registrarOticaOnda33(escopo, deps.otica);
     await registrarPlataformaErpOnda33(escopo);
     await registrarErpCompletoOnda34(escopo);
     await registrarNossaGenteOnda34(escopo);

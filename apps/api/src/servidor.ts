@@ -70,6 +70,7 @@ import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -780,8 +781,9 @@ const razaoErp = await registrarRazaoErp(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
 });
+const catalogoErpFiscal = new ServicoCatalogoErp(registros("construtora"));
 // Fiscal do ERP: NFS-e, NF-e e NFC-e pela Focus NFe (token no cofre; sem ele, 503), por empresa.
-await registrarFiscalErp(app, {
+const fiscalErp = await registrarFiscalErp(app, {
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   repositorio: registros("fiscal"),
@@ -790,6 +792,9 @@ await registrarFiscalErp(app, {
     process.env.FOCUS_NFE_TOKEN ||
     process.env.FOCUS_NFSE_TOKEN,
   tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
+  // PDV do ERP: preço e cadastro fiscal do item vêm do catálogo gravado da empresa.
+  itemCatalogo: async (tenantId, empresaId, id) =>
+    catalogoErpFiscal.obter({ tenantId, empresaId, empresaNome: "", ator: "pdv-fiscal" }, id).catch(() => null),
 });
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),
@@ -1412,7 +1417,15 @@ registrarRotasResolveIa(app, {
     : undefined,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
-await registrarOndasComLogin(app, sessaoVigente);
+await registrarOndasComLogin(app, sessaoVigente, {
+  // NFC-e do balcão da ótica pelo fiscal do ERP (Focus NFe), na empresa da sessão de quem vende.
+  otica: {
+    emitirNfce: async (autorizacao, entrada) => {
+      const e = await fiscalErp.escopo(autorizacao, ["otica.vender", "fiscal.nfse.homologacao"]);
+      return fiscalErp.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, { ...entrada, origem: { modulo: "otica" } });
+    },
+  },
+});
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

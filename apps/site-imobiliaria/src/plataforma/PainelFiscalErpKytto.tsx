@@ -693,10 +693,19 @@ export default function PainelFiscalErpKytto({
   const [emitindoNfse, setEmitindoNfse] = useState(false);
 
   // Formulário 2: NF-e Mod 55 SEFAZ-MT
-  const [nfeDestinatario, setNfeDestinatario] = useState("Condomínio Edifício Royal Park");
-  const [nfeCnpjCpf, setNfeCnpjCpf] = useState("04.882.910/0001-33");
-  const [nfeIe, setNfeIe] = useState("13.987.654-3");
-  const [nfeEndereco, setNfeEndereco] = useState("Rua Sebastião Barreto, 450 - Jd. Europa, Tangará da Serra - MT");
+  const [nfeDestinatario, setNfeDestinatario] = useState("");
+  const [nfeCnpjCpf, setNfeCnpjCpf] = useState("");
+  const [nfeIe, setNfeIe] = useState("");
+  // Endereço do destinatário em campos (a NF-e exige logradouro, número, bairro, município IBGE, UF e CEP).
+  const [nfeEnd, setNfeEnd] = useState({
+    logradouro: "",
+    numero: "",
+    bairro: "",
+    municipio: "",
+    codigoMunicipioIbge: "",
+    uf: "MT",
+    cep: "",
+  });
   const [nfeNaturezaOperacao, setNfeNaturezaOperacao] = useState("Venda de mercadoria adquirida de terceiros");
   const [nfeModalidadeFrete, setNfeModalidadeFrete] = useState("0 - Por conta do emitente (CIF)");
   const [nfeValorFrete, setNfeValorFrete] = useState("350.00");
@@ -832,172 +841,82 @@ export default function PainelFiscalErpKytto({
       );
   };
 
+  const itensParaApi = (itens: ItemNotaFiscalDetalhado[]) =>
+    itens.map((it, i) => ({
+      codigo: it.id || String(i + 1),
+      descricao: it.descricao,
+      ncm: it.ncm ?? "",
+      cfop: (it.cfop ?? "5102").replace(/\D/g, ""),
+      unidade: it.unidade || "UN",
+      quantidade: it.quantidade,
+      valorUnitarioCentavos: Math.round(it.valorUnitario * 100),
+      ...(it.cst ? { icmsSituacaoTributaria: it.cst } : {}),
+      ...(it.aliquotaIcms !== undefined ? { icmsAliquota: it.aliquotaIcms } : {}),
+    }));
+  const FORMA_PAGAMENTO_API: Record<string, string> = {
+    "01": "dinheiro",
+    "02": "cheque",
+    "03": "credito",
+    "04": "debito",
+    "05": "crediario",
+    "15": "boleto",
+    "17": "pix",
+  };
+
   const handleEmitirNfe = async (e: React.FormEvent) => {
     e.preventDefault();
     const totalProdutos = nfeItens.reduce((acc, it) => acc + it.valorTotal, 0);
-    const frete = parseFloat(nfeValorFrete) || 0;
-    const totalNfe = totalProdutos + frete;
-    const totalIcms = nfeItens.reduce((acc, it) => acc + (it.valorIcms || 0), 0);
-
     setEmitindoNfe(true);
-    try {
-      const resp = await fetchAutenticado("/api/erp/fiscal/nfe/emitir", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          destinatario: {
-            razaoSocial: nfeDestinatario,
-            cnpjCpf: nfeCnpjCpf,
-            ie: nfeIe,
-            endereco: nfeEndereco,
-          },
-          naturezaOperacao: nfeNaturezaOperacao,
-          itens: nfeItens,
-          transporte: {
-            modalidadeFrete: nfeModalidadeFrete,
-            valorFrete: frete,
-            transportadora: nfeTransportadora,
-            volumes: parseInt(nfeVolumes, 10) || 1,
-          },
-        }),
-      });
-
-      if (resp.ok) {
-        const resultado = await resp.json();
-        if (resultado.nota) {
-          setNotasFiscais((prev) => [resultado.nota, ...prev]);
-          setNotaSelecionada(resultado.nota);
-          setModalNovaNota(false);
-          setModalDanfe(true);
-          if (exibirToast)
-            exibirToast(
-              `NF-e ${resultado.nota.numero} autorizada na SEFAZ-MT! Chave: ${resultado.nota.chaveAcesso.slice(0, 15)}...`,
-            );
-          return;
-        }
-      }
-    } catch {
-      // Fallback offline
-    } finally {
-      setEmitindoNfe(false);
+    const { nota, erro } = await enviarNotaFiscal("/api/erp/fiscal/nfe/emitir", {
+      chave: `erp-nfe-${crypto.randomUUID()}`,
+      naturezaOperacao: nfeNaturezaOperacao.slice(0, 60),
+      destinatario: {
+        nome: nfeDestinatario.slice(0, 60),
+        documento: nfeCnpjCpf,
+        ...(nfeIe ? { inscricaoEstadual: nfeIe } : {}),
+        endereco: nfeEnd,
+      },
+      itens: itensParaApi(nfeItens),
+      pagamentos: [{ forma: "boleto", valorCentavos: Math.round(totalProdutos * 100) }],
+    });
+    setEmitindoNfe(false);
+    if (nota) {
+      setNotasFiscais((prev) => [nota, ...prev]);
+      setNotaSelecionada(nota);
+      setModalNovaNota(false);
     }
-
-    const numSeq = Math.floor(43 + Math.random() * 20);
-    const chaveGerada = `51261156099531000138550010000000${String(numSeq).padStart(2, "0")}100${Math.floor(10000000 + Math.random() * 90000000)}`;
-    const novaNotaLocal: NotaFiscalItem = {
-      id: `nf-${Date.now()}`,
-      numero: `NF-e 2026/00${numSeq}`,
-      tipo: "NF-e Mod 55",
-      cliente: nfeDestinatario,
-      documento: nfeCnpjCpf,
-      servicoOuItem: nfeItens.map((i) => `${i.quantidade}x ${i.descricao}`).join(", "),
-      valorBruto: totalNfe,
-      icms: totalIcms,
-      aliquotaIcms: "17.0%",
-      status: "AUTORIZADA",
-      dataEmissao:
-        new Date().toLocaleDateString("pt-BR") +
-        " " +
-        new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      chaveAcesso: chaveGerada,
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo: `1512600${Math.floor(10000000 + Math.random() * 90000000)}`,
-      empresaEmitenteId: "emp-estralo",
-      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
-      cnpjEmitente: "56.099.531/0001-38",
-      imEmitente: "33102",
-      ieEmitente: "13.456.789-0",
-      modalidadeFrete: nfeModalidadeFrete,
-      valorFrete: frete,
-      transportadora: nfeTransportadora,
-      volumes: parseInt(nfeVolumes, 10) || 1,
-      itens: nfeItens,
-    };
-    setNotasFiscais((prev) => [novaNotaLocal, ...prev]);
-    setNotaSelecionada(novaNotaLocal);
-    setModalNovaNota(false);
-    setModalDanfe(true);
-    if (exibirToast) exibirToast(`NF-e ${novaNotaLocal.numero} autorizada com sucesso na SEFAZ-MT!`);
+    if (exibirToast)
+      exibirToast(erro ?? (nota?.status === "AUTORIZADA" ? `${nota.numero} autorizada.` : `NF-e: ${nota?.status}.`));
   };
 
   const handleEmitirNfce = async (e: React.FormEvent) => {
     e.preventDefault();
     const totalVenda = nfceItens.reduce((acc, it) => acc + it.valorTotal, 0);
-    const totalIcms = nfceItens.reduce((acc, it) => acc + (it.valorIcms || 0), 0);
     const pago = parseFloat(nfceValorPago) || totalVenda;
-    const troco = Math.max(0, pago - totalVenda);
-
+    const forma = FORMA_PAGAMENTO_API[nfceFormaPagamento.slice(0, 2)] ?? "outro";
     setEmitindoNfce(true);
-    try {
-      const resp = await fetchAutenticado("/api/erp/fiscal/nfce/emitir", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          consumidor: {
-            nome: nfceConsumidor,
-            cpf: nfceCpf || undefined,
-          },
-          itens: nfceItens,
-          pagamento: {
-            forma: nfceFormaPagamento,
-            valorPago: pago,
-          },
-        }),
-      });
-
-      if (resp.ok) {
-        const resultado = await resp.json();
-        if (resultado.nota) {
-          setNotasFiscais((prev) => [resultado.nota, ...prev]);
-          setNotaSelecionada(resultado.nota);
-          setModalNovaNota(false);
-          setModalCupomNfceTermico(true);
-          if (exibirToast) exibirToast(`NFC-e ${resultado.nota.numero} autorizada no PDV SEFAZ-MT! QR-Code gerado.`);
-          return;
-        }
-      }
-    } catch {
-      // Fallback offline
-    } finally {
-      setEmitindoNfce(false);
+    const consumidorNomeado = nfceConsumidor && nfceConsumidor !== "Consumidor Final";
+    const { nota, erro } = await enviarNotaFiscal("/api/erp/fiscal/nfce/emitir", {
+      chave: `erp-nfce-${crypto.randomUUID()}`,
+      ...(consumidorNomeado || nfceCpf
+        ? {
+            consumidor: {
+              ...(consumidorNomeado ? { nome: nfceConsumidor.slice(0, 60) } : {}),
+              ...(nfceCpf ? { documento: nfceCpf } : {}),
+            },
+          }
+        : {}),
+      itens: itensParaApi(nfceItens),
+      pagamentos: [{ forma, valorCentavos: Math.round(pago * 100) }],
+    });
+    setEmitindoNfce(false);
+    if (nota) {
+      setNotasFiscais((prev) => [nota, ...prev]);
+      setNotaSelecionada(nota);
+      setModalNovaNota(false);
     }
-
-    const numSeq = Math.floor(16 + Math.random() * 20);
-    const chaveGerada = `51261156099531000138650010000000${String(numSeq).padStart(2, "0")}100${Math.floor(10000000 + Math.random() * 90000000)}`;
-    const qrUrl = `https://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveGerada}|2|1|1|7B8A9C1D2E3F4A5B6C7D8E9F0A1B2C3D4E5F6A7B`;
-    const novaNotaLocal: NotaFiscalItem = {
-      id: `nf-${Date.now()}`,
-      numero: `NFC-e 2026/00${numSeq}`,
-      tipo: "NFC-e Mod 65",
-      cliente: nfceConsumidor,
-      documento: nfceCpf ? `CPF ${nfceCpf}` : "CPF Não Informado",
-      servicoOuItem: nfceItens.map((i) => `${i.quantidade}x ${i.descricao}`).join(", "),
-      valorBruto: totalVenda,
-      icms: totalIcms,
-      aliquotaIcms: "17.0%",
-      status: "AUTORIZADA",
-      dataEmissao:
-        new Date().toLocaleDateString("pt-BR") +
-        " " +
-        new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
-      chaveAcesso: chaveGerada,
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo: `1512600${Math.floor(10000000 + Math.random() * 90000000)}`,
-      empresaEmitenteId: "emp-estralo",
-      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
-      cnpjEmitente: "56.099.531/0001-38",
-      imEmitente: "33102",
-      ieEmitente: "13.456.789-0",
-      formaPagamento: nfceFormaPagamento,
-      troco: troco,
-      qrCodeUrl: qrUrl,
-      itens: nfceItens,
-    };
-    setNotasFiscais((prev) => [novaNotaLocal, ...prev]);
-    setNotaSelecionada(novaNotaLocal);
-    setModalNovaNota(false);
-    setModalCupomNfceTermico(true);
-    if (exibirToast) exibirToast(`NFC-e ${novaNotaLocal.numero} emitida com sucesso! Visualizando Cupom 80mm.`);
+    if (exibirToast)
+      exibirToast(erro ?? (nota?.status === "AUTORIZADA" ? `${nota.numero} autorizada.` : `NFC-e: ${nota?.status}.`));
   };
 
   const handleConfirmarCancelamento = async () => {
@@ -4047,25 +3966,34 @@ export default function PainelFiscalErpKytto({
                     </div>
 
                     <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr", gap: 12 }}>
-                      <div>
-                        <label
-                          style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}
-                        >
-                          Endereço Completo de Entrega / Destino
-                        </label>
-                        <input
-                          type="text"
-                          value={nfeEndereco}
-                          onChange={(e) => setNfeEndereco(e.target.value)}
-                          placeholder="Rua Sebastião Barreto, 450 - Jd. Europa, Tangará da Serra - MT"
-                          style={{
-                            width: "100%",
-                            padding: "9px 12px",
-                            borderRadius: 8,
-                            border: "1px solid #cbd5e1",
-                            fontSize: 13,
-                          }}
-                        />
+                      <div style={{ display: "grid", gridTemplateColumns: "2fr 0.7fr 1fr", gap: 6 }}>
+                        {(
+                          [
+                            ["logradouro", "Logradouro"],
+                            ["numero", "Número"],
+                            ["bairro", "Bairro"],
+                            ["municipio", "Município"],
+                            ["uf", "UF"],
+                            ["cep", "CEP"],
+                            ["codigoMunicipioIbge", "Código IBGE do município"],
+                          ] as const
+                        ).map(([campo, rotulo]) => (
+                          <label key={campo} style={{ fontSize: 11, fontWeight: 700, color: "#334155" }}>
+                            {rotulo}
+                            <input
+                              type="text"
+                              value={nfeEnd[campo]}
+                              onChange={(e) => setNfeEnd((atual) => ({ ...atual, [campo]: e.target.value }))}
+                              style={{
+                                width: "100%",
+                                padding: "7px 10px",
+                                borderRadius: 8,
+                                border: "1px solid #cbd5e1",
+                                fontSize: 13,
+                              }}
+                            />
+                          </label>
+                        ))}
                       </div>
                       <div>
                         <label

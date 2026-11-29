@@ -1,59 +1,81 @@
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
-import { registrarOticaOnda33 } from "./otica-onda33.ts";
+import { describe, expect, it, vi } from "vitest";
+import { type DepsOticaOnda33, registrarOticaOnda33 } from "./otica-onda33.ts";
 
 describe("Ótica Especializada - Onda v33", () => {
-  const criarApp = async () => {
+  const criarApp = async (deps: DepsOticaOnda33 = {}) => {
     const app = Fastify();
-    await registrarOticaOnda33(app);
+    await registrarOticaOnda33(app, deps);
     await app.ready();
     return app;
   };
+  const venda = {
+    chave: "otica-venda-0001",
+    lojaId: "otica-loja-01",
+    clienteNome: "Consumidor Sintético",
+    itensVenda: [
+      {
+        descricao: "Armação Acetato",
+        tipo: "armacao",
+        ncm: "9003.11.00",
+        quantidade: 1,
+        valorUnitarioCentavos: 45000,
+      },
+    ],
+    formaPagamento: "pix",
+  };
 
-  it("1. Deve registrar venda balcão PDV com baixa no kardex de estoque e chave NFC-e", async () => {
+  it("1. Venda balcão sem emissor configurado responde 503 (nada de chave montada aqui)", async () => {
     const app = await criarApp();
+    const resp = await app.inject({ method: "POST", url: "/api/otica/vendas/pdv-balcao", payload: venda });
+    expect(resp.statusCode).toBe(503);
+    expect(resp.json().erro).toContain("não configurado");
+  });
+
+  it("1b. Venda balcão chama emitirNfce e devolve a chave do provedor; item sem NCM é recusado", async () => {
+    const chave = `51${"7".repeat(42)}`;
+    const emitirNfce = vi.fn(async () => ({
+      estado: "autorizada",
+      numero: "15",
+      serie: "1",
+      chaveAcesso: chave,
+      protocolo: "151260000000099",
+      qrcodeUrl: "https://www.sefaz.mt.gov.br/nfce/consultanfce?p=x",
+      urlConsulta: null,
+      mensagem: null,
+      ambiente: "homologacao",
+      cnpjEmitente: "00000000000000",
+    }));
+    const app = await criarApp({ emitirNfce });
     const resp = await app.inject({
       method: "POST",
       url: "/api/otica/vendas/pdv-balcao",
-      payload: {
-        lojaId: "otica-loja-01",
-        vendedorNome: "Camila Vendedora",
-        clienteNome: "Fernando Silva",
-        clienteCpf: "12345678900",
-        itensVenda: [
-          {
-            codigoEan: "7891234567890",
-            descricao: "Armação Acetato Premium Tartaruga",
-            tipo: "armacao",
-            loteEstoque: "LOT-2026-ARM-01",
-            quantidade: 1,
-            valorUnitarioCentavos: 45000,
-          },
-          {
-            codigoEan: "7899876543210",
-            descricao: "Lentes Multifocais Digitais Antirreflexo",
-            tipo: "lente_oftalmica",
-            loteEstoque: "LOT-2026-LNT-05",
-            quantidade: 1,
-            valorUnitarioCentavos: 55000,
-          },
-        ],
-        formaPagamento: "pix",
-        parcelas: 1,
-      },
+      payload: venda,
+      headers: { authorization: "Bearer x" },
     });
-
-    if (resp.statusCode !== 200) {
-      console.error("DEBUG TESTE 1 ERRO:", resp.body);
-    }
-
     expect(resp.statusCode).toBe(200);
     const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.venda.documentoFiscal.modelo).toContain("NFC-e");
-    expect(body.venda.documentoFiscal.chaveAcesso.length).toBe(44);
-    expect(body.venda.movimentacaoKardex.length).toBe(2);
-    expect(body.venda.movimentacaoKardex[0].statusEstoque).toBe("BAIXA_CONFIRMADA");
+    expect(body.venda.documentoFiscal.chaveAcesso).toBe(chave);
+    expect(body.venda.documentoFiscal.protocoloAutorizacao).toBe("151260000000099");
+    const [autorizacao, entrada] = emitirNfce.mock.calls[0] as unknown as [string, { itens: { ncm: string }[] }];
+    expect(autorizacao).toBe("Bearer x");
+    expect(entrada.itens[0]!.ncm).toBe("9003.11.00");
+    const semNcm = await app.inject({
+      method: "POST",
+      url: "/api/otica/vendas/pdv-balcao",
+      payload: { ...venda, itensVenda: [{ ...venda.itensVenda[0], ncm: undefined }] },
+    });
+    expect(semNcm.statusCode).toBe(400);
+  });
+
+  it("1c. Erro do emissor (sessão, permissão, Focus) sai com o status dele", async () => {
+    const app = await criarApp({
+      emitirNfce: async () => {
+        throw Object.assign(new Error("Seu perfil não tem permissão para esta ação."), { status: 403 });
+      },
+    });
+    const resp = await app.inject({ method: "POST", url: "/api/otica/vendas/pdv-balcao", payload: venda });
+    expect(resp.statusCode).toBe(403);
   });
 
   it("rota antiga de receita responde 410 (dado sensível fora do módulo próprio)", async () => {

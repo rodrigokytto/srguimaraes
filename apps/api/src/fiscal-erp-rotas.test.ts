@@ -41,6 +41,42 @@ function empresaFiscalSintetica(extra: Record<string, unknown> = {}) {
 const json = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { "content-type": "application/json" } });
 
+const fiscalItem = (extra: Record<string, unknown> = {}) => ({
+  descricaoFiscal: "",
+  origem: "0",
+  ncm: "82054000",
+  cest: "",
+  cfopInterno: "5102",
+  cstIcms: "",
+  csosn: "102",
+  aliquotaIcms: null,
+  cstPis: "49",
+  cstCofins: "49",
+  ...extra,
+});
+const CATALOGO: Record<string, import("./fiscal-erp-rotas.ts").ItemCatalogoFiscal> = {
+  "item-ok": {
+    id: "item-ok",
+    sku: "CHV-1",
+    nome: "Chave de fenda",
+    unidade: "UN",
+    preco: 24.5,
+    codigoBarras: "",
+    pendenciasFiscais: [],
+    fiscal: fiscalItem(),
+  },
+  "item-pendente": {
+    id: "item-pendente",
+    sku: "X",
+    nome: "Item sem NCM",
+    unidade: "UN",
+    preco: 10,
+    codigoBarras: "",
+    pendenciasFiscais: ["Informe o NCM completo de 8 dígitos."],
+    fiscal: fiscalItem({ ncm: "" }),
+  },
+};
+
 async function montar(op: { token?: string; webhook?: string; resposta?: () => Response } = {}) {
   const app = Fastify();
   const sessoes: Record<string, Sessao> = {
@@ -79,6 +115,7 @@ async function montar(op: { token?: string; webhook?: string; resposta?: () => R
     repositorio: new RegistrosMemoria(),
     tokenFocus: () => (op.token === undefined ? "tok" : op.token || undefined),
     tokenWebhookFocus: op.webhook,
+    itemCatalogo: async (_t, empresa, id) => (empresa === EMP_A ? (CATALOGO[id] ?? null) : null),
     requisitar: requisitar as unknown as typeof fetch,
   });
   await app.ready();
@@ -102,6 +139,7 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
       ["POST", "/api/erp/fiscal/nfe/emitir"],
       ["POST", "/api/erp/fiscal/nfce/emitir"],
       ["POST", "/api/erp/fiscal/notas/x/cancelar"],
+      ["POST", "/api/erp/fiscal/pdv/nfce"],
     ] as const) {
       expect((await app.inject({ method, url, payload: {} })).statusCode, url).toBe(401);
       expect(
@@ -248,5 +286,52 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
     expect(nota.estado).toBe("autorizada");
     expect(nota.numero).toBe("44");
     expect(nota.destinatario.documentoMascarado).toMatch(/^\*\*\*\d{4}$/);
+  });
+  it("PDV do ERP: preço e NCM do catálogo da empresa; item com pendência fiscal é barrado", async () => {
+    const { app, requisitar } = await montar();
+    const a = { authorization: "Bearer a" };
+    await app.inject({ method: "PUT", url: "/api/erp/fiscal/empresa", headers: a, payload: empresaFiscalSintetica() });
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/pdv/nfce",
+      headers: a,
+      payload: {
+        chave: "pdv-0001",
+        itens: [{ itemId: "item-ok", quantidade: 2 }],
+        pagamentos: [{ forma: "dinheiro", valorCentavos: 5000 }],
+      },
+    });
+    expect(r.statusCode).toBe(200);
+    const corpo = JSON.parse(String((requisitar.mock.calls[0] as unknown as [string, RequestInit])[1].body));
+    expect(corpo.items[0]).toMatchObject({ codigo_ncm: "82054000", valor_unitario_comercial: 24.5, valor_bruto: 49 });
+    const pend = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/pdv/nfce",
+      headers: a,
+      payload: {
+        chave: "pdv-0002",
+        itens: [{ itemId: "item-pendente", quantidade: 1 }],
+        pagamentos: [{ forma: "pix", valorCentavos: 1000 }],
+      },
+    });
+    expect(pend.statusCode).toBe(409);
+    // Outra empresa não enxerga o item do catálogo da empresa A.
+    await app.inject({
+      method: "PUT",
+      url: "/api/erp/fiscal/empresa",
+      headers: { authorization: "Bearer b" },
+      payload: empresaFiscalSintetica(),
+    });
+    const outra = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/pdv/nfce",
+      headers: { authorization: "Bearer b" },
+      payload: {
+        chave: "pdv-0003",
+        itens: [{ itemId: "item-ok", quantidade: 1 }],
+        pagamentos: [{ forma: "pix", valorCentavos: 2450 }],
+      },
+    });
+    expect(outra.statusCode).toBe(404);
   });
 });
