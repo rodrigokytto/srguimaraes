@@ -32,24 +32,24 @@ async function montar() {
     agora: () => new Date("2026-11-20T15:00:00Z"),
   });
   registrarPainelErp(app, { razao, sessao, resolverSite });
-  return app;
+  return { app, razao };
 }
 
 describe("painel de gestão do ERP", () => {
   it("exige sessão e permissão; começa zerado, sem número fixo", async () => {
-    const app = await montar();
+    const { app } = await montar();
     expect((await app.inject({ url: "/api/admin/razao/painel" })).statusCode).toBe(401);
     expect(
       (await app.inject({ url: "/api/admin/razao/painel", headers: { authorization: "Bearer sem" } })).statusCode,
     ).toBe(403);
     const p = (await app.inject({ url: "/api/admin/razao/painel", headers: { authorization: "Bearer a" } })).json();
     expect(p.dre.faturamentoBruto).toBe(0);
-    expect(p.agingReceber).toEqual({ aVencer: 0, ate30: 0, de31a60: 0, de61a90: 0, acima90: 0 });
+    expect(p.agingReceber).toEqual({ aVencer: 0, ate30: 0, de31a60: 0, de61a90: 0, acima90: 0, semVencimento: 0 });
     expect(JSON.stringify(p)).not.toContain("184");
   });
 
   it("mostra só os números do razão da própria empresa", async () => {
-    const app = await montar();
+    const { app } = await montar();
     const h = { authorization: "Bearer a" };
     const lancar = (payload: Record<string, unknown>) =>
       app.inject({
@@ -78,5 +78,26 @@ describe("painel de gestão do ERP", () => {
       await app.inject({ url: "/api/admin/razao/painel?mesAno=2026-11", headers: { authorization: "Bearer b" } })
     ).json();
     expect(outra.dre.faturamentoBruto).toBe(0);
+  });
+
+  it("mês inválido ou repetido na URL responde 400; vencimento ilegível não cai em 'acima de 90'", async () => {
+    const { app, razao } = await montar();
+    const h = { authorization: "Bearer a" };
+    for (const q of ["mesAno=2026-11&mesAno=2026-10", "mesAno=2026-13", "mesAno=abc"])
+      expect((await app.inject({ url: `/api/admin/razao/painel?${q}`, headers: h })).statusCode, q).toBe(400);
+    // Lançamento automático com data que passa no formato mas não existe (mês 13).
+    await razao.lancar(TENANT, "emp-a", {
+      chave: "teste:vencimento-invalido",
+      tipo: "receita",
+      categoria: "Serviços prestados",
+      descricao: "Título com data ilegível",
+      valor: 80,
+      vencimento: "2026-13-01",
+      status: "pendente",
+      origem: "teste",
+      origemId: "1",
+    });
+    const p = (await app.inject({ url: "/api/admin/razao/painel?mesAno=2026-11", headers: h })).json();
+    expect(p.agingReceber).toMatchObject({ acima90: 0, semVencimento: 80 });
   });
 });

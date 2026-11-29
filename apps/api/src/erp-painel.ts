@@ -4,6 +4,7 @@
  * nenhum indicador é estimado, sorteado ou fixo.
  */
 import type { FastifyInstance } from "fastify";
+import { z } from "zod";
 import type { ServicoCobrancaErp } from "./erp-cobranca-asaas.ts";
 import type { ServicoPedidosLoja } from "./erp-loja-pedidos.ts";
 import { criarRotaFinanceiro, type DepsRazao, ErroRazao, type ServicoRazao } from "./erp-razao.ts";
@@ -18,9 +19,13 @@ export interface DepsPainelErp {
 
 const reais = (v: number) => Math.round(v * 100) / 100;
 const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 86_400_000);
+/** Mês de referência: texto único (não lista vinda de `?mesAno=a&mesAno=b`) e mês de 01 a 12. */
+const mesAnoSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
-export async function montarPainelErp(d: DepsPainelErp, tenant: string, empresa: string, mesAno: string) {
-  if (!/^\d{4}-\d{2}$/.test(mesAno)) throw new ErroRazao("Mês no formato AAAA-MM.");
+export async function montarPainelErp(d: DepsPainelErp, tenant: string, empresa: string, mesAnoEntrada: unknown) {
+  const mes = mesAnoSchema.safeParse(mesAnoEntrada);
+  if (!mes.success) throw new ErroRazao("Mês no formato AAAA-MM.");
+  const mesAno = mes.data;
   const hoje = d.razao.hoje();
   const [resumo, dre, fluxo, lancs] = await Promise.all([
     d.razao.resumo(tenant, empresa),
@@ -29,11 +34,13 @@ export async function montarPainelErp(d: DepsPainelErp, tenant: string, empresa:
     d.razao.lancamentos(tenant, empresa),
   ]);
   // Aging dos títulos a receber pendentes (pela data de hoje).
-  const faixas = { aVencer: 0, ate30: 0, de31a60: 0, de61a90: 0, acima90: 0 };
+  // Vencimento ilegível (NaN) não pode cair em "acima de 90": fica numa faixa própria, à vista.
+  const faixas = { aVencer: 0, ate30: 0, de31a60: 0, de61a90: 0, acima90: 0, semVencimento: 0 };
   for (const l of lancs) {
     if (l.tipo !== "receita" || l.status !== "pendente") continue;
     const atraso = dias(l.vencimento, hoje);
-    if (atraso <= 0) faixas.aVencer += l.valor;
+    if (Number.isNaN(atraso)) faixas.semVencimento += l.valor;
+    else if (atraso <= 0) faixas.aVencer += l.valor;
     else if (atraso <= 30) faixas.ate30 += l.valor;
     else if (atraso <= 60) faixas.de31a60 += l.valor;
     else if (atraso <= 90) faixas.de61a90 += l.valor;
@@ -97,7 +104,7 @@ export function registrarPainelErp(app: FastifyInstance, deps: DepsPainelErp) {
         deps,
         c.tenant,
         c.empresa,
-        (req.query as { mesAno?: string }).mesAno || deps.razao.hoje().slice(0, 7),
+        (req.query as { mesAno?: unknown }).mesAno || deps.razao.hoje().slice(0, 7),
       ),
     ),
   );

@@ -107,7 +107,15 @@ export interface BalanceteConsolidado {
 /** Painel de gestão: só números do razão e dos módulos gravados da empresa. */
 export interface PainelGestao {
   mesAno: string;
-  agingReceber: { aVencer: number; ate30: number; de31a60: number; de61a90: number; acima90: number };
+  agingReceber: {
+    aVencer: number;
+    ate30: number;
+    de31a60: number;
+    de61a90: number;
+    acima90: number;
+    /** Títulos pendentes com data de vencimento ilegível (não entram nas faixas de atraso). */
+    semVencimento?: number;
+  };
   despesasPorCategoria: Array<{ categoria: string; grupoDre: string; total: number }>;
   cobrancas: {
     emAberto: number;

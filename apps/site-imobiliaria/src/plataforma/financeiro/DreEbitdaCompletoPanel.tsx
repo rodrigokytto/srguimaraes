@@ -364,6 +364,9 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
               A receber: a vencer {fMoeda(painel.agingReceber.aVencer)} · até 30 dias{" "}
               {fMoeda(painel.agingReceber.ate30)} · 31 a 60 {fMoeda(painel.agingReceber.de31a60)} · 61 a 90{" "}
               {fMoeda(painel.agingReceber.de61a90)} · acima de 90 {fMoeda(painel.agingReceber.acima90)}
+              {painel.agingReceber.semVencimento ? (
+                <> · com vencimento ilegível (corrija o título) {fMoeda(painel.agingReceber.semVencimento)}</>
+              ) : null}
             </div>
             {painel.cobrancas && (
               <div>
