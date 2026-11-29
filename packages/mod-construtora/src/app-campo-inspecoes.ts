@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { calcularHashSha256Canonico } from "./hash-canonico.ts";
 
 /**
  * Módulo de App de Campo e Inspeções da Construtora (Offline-First / PBQP-H)
@@ -8,7 +9,8 @@ import { z } from "zod";
  * - Ficha de Verificação de Serviços (FVS) e Materiais (FVM) segundo PBQP-H SiAC;
  * - Medição física de campo por etapa da EAP com cálculo percentual e fotos georreferenciadas;
  * - Registro de ocorrências/não-conformidades com prazos e responsáveis;
- * - Fila de sincronização offline com detecção de conectividade e idempotência.
+ * - Registros do app de campo offline (FVS e não conformidades) assinados no aparelho: nome, data e
+ *   SHA-256 do conteúdo canônico, conferido de novo no servidor antes de gravar.
  */
 
 export const ItemInspecaoFvsSchema = z.object({
@@ -88,22 +90,6 @@ export const OcorrenciaCanteiroSchema = z.object({
 });
 export type OcorrenciaCanteiro = z.infer<typeof OcorrenciaCanteiroSchema>;
 
-export interface PacoteSincronizacaoOffline {
-  idDispositivo: string;
-  timestampEnvio: string;
-  fvsCriadas: FvsInspecao[];
-  medicoesCriadas: BoletimMedicaoCampo[];
-  ocorrenciasCriadas: OcorrenciaCanteiro[];
-}
-
-export interface ResultadoSincronizacaoOffline {
-  totalFvsProcessadas: number;
-  totalMedicoesProcessadas: number;
-  totalOcorrenciasProcessadas: number;
-  sucesso: boolean;
-  mensagens: string[];
-}
-
 /**
  * Valida FVS e determina o status de conformidade PBQP-H
  */
@@ -139,32 +125,97 @@ export function calcularAvancoGlobalMedicao(itens: MedicaoCampoItem[], pesosEtap
   return Number((somaPonderada / (somaPesos || 1)).toFixed(2));
 }
 
+// ---------- Registros do app de campo offline (assinados no aparelho) ----------
+
+const textoCampo = (max: number) => z.string().trim().min(1).max(max);
+const instante = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:\d{2})$/, "Data e hora ISO.");
+
+export const AssinaturaCampoSchema = z.object({
+  nome: textoCampo(120),
+  /** CREA/CFT ou função; opcional. Nunca CPF. */
+  registro: z.string().trim().max(60).nullable().default(null),
+  assinadoEm: instante,
+  sha256: z.string().regex(/^[0-9a-f]{64}$/, "SHA-256 em hexadecimal."),
+});
+
+export const FvsCampoSchema = z.object({
+  id: z.string().uuid(),
+  obraId: textoCampo(80),
+  servico: textoCampo(160),
+  local: textoCampo(160),
+  itens: z
+    .array(
+      z.object({
+        descricao: textoCampo(300),
+        criterio: z.string().trim().max(300).default(""),
+        resultado: z.enum(["conforme", "nao_conforme", "nao_se_aplica"]),
+        observacao: z.string().trim().max(500).default(""),
+      }),
+    )
+    .min(1)
+    .max(60),
+  observacoes: z.string().trim().max(2000).default(""),
+  inspecionadoEm: instante,
+});
+
+export const NaoConformidadeCampoSchema = z.object({
+  id: z.string().uuid(),
+  obraId: textoCampo(80),
+  fvsId: z.string().uuid().nullable().default(null),
+  titulo: textoCampo(160),
+  descricao: z.string().trim().max(2000).default(""),
+  gravidade: z.enum(["baixa", "media", "alta", "critica"]),
+  local: textoCampo(160),
+  acaoCorretiva: z.string().trim().max(1000).default(""),
+  prazo: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/)
+    .nullable()
+    .default(null),
+  registradaEm: instante,
+});
+
+export const RegistroCampoSchema = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("fvs"), conteudo: FvsCampoSchema, assinatura: AssinaturaCampoSchema }),
+  z.object({
+    tipo: z.literal("nao_conformidade"),
+    conteudo: NaoConformidadeCampoSchema,
+    assinatura: AssinaturaCampoSchema,
+  }),
+]);
+export type RegistroCampo = z.infer<typeof RegistroCampoSchema>;
+
 /**
- * Processador da Fila Offline-First do App de Campo
+ * SHA-256 do que foi assinado: tipo, conteúdo e assinante (nome, registro e data), em JSON canônico
+ * (chaves ordenadas). O aparelho calcula o mesmo valor com a Web Crypto antes de guardar na fila.
  */
-export function processarSincronizacaoAppCampo(pacote: PacoteSincronizacaoOffline): ResultadoSincronizacaoOffline {
-  const mensagens: string[] = [];
+export function hashRegistroCampo(
+  r: Pick<RegistroCampo, "tipo" | "conteudo"> & {
+    assinatura: { nome: string; registro: string | null; assinadoEm: string };
+  },
+) {
+  return calcularHashSha256Canonico({
+    tipo: r.tipo,
+    conteudo: r.conteudo,
+    assinatura: { nome: r.assinatura.nome, registro: r.assinatura.registro, assinadoEm: r.assinatura.assinadoEm },
+  });
+}
 
-  for (const fvs of pacote.fvsCriadas) {
-    const statusAvaliado = avaliarConformidadeFvs(fvs.itens);
-    mensagens.push(`FVS ${fvs.codigo} processada para ${fvs.unidadeOuLocal}: Status ${statusAvaliado}.`);
-  }
-
-  for (const med of pacote.medicoesCriadas) {
-    mensagens.push(
-      `Medição nº ${med.numeroMedicao} da obra ${med.obraId} recebida com ${med.percentualFisicoGlobalCalculado}% de avanço.`,
-    );
-  }
-
-  for (const oc of pacote.ocorrenciasCriadas) {
-    mensagens.push(`Ocorrência [${oc.gravidade.toUpperCase()}] '${oc.titulo}' registrada no canteiro.`);
-  }
-
-  return {
-    totalFvsProcessadas: pacote.fvsCriadas.length,
-    totalMedicoesProcessadas: pacote.medicoesCriadas.length,
-    totalOcorrenciasProcessadas: pacote.ocorrenciasCriadas.length,
-    sucesso: true,
-    mensagens,
-  };
+/** Confere a assinatura do aparelho; para FVS, devolve também o status PBQP-H calculado dos itens. */
+export function conferirRegistroCampo(r: RegistroCampo) {
+  const sha256 = hashRegistroCampo(r);
+  const statusFvs =
+    r.tipo === "fvs"
+      ? avaliarConformidadeFvs(
+          r.conteudo.itens.map((i, n) => ({
+            id: String(n + 1),
+            descricao: i.descricao,
+            criterioAceitacao: i.criterio,
+            resultado: i.resultado,
+          })),
+        )
+      : null;
+  return { valido: sha256 === r.assinatura.sha256, sha256, statusFvs };
 }

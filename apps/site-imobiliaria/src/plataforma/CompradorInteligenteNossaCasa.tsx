@@ -60,6 +60,7 @@ import { api, lerTokenPainel, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores.ts";
 import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
+import { PainelConferenciaTresVias } from "./ConstrutoraObraRegistrada";
 import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
 
@@ -135,7 +136,7 @@ export default function CompradorInteligenteCasaNova({
   const [benchmarkingEmAndamento, setBenchmarkingEmAndamento] = useState(false);
   const [raciocinioLlmOnda11, setRaciocinioLlmOnda11] = useState<string | null>(null);
   const [parecerLlmOnda11, setParecerLlmOnda11] = useState<string | null>(null);
-  const [servidorMcpSelecionado, _setServidorMcpSelecionado] = useState("mcp-sefaz-mt");
+  const [servidorMcpSelecionado, _setServidorMcpSelecionado] = useState("mcp-banco-central-pix");
   const [resultadoExecucaoMcp, setResultadoExecucaoMcp] = useState<{ ferramenta: string; resultado: any } | null>(null);
   const [executandoMcp, setExecutandoMcp] = useState(false);
   const [pixCopiadoOnda11, setPixCopiadoOnda11] = useState(false);
@@ -149,8 +150,6 @@ export default function CompradorInteligenteCasaNova({
   const [fatorEscalaTakeoff, setFatorEscalaTakeoff] = useState<number>(1.0);
   const [bomExportadoSucesso, setBomExportadoSucesso] = useState(false);
   const [rodadaExtraLeilaoAtiva, setRodadaExtraLeilaoAtiva] = useState(false);
-  const [simulandoDivergencia3Way, setSimulandoDivergencia3Way] = useState(false);
-  const [statusConferencia3Way, setStatusConferencia3Way] = useState<"conferido" | "divergencia">("conferido");
   const [cnpjHomologacaoInput, setCnpjHomologacaoInput] = useState("33.611.500/0001-19");
   const [categoriaHomologacaoInput, setCategoriaHomologacaoInput] = useState(
     "Aço Estrutural CA-50 / CA-60 e Vergalhões",
@@ -161,7 +160,6 @@ export default function CompradorInteligenteCasaNova({
   const [requisicaoCriadaTakeoff, setRequisicaoCriadaTakeoff] = useState<any | null>(null);
   const [processandoUploadTakeoff, setProcessandoUploadTakeoff] = useState(false);
   const [sessaoLeilaoReal, setSessaoLeilaoReal] = useState<any | null>(null);
-  const [_resultado3WayReal, setResultado3WayReal] = useState<any | null>(null);
 
   const CATALOGO_LLMS_FRONT = [
     {
@@ -267,14 +265,6 @@ export default function CompradorInteligenteCasaNova({
 
   const SERVIDORES_MCP_FRONT = [
     {
-      id: "mcp-sefaz-mt",
-      nome: "MCP SEFAZ-MT Tributário & CND",
-      latencia: "42ms",
-      protocolo: "2024-11-05",
-      descricao: "Consulta CND estadual, alíquotas de ICMS e validação de inscrição estadual MT.",
-      ferramentas: ["consultar_cnd_estadual_mt", "calcular_difal_sefaz_mt"],
-    },
-    {
       id: "mcp-banco-central-pix",
       nome: "MCP Banco Central PIX EMV & Pagamentos",
       latencia: "18ms",
@@ -289,14 +279,6 @@ export default function CompradorInteligenteCasaNova({
       protocolo: "2024-11-05",
       descricao: "Rastreamento rodoviário e postos fiscais SEFAZ-MT em rota para Tangará da Serra.",
       ferramentas: ["rastrear_carga_rodoviaria", "calcular_frete_tga_km"],
-    },
-    {
-      id: "mcp-git-open-sinapi",
-      nome: "MCP Git Open SINAPI / SICRO MT",
-      latencia: "12ms",
-      protocolo: "2024-11-05",
-      descricao: "Repositórios abertos com tabelas de composições unitárias da Caixa/IBGE para MT.",
-      ferramentas: ["cotar_insumo_multicanal_mt", "auditar_preco_sinapi_mt"],
     },
     {
       id: "mcp-edi-fornecedores",
@@ -8016,7 +7998,7 @@ export default function CompradorInteligenteCasaNova({
                   fontWeight: 700,
                 }}
               >
-                5 SERVIDORES CONECTADOS · PROTOCOLO 2024-11-05
+                {SERVIDORES_MCP_FRONT.length} SERVIDORES · PROTOCOLO 2024-11-05
               </span>
             </div>
 
@@ -8869,192 +8851,8 @@ export default function CompradorInteligenteCasaNova({
             </div>
           </div>
 
-          {/* 3. Conferência Cega de Canteiro & Auditoria 3-Way Match */}
-          <div className="ci-card">
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                <FileCheck2 size={22} color="#16a34a" />
-                <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
-                  3. Conferência Cega de Canteiro & Auditoria 3-Way Match (OC × NF-e × Recebimento Físico)
-                </h3>
-              </div>
-              <span className={`ci-threeway-badge ${statusConferencia3Way === "conferido" ? "ok" : "erro"}`}>
-                {statusConferencia3Way === "conferido"
-                  ? "✓ 3-WAY MATCH 100% CONFERIDO · PIX AUTORIZADO"
-                  : "⚠ DIVERGÊNCIA FÍSICA DETECTADA · PIX BLOQUEADO"}
-              </span>
-            </div>
-
-            <div
-              style={{
-                background: "#f8fafc",
-                border: "1px solid #e2e8f0",
-                borderRadius: 10,
-                padding: 14,
-                marginBottom: 14,
-                display: "flex",
-                justifyContent: "space-between",
-                flexWrap: "wrap",
-                gap: 12,
-                fontSize: "0.82rem",
-                color: "#334155",
-              }}
-            >
-              <div>
-                <strong>Ticket Recebimento:</strong> REC-TGA-2026-0812 • <strong>OC:</strong> OC-2026-8812
-              </div>
-              <div>
-                <strong>Responsável Campo:</strong> Mestre José Carlos (&quot;Mestre Zé&quot; · Matrícula NC-042)
-              </div>
-              <div>
-                <strong>Geolocalização GPS:</strong> -14.6229, -57.4933 (Residencial Tarumã · Tangará da Serra / MT)
-              </div>
-            </div>
-
-            <table className="ci-po-table">
-              <thead>
-                <tr>
-                  <th>SKU</th>
-                  <th>Material Recebido no Canteiro</th>
-                  <th>Lote Fabricação</th>
-                  <th>Qtd na OC</th>
-                  <th>Qtd na NF-e (SEFAZ)</th>
-                  <th>Contagem Cega Canteiro</th>
-                  <th>Status 3-Way Match</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td>
-                    <code>CIM-CP2-50</code>
-                  </td>
-                  <td>
-                    <strong>Cimento Portland CP II-E-32 50kg Votoran (NBR 16697)</strong>
-                  </td>
-                  <td>
-                    <code>LOTE-VOT-202611A</code>
-                  </td>
-                  <td>60 sacos</td>
-                  <td>60 sacos</td>
-                  <td
-                    style={{
-                      fontWeight: 800,
-                      color: simulandoDivergencia3Way ? "#dc2626" : "#15803d",
-                    }}
-                  >
-                    {simulandoDivergencia3Way ? "55 sacos (Faltam 5)" : "60 sacos"}
-                  </td>
-                  <td>
-                    <span
-                      style={{
-                        color: simulandoDivergencia3Way ? "#dc2626" : "#15803d",
-                        fontWeight: 700,
-                        fontSize: "0.78rem",
-                      }}
-                    >
-                      {simulandoDivergencia3Way ? "✗ DIVERGENTE (-5 sacos)" : "✓ 100% EXATO"}
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td>
-                    <code>ACO-CA50-10</code>
-                  </td>
-                  <td>
-                    <strong>Aço CA-50 10mm (3/8&quot;) Barra 12m Gerdau (ABNT NBR 7480)</strong>
-                  </td>
-                  <td>
-                    <code>LOTE-GER-88412MT</code>
-                  </td>
-                  <td>40 barras</td>
-                  <td>40 barras</td>
-                  <td style={{ fontWeight: 800, color: "#15803d" }}>40 barras</td>
-                  <td>
-                    <span style={{ color: "#15803d", fontWeight: 700, fontSize: "0.78rem" }}>✓ 100% EXATO</span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginTop: 14,
-                flexWrap: "wrap",
-                gap: 10,
-              }}
-            >
-              <div style={{ fontSize: "0.8rem", color: statusConferencia3Way === "conferido" ? "#166534" : "#991b1b" }}>
-                {statusConferencia3Way === "conferido"
-                  ? "✓ Pagamento PIX EMV liberado automaticamente para liquidação bancária após aceite físico."
-                  : "⚠ Trava de Segurança Ativada: Liquidação financeira PIX bloqueada até reposição dos 5 sacos faltantes pelo fornecedor."}
-              </div>
-              <div style={{ display: "flex", gap: 10 }}>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setSimulandoDivergencia3Way(true);
-                    setStatusConferencia3Way("divergencia");
-                    const r = await api.construtora.compras.validarThreeWayMatch.mutate({
-                      ordemCompraId: "OC-2026-8812",
-                      chaveNfe44: "51261109432111000155550010000442191984210350",
-                      valorTotalCentavos: 509000,
-                      itens: [
-                        { sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 55 },
-                        { sku: "ACO-CA50-10", qtdOrdemCompra: 40, qtdNotaFiscal: 40, qtdContadaCanteiro: 40 },
-                      ],
-                    });
-                    setResultado3WayReal(r);
-                    await carregarTudo();
-                  }}
-                  style={{
-                    background: "#ffffff",
-                    color: "#dc2626",
-                    border: "1px solid #fca5a5",
-                    borderRadius: 8,
-                    padding: "9px 14px",
-                    fontSize: "0.8rem",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Simular Divergência Física (Testar Trava)
-                </button>
-                <button
-                  type="button"
-                  onClick={async () => {
-                    setSimulandoDivergencia3Way(false);
-                    setStatusConferencia3Way("conferido");
-                    const r = await api.construtora.compras.validarThreeWayMatch.mutate({
-                      ordemCompraId: "OC-2026-8812",
-                      chaveNfe44: "51261109432111000155550010000442191984210350",
-                      valorTotalCentavos: 509000,
-                      itens: [
-                        { sku: "CIM-CP2-50", qtdOrdemCompra: 60, qtdNotaFiscal: 60, qtdContadaCanteiro: 60 },
-                        { sku: "ACO-CA50-10", qtdOrdemCompra: 40, qtdNotaFiscal: 40, qtdContadaCanteiro: 40 },
-                      ],
-                    });
-                    setResultado3WayReal(r);
-                    await carregarTudo();
-                  }}
-                  style={{
-                    background: "#16a34a",
-                    color: "#ffffff",
-                    border: "none",
-                    borderRadius: 8,
-                    padding: "9px 16px",
-                    fontSize: "0.8rem",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Validar Contagem 100% & Autorizar PIX
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* 3. Conferência 3 vias gravada (pedido × recebimento × nota) */}
+          <PainelConferenciaTresVias />
         </div>
       )}
 

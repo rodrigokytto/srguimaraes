@@ -435,7 +435,7 @@ interface AssinaturaVistoria {
   ip: string | null;
   meio: "presencial_no_aparelho" | "codigo_whatsapp" | "sessao_equipe" | "area_do_cliente";
   registradoPor: string;
-  /** Traço da assinatura feita na tela (imagem em data URL), quando houver. */
+  /** Imagem da assinatura feita no toque da tela (data URL), quando o meio é presencial no aparelho. */
   imagemAssinatura?: string;
 }
 

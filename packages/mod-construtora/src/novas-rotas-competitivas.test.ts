@@ -26,21 +26,15 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
 
   const caller = mod.router.createCaller(ctx);
 
-  it("deve calcular a Linha de Balanço para obras repetitivas MCMV em Tangará da Serra MT", async () => {
-    const res = await caller.linhaBalanco.obterExemploMcmv();
-    expect(res).toBeDefined();
-    expect(res.totalUnidades).toBe(30);
-    expect(res.atividades.length).toBe(5);
-    expect(res.dataFimObraPrevista).toBeDefined();
+  it("não expõe mais LOB de exemplo fixa: a linha de balanço vem da obra gravada", async () => {
+    const semTipo = caller as unknown as Record<string, Record<string, () => Promise<unknown>>>;
+    await expect(semTipo.linhaBalanco?.obterExemploMcmv?.()).rejects.toThrow();
   });
 
-  it("deve consultar o Kardex e calcular saldo e alertas de ressuprimento no almoxarifado de obra", async () => {
-    const res = await caller.estoqueObra.obterExemploKardex();
-    expect(res).toBeDefined();
-    expect(res.itens.length).toBeGreaterThanOrEqual(2);
-    expect(res.itens[0].descricao).toContain("Cimento Portland");
-    expect(res.itens[0].custoMedioCentavos).toBe(3890);
-    expect(res.itens[0].kardex.length).toBe(2);
+  it("não expõe mais kardex de exemplo fixo: o almoxarifado vem do registro gravado por obra", async () => {
+    const semTipo = caller as unknown as Record<string, Record<string, () => Promise<unknown>>>;
+    await expect(semTipo.estoqueObra?.obterExemploKardex?.()).rejects.toThrow();
+    await expect(semTipo.almoxarifado?.obterExemploKardex?.()).rejects.toThrow();
   });
 
   it("deve carregar tabela De-Para BIM/IFC para SINAPI-MT", async () => {
@@ -50,32 +44,49 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
     expect(depara.IfcSlab).toBeDefined();
   });
 
-  it("deve calcular DIFAL SEFAZ-MT real (alíquota 7% para SP/MG e 17% interna + 2% FECOEP)", async () => {
-    const difalSp = await caller.tributarioMt.calcularDifalAjustado({
+  it("DIFAL só com a alíquota interna gravada; CND só com certidão enviada", async () => {
+    const semAliquota = await caller.tributarioMt.calcularDifalAjustado({
       ufOrigem: "SP",
-      valorOperacaoCentavos: 1000000, // R$ 10.000,00
-      aliquotaInternaMtPct: 17,
-      fecoepMtPct: 2,
-    });
-    expect(difalSp.aliquotaInterestadualPct).toBe(7);
-    expect(difalSp.difalPct).toBe(12); // (17+2) - 7 = 12%
-    expect(difalSp.valorDifalCentavos).toBe(120000); // R$ 1.200,00
-
-    const difalGo = await caller.tributarioMt.calcularDifalAjustado({
-      ufOrigem: "GO",
       valorOperacaoCentavos: 1000000,
-      aliquotaInternaMtPct: 17,
-      fecoepMtPct: 2,
     });
-    expect(difalGo.aliquotaInterestadualPct).toBe(12);
-    expect(difalGo.difalPct).toBe(7); // (17+2) - 12 = 7%
-    expect(difalGo.valorDifalCentavos).toBe(70000); // R$ 700,00
+    expect(semAliquota.disponivel).toBe(false);
+
+    await mod.fiscalMt.registrarAliquota(ctx.tenantId as string, "00000000-0000-4000-8000-0000000000e1", {
+      uf: "MT",
+      aliquotaPct: 17,
+      vigenteDesde: "2020-01-01",
+      norma: "Norma informada pela equipe (teste)",
+      registradoPor: "USR-ENG-01",
+    });
+    const difalSp = await caller.tributarioMt.calcularDifalAjustado({ ufOrigem: "SP", valorOperacaoCentavos: 1000000 });
+    expect(difalSp).toMatchObject({ disponivel: true, aliquotaInterestadualPct: 7, difalPct: 10 });
+    const difalGo = await caller.tributarioMt.calcularDifalAjustado({ ufOrigem: "GO", valorOperacaoCentavos: 1000000 });
+    expect(difalGo).toMatchObject({ disponivel: true, aliquotaInterestadualPct: 12, valorDifalCentavos: 50000 });
+
+    const cnd = await caller.tributarioMt.consultarCndEstadualMt({ cnpj: "11.222.333/0001-81" });
+    expect(cnd.situacao).toBe("nao_registrada");
   });
 
-  it("deve consultar índices oficiais reais (INCC-DI Série 192 e CUB-MT)", async () => {
+  it("índices vêm só do que foi gravado: sem carga, nenhum valor; reajuste sem leitura não calcula", async () => {
     const indices = await caller.indicesMercado.obterIndicesOficiais();
-    expect(indices.inccDi.serieBacenSgs).toBe(192);
-    expect(indices.cubMt.valorM2).toBe(2684.52);
-    expect(indices.sinapiMt.uf).toBe("MT");
+    expect(indices.indices.every((i) => i.situacao === "sem_carga" && i.ultima === null)).toBe(true);
+    const reajuste = await caller.indicesMercado.calcularReajusteParcela({
+      valorParcelaOriginalCentavos: 100_000,
+      mesBase: "2026-01",
+      mesReajuste: "2026-03",
+      indice: "INCC",
+    });
+    expect(reajuste).toMatchObject({ calculado: false, mesesFaltando: ["2026-02", "2026-03"] });
+
+    await mod.indices.registrarCarga(ctx.tenantId as string, "00000000-0000-4000-8000-0000000000e1", {
+      indice: "CUB-MT",
+      referencia: "2026-10",
+      valor: 2000,
+      fonte: "Sinduscon-MT",
+      fonteUrl: "https://www.sinduscon-mt.com.br/cub",
+      registradoPor: "USR-ENG-01",
+    });
+    const depois = await caller.indicesMercado.obterIndicesOficiais();
+    expect(depois.indices.find((i) => i.indice === "CUB-MT")?.ultima?.valor).toBe(2000);
   });
 });

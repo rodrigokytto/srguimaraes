@@ -1,11 +1,11 @@
 import { z } from "zod";
 
 /**
- * Módulo de Linha de Balanço (Line of Balance - LOB)
- * Casa Nova Engenharia & Construção
+ * Motor de cálculo da Linha de Balanço (Line of Balance - LOB), função pura.
+ * A LOB de cada obra (unidades, atividades, ritmo e avanço gravados) fica em linha-balanco-obra.ts.
  *
- * Especializado no planejamento rítmico de obras repetitivas:
- * - Conjuntos habitacionais horizontais (ex.: 50 ou 100 casas padrão MCMV em Tangará da Serra/MT);
+ * Planejamento rítmico de obras repetitivas:
+ * - Conjuntos habitacionais horizontais (casas repetidas);
  * - Pavimentos tipo de edifícios verticais;
  * - Loteamentos e redes lineares de infraestrutura.
  */

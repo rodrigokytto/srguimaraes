@@ -141,6 +141,14 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       if (s.permissao.startsWith("otica.") || s.permissao.startsWith("construtora.")) return false;
       const l = s.label.toLowerCase();
       const p = (s.path ?? "").toLowerCase();
+      if (
+        s.path === "/agentes" ||
+        s.label === "Agentes e processos" ||
+        p === "/agentes" ||
+        l === "agentes e processos"
+      ) {
+        return false;
+      }
       if (l.includes("ótica") || l.includes("otica") || l.includes("construtora") || l.includes("resolve"))
         return false;
       if (p.includes("/otica") || p.includes("/construtora") || p.includes("resolve")) return false;

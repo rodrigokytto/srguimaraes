@@ -110,7 +110,7 @@ export const entradaGerarMinuta = z.object({
     }),
     contratada: z.object({
       nome: z.string().trim().default("GAMA PATRIMONIAL LTDA"),
-      documento: z.string().trim().default("11.222.333/0001-81"),
+      documento: z.string().trim().default(""),
       representante: z.string().default("Rodrigo Gonçalves"),
       cargo: z.string().default("Diretor Executivo"),
       creciCrea: z.string().default("CRECI-MT J-14280"),
@@ -252,7 +252,7 @@ export class GeradorMinutasContratos {
         id: randomUUID(),
         papel: unidade === "imobiliaria" ? "Gama Patrimonial · Intermediadora" : "Construtora / Empreiteira",
         nome: entrada.partes.contratada.representante || "Dr. Rodrigo Ribeiro Gonçalves",
-        documento: entrada.partes.contratada.documento || "11.222.333/0001-81",
+        documento: entrada.partes.contratada.documento || "CNPJ não informado",
         cargoOuQualificacao: entrada.partes.contratada.cargo || "Diretoria Executiva (CRECI-MT J-14280)",
         email: "diretoria@gamapatrimonial.com.br",
         statusAssinatura: "pendente",
@@ -1089,7 +1089,7 @@ export class GeradorMinutasContratos {
         },
         contratada: {
           nome: "GAMA PATRIMONIAL LTDA",
-          documento: "11.222.333/0001-81",
+          documento: "",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CRECI-MT J 6949",
@@ -1211,7 +1211,7 @@ export class GeradorMinutasContratos {
         },
         contratada: {
           nome: "GAMA PATRIMONIAL LTDA",
-          documento: "11.222.333/0001-81",
+          documento: "",
           representante: "Rodrigo Gonçalves",
           cargo: "Diretor Executivo",
           creciCrea: "CREA-MT 12345",

@@ -20,9 +20,11 @@ describe("Módulo de Gestão Fiscal e Tributária da Construção Civil (MT)", (
 
     // 4% de R$ 500.000,00 = R$ 20.000,00
     expect(apuracao.valorApuradoRetCentavos).toBe(2000000);
-    expect(apuracao.detalhamentoTributos.irpjCentavos).toBe(855000); // 1.71%
-    expect(apuracao.detalhamentoTributos.csllCentavos).toBe(105000); // 0.21%
-    expect(apuracao.detalhamentoTributos.pisCentavos).toBe(185000); // 0.37%
+    // Lei 10.931/2004, art. 8º: IRPJ 1,26%, CSLL 0,66%, PIS 0,37%, COFINS 1,71%
+    expect(apuracao.detalhamentoTributos.irpjCentavos).toBe(630000);
+    expect(apuracao.detalhamentoTributos.csllCentavos).toBe(330000);
+    expect(apuracao.detalhamentoTributos.pisCentavos).toBe(185000);
+    expect(apuracao.detalhamentoTributos.cofinsCentavos).toBe(855000);
     expect(apuracao.codigoReceitaDarf).toBe("4095");
     expect(apuracao.dataVencimentoDarf).toBe("2026-11-20");
   });
@@ -39,6 +41,13 @@ describe("Módulo de Gestão Fiscal e Tributária da Construção Civil (MT)", (
     });
 
     expect(apuracaoMcmv.valorApuradoRetCentavos).toBe(200000);
+    // art. 8º, parágrafo único: IRPJ 0,31%, CSLL 0,16%, PIS 0,09%, COFINS 0,44%
+    expect(apuracaoMcmv.detalhamentoTributos).toEqual({
+      irpjCentavos: 62000,
+      csllCentavos: 32000,
+      pisCentavos: 18000,
+      cofinsCentavos: 88000,
+    });
   });
 
   it("deve calcular ISSQN de Tangará da Serra com dedução de materiais incorporados", () => {
