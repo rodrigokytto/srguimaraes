@@ -1,7 +1,6 @@
 import {
   calcularProbabilidadeRecompraWeibull,
   type criarModuloOtica,
-  gerarArquivoVcaOma,
   MATERIAIS_LENTES_CATALOGO,
   QUATRO_LOJAS_CASA_NOVA,
   realizarFechamentoCegoCaixa,
@@ -157,97 +156,28 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 5. ESTEIRA INDUSTRIAL DE ORDENS DE SERVIÇO DE LABORATÓRIO (SLA & MONTAGEM)
+  // 5. FILA DO LABORATÓRIO: as OS gravadas da empresa (antes eram duas OS fixas na memória)
   // --------------------------------------------------------------------------
-  const OS_LABORATORIO_MEMORIA: any[] = [
-    {
-      id: "os-lab-01",
-      numeroOs: "OS-OTICA-2026-104",
-      lojaOrigemId: "loja-01-centro",
-      clienteNome: "Luciana Mendonça",
-      tipoLente: "Multifocal Digital Varilux Physio 3.0",
-      materialId: "alto_indice_167",
-      tratamentos: ["Crizal Sapphire HR", "Transitions Signature Gen 8"],
-      etapaAtual: "SURFACAGEM",
-      dataEntradaIso: new Date(Date.now() - 3600000 * 5).toISOString(),
-      prazoPrometidoIso: new Date(Date.now() + 86400000 * 2).toISOString(),
-      prioridade: "NORMAL",
-      responsavelMontagem: "Carlos Técnico Óptico",
-    },
-    {
-      id: "os-lab-02",
-      numeroOs: "OS-OTICA-2026-105",
-      lojaOrigemId: "loja-03-shopping",
-      clienteNome: "Rodrigo Almeida",
-      tipoLente: "Monofocal BlueProtect Antirreflexo",
-      materialId: "policarbonato_159",
-      tratamentos: ["BlueProtect Zeiss"],
-      etapaAtual: "MONTAGEM_FINAL",
-      dataEntradaIso: new Date(Date.now() - 3600000 * 24).toISOString(),
-      prazoPrometidoIso: new Date(Date.now() + 3600000 * 4).toISOString(),
-      prioridade: "URGENTE",
-      responsavelMontagem: "Marcos Laboratório",
-    },
-  ];
-
   app.get("/api/otica/fila-laboratorio", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    return reply.send({
-      ok: true,
-      laboratorio: "Laboratório Central de Montagem Ótica Kytto - Tangará da Serra",
-      totalOsNaFila: OS_LABORATORIO_MEMORIA.length,
-      ordens: OS_LABORATORIO_MEMORIA,
-    });
+    const c = await chamador(req, reply);
+    if (!c) return;
+    try {
+      const ordens = (await c.os.listar()).filter((o) => o.status === "aberta" || o.status === "enviada_laboratorio");
+      return reply.send({ ok: true, totalOsNaFila: ordens.length, ordens });
+    } catch (e) {
+      return falha(reply, e);
+    }
   });
 
   // --------------------------------------------------------------------------
-  // 6. GERADOR DE ARQUIVO INDUSTRIAL VCA / OMA (FACETADORAS ESSILOR / HOYA)
+  // 6. ARQUIVO OMA/VCA: só a partir da OS e da receita gravada (POST /api/otica/os/:id/enviar-oma)
   // --------------------------------------------------------------------------
+  // Esta rota recebia graus no corpo, fora da receita isolada e sem trilha.
   app.post("/api/otica/vca/gerar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      numeroOs: z.string(),
-      tipoMaterial: z.string().default("1.56"),
-      olhoDireito: z.object({
-        esferico: z.number(),
-        cilindrico: z.number().default(0),
-        eixo: z.number().default(0),
-        dnp: z.number().default(31.5),
-        altura: z.number().default(18),
-      }),
-      olhoEsquerdo: z.object({
-        esferico: z.number(),
-        cilindrico: z.number().default(0),
-        eixo: z.number().default(0),
-        dnp: z.number().default(31.5),
-        altura: z.number().default(18),
-      }),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply
-        .status(400)
-        .send({ ok: false, erro: "Parâmetros inválidos para arquivo VCA", detalhes: parsed.error.issues });
-    }
-
-    const { numeroOs, tipoMaterial, olhoDireito, olhoEsquerdo } = parsed.data;
-    const arquivoVca = gerarArquivoVcaOma({
-      numeroOs,
-      tipoMaterial,
-      olhoDireito,
-      olhoEsquerdo,
-    });
-
-    return reply.send({
-      ok: true,
-      formato: "OMA / VCA 3.10 Industrial",
-      numeroOs,
-      conteudoArquivoVca: arquivoVca,
+    if (!(await exigirAutenticacao(req, reply))) return;
+    return reply.status(410).send({
+      ok: false,
+      erro: "Rota desativada. O pedido OMA sai da OS com a receita gravada: POST /api/otica/os/:id/enviar-oma.",
     });
   });
 

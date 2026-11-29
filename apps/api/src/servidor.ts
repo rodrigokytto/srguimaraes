@@ -118,6 +118,7 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
+import { registrarOticaLaboratorioEnvio } from "./otica-laboratorio-envio.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
@@ -1356,6 +1357,14 @@ await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: c
 await registrarOticaAvancadaRotas(app, {
   sessao: (req) => sessaoVigente(req.headers.authorization),
   otica,
+  eventos,
+  servicos,
+});
+await registrarOticaLaboratorioEnvio(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  repositorio: registros("otica"),
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
   eventos,
   servicos,
 });

@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
   calcularProbabilidadeRecompraWeibull,
   emitirNfceOticaMt,
-  gerarArquivoVcaOma,
   gerenciarOsLaboratorio,
   preverDemandaCrostonSba,
   QUATRO_LOJAS_CASA_NOVA,
@@ -63,26 +62,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
 
     expect(os.atrasada).toBe(true);
     expect(os.horasAtraso).toBeGreaterThanOrEqual(23);
-  });
-
-  it("7. deve gerar arquivo padrão industrial OMA/DCS VCA com todos os parâmetros ópticos", () => {
-    const vca = gerarArquivoVcaOma({
-      numeroOs: "OS-LAB-2026-0089",
-      olhoDireito: { esferico: -2.0, cilindrico: -0.75, eixo: 180, dnp: 31.5, altura: 19 },
-      olhoEsquerdo: { esferico: -1.75, cilindrico: -0.5, eixo: 175, dnp: 32.0, altura: 19 },
-      adicao: 1.75,
-      tipoMaterial: "1.67",
-      diametroAroMm: 53,
-      ponteMm: 17,
-    });
-
-    expect(vca).toContain("_REQ=DO");
-    expect(vca).toContain("JOB=OS-LAB-2026-0089");
-    expect(vca).toContain("SPH_R=-2.00");
-    expect(vca).toContain("CYL_R=-0.75");
-    expect(vca).toContain("AXIS_R=180");
-    expect(vca).toContain("ADD_R=1.75");
-    expect(vca).toContain("END_JOB");
   });
 
   it("8. deve prever demanda intermitente de armações via Croston/SBA", () => {

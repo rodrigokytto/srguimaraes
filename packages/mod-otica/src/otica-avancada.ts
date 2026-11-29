@@ -7,7 +7,6 @@
  * (Receita é dado de saúde: leitura, gravação e trilha ficam só em receitas.ts, no schema otica.)
  * 5. Alerta Preventivo de Receita Vencida (Régua de 365 dias CFM com mensagem WAHA)
  * 6. Esteira Industrial de OS de Laboratório com SLA, rastreamento de etapas e atraso
- * 7. Gerador de Arquivo VCA / OMA para facetadoras industriais (Essilor, Hoya, Zeiss)
  * 8. Previsão de Demanda Intermitente Croston / SBA (Syntetos-Boylan) e Transferência Interlojas
  * 9. Especialista de Compras e Estoque (leitura de saldos reais e cálculo de lote econômico)
  * 10. Emissor Fiscal de NFC-e 4.00 SEFAZ-MT (ICMS 17%, FECOEP 2%, NCM 9003 e chave de 44 dígitos)
@@ -325,56 +324,6 @@ export function gerenciarOsLaboratorio(params: {
       },
     ],
   };
-}
-
-// ============================================================================
-// 7. GERADOR DE ARQUIVO VCA / OMA PARA FACETADORAS INDUSTRIAIS
-// ============================================================================
-
-export function gerarArquivoVcaOma(params: {
-  numeroOs: string;
-  olhoDireito: { esferico: number; cilindrico: number; eixo: number; dnp: number; altura: number };
-  olhoEsquerdo: { esferico: number; cilindrico: number; eixo: number; dnp: number; altura: number };
-  adicao?: number;
-  tipoMaterial: string; // "1.56", "1.67", etc.
-  diametroAroMm?: number;
-  ponteMm?: number;
-}): string {
-  const d = params.olhoDireito;
-  const e = params.olhoEsquerdo;
-  const aro = params.diametroAroMm ?? 52;
-  const ponte = params.ponteMm ?? 18;
-
-  // Formato oficial padrão OMA/DCS VCA (Data Communication Standard for Ophthalmic Machinery)
-  return [
-    `_REQ=DO`,
-    `JOB=${params.numeroOs}`,
-    `CLIENT=OTICA_CASA_NOVA`,
-    `TRCFMT=1;1;E;F;U`,
-    `FRAME_A=${aro}.00`,
-    `FRAME_B=38.00`,
-    `FRAME_ED=54.50`,
-    `FRAME_DBL=${ponte}.00`,
-    `LMATIN=${params.tipoMaterial}`,
-    `SPH_R=${d.esferico.toFixed(2)}`,
-    `CYL_R=${d.cilindrico.toFixed(2)}`,
-    `AXIS_R=${d.eixo}`,
-    `IPD_R=${d.dnp.toFixed(1)}`,
-    `OCH_R=${d.altura.toFixed(1)}`,
-    `SPH_L=${e.esferico.toFixed(2)}`,
-    `CYL_L=${e.cilindrico.toFixed(2)}`,
-    `AXIS_L=${e.eixo}`,
-    `IPD_L=${e.dnp.toFixed(1)}`,
-    `OCH_L=${e.altura.toFixed(1)}`,
-    params.adicao ? `ADD_R=${params.adicao.toFixed(2)}` : null,
-    params.adicao ? `ADD_L=${params.adicao.toFixed(2)}` : null,
-    `BEVEL=AUTO`,
-    `SAFETY_BEVEL=YES`,
-    `POLISH=YES`,
-    `END_JOB`,
-  ]
-    .filter(Boolean)
-    .join("\r\n");
 }
 
 // ============================================================================

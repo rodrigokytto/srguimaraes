@@ -175,3 +175,19 @@ describe("POST /api/otica/crediario/analisar (histórico gravado, sem score do c
     expect(rB.json().resultado.historico.compras).toBe(0);
   });
 });
+
+describe("laboratório: fila e arquivo VCA", () => {
+  it("fila vem das OS gravadas do tenant (vazia sem OS) e o VCA com graus no corpo responde 410", async () => {
+    const { app } = await montarApp();
+    expect((await app.inject({ method: "GET", url: "/api/otica/fila-laboratorio" })).statusCode).toBe(401);
+    const fila = await app.inject({ method: "GET", url: "/api/otica/fila-laboratorio", headers: auth(A, BALCAO) });
+    expect(fila.json()).toEqual({ ok: true, totalOsNaFila: 0, ordens: [] });
+    const vca = await app.inject({
+      method: "POST",
+      url: "/api/otica/vca/gerar",
+      headers: auth(A, BALCAO),
+      payload: { numeroOs: "X", olhoDireito: { esferico: -2 }, olhoEsquerdo: { esferico: -2 } },
+    });
+    expect(vca.statusCode).toBe(410);
+  });
+});

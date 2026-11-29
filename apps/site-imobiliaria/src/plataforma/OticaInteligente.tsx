@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import { type FormEvent, lazy, type ReactNode, Suspense, useRef, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
-import { api, mensagemErro } from "../lib/api";
+import { api, fetchPainel, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import { Carregando, Erro } from "./comum";
 
@@ -741,6 +741,15 @@ export function AcoesOs({ os, resumo, aoMudar }: { os: Os; resumo: Resumo; aoMud
       a.click();
       URL.revokeObjectURL(url);
     }, "Pedido OMA gerado (o acesso à receita ficou registrado).");
+  /** Envia o OMA ao laboratório configurado (HTTP/FTP); sem configuração, o servidor devolve só o arquivo. */
+  const enviarOma = () =>
+    acao.executar(async () => {
+      const r = await fetchPainel<{ enviado: boolean; motivo?: string; envio?: { detalhe: string } }>(
+        `/api/otica/os/${os.id}/enviar-oma`,
+        { method: "POST" },
+      );
+      if (!r.enviado) throw new Error(r.motivo ?? r.envio?.detalhe ?? "Pedido não enviado: baixe o arquivo.");
+    }, "Pedido OMA enviado ao laboratório (status gravado na OS).");
   const enviarRemontagem = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -779,6 +788,11 @@ export function AcoesOs({ os, resumo, aoMudar }: { os: Os; resumo: Resumo; aoMud
       {resumo.permissoes.receitaLer && os.receitaId && (
         <button type="button" className="grupo-link" disabled={acao.ocupado} onClick={() => void baixarOma()}>
           <Download size={14} aria-hidden="true" /> Pedido OMA
+        </button>
+      )}
+      {resumo.permissoes.receitaLer && os.receitaId && os.laboratorioId && (
+        <button type="button" className="grupo-link" disabled={acao.ocupado} onClick={() => void enviarOma()}>
+          <Send size={14} aria-hidden="true" /> Enviar ao laboratório
         </button>
       )}
       {podeRemontar && (
