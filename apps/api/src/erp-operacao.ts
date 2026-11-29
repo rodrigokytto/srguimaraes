@@ -3,6 +3,7 @@
  * ao razão com as mesmas dependências (sessão, empresa e repositório do schema `dados`).
  */
 import type { FastifyInstance } from "fastify";
+import { registrarComprasErp } from "./erp-compras.ts";
 import { registrarEstoqueErp } from "./erp-estoque.ts";
 import { type DepsEventosErp, registrarEventosErp } from "./erp-eventos.ts";
 import { type EmissorNfce, registrarPdvErp } from "./erp-pdv.ts";
@@ -18,5 +19,6 @@ export async function registrarErpOperacao(app: FastifyInstance, deps: DepsErpOp
   const eventos = await registrarEventosErp(app, deps);
   const estoque = await registrarEstoqueErp(app, deps, trilha, eventos);
   const pdv = await registrarPdvErp(app, deps, trilha, eventos, estoque);
-  return { trilha, eventos, estoque, pdv };
+  const compras = await registrarComprasErp(app, deps, trilha, eventos, estoque);
+  return { trilha, eventos, estoque, pdv, compras };
 }

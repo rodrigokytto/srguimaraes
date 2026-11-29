@@ -375,28 +375,15 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(reg.nivelRisco).toBe("ZERO");
   });
 
-  it("18. Conferência Cega 3-Way Matching: confronta PO, NF-e e Físico e libera fatura", async () => {
+  it("18. Conferência 3-Way fixa desativada (410): compras gravadas em erp-compras.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/supply-chain/3way-conferencia",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.total).toBeGreaterThanOrEqual(2);
-    expect(dados.conferencias[0]).toHaveProperty("status");
-    expect(dados.conferencias[0]).toHaveProperty("itensConferidos");
-
-    const respLiberar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/supply-chain/3way-liberar",
-      payload: { id: dados.conferencias[1].id },
-    });
-    expect(respLiberar.statusCode).toBe(200);
-    const lib = JSON.parse(respLiberar.body);
-    expect(lib.sucesso).toBe(true);
-    expect(lib.conferencia.status).toBe("APROVADO_LIBERADO_PAGAMENTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/supply-chain/3way-conferencia"],
+      ["POST", "/api/admin/erp/supply-chain/3way-liberar"],
+      ["GET", "/api/erp/compras/ordens"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("19. MDF-e mod. 58 SEFAZ-MT: lista cargas com averbação RCTR-C e encerra percurso", async () => {

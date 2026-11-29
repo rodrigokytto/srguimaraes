@@ -272,6 +272,16 @@ const ROTAS_ERP_DESATIVADAS: Array<{
       "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
   })),
   ...[
+    "/api/erp/compras/ordens",
+    "/api/admin/erp/supply-chain/3way-conferencia",
+    "/api/admin/erp/supply-chain/3way-liberar",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "As ordens e conferências fixas foram desativadas: pedido, recebimento e conferência 3-way gravados ficam em /api/admin/erp/compras/pedidos.",
+  })),
+  ...[
     "/api/admin/fechamento-diario",
     "/api/admin/fechamento-diario/*",
     "/api/admin/erp/pdv/vendas",
@@ -634,38 +644,6 @@ export async function registrarErp(app: FastifyInstance) {
   // 6. Compras, Almoxarifado Central & Ordens de Compra
   // -------------------------------------------------------------------------
   // Itens com "curva ABC" escrita à mão saíram: o estoque gravado fica em erp-estoque.ts (/api/admin/erp/estoque).
-  app.get("/api/erp/compras/ordens", async () => {
-    return {
-      sucesso: true,
-      ordens: [
-        {
-          id: "oc-01",
-          numeroOc: "OC-2026/089",
-          fornecedor: "Votorantim Cimentos (Filial Nobres MT)",
-          cnpj: "01.234.567/0001-90",
-          itensQtd: 600,
-          valorTotal: 25140.0,
-          condicaoPagamento: "28/42 ddl Boleto",
-          status: "aprovado",
-          dataEmissao: "14/11/2026",
-          previsaoEntrega: "18/11/2026",
-        },
-        {
-          id: "oc-02",
-          numeroOc: "OC-2026/088",
-          fornecedor: "Sil Cabos e Fios Elétricos MT",
-          cnpj: "44.555.666/0001-12",
-          itensQtd: 45,
-          valorTotal: 9850.0,
-          condicaoPagamento: "30 ddl Faturado",
-          status: "entregue",
-          dataEmissao: "10/11/2026",
-          previsaoEntrega: "13/11/2026",
-        },
-      ],
-    };
-  });
-
   // -------------------------------------------------------------------------
   // 7. Clientes, WhatsApp Omnichannel & Casito IA
   // -------------------------------------------------------------------------
@@ -2774,62 +2752,6 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: "Todas as pendências regularizadas com autorização de notas em lote na SEFAZ-MT.",
       divergenciaAtual: 0.0,
       nivelRisco: "ZERO",
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 22. Conferência Cega 3-Way Matching (PO x NF-e x Físico)
-  // -------------------------------------------------------------------------
-  const conferencias3WayMemoria = [
-    {
-      id: "conf-3w-01",
-      numeroPo: "OC-2026/089",
-      chaveNfe: "512611012345670001905500100000008911002",
-      fornecedorNome: "Votorantim Cimentos S/A (Filial Nobres MT)",
-      dataChegada: "14/11/2026 10:30",
-      conferenteNome: "Carlos Santana (Mestre de Obras)",
-      divergenciaEncontrada: false,
-      status: "APROVADO_LIBERADO_PAGAMENTO",
-      valorTotalFatura: 25140.0,
-      itensConferidos: [
-        { item: "Cimento CP II-Z-32 50kg", qtdPedida: 600, qtdNota: 600, qtdFisica: 600, status: "OK" },
-      ],
-    },
-    {
-      id: "conf-3w-02",
-      numeroPo: "OC-2026/092",
-      chaveNfe: "512611889990000001445500100000014211004",
-      fornecedorNome: "Tigre Tubos e Conexões S/A",
-      dataChegada: "14/11/2026 14:10",
-      conferenteNome: "Lucas Silveira",
-      divergenciaEncontrada: true,
-      status: "DIVERGENCIA_BLOQUEADO",
-      valorTotalFatura: 4320.0,
-      itensConferidos: [
-        { item: "Tubo PVC Soldável 25mm 6m", qtdPedida: 50, qtdNota: 50, qtdFisica: 46, status: "FALTA_4_UN" },
-      ],
-    },
-  ];
-
-  app.get("/api/admin/erp/supply-chain/3way-conferencia", async () => {
-    return {
-      sucesso: true,
-      total: conferencias3WayMemoria.length,
-      conferencias: conferencias3WayMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/supply-chain/3way-liberar", async (req: FastifyRequest) => {
-    const corpo = req.body as { id: string };
-    const c = conferencias3WayMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "APROVADO_LIBERADO_PAGAMENTO";
-      c.divergenciaEncontrada = false;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Conferência homologada. Fatura liberada para quitação no Contas a Pagar.",
-      conferencia: c,
     };
   });
 

@@ -134,24 +134,10 @@ describe("ERP Completo - Onda v34", () => {
     expect(body.orquestracaoPagamento.gatewayUtilizado).toBe("asaas");
   });
 
-  it("7. Deve executar conferência 3-way match em recebimento de compras", async () => {
+  it("7. A conferência 3-way que afirmava autorização na SEFAZ saiu (compras gravadas em erp-compras.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/compras/recebimento-3way-match",
-      payload: {
-        pedidoCompraId: "PED-COMPRA-2026-881",
-        chaveAcessoNfe: "51261134567890000112550010000100481004891234",
-        quantidadeRecebidaFisica: 50.0,
-        quantidadePedido: 50.0,
-        valorUnitarioNfeCentavos: 3850,
-        valorUnitarioPedidoCentavos: 3850,
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.conferencia3WayMatch.resultadoFinal).toBe("3WAY_MATCH_APROVADO");
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/compras/recebimento-3way-match", payload: {} })).statusCode,
+    ).toBe(404);
   });
 });
