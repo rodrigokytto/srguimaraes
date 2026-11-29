@@ -109,6 +109,11 @@ describe("cobrança do ERP pelo Asaas", () => {
     expect(c.referenciaExterna).toBe(`erp:${TENANT}:${c.id}`);
     expect(JSON.stringify(c)).not.toContain(p.cpfCnpj);
     expect(chamadas.every((x) => !x.url.includes(p.cpfCnpj))).toBe(true);
+    // O cliente no Asaas é por tenant e empresa: outro tenant com a mesma chave não reaproveita o cadastro.
+    const cadastro = chamadas.find((x) => x.metodo === "POST" && x.url.endsWith("/customers"));
+    expect((cadastro?.corpo as { externalReference?: string } | undefined)?.externalReference).toMatch(
+      /^cli-[0-9a-f]{32}$/,
+    );
     const titulo = (await app.inject({ url: "/api/admin/razao/lancamentos", headers: h })).json()[0];
     expect(titulo.documentoRef).toBe("000777");
     // Segunda emissão para o mesmo título é recusada.

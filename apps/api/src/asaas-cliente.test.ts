@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { describe, expect, it, vi } from "vitest";
 import { ClienteAsaas, ErroAsaas } from "./asaas-cliente.ts";
@@ -52,5 +53,22 @@ describe("cliente comum do Asaas", () => {
       ambiente: "homologacao",
     });
     expect(chamadas.every((c) => !c.url.includes(doc))).toBe(true);
+  });
+
+  it("referência do cliente separa tenants e empresas; sem escopo mantém o esquema da imobiliária", async () => {
+    const doc = faker.string.numeric(11);
+    const { http, chamadas } = fetchAsaasFalso({ "GET /customers": { data: [] }, "POST /customers": { id: "cus_1" } });
+    const c = new ClienteAsaas("chave-teste", { fetch: http });
+    const base = { nome: faker.person.fullName(), cpfCnpj: doc };
+    await c.garantirCliente(base);
+    await c.garantirCliente({ ...base, escopo: { tenant: "t-a", empresa: "e-1" } });
+    await c.garantirCliente({ ...base, escopo: { tenant: "t-b", empresa: "e-1" } });
+    await c.garantirCliente({ ...base, escopo: { tenant: "t-a", empresa: "e-2" } });
+    const refs = chamadas
+      .filter((x) => x.metodo === "POST")
+      .map((x) => (x.corpo as { externalReference: string }).externalReference);
+    expect(refs[0]).toBe(`doc-${createHash("sha256").update(doc).digest("hex").slice(0, 32)}`);
+    expect(new Set(refs).size).toBe(4);
+    expect(refs.every((r) => !r.includes(doc) && !r.includes("t-a"))).toBe(true);
   });
 });

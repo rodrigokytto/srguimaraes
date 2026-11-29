@@ -150,6 +150,7 @@ export class ServicoCobrancaErp {
       cpfCnpj: b.pagador.cpfCnpj,
       email: b.pagador.email,
       telefone: b.pagador.telefone,
+      escopo: { tenant, empresa },
     });
     const vencimento = lanc.vencimento < this.d.razao.hoje() ? this.d.razao.hoje() : lanc.vencimento;
     const p = await asaas.criarCobranca({

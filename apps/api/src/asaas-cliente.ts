@@ -5,6 +5,9 @@
  * - Erro do provedor vira 502 com o código HTTP; o corpo da resposta (que pode ter dados do pagador) não vai para
  *   a mensagem nem para log.
  * - CPF/CNPJ nunca vai em URL: o cliente é buscado pela referência externa, um hash do documento.
+ * - Com `escopo` (ERP), o hash leva tenant e empresa (`cli-<sha256>`): a mesma chave Asaas usada por vários
+ *   tenants não faz um reaproveitar o cadastro (e-mail/telefone) do outro. Sem `escopo` fica o esquema antigo
+ *   da imobiliária (`doc-<sha256>` só do documento), para continuar achando os clientes já cadastrados.
  */
 import { createHash } from "node:crypto";
 
@@ -108,15 +111,18 @@ export class ClienteAsaas {
     return (await r.json()) as T;
   }
 
-  /** Busca o cliente pela referência (hash do documento) ou cadastra. */
+  /** Busca o cliente pela referência (hash do documento, e do tenant/empresa quando há escopo) ou cadastra. */
   async garantirCliente(p: {
     nome: string;
     cpfCnpj: string;
     email?: string | null;
     telefone?: string | null;
+    escopo?: { tenant: string; empresa: string };
   }): Promise<string> {
     const doc = p.cpfCnpj.replace(/\D/g, "");
-    const referencia = `doc-${createHash("sha256").update(doc).digest("hex").slice(0, 32)}`;
+    const referencia = p.escopo
+      ? `cli-${createHash("sha256").update(`${p.escopo.tenant}:${p.escopo.empresa}:${doc}`).digest("hex").slice(0, 32)}`
+      : `doc-${createHash("sha256").update(doc).digest("hex").slice(0, 32)}`;
     try {
       const achados = await this.requisitar<{ data?: Array<{ id: string }> }>(
         "GET",
