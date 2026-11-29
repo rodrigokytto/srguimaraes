@@ -119,6 +119,7 @@ import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import { registrarPlataformaIaOnda11 } from "./plataforma-ia-onda11.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
@@ -1401,6 +1402,17 @@ registrarRotasResolveIa(app, {
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);
+// Plataforma e IA (onda 11): SDR pelo canal oficial com consentimento e limite do grupo, no lugar das respostas fixas.
+await registrarPlataformaIaOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  registros: registros("dados"),
+  leads: imobiliaria.repositorio,
+  canalWhatsapp: canalPosChaveDoAmbiente(process.env, () =>
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+  ),
+  ...servicosGrupoPosChave(servicos),
+});
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

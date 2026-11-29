@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * Módulo Plataforma, Event-Driven Sync e ERP - Onda v33
  * Cobertura de Barramento de Eventos Internos (Nossa Gente ⇄ Ultra),
- * WAHA Unificado, 2º Voto de Crédito, RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
+ * 2º Voto de Crédito, RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
  */
 
 export interface EventoInterno {
@@ -88,42 +88,8 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 2. SDR E PÓS-VENDA UNIFICADO COM ROTEAMENTO DIRETO WAHA
-  app.post("/api/plataforma/atendimento/waha-roteador-unificado", async (req, reply) => {
-    const schema = z.object({
-      telefoneCliente: z.string(),
-      nomeCliente: z.string().default("Cliente"),
-      frenteNegocio: z.enum(["imobiliaria", "construtora", "otica", "resolve"]),
-      mensagemTexto: z.string(),
-      tipoAtendimento: z.enum(["sdr_qualificacao", "pos_venda", "cobranca_boleto", "status_os"]),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { telefoneCliente, nomeCliente, frenteNegocio, mensagemTexto, tipoAtendimento } = parsed.data;
-
-    return reply.status(200).send({
-      ok: true,
-      despachoWaha: {
-        servico: "WAHA Cloud Run Proxy",
-        endpoint: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app/api/sendText",
-        sessao: "casanova",
-        status: "ENVIADO_SUCESSO",
-        destinatario: {
-          nome: nomeCliente,
-          telefone: telefoneCliente,
-        },
-        frente: frenteNegocio,
-        tipoAtendimento,
-        mensagemConteudo: mensagemTexto,
-        dataHoraEnvio: new Date().toISOString(),
-        autenticacaoMetaCloudApiBypass: true,
-      },
-    });
-  });
+  // 2. SDR e pós-venda: a antiga rota "waha-roteador-unificado" respondia "ENVIADO_SUCESSO" sem enviar. O envio
+  // real (canal oficial, consentimento e limite do grupo) está em plataforma-ia-onda11.ts.
 
   // 3. MESA DE CRÉDITO COM 2º VOTO COLEGIADO REAL
   app.post("/api/credito/mesa/segundo-voto-colegiado", async (req, reply) => {

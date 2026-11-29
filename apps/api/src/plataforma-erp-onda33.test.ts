@@ -42,26 +42,14 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(bodyGet.eventos.length).toBeGreaterThanOrEqual(2);
   });
 
-  it("2. Deve rotear mensagem SDR / Pós-Venda diretamente pelo proxy WAHA", async () => {
+  it("2. A rota SDR que fingia envio pelo WAHA não existe mais (404)", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
       url: "/api/plataforma/atendimento/waha-roteador-unificado",
-      payload: {
-        telefoneCliente: "65998765432",
-        nomeCliente: "Juliana Andrade",
-        frenteNegocio: "imobiliaria",
-        mensagemTexto: "Seu contrato de locação está disponível para assinatura digital!",
-        tipoAtendimento: "pos_venda",
-      },
+      payload: { mensagemTexto: "teste", tipoAtendimento: "pos_venda" },
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.despachoWaha.servico).toContain("WAHA");
-    expect(body.despachoWaha.autenticacaoMetaCloudApiBypass).toBe(true);
-    expect(body.despachoWaha.status).toBe("ENVIADO_SUCESSO");
+    expect(resp.statusCode).toBe(404);
   });
 
   it("3. Deve registrar 2º voto colegiado na Mesa de Crédito", async () => {
