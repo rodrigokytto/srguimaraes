@@ -130,6 +130,7 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
+import { registrarOticaLaboratorioEnvio } from "./otica-laboratorio-envio.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
 import {
@@ -576,6 +577,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "otica.os",
       "otica.receita.ler",
       "otica.receita.gravar",
+      "otica.receita.conferir",
       "pessoas.ler",
       "core.consentimento.registrar",
     ];
@@ -1453,7 +1455,39 @@ await registrarConstrutoraIndicesFiscal(app, {
   fiscal: construtora.fiscalMt,
 });
 await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
-await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarOticaAvancadaRotas(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  eventos,
+  servicos,
+  // As óticas do grupo vêm do cadastro de empresas do Core (com CNPJ), não de lista fixa no código.
+  empresasDoCadastro: async (tenantId) => {
+    type Core = {
+      empresas: {
+        listar(): Promise<
+          { id: string; tipo: string; razaoSocial: string; nomeFantasia: string | null; cnpj: string }[]
+        >;
+      };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId,
+      usuarioId: "otica-lojas",
+      permissoes: new Set(),
+      db: banco,
+      eventos,
+      servicos,
+    });
+    return (core as unknown as Core).empresas.listar();
+  },
+});
+await registrarOticaLaboratorioEnvio(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  repositorio: registros("otica"),
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  eventos,
+  servicos,
+});
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) {

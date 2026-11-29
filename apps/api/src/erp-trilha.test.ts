@@ -36,6 +36,21 @@ describe("trilha de auditoria do ERP encadeada por SHA-256", () => {
     ).toBe(401);
   });
 
+  it("acesso da Ótica não entra na trilha geral (receita tem trilha própria no módulo)", async () => {
+    const { app } = await montar();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/gestao/auditoria-trilha/registrar",
+      headers: { authorization: "Bearer adm" },
+      payload: { modulo: "otica", acao: "GRAVAR_RECEITA", entidadeAfetada: "Paciente Sintético" },
+    });
+    expect(r.statusCode).toBe(422);
+    const logs = (
+      await app.inject({ url: "/api/erp/gestao/auditoria-trilha", headers: { authorization: "Bearer adm" } })
+    ).json().logs;
+    expect(logs).toEqual([]);
+  });
+
   it("começa vazia, encadeia cada registro no anterior e grava o autor da sessão", async () => {
     const { app } = await montar();
     const h = { authorization: "Bearer adm" };

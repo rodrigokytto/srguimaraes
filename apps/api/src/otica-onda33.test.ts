@@ -84,55 +84,9 @@ describe("Ótica Especializada - Onda v33", () => {
     expect(resp.statusCode).toBe(410);
   });
 
-  it("3. Deve calcular probabilidade de recompra Weibull e formatar notificação WAHA", async () => {
-    const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/otica/relacionamento/regua-disparo-recompra-weibull",
-      payload: {
-        clienteNome: "Luciana Martins",
-        clienteTelefone: "65998765432",
-        diasDesdeUltimaReceita: 420,
-        lojaPreferenciaId: "otica-loja-01",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.reguaDisparada).toBe(true);
-    expect(body.modeloWeibull.estagioCiclo).toBe("fadiga_visual_iminente");
-    expect(body.canalDisparo).toContain("WAHA");
-    expect(body.mensagemFormatadaWaha).toContain("Ótica Casa Nova");
-  });
-
   it("4. O especialista de estoque em JSON fixo saiu daqui (cálculo sobre o estoque gravado em erp-estoque.ts)", async () => {
     const app = await criarApp();
     expect((await app.inject({ method: "POST", url: "/api/otica/ia/especialista-estoque" })).statusCode).toBe(404);
-  });
-
-  it("5. Deve gerenciar OS de laboratório e disparar aviso 'óculos prontos' via WAHA ao concluir", async () => {
-    const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/otica/laboratorio/ordem-servico-os",
-      payload: {
-        ordemNumero: "OS-LAB-2026-0044",
-        clienteNome: "Fernando Silva",
-        clienteTelefone: "65998765432",
-        lojaId: "otica-loja-01",
-        armacaoModelo: "Acetato Tartaruga",
-        lenteDescricao: "Multifocal 1.67",
-        etapaLaboratorio: "concluido",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.ordemServicoLaboratorio.statusGeral).toBe("PRONTO_PARA_RETIRADA");
-    expect(body.ordemServicoLaboratorio.wahaNotificacaoCliente.disparada).toBe(true);
-    expect(body.ordemServicoLaboratorio.wahaNotificacaoCliente.mensagem).toContain("já estão prontos para retirada");
   });
 
   it("6. Indicadores fixos das 4 lojas saíram (painel do razão)", async () => {
@@ -144,5 +98,17 @@ describe("Ótica Especializada - Onda v33", () => {
     // Sem faturamento fixo: o painel vem do razão.
     expect(resp.statusCode).toBe(410);
     expect(JSON.stringify(resp.json())).not.toContain("184");
+  });
+
+  it("3. Régua Weibull e OS de laboratório com dados fixos saíram (410, sem nome nem telefone de exemplo)", async () => {
+    const app = await criarApp();
+    for (const url of [
+      "/api/otica/relacionamento/regua-disparo-recompra-weibull",
+      "/api/otica/laboratorio/ordem-servico-os",
+    ]) {
+      const r = await app.inject({ method: "POST", url, payload: { clienteNome: "X" } });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.payload).not.toMatch(/WAHA|Tangará|\d{10,}/);
+    }
   });
 });

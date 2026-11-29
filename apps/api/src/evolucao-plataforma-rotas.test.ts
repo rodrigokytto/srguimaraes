@@ -186,7 +186,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.alçadaAprovacao).toBe("Diretoria Executiva");
   });
 
-  it("Tarefa 18: rota de analisar-foto isolada deve responder 501 sem modelo e proteger dados de saúde", async () => {
+  it("Tarefa 18: rota de analisar-foto antiga responde 410 e aponta a leitura do módulo da ótica", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
     await registrarOticaIsolamentoRotas(app, async () => true);
@@ -196,11 +196,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       url: "/api/otica/receita/analisar-foto",
       payload: { fotoReceitaUrl: "/storage/receitas/receita_lucas_tga.jpg" },
     });
-    expect(res.statusCode).toBe(501);
+    expect(res.statusCode).toBe(410);
     const data = JSON.parse(res.payload);
     expect(data.ok).toBe(false);
-    expect(data.codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
-    expect(data.mensagem).toContain("mod-otica");
+    expect(data.codigo).toBe("ROTA_MOVIDA");
+    expect(data.mensagem).toContain("/api/otica/receitas/extrair-ia");
   });
 
   it("o especialista de estoque da ótica com dados fixos saiu deste módulo (404 aqui)", async () => {
@@ -667,11 +667,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.qualificacaoBant).toBeDefined();
   });
 
-  it("24. Ótica: Captura de Foto/Upload, Gravação de Prontuário, OS, Descontos e Pedidos de Compra", async () => {
+  it("24. Ótica: rotas paralelas de receita, prontuário, OS e estoque saíram (410) e não tocam a trilha geral", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
-    // 1. Analisar foto com base64 e nome do paciente (rota isolada 501)
+    // 1. Analisar foto antiga: movida para o módulo (410)
     await registrarOticaIsolamentoRotas(app, async () => true);
     const resFoto = await app.inject({
       method: "POST",
@@ -679,73 +679,33 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         imagemBase64: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP...",
         nomeArquivo: "receita_oftalmo_dr_mendonca.jpg",
-        pacienteNome: "Mariana Souza Santos",
+        pacienteNome: "Paciente Sintético Teste",
       },
     });
-    expect(resFoto.statusCode).toBe(501);
-    expect(resFoto.json().codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
+    expect(resFoto.statusCode).toBe(410);
+    expect(resFoto.json().codigo).toBe("ROTA_MOVIDA");
 
-    // 2. Gravar Prontuário
-    const resPront = await app.inject({
-      method: "POST",
-      url: "/api/otica/receita/gravar-prontuario",
-      payload: {
-        pacienteNome: "Mariana Souza Santos",
-        medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-        od: { esferico: -2.25, cilindrico: -0.75, eixo: 180 },
-        oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175 },
-        dnpTotal: 62.5,
-      },
-    });
-    expect(resPront.statusCode).toBe(200);
-    const bodyPront = resPront.json();
-    expect(bodyPront.ok).toBe(true);
-    expect(bodyPront.protocolo).toContain("PRONT-OTICA-2026-");
-
-    // 3. Criar Ordem de Serviço (OS)
-    const resOs = await app.inject({
-      method: "POST",
-      url: "/api/otica/os/criar",
-      payload: {
-        pacienteNome: "Mariana Souza Santos",
-        armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-        lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59",
-        valorArmacao: 285.0,
-        valorLentes: 750.0,
-      },
-    });
-    expect(resOs.statusCode).toBe(200);
-    const bodyOs = resOs.json();
-    expect(bodyOs.ok).toBe(true);
-    expect(bodyOs.osNumero).toContain("OS-2026-OTICA-");
-    expect(bodyOs.ordemServico.valorTotal).toBe(1035.0);
-
-    // 4. Listar Prontuários e OSs
-    const resListar = await app.inject({
-      method: "GET",
-      url: "/api/otica/prontuarios-os",
-    });
-    expect(resListar.statusCode).toBe(200);
-    const bodyListar = resListar.json();
-    expect(bodyListar.prontuarios.length).toBeGreaterThanOrEqual(1);
-    expect(bodyListar.ordensServico.length).toBeGreaterThanOrEqual(1);
-
-    // 5. Aplicar Desconto e Emitir Pedido de Compra de Estoque
-    const resDesc = await app.inject({
-      method: "POST",
-      url: "/api/otica/estoque/aplicar-desconto",
-      payload: { modelo: "Ref. OT402", descontoPercentual: 25 },
-    });
-    expect(resDesc.statusCode).toBe(200);
-    expect(resDesc.json().status).toBe("promocao_ativa");
-
-    const resPc = await app.inject({
-      method: "POST",
-      url: "/api/otica/estoque/emitir-pedido-compra",
-      payload: { item: "Monofocal BlueCut (-1.50 a -2.50)", quantidade: 20 },
-    });
-    expect(resPc.statusCode).toBe(200);
-    expect(resPc.json().pedidoNumero).toContain("PC-2026-LENTES-");
+    // 2 a 5. Prontuário, OS e estoque em memória saíram: 410, nada gravado e nada na trilha geral
+    const paciente = "Paciente Sintético Teste";
+    for (const [method, url] of [
+      ["POST", "/api/otica/receita/gravar-prontuario"],
+      ["POST", "/api/otica/os/criar"],
+      ["GET", "/api/otica/prontuarios-os"],
+      ["POST", "/api/otica/estoque/aplicar-desconto"],
+      ["POST", "/api/otica/estoque/emitir-pedido-compra"],
+    ] as const) {
+      const r = await app.inject({
+        method,
+        url,
+        ...(method === "POST" ? { payload: { pacienteNome: paciente, od: { esferico: -2.25 } } } : {}),
+      });
+      expect(r.statusCode).toBe(410);
+      expect(r.payload).not.toContain(paciente);
+    }
+    const trilha = await app.inject({ method: "GET", url: "/api/compliance/lgpd/trilha-auditoria" });
+    expect(trilha.payload).not.toContain(paciente);
+    expect((trilha.json().trilha as { modulo: string }[]).some((t) => t.modulo === "OTICA")).toBe(false);
+    // A recusa de registros da Ótica na trilha geral é testada em erp-trilha.test.ts (trilha gravada).
 
     // 6. Construtora: Upload de Projeto SketchUp
     const resSkp = await app.inject({

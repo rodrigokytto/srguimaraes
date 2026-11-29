@@ -170,7 +170,7 @@ interface RegistroAuditoria {
   timestamp: string;
   operador: string;
   ipOrigem: string;
-  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "OTICA" | "ERP_MCP_RPC";
+  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "ERP_MCP_RPC";
   acao: string;
   entidadeAfetada: string;
   baseLegalLgpd: string;
@@ -571,72 +571,6 @@ export interface ProjetoSketchup3D {
 }
 
 const TIPO_PROJETO_SKP = "projeto_sketchup";
-
-export interface ProntuarioOtica {
-  id: string;
-  protocolo: string;
-  pacienteNome: string;
-  medicoOftalmologista: string;
-  dataReceita: string;
-  od: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
-  oe: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
-  dnpTotal: number;
-  lentesSugeridas: string;
-  armacaoSugerida?: string;
-  registradoEm: string;
-  hashSha256: string;
-}
-
-export const STORE_PRONTUARIOS_OTICA: ProntuarioOtica[] = [
-  {
-    id: "pront-01",
-    protocolo: "PRONT-OTICA-2026-00412",
-    pacienteNome: "Lucas Fictício Teste",
-    medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-    dataReceita: "10/11/2026",
-    od: { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
-    oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
-    dnpTotal: 62.5,
-    lentesSugeridas: "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
-    armacaoSugerida: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-    registradoEm: "18/11/2026 16:40",
-    hashSha256: "SHA256:d8a4f91b7e2c05436f5e8b9a1c4d2e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d",
-  },
-];
-
-export interface OrdemServicoOtica {
-  id: string;
-  numero: string;
-  pacienteNome: string;
-  armacaoModelo: string;
-  lentesTipo: string;
-  valorArmacao: number;
-  valorLentes: number;
-  valorTotal: number;
-  formaPagamento: string;
-  status: "aberta" | "enviada_laboratorio" | "recebida" | "conferida" | "entregue";
-  criadaEm: string;
-  previsaoEntrega: string;
-  laboratorio: string;
-}
-
-export const STORE_ORDENS_SERVICO_OTICA: OrdemServicoOtica[] = [
-  {
-    id: "os-01",
-    numero: "OS-2026-OTICA-0104",
-    pacienteNome: "Lucas Fictício Teste",
-    armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-    lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
-    valorArmacao: 285.0,
-    valorLentes: 750.0,
-    valorTotal: 1035.0,
-    formaPagamento: "Pix Parcelado (3x)",
-    status: "enviada_laboratorio",
-    criadaEm: "18/11/2026 16:45",
-    previsaoEntrega: "25/11/2026",
-    laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
-  },
-];
 
 type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
@@ -1284,122 +1218,37 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 10. ÓTICA: Leitura de Receita por Foto (OCR Oftalmológico)
   // -------------------------------------------------------------------------
-  /* Rota /api/otica/receita/analisar-foto isolada e transferida para @plataforma/mod-otica */
-  app.post("/api/otica/receita/gravar-prontuario", async (req: FastifyRequest, reply: FastifyReply) => {
+  /*
+   * Receita oftalmológica é dado de saúde: fica só no módulo da ótica (schema otica, `otica.receitas.*`), com
+   * permissão, tenant e trilha de acesso própria. As rotas antigas guardavam "prontuário" e OS na memória do
+   * processo, com graus de exemplo, e punham o nome do paciente na trilha geral: agora respondem 410.
+   */
+  const rotaReceitaDesativada = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const b = (req.body || {}) as any;
-    const id = `pront-${Date.now()}`;
-    const protocolo = `PRONT-OTICA-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    const hashSha256 = crypto
-      .createHash("sha256")
-      .update(JSON.stringify(b) + id)
-      .digest("hex");
-
-    const novoProntuario: ProntuarioOtica = {
-      id,
-      protocolo,
-      pacienteNome: b.pacienteNome || "Paciente Ótica",
-      medicoOftalmologista: b.medicoOftalmologista || "Dr. Roberto Mendonça - CRM-MT 5421",
-      dataReceita: b.dataReceita || "10/11/2026",
-      od: b.od || { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
-      oe: b.oe || { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
-      dnpTotal: b.dnpTotal || 62.5,
-      lentesSugeridas: b.lentesSugeridas || "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
-      armacaoSugerida: b.armacaoSugerida || "Armação Acetato Retrô Tartaruga - Ref. OT402",
-      registradoEm: new Date().toLocaleString("pt-BR"),
-      hashSha256: `SHA256:${hashSha256}`,
-    };
-
-    STORE_PRONTUARIOS_OTICA.unshift(novoProntuario);
-    STORE_TRILHA_AUDITORIA.unshift({
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toLocaleString("pt-BR"),
-      operador: "optometrista.responsavel@casanova.kytto.com.br",
-      ipOrigem: "177.136.210.45 (Tangará da Serra/MT)",
-      modulo: "OTICA",
-      acao: "GRAVAR_RECEITA_PRONTUARIO",
-      entidadeAfetada: `${protocolo} (${novoProntuario.pacienteNome})`,
-      baseLegalLgpd: "Art. 7º, V - Execução de Contrato / Tutela da Saúde",
-      hashSha256: `SHA256:${hashSha256}`,
+    return reply.code(410).send({
+      ok: false,
+      erro: "Rota desativada. Receita, OS e histórico ficam na tela da Ótica (/plataforma/otica), com trilha de acesso.",
     });
+  };
+  app.post("/api/otica/receita/gravar-prontuario", rotaReceitaDesativada);
+  app.post("/api/otica/os/criar", rotaReceitaDesativada);
+  app.get("/api/otica/prontuarios-os", rotaReceitaDesativada);
 
-    return reply.send({ ok: true, protocolo, prontuario: novoProntuario });
-  });
-
-  app.post("/api/otica/os/criar", async (req: FastifyRequest, reply: FastifyReply) => {
+  /*
+   * Estoque da ótica: as respostas antigas eram fixas (modelos, dias parados, marcas e "pedido de compra" com
+   * número sorteado). O estoque real, por loja, com giro, reposição e transferências, está em
+   * `otica.estoqueInteligente` (tela /plataforma/otica, aba Estoque inteligente).
+   */
+  const rotaEstoqueDesativada = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const b = (req.body || {}) as any;
-    const id = `os-${Date.now()}`;
-    const numero = `OS-2026-OTICA-${String(Math.floor(100 + Math.random() * 900))}`;
-    const novaOs: OrdemServicoOtica = {
-      id,
-      numero,
-      pacienteNome: b.pacienteNome || "Paciente Ótica",
-      armacaoModelo: b.armacaoModelo || "Armação Acetato Retrô Tartaruga - Ref. OT402",
-      lentesTipo: b.lentesTipo || "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
-      valorArmacao: Number(b.valorArmacao) || 285.0,
-      valorLentes: Number(b.valorLentes) || 750.0,
-      valorTotal: (Number(b.valorArmacao) || 285.0) + (Number(b.valorLentes) || 750.0),
-      formaPagamento: b.formaPagamento || "Pix Parcelado (3x)",
-      status: "enviada_laboratorio",
-      criadaEm: new Date().toLocaleString("pt-BR"),
-      previsaoEntrega: "25/11/2026",
-      laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
-    };
-
-    STORE_ORDENS_SERVICO_OTICA.unshift(novaOs);
-    return reply.send({ ok: true, osNumero: numero, ordemServico: novaOs });
-  });
-
-  app.get("/api/otica/prontuarios-os", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      prontuarios: STORE_PRONTUARIOS_OTICA,
-      ordensServico: STORE_ORDENS_SERVICO_OTICA,
+    return reply.code(410).send({
+      ok: false,
+      erro: "Rota desativada. O estoque real das lojas fica na tela da Ótica (/plataforma/otica), aba Estoque inteligente.",
     });
-  });
-
-  app.post("/api/otica/estoque/aplicar-desconto", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { modelo, descontoPercentual } = req.body as { modelo?: string; descontoPercentual?: number };
-    return reply.send({
-      ok: true,
-      modelo: modelo || "Ref. OT402",
-      descontoAplicado: descontoPercentual || 25,
-      precoOriginal: 380.0,
-      precoPromocional: 285.0,
-      status: "promocao_ativa",
-      mensagem: `Desconto de ${descontoPercentual || 25}% aplicado com sucesso no combo multifocal para ${modelo || "Ref. OT402"}!`,
-    });
-  });
-
-  app.post("/api/otica/estoque/destacar-vitrine", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { modelo } = req.body as { modelo?: string };
-    return reply.send({
-      ok: true,
-      modelo: modelo || "Ref. SL808",
-      status: "destaque_vitrine_ativo",
-      canaisAtivados: ["Vitrine Loja Centro Tangará", "Catálogo WhatsApp Business", "Rede Social da Ótica"],
-      mensagem: `${modelo || "Ref. SL808"} destacado na vitrine frontal e disparado no catálogo da equipe!`,
-    });
-  });
-
-  app.post("/api/otica/estoque/emitir-pedido-compra", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { item, quantidade } = req.body as { item?: string; quantidade?: number };
-    const pedidoNumero = `PC-2026-LENTES-${String(Math.floor(100 + Math.random() * 900))}`;
-    return reply.send({
-      ok: true,
-      pedidoNumero,
-      item: item || "Monofocal BlueCut (-1.50 a -2.50)",
-      quantidade: quantidade || 20,
-      fornecedor: "Distribuidora Óptica Brasil Sul",
-      status: "emitido_ao_fornecedor",
-      mensagem: `Pedido de compra ${pedidoNumero} emitido com sucesso para ${quantidade || 20} unidades!`,
-    });
-  });
+  };
+  app.post("/api/otica/estoque/aplicar-desconto", rotaEstoqueDesativada);
+  app.post("/api/otica/estoque/destacar-vitrine", rotaEstoqueDesativada);
+  app.post("/api/otica/estoque/emitir-pedido-compra", rotaEstoqueDesativada);
 
   // 11. ÓTICA: o especialista de estoque (painel e perguntas) saiu daqui: respondia armações, grau e marcas fixos.
   // Agora calcula do estoque gravado e propõe plano com aprovação humana (plataforma-ia-onda11.ts).

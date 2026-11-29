@@ -156,6 +156,64 @@ describe("módulo ótica (router, eventos e ferramentas)", () => {
     );
   });
 
+  it("receita lida pela foto não vale até a conferência do optometrista (OS e OMA barradas, trilha registra)", async () => {
+    const { m, chamar } = montar();
+    const { op, loja, lente } = await cenario(chamar);
+    const pessoaId = faker.string.uuid();
+    const balcao = chamar([...OPERACAO, "otica.receita.ler", "otica.receita.gravar"]);
+    const gravada = await balcao.receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2026-10-01",
+      profissional: { nome: faker.person.fullName(), registro: "CRM-MT 0000" },
+      olhoDireito: olho,
+      olhoEsquerdo: olho,
+      origem: "foto_ia",
+    });
+    expect(gravada.aguardandoConferencia).toBe(true);
+    const venda = await op.vendas.registrar({
+      chave: "venda-foto-ia-01",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: lente.id, quantidade: 2 }],
+      formaPagamento: "pix",
+    });
+    const pedidoOs = {
+      chave: "os-foto-ia-0001",
+      vendaId: venda.id,
+      laboratorio: "Lab",
+      prazoPrometido: "2026-10-30",
+      receitaId: gravada.id,
+      medidas: { aroHorizontalMm: 52, aroVerticalMm: 38, ponteMm: 18, diagonalMaiorMm: 55 },
+    };
+    await expect(op.os.abrir(pedidoOs)).rejects.toThrow("aguarda a conferência do optometrista");
+    // O balcão não confere: só quem tem otica.receita.conferir.
+    await expect(balcao.receitas.conferir({ id: gravada.id })).rejects.toThrow("otica.receita.conferir");
+    const optometrista = chamar(["otica.receita.ler", "otica.receita.conferir"]);
+    const conferida = await optometrista.receitas.conferir({ id: gravada.id });
+    expect(conferida.conferidaPor).toBe("usuario-teste");
+    await expect(optometrista.receitas.conferir({ id: gravada.id })).rejects.toThrow("já foi conferida");
+    const os = await op.os.abrir(pedidoOs);
+    expect(os.receitaId).toBe(gravada.id);
+    const [lida] = await balcao.receitas.daPessoa({ pessoaId });
+    expect(lida).toMatchObject({ origem: "foto_ia", conferidaPor: "usuario-teste" });
+    const trilha = await m.receitas.repo.acessos(T, E);
+    expect(trilha.filter((a) => a.acao === "conferir")).toEqual([
+      expect.objectContaining({ receitaId: gravada.id, pessoaId, autor: "usuario-teste" }),
+    ]);
+    // Receita digitada não passa por conferência.
+    const digitada = await balcao.receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2026-10-02",
+      profissional: { nome: faker.person.fullName(), registro: "CRM-MT 0000" },
+      olhoDireito: olho,
+      olhoEsquerdo: olho,
+    });
+    expect(digitada.aguardandoConferencia).toBe(false);
+    await expect(optometrista.receitas.conferir({ id: digitada.id })).rejects.toThrow("não precisa");
+  });
+
   it("agente comercial nunca consulta vencimentos clínicos, mesmo com consentimento de saúde", async () => {
     const servicos = new RegistroServicos();
     servicos.registrar(NOME_SERVICO_CONSENTIMENTOS, { possuiBase: async () => true });
