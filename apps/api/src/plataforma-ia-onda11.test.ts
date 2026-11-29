@@ -742,3 +742,66 @@ describe("publicação nas redes pelo Estúdio real", () => {
     expect(b.redes[0].publicacoes).toEqual([]);
   });
 });
+
+describe("radar de mercado calculado da rotina gravada", () => {
+  it("401 sem sessão; sem rotina, sem dados; com rotina, números do snapshot e por empresa", async () => {
+    const repositorio = new RegistrosMemoria();
+    const { app } = await montar({ rotinaMercado: { repositorio } });
+    const pedir = (token?: string) =>
+      app.inject({
+        method: "GET",
+        url: "/api/inteligencia/competitiva/radar-brechas",
+        headers: token ? { authorization: token } : {},
+      });
+    expect((await pedir()).statusCode).toBe(401);
+    expect((await pedir("Bearer a")).json()).toMatchObject({ ok: true, semDados: true });
+    const unidade = (posicao: "acima" | "dentro" | null, diasAcima = 0) => ({
+      chave: faker.string.uuid(),
+      imovelId: faker.string.uuid(),
+      titulo: "Casa",
+      url: "https://exemplo.invalid/x",
+      operacao: "venda",
+      bairro: "Centro",
+      preco: 500000,
+      area: 100,
+      precoM2: 5000,
+      posicao,
+      diferencaMedianaPct: posicao === "acima" ? 18 : 0,
+      amostra: 6,
+      faixa: null,
+      diasAcima,
+    });
+    await repositorio.transacao(TENANT, async (tx) => {
+      await tx.salvar("mercado_rotina", `${E1}:2026-11-27`, E1, {
+        dia: "2026-11-27",
+        executadaEm: "2026-11-27T10:00:00Z",
+        snapshot: {
+          dia: "2026-11-27",
+          unidades: [],
+          mercado: { anuncios: 1, novosHoje: 0, quedasHoje: 0, porFonte: {} },
+        },
+      });
+      await tx.salvar("mercado_rotina", `${E1}:2026-11-28`, E1, {
+        dia: "2026-11-28",
+        executadaEm: "2026-11-28T10:00:00Z",
+        snapshot: {
+          dia: "2026-11-28",
+          unidades: [unidade("acima", 9), unidade("dentro"), unidade(null)],
+          mercado: { anuncios: 140, novosHoje: 4, quedasHoje: 2, porFonte: { olx: 90, chaves: 50 } },
+        },
+      });
+      await tx.salvar("mercado_tarefa", `${E1}:t1`, E1, { id: "t1", estado: "pendente" });
+    });
+    const r = (await pedir("Bearer a")).json();
+    expect(r).toMatchObject({
+      semDados: false,
+      dia: "2026-11-28",
+      mercado: { anunciosMonitorados: 140, quedasDePrecoNoDia: 2, fontesMonitoradas: 2 },
+      nossoAcervo: { unidadesComparadas: 3, acimaDaFaixa: 1, dentroDaFaixa: 1, semAmostra: 1 },
+      tarefasDePrecoPendentes: 1,
+    });
+    expect(r.unidadesAcimaDaFaixa[0]).toMatchObject({ diasAcima: 9, diferencaMedianaPct: 18 });
+    expect(JSON.stringify(r)).not.toMatch(/15\.6|"28"/);
+    expect((await pedir("Bearer b")).json()).toMatchObject({ semDados: true });
+  });
+});

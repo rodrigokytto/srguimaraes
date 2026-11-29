@@ -18,6 +18,8 @@
  *   (nada de "leadScore 88" fixo); sem pessoa ou sem score calculado, null.
  * - Publicação nas redes: a situação real do Estúdio (aplicativo Meta/TikTok, contas conectadas e a fila com o ID
  *   do post devolvido pela rede). Sem aplicativo configurado, 503; nenhum ID de post é montado aqui.
+ * - Radar de mercado: com sessão, calculado da última fotografia gravada pela rotina de mercado (mod-leiloes,
+ *   `mercado_rotina` e `mercado_tarefa`); sem rotina executada, "sem dados".
  * - Agentes: a lista vem só dos agentes declarados pelos módulos ligados (`agentes` do contrato do modulo-sdk).
  *   O Fotógrafo de acervo mostra as análises gravadas pelo modelo de visão (nada de nota ou foto fixa).
  *
@@ -27,6 +29,7 @@ import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { DocumentosDaPessoa, Dossie, ServicoCredito } from "@plataforma/mod-credito";
 import type { Imovel, Lead, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
+import type { SnapshotDia, TarefaPreco } from "@plataforma/mod-leiloes";
 import { inteligenciaEstoque, type ServicoOtica } from "@plataforma/mod-otica";
 import type { AgenteDeclarado } from "@plataforma/modulo-sdk";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -170,6 +173,12 @@ export interface DepsPlataformaIaOnda11 {
     listarImoveis: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
     obterImovelPorChave: (tenantId: string, empresaId: string, chave: string) => Promise<Imovel | null>;
     salvarImovel: (imovel: Imovel) => Promise<unknown>;
+  };
+  /** Registros da rotina diária de mercado (mod-leiloes/rotina-mercado.ts) e a empresa do radar. */
+  rotinaMercado?: {
+    repositorio: RepositorioRegistros;
+    /** Empresa do radar para a sessão; por padrão, a empresa da sessão. */
+    empresa?: (tenantId: string, empresaSessao: string) => Promise<string | null>;
   };
   /** Estúdio de redes (estudio-redes.ts): aplicativos, contas e fila de publicação reais. */
   redes?: {
@@ -1105,6 +1114,65 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
         publicacao: "fila_do_estudio",
         semConta: redes.filter((r) => r.aplicativoConfigurado && r.contas.length === 0).map((r) => r.rede),
         redes,
+      };
+    }),
+  );
+
+  // -----------------------------------------------------------------------------------------------------------
+  // Radar de mercado: calculado do que a rotina de mercado grava; sem rotina, "sem dados"
+  // -----------------------------------------------------------------------------------------------------------
+  app.get(
+    "/api/inteligencia/competitiva/radar-brechas",
+    rota("imobiliaria.ler", async (e) => {
+      const r = deps.rotinaMercado;
+      if (!r) throw new ErroHttp(503, "Rotina de mercado indisponível neste servidor.");
+      const empresa = r.empresa ? await r.empresa(e.tenantId, e.empresaId) : e.empresaId;
+      if (!empresa) throw new ErroHttp(404, "Radar indisponível para esta empresa.");
+      const [rotinas, tarefas] = await Promise.all([
+        r.repositorio.transacao(e.tenantId, (tx) =>
+          tx.listar<{ dia: string; snapshot: SnapshotDia; executadaEm: string }>("mercado_rotina", empresa),
+        ),
+        r.repositorio.transacao(e.tenantId, (tx) => tx.listar<TarefaPreco>("mercado_tarefa", empresa)),
+      ]);
+      const ultima = rotinas.sort((a, b) => b.dia.localeCompare(a.dia))[0];
+      if (!ultima)
+        return { ok: true, semDados: true, mensagem: "Sem dados: a rotina do radar de mercado ainda não rodou." };
+      const u = ultima.snapshot.unidades;
+      const contar = (posicao: string) => u.filter((x) => x.posicao === posicao).length;
+      return {
+        ok: true,
+        semDados: false,
+        origem: "rotina_mercado",
+        dia: ultima.dia,
+        executadaEm: ultima.executadaEm,
+        mercado: {
+          anunciosMonitorados: ultima.snapshot.mercado.anuncios,
+          novosNoDia: ultima.snapshot.mercado.novosHoje,
+          quedasDePrecoNoDia: ultima.snapshot.mercado.quedasHoje,
+          anunciosPorFonte: ultima.snapshot.mercado.porFonte,
+          fontesMonitoradas: Object.keys(ultima.snapshot.mercado.porFonte).length,
+        },
+        nossoAcervo: {
+          unidadesComparadas: u.length,
+          acimaDaFaixa: contar("acima"),
+          dentroDaFaixa: contar("dentro"),
+          abaixoDaFaixa: contar("abaixo"),
+          semAmostra: u.filter((x) => x.posicao === null).length,
+        },
+        unidadesAcimaDaFaixa: u
+          .filter((x) => x.posicao === "acima")
+          .sort((a, b) => b.diasAcima - a.diasAcima)
+          .slice(0, 20)
+          .map((x) => ({
+            imovelId: x.imovelId,
+            titulo: x.titulo,
+            bairro: x.bairro,
+            preco: x.preco,
+            diferencaMedianaPct: x.diferencaMedianaPct,
+            diasAcima: x.diasAcima,
+            amostra: x.amostra,
+          })),
+        tarefasDePrecoPendentes: tarefas.filter((t) => t.estado === "pendente").length,
       };
     }),
   );

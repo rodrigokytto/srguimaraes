@@ -1433,6 +1433,7 @@ await registrarPlataformaIaOnda11(app, {
   cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
   modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
   redes: redesEstudio,
+  rotinaMercado: { repositorio: registros("leiloes") },
   metaLeads: {
     entradas: registros("integracoes"),
     pessoaDaFonte: (t, e, sistema, id) => pessoas.servico.pessoaDaFonte(t, e, sistema, id),

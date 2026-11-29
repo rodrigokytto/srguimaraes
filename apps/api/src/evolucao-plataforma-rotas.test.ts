@@ -931,40 +931,14 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.portaisNotificados).toContain("VivaReal");
   });
 
-  it("27. Inteligência Competitiva: Radar de Brechas e Quedas de Preço de Concorrentes em Tangará", async () => {
+  it("27/28. O radar de brechas público com constantes saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/inteligencia/competitiva/radar-brechas",
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.totalConcorrentesMonitorados).toBe(28);
-    expect(body.totalImoveisMapeados).toBe(2275);
-    expect(body.matrizVantagemCompetitiva.length).toBeGreaterThanOrEqual(5);
-    expect(body.quedasDePrecoDetectadas.length).toBeGreaterThanOrEqual(2);
-    expect(body.imoveisEncalhadosConcorrencia.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("28. Inteligência Competitiva: Acolhimento e Ação de Capturar Brecha para Corretor", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/inteligencia/competitiva/capturar-brecha",
-      payload: {
-        brechaId: "enc-01",
-        corretorId: "Rodrigo Gonçalves",
-        estrategia: "Tour 3D + Crédito Caixa Express",
-      },
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.protocolo).toContain("BRECHA-TGA-");
-    expect(body.detalhes.corretorResponsavel).toContain("Rodrigo Gonçalves");
+    expect((await app.inject({ method: "GET", url: "/api/inteligencia/competitiva/radar-brechas" })).statusCode).toBe(
+      404,
+    );
+    const cap = await app.inject({ method: "POST", url: "/api/inteligencia/competitiva/capturar-brecha", payload: {} });
+    expect(cap.statusCode).toBe(404);
   });
 
   it("29. Conexão Ativa & Performance: Barramento de Eventos e Cockpit 360", async () => {
