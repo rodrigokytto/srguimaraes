@@ -1,0 +1,4 @@
+Pannellum 2.5.6 (https://pannellum.org), licença MIT (arquivo LICENSE).
+Arquivos distribuídos copiados sem alteração do pacote npm pannellum@2.5.6 (build/pannellum.js e build/pannellum.css).
+Integridade do pacote: sha512-R4kSPpj36wQPlyIi9ZftxPfVYF11DEbNBATUEI+pkMGZDFYBV5Jxi6tYFVDdmxA2xaTeKZQHMIuIIj7njVSTQQ==
+Usado pelo visualizador do tour 360° (exclusiva E3 da Imobiliária).

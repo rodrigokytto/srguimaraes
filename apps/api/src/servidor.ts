@@ -103,6 +103,7 @@ import {
   registrarExclusivasImobiliaria2,
   servicosGrupoPosChave,
 } from "./imobiliaria-exclusivas-2.ts";
+import { registrarExclusivasImobiliaria3 } from "./imobiliaria-exclusivas-3.ts";
 import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -865,6 +866,14 @@ const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+});
+// Tour 360°, investimento, bairro e condomínio (exclusivas E3, E9, E10 e E11).
+await registrarExclusivasImobiliaria3(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  armazenamento: armazenamentoDossieDoAmbiente(),
 });
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {

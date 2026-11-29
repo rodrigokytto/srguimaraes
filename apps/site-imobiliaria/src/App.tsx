@@ -152,6 +152,7 @@ const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperaca
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
 const AceiteParceria = lazy(() => import("./pages/ParceriaPublica"));
+const Tour360Publico = lazy(() => import("./pages/Tour360Publico"));
 const AreaParceira = lazy(() => import("./pages/ParceriaPublica").then((m) => ({ default: m.AreaParceira })));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
@@ -345,6 +346,14 @@ export function App() {
         element={
           <Suspense fallback={null}>
             <CasaNovaPublica />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/tour/:codigo"
+        element={
+          <Suspense fallback={null}>
+            <Tour360Publico />
           </Suspense>
         }
       />
