@@ -10,7 +10,7 @@
  * - Parecer: regras explícitas e versionadas (comprometimento de renda, pendências, restrições, cheques, score),
  *   cada uma com o motivo; `origem: "regra"`, nunca IA.
  */
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import type { CursorRegistros, RepositorioRegistros } from "@plataforma/db";
 import type { ClienteBiro, ResultadoBiro } from "@plataforma/mod-credito";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -47,7 +47,8 @@ export interface AnaliseCreditoLocacao {
   propostaId: string;
   imovelCodigo: string | null;
   nome: string;
-  cpfSha256: string;
+  /** HMAC-SHA256 do CPF com segredo do servidor (CREDITO_CPF_SEGREDO ou PAINEL_SEGREDO); sem segredo, null. */
+  cpfHmac: string | null;
   cpfFinal: string;
   rendaComprovadaCentavos: number;
   valorAluguelCentavos: number;
@@ -275,14 +276,16 @@ export function registrarCreditoBiroRotas(app: FastifyInstance, deps: Dependenci
         resultado: "informativo",
         motivo: `Garantia indicada: ${d.garantiaEscolhida.replace(/_/g, " ")}.`,
       });
-      const cpfSha256 = createHash("sha256").update(cpf).digest("hex");
+      // SHA-256 puro de 11 dígitos se reverte por força bruta: só HMAC com segredo do servidor, ou nada.
+      const segredoCpf = process.env.CREDITO_CPF_SEGREDO || process.env.PAINEL_SEGREDO;
+      const cpfHmac = segredoCpf ? createHmac("sha256", segredoCpf).update(`cpf:${cpf}`).digest("hex") : null;
       const base = {
         id: randomUUID(),
         empresaId: s.empresaId,
         propostaId: d.propostaId,
         imovelCodigo: proposta?.imovelCodigo ?? null,
         nome: d.nome,
-        cpfSha256,
+        cpfHmac,
         cpfFinal: cpf.slice(-2),
         rendaComprovadaCentavos: d.rendaComprovadaCentavos,
         valorAluguelCentavos: d.valorAluguelCentavos,

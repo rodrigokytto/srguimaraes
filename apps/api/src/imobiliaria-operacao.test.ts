@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { carregarCertificado, gerarCertificadoTeste } from "@plataforma/mod-documentos";
@@ -2880,6 +2880,9 @@ NEWFILEUID:NONE
       expect(a.consentimento).toMatchObject({ finalidade: "analise_locaticia", registradoPor: "ana" });
       expect(JSON.stringify(a)).not.toContain(cpfSintetico);
       expect(a.cpfFinal).toBe("25");
+      // SHA-256 puro do CPF seria revertido por força bruta (11 dígitos): só HMAC com segredo, ou nada.
+      expect(JSON.stringify(a)).not.toContain(createHash("sha256").update(cpfSintetico).digest("hex"));
+      expect(a.cpfSha256).toBeUndefined();
       const lista = await m.app.inject({
         method: "GET",
         url: `/api/credito/propostas/${id}/analises`,
