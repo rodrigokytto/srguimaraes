@@ -1,6 +1,7 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { criarModuloOtica, ReceitasMemoria } from "@plataforma/mod-otica";
+import { BarramentoMemoria, RegistroServicos } from "@plataforma/modulo-sdk";
 import fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
@@ -19,8 +20,18 @@ const sessao = async (req: { headers: { authorization?: string } }): Promise<Ses
   return { tenantId: tenantId!, usuarioId: "usuario-teste", permissoes: permissoes.split(","), site: "x", expiraEm: 0 };
 };
 const auth = (tenant: string, perms: string[]) => ({ authorization: `Bearer ${tenant}:${perms.join(",")}` });
+/** Procedimentos do módulo direto (para preparar dados gravados no tenant). */
+const operar = (otica: ReturnType<typeof criarModuloOtica>, tenantId: string, perms: string[]) =>
+  otica.router.createCaller({
+    tenantId,
+    usuarioId: "usuario-teste",
+    permissoes: new Set(perms),
+    db: null,
+    eventos: new BarramentoMemoria(),
+    servicos: new RegistroServicos(),
+  });
 
-export async function montarApp(opcoes: { leitor?: (dados: Uint8Array) => Promise<unknown> } = {}) {
+async function montarApp(opcoes: { leitor?: (dados: Uint8Array) => Promise<unknown> } = {}) {
   const otica = criarModuloOtica({
     repositorio: new RegistrosMemoria(),
     receitas: new ReceitasMemoria(),
@@ -98,5 +109,69 @@ describe("POST /api/otica/receitas/extrair-ia (receita lida pela foto)", () => {
     expect(trilhaA).toEqual([expect.objectContaining({ acao: "ler", pessoaId: pedido.pessoaId, receitaId: null })]);
     expect(JSON.stringify(trilhaA)).not.toContain("esferico");
     expect(await otica.receitas.repo.acessos(B, "00000000-0000-4000-8000-0000000000e2")).toEqual([]);
+  });
+});
+
+describe("POST /api/otica/crediario/analisar (histórico gravado, sem score do chamador)", () => {
+  const url = "/api/otica/crediario/analisar";
+  const corpo = (pessoaId = faker.string.uuid()) => ({
+    pessoaId,
+    valorVendaCentavos: 60000,
+    numeroParcelasDesejadas: 3,
+  });
+
+  it("401 sem sessão, 403 sem otica.vender e 400 se vier score do chamador", async () => {
+    const { app } = await montarApp();
+    expect((await app.inject({ method: "POST", url, payload: corpo() })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url, headers: auth(A, ["otica.ler"]), payload: corpo() })).statusCode,
+    ).toBe(403);
+    const comScore = await app.inject({
+      method: "POST",
+      url,
+      headers: auth(A, BALCAO),
+      payload: { ...corpo(), scoreMesaCredito: 750 },
+    });
+    expect(comScore.statusCode).toBe(400);
+  });
+
+  it("analisa pelo histórico do tenant da sessão e rotula a falta de birô", async () => {
+    const { app, otica } = await montarApp();
+    const pessoaId = faker.string.uuid();
+    // Uma venda no crediário com parcela vencida em aberto, no tenant A.
+    const op = operar(otica, A, BALCAO);
+    const loja = await op.lojas.salvar({ codigo: "OT-01", nome: "Loja", cidade: "Cuiabá" });
+    const p = await op.produtos.salvar({
+      codigo: "ARM-1",
+      descricao: "Armação",
+      marca: "Teste",
+      tipo: "armacao",
+      precoVendaCentavos: 30000,
+      custoCentavos: 10000,
+    });
+    await op.estoque.movimentar({
+      lojaId: loja.id,
+      produtoId: p.id,
+      tipo: "entrada",
+      quantidade: 2,
+      referencia: "NF 1",
+    });
+    await op.vendas.registrar({
+      chave: "venda-crediario-01",
+      lojaId: loja.id,
+      pessoaId,
+      itens: [{ produtoId: p.id, quantidade: 1 }],
+      formaPagamento: "crediario",
+      parcelas: 2,
+    });
+    // Data do módulo é 2026-11-20: as parcelas vencem em 20/12 e 20/01, nada vencido ainda.
+    const rA = await app.inject({ method: "POST", url, headers: auth(A, BALCAO), payload: corpo(pessoaId) });
+    expect(rA.statusCode).toBe(200);
+    const res = rA.json().resultado;
+    expect(res).toMatchObject({ origem: "historico", decisao: "analise_manual", biro: null });
+    expect(res.historico).toMatchObject({ compras: 1, comprasCrediario: 1, parcelasAVencer: 2 });
+    expect(res.motivos.join(" ")).toContain("Sem birô");
+    const rB = await app.inject({ method: "POST", url, headers: auth(B, BALCAO), payload: corpo(pessoaId) });
+    expect(rB.json().resultado.historico.compras).toBe(0);
   });
 });

@@ -1,5 +1,4 @@
 import {
-  analisarCrediarioProprio,
   calcularProbabilidadeRecompraWeibull,
   type criarModuloOtica,
   gerarArquivoVcaOma,
@@ -125,29 +124,36 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 4. CREDIÁRIO PRÓPRIO DO GRUPO (5 Cs DE CRÉDITO & PARCELAMENTO COM PIX)
+  // 4. CREDIÁRIO PRÓPRIO: análise pelo histórico gravado na ótica e, com consentimento, pelo birô
   // --------------------------------------------------------------------------
+  // Antes, o score vinha de quem chamava (padrão 750) e o carnê levava um Pix montado com CNPJ fictício.
   app.post("/api/otica/crediario/analisar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      clienteCpf: z.string(),
-      clienteNome: z.string(),
-      scoreMesaCredito: z.number().min(0).max(1000).default(750),
-      rendaMensalCentavos: z.number().positive(),
-      valorVendaCentavos: z.number().positive(),
-      valorEntradaCentavos: z.number().nonnegative().optional(),
-      numeroParcelasDesejadas: z.number().int().min(1).max(12),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const parsed = z
+      .object({
+        pessoaId: z.string().uuid(),
+        valorVendaCentavos: z.number().int().positive(),
+        valorEntradaCentavos: z.number().int().nonnegative().optional(),
+        numeroParcelasDesejadas: z.number().int().min(1).max(36),
+        rendaMensalCentavos: z.number().int().positive().optional(),
+      })
+      .strict()
+      .safeParse(req.body);
+    if (!parsed.success)
       return reply.status(400).send({ ok: false, erro: "Dados de crediário inválidos", detalhes: parsed.error.issues });
+    try {
+      const resultado = await c.crediario.analisar({
+        pessoaId: parsed.data.pessoaId,
+        valorCentavos: parsed.data.valorVendaCentavos,
+        entradaCentavos: parsed.data.valorEntradaCentavos ?? 0,
+        parcelas: parsed.data.numeroParcelasDesejadas,
+        rendaMensalCentavos: parsed.data.rendaMensalCentavos,
+      });
+      return reply.send({ ok: true, resultado });
+    } catch (e) {
+      return falha(reply, e);
     }
-
-    const resultado = analisarCrediarioProprio(parsed.data);
-    return reply.send({ ok: true, resultado });
   });
 
   // --------------------------------------------------------------------------

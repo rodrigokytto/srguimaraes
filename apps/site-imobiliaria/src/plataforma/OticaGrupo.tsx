@@ -140,7 +140,7 @@ export default function OticaGrupo() {
     ["recompra", "Recompra"],
     ["metricas", "Indicadores"],
     ["demonstracao", "🔬 Demonstração Lentes"],
-    ["crediario", "💳 Crediário 5 Cs"],
+    ["crediario", "Crediário"],
     ["nfce_caixa", "🧾 NFC-e & 4 Lojas MT"],
     ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
   ];
@@ -1544,6 +1544,91 @@ function Receitas({ resumo }: { resumo: Resumo }) {
   );
 }
 
+type AnaliseCrediario = Awaited<ReturnType<typeof api.otica.crediario.analisar.query>>;
+const DECISAO_CREDIARIO: Record<AnaliseCrediario["decisao"], string> = {
+  aprovado: "Aprovado",
+  aprovado_com_entrada: "Aprovado com entrada",
+  analise_manual: "Análise manual do gerente",
+  reprovado: "Reprovado",
+};
+/** Crediário: análise pelo histórico gravado na ótica e, com consentimento, pelo birô da Consulta CPF. */
+function CrediarioAnalise() {
+  const [resultado, setResultado] = useState<AnaliseCrediario | null>(null);
+  const acao = useAcao();
+  const analisar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const reaisEmCentavos = (nome: string) => Math.round(numero(f, nome) * 100);
+    await acao.executar(async () => {
+      setResultado(
+        await api.otica.crediario.analisar.query({
+          pessoaId: texto(f, "pessoa"),
+          valorCentavos: reaisEmCentavos("valor"),
+          entradaCentavos: texto(f, "entrada") ? reaisEmCentavos("entrada") : 0,
+          parcelas: numero(f, "parcelas"),
+          rendaMensalCentavos: texto(f, "renda") ? reaisEmCentavos("renda") : undefined,
+        }),
+      );
+    }, "Análise feita com o histórico gravado.");
+  };
+  return (
+    <section className="otica-painel" aria-labelledby="aba-otica-crediario">
+      <div className="grupo-cartao">
+        <h2>Crediário: análise de crédito</h2>
+        <p className="grupo-ajuda">
+          Usa as compras e as parcelas do crediário gravadas nesta ótica (pagas em dia, com atraso e vencidas). Com birô
+          ligado e consentimento de análise de crédito da pessoa, o resumo do birô entra junto. Regra explícita, sem
+          score informado à mão.
+        </p>
+        <form className="grupo-form" onSubmit={analisar}>
+          <BuscaPessoa nome="pessoa" rotulo="Cliente" obrigatorio />
+          <label>
+            Valor da venda (R$)
+            <input name="valor" type="number" min={1} step={0.01} required />
+          </label>
+          <label>
+            Entrada (R$, opcional)
+            <input name="entrada" type="number" min={0} step={0.01} />
+          </label>
+          <label>
+            Parcelas
+            <input name="parcelas" type="number" min={1} max={36} defaultValue={3} required />
+          </label>
+          <label>
+            Renda mensal declarada (R$, opcional)
+            <input name="renda" type="number" min={1} step={0.01} />
+          </label>
+          <div className="inteiro">
+            {acao.avisos}
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Analisar
+            </button>
+          </div>
+        </form>
+        {resultado && (
+          <div role="status">
+            <h3>
+              {DECISAO_CREDIARIO[resultado.decisao]}
+              {resultado.entradaMinimaCentavos !== null &&
+                ` · entrada mínima ${reais(resultado.entradaMinimaCentavos)}`}
+            </h3>
+            <p className="grupo-ajuda">
+              Fonte: {resultado.origem === "historico_e_biro" ? "histórico da ótica + birô" : "só o histórico da ótica"}
+              {" · "}
+              {resultado.simulacao.parcelas}x de {reais(resultado.simulacao.parcelaCentavos)}
+            </p>
+            <ul>
+              {resultado.motivos.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
   return (
     <>
@@ -1620,51 +1705,7 @@ function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
         </section>
       )}
 
-      {aba === "crediario" && (
-        <section className="otica-painel" aria-labelledby="aba-otica-crediario">
-          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
-            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-              💳 Crediário Próprio Casa Nova Integrado à Mesa Corban
-            </h3>
-            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-              Análise instantânea de crédito com motor de 5 Cs, alçadas de risco A a D, parcelamento em até 10x e
-              emissão de carnê com Pix Dinâmico por parcela.
-            </p>
-            <div
-              style={{ background: "#fff", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 16 }}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 12,
-                  marginBottom: 16,
-                }}
-              >
-                <div style={{ background: "#ecfdf5", padding: 12, borderRadius: 6, border: "1px solid #10b981" }}>
-                  <div style={{ fontSize: 12, color: "#065f46" }}>Classificação de Crédito</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#047857" }}>Rating A (Score 780)</div>
-                </div>
-                <div style={{ background: "#eff6ff", padding: 12, borderRadius: 6, border: "1px solid #3b82f6" }}>
-                  <div style={{ fontSize: 12, color: "#1e40af" }}>Limite Aprovado no Grupo</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#1d4ed8" }}>R$ 4.500,00</div>
-                </div>
-                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 6, border: "1px solid #cbd5e1" }}>
-                  <div style={{ fontSize: 12, color: "#475569" }}>Condição da Venda</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>10x R$ 120,00 sem juros</div>
-                </div>
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 8 }}>
-                Carnê Digital com Pix por Parcela:
-              </div>
-              <div style={{ fontSize: 13, color: "#64748b" }}>
-                Parcela 1/10 (Vencimento 21/12/2026): R$ 120,00 — Chave Pix Copia-e-Cola gerada e enviada via WhatsApp
-                WAHA.
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {aba === "crediario" && <CrediarioAnalise />}
 
       {aba === "nfce_caixa" && (
         <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">

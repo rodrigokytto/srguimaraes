@@ -816,7 +816,36 @@ export const otica = criarModuloOtica({
     nome: process.env.OTICA_EMPRESA_NOME ?? "Óticas do grupo",
   }),
   exemplo: process.env.NODE_ENV !== "production" && process.env.OTICA_EXEMPLO !== "0",
+  consultarBiro: biroDoCrediarioOtica(),
 });
+
+/**
+ * Crediário da ótica: o mesmo birô da Consulta CPF (Direct Data, BIRO_DIRECTD=quod|boavista com DIRECTD_TOKEN),
+ * com o cache de 15 dias da mesa de crédito. O módulo só chama com consentimento `analise_credito`.
+ */
+function biroDoCrediarioOtica() {
+  const token = process.env.DIRECTD_TOKEN || process.env.PROTESTOS_DIRECTD_TOKEN;
+  const produto = process.env.BIRO_DIRECTD;
+  if (!token || (produto !== "quod" && produto !== "boavista")) return undefined;
+  return async (tenant: string, pessoaId: string) => {
+    const dd = criarClientesDirectd(token);
+    const fonte = new FonteBiro({
+      repositorio: repositorioCredito,
+      cliente: produto === "quod" ? dd.biroQuod : dd.biroBoaVista,
+      dados: (t, p) => pessoas.servico.dadosParaConsultaOficial(t, p),
+    });
+    const { resumo } = await fonte.consultar(tenant, pessoaId);
+    const r = resumo as Record<string, unknown>;
+    return {
+      fornecedor: String(r.fornecedor ?? fonte.nome),
+      score: typeof r.score === "number" ? r.score : null,
+      faixa: typeof r.faixaScore === "string" ? r.faixaScore : null,
+      pendencias: Number(r.pendenciasFinanceiras ?? 0),
+      valorPendenciasCentavos: Number(r.valorPendenciasCentavos ?? 0),
+      consultadoEm: String(r.consultadoEm),
+    };
+  };
+}
 
 /**
  * Construtora: schema `construtora` (registro operacional + catálogo SINAPI). A empresa construtora vem de

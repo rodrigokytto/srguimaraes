@@ -3,7 +3,7 @@
  *
  * Implementa de forma real e determinística:
  * 1. Simulação e Demonstração de Lentes (Índices 1.50, 1.56, 1.59, 1.67, 1.74, antirreflexo Crizal, Transitions Gen8 e BlueProtect)
- * 2. Crediário Próprio do Grupo integrado aos 5 Cs de Crédito (até 10x com Pix dinâmico por parcela)
+ * (Crediário: análise pelo histórico gravado e birô com consentimento, em crediario.ts.)
  * (Receita é dado de saúde: leitura, gravação e trilha ficam só em receitas.ts, no schema otica.)
  * 5. Alerta Preventivo de Receita Vencida (Régua de 365 dias CFM com mensagem WAHA)
  * 6. Esteira Industrial de OS de Laboratório com SLA, rastreamento de etapas e atraso
@@ -17,8 +17,6 @@
  * 14. Indicadores de Gestão (Ticket Médio, PA - Peças por Atendimento, Conversão)
  * 15. Gestão Multi-Loja das 4 Unidades de Mato Grosso
  */
-
-import { randomUUID } from "node:crypto";
 
 // ============================================================================
 // 1. SIMULAÇÃO E DEMONSTRAÇÃO COMPARATIVA DE LENTES
@@ -196,114 +194,6 @@ export function simularEspessuraEPesoLente(params: {
   }
 
   return resultados;
-}
-
-// ============================================================================
-// 2. CREDIÁRIO PRÓPRIO DO GRUPO INTEGRADO À MESA DE CRÉDITO
-// ============================================================================
-
-export interface PropostaCrediarioOtica {
-  propostaId: string;
-  clienteCpf: string;
-  clienteNome: string;
-  scoreMesa: number;
-  classificacaoRisco: "A" | "B" | "C" | "D";
-  valorVendaCentavos: number;
-  valorEntradaCentavos: number;
-  numeroParcelas: number;
-  valorParcelaCentavos: number;
-  taxaJurosMensalPct: number;
-  aprovado: boolean;
-  motivoReprovacao?: string;
-  parcelasCarnet: Array<{
-    numero: number;
-    vencimento: string;
-    valorCentavos: number;
-    linhaDigitavelPix: string;
-    qrCodePixPayload: string;
-  }>;
-}
-
-export function analisarCrediarioProprio(params: {
-  clienteCpf: string;
-  clienteNome: string;
-  scoreMesaCredito: number; // 0 a 1000 da Mesa 5 Cs
-  rendaMensalCentavos: number;
-  valorVendaCentavos: number;
-  valorEntradaCentavos?: number;
-  numeroParcelasDesejadas: number; // 1 a 10x
-}): PropostaCrediarioOtica {
-  const entrada = params.valorEntradaCentavos ?? 0;
-  const saldoFinanciar = params.valorVendaCentavos - entrada;
-  const n = Math.min(10, Math.max(1, params.numeroParcelasDesejadas));
-
-  let risco: "A" | "B" | "C" | "D" = "D";
-  let taxaJuros = 0; // Até 6x juros zero na Casa Nova para scores bons
-
-  if (params.scoreMesaCredito >= 750) {
-    risco = "A";
-    taxaJuros = 0.0; // 0% em até 10x
-  } else if (params.scoreMesaCredito >= 600) {
-    risco = "B";
-    taxaJuros = n <= 6 ? 0.0 : 1.99;
-  } else if (params.scoreMesaCredito >= 450) {
-    risco = "C";
-    taxaJuros = n <= 4 ? 0.0 : 2.99;
-  } else {
-    risco = "D";
-    taxaJuros = 3.99;
-  }
-
-  // Cálculo da parcela (PRICE se houver juros, linear se 0%)
-  let valorParcela = 0;
-  if (taxaJuros === 0) {
-    valorParcela = Math.ceil(saldoFinanciar / n);
-  } else {
-    const i = taxaJuros / 100;
-    const fator = (i * (1 + i) ** n) / ((1 + i) ** n - 1);
-    valorParcela = Math.ceil(saldoFinanciar * fator);
-  }
-
-  // Verificação de comprometimento de renda (máx 25% na ótica)
-  const comprometimento = (valorParcela / params.rendaMensalCentavos) * 100;
-  const aprovado = params.scoreMesaCredito >= 450 && comprometimento <= 25;
-
-  const id = `CRD-${randomUUID().slice(0, 8).toUpperCase()}`;
-  const parcelas = [];
-  const hoje = new Date();
-
-  for (let p = 1; p <= n; p++) {
-    const vcto = new Date(hoje.getTime() + p * 30 * 24 * 60 * 60 * 1000);
-    const pixPayload = `00020101021226580014br.gov.bcb.pix011412345678000190520400005303986540${(valorParcela / 100).toFixed(2)}5802BR5915OTICA CASA NOVA6015TANGARA DA SERRA62150511PARC${p}CRD${id.slice(-4)}6304ABCD`;
-
-    parcelas.push({
-      numero: p,
-      vencimento: vcto.toISOString().slice(0, 10),
-      valorCentavos: valorParcela,
-      linhaDigitavelPix: `PIX-OTICA-${id.slice(-4)}-PARC-${p}`,
-      qrCodePixPayload: pixPayload,
-    });
-  }
-
-  return {
-    propostaId: id,
-    clienteCpf: params.clienteCpf,
-    clienteNome: params.clienteNome,
-    scoreMesa: params.scoreMesaCredito,
-    classificacaoRisco: risco,
-    valorVendaCentavos: params.valorVendaCentavos,
-    valorEntradaCentavos: entrada,
-    numeroParcelas: n,
-    valorParcelaCentavos: valorParcela,
-    taxaJurosMensalPct: taxaJuros,
-    aprovado,
-    motivoReprovacao: !aprovado
-      ? params.scoreMesaCredito < 450
-        ? "Score de crédito inferior ao limite mínimo de 450 pontos na Mesa Corban."
-        : `Parcela (R$ ${(valorParcela / 100).toFixed(2)}) excede a margem de 25% da renda do cliente.`
-      : undefined,
-    parcelasCarnet: parcelas,
-  };
 }
 
 // ============================================================================

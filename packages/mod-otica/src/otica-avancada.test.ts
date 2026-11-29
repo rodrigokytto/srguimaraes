@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import {
-  analisarCrediarioProprio,
   calcularProbabilidadeRecompraWeibull,
   emitirNfceOticaMt,
   gerarArquivoVcaOma,
@@ -29,26 +28,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     // A lente 1.74 deve ser significativamente mais fina na borda que a 1.50
     expect(lente174!.espessuraBordaMm).toBeLessThan(lente150!.espessuraBordaMm);
     expect(lente174!.recomendadaParaGrau).toBe(true);
-  });
-
-  it("2. deve aprovar crediário próprio para cliente com bom score na Mesa 5 Cs e gerar carnê com Pix", () => {
-    const prop = analisarCrediarioProprio({
-      clienteCpf: "123.456.789-00",
-      clienteNome: "Fernanda Silveira",
-      scoreMesaCredito: 780, // Score A
-      rendaMensalCentavos: 500000, // R$ 5.000,00
-      valorVendaCentavos: 120000, // R$ 1.200,00
-      valorEntradaCentavos: 20000, // R$ 200,00 entrada
-      numeroParcelasDesejadas: 5,
-    });
-
-    expect(prop.aprovado).toBe(true);
-    expect(prop.classificacaoRisco).toBe("A");
-    expect(prop.taxaJurosMensalPct).toBe(0.0);
-    // (1200 - 200) / 5 = 200 cada parcela
-    expect(prop.valorParcelaCentavos).toBe(20000);
-    expect(prop.parcelasCarnet).toHaveLength(5);
-    expect(prop.parcelasCarnet[0]?.qrCodePixPayload).toContain("br.gov.bcb.pix");
   });
 
   it("5. deve alertar receita vencida (> 365 dias) segundo norma do CFM com template WAHA formatado", () => {

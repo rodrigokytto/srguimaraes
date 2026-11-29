@@ -11,6 +11,14 @@ import {
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
+  decidirCrediario,
+  historicoCrediario,
+  type PagamentoParcela,
+  pagamentoParcelaEntrada,
+  pedidoAnaliseCrediario,
+  type ResumoBiroOtica,
+} from "./crediario.ts";
+import {
   ErroOtica,
   ETAPAS_OS,
   type LembreteRecompra,
@@ -62,6 +70,7 @@ import {
 } from "./optica.ts";
 import { olhoSchema, type RepositorioReceitas, receitaEntrada, receitaPendente, ServicoReceitas } from "./receitas.ts";
 
+export * from "./crediario.ts";
 export * from "./dominio.ts";
 export * from "./inteligencia.ts";
 export * from "./laboratorio.ts";
@@ -174,13 +183,18 @@ export interface ConfigOtica {
   crediario?: CondicoesCrediario;
   /** Prazo médio de reposição dos fornecedores, em dias corridos. */
   prazoReposicaoDias?: number;
+  /**
+   * Birô de crédito já integrado na Consulta CPF (Direct Data: Quod ou Boa Vista). Só é chamado com consentimento
+   * `analise_credito` da pessoa. Sem ele, o crediário é analisado só pelo histórico gravado na ótica.
+   */
+  consultarBiro?: (tenant: string, pessoaId: string) => Promise<ResumoBiroOtica>;
 }
 
 /** Consentimentos que liberam o contato: marketing próprio e, para usar a receita, lembrete de saúde visual. */
 async function comConsentimento<T extends { pessoaId: string }>(
   ctx: Ctx,
   itens: T[],
-  finalidade: "marketing_proprio" | "lembrete_saude_visual",
+  finalidade: "marketing_proprio" | "lembrete_saude_visual" | "analise_credito",
   empresaId?: string,
 ) {
   const servico = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
@@ -679,6 +693,96 @@ export function criarModuloOtica(config: ConfigOtica) {
         }),
     }),
     crediario: router({
+      /** Baixa de uma parcela do crediário (data em que o cliente pagou): é o histórico que a análise usa. */
+      registrarPagamento: procedimentoComPermissao("otica.vender")
+        .input(pagamentoParcelaEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const venda = (await otica.listarVendas(ctx.tenantId, e.id)).find((v) => v.id === input.vendaId);
+          if (!venda) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
+          if (venda.formaPagamento !== "crediario")
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Esta venda não foi no crediário." });
+          if (venda.status === "cancelada" || venda.status === "devolvida")
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Venda cancelada ou devolvida." });
+          if (input.parcela > venda.parcelas)
+            throw new TRPCError({ code: "BAD_REQUEST", message: `A venda tem ${venda.parcelas} parcela(s).` });
+          if (input.pagoEm > otica.hoje())
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A data do pagamento não pode estar no futuro." });
+          const registro: PagamentoParcela = {
+            id: `${venda.id}:${input.parcela}`,
+            empresaId: e.id,
+            vendaId: venda.id,
+            pessoaId: venda.pessoaId,
+            parcela: input.parcela,
+            pagoEm: input.pagoEm,
+            autor: autor(ctx),
+            registradoEm: agora().toISOString(),
+          };
+          return config.repositorio.transacao(ctx.tenantId, async (tx) => {
+            const ja = await tx.obter<PagamentoParcela>("crediario_pagamento", registro.id, e.id);
+            if (ja) throw new TRPCError({ code: "CONFLICT", message: "Parcela já baixada." });
+            await tx.salvar("crediario_pagamento", registro.id, e.id, registro);
+            return registro;
+          });
+        }),
+      /**
+       * Análise pelo histórico gravado (compras, parcelas pagas, atrasos e vencidas) e, com birô ligado e
+       * consentimento `analise_credito`, pelo resumo do birô. Nenhum score vem do chamador.
+       */
+      analisar: procedimentoComPermissao("otica.vender")
+        .input(pedidoAnaliseCrediario)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const vendas = (await otica.listarVendas(ctx.tenantId, e.id)).filter((v) => v.pessoaId === input.pessoaId);
+          const pagamentos = (
+            await config.repositorio.transacao(ctx.tenantId, (tx) =>
+              tx.listar<PagamentoParcela>("crediario_pagamento", e.id),
+            )
+          ).filter((p) => p.pessoaId === input.pessoaId);
+          const historico = historicoCrediario({ hoje: otica.hoje(), vendas, pagamentos });
+          let simulacao: ReturnType<typeof simularCrediario>;
+          try {
+            const { valorCentavos, entradaCentavos, parcelas } = input;
+            simulacao = simularCrediario(
+              { valorCentavos, entradaCentavos, parcelas },
+              config.crediario ?? CONDICOES_PADRAO,
+            );
+          } catch (erro) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
+          }
+          let biro: ResumoBiroOtica | null = null;
+          let biroMotivo = "Sem birô de crédito ligado nesta instalação: análise só pelo histórico gravado na ótica.";
+          if (config.consultarBiro) {
+            const consentiu = (await comConsentimento(ctx, [{ pessoaId: input.pessoaId }], "analise_credito")).itens
+              .length;
+            if (!consentiu)
+              biroMotivo =
+                "Birô não consultado: falta o consentimento de análise de crédito da pessoa. Análise só pelo histórico.";
+            else
+              try {
+                biro = await config.consultarBiro(ctx.tenantId, input.pessoaId);
+              } catch {
+                biroMotivo = "Birô indisponível agora: análise só pelo histórico gravado na ótica.";
+              }
+          }
+          const decisao = decidirCrediario({
+            historico,
+            biro,
+            biroMotivo,
+            valorCentavos: input.valorCentavos,
+            entradaCentavos: input.entradaCentavos,
+            parcelaCentavos: simulacao.parcelaCentavos,
+            rendaMensalCentavos: input.rendaMensalCentavos,
+          });
+          return {
+            origem: biro ? ("historico_e_biro" as const) : ("historico" as const),
+            regra: "regra" as const,
+            ...decisao,
+            historico,
+            biro,
+            simulacao,
+          };
+        }),
       simular: procedimentoComPermissao("otica.vender")
         .input(pedidoSimulacao)
         .query(({ input }) => {
