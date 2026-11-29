@@ -144,6 +144,15 @@ describe("conta digital pelo Asaas", () => {
     });
     expect(semDestino.statusCode).toBe(404);
     await app.inject({ method: "POST", url: `${P}/subconta`, headers: b, payload: dadosEmpresa() });
+    // Operador do financeiro não movimenta dinheiro entre empresas: só a administração.
+    const porOperador = await app.inject({
+      method: "POST",
+      url: `${P}/transferencias`,
+      headers: { authorization: "Bearer op-a" },
+      payload: { destinoEmpresaId: "emp-b", valor: 100, descricao: "Aporte" },
+    });
+    expect(porOperador.statusCode).toBe(403);
+    expect(chamadas.some((c) => c.metodo === "POST" && c.url.startsWith("/v3/transfers"))).toBe(false);
     const t = await app.inject({
       method: "POST",
       url: `${P}/transferencias`,

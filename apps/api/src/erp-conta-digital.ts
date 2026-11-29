@@ -196,6 +196,8 @@ export class ServicoContaDigital {
 
   /** Transferência para a conta digital de outra empresa do mesmo grupo (tenant). */
   async transferir(ctx: CtxRazao, corpo: unknown) {
+    if (!ctx.permissoes.some((p) => ADMIN.includes(p)))
+      throw new ErroRazao("Somente a administração financeira transfere entre contas digitais do grupo.", 403);
     const b = z
       .object({
         destinoEmpresaId: z.string().min(1).max(120),
