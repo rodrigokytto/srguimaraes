@@ -1308,20 +1308,27 @@ function Receitas({ resumo }: { resumo: Resumo }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const form = e.currentTarget;
-    const ok = await gravacao.executar(() => {
-      if (rascunho && texto(f, "pessoa") !== rascunho.pessoaId)
-        throw Error("A leitura pertence a outro cliente. Refaça a leitura para o cadastro selecionado.");
-      return api.otica.receitas.gravar.mutate({
-        pessoaId: texto(f, "pessoa"),
-        lojaId: texto(f, "loja"),
-        dataExame: texto(f, "exame"),
-        validade: texto(f, "validade") || undefined,
-        profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
-        olhoDireito: lerOlho(f, "od"),
-        olhoEsquerdo: lerOlho(f, "oe"),
-        observacao: texto(f, "observacao") || undefined,
-      });
-    }, "Receita gravada. Validade padrão de um ano quando não informada.");
+    const ok = await gravacao.executar(
+      () => {
+        if (rascunho && texto(f, "pessoa") !== rascunho.pessoaId)
+          throw Error("A leitura pertence a outro cliente. Refaça a leitura para o cadastro selecionado.");
+        return api.otica.receitas.gravar.mutate({
+          pessoaId: texto(f, "pessoa"),
+          lojaId: texto(f, "loja"),
+          dataExame: texto(f, "exame"),
+          validade: texto(f, "validade") || undefined,
+          profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
+          olhoDireito: lerOlho(f, "od"),
+          olhoEsquerdo: lerOlho(f, "oe"),
+          observacao: texto(f, "observacao") || undefined,
+          // Valores vindos da leitura da foto: a receita só vale depois da conferência do optometrista.
+          origem: rascunho ? "foto_ia" : "digitada",
+        });
+      },
+      rascunho
+        ? "Receita gravada como lida pela foto: só vale depois da conferência do optometrista."
+        : "Receita gravada. Validade padrão de um ano quando não informada.",
+    );
     if (ok) {
       form.reset();
       setRascunho(null);
@@ -1389,6 +1396,29 @@ function Receitas({ resumo }: { resumo: Resumo }) {
                               {r.profissional.nome} · {r.profissional.registro}
                             </div>
                             <div className="grupo-ajuda num">Código {r.id}</div>
+                            {r.origem === "foto_ia" && !r.conferidaEm && (
+                              <div className="grupo-ajuda">
+                                <strong>Lida pela foto · aguarda conferência do optometrista</strong>
+                                {resumo.permissoes.receitaConferir && (
+                                  <button
+                                    type="button"
+                                    className="plat-botao secundario"
+                                    disabled={consulta.ocupado}
+                                    onClick={() =>
+                                      consulta.executar(async () => {
+                                        await api.otica.receitas.conferir.mutate({ id: r.id });
+                                        setReceitas(await api.otica.receitas.daPessoa.query({ pessoaId: pessoa }));
+                                      }, "Receita conferida: agora vale para OS e laboratório.")
+                                    }
+                                  >
+                                    Conferir receita
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            {r.origem === "foto_ia" && r.conferidaEm && (
+                              <div className="grupo-ajuda">Lida pela foto · conferida em {data(r.conferidaEm)}</div>
+                            )}
                           </td>
                         )}
                         <th scope="row">{lado}</th>

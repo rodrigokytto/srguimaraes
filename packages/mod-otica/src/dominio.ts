@@ -266,6 +266,8 @@ export const ehMultifocal = (categoria: string | null | undefined) =>
 /** O que a OS precisa saber da receita, sem ler os valores: existe, tem adição, tem altura nos dois olhos. */
 export interface InfoReceitaOs {
   existe: boolean;
+  /** Falso para receita lida pela foto que o optometrista ainda não conferiu: não vale para OS. */
+  conferida: boolean;
   temAdicao: boolean;
   temAlturaNosDoisOlhos: boolean;
   temDnpNosDoisOlhos: boolean;
@@ -704,6 +706,8 @@ export class ServicoOtica {
     if (d.receitaId) {
       info = (await receitaInfo?.(d.receitaId, vendaPrevia.pessoaId)) ?? null;
       if (!info?.existe) throw new ErroOtica("Receita não encontrada para o cliente desta venda.");
+      if (!info.conferida)
+        throw new ErroOtica("Receita lida pela foto aguarda a conferência do optometrista antes de valer.");
     }
     const multifocal = tipo === "multifocal" || !!info?.temAdicao;
     if (multifocal) {

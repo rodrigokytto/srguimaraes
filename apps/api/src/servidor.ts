@@ -50,6 +50,7 @@ import {
   leitoresImobiliaria,
   moduloCrm,
   oauthMercadoLivre,
+  otica,
   pessoas,
   poolGrupo,
   portal,
@@ -556,6 +557,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "otica.os",
       "otica.receita.ler",
       "otica.receita.gravar",
+      "otica.receita.conferir",
       "pessoas.ler",
       "core.consentimento.registrar",
     ];
@@ -1351,7 +1353,12 @@ await registrarConstrutoraIndicesFiscal(app, {
   fiscal: construtora.fiscalMt,
 });
 await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
-await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarOticaAvancadaRotas(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  eventos,
+  servicos,
+});
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) {

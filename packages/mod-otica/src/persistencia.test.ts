@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { PGlite } from "@electric-sql/pglite";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { type Banco, RegistrosPostgres } from "@plataforma/db";
@@ -19,7 +19,8 @@ describe("persistência da ótica no schema otica (PGlite + RLS)", () => {
   // A inicialização do PostgreSQL em WASM varia com os recursos do CI: só a preparação tem janela própria.
   beforeAll(async () => {
     pg = new PGlite();
-    await pg.exec(readFileSync(new URL("../migrations/0001_otica.sql", import.meta.url), "utf8"));
+    for (const arquivo of readdirSync(new URL("../migrations/", import.meta.url)).sort())
+      await pg.exec(readFileSync(new URL(`../migrations/${arquivo}`, import.meta.url), "utf8"));
     // Papel sem privilégio: superusuário ignora RLS, então os testes rodam como a aplicação rodaria.
     await pg.exec(`
       CREATE ROLE app_otica;
@@ -134,5 +135,32 @@ describe("persistência da ótica no schema otica (PGlite + RLS)", () => {
     await expect(
       pg.query("insert into otica.registro (tenant_id,tipo,id,payload) values ($1,'receita','x','{}')", [A]),
     ).rejects.toThrow();
+  });
+
+  it("receita lida pela foto: conferência persiste com trilha e não vaza para outro tenant", async () => {
+    const m = montar();
+    await pg.query("select set_config('app.tenant_id', $1, false)", [A]);
+    const op = chamador(m, A, ["otica.ler", "otica.estoque"]);
+    const loja = await op.lojas.salvar({ codigo: "OT-02", nome: "Loja Bairro", cidade: "Cuiabá" });
+    const pessoaId = faker.string.uuid();
+    const r = await chamador(m, A, ["otica.receita.gravar"]).receitas.gravar({
+      pessoaId,
+      lojaId: loja.id,
+      dataExame: "2026-09-20",
+      profissional: { nome: faker.person.fullName(), registro: "CRM-MT 0000" },
+      olhoDireito: olho,
+      olhoEsquerdo: olho,
+      origem: "foto_ia",
+    });
+    expect(r.aguardandoConferencia).toBe(true);
+    await expect(chamador(m, B, ["otica.receita.conferir"]).receitas.conferir({ id: r.id })).rejects.toThrow(
+      "não encontrada",
+    );
+    await chamador(m, A, ["otica.receita.conferir"]).receitas.conferir({ id: r.id });
+    const [lida] = await chamador(montar(), A, ["otica.receita.ler"]).receitas.daPessoa({ pessoaId });
+    expect(lida).toMatchObject({ origem: "foto_ia", conferidaPor: "usuario-teste" });
+    expect(lida?.conferidaEm).toBe("2026-10-21T15:00:00.000Z");
+    const acoes = (await m.receitas.repo.acessos(A, E)).filter((a) => a.pessoaId === pessoaId).map((a) => a.acao);
+    expect(acoes.sort()).toEqual(["conferir", "gravar", "ler"]);
   });
 });

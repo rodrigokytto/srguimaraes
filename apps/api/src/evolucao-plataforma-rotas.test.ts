@@ -226,7 +226,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.alçadaAprovacao).toBe("Diretoria Executiva");
   });
 
-  it("Tarefa 18: rota de analisar-foto isolada deve responder 501 sem modelo e proteger dados de saúde", async () => {
+  it("Tarefa 18: rota de analisar-foto antiga responde 410 e aponta a leitura do módulo da ótica", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
     await registrarOticaIsolamentoRotas(app, async () => true);
@@ -236,11 +236,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       url: "/api/otica/receita/analisar-foto",
       payload: { fotoReceitaUrl: "/storage/receitas/receita_lucas_tga.jpg" },
     });
-    expect(res.statusCode).toBe(501);
+    expect(res.statusCode).toBe(410);
     const data = JSON.parse(res.payload);
     expect(data.ok).toBe(false);
-    expect(data.codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
-    expect(data.mensagem).toContain("mod-otica");
+    expect(data.codigo).toBe("ROTA_MOVIDA");
+    expect(data.mensagem).toContain("/api/otica/receitas/extrair-ia");
   });
 
   it("estoque fictício da ótica (Dra. Íris, modelos e pedido sorteado) responde 410 e aponta a tela real", async () => {
@@ -761,7 +761,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
-    // 1. Analisar foto com base64 e nome do paciente (rota isolada 501)
+    // 1. Analisar foto antiga: movida para o módulo (410)
     await registrarOticaIsolamentoRotas(app, async () => true);
     const resFoto = await app.inject({
       method: "POST",
@@ -769,11 +769,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         imagemBase64: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP...",
         nomeArquivo: "receita_oftalmo_dr_mendonca.jpg",
-        pacienteNome: "Mariana Souza Santos",
+        pacienteNome: "Paciente Sintético Teste",
       },
     });
-    expect(resFoto.statusCode).toBe(501);
-    expect(resFoto.json().codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
+    expect(resFoto.statusCode).toBe(410);
+    expect(resFoto.json().codigo).toBe("ROTA_MOVIDA");
 
     // 2 a 5. Prontuário, OS e estoque em memória saíram: 410, nada gravado e nada na trilha geral
     const paciente = "Paciente Sintético Teste";

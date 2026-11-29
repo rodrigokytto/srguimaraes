@@ -60,14 +60,14 @@ import {
   prismaPrentice,
   tipoDeLente,
 } from "./optica.ts";
-import { olhoSchema, type RepositorioReceitas, receitaEntrada, ServicoReceitas } from "./receitas.ts";
+import { olhoSchema, type RepositorioReceitas, receitaEntrada, receitaPendente, ServicoReceitas } from "./receitas.ts";
 
 export * from "./dominio.ts";
 export * from "./inteligencia.ts";
 export * from "./laboratorio.ts";
 export { extrairJson, INSTRUCAO_LEITURA_RECEITA, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
 export * from "./optica.ts";
-export { ReceitasMemoria, ReceitasPostgres, type RepositorioReceitas } from "./receitas.ts";
+export { ReceitasMemoria, ReceitasPostgres, type RepositorioReceitas, receitaPendente } from "./receitas.ts";
 
 export const PERMISSOES_OTICA = [
   "otica.ler",
@@ -76,6 +76,8 @@ export const PERMISSOES_OTICA = [
   "otica.os",
   "otica.receita.ler",
   "otica.receita.gravar",
+  /** Conferência da receita lida pela foto: só o optometrista. Sem ela a receita não vale. */
+  "otica.receita.conferir",
 ] as const;
 
 /** Eventos da ótica levam só ids e valores da venda — nunca campos da receita. */
@@ -407,6 +409,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           os: tem(ctx, "otica.os"),
           receitaLer: tem(ctx, "otica.receita.ler"),
           receitaGravar: tem(ctx, "otica.receita.gravar"),
+          receitaConferir: tem(ctx, "otica.receita.conferir"),
         },
       };
     }),
@@ -619,6 +622,11 @@ export function criarModuloOtica(config: ConfigOtica) {
             throw new TRPCError({ code: "BAD_REQUEST", message: "Vincule a receita à OS para gerar o pedido." });
           const r = await receitas.obter(ctx.tenantId, e.id, autor(ctx), os.receitaId, os.pessoaId);
           if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "Receita da OS não encontrada." });
+          if (receitaPendente(r))
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Receita lida pela foto aguarda a conferência do optometrista antes do pedido.",
+            });
           if (!r.olhoDireito.dnp || !r.olhoEsquerdo.dnp)
             throw new TRPCError({
               code: "BAD_REQUEST",
@@ -830,6 +838,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           // Sem evento: a existência de receita não sai do módulo.
           return regra(() => receitas.gravar(ctx.tenantId, e.id, autor(ctx), input));
         }),
+      /** Optometrista confere a receita lida pela foto: só então ela vale para OS e laboratório. */
+      conferir: procedimentoComPermissao("otica.receita.conferir")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => receitas.conferir(ctx.tenantId, e.id, autor(ctx), input.id));
+        }),
     }),
   });
 
@@ -864,6 +879,8 @@ export function criarModuloOtica(config: ConfigOtica) {
     otica,
     receitas,
     comercial,
+    /** Há modelo de visão ligado (OTICA_LEITOR_RECEITA)? Sem ele a leitura pela foto responde 503. */
+    leitorReceitaDisponivel: !!config.leitorReceita,
     router: oticaRouter,
     modulo: definirModulo({
       nome: "otica",

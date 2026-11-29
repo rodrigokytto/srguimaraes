@@ -1,9 +1,9 @@
 import {
   analisarCrediarioProprio,
   calcularProbabilidadeRecompraWeibull,
+  type criarModuloOtica,
   gerarArquivoVcaOma,
   MATERIAIS_LENTES_CATALOGO,
-  normalizarLeitura,
   QUATRO_LOJAS_CASA_NOVA,
   realizarFechamentoCegoCaixa,
   ServicoLivroReceitas,
@@ -11,21 +11,57 @@ import {
   TRATAMENTOS_LENTES,
   verificarReceitaVencida,
 } from "@plataforma/mod-otica";
+import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
+import { TRPCError } from "@trpc/server";
+import { getHTTPStatusCodeFromError } from "@trpc/server/http";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 
-export async function registrarOticaAvancadaRotas(
-  app: FastifyInstance,
-  obterSessao: (req: FastifyRequest) => Promise<Sessao | null | undefined>,
-) {
+type ModuloOtica = ReturnType<typeof criarModuloOtica>;
+
+export interface DepsOticaAvancada {
+  sessao: (req: FastifyRequest) => Promise<Sessao | null | undefined>;
+  /** O módulo da ótica (catalogo.otica): toda regra, tenant, empresa e permissão passam por ele. */
+  otica: ModuloOtica;
+  eventos?: ContextoPlataforma["eventos"];
+  servicos?: ContextoPlataforma["servicos"];
+}
+
+/**
+ * Rotas REST da ótica para integrações e telas antigas. Não guardam nada próprio: chamam os procedimentos do
+ * módulo (`otica.*`) com a sessão da equipe, que aplicam permissão, tenant e empresa. Sem sessão, 401; sem
+ * permissão, 403.
+ */
+export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: DepsOticaAvancada) {
+  const eventos = deps.eventos ?? new BarramentoMemoria();
+  const servicos = deps.servicos ?? new RegistroServicos();
   const exigirAutenticacao = async (req: FastifyRequest, reply: FastifyReply) => {
-    const sessao = await obterSessao(req);
+    const sessao = await deps.sessao(req);
     if (!sessao) {
       reply.status(401).send({ ok: false, erro: "Autenticação obrigatória para acesso à Ótica." });
       return null;
     }
     return sessao;
+  };
+  /** Procedimentos do módulo com o contexto da sessão (permissões e tenant dela). */
+  const chamador = async (req: FastifyRequest, reply: FastifyReply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return null;
+    return deps.otica.router.createCaller({
+      tenantId: sessao.tenantId,
+      usuarioId: sessao.usuarioId,
+      permissoes: new Set(sessao.permissoes),
+      db: null,
+      eventos,
+      servicos,
+    });
+  };
+  /** Erro do módulo vira HTTP (403 sem permissão, 400 regra, 404...); a mensagem já é segura para a tela. */
+  const falha = (reply: FastifyReply, e: unknown, porCodigo: Partial<Record<TRPCError["code"], number>> = {}) => {
+    if (e instanceof TRPCError)
+      return reply.status(porCodigo[e.code] ?? getHTTPStatusCodeFromError(e)).send({ ok: false, erro: e.message });
+    throw e;
   };
 
   // --------------------------------------------------------------------------
@@ -301,44 +337,42 @@ export async function registrarOticaAvancadaRotas(
   });
 
   // --------------------------------------------------------------------------
-  // 9. LEITURA E CONFERÊNCIA DE RECEITA OFTALMOLÓGICA POR IA
+  // 9. LEITURA DA RECEITA PELA FOTO (modelo de visão do grupo, OTICA_LEITOR_RECEITA)
   // --------------------------------------------------------------------------
+  // A foto vira RASCUNHO pelo procedimento `otica.receitas.ler` (trilha de acesso, imagem não guardada). Nunca
+  // vale para produção: a receita é gravada com origem "foto_ia" e só vale depois de `otica.receitas.conferir`
+  // pelo optometrista. Sem leitor configurado, 503.
   app.post("/api/otica/receitas/extrair-ia", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      payloadIa: z.record(z.string(), z.any()),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply
-        .status(400)
-        .send({ ok: false, erro: "Payload de IA para leitura de receita inválido", detalhes: parsed.error.issues });
-    }
-
-    const hoje: string = new Date().toISOString().slice(0, 10);
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const parsed = z
+      .object({
+        pessoaId: z.string().uuid(),
+        mime: z.enum(["image/jpeg", "image/png", "image/webp"]),
+        arquivoBase64: z.string().min(100).max(12_000_000),
+      })
+      .safeParse(req.body);
+    if (!parsed.success)
+      return reply.status(400).send({ ok: false, erro: "Envie pessoaId, mime e a foto da receita em base64." });
     try {
-      const rascunhoNormalizado = normalizarLeitura(parsed.data.payloadIa, hoje);
+      const { leitor, ...rascunho } = await c.receitas.ler(parsed.data);
       return reply.send({
         ok: true,
-        normalizado: rascunhoNormalizado,
-        auditoriaClinica: {
-          validoParaProducao: true,
-          alerta:
-            Math.abs(rascunhoNormalizado.olhoDireito.esferico || 0) > 6 ||
-            Math.abs(rascunhoNormalizado.olhoEsquerdo.esferico || 0) > 6
-              ? "Alta miopia/hipermetropia detectada: recomendada lente de alto índice (1.67 ou 1.74)."
-              : "Grau padrão verificado dentro dos parâmetros de acuidade visual.",
+        origem: "ia",
+        leitor,
+        rascunho,
+        validoParaProducao: false,
+        conferencia: {
+          obrigatoria: true,
+          como: "Revise o rascunho, grave com origem foto_ia e peça a conferência do optometrista (otica.receitas.conferir).",
         },
       });
-    } catch (err: any) {
-      return reply.status(422).send({
-        ok: false,
-        erro: "Não foi possível normalizar a receita com o extrator",
-        detalhe: err.message,
-      });
+    } catch (e) {
+      if (e instanceof TRPCError && e.code === "PRECONDITION_FAILED")
+        return reply
+          .status(503)
+          .send({ ok: false, erro: "Leitor de receita não configurado (OTICA_LEITOR_RECEITA). Digite a receita." });
+      return falha(reply, e);
     }
   });
 
