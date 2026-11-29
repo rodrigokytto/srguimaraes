@@ -33,33 +33,11 @@ describe("ERP Completo - Onda v34", () => {
     expect(body.cofreCertificadoA1.operacoesAutorizadas.length).toBeGreaterThanOrEqual(4);
   });
 
-  it("4. Deve criar pedido de e-commerce com cálculo de frete e cupom de desconto", async () => {
+  it("4. O pedido de e-commerce que não gravava saiu (checkout gravado em /api/loja-resolve/pedidos)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/vendas/e-commerce/pedidos",
-      payload: {
-        clienteNome: "Luciana Martins",
-        clienteCpf: "12345678900",
-        cepDestino: "78300-000",
-        cupomDesconto: "CASANOVA10",
-        itens: [
-          {
-            produtoId: "LNT-MULTI-01",
-            descricao: "Lente Multifocal Digital Premium",
-            quantidade: 1,
-            precoUnitarioCentavos: 85000,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.pedidoEcommerce.financeiro.descontoCupomCentavos).toBe(8500);
-    expect(body.pedidoEcommerce.entrega.custoFreteCentavos).toBe(0);
-    expect(body.pedidoEcommerce.pagamentoPix.chavePixCopiaECola).toContain("BR.GOV.BCB.PIX");
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/vendas/e-commerce/pedidos", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("5. Deve retornar hub de marketplaces com estoques sincronizados em tempo real", async () => {

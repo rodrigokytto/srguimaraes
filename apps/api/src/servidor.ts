@@ -75,6 +75,8 @@ import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
 import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
+import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
+import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
@@ -783,8 +785,8 @@ const razaoErp = await registrarRazaoErp(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
 });
-// Gateway único do ERP pelo Asaas (boleto, Pix dinâmico e cartão) (503 sem ASAAS_API_KEY), baixa no razão pelo webhook com token.
-registrarCobrancaErp(app, {
+// Gateway único do ERP pelo Asaas (boleto, Pix e cartão; 503 sem ASAAS_API_KEY), baixa no razão pelo webhook.
+const cobrancaErp = registrarCobrancaErp(app, {
   repositorio: registros("dados"),
   razao: razaoErp,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -893,6 +895,16 @@ await registrarErpCatalogo(app, {
 });
 await registrarErpLojaOperacao(app, {
   repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Checkout da loja online: pedido gravado, estoque reservado, frete e cupom do cadastro, pagamento pelo Asaas.
+registrarPedidosLoja(app, {
+  repositorio: registros("dados"),
+  catalogo: registros("construtora"),
+  loja: new ServicoErpLojaOperacao(registros("construtora")),
+  razao: razaoErp,
+  cobranca: cobrancaErp,
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });

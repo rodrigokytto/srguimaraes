@@ -5,7 +5,6 @@ import { z } from "zod";
  * Módulo ERP Completo - Onda v34
  * Completa 100% dos requisitos do ERP Corporativo Multiempresa:
  * 2. Cofre de certificado digital A1 criptografado em HSM/KMS
- * 3. Loja online, pedidos, cupons e cálculo de frete
  * 4. Hub de integração multi-marketplace (Mercado Livre, Shopee, Magalu)
  * 6. Gestão de compras, cotações comparativas e conferência 3-way match
  */
@@ -51,70 +50,8 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
     });
   });
 
-  // 4. LOJA ONLINE, PEDIDOS, CUPONS E CÁLCULO DE FRETE
-  app.post("/api/erp/vendas/e-commerce/pedidos", async (req, reply) => {
-    const schema = z.object({
-      clienteNome: z.string(),
-      clienteCpf: z.string(),
-      cepDestino: z.string().default("78300-000"), // Tangará da Serra
-      cupomDesconto: z.string().optional(),
-      itens: z
-        .array(
-          z.object({
-            produtoId: z.string(),
-            descricao: z.string(),
-            quantidade: z.number().int().positive(),
-            precoUnitarioCentavos: z.number().int().positive(),
-          }),
-        )
-        .min(1),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { clienteNome, clienteCpf, cepDestino, cupomDesconto, itens } = parsed.data;
-
-    const subtotal = itens.reduce((acc, it) => acc + it.precoUnitarioCentavos * it.quantidade, 0);
-    const descontoCupom = cupomDesconto?.toUpperCase() === "CASANOVA10" ? Math.round(subtotal * 0.1) : 0;
-    const valorFrete = cepDestino.startsWith("7830") ? 0 : 2500; // Frete grátis em Tangará da Serra
-    const totalGeral = subtotal - descontoCupom + valorFrete;
-
-    const pedidoId = `PED-WEB-${Date.now().toString(36).toUpperCase()}`;
-
-    return reply.status(200).send({
-      ok: true,
-      pedidoEcommerce: {
-        pedidoId,
-        canalVenda: "E-commerce Casa Nova Grupo",
-        cliente: {
-          nome: clienteNome,
-          cpfMascarado: `${clienteCpf.slice(0, 3)}.***.***-${clienteCpf.slice(-2)}`,
-        },
-        entrega: {
-          cep: cepDestino,
-          cidade: "Tangará da Serra",
-          uf: "MT",
-          prazoDiasUteis: 1,
-          tipoEntrega: "Expressa Local Casa Nova",
-          custoFreteCentavos: valorFrete,
-        },
-        financeiro: {
-          subtotalCentavos: subtotal,
-          descontoCupomCentavos: descontoCupom,
-          cupomAplicado: cupomDesconto || "NENHUM",
-          totalGeralCentavos: totalGeral,
-          totalGeralFormatado: `R$ ${(totalGeral / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        },
-        pagamentoPix: {
-          chavePixCopiaECola: `00020126580014BR.GOV.BCB.PIX0136${pedidoId}520400005303986540${(totalGeral / 100).toFixed(2)}5802BR5919CASA NOVA ECOMMERCE6016TANGARA DA SERRA62070503***6304ABCD`,
-          statusPagamento: "AGUARDANDO_PAGAMENTO_PIX",
-        },
-      },
-    });
-  });
+  // 4. O pedido de e-commerce que não gravava nada (cupom e frete fixos no código, Pix "ABCD") saiu: o checkout
+  // grava o pedido, reserva estoque e cobra pelo Asaas (POST /api/loja-resolve/pedidos).
 
   // 5. HUB MULTI-MARKETPLACE (MERCADO LIVRE, SHOPEE, MAGALU)
   app.get("/api/erp/vendas/marketplaces/hub", async (_req, reply) => {

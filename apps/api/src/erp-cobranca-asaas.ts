@@ -94,6 +94,10 @@ export class ServicoCobrancaErp {
     this.ouvintes.set(origem, fn);
   }
 
+  asaasDisponivel() {
+    return this.d.asaas().temChave();
+  }
+
   private asaasConfigurado() {
     const a = this.d.asaas();
     if (!a.temChave()) throw new ErroRazao("Integração Asaas não configurada (ASAAS_API_KEY).", 503);
