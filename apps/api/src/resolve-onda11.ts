@@ -8,12 +8,14 @@
  * - Vistoria da locação vira ordem gravada e ligada ao Cliente 360 (resolve-locacao.ts, resolve-cliente360.ts).
  * - Orçamento express com o catálogo gravado, enviado pelo canal oficial com governança (resolve-whatsapp.ts).
  * - Entrada do WhatsApp (WAHA) com triagem e pedido aberto a partir da conversa (resolve-whatsapp-entrada.ts).
+ * - Copiloto de diagnóstico pelo Cérebro com o histórico de ordens (resolve-copiloto.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
 import type { DepsProtecao, IaOnda33 } from "./ia-onda33.ts";
 import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
 import type { DiarioContatosGrupo } from "./imobiliaria-exclusivas-2.ts";
+import { registrarCopilotoResolve } from "./resolve-copiloto.ts";
 import { registrarLocacaoResolve } from "./resolve-locacao.ts";
 import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
@@ -79,5 +81,12 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     canal: deps.canal,
     segredoWebhook: deps.segredoWebhookWaha,
     agora: deps.agora,
+  });
+  registrarCopilotoResolve(app, {
+    sessao: deps.sessao,
+    site: deps.site,
+    repositorio: deps.repositorio,
+    servico: deps.servico,
+    ia: deps.ia,
   });
 }

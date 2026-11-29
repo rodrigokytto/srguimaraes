@@ -8,7 +8,6 @@ import {
   consolidarDreResolve,
   emitirNfseResolve,
   gerarCertificadoGarantia,
-  gerarDiagnosticoPreditivo,
   gerarOrcamentoExpress,
   otimizarRotaTecnico,
   PLANOS_CATALOGO_RESOLVE,
@@ -153,22 +152,6 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(rota.distanciaTotalKmEstimada).toBeGreaterThan(0);
     expect(rota.ordemParadas[0]?.horarioPrevistoChegada).toMatch(/^[0-9]{2}:[0-9]{2}$/);
     expect(rota.ordemParadas[0]?.sequencia).toBe(1);
-  });
-
-  it("5. deve gerar diagnóstico preventivo preditivo baseado no clima de MT e idade do imóvel", () => {
-    const diag = gerarDiagnosticoPreditivo({
-      imovelId: "IMO-TG-994",
-      tipoImovel: "sobrado",
-      idadeAnos: 8,
-      mesAtual: 10, // Novembro (início de chuvas fortes)
-    });
-
-    expect(diag.climaEstacaoAtual).toBe("chuvas_intensas_verao");
-    const alertaCalha = diag.alertas.find((a) => a.categoria === "telhado_calhas");
-    expect(alertaCalha).toBeDefined();
-    expect(alertaCalha?.nivelRisco).toBe("critico");
-    expect(diag.indiceSaudePredialPct).toBeLessThan(100);
-    expect(diag.economiaPreventivaVsCorretivaPct).toBe(68);
   });
 
   it("6. deve validar checklist diário veicular da frota antes de liberar para rota", () => {

@@ -187,8 +187,8 @@ export const resolveEquipe = {
   credenciamentos: () => fetchPainel<{ pedidos: CredenciamentoResolve[] }>(`${P}/credenciamentos`),
   roteirizacao: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; rota: any }>(`${P}/roteirizacao`, enviar("POST", dados)),
-  preditivoManutencao: (dados: unknown) =>
-    fetchPainel<{ sucesso: boolean; diagnostico: any }>(`${P}/preditivo-manutencao`, enviar("POST", dados)),
+  copiloto: (dados: { descricaoSintoma: string; localizacaoAmbiente?: string }) =>
+    fetchPainel<RespostaCopilotoResolve>("/api/erp/resolve/copilot-patologias", enviar("POST", dados)),
   checklistViatura: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; checklist: any; viaturaAtualizada: any }>(
       `${P}/viaturas/checklist`,
@@ -306,4 +306,25 @@ export interface ConversaResolveResumo {
   consentimento: { em: string } | null;
   protocolo: string | null;
   atualizadaEm: string;
+}
+
+export interface RespostaCopilotoResolve {
+  origem: "ia" | "regra";
+  motor: string;
+  baseHistorica: number;
+  diagnostico: {
+    causaProvavel: string | null;
+    procedimento: string[];
+    servicos: { codigo: string; nome: string; precoCentavos: number }[];
+    perguntas: string[];
+    confianca: string;
+  } | null;
+  casos: {
+    protocolo: string;
+    servicos: { nome: string }[];
+    laudo: { diagnostico: string; solucao: string } | null;
+    valorCentavos: number | null;
+  }[];
+  referenciaHistorica: { mediaCentavos: number; casos: number } | null;
+  avisos: string[];
 }

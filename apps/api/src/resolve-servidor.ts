@@ -23,7 +23,6 @@ import {
   consolidarDreResolve,
   emitirNfseResolve,
   gerarCertificadoGarantia,
-  gerarDiagnosticoPreditivo,
   gerarOrcamentoExpress,
   otimizarRotaTecnico,
   PLANOS_CATALOGO_RESOLVE,
@@ -947,15 +946,6 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
     return responder(reply, async () => {
       const rota = otimizarRotaTecnico(req.body as any);
       return { sucesso: true, rota };
-    });
-  });
-
-  app.post(`${P}/preditivo-manutencao`, async (req, reply) => {
-    const c = await equipe(req, reply);
-    if (!c) return;
-    return responder(reply, async () => {
-      const diag = gerarDiagnosticoPreditivo(req.body as any);
-      return { sucesso: true, diagnostico: diag };
     });
   });
 

@@ -1,13 +1,16 @@
 /**
  * Telas da onda 11 da Resolve, todas lendo e gravando no servidor (nada fixo na tela):
  * - carga da tabela SINAPI do mês (com fonte), que alimenta a vitrine e a referência do catálogo;
- * - conversas do WhatsApp com triagem e abertura do pedido (só com o "SIM" do cliente).
+ * - conversas do WhatsApp com triagem e abertura do pedido (só com o "SIM" do cliente);
+ * - copiloto de diagnóstico com o histórico de ordens (Cérebro, ou regra rotulada).
  */
 import { useCallback, useEffect, useState } from "react";
 import {
   type ConversaResolveResumo,
   type MensagemConversaResolve,
   type ReferenciaSinapiResolve,
+  type RespostaCopilotoResolve,
+  reaisCentavos,
   resolveEquipe,
 } from "../../lib/resolveApi";
 
@@ -245,6 +248,96 @@ export function ConversasWhatsappResolve() {
                 Abrir pedido
               </button>
             </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Copiloto de diagnóstico: casos parecidos do histórico gravado e sugestão do Cérebro (ou regra rotulada). */
+export function CopilotoResolve() {
+  const [sintoma, setSintoma] = useState("");
+  const [ambiente, setAmbiente] = useState("");
+  const [r, setR] = useState<RespostaCopilotoResolve | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const consultar = async () => {
+    setErro(null);
+    try {
+      setR(await resolveEquipe.copiloto({ descricaoSintoma: sintoma, localizacaoAmbiente: ambiente }));
+    } catch (e) {
+      setErro((e as Error).message);
+    }
+  };
+  return (
+    <div style={caixa}>
+      <h4 style={{ margin: "0 0 6px" }}>Copiloto de diagnóstico</h4>
+      <p style={{ fontSize: 13, color: "#475569", margin: "0 0 8px" }}>
+        Usa as ordens concluídas desta empresa (serviços e laudos dos técnicos). Sem IA configurada, mostra a regra
+        sobre o histórico e diz isso.
+      </p>
+      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+        <input
+          placeholder="Sintoma relatado"
+          value={sintoma}
+          onChange={(e) => setSintoma(e.target.value)}
+          style={{ ...campo, flex: "2 1 280px" }}
+        />
+        <input
+          placeholder="Ambiente (opcional)"
+          value={ambiente}
+          onChange={(e) => setAmbiente(e.target.value)}
+          style={{ ...campo, flex: "1 1 160px" }}
+        />
+        <button type="button" style={campo} disabled={sintoma.trim().length < 3} onClick={() => void consultar()}>
+          Consultar
+        </button>
+      </div>
+      {erro && <p style={{ fontSize: 13 }}>{erro}</p>}
+      {r && (
+        <div style={{ fontSize: 13, marginTop: 8 }}>
+          <p style={{ margin: "0 0 6px" }}>
+            <strong>{r.origem === "ia" ? "IA" : "Regra (sem IA)"}</strong> · {r.motor} · {r.baseHistorica} caso(s)
+            parecido(s)
+          </p>
+          {r.avisos.map((a) => (
+            <p key={a} style={{ margin: "0 0 4px", color: "#92400e" }}>
+              {a}
+            </p>
+          ))}
+          {r.diagnostico?.causaProvavel && (
+            <p style={{ margin: "0 0 6px" }}>
+              Causa provável: {r.diagnostico.causaProvavel} (confiança {r.diagnostico.confianca})
+            </p>
+          )}
+          {r.diagnostico && r.diagnostico.procedimento.length > 0 && (
+            <ol style={{ paddingLeft: 18 }}>
+              {r.diagnostico.procedimento.map((p) => (
+                <li key={p}>{p}</li>
+              ))}
+            </ol>
+          )}
+          {r.diagnostico && r.diagnostico.servicos.length > 0 && (
+            <p style={{ margin: "0 0 6px" }}>
+              Serviços do catálogo:{" "}
+              {r.diagnostico.servicos.map((s) => `${s.nome} (${reaisCentavos(s.precoCentavos)})`).join(", ")}
+            </p>
+          )}
+          {r.referenciaHistorica && (
+            <p style={{ margin: "0 0 6px" }}>
+              Valor médio em {r.referenciaHistorica.casos} caso(s) parecido(s):{" "}
+              {reaisCentavos(r.referenciaHistorica.mediaCentavos)}
+            </p>
+          )}
+          {r.casos.length > 0 && (
+            <ul style={{ paddingLeft: 18 }}>
+              {r.casos.map((c) => (
+                <li key={c.protocolo}>
+                  {c.protocolo}: {c.servicos.map((s) => s.nome).join(", ")}
+                  {c.laudo ? ` — ${c.laudo.diagnostico}` : ""}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
       )}

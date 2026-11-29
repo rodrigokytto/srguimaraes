@@ -11,7 +11,7 @@ import {
   type StatusOrdemResolve,
   type TecnicoResolve,
 } from "../lib/resolveApi";
-import { CargaSinapiResolve, ConversasWhatsappResolve } from "./resolve/ResolveOnda11";
+import { CargaSinapiResolve, ConversasWhatsappResolve, CopilotoResolve } from "./resolve/ResolveOnda11";
 
 type Aba =
   | "ordens"
@@ -683,92 +683,7 @@ function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResol
         </div>
       )}
 
-      {aba === "preditivo" && (
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>
-            🤖 Copilot IA Preditivo de Manutenção Predial e Residencial
-          </h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Monitoramento de riscos periciais baseado na idade da edificação e na sazonalidade extrema de Mato Grosso
-            (chuvas de verão vs estiagem de inverno).
-          </p>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 14,
-              marginTop: 12,
-            }}
-          >
-            <div style={{ background: "#fef2f2", border: "1px solid #ef4444", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#dc2626",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                RISCO CRÍTICO
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#991b1b" }}>Limpeza de Calhas e Rufos (Chuvas MT)</h4>
-              <p style={{ fontSize: 13, color: "#7f1d1d", margin: 0 }}>
-                Tempestades severas no cerrado causam transbordamento para o forro. Recomendada desobstrução mecânica
-                imediata.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#b91c1c" }}>
-                Custo Estimado: R$ 350,00 | Economia vs Corretiva: 72%
-              </div>
-            </div>
-            <div style={{ background: "#fffbeb", border: "1px solid #f59e0b", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#d97706",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                RISCO MODERADO
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#92400e" }}>Termografia e Reaperto do QGBT</h4>
-              <p style={{ fontSize: 13, color: "#78350f", margin: 0 }}>
-                Imóveis com mais de 5 anos apresentam afrouxamento por dilatação térmica. Previne queima de
-                eletrodomésticos e incêndios.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#b45309" }}>
-                Custo Estimado: R$ 220,00 | Economia vs Corretiva: 65%
-              </div>
-            </div>
-            <div style={{ background: "#eff6ff", border: "1px solid #3b82f6", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#2563eb",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                PREVENTIVA PERIÓDICA
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#1e40af" }}>Higienização de Ar Condicionado</h4>
-              <p style={{ fontSize: 13, color: "#1e3a8a", margin: 0 }}>
-                Temperaturas superiores a 38°C em Tangará exigem eficiência térmica e bactericida para reduzir em 30% a
-                conta de luz.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#1d4ed8" }}>
-                Custo Estimado: R$ 180,00/aparelho
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {aba === "preditivo" && <CopilotoResolve />}
 
       {aba === "garantia" && (
         <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>

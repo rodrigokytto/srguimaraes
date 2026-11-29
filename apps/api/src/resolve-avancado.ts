@@ -6,7 +6,7 @@
  * 2. Avaliações Públicas e Reputação de Prestadores com moderação
  * 3. Orçamento Express com composição SINAPI-MT e despacho WAHA formatado
  * 4. Roteirização Inteligente de Técnicos (Algoritmo do Vizinho Mais Próximo / 2-opt em Tangará da Serra MT)
- * 5. Copilot IA Preditivo de Manutenção Residencial (sazonalidade climática MT: chuvas vs estiagem)
+ * 5. (Copiloto de diagnóstico com o histórico gravado e o Cérebro: resolve-copiloto.ts.)
  * 6. Almoxarifado de Ferramentas Cauteladas e Frotas / Viaturas (km, consumo e checklist)
  * 7. Planos Preventivos Recorrentes (Assinaturas Residencial / Condomínio)
  * 8. Comissões e Repasses Pix Automatizados com Split (70/30 próprio, 80/20 terceirizado)
@@ -468,120 +468,6 @@ export function otimizarRotaTecnico(params: {
     tempoTotalMinutos: horaAtualMinutos - 8 * 60,
     ordemParadas: paradasOrdenadas,
     economiaKmComparada: economiaKm,
-  };
-}
-
-// ============================================================================
-// 5. COPILOT IA PREDITIVO DE MANUTENÇÃO RESIDENCIAL
-// ============================================================================
-
-export interface AlertaManutencaoPreditiva {
-  item: string;
-  categoria: "telhado_calhas" | "eletrica" | "hidraulica" | "climatizacao" | "alvenaria";
-  nivelRisco: "critico" | "alto" | "moderado" | "baixo";
-  motivoPericial: string;
-  recomendacaoAcao: string;
-  mesIdealExecucao: string;
-  custoMedioEstimadoCentavos: number;
-}
-
-export interface DiagnosticoPreditivoImovel {
-  imovelId: string;
-  tipoImovel: "casa_terrea" | "sobrado" | "apartamento" | "sala_comercial";
-  idadeAnos: number;
-  climaEstacaoAtual: "chuvas_intensas_verao" | "estiagem_severa_inverno";
-  alertas: AlertaManutencaoPreditiva[];
-  indiceSaudePredialPct: number;
-  economiaPreventivaVsCorretivaPct: number;
-}
-
-export function gerarDiagnosticoPreditivo(params: {
-  imovelId: string;
-  tipoImovel: "casa_terrea" | "sobrado" | "apartamento" | "sala_comercial";
-  idadeAnos: number;
-  mesAtual?: number; // 0-11
-}): DiagnosticoPreditivoImovel {
-  const mes = params.mesAtual ?? new Date().getMonth();
-  // No Mato Grosso:
-  // Outubro a Março: Estação das Chuvas Intensas
-  // Abril a Setembro: Estação da Estiagem e Baixa Umidade do Ar
-  const isChuva = mes >= 9 || mes <= 2;
-  const estacao = isChuva ? "chuvas_intensas_verao" : "estiagem_severa_inverno";
-
-  const alertas: AlertaManutencaoPreditiva[] = [];
-
-  // Regra 1: Telhado e Calhas (Crucial no MT antes e durante as chuvas)
-  if (isChuva && params.tipoImovel !== "apartamento") {
-    alertas.push({
-      item: "Limpeza de Calhas e Vedação de Rufos",
-      categoria: "telhado_calhas",
-      nivelRisco: "critico",
-      motivoPericial:
-        "Chuvas torrenciais do cerrado de MT acumulam folhas e poeira, causando transbordamento de calhas para o forro de gesso e curto-circuitos.",
-      recomendacaoAcao:
-        "Desobstrução mecânica de calhas, aplicação de manta asfáltica líquida nos rufos e revisão de pingadeiras.",
-      mesIdealExecucao: "Novembro/Dezembro",
-      custoMedioEstimadoCentavos: 35000, // R$ 350,00
-    });
-  }
-
-  // Regra 2: Climatização e Ar Condicionado (Indispensável no MT)
-  alertas.push({
-    item: "Higienização Química e Medição de Gás dos Splits",
-    categoria: "climatizacao",
-    nivelRisco: isChuva ? "moderado" : "alto",
-    motivoPericial:
-      "Em Tangará da Serra as temperaturas ultrapassam 38°C. Aparelhos sujos elevam o consumo elétrico em até 30% e sobrecarregam o compressor.",
-    recomendacaoAcao:
-      "Lavagem das serpentinas com bactericida, desobstrução de drenos e aferição de pressão de gás R410A.",
-    mesIdealExecucao: isChuva ? "Janeiro" : "Agosto",
-    custoMedioEstimadoCentavos: 18000, // R$ 180,00
-  });
-
-  // Regra 3: Elétrica e Disjuntores (Imóveis com mais de 5 anos)
-  if (params.idadeAnos >= 5) {
-    alertas.push({
-      item: "Reaperto do Quadro de Distribuição e Verificação de Aquecimento (Termografia)",
-      categoria: "eletrica",
-      nivelRisco: params.idadeAnos >= 10 ? "alto" : "moderado",
-      motivoPericial:
-        "Dilatação térmica diária no MT afrouxa parafusos dos barramentos do QGBT, gerando pontos quentes e risco de princípio de incêndio.",
-      recomendacaoAcao:
-        "Reaperto com torquímetro, balanceamento de fases e substituição de disjuntores DIN desgastados.",
-      mesIdealExecucao: "Fevereiro",
-      custoMedioEstimadoCentavos: 22000, // R$ 220,00
-    });
-  }
-
-  // Regra 4: Caixa d'Água e Hidráulica (Semestral)
-  alertas.push({
-    item: "Limpeza e Desinfecção Semestral de Caixa d'Água",
-    categoria: "hidraulica",
-    nivelRisco: "moderado",
-    motivoPericial: "Sedimentação de partículas de calcário e biofilme na tubulação potável conforme norma sanitária.",
-    recomendacaoAcao: "Esvaziamento, esfregação com escova de nylon, cloração a 50 ppm e teste de boia de nível.",
-    mesIdealExecucao: "Maio",
-    custoMedioEstimadoCentavos: 19000, // R$ 190,00
-  });
-
-  // Cálculo do índice de saúde predial
-  const penalidades = alertas.reduce((acc, a) => {
-    if (a.nivelRisco === "critico") return acc + 25;
-    if (a.nivelRisco === "alto") return acc + 15;
-    if (a.nivelRisco === "moderado") return acc + 8;
-    return acc + 3;
-  }, 0);
-
-  const saude = Math.max(30, 100 - penalidades);
-
-  return {
-    imovelId: params.imovelId,
-    tipoImovel: params.tipoImovel,
-    idadeAnos: params.idadeAnos,
-    climaEstacaoAtual: estacao,
-    alertas,
-    indiceSaudePredialPct: saude,
-    economiaPreventivaVsCorretivaPct: 68, // Manutenção preventiva custa 68% menos que o reparo de emergência
   };
 }
 
