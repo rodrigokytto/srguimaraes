@@ -57,7 +57,7 @@ export async function registrarOndasComLogin(
     await registrarConstrutoraOnda33(escopo);
     await registrarOticaOnda33(escopo, deps.otica);
     await registrarPlataformaErpOnda33(escopo);
-    await registrarErpCompletoOnda34(escopo);
+    await registrarErpCompletoOnda34(escopo, { sessao });
     await registrarNossaGenteOnda34(escopo);
     await registrarPlataformaCompletaOnda34(escopo);
     await registrarImobiliariaAvancadaOnda35(escopo);
