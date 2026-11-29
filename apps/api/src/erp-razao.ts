@@ -1248,6 +1248,8 @@ export function calcularDreErp(
 
 const LER = ["*", "portal.financeiro", "financeiro.ler", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
 const GRAVAR = ["*", "portal.financeiro", "financeiro.operar", "financeiro.admin", "acesso.gerenciar"];
+/** Visão do grupo (todas as empresas do tenant): administração financeira. */
+const ADMIN_GRUPO = ["*", "financeiro.admin", "acesso.gerenciar"];
 
 export type CtxRazao = { tenant: string; empresa: string; autor: string; permissoes: string[] };
 
@@ -1377,24 +1379,35 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
     `${P}/resumo`,
     rota(false, (c) => servico.resumo(c.tenant, c.empresa)),
   );
+  // Consolidar o grupo lê o razão de todas as empresas do tenant: só a administração financeira.
+  const negarConsolidado = (c: CtxRazao, reply: FastifyReply) => {
+    if (c.permissoes.some((p) => ADMIN_GRUPO.includes(p))) return false;
+    const m = "Só a administração financeira consolida o grupo.";
+    reply.code(403).send({ erro: m, error: m });
+    return true;
+  };
   app.get(
     `${P}/consolidado`,
-    rota(false, (c, req) =>
-      servico.consolidado(c.tenant, (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7), (e) =>
-        e === c.empresa ? "Esta empresa" : e,
-      ),
-    ),
+    rota(false, async (c, req, reply) => {
+      if (negarConsolidado(c, reply)) return;
+      return servico.consolidado(
+        c.tenant,
+        (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7),
+        (e) => (e === c.empresa ? "Esta empresa" : e),
+      );
+    }),
   );
 
   app.get(
     `${P}/balancete-consolidado`,
-    rota(false, (c, req) =>
-      servico.balanceteConsolidado(
+    rota(false, async (c, req, reply) => {
+      if (negarConsolidado(c, reply)) return;
+      return servico.balanceteConsolidado(
         c.tenant,
         (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7),
         (e) => (e === c.empresa ? "Esta empresa" : e),
-      ),
-    ),
+      );
+    }),
   );
   app.get(
     `${P}/contas-bancarias`,

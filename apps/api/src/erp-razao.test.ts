@@ -30,6 +30,14 @@ async function montar() {
         return { tenantId: TENANT, usuarioId: "u-b", permissoes: ["*"], site: "outra", expiraEm: 0 };
       if (cab === "Bearer leitor")
         return { tenantId: TENANT, usuarioId: "u-l", permissoes: ["financeiro.ler"], site: "casanova", expiraEm: 0 };
+      if (cab === "Bearer admin")
+        return {
+          tenantId: TENANT,
+          usuarioId: "u-adm",
+          permissoes: ["financeiro.admin"],
+          site: "casanova",
+          expiraEm: 0,
+        };
       if (cab === "Bearer sem")
         return { tenantId: TENANT, usuarioId: "u-s", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 };
       return null;
@@ -151,6 +159,7 @@ describe("razão do ERP gravado por empresa", () => {
 
   it("isola as empresas e consolida o grupo", async () => {
     const { app, h } = await montar();
+    const adm = { authorization: "Bearer admin" };
     for (const [cab, valor] of [
       ["Bearer fin", 500],
       ["Bearer outra", 200],
@@ -168,7 +177,14 @@ describe("razão do ERP gravado por empresa", () => {
         },
       });
     expect((await app.inject({ url: "/api/admin/razao/lancamentos", headers: h })).json()).toHaveLength(1);
-    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).json();
+    // Consolidar o grupo expõe o razão das outras empresas: só a administração financeira.
+    for (const cab of ["Bearer fin", "Bearer leitor"])
+      for (const rota of ["consolidado", "balancete-consolidado"])
+        expect(
+          (await app.inject({ url: `/api/admin/razao/${rota}?mesAno=2026-11`, headers: { authorization: cab } }))
+            .statusCode,
+        ).toBe(403);
+    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: adm })).json();
     expect(c.empresas).toHaveLength(2);
     expect(c.total.faturamentoBruto).toBe(700);
   });
@@ -391,6 +407,7 @@ describe("consolidação com eliminação intercompany", () => {
   it("elimina o que uma empresa do grupo lançou contra a outra e monta o balancete do razão", async () => {
     const { app, h } = await montar();
     const outra = { authorization: "Bearer outra" };
+    const adm = { authorization: "Bearer admin" };
     expect((await app.inject({ url: "/api/admin/razao/balancete-consolidado" })).statusCode).toBe(401);
     const lancar = (headers: Record<string, string>, payload: Record<string, unknown>) =>
       app.inject({
@@ -424,7 +441,7 @@ describe("consolidação com eliminação intercompany", () => {
       contraparteGrupoEmpresaId: "emp-a",
     });
 
-    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).json();
+    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: adm })).json();
     expect(c.totalSemEliminacao.faturamentoBruto).toBe(600);
     expect(c.total.faturamentoBruto).toBe(500);
     expect(c.total.lucroLiquido).toBe(500);
@@ -438,7 +455,7 @@ describe("consolidação com eliminação intercompany", () => {
       }),
     ]);
 
-    const b = (await app.inject({ url: "/api/admin/razao/balancete-consolidado?mesAno=2026-11", headers: h })).json();
+    const b = (await app.inject({ url: "/api/admin/razao/balancete-consolidado?mesAno=2026-11", headers: adm })).json();
     const servicos = b.linhas.find((l: { categoria: string }) => l.categoria === "Serviços prestados");
     expect(servicos).toMatchObject({
       natureza: "credora",
