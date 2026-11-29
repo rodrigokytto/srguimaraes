@@ -80,7 +80,7 @@ export function calcularIndicadoresRazao(lancamentos: LancamentoErp[], mesAno: s
 const brl = (v: number) => v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Resposta por regra: só os números calculados, em texto direto. */
-export function respostaPorRegra(i: IndicadoresRazao): string {
+function respostaPorRegra(i: IndicadoresRazao): string {
   if (!i.lancamentosConsiderados) return "Não há lançamentos no razão desta empresa.";
   const partes = [
     `Em ${i.mesAno}, entraram R$ ${brl(i.receitasPagasNoMes)} e saíram R$ ${brl(i.despesasPagasNoMes)} (resultado de caixa R$ ${brl(i.resultadoCaixaNoMes)}).`,
@@ -96,7 +96,7 @@ export function respostaPorRegra(i: IndicadoresRazao): string {
 }
 
 /** Números citados no texto que não aparecem nos indicadores (aceita 1.234,56 e 1234.56). */
-export function numerosForaDosIndicadores(texto: string, dados: unknown): string[] {
+function numerosForaDosIndicadores(texto: string, dados: unknown): string[] {
   const conhecidos = new Set<number>();
   for (const m of JSON.stringify(dados).match(/-?\d+(?:\.\d+)?/g) ?? []) {
     conhecidos.add(Math.round(Math.abs(Number(m)) * 100) / 100);

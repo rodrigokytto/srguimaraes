@@ -31,7 +31,7 @@ import type { ServicoTrilhaErp } from "./erp-trilha.ts";
 
 const T = { pedido: "erp_compra_pedido" };
 /** Tolerância de preço unitário entre pedido e nota (0,5%), para arredondamento do fornecedor. */
-export const TOLERANCIA_PRECO = 0.005;
+const TOLERANCIA_PRECO = 0.005;
 
 export interface ItemPedido {
   produtoId: string;
