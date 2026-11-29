@@ -1,20 +1,18 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
-import { RegistrosMemoria } from "@plataforma/db";
+import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { calcularCurvaAbc, registrarEstoqueErp } from "./erp-estoque.ts";
 import { ServicoEventosErp } from "./erp-eventos.ts";
 import { resolverSiteErp, sessoesErp } from "./erp-operacao-teste.ts";
 import { ServicoTrilhaErp } from "./erp-trilha.ts";
 
-async function montar() {
+async function montar(
+  repositorio: RepositorioRegistros = new RegistrosMemoria(),
+  agora: () => Date = () => new Date("2026-11-29T12:00:00Z"),
+) {
   const app = Fastify();
-  const deps = {
-    repositorio: new RegistrosMemoria(),
-    resolverSite: resolverSiteErp,
-    sessao: sessoesErp,
-    agora: () => new Date("2026-11-29T12:00:00Z"),
-  };
+  const deps = { repositorio, resolverSite: resolverSiteErp, sessao: sessoesErp, agora };
   const trilha = new ServicoTrilhaErp(deps);
   const eventos = new ServicoEventosErp(deps);
   await registrarEstoqueErp(app, deps, trilha, eventos);
@@ -133,6 +131,58 @@ describe("estoque geral do ERP gravado", () => {
     expect(esp.statusCode).toBe(200);
     expect(esp.json()).toMatchObject({ origem: "regra" });
     expect(esp.json().alertasRessuprimento.map((a: { codigo: string }) => a.codigo)).toEqual(["C1"]);
+  });
+
+  it("movimento, kardex e curva ABC filtram no repositório, sem listar todos os movimentos ou saldos", async () => {
+    const repo = new RegistrosMemoria();
+    let agora = new Date("2026-06-01T12:00:00Z");
+    const { app } = await montar(repo, () => agora);
+    const loja = await local(app, "Loja");
+    const deposito = await local(app, "Depósito");
+    const p = await produto(app, "K-1");
+    const outro = await produto(app, "K-2");
+    await mover(app, { produtoId: p, localId: deposito, tipo: "entrada", quantidade: 10, custoUnitarioCentavos: 1000 });
+    await mover(app, { produtoId: outro, localId: loja, tipo: "entrada", quantidade: 5, custoUnitarioCentavos: 300 });
+    // Saída antiga (fora da janela de 90 dias) não entra na curva.
+    await mover(app, { produtoId: outro, localId: loja, tipo: "saida", quantidade: 5 });
+    agora = new Date("2026-11-29T12:00:00Z");
+    const listados: string[] = [];
+    const original = repo.transacao.bind(repo);
+    vi.spyOn(repo, "transacao").mockImplementation((t, executar) =>
+      original(t, (tx) =>
+        executar({
+          ...tx,
+          listar: (tipo, empresa) => {
+            listados.push(tipo);
+            return tx.listar(tipo, empresa);
+          },
+        }),
+      ),
+    );
+    // Entrada em outro local: o custo médio considera o saldo do produto em todos os locais.
+    const ent = await mover(app, {
+      produtoId: p,
+      localId: loja,
+      tipo: "entrada",
+      quantidade: 10,
+      custoUnitarioCentavos: 2000,
+    });
+    expect(ent.json().movimento.custoMedioAposCentavos).toBe(1500);
+    await mover(app, { produtoId: p, localId: loja, tipo: "saida", quantidade: 2 });
+    const kardex = (await app.inject({ url: `${P}/produtos/${p}/kardex`, headers: h })).json().movimentos;
+    expect(kardex.map((m: { tipo: string; produtoId: string }) => [m.tipo, m.produtoId])).toEqual([
+      ["entrada", p],
+      ["entrada", p],
+      ["saida", p],
+    ]);
+    const curva = (await app.inject({ url: `${P}/curva-abc?criterio=valor&dias=90`, headers: h })).json();
+    expect(curva.totalSaidas).toBe(1);
+    expect(curva.itens.map((i: { codigo: string; quantidadeSaida: number }) => [i.codigo, i.quantidadeSaida])).toEqual([
+      ["K-1", 2],
+      ["K-2", 0],
+    ]);
+    expect(listados).not.toContain("erp_estoque_movimento");
+    expect(listados).not.toContain("erp_estoque_saldo");
   });
 
   it("isola produtos e movimentos por empresa", async () => {

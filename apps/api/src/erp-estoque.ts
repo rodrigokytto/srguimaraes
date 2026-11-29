@@ -9,7 +9,7 @@
  * Substitui as listas fixas de itens com "curva ABC" escrita à mão e o especialista de estoque em JSON fixo da ótica.
  */
 import { randomUUID } from "node:crypto";
-import type { TransacaoRegistros } from "@plataforma/db";
+import { listarPorVinculo, type TransacaoRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { EVENTOS_ERP, type ServicoEventosErp } from "./erp-eventos.ts";
@@ -33,6 +33,8 @@ export interface ProdutoEstoque {
   estoqueMinimo: number;
   permitirNegativo: boolean;
   custoMedioCentavos: number;
+  /** Último número de movimento do produto: desempata o kardex quando dois movimentos têm o mesmo instante. */
+  sequenciaMovimento?: number;
   ativo: boolean;
   criadoEm: string;
   atualizadoEm: string;
@@ -57,6 +59,8 @@ export interface MovimentoEstoque {
   id: string;
   empresaId: string;
   produtoId: string;
+  /** Número sequencial do movimento dentro do produto. */
+  sequencia?: number;
   localId: string;
   tipo: TipoMovimento;
   quantidade: number;
@@ -172,6 +176,7 @@ export class ServicoEstoqueErp {
         permitirNegativo: d.permitirNegativo,
         ativo: d.ativo,
         custoMedioCentavos: atual?.custoMedioCentavos ?? 0,
+        ...(atual?.sequenciaMovimento ? { sequenciaMovimento: atual.sequenciaMovimento } : {}),
         criadoEm: atual?.criadoEm ?? agora,
         atualizadoEm: agora,
       };
@@ -248,7 +253,11 @@ export class ServicoEstoqueErp {
       localId: e.localId,
       quantidade: 0,
     };
-    const todosSaldos = (await tx.listar<SaldoEstoque>(T.saldo, empresa)).filter((s) => s.produtoId === e.produtoId);
+    // Saldos só deste produto, filtrados no repositório (não carrega o saldo de todos os produtos da empresa).
+    const todosSaldos = await listarPorVinculo<SaldoEstoque>(tx, T.saldo, empresa, {
+      vinculo: { campo: "produtoId", valor: e.produtoId },
+      campoOrdem: "localId",
+    });
     const saldoProduto = qtd(todosSaldos.reduce((s, x) => s + x.quantidade, 0));
     const novoLocal = qtd(saldoLocal.quantidade + (entra ? e.quantidade : -e.quantidade));
     if (!entra && novoLocal < 0 && !produto.permitirNegativo)
@@ -268,10 +277,12 @@ export class ServicoEstoqueErp {
           : custoUnit;
     }
     saldoLocal.quantidade = novoLocal;
+    produto.sequenciaMovimento = (produto.sequenciaMovimento ?? 0) + 1;
     const m: MovimentoEstoque = {
       id: `mov-${randomUUID()}`,
       empresaId: empresa,
       produtoId: e.produtoId,
+      sequencia: produto.sequenciaMovimento,
       localId: e.localId,
       tipo: e.tipo,
       quantidade: qtd(e.quantidade),
@@ -351,19 +362,31 @@ export class ServicoEstoqueErp {
     return { transferenciaId: origemId, saida: r.saida.movimento, entrada: r.entrada.movimento };
   }
 
+  /** Kardex de um produto: só os movimentos dele, filtrados no repositório pelo vínculo `produtoId`. */
   async kardex(tenant: string, empresa: string, produtoId: string) {
-    const movs = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<MovimentoEstoque>(T.movimento, empresa));
-    return movs.filter((m) => m.produtoId === produtoId).sort((a, b) => a.em.localeCompare(b.em));
+    const movs = await this.d.repositorio.transacao(tenant, (tx) =>
+      listarPorVinculo<MovimentoEstoque>(tx, T.movimento, empresa, {
+        vinculo: { campo: "produtoId", valor: produtoId },
+        campoOrdem: "em",
+      }),
+    );
+    return movs.sort((a, b) => a.em.localeCompare(b.em) || (a.sequencia ?? 0) - (b.sequencia ?? 0));
   }
 
-  /** Curva ABC sobre as saídas gravadas no período (valor = quantidade × custo da saída; giro = quantidade). */
+  /**
+   * Curva ABC sobre as saídas gravadas no período (valor = quantidade × custo da saída; giro = quantidade). Tipo
+   * e período filtram no repositório; a soma por produto é em memória, sobre as saídas da janela.
+   */
   async curvaAbc(tenant: string, empresa: string, criterio: "valor" | "giro", dias: number) {
     const desde = new Date(this.agora().getTime() - dias * 86_400_000).toISOString();
-    const { produtos, movs } = await this.d.repositorio.transacao(tenant, async (tx) => ({
+    const { produtos, saidas } = await this.d.repositorio.transacao(tenant, async (tx) => ({
       produtos: await tx.listar<ProdutoEstoque>(T.produto, empresa),
-      movs: await tx.listar<MovimentoEstoque>(T.movimento, empresa),
+      saidas: await listarPorVinculo<MovimentoEstoque>(tx, T.movimento, empresa, {
+        vinculo: { campo: "tipo", valor: "saida" },
+        campoOrdem: "em",
+        de: desde,
+      }),
     }));
-    const saidas = movs.filter((m) => m.em >= desde && m.tipo === "saida");
     const itens = produtos.map((p) => {
       const meus = saidas.filter((m) => m.produtoId === p.id);
       return {
