@@ -243,7 +243,6 @@ describe("IA da onda 33: rotas", () => {
     "/api/erp/resolve/ia/despacho-geointeligente",
     // Orçamento express e chamados da locação foram para resolve-whatsapp.ts e resolve-locacao.ts (testes próprios).
     "/api/erp/resolve/ia/chat-diagnostico",
-    "/api/erp/resolve/financeiro/repasses-pix",
     "/api/erp/resolve/fiscal/emitir-nfse",
   ];
 

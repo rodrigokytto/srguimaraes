@@ -194,4 +194,33 @@ describe("Cobrança da Resolve pelo Asaas", () => {
     const r = await app.inject({ method: "POST", url: "/api/webhooks/cobranca/asaas/resolve", payload: {} });
     expect(r.statusCode).toBe(503);
   });
+
+  it("aviso de transferência (repasse) vai para o tratador do repasse, com token", async () => {
+    const app = Fastify();
+    const aviso = vi.fn(async () => undefined);
+    registrarPagamentoResolve(app, {
+      site: async () => null,
+      sessao: async () => null,
+      repositorio: new RegistrosMemoria(),
+      servico: {} as ServicoResolve,
+      tokenWebhookAsaas: TOKEN,
+      aoAvisoTransferencia: aviso,
+    });
+    const corpo = {
+      event: "TRANSFER_DONE",
+      transfer: { id: "tra_1", externalReference: "resolve-repasse:casanova:RES-2026-000001" },
+    };
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/webhooks/cobranca/asaas/resolve",
+      headers: { "asaas-access-token": TOKEN },
+      payload: corpo,
+    });
+    expect(r.statusCode).toBe(200);
+    expect(aviso).toHaveBeenCalledWith({
+      evento: "TRANSFER_DONE",
+      transferenciaId: "tra_1",
+      referencia: "resolve-repasse:casanova:RES-2026-000001",
+    });
+  });
 });

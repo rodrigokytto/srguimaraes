@@ -6,11 +6,10 @@
  * 2. Despacho Geointeligente de Técnicos por bairro de Tangará da Serra, cruzando especialidades (NR10, Hidráulica, Climatização, Alvenaria/Pintura) e SLAs dinâmicos;
  * 3. (A vistoria da locação vira ordem gravada e ligada ao Cliente 360 em resolve-locacao.ts.)
  * 4. Bot WhatsApp de Triagem e Diagnóstico Emergencial Integrado ao WAHA com orientações críticas de segurança imediata (disjuntor geral, registro cavalete SAMAE);
- * 5. Lote de Repasses Pix Instantâneos aos Prestadores Parceiros com retenções fiscais e lançamentos contábeis no Razão do ERP;
+ * 5. (Repasses com parâmetros gravados e Pix do Asaas: resolve-operacao.ts e resolve-financeiro.ts.)
  * 6. Emissor Fiscal de NFS-e Tangará da Serra padrão ABRASF / IPM com cálculo de ISSQN municipal e geração de RPS.
  */
 
-import { createHash, randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { criarProtecao, type DepsProtecao, type IaOnda33, lerTriagem, promptTriagem } from "./ia-onda33.ts";
@@ -176,72 +175,6 @@ export function triarMensagemClienteIa(mensagemCliente: string, clienteNome = "C
 }
 
 // =============================================================================================================
-// 5. Comissões e Repasses Pix aos Prestadores Parceiros
-// =============================================================================================================
-
-export interface RepassePrestadorPix {
-  id: string;
-  prestadorId: string;
-  prestadorNome: string;
-  chavePix: string;
-  totalServicosCentavos: number;
-  taxaPlataformaResolvePct: number;
-  valorTaxaPlataformaCentavos: number;
-  issqnRetidoCentavos: number; // 3% a 5% Tangará da Serra
-  valorLiquidoRepasseCentavos: number;
-  valorLiquidoFormatado: string;
-  status: "pendente" | "processando" | "pago";
-  hashOperacaoSha256: string;
-}
-
-export function calcularRepassesPixPrestadores(
-  ordensConcluidas: Array<{
-    ordemProtocolo: string;
-    prestadorId: string;
-    prestadorNome: string;
-    chavePix: string;
-    valorMaoObraCentavos: number;
-  }>,
-): RepassePrestadorPix[] {
-  // Agrupa por prestador
-  const porPrestador: Record<string, { nome: string; chavePix: string; totalMaoObra: number }> = {};
-
-  for (const o of ordensConcluidas) {
-    if (!porPrestador[o.prestadorId]) {
-      porPrestador[o.prestadorId] = { nome: o.prestadorNome, chavePix: o.chavePix, totalMaoObra: 0 };
-    }
-    porPrestador[o.prestadorId]!.totalMaoObra += o.valorMaoObraCentavos;
-  }
-
-  return Object.entries(porPrestador).map(([prestadorId, info]) => {
-    const id = randomUUID();
-    const taxaPct = 18.0; // 18% taxa plataforma Casa Nova Resolve
-    const taxaPlataforma = Math.round(info.totalMaoObra * (taxaPct / 100));
-    const issqn = Math.round(info.totalMaoObra * 0.03); // 3% ISSQN Tangará da Serra
-    const liquido = info.totalMaoObra - taxaPlataforma - issqn;
-
-    const hash = createHash("sha256")
-      .update(`${id}|${prestadorId}|${liquido}|${info.chavePix}|${Date.now()}`)
-      .digest("hex");
-
-    return {
-      id,
-      prestadorId,
-      prestadorNome: info.nome,
-      chavePix: info.chavePix,
-      totalServicosCentavos: info.totalMaoObra,
-      taxaPlataformaResolvePct: taxaPct,
-      valorTaxaPlataformaCentavos: taxaPlataforma,
-      issqnRetidoCentavos: issqn,
-      valorLiquidoRepasseCentavos: liquido,
-      valorLiquidoFormatado: `R$ ${(liquido / 100).toFixed(2).replace(".", ",")}`,
-      status: "pendente",
-      hashOperacaoSha256: hash,
-    };
-  });
-}
-
-// =============================================================================================================
 // 6. Emissor de NFS-e Tangará da Serra (ABRASF / IPM)
 // =============================================================================================================
 
@@ -327,13 +260,6 @@ export interface DepsResolveIa extends DepsProtecao {
 }
 
 const EQUIPE = ["portal.gerenciar", "acesso.gerenciar", "erp.catalogo.gravar"];
-const FINANCEIRO = [
-  "financeiro.operar",
-  "financeiro.admin",
-  "portal.gerenciar",
-  "acesso.gerenciar",
-  "imobiliaria.financeiro",
-];
 const FISCAL = ["fiscal.rascunho.gravar", "fiscal.configurar"];
 
 /**
@@ -428,37 +354,6 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
       const body = z.object({ mensagemCliente: z.string().trim().min(2).max(2000) }).parse(req.body || {});
       const r = await triarComCerebro(ia, e, body.mensagemCliente);
       return reply.send({ ok: true, ...r });
-    }),
-  );
-
-  // 5. Repasses aos prestadores (cálculo do lote; a transferência é feita no banco)
-  app.post(
-    "/api/erp/resolve/financeiro/repasses-pix",
-    rota(FINANCEIRO, async (_e, req, reply) => {
-      const body = z
-        .object({
-          ordensConcluidas: z
-            .array(
-              z.object({
-                ordemProtocolo: z.string(),
-                prestadorId: z.string(),
-                prestadorNome: z.string(),
-                chavePix: z.string(),
-                valorMaoObraCentavos: z.number().min(100),
-              }),
-            )
-            .min(1),
-        })
-        .parse(req.body || {});
-      const repasses = calcularRepassesPixPrestadores(body.ordensConcluidas);
-      return reply.send({
-        ok: true,
-        transferido: false,
-        aviso: "Cálculo do lote. A transferência Pix é feita no banco.",
-        totalLoteRepasses: repasses.length,
-        valorTotalRepassarCentavos: repasses.reduce((acc, r) => acc + r.valorLiquidoRepasseCentavos, 0),
-        repasses,
-      });
     }),
   );
 

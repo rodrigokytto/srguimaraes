@@ -123,6 +123,7 @@ import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./por
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
+import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
@@ -827,12 +828,17 @@ const servicoResolve = await registrarResolveServidor(app, {
     });
   },
 });
-await registrarOperacaoResolve(app, {
+const parametrosResolve = new ServicoParametrosResolve(registros("dados"));
+const operacaoResolve = await registrarOperacaoResolve(app, {
   repositorio: registros("dados"),
   servico: servicoResolve,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  parametros: (tenant, empresa) => parametrosResolve.obter(tenant, empresa),
+  transferencia: process.env.ASAAS_API_KEY
+    ? new ClienteAsaasTransferenciaHttp(process.env.ASAAS_API_KEY, Boolean(process.env.ASAAS_SANDBOX))
+    : undefined,
 });
 await registrarExclusivasImobiliaria(app, {
   sessao: sessaoVigente,
@@ -1404,7 +1410,9 @@ registrarResolveOnda11(app, {
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   repositorio: registros("dados"),
   servico: servicoResolve,
+  operacao: operacaoResolve,
   sinapi: sinapiResolve,
+  parametros: parametrosResolve,
   cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
   siteResolve: process.env.RESOLVE_SITE ?? "casanova",

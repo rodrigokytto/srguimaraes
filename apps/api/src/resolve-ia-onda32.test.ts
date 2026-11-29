@@ -1,7 +1,6 @@
 import { fakerPT_BR } from "@faker-js/faker";
 import { describe, expect, it } from "vitest";
 import {
-  calcularRepassesPixPrestadores,
   despacharTecnicoGeointeligente,
   emitirNfseTangaraDaSerra,
   triarMensagemClienteIa,
@@ -34,34 +33,6 @@ describe("Resolve IA Avançada - Onda v32", () => {
     expect(triagem.instrucaoSegurancaImediata).toContain("DESLIGUE A CHAVE GERAL");
     expect(triagem.categoriaSugerida).toBe("eletrica");
     expect(triagem.respostaBotWhatsApp).toContain("DISJUNTOR GERAL");
-  });
-
-  it("deve calcular repasses Pix com retenção da taxa da plataforma (18%) e ISSQN Tangará (3%)", () => {
-    const repasses = calcularRepassesPixPrestadores([
-      {
-        ordemProtocolo: "RES-01",
-        prestadorId: "prest-01",
-        prestadorNome: "Marcos Eletricista",
-        chavePix: "marcos@pix.com",
-        valorMaoObraCentavos: 100000,
-      },
-      {
-        ordemProtocolo: "RES-02",
-        prestadorId: "prest-01",
-        prestadorNome: "Marcos Eletricista",
-        chavePix: "marcos@pix.com",
-        valorMaoObraCentavos: 50000,
-      },
-    ]);
-
-    expect(repasses.length).toBe(1);
-    const r = repasses[0]!;
-    expect(r.totalServicosCentavos).toBe(150000); // R$ 1.500,00
-    expect(r.taxaPlataformaResolvePct).toBe(18.0);
-    expect(r.valorTaxaPlataformaCentavos).toBe(27000); // 18% = R$ 270,00
-    expect(r.issqnRetidoCentavos).toBe(4500); // 3% = R$ 45,00
-    expect(r.valorLiquidoRepasseCentavos).toBe(118500); // R$ 1.185,00
-    expect(r.hashOperacaoSha256.length).toBe(64);
   });
 
   it("monta só o rascunho do RPS da NFS-e, sem número nem link inventado", () => {

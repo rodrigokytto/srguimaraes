@@ -18,7 +18,6 @@ import type { Sessao } from "./acesso.ts";
 import {
   type AvaliacaoResolve,
   acionarSinistroGarantia,
-  calcularRepasseTecnico,
   calcularReputacaoPrestador,
   consolidarDreResolve,
   emitirNfseResolve,
@@ -985,15 +984,6 @@ export async function registrarResolveServidor(app: FastifyInstance, deps: DepsR
       sucesso: true,
       planos: PLANOS_CATALOGO_RESOLVE,
     }));
-  });
-
-  app.post(`${P}/repasses/calcular`, async (req, reply) => {
-    const c = await equipe(req, reply);
-    if (!c) return;
-    return responder(reply, async () => {
-      const rep = calcularRepasseTecnico(req.body as any);
-      return { sucesso: true, repasse: rep };
-    });
   });
 
   app.post(`${P}/nfse/emitir`, async (req, reply) => {

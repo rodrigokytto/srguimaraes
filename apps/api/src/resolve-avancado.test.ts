@@ -3,7 +3,6 @@ import {
   type AvaliacaoResolve,
   acionarSinistroGarantia,
   COORDENADAS_TANGARA,
-  calcularRepasseTecnico,
   calcularReputacaoPrestador,
   consolidarDreResolve,
   emitirNfseResolve,
@@ -193,27 +192,6 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(planoRes).toBeDefined();
     expect(planoRes?.mensalidadeCentavos).toBe(14990);
     expect(planoRes?.descontoServicosAvulsosPct).toBe(25);
-  });
-
-  it("8. deve calcular split automático de comissões e gerar repasse Pix para técnico parceiro", () => {
-    const rep = calcularRepasseTecnico({
-      protocoloOrdem: "RES-2026-000450",
-      tecnicoId: "tec-marcos",
-      tecnicoNome: "Marcos Pintor",
-      chavePix: "marcos.pintor@gmail.com",
-      tipoChavePix: "email",
-      vinculoTecnico: "parceiro_pj", // 80% do valor da mão de obra
-      valorTotalCentavos: 100000, // R$ 1.000,00
-      custoPecasMateriaisCentavos: 20000, // R$ 200,00 em tintas
-    });
-
-    // Base: 1000 - 200 = 800. 80% de 800 = 640 (64000 centavos)
-    expect(rep.baseCalculoComissaoCentavos).toBe(80000);
-    expect(rep.percentualRepassePct).toBe(80);
-    expect(rep.valorRepasseLiquidoCentavos).toBe(64000);
-    expect(rep.taxaPlataformaCentavos).toBe(16000);
-    expect(rep.comprovanteLiquidacaoEmv).toContain("br.gov.bcb.pix");
-    expect(rep.status).toBe("liquidado_pix");
   });
 
   it("9. deve emitir NFS-e padrão ABRASF Tangará da Serra MT com alíquota de 3%", () => {

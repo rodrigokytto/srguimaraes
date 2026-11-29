@@ -849,51 +849,8 @@ function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResol
 
       {aba === "repasses" && (
         <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>💸 Split Automático de Comissões e Repasses Pix</h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Cálculo instantâneo na conclusão da ordem: 70% bonificação para CLT e 80% repasse líquido para parceiro PJ
-            credenciado via Pix.
-          </p>
-          <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 12 }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-              <thead>
-                <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
-                  <th style={{ padding: 8 }}>Protocolo</th>
-                  <th style={{ padding: 8 }}>Técnico</th>
-                  <th style={{ padding: 8 }}>Vínculo</th>
-                  <th style={{ padding: 8 }}>Valor OS</th>
-                  <th style={{ padding: 8 }}>Repasse Líquido</th>
-                  <th style={{ padding: 8 }}>Status Pix</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: 8, fontWeight: 600 }}>RES-2026-000001</td>
-                  <td style={{ padding: 8 }}>Carlos Eletricista</td>
-                  <td style={{ padding: 8 }}>CLT (70%)</td>
-                  <td style={{ padding: 8 }}>R$ 250,00</td>
-                  <td style={{ padding: 8, fontWeight: 700, color: "#16a34a" }}>R$ 175,00</td>
-                  <td style={{ padding: 8 }}>
-                    <span style={{ background: "#dcfce7", color: "#166534", padding: "2px 6px", borderRadius: 4 }}>
-                      Liquidado Pix
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{ padding: 8, fontWeight: 600 }}>RES-2026-000002</td>
-                  <td style={{ padding: 8 }}>João Encanador</td>
-                  <td style={{ padding: 8 }}>Parceiro PJ (80%)</td>
-                  <td style={{ padding: 8 }}>R$ 380,00</td>
-                  <td style={{ padding: 8, fontWeight: 700, color: "#16a34a" }}>R$ 304,00</td>
-                  <td style={{ padding: 8 }}>
-                    <span style={{ background: "#dcfce7", color: "#166534", padding: "2px 6px", borderRadius: 4 }}>
-                      Liquidado Pix
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          Repasses, taxa da plataforma e ISS retido ficam gravados em Resolve &gt; Operação &gt; Repasses a parceiros,
+          com Pix pelo Asaas quando configurado.
         </div>
       )}
 

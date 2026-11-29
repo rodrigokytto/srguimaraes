@@ -9,6 +9,7 @@
  * - Orçamento express com o catálogo gravado, enviado pelo canal oficial com governança (resolve-whatsapp.ts).
  * - Entrada do WhatsApp (WAHA) com triagem e pedido aberto a partir da conversa (resolve-whatsapp-entrada.ts).
  * - Copiloto de diagnóstico pelo Cérebro com o histórico de ordens (resolve-copiloto.ts).
+ * - Parâmetros financeiros por empresa e aviso da transferência Pix do repasse (resolve-financeiro.ts).
  */
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance } from "fastify";
@@ -16,7 +17,13 @@ import type { DepsProtecao, IaOnda33 } from "./ia-onda33.ts";
 import type { EmissorCobrancaAsaas } from "./imobiliaria-cobranca-asaas.ts";
 import type { DiarioContatosGrupo } from "./imobiliaria-exclusivas-2.ts";
 import { registrarCopilotoResolve } from "./resolve-copiloto.ts";
+import {
+  lerReferenciaRepasse,
+  registrarParametrosResolve,
+  type ServicoParametrosResolve,
+} from "./resolve-financeiro.ts";
 import { registrarLocacaoResolve } from "./resolve-locacao.ts";
+import type { OperacaoResolve } from "./resolve-operacao.ts";
 import { registrarPagamentoResolve } from "./resolve-pagamento.ts";
 import type { ServicoResolve } from "./resolve-servidor.ts";
 import { registrarSinapiResolve, type ServicoSinapiResolve } from "./resolve-sinapi.ts";
@@ -26,7 +33,9 @@ import { registrarEntradaWhatsappResolve } from "./resolve-whatsapp-entrada.ts";
 export interface DepsResolveOnda11 extends DepsProtecao {
   repositorio: RepositorioRegistros;
   servico: ServicoResolve;
+  operacao: OperacaoResolve;
   sinapi: ServicoSinapiResolve;
+  parametros: ServicoParametrosResolve;
   /** Cliente do Asaas (o mesmo da imobiliária). Sem ele, cobrança responde 503. */
   cobranca?: Pick<EmissorCobrancaAsaas, "emitir">;
   tokenWebhookAsaas?: string;
@@ -52,8 +61,16 @@ export function registrarResolveOnda11(app: FastifyInstance, deps: DepsResolveOn
     servico: deps.servico,
     cobranca: deps.cobranca,
     tokenWebhookAsaas: deps.tokenWebhookAsaas,
+    // Aviso da transferência Pix do repasse: concluída vira paga; falha volta para pendente.
+    aoAvisoTransferencia: async (a) => {
+      const ref = lerReferenciaRepasse(a.referencia ?? "");
+      const loja = ref ? await deps.site(ref.site) : null;
+      if (!ref || !loja) return;
+      await deps.operacao.avisoTransferencia(loja.tenantId, loja.empresaId, ref.protocolo, a.transferenciaId, a.evento);
+    },
     agora: deps.agora,
   });
+  registrarParametrosResolve(app, { sessao: deps.sessao, site: deps.site, parametros: deps.parametros });
   registrarLocacaoResolve(app, {
     sessao: deps.sessao,
     site: deps.site,

@@ -9,7 +9,7 @@
  * 5. (Copiloto de diagnóstico com o histórico gravado e o Cérebro: resolve-copiloto.ts.)
  * 6. Almoxarifado de Ferramentas Cauteladas e Frotas / Viaturas (km, consumo e checklist)
  * 7. Planos Preventivos Recorrentes (Assinaturas Residencial / Condomínio)
- * 8. Comissões e Repasses Pix Automatizados com Split (70/30 próprio, 80/20 terceirizado)
+ * 8. (Repasses com parâmetros gravados e Pix do Asaas: resolve-operacao.ts e resolve-financeiro.ts.)
  * 9. NFS-e de Serviços de Manutenção (padrão ABRASF Tangará da Serra MT, LC 116/03 subitens 7.02 / 14.01, ISS 3%)
  * 10. Caixa Diário, DRE Operacional por Especialidade e Metas
  * 11. (A vistoria da locação vira ordem gravada em resolve-locacao.ts.)
@@ -638,67 +638,6 @@ export interface ContratoAssinaturaResolve {
   saldoHorasMesAtual: number;
   proximaVisitaPreventivaPrevista: string;
   iniciadoEm: string;
-}
-
-// ============================================================================
-// 8. COMISSÕES E REPASSES PIX COM SPLIT AUTOMATIZADO
-// ============================================================================
-
-export interface RepassePrestadorPix {
-  id: string;
-  protocoloOrdem: string;
-  tecnicoId: string;
-  tecnicoNome: string;
-  chavePix: string;
-  tipoChavePix: "cpf" | "cnpj" | "email" | "telefone" | "aleatoria";
-  vinculoTecnico: "proprio_clt" | "parceiro_pj";
-  valorTotalOrdemCentavos: number;
-  custoPecasCentavos: number;
-  baseCalculoComissaoCentavos: number;
-  percentualRepassePct: number; // 70% próprio, 80% parceiro
-  valorRepasseLiquidoCentavos: number;
-  taxaPlataformaCentavos: number;
-  status: "pendente" | "liquidado_pix" | "retido";
-  comprovanteLiquidacaoEmv?: string;
-  liquidadoEm?: string;
-}
-
-export function calcularRepasseTecnico(params: {
-  protocoloOrdem: string;
-  tecnicoId: string;
-  tecnicoNome: string;
-  chavePix: string;
-  tipoChavePix: RepassePrestadorPix["tipoChavePix"];
-  vinculoTecnico: "proprio_clt" | "parceiro_pj";
-  valorTotalCentavos: number;
-  custoPecasMateriaisCentavos?: number;
-}): RepassePrestadorPix {
-  const custoPecas = params.custoPecasMateriaisCentavos ?? 0;
-  const baseCalculo = Math.max(0, params.valorTotalCentavos - custoPecas);
-
-  // Split: se parceiro PJ credenciado = 80% de mão de obra; se próprio CLT = 70% de bonificação operacional
-  const pctRepasse = params.vinculoTecnico === "parceiro_pj" ? 80 : 70;
-  const repasseLiquido = Math.round((baseCalculo * pctRepasse) / 100);
-  const taxaPlataforma = baseCalculo - repasseLiquido;
-
-  return {
-    id: `REP-${randomUUID().slice(0, 8).toUpperCase()}`,
-    protocoloOrdem: params.protocoloOrdem,
-    tecnicoId: params.tecnicoId,
-    tecnicoNome: params.tecnicoNome,
-    chavePix: params.chavePix,
-    tipoChavePix: params.tipoChavePix,
-    vinculoTecnico: params.vinculoTecnico,
-    valorTotalOrdemCentavos: params.valorTotalCentavos,
-    custoPecasCentavos: custoPecas,
-    baseCalculoComissaoCentavos: baseCalculo,
-    percentualRepassePct: pctRepasse,
-    valorRepasseLiquidoCentavos: repasseLiquido,
-    taxaPlataformaCentavos: taxaPlataforma,
-    status: "liquidado_pix",
-    comprovanteLiquidacaoEmv: `00020101021226580014br.gov.bcb.pix0114${params.chavePix}520400005303986540${(repasseLiquido / 100).toFixed(2)}5802BR5915CASA NOVA RESOLVE6015TANGARA DA SERRA62070503***6304ABCD`,
-    liquidadoEm: new Date().toISOString(),
-  };
 }
 
 // ============================================================================
