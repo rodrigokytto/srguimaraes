@@ -15,6 +15,7 @@ const FORMAS = [
   { valor: "UNDEFINED", rotulo: "Boleto + Pix (o pagador escolhe)" },
   { valor: "BOLETO", rotulo: "Boleto" },
   { valor: "PIX", rotulo: "Pix" },
+  { valor: "CREDIT_CARD", rotulo: "Cartão (fatura do Asaas; o número do cartão não passa pela plataforma)" },
 ] as const;
 
 /**

@@ -115,23 +115,10 @@ describe("ERP Completo - Onda v34", () => {
     expect(body.marketplacesConectados[0].canal).toContain("Mercado Livre");
   });
 
-  it("6. Deve processar transação em hub multi-gateway com fallback", async () => {
+  it("6. O hub de gateways que aprovava tudo com taxa fixa saiu (Asaas no razão)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/financeiro/gateways-hub/processar",
-      payload: {
-        valorCentavos: 45000,
-        formaPagamento: "cartao_credito",
-        gatewayPrioritario: "asaas",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.orquestracaoPagamento.statusTransacao).toBe("APROVADA_IMEDIATO");
-    expect(body.orquestracaoPagamento.gatewayUtilizado).toBe("asaas");
+    const resp = await app.inject({ method: "POST", url: "/api/erp/financeiro/gateways-hub/processar", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("7. Deve executar conferência 3-way match em recebimento de compras", async () => {

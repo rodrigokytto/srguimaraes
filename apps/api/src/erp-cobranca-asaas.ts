@@ -1,5 +1,6 @@
 /**
- * Cobrança do ERP pelo Asaas: boleto e Pix dinâmico emitidos pelo provedor para um título a receber do razão.
+ * Cobrança do ERP pelo Asaas, gateway único: boleto, Pix dinâmico e cartão (fatura do provedor) para um título a
+ * receber do razão, ou avulsa (cria o título e emite).
  *
  * - Sem ASAAS_API_KEY a emissão responde 503; nada de BR Code montado localmente nem linha digitável inventada.
  * - A cobrança fica gravada por empresa (RepositorioRegistros) com a referência do Asaas; o documento do pagador
@@ -7,6 +8,8 @@
  * - O webhook (/api/webhooks/erp/asaas) exige o token ASAAS_WEBHOOK_TOKEN e não confia no corpo: consulta o
  *   pagamento no Asaas e só então baixa o título no razão, com a data e o valor do provedor (idempotente).
  * - A referência externa leva o tenant e o id da cobrança (`erp:<tenant>:<id>`), sem dado pessoal.
+ * - A taxa é a que o Asaas informa (valor − valor líquido) e vira despesa paga no razão; não há taxa fixa nem
+ *   aprovação imediata: o status é sempre o do provedor.
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -117,7 +120,7 @@ export class ServicoCobrancaErp {
     autor: string,
     lancamentoId: string,
     corpo: unknown,
-    formas: FormaCobrancaAsaas[] = ["BOLETO", "PIX", "UNDEFINED"],
+    formas: FormaCobrancaAsaas[] = ["BOLETO", "PIX", "CREDIT_CARD", "UNDEFINED"],
     origem: { origem: CobrancaErp["origem"]; origemId: string | null } = { origem: "razao", origemId: null },
   ) {
     const b = z
@@ -201,6 +204,46 @@ export class ServicoCobrancaErp {
     return c;
   }
 
+  /**
+   * Gateway único (Asaas): cobrança avulsa por cartão, Pix ou boleto. Cria o título a receber no razão e emite no
+   * provedor; o cartão é digitado na fatura do Asaas (a plataforma nunca vê o número do cartão).
+   */
+  async cobrarAvulso(tenant: string, empresa: string, autor: string, corpo: unknown) {
+    const b = z
+      .object({
+        descricao: z.string().trim().min(2).max(300),
+        valor: z.number().positive().max(1_000_000),
+        vencimento: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+        categoria: z.string().trim().min(2).max(120).default("Serviços prestados"),
+        forma: z.enum(["BOLETO", "PIX", "CREDIT_CARD", "UNDEFINED"]),
+        pagador: pagadorSchema,
+      })
+      .parse(corpo);
+    this.asaasConfigurado();
+    const [lanc] = await this.d.razao.criar(tenant, empresa, autor, {
+      tipo: "receita",
+      categoria: b.categoria,
+      descricao: b.descricao,
+      valor: b.valor,
+      vencimento: b.vencimento,
+      contraparteNome: b.pagador.nome,
+    });
+    if (!lanc) throw new ErroRazao("Não foi possível criar o título.", 500);
+    try {
+      return await this.emitirParaLancamento(tenant, empresa, autor, lanc.id, b, undefined, {
+        origem: "gateway",
+        origemId: null,
+      });
+    } catch (e) {
+      // Sem cobrança no provedor, o título criado agora não fica pendurado.
+      await this.d.razao.mudarStatus(tenant, empresa, autor, lanc.id, {
+        status: "cancelado",
+        observacao: "Cobrança não emitida no Asaas.",
+      });
+      throw e;
+    }
+  }
+
   /** Consulta o Asaas e aplica o status: paga → baixa no razão com data e valor do provedor. */
   async sincronizar(tenant: string, id: string, ator = "asaas") {
     const reg = await this.d.repositorio.transacao(tenant, (tx) => tx.obterRegistro<CobrancaErp>(TIPO_COBRANCA, id));
@@ -237,6 +280,22 @@ export class ServicoCobrancaErp {
           meioPagamento: MEIO[p.billingType ?? c.forma] ?? "outro",
           autenticacaoBancaria: `Asaas ${c.asaasId}`,
           observacao: `Pago no Asaas (${p.status}).`,
+        });
+      // A taxa do provedor (valor pago − líquido informado pelo Asaas) entra como despesa paga, sem taxa fixa.
+      if (c.taxa && c.taxa > 0)
+        await this.d.razao.lancar(tenant, empresa, {
+          chave: `asaas:taxa:${c.asaasId}`,
+          tipo: "despesa",
+          categoria: "Taxas de cartão e Pix",
+          descricao: `Taxa Asaas da cobrança ${c.asaasId}`,
+          valor: c.taxa,
+          vencimento: c.pagoEm ?? this.d.razao.hoje(),
+          status: "pago",
+          pagoEm: `${c.pagoEm ?? this.d.razao.hoje()}T12:00:00.000Z`,
+          meioPagamento: MEIO[p.billingType ?? c.forma] ?? "outro",
+          documentoRef: c.asaasId,
+          origem: "asaas",
+          origemId: c.id,
         });
       await this.ouvintes.get(c.origem)?.(tenant, empresa, c);
     }
@@ -306,6 +365,13 @@ export function registrarCobrancaErp(app: FastifyInstance, deps: DepsRotasCobran
       const cobranca = await comErroAsaas(() =>
         servico.emitirParaLancamento(c.tenant, c.empresa, c.autor, idDe(req), req.body),
       )();
+      return reply.code(201).send({ ok: true, cobranca });
+    }),
+  );
+  app.post(
+    `${P}/cobrancas`,
+    rota(true, async (c, req, reply) => {
+      const cobranca = await comErroAsaas(() => servico.cobrarAvulso(c.tenant, c.empresa, c.autor, req.body))();
       return reply.code(201).send({ ok: true, cobranca });
     }),
   );

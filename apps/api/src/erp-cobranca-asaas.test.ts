@@ -191,6 +191,11 @@ describe("cobrança do ERP pelo Asaas", () => {
     const cob = (await app.inject({ url: `/api/admin/razao/cobrancas/${c.id}`, headers: h })).json();
     expect(cob).toMatchObject({ status: "paga", valorPago: 250.5, valorLiquido: 248.51, taxa: 1.99 });
 
+    // A taxa informada pelo Asaas (não uma taxa fixa) vira despesa paga, uma vez só.
+    const despesas = (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=despesa", headers: h })).json();
+    expect(despesas).toHaveLength(1);
+    expect(despesas[0]).toMatchObject({ valor: 1.99, status: "pago", categoria: "Taxas de cartão e Pix" });
+
     // Evento de cobrança que não é do ERP é ignorado.
     const alheio = await app.inject({
       method: "POST",
@@ -199,5 +204,51 @@ describe("cobrança do ERP pelo Asaas", () => {
       payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_x", externalReference: "imob-123" } },
     });
     expect(alheio.json()).toMatchObject({ ignorado: true });
+  });
+
+  it("gateway único: cobrança avulsa por cartão cria o título e segue o status do Asaas", async () => {
+    const { app, h, pagamento } = await montar();
+    expect((await app.inject({ method: "POST", url: "/api/admin/razao/cobrancas", payload: {} })).statusCode).toBe(401);
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/admin/razao/cobrancas",
+      headers: h,
+      payload: {
+        descricao: "Venda balcão",
+        valor: 250.5,
+        vencimento: "2026-11-30",
+        forma: "CREDIT_CARD",
+        pagador: pagador(),
+      },
+    });
+    expect(r.statusCode).toBe(201);
+    const c = r.json().cobranca;
+    // Cartão: sem linha digitável nem Pix; o pagador paga na fatura do Asaas.
+    expect(c).toMatchObject({ forma: "CREDIT_CARD", origem: "gateway", status: "pendente", linhaDigitavel: null });
+    expect(JSON.stringify(c)).not.toMatch(/APROVADA|1\.49/);
+    const titulos = (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=receita", headers: h })).json();
+    expect(titulos.find((t: { id: string }) => t.id === c.lancamentoId)).toMatchObject({ status: "pendente" });
+
+    Object.assign(pagamento, {
+      status: "CONFIRMED",
+      netValue: 240.0,
+      confirmedDate: "2026-11-22",
+      externalReference: c.referenciaExterna,
+    });
+    const s = await app.inject({ method: "POST", url: `/api/admin/razao/cobrancas/${c.id}/sincronizar`, headers: h });
+    expect(s.json()).toMatchObject({ baixou: true, cobranca: { status: "paga", taxa: 10.5 } });
+  });
+
+  it("sem chave do Asaas a cobrança avulsa não cria título", async () => {
+    const { app, h } = await montar({ chave: "" });
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/admin/razao/cobrancas",
+      headers: h,
+      payload: { descricao: "Venda", valor: 10, vencimento: "2026-11-30", forma: "PIX", pagador: pagador() },
+    });
+    expect(r.statusCode).toBe(503);
+    const titulos = (await app.inject({ url: "/api/admin/razao/lancamentos", headers: h })).json();
+    expect(titulos).toHaveLength(1); // só o título criado pelo montar()
   });
 });

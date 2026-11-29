@@ -8,7 +8,6 @@ import { z } from "zod";
  * 2. Cofre de certificado digital A1 criptografado em HSM/KMS
  * 3. Loja online, pedidos, cupons e cálculo de frete
  * 4. Hub de integração multi-marketplace (Mercado Livre, Shopee, Magalu)
- * 5. Hub multi-gateway de pagamento com fallback inteligente
  * 6. Gestão de compras, cotações comparativas e conferência 3-way match
  */
 
@@ -294,38 +293,8 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
     });
   });
 
-  // 6. HUB MULTI-GATEWAY DE PAGAMENTO COM FALLBACK INTELIGENTE
-  app.post("/api/erp/financeiro/gateways-hub/processar", async (req, reply) => {
-    const schema = z.object({
-      valorCentavos: z.number().int().positive(),
-      formaPagamento: z.enum(["pix", "cartao_credito", "cartao_debito", "boleto"]),
-      gatewayPrioritario: z.enum(["asaas", "mercadopago", "cielo", "stone"]).default("asaas"),
-      nsuAutorizacao: z.string().optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { valorCentavos, formaPagamento, gatewayPrioritario, nsuAutorizacao } = parsed.data;
-
-    return reply.status(200).send({
-      ok: true,
-      orquestracaoPagamento: {
-        transacaoId: `TRX-${Date.now().toString(36).toUpperCase()}`,
-        valorCentavos,
-        forma: formaPagamento,
-        gatewayUtilizado: gatewayPrioritario,
-        fallbackAcionado: false,
-        taxaAdquirenciaCentavos: Math.round(valorCentavos * 0.0149), // 1.49% negociada grupo
-        taxaEfetivaPct: 1.49,
-        statusTransacao: "APROVADA_IMEDIATO",
-        nsuAutorizacao: nsuAutorizacao ?? null,
-        tempoProcessamentoMs: 240,
-      },
-    });
-  });
+  // 6. O "hub multi-gateway" respondia APROVADA_IMEDIATO com taxa fixa de 1,49% sem falar com ninguém. O gateway é o
+  // Asaas (cartão, Pix e boleto), com status e taxa do provedor: /api/admin/razao/cobrancas.
 
   // 7. COMPRAS, COTAÇÕES E CONFERÊNCIA 3-WAY MATCH
   app.post("/api/erp/compras/recebimento-3way-match", async (req, reply) => {

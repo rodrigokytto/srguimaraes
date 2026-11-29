@@ -781,7 +781,7 @@ const razaoErp = await registrarRazaoErp(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
 });
-// Boleto e Pix dinâmico do ERP pelo Asaas (503 sem ASAAS_API_KEY), baixa no razão pelo webhook com token.
+// Gateway único do ERP pelo Asaas (boleto, Pix dinâmico e cartão) (503 sem ASAAS_API_KEY), baixa no razão pelo webhook com token.
 registrarCobrancaErp(app, {
   repositorio: registros("dados"),
   razao: razaoErp,
