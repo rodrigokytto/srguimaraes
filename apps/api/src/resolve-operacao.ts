@@ -9,8 +9,9 @@
  *   e a equipe aciona a garantia (nova ordem ligada à original, sem cobrança).
  * - Avaliações: só de ordem concluída, uma por ordem, publicadas se o cliente autorizar; a equipe pode ocultar.
  * - Planos preventivos (receita recorrente): geram as ordens na data da visita.
- * - Repasses a parceiros: percentual por técnico, calculado nas ordens concluídas e pagas; o pagamento é feito
- *   no banco e registrado aqui (com lançamento no razão do ERP). Não há Pix automático.
+ * - Repasses a parceiros: percentual por técnico (ou 100 − taxa da plataforma gravada) e ISS retido gravado,
+ *   calculados nas ordens concluídas e pagas. Pix pela transferência do Asaas quando configurado (pago só com o
+ *   aviso do Asaas); sem ele, o pagamento feito no banco é registrado aqui. Lançamento no razão do ERP.
  * - Financeiro e metas do mês; almoxarifado (materiais, entradas, consumo por ordem e curva ABC) e viaturas.
  */
 import { createHash, randomUUID } from "node:crypto";
@@ -19,6 +20,12 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { distanciaKm, ordenarParadas } from "./imobiliaria-operacao-regras.ts";
+import {
+  calcularRepasse,
+  type ParametrosResolve,
+  referenciaRepasse,
+  type TransferenciaPix,
+} from "./resolve-financeiro.ts";
 import {
   ErroResolve,
   type ItemCatalogoResolve,
@@ -100,6 +107,8 @@ export interface RepasseRegistro {
   referencia: string;
   pagoEm: string;
   autor: string;
+  /** Transferência no Asaas: "solicitada" até o aviso de concluída (aí vira "paga"). Manual: "paga". */
+  situacao?: "solicitada" | "paga";
 }
 
 export interface MaterialResolve {
@@ -205,6 +214,10 @@ export interface DepsOperacaoResolve {
       origemId: string;
     },
   ) => Promise<unknown>;
+  /** Taxa da plataforma e ISS retido gravados pela empresa (resolve-financeiro.ts). */
+  parametros?: (tenant: string, empresa: string) => Promise<ParametrosResolve | null>;
+  /** Transferência Pix do Asaas para o repasse. Sem ela, só o registro manual. */
+  transferencia?: TransferenciaPix;
   agora?: () => Date;
 }
 
@@ -988,6 +1001,7 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
     const cfg = new Map(configs.map((c) => [c.tecnicoId, c]));
     const tec = new Map(tecnicos.map((t: TecnicoResolve) => [t.id, t]));
     const pago = new Map(pagos.map((p) => [p.protocolo, p]));
+    const parametros = (await this.d.parametros?.(tenant, empresa)) ?? null;
     const linhas = ordens
       .filter(
         (o) =>
@@ -1000,17 +1014,25 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
         const c = cfg.get(tecnicoId);
         const base = o.valorCombinadoCentavos ?? o.estimativaCentavos;
         const p = pago.get(o.protocolo);
+        const calc = calcularRepasse(base, c?.percentual ?? null, parametros);
         return {
           protocolo: o.protocolo,
           tecnicoId,
           tecnico: tec.get(tecnicoId)?.nome ?? tecnicoId,
           baseCentavos: base,
-          percentual: c?.percentual ?? null,
-          valorCentavos: p?.valorCentavos ?? (c ? Math.round((base * c.percentual) / 100) : null),
-          status: p ? ("pago" as const) : ("pendente" as const),
-          pagoEm: p?.pagoEm ?? null,
+          percentual: calc?.percentual ?? null,
+          brutoCentavos: calc?.brutoCentavos ?? null,
+          issRetidoCentavos: calc?.issRetidoCentavos ?? null,
+          valorCentavos: p?.valorCentavos ?? calc?.liquidoCentavos ?? null,
+          chavePix: c?.chavePix ?? null,
+          // Transferência no Asaas ainda sem o aviso de concluída conta como pendente (com a referência).
+          status: p && p.situacao !== "solicitada" ? ("pago" as const) : ("pendente" as const),
+          transferencia: p?.situacao === "solicitada" ? { id: p.referencia, em: p.pagoEm } : null,
+          pagoEm: p && p.situacao !== "solicitada" ? p.pagoEm : null,
           referencia: p?.referencia ?? null,
-          pendencia: c ? null : "Defina o percentual de repasse deste parceiro.",
+          pendencia: calc
+            ? null
+            : "Defina o percentual de repasse deste parceiro ou a taxa da plataforma nos parâmetros da Resolve.",
         };
       });
     const filtradas = status ? linhas.filter((l) => l.status === status) : linhas;
@@ -1019,15 +1041,54 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
       pendenteCentavos: linhas.filter((l) => l.status === "pendente").reduce((s, l) => s + (l.valorCentavos ?? 0), 0),
     };
   }
-  async pagarRepasse(tenant: string, empresa: string, autor: string, protocolo: string, corpo: unknown) {
+  async pagarRepasse(tenant: string, empresa: string, autor: string, protocolo: string, corpo: unknown, site?: string) {
     const d = z
-      .object({ forma: z.enum(["pix", "transferencia", "dinheiro"]), referencia: z.string().trim().min(3).max(120) })
+      .discriminatedUnion("forma", [
+        z.object({
+          forma: z.enum(["pix", "transferencia", "dinheiro"]),
+          referencia: z.string().trim().min(3).max(120),
+        }),
+        z.object({ forma: z.literal("pix_asaas") }),
+      ])
       .parse(corpo);
     const { repasses } = await this.repasses(tenant, empresa);
     const r = repasses.find((x) => x.protocolo === protocolo);
     if (!r) throw new ErroResolve("Repasse não encontrado (a ordem precisa estar concluída e paga).", 404);
     if (r.status === "pago") throw new ErroResolve("Repasse já registrado como pago.", 409);
+    if (r.transferencia) throw new ErroResolve("Transferência já solicitada no Asaas: aguarde o aviso.", 409);
     if (r.valorCentavos === null) throw new ErroResolve(r.pendencia ?? "Repasse sem valor.", 409);
+    if (d.forma === "pix_asaas") {
+      if (!this.d.transferencia) throw new ErroResolve("Transferência do Asaas não configurada (ASAAS_API_KEY).", 503);
+      if (!r.chavePix) throw new ErroResolve("Cadastre a chave Pix do parceiro no repasse.", 409);
+      if (!site) throw new ErroResolve("Site da sessão não identificado.", 400);
+      if (r.valorCentavos <= 0) throw new ErroResolve("Repasse sem valor a transferir.", 409);
+      let t: { id: string; situacao: string };
+      try {
+        t = await this.d.transferencia.transferir({
+          valorCentavos: r.valorCentavos,
+          chavePix: r.chavePix,
+          descricao: `Repasse Resolve ${protocolo}`,
+          referenciaExterna: referenciaRepasse(site, protocolo),
+        });
+      } catch (erro) {
+        throw new ErroResolve(erro instanceof Error ? erro.message : "O Asaas não fez a transferência.", 502);
+      }
+      const solicitado: RepasseRegistro = {
+        protocolo,
+        tecnicoId: r.tecnicoId,
+        valorCentavos: r.valorCentavos,
+        forma: "pix_asaas",
+        referencia: t.id,
+        pagoEm: this.iso(),
+        autor,
+        situacao: t.situacao === "DONE" ? "paga" : "solicitada",
+      };
+      await this.d.repositorio.transacao(tenant, (tx) =>
+        tx.salvar(TIPO.repasse, `${empresa}:${protocolo}`, empresa, solicitado),
+      );
+      if (solicitado.situacao === "paga") await this.lancarRepasse(tenant, empresa, r.tecnico, solicitado);
+      return solicitado;
+    }
     const reg: RepasseRegistro = {
       protocolo,
       tecnicoId: r.tecnicoId,
@@ -1036,10 +1097,48 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
       referencia: d.referencia,
       pagoEm: this.iso(),
       autor,
+      situacao: "paga",
     };
     await this.d.repositorio.transacao(tenant, (tx) =>
       tx.salvar(TIPO.repasse, `${empresa}:${protocolo}`, empresa, reg),
     );
+    await this.lancarRepasse(tenant, empresa, r.tecnico, reg);
+    return reg;
+  }
+
+  /** Aviso do Asaas sobre a transferência do repasse: concluída vira paga; falha volta para pendente. */
+  async avisoTransferencia(
+    tenant: string,
+    empresa: string,
+    protocolo: string,
+    transferenciaId: string,
+    evento: string,
+  ) {
+    const reg = await this.d.repositorio.transacao(tenant, (tx) =>
+      tx.obter<RepasseRegistro>(TIPO.repasse, `${empresa}:${protocolo}`),
+    );
+    if (reg?.forma !== "pix_asaas" || reg.referencia !== transferenciaId || reg.situacao !== "solicitada")
+      return "ignorado";
+    if (evento === "TRANSFER_DONE") {
+      const pago: RepasseRegistro = { ...reg, situacao: "paga", pagoEm: this.iso() };
+      await this.d.repositorio.transacao(tenant, (tx) =>
+        tx.salvar(TIPO.repasse, `${empresa}:${protocolo}`, empresa, pago),
+      );
+      const tec = (await this.d.servico.tecnicos(tenant, empresa)).find((t) => t.id === reg.tecnicoId);
+      await this.lancarRepasse(tenant, empresa, tec?.nome ?? reg.tecnicoId, pago);
+      return "pago";
+    }
+    if (["TRANSFER_FAILED", "TRANSFER_CANCELLED"].includes(evento)) {
+      await this.d.repositorio.transacao(tenant, (tx) => tx.remover(TIPO.repasse, `${empresa}:${protocolo}`, empresa));
+      return "falhou";
+    }
+    return "ignorado";
+  }
+
+  private async lancarRepasse(tenant: string, empresa: string, tecnico: string, reg: RepasseRegistro) {
+    const r = { valorCentavos: reg.valorCentavos, tecnico };
+    const protocolo = reg.protocolo;
+    const d = { forma: reg.forma };
     if (r.valorCentavos > 0)
       await this.d
         .lancarRazao?.(tenant, empresa, {
@@ -1058,7 +1157,6 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
           origemId: protocolo,
         })
         .catch(() => undefined);
-    return reg;
   }
 
   // ----- financeiro e metas -----
@@ -1092,7 +1190,9 @@ ${e.fotos.length ? `<h2>Fotos</h2><div class="fotos">${e.fotos.map((f) => `<figu
       o.historico.some((h) => h.status === "concluida" && mesLocal(h.em) === mes),
     );
     const receita = pagasMes.reduce((s, o) => s + valor(o), 0);
-    const repasses = pagos.filter((p) => mesLocal(p.pagoEm) === mes).reduce((s, p) => s + p.valorCentavos, 0);
+    const repasses = pagos
+      .filter((p) => p.situacao !== "solicitada" && mesLocal(p.pagoEm) === mes)
+      .reduce((s, p) => s + p.valorCentavos, 0);
     const materiais = movs
       .filter((m) => m.tipo === "consumo" && mesLocal(m.em) === mes)
       .reduce((s, m) => s + Math.round(m.quantidade * m.custoUnitarioCentavos), 0);
@@ -1373,7 +1473,7 @@ export async function registrarOperacaoResolve(app: FastifyInstance, deps: DepsO
   app.post(
     `${E}/repasses/:protocolo/pagar`,
     rota(true, async (c, req) => ({
-      repasse: await op.pagarRepasse(c.tenant, c.empresa, c.autor, protocoloDe(req), req.body),
+      repasse: await op.pagarRepasse(c.tenant, c.empresa, c.autor, protocoloDe(req), req.body, c.s.site),
     })),
   );
   app.get(

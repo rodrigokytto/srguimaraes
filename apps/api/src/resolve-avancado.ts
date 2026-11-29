@@ -6,13 +6,13 @@
  * 2. Avaliações Públicas e Reputação de Prestadores com moderação
  * 3. Orçamento Express com composição SINAPI-MT e despacho WAHA formatado
  * 4. Roteirização Inteligente de Técnicos (Algoritmo do Vizinho Mais Próximo / 2-opt em Tangará da Serra MT)
- * 5. Copilot IA Preditivo de Manutenção Residencial (sazonalidade climática MT: chuvas vs estiagem)
+ * 5. (Copiloto de diagnóstico com o histórico gravado e o Cérebro: resolve-copiloto.ts.)
  * 6. Almoxarifado de Ferramentas Cauteladas e Frotas / Viaturas (km, consumo e checklist)
  * 7. Planos Preventivos Recorrentes (Assinaturas Residencial / Condomínio)
- * 8. Comissões e Repasses Pix Automatizados com Split (70/30 próprio, 80/20 terceirizado)
- * 9. NFS-e de Serviços de Manutenção (padrão ABRASF Tangará da Serra MT, LC 116/03 subitens 7.02 / 14.01, ISS 3%)
+ * 8. (Repasses com parâmetros gravados e Pix do Asaas: resolve-operacao.ts e resolve-financeiro.ts.)
+ * 9. (NFS-e pelo módulo Fiscal / Focus NFe: resolve-nfse.ts.)
  * 10. Caixa Diário, DRE Operacional por Especialidade e Metas
- * 11. Integração Laudo de Vistoria da Imobiliária Casa Nova -> Ordens de Serviço Resolve
+ * 11. (A vistoria da locação vira ordem gravada em resolve-locacao.ts.)
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -472,120 +472,6 @@ export function otimizarRotaTecnico(params: {
 }
 
 // ============================================================================
-// 5. COPILOT IA PREDITIVO DE MANUTENÇÃO RESIDENCIAL
-// ============================================================================
-
-export interface AlertaManutencaoPreditiva {
-  item: string;
-  categoria: "telhado_calhas" | "eletrica" | "hidraulica" | "climatizacao" | "alvenaria";
-  nivelRisco: "critico" | "alto" | "moderado" | "baixo";
-  motivoPericial: string;
-  recomendacaoAcao: string;
-  mesIdealExecucao: string;
-  custoMedioEstimadoCentavos: number;
-}
-
-export interface DiagnosticoPreditivoImovel {
-  imovelId: string;
-  tipoImovel: "casa_terrea" | "sobrado" | "apartamento" | "sala_comercial";
-  idadeAnos: number;
-  climaEstacaoAtual: "chuvas_intensas_verao" | "estiagem_severa_inverno";
-  alertas: AlertaManutencaoPreditiva[];
-  indiceSaudePredialPct: number;
-  economiaPreventivaVsCorretivaPct: number;
-}
-
-export function gerarDiagnosticoPreditivo(params: {
-  imovelId: string;
-  tipoImovel: "casa_terrea" | "sobrado" | "apartamento" | "sala_comercial";
-  idadeAnos: number;
-  mesAtual?: number; // 0-11
-}): DiagnosticoPreditivoImovel {
-  const mes = params.mesAtual ?? new Date().getMonth();
-  // No Mato Grosso:
-  // Outubro a Março: Estação das Chuvas Intensas
-  // Abril a Setembro: Estação da Estiagem e Baixa Umidade do Ar
-  const isChuva = mes >= 9 || mes <= 2;
-  const estacao = isChuva ? "chuvas_intensas_verao" : "estiagem_severa_inverno";
-
-  const alertas: AlertaManutencaoPreditiva[] = [];
-
-  // Regra 1: Telhado e Calhas (Crucial no MT antes e durante as chuvas)
-  if (isChuva && params.tipoImovel !== "apartamento") {
-    alertas.push({
-      item: "Limpeza de Calhas e Vedação de Rufos",
-      categoria: "telhado_calhas",
-      nivelRisco: "critico",
-      motivoPericial:
-        "Chuvas torrenciais do cerrado de MT acumulam folhas e poeira, causando transbordamento de calhas para o forro de gesso e curto-circuitos.",
-      recomendacaoAcao:
-        "Desobstrução mecânica de calhas, aplicação de manta asfáltica líquida nos rufos e revisão de pingadeiras.",
-      mesIdealExecucao: "Novembro/Dezembro",
-      custoMedioEstimadoCentavos: 35000, // R$ 350,00
-    });
-  }
-
-  // Regra 2: Climatização e Ar Condicionado (Indispensável no MT)
-  alertas.push({
-    item: "Higienização Química e Medição de Gás dos Splits",
-    categoria: "climatizacao",
-    nivelRisco: isChuva ? "moderado" : "alto",
-    motivoPericial:
-      "Em Tangará da Serra as temperaturas ultrapassam 38°C. Aparelhos sujos elevam o consumo elétrico em até 30% e sobrecarregam o compressor.",
-    recomendacaoAcao:
-      "Lavagem das serpentinas com bactericida, desobstrução de drenos e aferição de pressão de gás R410A.",
-    mesIdealExecucao: isChuva ? "Janeiro" : "Agosto",
-    custoMedioEstimadoCentavos: 18000, // R$ 180,00
-  });
-
-  // Regra 3: Elétrica e Disjuntores (Imóveis com mais de 5 anos)
-  if (params.idadeAnos >= 5) {
-    alertas.push({
-      item: "Reaperto do Quadro de Distribuição e Verificação de Aquecimento (Termografia)",
-      categoria: "eletrica",
-      nivelRisco: params.idadeAnos >= 10 ? "alto" : "moderado",
-      motivoPericial:
-        "Dilatação térmica diária no MT afrouxa parafusos dos barramentos do QGBT, gerando pontos quentes e risco de princípio de incêndio.",
-      recomendacaoAcao:
-        "Reaperto com torquímetro, balanceamento de fases e substituição de disjuntores DIN desgastados.",
-      mesIdealExecucao: "Fevereiro",
-      custoMedioEstimadoCentavos: 22000, // R$ 220,00
-    });
-  }
-
-  // Regra 4: Caixa d'Água e Hidráulica (Semestral)
-  alertas.push({
-    item: "Limpeza e Desinfecção Semestral de Caixa d'Água",
-    categoria: "hidraulica",
-    nivelRisco: "moderado",
-    motivoPericial: "Sedimentação de partículas de calcário e biofilme na tubulação potável conforme norma sanitária.",
-    recomendacaoAcao: "Esvaziamento, esfregação com escova de nylon, cloração a 50 ppm e teste de boia de nível.",
-    mesIdealExecucao: "Maio",
-    custoMedioEstimadoCentavos: 19000, // R$ 190,00
-  });
-
-  // Cálculo do índice de saúde predial
-  const penalidades = alertas.reduce((acc, a) => {
-    if (a.nivelRisco === "critico") return acc + 25;
-    if (a.nivelRisco === "alto") return acc + 15;
-    if (a.nivelRisco === "moderado") return acc + 8;
-    return acc + 3;
-  }, 0);
-
-  const saude = Math.max(30, 100 - penalidades);
-
-  return {
-    imovelId: params.imovelId,
-    tipoImovel: params.tipoImovel,
-    idadeAnos: params.idadeAnos,
-    climaEstacaoAtual: estacao,
-    alertas,
-    indiceSaudePredialPct: saude,
-    economiaPreventivaVsCorretivaPct: 68, // Manutenção preventiva custa 68% menos que o reparo de emergência
-  };
-}
-
-// ============================================================================
 // 6. ALMOXARIFADO DE FERRAMENTAS E FROTAS / VIATURAS
 // ============================================================================
 
@@ -755,69 +641,6 @@ export interface ContratoAssinaturaResolve {
 }
 
 // ============================================================================
-// 8. COMISSÕES E REPASSES PIX COM SPLIT AUTOMATIZADO
-// ============================================================================
-
-export interface RepassePrestadorPix {
-  id: string;
-  protocoloOrdem: string;
-  tecnicoId: string;
-  tecnicoNome: string;
-  chavePix: string;
-  tipoChavePix: "cpf" | "cnpj" | "email" | "telefone" | "aleatoria";
-  vinculoTecnico: "proprio_clt" | "parceiro_pj";
-  valorTotalOrdemCentavos: number;
-  custoPecasCentavos: number;
-  baseCalculoComissaoCentavos: number;
-  percentualRepassePct: number; // 70% próprio, 80% parceiro
-  valorRepasseLiquidoCentavos: number;
-  taxaPlataformaCentavos: number;
-  status: "pendente" | "liquidado_pix" | "retido";
-  comprovanteLiquidacaoEmv?: string;
-  liquidadoEm?: string;
-}
-
-export function calcularRepasseTecnico(params: {
-  protocoloOrdem: string;
-  tecnicoId: string;
-  tecnicoNome: string;
-  chavePix: string;
-  tipoChavePix: RepassePrestadorPix["tipoChavePix"];
-  vinculoTecnico: "proprio_clt" | "parceiro_pj";
-  valorTotalCentavos: number;
-  custoPecasMateriaisCentavos?: number;
-}): RepassePrestadorPix {
-  const custoPecas = params.custoPecasMateriaisCentavos ?? 0;
-  const baseCalculo = Math.max(0, params.valorTotalCentavos - custoPecas);
-
-  // Split: se parceiro PJ credenciado = 80% de mão de obra; se próprio CLT = 70% de bonificação operacional
-  const pctRepasse = params.vinculoTecnico === "parceiro_pj" ? 80 : 70;
-  const repasseLiquido = Math.round((baseCalculo * pctRepasse) / 100);
-  const taxaPlataforma = baseCalculo - repasseLiquido;
-
-  return {
-    id: `REP-${randomUUID().slice(0, 8).toUpperCase()}`,
-    protocoloOrdem: params.protocoloOrdem,
-    tecnicoId: params.tecnicoId,
-    tecnicoNome: params.tecnicoNome,
-    chavePix: params.chavePix,
-    tipoChavePix: params.tipoChavePix,
-    vinculoTecnico: params.vinculoTecnico,
-    valorTotalOrdemCentavos: params.valorTotalCentavos,
-    custoPecasCentavos: custoPecas,
-    baseCalculoComissaoCentavos: baseCalculo,
-    percentualRepassePct: pctRepasse,
-    valorRepasseLiquidoCentavos: repasseLiquido,
-    taxaPlataformaCentavos: taxaPlataforma,
-    status: "liquidado_pix",
-    comprovanteLiquidacaoEmv: `00020101021226580014br.gov.bcb.pix0114${params.chavePix}520400005303986540${(repasseLiquido / 100).toFixed(2)}5802BR5915CASA NOVA RESOLVE6015TANGARA DA SERRA62070503***6304ABCD`,
-    liquidadoEm: new Date().toISOString(),
-  };
-}
-
-// NFS-e da Resolve: emitida pela Focus NFe no fiscal do ERP (`emitirNfse` de `registrarFiscalErp`).
-
-// ============================================================================
 // 10. CAIXA DIÁRIO, DRE OPERACIONAL E METAS DO RESOLVE
 // ============================================================================
 
@@ -907,54 +730,5 @@ export function consolidarDreResolve(dados: {
       totalOrdensExecutadas: totalOrdens,
       ticketMedioCentavos: ticketMedio,
     },
-  };
-}
-
-// ============================================================================
-// 11. INTEGRAÇÃO LAUDO DE VISTORIA IMOBILIÁRIA -> RESOLVE
-// ============================================================================
-
-export interface ItemVistoriaAvaria {
-  comodo: string;
-  item: string;
-  descricaoAvaria: string;
-  responsavelReparo: "locatario" | "locador";
-  categoriaServico: "eletrica" | "hidraulica" | "pintura" | "marcenaria" | "alvenaria";
-  precoEstimadoCentavos: number;
-}
-
-export function converterVistoriaEmChamadoResolve(params: {
-  contratoLocacaoId: string;
-  imovelCodigo: string;
-  locatarioNome: string;
-  locatarioTelefone: string;
-  endereco: string;
-  bairro: string;
-  itensAvariados: ItemVistoriaAvaria[];
-}): {
-  protocoloOrdem: string;
-  contratoLocacaoId: string;
-  clienteNome: string;
-  itensServico: Array<{ descricao: string; categoria: string; valorCentavos: number }>;
-  valorTotalCentavos: number;
-  origem: "vistoria_locacao_imobiliaria";
-} {
-  const protocolo = `RES-LOC-${params.imovelCodigo}-${Date.now().toString(36).toUpperCase()}`;
-
-  const servicos = params.itensAvariados.map((it) => ({
-    descricao: `Reparo Vistoria [${it.comodo}] - ${it.item}: ${it.descricaoAvaria} (Resp: ${it.responsavelReparo})`,
-    categoria: it.categoriaServico,
-    valorCentavos: it.precoEstimadoCentavos,
-  }));
-
-  const total = servicos.reduce((acc, s) => acc + s.valorCentavos, 0);
-
-  return {
-    protocoloOrdem: protocolo,
-    contratoLocacaoId: params.contratoLocacaoId,
-    clienteNome: params.locatarioNome,
-    itensServico: servicos,
-    valorTotalCentavos: total,
-    origem: "vistoria_locacao_imobiliaria",
   };
 }

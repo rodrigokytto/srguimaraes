@@ -12,6 +12,7 @@ import {
   centavos,
   type FinanceiroResolve,
   type MaterialResolve,
+  type ParametrosResolve,
   type PlanoPreventivo,
   type RepasseLinha,
   type RotaDia,
@@ -367,11 +368,20 @@ function Planos() {
 function Repasses({ tecnicos }: { tecnicos: TecnicoResolve[] }) {
   const [dados, setDados] = useState<{ repasses: RepasseLinha[]; pendenteCentavos: number } | null>(null);
   const [cfg, setCfg] = useState({ tecnicoId: "", percentual: "40", chavePix: "" });
+  const [param, setParam] = useState({ taxa: "", iss: "" });
+  const [parametrosGravados, setParametrosGravados] = useState<ParametrosResolve | null>(null);
   const { setAviso, resultado, caixa } = useAviso();
   const carregar = useCallback(async () => {
-    const r = await api.repasses();
+    const [r, p] = await Promise.all([api.repasses(), api.parametros()]);
     if (r.ok) setDados(r.dados);
     else setAviso({ tipo: "erro", texto: r.erro });
+    if (p.ok) {
+      setParametrosGravados(p.dados.parametros);
+      setParam({
+        taxa: p.dados.parametros?.taxaPlataformaPct?.toString() ?? "",
+        iss: p.dados.parametros?.issRetidoPct?.toString() ?? "",
+      });
+    }
   }, [setAviso]);
   useEffect(() => {
     carregar();
@@ -380,8 +390,50 @@ function Repasses({ tecnicos }: { tecnicos: TecnicoResolve[] }) {
     <section className="op-cartao">
       <h2>Repasses a parceiros</h2>
       <div className="op-aviso info">
-        O pagamento é feito no banco; aqui você registra a referência (E2E do Pix ou comprovante) e a despesa entra no
-        financeiro.
+        Percentual do parceiro (ou 100 − taxa da plataforma) e ISS retido vêm dos parâmetros gravados. Com o Asaas
+        configurado, o Pix sai pela transferência dele e só fica pago com o aviso do Asaas; sem ele, registre a
+        referência do pagamento feito no banco.
+      </div>
+      <div className="op-form">
+        <label>
+          Taxa da plataforma (%)
+          <input
+            type="number"
+            min={0}
+            max={100}
+            value={param.taxa}
+            onChange={(e) => setParam({ ...param, taxa: e.target.value })}
+          />
+        </label>
+        <label>
+          ISS retido do parceiro (%)
+          <input
+            type="number"
+            min={0}
+            max={5}
+            step="0.01"
+            value={param.iss}
+            onChange={(e) => setParam({ ...param, iss: e.target.value })}
+          />
+        </label>
+        <div className="op-acoes">
+          <button
+            type="button"
+            className="op-botao"
+            onClick={async () =>
+              resultado(
+                await api.salvarParametros({
+                  taxaPlataformaPct: param.taxa === "" ? null : Number(param.taxa),
+                  issRetidoPct: param.iss === "" ? null : Number(param.iss),
+                  nfse: parametrosGravados?.nfse ?? null,
+                }),
+                "Parâmetros gravados.",
+              ) && carregar()
+            }
+          >
+            Gravar parâmetros
+          </button>
+        </div>
       </div>
       {caixa}
       {dados && (
@@ -398,6 +450,7 @@ function Repasses({ tecnicos }: { tecnicos: TecnicoResolve[] }) {
               <th>Parceiro</th>
               <th className="op-num">Base</th>
               <th className="op-num">%</th>
+              <th className="op-num">ISS retido</th>
               <th className="op-num">Repasse</th>
               <th>Situação</th>
             </tr>
@@ -409,30 +462,52 @@ function Repasses({ tecnicos }: { tecnicos: TecnicoResolve[] }) {
                 <td>{r.tecnico}</td>
                 <td className="op-num">{centavos(r.baseCentavos)}</td>
                 <td className="op-num">{r.percentual ?? "—"}</td>
+                <td className="op-num">{r.issRetidoCentavos ? centavos(r.issRetidoCentavos) : "—"}</td>
                 <td className="op-num">{centavos(r.valorCentavos)}</td>
                 <td>
                   {r.status === "pago" ? (
                     <span className="op-selo bom">pago · {r.referencia}</span>
+                  ) : r.transferencia ? (
+                    <span className="op-selo">Pix solicitado no Asaas · aguardando confirmação</span>
                   ) : r.pendencia ? (
                     <span className="op-selo alerta">{r.pendencia}</span>
                   ) : (
-                    <button
-                      type="button"
-                      className="op-botao"
-                      onClick={async () => {
-                        const ref = window.prompt("Referência do pagamento (E2E do Pix ou nº do comprovante):");
-                        if (!ref) return;
-                        if (
-                          resultado(
-                            await api.pagarRepasse(r.protocolo, "pix", ref),
-                            "Repasse registrado e lançado no financeiro.",
+                    <>
+                      {r.chavePix && (
+                        <button
+                          type="button"
+                          className="op-botao"
+                          onClick={async () => {
+                            if (
+                              resultado(
+                                await api.transferirRepasse(r.protocolo),
+                                "Transferência solicitada no Asaas: fica paga quando o Asaas confirmar.",
+                              )
+                            )
+                              carregar();
+                          }}
+                        >
+                          Pix pelo Asaas
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="op-botao"
+                        onClick={async () => {
+                          const ref = window.prompt("Referência do pagamento (E2E do Pix ou nº do comprovante):");
+                          if (!ref) return;
+                          if (
+                            resultado(
+                              await api.pagarRepasse(r.protocolo, "pix", ref),
+                              "Repasse registrado e lançado no financeiro.",
+                            )
                           )
-                        )
-                          carregar();
-                      }}
-                    >
-                      Registrar pagamento
-                    </button>
+                            carregar();
+                        }}
+                      >
+                        Registrar pagamento
+                      </button>
+                    </>
                   )}
                 </td>
               </tr>

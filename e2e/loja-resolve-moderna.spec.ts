@@ -5,8 +5,8 @@ test.beforeEach(async ({ baseURL, page }) => {
   if (!baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname)) {
     throw new Error("Execute a regressão da loja moderna somente no servidor local de testes.");
   }
-  await page.route("**/dados/catalogo-resolve-completo-7500.json", async (route) => {
-    await route.fulfill({ json: [] });
+  await page.route("**/api/publico/resolve/sinapi**", async (route) => {
+    await route.fulfill({ json: { referencia: null, total: 0, itens: [] } });
   });
 });
 

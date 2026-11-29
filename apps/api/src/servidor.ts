@@ -143,9 +143,14 @@ import {
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
+import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
+import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
+import { ServicoSinapiResolve } from "./resolve-sinapi.ts";
+import { canalResolveDe } from "./resolve-whatsapp.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
@@ -863,10 +868,13 @@ await registrarConstrutoraAppCampo(app, {
   empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
   obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
 });
+const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+  referenciaSinapi: (tenant, empresa, codigo, mes) => sinapiResolve.item(tenant, empresa, codigo, mes),
+  vincularCliente360: criarPonteResolveCliente360({ pessoas: pessoas.servico, eventos }),
   // Pagamento confirmado na ordem vira receita baixada no razão do ERP (mesma chave não duplica).
   aoConfirmarPagamento: async (tenant, empresa, o) => {
     const valor = (o.valorCombinadoCentavos ?? o.estimativaCentavos) / 100;
@@ -888,12 +896,17 @@ const servicoResolve = await registrarResolveServidor(app, {
     });
   },
 });
-await registrarOperacaoResolve(app, {
+const parametrosResolve = new ServicoParametrosResolve(registros("dados"));
+const operacaoResolve = await registrarOperacaoResolve(app, {
   repositorio: registros("dados"),
   servico: servicoResolve,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  parametros: (tenant, empresa) => parametrosResolve.obter(tenant, empresa),
+  transferencia: process.env.ASAAS_API_KEY
+    ? new ClienteAsaasTransferenciaHttp(process.env.ASAAS_API_KEY, Boolean(process.env.ASAAS_SANDBOX))
+    : undefined,
 });
 await registrarExclusivasImobiliaria(app, {
   sessao: sessaoVigente,
@@ -1527,13 +1540,27 @@ registrarRotasResolveIa(app, {
   sessao: sessaoVigente,
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   ia: iaOnda33,
-  pix: process.env.RESOLVE_PIX_CHAVE
-    ? {
-        chave: process.env.RESOLVE_PIX_CHAVE,
-        nome: process.env.RESOLVE_PIX_NOME ?? "RESOLVE CASA NOVA",
-        cidade: process.env.RESOLVE_PIX_CIDADE ?? "TANGARA DA SERRA",
-      }
-    : undefined,
+});
+registrarResolveOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  repositorio: registros("dados"),
+  servico: servicoResolve,
+  operacao: operacaoResolve,
+  sinapi: sinapiResolve,
+  parametros: parametrosResolve,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
+  siteResolve: process.env.RESOLVE_SITE ?? "casanova",
+  ia: iaOnda33,
+  canal: canalResolveDe(
+    canalPosChaveDoAmbiente(process.env, () =>
+      imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova"),
+    ),
+  ),
+  diarioContatos: servicosGrupoPosChave(servicos).diarioContatos,
+  segredoWebhookWaha: process.env.WAHA_CONTROL_BRIDGE_SECRET || undefined,
+  nfse: ativos.has("fiscal") ? fiscal.notas : undefined,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente, {

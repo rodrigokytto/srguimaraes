@@ -92,7 +92,12 @@ export interface RepasseLinha {
   tecnico: string;
   baseCentavos: number;
   percentual: number | null;
+  brutoCentavos?: number | null;
+  issRetidoCentavos?: number | null;
   valorCentavos: number | null;
+  chavePix?: string | null;
+  /** Transferência Pix solicitada no Asaas, aguardando o aviso de concluída. */
+  transferencia?: { id: string; em: string } | null;
   status: "pendente" | "pago";
   pagoEm: string | null;
   referencia: string | null;
@@ -187,6 +192,11 @@ export const operacaoResolveApi = {
     chamar(`${E}/repasses/config`, { metodo: "PUT", corpo: { tecnicoId, percentual, chavePix } }),
   pagarRepasse: (p: string, forma: "pix" | "transferencia" | "dinheiro", referencia: string) =>
     chamar(`${E}/repasses/${p}/pagar`, { corpo: { forma, referencia } }),
+  /** Pix pela transferência do Asaas (vira pago só com o aviso do Asaas). */
+  transferirRepasse: (p: string) => chamar(`${E}/repasses/${p}/pagar`, { corpo: { forma: "pix_asaas" } }),
+  parametros: () => chamar<{ parametros: ParametrosResolve | null; pendencias: string[] }>(`${E}/parametros`),
+  salvarParametros: (p: Omit<ParametrosResolve, "atualizadoEm" | "atualizadoPor">) =>
+    chamar<{ parametros: ParametrosResolve }>(`${E}/parametros`, { metodo: "PUT", corpo: p }),
   financeiro: (mes: string) => chamar<FinanceiroResolve>(`${E}/financeiro?mes=${mes}`),
   salvarMeta: (mes: string, receitaCentavos: number, ordensConcluidas: number) =>
     chamar(`${E}/metas`, { metodo: "PUT", corpo: { mes, receitaCentavos, ordensConcluidas } }),
@@ -246,3 +256,21 @@ export async function reduzirFoto(arquivo: File, lado = 1280, qualidade = 0.72):
 
 export const centavos = (c: number | null | undefined) =>
   typeof c === "number" ? (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—";
+
+/** Parâmetros financeiros e fiscais da Resolve gravados pela empresa. */
+export interface ParametrosResolve {
+  taxaPlataformaPct: number | null;
+  issRetidoPct: number | null;
+  nfse: {
+    razaoSocial: string;
+    cnpj: string;
+    inscricaoMunicipal: string;
+    codigoMunicipio: string;
+    itemListaServico: string;
+    codigoTributarioMunicipio: string;
+    aliquotaIssPct: number;
+    optanteSimples: boolean;
+  } | null;
+  atualizadoEm: string;
+  atualizadoPor: string;
+}
