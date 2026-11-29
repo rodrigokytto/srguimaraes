@@ -246,11 +246,17 @@ export class BarramentoOutbox implements BarramentoEventos {
     return evento;
   }
 
-  async pendentes(tenantId: string, limite = 100, tipos?: readonly string[]): Promise<RegistroOutbox[]> {
+  /** `filtro` restringe a seleção (ex.: só os eventos de uma empresa do tenant). */
+  async pendentes(
+    tenantId: string,
+    limite = 100,
+    tipos?: readonly string[],
+    filtro?: (registro: RegistroOutbox) => boolean,
+  ): Promise<RegistroOutbox[]> {
     const quantidade = Math.max(1, Math.min(500, Math.floor(limite)));
     return this.diario.transacao(tenantId, async (tx) =>
       (await tx.listar<RegistroOutbox>("outbox"))
-        .filter((r) => this.disponivel(r) && (!tipos || tipos.includes(r.evento.tipo)))
+        .filter((r) => this.disponivel(r) && (!tipos || tipos.includes(r.evento.tipo)) && (!filtro || filtro(r)))
         .sort((a, b) => a.criadoEm.localeCompare(b.criadoEm))
         .slice(0, quantidade),
     );
@@ -260,8 +266,9 @@ export class BarramentoOutbox implements BarramentoEventos {
     tenantId: string,
     limite = 50,
     tipos?: readonly string[],
+    filtro?: (registro: RegistroOutbox) => boolean,
   ): Promise<{ selecionados: number; entregues: number; falhas: number }> {
-    const itens = await this.pendentes(tenantId, limite, tipos);
+    const itens = await this.pendentes(tenantId, limite, tipos, filtro);
     let entregues = 0;
     let falhas = 0;
     for (const item of itens) {

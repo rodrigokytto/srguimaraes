@@ -42,6 +42,7 @@ export interface BarramentoErp {
     tenant: string,
     limite?: number,
     tipos?: readonly string[],
+    filtro?: (registro: RegistroOutbox) => boolean,
   ) => Promise<{ selecionados: number; entregues: number; falhas: number }>;
 }
 
@@ -132,8 +133,10 @@ export class ServicoEventosErp {
       tenant,
       async (tx) => (await tx.listar<EventoErpGravado>(TIPO, empresa)).filter((e) => !e.encaminhado).length,
     );
+    // Só as entregas desta empresa: o outbox é do tenant inteiro.
+    const daEmpresa = (r: RegistroOutbox) => (r.evento.dados as { empresaId?: unknown } | null)?.empresaId === empresa;
     const entregas = this.d.eventos.reprocessar
-      ? await this.d.eventos.reprocessar(tenant, 50, Object.values(EVENTOS_ERP))
+      ? await this.d.eventos.reprocessar(tenant, 50, Object.values(EVENTOS_ERP), daEmpresa)
       : null;
     return { configurado: true, pendentes: restantes, encaminhados: pendentes.length - restantes, entregas };
   }

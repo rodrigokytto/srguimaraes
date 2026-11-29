@@ -95,6 +95,32 @@ describe("eventos do ERP pelo outbox persistido", () => {
     expect(lista.eventos[0].estadoEntrega).toBe("entregue");
   });
 
+  it("reprocessar de uma empresa não repete as entregas de outra empresa do mesmo tenant", async () => {
+    const { app, repositorio, servico, eventos } = await montar();
+    let falhar = true;
+    const entregues: unknown[] = [];
+    eventos?.assinar(
+      EVENTOS_ERP.compraRecebida,
+      (e) => {
+        if (falhar) throw new Error("consumidor fora do ar");
+        entregues.push(e.dados);
+      },
+      "teste:compra",
+    );
+    for (const empresa of ["emp-a", "emp-b"]) {
+      const id = await repositorio.transacao(TENANT_ERP, (tx) =>
+        servico.gravarNaTransacao(tx, empresa, EVENTOS_ERP.compraRecebida, { compraId: `c-${empresa}` }),
+      );
+      await servico.encaminhar(TENANT_ERP, empresa, [id]);
+    }
+    falhar = false;
+    const r = await app.inject({ method: "POST", url: "/api/admin/erp/eventos/reprocessar", headers: h });
+    expect(r.json().entregas).toMatchObject({ selecionados: 1, entregues: 1 });
+    expect(entregues).toEqual([{ compraId: "c-emp-a", empresaId: "emp-a" }]);
+    const b = (await app.inject({ url: "/api/admin/erp/eventos", headers: { authorization: "Bearer outra" } })).json();
+    expect(b.eventos[0].estadoEntrega).toBe("falhou");
+  });
+
   it("sem barramento, o evento fica pendente e o reprocessamento responde 503", async () => {
     const { app, repositorio, servico } = await montar({ barramento: false });
     const id = await repositorio.transacao(TENANT_ERP, (tx) =>
