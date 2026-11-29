@@ -1,0 +1,38 @@
+/**
+ * Imóvel avançado: análise de crédito do pretendente (birô), tour 360° com planta, relatório de investimento,
+ * gêmeo digital do bairro e assistente de condomínio. Tudo vem do servidor; sem configuração ou sem dado, a tela
+ * mostra a resposta honesta do servidor.
+ */
+import { useState } from "react";
+import CreditoLocatario from "./imovel-avancado/CreditoLocatario";
+import "./operacao/operacao.css";
+
+type Aba = "credito";
+const ABAS: { id: Aba; rotulo: string }[] = [{ id: "credito", rotulo: "Crédito do pretendente" }];
+
+export default function ImovelAvancado() {
+  const [aba, setAba] = useState<Aba>("credito");
+  return (
+    <div className="op-pagina">
+      <div className="op-topo">
+        <div>
+          <h1>Imóvel avançado</h1>
+          <p>Crédito, tour 360°, investimento, bairro e condomínio com dados gravados e fontes oficiais.</p>
+        </div>
+      </div>
+      <div className="op-acoes">
+        {ABAS.map((a) => (
+          <button
+            key={a.id}
+            type="button"
+            className={`op-botao ${aba === a.id ? "" : "sec"}`}
+            onClick={() => setAba(a.id)}
+          >
+            {a.rotulo}
+          </button>
+        ))}
+      </div>
+      {aba === "credito" && <CreditoLocatario />}
+    </div>
+  );
+}

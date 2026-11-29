@@ -95,6 +95,7 @@ import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
+import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import {
   armazenamentoDossieDoAmbiente,
@@ -1004,6 +1005,7 @@ async function variacoesIndiceBcb(indice: "IGPM" | "IPCA", de: string, ate: stri
 
 const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
   sessao: sessaoVigente,
+  clienteBiro: clienteBiroDoAmbiente(),
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   imobiliaria: imobiliaria.repositorio,
   usuarios: async (tenant, site) =>
