@@ -275,3 +275,129 @@ describe("E3 tour 360° com planta: rotas", () => {
     expect((await app.inject({ method: "GET", url: "/api/publico/tour360/CA1?site=b" })).statusCode).toBe(404);
   });
 });
+
+describe("E9 relatório de investimento", () => {
+  const sgs = (valor = "14,90", data = "27/11/2026") =>
+    (async () => new Response(JSON.stringify([{ data, valor }]), { status: 200 })) as unknown as typeof fetch;
+  /** Acervo da empresa A: aluguéis no bairro e preços de venda por ano de entrada (2024 e 2026). */
+  const acervo = () => {
+    const lista: Imovel[] = [imovel("ALVO", EMPRESA, { precoVenda: 600_000, areaConstruida: 120 })];
+    for (const [n, aluguel] of [2000, 2400, 2200].entries())
+      lista.push(
+        imovel(`AL${n}`, EMPRESA, {
+          finalidades: ["aluguel"],
+          precoVenda: undefined,
+          precoAluguel: aluguel,
+          areaConstruida: 100,
+        }),
+      );
+    for (const [n, m2] of [4000, 4200, 4100].entries())
+      lista.push(imovel(`V24${n}`, EMPRESA, { precoVenda: m2 * 100, dataCaptacaoOriginal: "2024-03-10" }));
+    for (const [n, m2] of [4800, 5000, 4900].entries())
+      lista.push(imovel(`V26${n}`, EMPRESA, { precoVenda: m2 * 100, dataCaptacaoOriginal: "2026-02-01" }));
+    lista.push(imovel("CB9", EMPRESA_B, { precoAluguel: 99_999, areaConstruida: 10 }));
+    return lista;
+  };
+  const montarE9 = async (requisitar?: typeof fetch) => {
+    const m = await montar({ extra: { requisitar } });
+    for (const i of acervo()) await m.repo.salvarImovel(i);
+    return m;
+  };
+
+  it("regras: aluguel pela mediana do acervo com n, valorização composta e CDI da SGS 4389", async () => {
+    const a = acervo().filter((i) => i.empresaId === EMPRESA);
+    const { aluguelReferencia, valorizacaoAcervo, lerSgs4389 } = await import("./imobiliaria-exclusivas-3-regras.ts");
+    const conv = (i: Imovel) => ({ ...i, entrada: (i.dataCaptacaoOriginal ?? "2026-11-29").slice(0, 10) });
+    const alvo = conv(a[0]!);
+    expect(aluguelReferencia(alvo, a.map(conv))).toMatchObject({
+      origem: "acervo_bairro_tipo",
+      n: 3,
+      medianaM2: 22,
+      aluguelMensal: 2640,
+    });
+    const v = valorizacaoAcervo(alvo, a.map(conv));
+    expect(v.serie.map((s) => [s.ano, s.n])).toEqual([
+      [2024, 3],
+      [2026, 3],
+    ]);
+    expect(v.taxaAnualPct).toBeCloseTo(((4900 / 4100) ** 0.5 - 1) * 100, 1);
+    expect(lerSgs4389([{ data: "27/11/2026", valor: "14.90" }], "x")).toMatchObject({
+      taxaAnualPct: 14.9,
+      data: "2026-11-27",
+    });
+    expect(lerSgs4389({ erro: 1 }, "x")).toBeNull();
+    expect(aluguelReferencia(alvo, [])).toMatchObject({ origem: "sem_registro", aluguelMensal: null });
+  });
+
+  it("401 sem sessão e 403 para gerar relatório sem permissão de gravar", async () => {
+    const { app } = await montarE9(sgs());
+    expect((await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO" })).statusCode).toBe(401);
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/imobiliaria/investimento/ALVO/relatorio",
+          headers: como("leitor"),
+        })
+      ).statusCode,
+    ).toBe(403);
+  });
+
+  it("caminho feliz: yield, valorização e CDI com fonte e data; relatório versionado com SHA-256 e HTML", async () => {
+    let chamadas = 0;
+    const requisitar = (async (url: string) => {
+      chamadas++;
+      expect(url).toContain("bcdata.sgs.4389");
+      return new Response(JSON.stringify([{ data: "27/11/2026", valor: "14,90" }]), { status: 200 });
+    }) as unknown as typeof fetch;
+    const { app } = await montarE9(requisitar);
+    const r = await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO", headers: como("leitor") });
+    expect(r.statusCode).toBe(200);
+    const rel = r.json().relatorio;
+    expect(rel.yieldBrutoAnualPct).toBeCloseTo((2640 * 12 * 100) / 600_000, 2);
+    expect(rel.cdi).toMatchObject({ taxaAnualPct: 14.9, data: "2026-11-27", serie: 4389, origem: "consulta" });
+    expect(rel.cdi.fonte).toContain("SGS 4389");
+    expect(rel.comparacao.diferencaParaCdiPp).not.toBeNull();
+    await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO", headers: como("leitor") });
+    expect(chamadas).toBe(1);
+    const g = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/investimento/ALVO/relatorio",
+      headers: como("gestor"),
+    });
+    expect(g.statusCode).toBe(201);
+    expect(g.json()).toMatchObject({ versao: 1 });
+    expect(g.json().sha256).toHaveLength(64);
+    const h = await app.inject({
+      method: "GET",
+      url: "/api/imobiliaria/investimento/ALVO/relatorios/1",
+      headers: como("leitor"),
+    });
+    expect(h.headers["content-type"]).toContain("text/html");
+    expect(h.body).toContain("SGS 4389");
+  });
+
+  it("BCB fora do ar e sem cache: CDI sem registro, nada inventado; imóvel sem preço é 422", async () => {
+    const falha = (async () => new Response("erro", { status: 503 })) as unknown as typeof fetch;
+    const { app, repo } = await montarE9(falha);
+    const r = await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO", headers: como("leitor") });
+    expect(r.json().relatorio.cdi).toBeNull();
+    expect(r.json().relatorio.avisoCdi).toContain("HTTP 503");
+    expect(r.json().relatorio.comparacao.diferencaParaCdiPp).toBeNull();
+    await repo.salvarImovel(imovel("SEMPRECO", EMPRESA, { precoVenda: undefined }));
+    expect(
+      (await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/SEMPRECO", headers: como("leitor") }))
+        .statusCode,
+    ).toBe(422);
+  });
+
+  it("isolamento: outra empresa não abre o relatório e o acervo de B não entra na conta de A", async () => {
+    const { app } = await montarE9(sgs());
+    expect(
+      (await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO", headers: como("outra") }))
+        .statusCode,
+    ).toBe(404);
+    const r = await app.inject({ method: "GET", url: "/api/imobiliaria/investimento/ALVO", headers: como("leitor") });
+    expect(r.json().relatorio.aluguel.n).toBe(3);
+  });
+});

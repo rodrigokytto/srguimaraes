@@ -87,3 +87,212 @@ export function problemasRoteiro(
   if (comodoInicial && !ids.has(comodoInicial)) problemas.push("Cômodo inicial não existe.");
   return problemas;
 }
+
+// ============================================================================================ E9 — investimento
+
+export const mediana = (v: number[]) => {
+  if (!v.length) return null;
+  const o = [...v].sort((a, b) => a - b);
+  const m = Math.floor(o.length / 2);
+  return o.length % 2 ? o[m]! : (o[m - 1]! + o[m]!) / 2;
+};
+const arred = (n: number, casas = 2) => Math.round(n * 10 ** casas) / 10 ** casas;
+
+/** O mínimo do acervo para usar uma mediana (abaixo disso, a resposta é "sem registro"). */
+export const AMOSTRA_MINIMA = 3;
+
+export interface ImovelInvestimento {
+  codigo: string;
+  tipo: string;
+  bairro: string;
+  cidade: string;
+  areaConstruida?: number;
+  precoVenda?: number;
+  precoAluguel?: number;
+  /** AAAA-MM-DD de entrada na carteira. */
+  entrada: string;
+}
+
+export interface AluguelReferencia {
+  aluguelMensal: number | null;
+  origem: "proprio_imovel" | "acervo_bairro_tipo" | "acervo_cidade_tipo" | "acervo_cidade" | "sem_registro";
+  n: number;
+  medianaM2: number | null;
+}
+
+/** Aluguel do próprio imóvel; sem ele, mediana do aluguel por m² do acervo da empresa (bairro e tipo, depois cidade). */
+export function aluguelReferencia(alvo: ImovelInvestimento, acervo: ImovelInvestimento[]): AluguelReferencia {
+  if (alvo.precoAluguel && alvo.precoAluguel > 0)
+    return { aluguelMensal: alvo.precoAluguel, origem: "proprio_imovel", n: 1, medianaM2: null };
+  const area = alvo.areaConstruida ?? 0;
+  const base = acervo.filter(
+    (i) =>
+      i.codigo !== alvo.codigo && (i.precoAluguel ?? 0) > 0 && (i.areaConstruida ?? 0) > 0 && i.cidade === alvo.cidade,
+  );
+  const recortes: [AluguelReferencia["origem"], ImovelInvestimento[]][] = [
+    ["acervo_bairro_tipo", base.filter((i) => i.bairro === alvo.bairro && i.tipo === alvo.tipo)],
+    ["acervo_cidade_tipo", base.filter((i) => i.tipo === alvo.tipo)],
+    ["acervo_cidade", base],
+  ];
+  for (const [origem, lista] of recortes) {
+    if (lista.length < AMOSTRA_MINIMA || area <= 0) continue;
+    const m2 = mediana(lista.map((i) => i.precoAluguel! / i.areaConstruida!))!;
+    return { aluguelMensal: arred(m2 * area), origem, n: lista.length, medianaM2: arred(m2) };
+  }
+  return { aluguelMensal: null, origem: "sem_registro", n: 0, medianaM2: null };
+}
+
+export interface ValorizacaoAcervo {
+  taxaAnualPct: number | null;
+  recorte: "bairro_tipo" | "cidade_tipo" | "cidade" | "sem_registro";
+  serie: { ano: number; n: number; medianaM2: number }[];
+  n: number;
+  aviso: string;
+}
+
+/**
+ * Valorização pelo histórico do próprio acervo: mediana do preço pedido por m² por ano de entrada na carteira
+ * (sem o próprio imóvel, só anos com pelo menos 3 imóveis) e taxa anual composta entre o primeiro e o último ano. Preço pedido, não
+ * preço de fechamento: o aviso acompanha o número.
+ */
+export function valorizacaoAcervo(alvo: ImovelInvestimento, acervo: ImovelInvestimento[]): ValorizacaoAcervo {
+  const aviso = "Preço pedido por m² dos imóveis do acervo por ano de entrada na carteira (não é preço de fechamento).";
+  const base = acervo.filter(
+    (i) =>
+      i.codigo !== alvo.codigo && (i.precoVenda ?? 0) > 0 && (i.areaConstruida ?? 0) > 0 && i.cidade === alvo.cidade,
+  );
+  const recortes: [ValorizacaoAcervo["recorte"], ImovelInvestimento[]][] = [
+    ["bairro_tipo", base.filter((i) => i.bairro === alvo.bairro && i.tipo === alvo.tipo)],
+    ["cidade_tipo", base.filter((i) => i.tipo === alvo.tipo)],
+    ["cidade", base],
+  ];
+  for (const [recorte, lista] of recortes) {
+    const porAno = new Map<number, number[]>();
+    for (const i of lista) {
+      const ano = Number(i.entrada.slice(0, 4));
+      if (!Number.isInteger(ano)) continue;
+      porAno.set(ano, [...(porAno.get(ano) ?? []), i.precoVenda! / i.areaConstruida!]);
+    }
+    const serie = [...porAno.entries()]
+      .filter(([, v]) => v.length >= AMOSTRA_MINIMA)
+      .sort(([a], [b]) => a - b)
+      .map(([ano, v]) => ({ ano, n: v.length, medianaM2: arred(mediana(v)!) }));
+    if (serie.length < 2) continue;
+    const primeiro = serie[0]!;
+    const ultimo = serie.at(-1)!;
+    const anos = ultimo.ano - primeiro.ano;
+    const taxa = ((ultimo.medianaM2 / primeiro.medianaM2) ** (1 / anos) - 1) * 100;
+    return { taxaAnualPct: arred(taxa), recorte, serie, n: serie.reduce((s, x) => s + x.n, 0), aviso };
+  }
+  return { taxaAnualPct: null, recorte: "sem_registro", serie: [], n: 0, aviso };
+}
+
+export interface Cdi {
+  taxaAnualPct: number;
+  /** Data do valor na série (AAAA-MM-DD). */
+  data: string;
+  fonte: string;
+  serie: 4389;
+  consultadoEm: string;
+}
+export const FONTE_CDI = "Banco Central do Brasil, SGS 4389 (taxa DI anualizada, base 252)";
+export const URL_SGS_4389 = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.4389/dados/ultimos/1?formato=json";
+
+/** Lê a resposta da série SGS 4389 (`[{data: "dd/mm/aaaa", valor: "14,90"}]`); null quando o formato não bate. */
+export function lerSgs4389(corpo: unknown, consultadoEm: string): Cdi | null {
+  if (!Array.isArray(corpo) || !corpo.length) return null;
+  const u = corpo.at(-1) as { data?: unknown; valor?: unknown };
+  const d = typeof u.data === "string" ? u.data.match(/^(\d{2})\/(\d{2})\/(\d{4})$/) : null;
+  const v = typeof u.valor === "string" ? Number(u.valor.replace(",", ".")) : Number(u.valor);
+  if (!d || !Number.isFinite(v) || v <= 0 || v > 100) return null;
+  return { taxaAnualPct: v, data: `${d[3]}-${d[2]}-${d[1]}`, fonte: FONTE_CDI, serie: 4389, consultadoEm };
+}
+
+export interface RelatorioInvestimento {
+  imovel: {
+    codigo: string;
+    titulo: string;
+    bairro: string;
+    cidade: string;
+    precoVenda: number;
+    areaConstruida: number | null;
+  };
+  aluguel: AluguelReferencia;
+  yieldBrutoAnualPct: number | null;
+  valorizacao: ValorizacaoAcervo;
+  cdi: (Cdi & { origem: "consulta" | "cache" }) | null;
+  avisoCdi: string | null;
+  comparacao: {
+    retornoTotalAnualPct: number | null;
+    diferencaParaCdiPp: number | null;
+    leitura: string;
+  };
+  observacoes: string[];
+}
+
+export function montarRelatorioInvestimento(e: {
+  imovel: RelatorioInvestimento["imovel"];
+  aluguel: AluguelReferencia;
+  valorizacao: ValorizacaoAcervo;
+  cdi: RelatorioInvestimento["cdi"];
+  avisoCdi: string | null;
+}): RelatorioInvestimento {
+  const y = e.aluguel.aluguelMensal ? arred(((e.aluguel.aluguelMensal * 12) / e.imovel.precoVenda) * 100) : null;
+  const total = y !== null && e.valorizacao.taxaAnualPct !== null ? arred(y + e.valorizacao.taxaAnualPct) : null;
+  const dif = total !== null && e.cdi ? arred(total - e.cdi.taxaAnualPct) : null;
+  const leitura =
+    dif === null
+      ? "Sem os três números (aluguel, valorização e CDI) não há comparação."
+      : dif >= 0
+        ? `Aluguel mais valorização do acervo superam o CDI em ${dif} p.p. ao ano (antes de impostos e custos).`
+        : `O CDI supera aluguel mais valorização do acervo em ${Math.abs(dif)} p.p. ao ano (antes de impostos e custos).`;
+  return {
+    imovel: e.imovel,
+    aluguel: e.aluguel,
+    yieldBrutoAnualPct: y,
+    valorizacao: e.valorizacao,
+    cdi: e.cdi,
+    avisoCdi: e.avisoCdi,
+    comparacao: { retornoTotalAnualPct: total, diferencaParaCdiPp: dif, leitura },
+    observacoes: [
+      "Yield bruto: aluguel de 12 meses sobre o preço de venda, sem IPTU, condomínio, vacância, taxa de administração e imposto de renda.",
+      e.valorizacao.aviso,
+      "Rentabilidade passada não garante rentabilidade futura.",
+    ],
+  };
+}
+
+const esc = (t: string) => t.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const pct = (v: number | null) => (v === null ? "sem registro" : `${v.toLocaleString("pt-BR")}% a.a.`);
+const brl = (v: number | null) =>
+  v === null ? "sem registro" : v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** HTML do relatório para tela e impressão em PDF (o navegador imprime; nada de dado além do calculado). */
+export function htmlRelatorioInvestimento(r: RelatorioInvestimento, hash: string, geradoEm: string, versao: number) {
+  const serie = r.valorizacao.serie
+    .map((s) => `<tr><td>${s.ano}</td><td>${s.n}</td><td>${brl(s.medianaM2)}</td></tr>`)
+    .join("");
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de investimento ${esc(r.imovel.codigo)}</title>
+<style>body{font-family:system-ui,sans-serif;max-width:800px;margin:24px auto;color:#0f172a}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:4px 8px}small{color:#475569}</style></head><body>
+<h1>Relatório de investimento · ${esc(r.imovel.codigo)}</h1>
+<p>${esc(r.imovel.titulo)} · ${esc(r.imovel.bairro)}, ${esc(r.imovel.cidade)} · preço de venda ${brl(r.imovel.precoVenda)}</p>
+<h2>Renda (yield)</h2><p>Aluguel de referência: ${brl(r.aluguel.aluguelMensal)} por mês (${esc(r.aluguel.origem.replace(/_/g, " "))}, n = ${r.aluguel.n}). Yield bruto: ${pct(r.yieldBrutoAnualPct)}.</p>
+<h2>Valorização pelo acervo</h2><p>${pct(r.valorizacao.taxaAnualPct)} (recorte ${esc(r.valorizacao.recorte.replace(/_/g, " "))}, n = ${r.valorizacao.n}).</p>
+${serie ? `<table><thead><tr><th>Ano</th><th>n</th><th>Mediana R$/m²</th></tr></thead><tbody>${serie}</tbody></table>` : ""}
+<h2>CDI</h2><p>${r.cdi ? `${pct(r.cdi.taxaAnualPct)} em ${r.cdi.data.split("-").reverse().join("/")} · fonte: ${esc(r.cdi.fonte)} · consultado em ${esc(r.cdi.consultadoEm)}` : `sem registro${r.avisoCdi ? ` (${esc(r.avisoCdi)})` : ""}`}</p>
+<h2>Comparação</h2><p>${esc(r.comparacao.leitura)}</p>
+<ul>${r.observacoes.map((o) => `<li>${esc(o)}</li>`).join("")}</ul>
+<p><small>Versão ${versao} · gerado em ${esc(geradoEm)} · SHA-256 do conteúdo ${hash}</small></p>
+</body></html>`;
+}
+
+/** JSON com chaves em ordem, para o SHA-256 do conteúdo não depender da ordem dos campos. */
+export function jsonCanonico(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(jsonCanonico).join(",")}]`;
+  if (v && typeof v === "object")
+    return `{${Object.keys(v as object)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${jsonCanonico((v as Record<string, unknown>)[k])}`)
+      .join(",")}}`;
+  return JSON.stringify(v);
+}

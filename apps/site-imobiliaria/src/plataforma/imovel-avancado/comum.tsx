@@ -1,5 +1,7 @@
 /** Peças comuns das telas de imóvel avançado (crédito, tour 360°, investimento, bairro e condomínio). */
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { lerTokenPainel } from "../../lib/api";
+import { chamar } from "../operacao/api";
 
 export type Aviso = { tipo: "erro" | "ok" | "info"; texto: string } | null;
 
@@ -32,4 +34,42 @@ export function lerBase64(arquivo: File): Promise<string> {
     leitor.onerror = () => reject(leitor.error);
     leitor.readAsDataURL(arquivo);
   });
+}
+
+/** Imóveis do acervo da empresa (código e título), para escolher nas abas. */
+export function useAcervo() {
+  const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);
+  useEffect(() => {
+    chamar<{ imoveis: { codigo: string; titulo: string }[] }>("/api/imobiliaria/tour360").then(
+      (r) => r.ok && setImoveis(r.dados.imoveis),
+    );
+  }, []);
+  return imoveis;
+}
+
+export function EscolhaImovel({ valor, aoMudar }: { valor: string; aoMudar: (codigo: string) => void }) {
+  const imoveis = useAcervo();
+  return (
+    <label>
+      Imóvel do acervo
+      <select value={valor} onChange={(e) => aoMudar(e.target.value)}>
+        <option value="">Escolha…</option>
+        {imoveis.map((i) => (
+          <option key={i.codigo} value={i.codigo}>
+            {i.codigo} · {i.titulo}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
+/** Abre um HTML autenticado (relatório) numa nova janela para ler ou imprimir em PDF. */
+export async function abrirHtmlAutenticado(url: string): Promise<string | null> {
+  const token = lerTokenPainel();
+  const r = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+  if (!r.ok) return `Falha (${r.status}).`;
+  const blob = new Blob([await r.text()], { type: "text/html" });
+  window.open(URL.createObjectURL(blob), "_blank", "noopener");
+  return null;
 }

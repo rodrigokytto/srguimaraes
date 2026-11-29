@@ -4,6 +4,9 @@
  *   conferido pela assinatura do arquivo e proporção 2:1 lida do cabeçalho), planta com a posição de cada
  *   cômodo, pontos de navegação entre cômodos (visualizador Pannellum no site) e contador de visualizações
  *   que entra no funil do imóvel.
+ * - E9 relatório de investimento: yield pelo aluguel do acervo da empresa, valorização pelo histórico do próprio
+ *   acervo (com n) e comparação com o CDI da série SGS 4389 do BCB (fonte e data, último valor guardado como
+ *   cache); relatório versionado com SHA-256, em tela e HTML para imprimir em PDF.
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -18,19 +21,31 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import {
+  aluguelReferencia,
   assinaturaConfere,
+  type Cdi,
   type ComodoTour,
   dimensoesImagem,
   ehEquirretangular,
+  htmlRelatorioInvestimento,
+  type ImovelInvestimento,
+  jsonCanonico,
+  lerSgs4389,
   type MimeImagem,
+  montarRelatorioInvestimento,
   type PontoNavegacao,
   problemasRoteiro,
+  type RelatorioInvestimento,
   sha256,
+  URL_SGS_4389,
+  valorizacaoAcervo,
 } from "./imobiliaria-exclusivas-3-regras.ts";
 
 const TIPO = {
   tour: "imob_tour360",
   visualizacoes: "imob_tour360_visualizacoes",
+  cdi: "imob_cdi_sgs4389",
+  relatorioInvestimento: "imob_investimento_relatorio",
 };
 const LER = "imobiliaria.lead.ler";
 const GRAVAR = "imobiliaria.lead.gravar";
@@ -86,6 +101,8 @@ export interface DepsExclusivas3 {
   registros: RepositorioRegistros;
   /** Armazenamento privado (DOCUMENTOS_GCS). Sem ele, o tour responde 503: foto 360° sem arquivo não serve. */
   armazenamento?: ArmazenamentoDocumentos;
+  /** HTTP para fontes públicas (BCB SGS). Padrão: fetch; nos testes, mockado. */
+  requisitar?: typeof fetch;
   agora?: () => Date;
 }
 
@@ -439,6 +456,132 @@ export async function registrarExclusivasImobiliaria3(app: FastifyInstance, deps
         });
       });
       return reply.code(204).send();
+    }),
+  );
+
+  // ======================================================================== E9 — relatório de investimento
+  const requisitar = deps.requisitar ?? fetch;
+  const dataEntrada = (i: Imovel) => {
+    const original = i.dataCaptacaoOriginal ? new Date(i.dataCaptacaoOriginal) : null;
+    const d = original && !Number.isNaN(original.getTime()) ? original : new Date(i.criadoEm);
+    return d.toISOString().slice(0, 10);
+  };
+  const paraInvestimento = (i: Imovel): ImovelInvestimento => ({
+    codigo: i.codigo,
+    tipo: i.tipo,
+    bairro: i.bairro,
+    cidade: i.cidade,
+    areaConstruida: i.areaConstruida,
+    precoVenda: i.precoVenda,
+    precoAluguel: i.precoAluguel,
+    entrada: dataEntrada(i),
+  });
+  /** CDI do dia: consulta o BCB uma vez por dia por empresa; falha na consulta usa o último valor guardado. */
+  const cdiAtual = async (e: Escopo): Promise<{ cdi: RelatorioInvestimento["cdi"]; aviso: string | null }> => {
+    const chave = `${e.empresaId}:4389`;
+    const cache = await repo.transacao(e.tenantId, (tx) => tx.obter<Cdi>(TIPO.cdi, chave));
+    const hoje = agora().toISOString().slice(0, 10);
+    if (cache && cache.consultadoEm.slice(0, 10) === hoje) return { cdi: { ...cache, origem: "cache" }, aviso: null };
+    try {
+      const r = await requisitar(URL_SGS_4389, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const lido = lerSgs4389(await r.json(), agora().toISOString());
+      if (!lido) throw new Error("formato inesperado");
+      await repo.transacao(e.tenantId, (tx) => tx.salvar(TIPO.cdi, chave, e.empresaId, lido));
+      return { cdi: { ...lido, origem: "consulta" }, aviso: null };
+    } catch (erro) {
+      const motivo = `BCB SGS 4389 indisponível (${(erro as Error).message})`;
+      return cache
+        ? { cdi: { ...cache, origem: "cache" }, aviso: `${motivo}: usado o último valor consultado.` }
+        : { cdi: null, aviso: motivo };
+    }
+  };
+  const relatorioDe = async (e: Escopo, codigo: string) => {
+    const i = await imovel(e, codigo);
+    if (!i.precoVenda || i.precoVenda <= 0)
+      throw new ErroHttp(
+        422,
+        "Imóvel sem preço de venda: o relatório de investimento compara aluguel e valorização com o preço.",
+      );
+    const acervo = (await deps.imobiliaria.listarImoveis(e.tenantId, e.empresaId))
+      .filter((x) => x.empresaId === e.empresaId)
+      .map(paraInvestimento);
+    const alvo = paraInvestimento(i);
+    const { cdi, aviso } = await cdiAtual(e);
+    return montarRelatorioInvestimento({
+      imovel: {
+        codigo: i.codigo,
+        titulo: i.titulo,
+        bairro: i.bairro,
+        cidade: i.cidade,
+        precoVenda: i.precoVenda,
+        areaConstruida: i.areaConstruida ?? null,
+      },
+      aluguel: aluguelReferencia(alvo, acervo),
+      valorizacao: valorizacaoAcervo(alvo, acervo),
+      cdi,
+      avisoCdi: aviso,
+    });
+  };
+
+  app.get(
+    "/api/imobiliaria/investimento/:codigo",
+    rota(LER, async (e, req) => {
+      const relatorio = await relatorioDe(e, param(req, "codigo"));
+      const versoes = (
+        await repo.transacao(e.tenantId, (tx) =>
+          tx.listar<{ codigo: string; versao: number; sha256: string; geradoEm: string }>(
+            TIPO.relatorioInvestimento,
+            e.empresaId,
+          ),
+        )
+      )
+        .filter((r) => r.codigo === relatorio.imovel.codigo)
+        .map(({ versao, sha256: h, geradoEm }) => ({ versao, sha256: h, geradoEm }))
+        .sort((a, b) => b.versao - a.versao);
+      return { ok: true, relatorio, versoes };
+    }),
+  );
+
+  app.post(
+    "/api/imobiliaria/investimento/:codigo/relatorio",
+    rota(GRAVAR, async (e, req, reply) => {
+      const relatorio = await relatorioDe(e, param(req, "codigo"));
+      const codigo = relatorio.imovel.codigo;
+      const anteriores = (
+        await repo.transacao(e.tenantId, (tx) =>
+          tx.listar<{ codigo: string; versao: number }>(TIPO.relatorioInvestimento, e.empresaId),
+        )
+      ).filter((r) => r.codigo === codigo);
+      const versao = Math.max(0, ...anteriores.map((r) => r.versao)) + 1;
+      const hash = sha256(jsonCanonico(relatorio));
+      const geradoEm = agora().toISOString();
+      const html = htmlRelatorioInvestimento(relatorio, hash, geradoEm, versao);
+      const registro = { codigo, versao, sha256: hash, geradoEm, geradoPor: e.usuarioId, relatorio, html };
+      await repo.transacao(e.tenantId, (tx) =>
+        tx.salvar(TIPO.relatorioInvestimento, `${e.empresaId}:${codigo}:${versao}`, e.empresaId, registro),
+      );
+      return reply.code(201).send({ ok: true, versao, sha256: hash, geradoEm, html });
+    }),
+  );
+
+  app.get(
+    "/api/imobiliaria/investimento/:codigo/relatorios/:versao",
+    rota(LER, async (e, req, reply) => {
+      const i = await imovel(e, param(req, "codigo"));
+      const versao = Number(param(req, "versao"));
+      if (!Number.isInteger(versao) || versao < 1) throw new ErroHttp(400, "Versão inválida.");
+      const r = await repo.transacao(e.tenantId, (tx) =>
+        tx.obter<{ html: string }>(TIPO.relatorioInvestimento, `${e.empresaId}:${i.codigo}:${versao}`),
+      );
+      if (!r) throw new ErroHttp(404, "Versão do relatório não encontrada.");
+      return reply
+        .header("content-type", "text/html; charset=utf-8")
+        .header("cache-control", "private, no-store")
+        .send(r.html);
     }),
   );
 }
