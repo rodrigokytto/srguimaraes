@@ -15,6 +15,38 @@ import type {
   TransacaoTef,
 } from "./types";
 
+export interface DreResumoGrupo {
+  faturamentoBruto: number;
+  receitaLiquida: number;
+  ebitda: number;
+  lucroLiquido: number;
+}
+export interface ConsolidadoGrupo {
+  mesAno: string;
+  empresas: { empresaId: string; empresa: string; dre: DreResumoGrupo }[];
+  total: DreResumoGrupo;
+  eliminacoes: {
+    pares: number;
+    valorEliminado: number;
+    receitasEliminadas: number;
+    despesasEliminadas: number;
+    semPar: {
+      lancamentoId: string;
+      empresaId: string;
+      empresa: string;
+      contraparte: string | null;
+      tipo: "receita" | "despesa";
+      valor: number;
+    }[];
+  };
+  observacao: string;
+}
+export interface VerificacaoTrilha {
+  integra: boolean;
+  total: number;
+  quebraEm: number | null;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = lerTokenPainel();
   const headers = new Headers(options.headers);
@@ -152,6 +184,26 @@ export const apiFinanceiro = {
       method: "POST",
       body: JSON.stringify({ contaId, conteudo }),
     });
+  },
+
+  /** Retorno de cobrança do banco (CNAB 240, ou 400 do Bradesco): entram só as liquidações. */
+  async uploadRetornoCnab(
+    contaId: string,
+    arquivo: File,
+  ): Promise<{ importadas: number; ignoradas: number; semLiquidacao: number; formato: string }> {
+    const conteudo = await arquivo.text();
+    return request("/api/admin/razao/conciliacao/upload-cnab", {
+      method: "POST",
+      body: JSON.stringify({ contaId, conteudo }),
+    });
+  },
+
+  async obterConsolidado(mesAno: string): Promise<ConsolidadoGrupo> {
+    return request<ConsolidadoGrupo>(`/api/admin/razao/consolidado?mesAno=${encodeURIComponent(mesAno)}`);
+  },
+
+  async verificarTrilha(): Promise<VerificacaoTrilha> {
+    return request<VerificacaoTrilha>("/api/admin/razao/trilha/verificar");
   },
 
   async listarLinhasExtrato(contaId?: string, status?: string): Promise<LinhaExtrato[]> {
