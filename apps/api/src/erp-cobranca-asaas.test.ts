@@ -1,7 +1,7 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import Fastify from "fastify";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ClienteAsaas } from "./asaas-cliente.ts";
 import { fetchAsaasFalso } from "./asaas-falso-teste.ts";
 import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
@@ -63,7 +63,7 @@ async function montar(opcoes: { chave?: string; statusPagamento?: string } = {})
       },
     })
   ).json().lancamentos[0];
-  return { app, h, lanc, pagamento, chamadas: falso.chamadas, servico };
+  return { app, h, lanc, pagamento, chamadas: falso.chamadas, servico, razao };
 }
 
 const pagador = () => ({ nome: faker.person.fullName(), cpfCnpj: faker.string.numeric(11) });
@@ -209,6 +209,83 @@ describe("cobrança do ERP pelo Asaas", () => {
       payload: { event: "PAYMENT_RECEIVED", payment: { id: "pay_x", externalReference: "imob-123" } },
     });
     expect(alheio.json()).toMatchObject({ ignorado: true });
+  });
+
+  it("razão fora do ar na baixa deixa a cobrança paga com razão pendente; webhook repetido ou sincronizar conclui", async () => {
+    const { app, h, lanc, pagamento, razao } = await montar();
+    const c = (
+      await app.inject({
+        method: "POST",
+        url: `/api/admin/razao/lancamentos/${lanc.id}/cobranca`,
+        headers: h,
+        payload: { forma: "UNDEFINED", pagador: pagador() },
+      })
+    ).json().cobranca;
+    Object.assign(pagamento, {
+      externalReference: c.referenciaExterna,
+      status: "RECEIVED",
+      value: 250.5,
+      netValue: 248.51,
+      paymentDate: "2026-11-21",
+      billingType: "PIX",
+    });
+    const evento = { event: "PAYMENT_RECEIVED", payment: { id: "pay_1", externalReference: c.referenciaExterna } };
+    const webhook = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/webhooks/erp/asaas",
+        headers: { "asaas-access-token": TOKEN },
+        payload: evento,
+      });
+    const despesas = async () =>
+      (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=despesa", headers: h })).json();
+    const cobranca = async () => (await app.inject({ url: `/api/admin/razao/cobrancas/${c.id}`, headers: h })).json();
+
+    // 1) A taxa falha no razão depois da baixa do título: o webhook responde 5xx (o Asaas reenvia).
+    const lancar = vi.spyOn(razao, "lancar").mockRejectedValueOnce(new Error("banco fora"));
+    const falhou = await webhook();
+    expect(falhou.statusCode).toBeGreaterThanOrEqual(500);
+    expect(await cobranca()).toMatchObject({ status: "paga", baixaRazao: "pendente" });
+    expect(await despesas()).toHaveLength(0);
+    // O reenvio conclui: título continua pago uma vez, a taxa entra uma vez e a pendência é encerrada.
+    expect((await webhook()).json()).toMatchObject({ status: "paga", baixou: true });
+    expect(await cobranca()).toMatchObject({ status: "paga", baixaRazao: "concluida" });
+    expect(await despesas()).toHaveLength(1);
+    expect((await webhook()).json()).toMatchObject({ baixou: false });
+    expect(await despesas()).toHaveLength(1);
+    lancar.mockRestore();
+    const titulo = (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=receita", headers: h })).json()[0];
+    expect(titulo).toMatchObject({ status: "pago", dataPagamento: "2026-11-21" });
+  });
+
+  it("baixa do título que falha no razão é concluída pela rota de sincronizar", async () => {
+    const { app, h, lanc, pagamento, razao } = await montar();
+    const c = (
+      await app.inject({
+        method: "POST",
+        url: `/api/admin/razao/lancamentos/${lanc.id}/cobranca`,
+        headers: h,
+        payload: { forma: "PIX", pagador: pagador() },
+      })
+    ).json().cobranca;
+    Object.assign(pagamento, {
+      externalReference: c.referenciaExterna,
+      status: "CONFIRMED",
+      value: 250.5,
+      netValue: 250.5,
+      paymentDate: "2026-11-21",
+    });
+    const sinc = () =>
+      app.inject({ method: "POST", url: `/api/admin/razao/cobrancas/${c.id}/sincronizar`, headers: h });
+    vi.spyOn(razao, "mudarStatus").mockRejectedValueOnce(new Error("banco fora"));
+    expect((await sinc()).statusCode).toBeGreaterThanOrEqual(500);
+    const pendente = (await app.inject({ url: `/api/admin/razao/cobrancas/${c.id}`, headers: h })).json();
+    expect(pendente).toMatchObject({ status: "paga", baixaRazao: "pendente" });
+    let titulo = (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=receita", headers: h })).json()[0];
+    expect(titulo.status).toBe("pendente");
+    expect((await sinc()).json()).toMatchObject({ baixou: true, cobranca: { baixaRazao: "concluida" } });
+    titulo = (await app.inject({ url: "/api/admin/razao/lancamentos?tipo=receita", headers: h })).json()[0];
+    expect(titulo).toMatchObject({ status: "pago", dataPagamento: "2026-11-21" });
   });
 
   it("gateway único: cobrança avulsa por cartão cria o título e segue o status do Asaas", async () => {

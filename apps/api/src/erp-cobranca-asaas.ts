@@ -10,6 +10,9 @@
  * - A referência externa leva o tenant e o id da cobrança (`erp:<tenant>:<id>`), sem dado pessoal.
  * - A taxa é a que o Asaas informa (valor − valor líquido) e vira despesa paga no razão; não há taxa fixa nem
  *   aprovação imediata: o status é sempre o do provedor.
+ * - A baixa é reprocessável: a cobrança paga é gravada com `baixaRazao: "pendente"` antes de mexer no razão e só
+ *   vira "concluida" quando título, taxa e aviso ao fluxo de origem confirmam. Se o razão falhar, o webhook
+ *   repetido (5xx faz o Asaas reenviar) ou a rota de sincronizar conclui o que ficou pendente, sem duplicar.
  */
 import { randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -44,6 +47,8 @@ export interface CobrancaErp {
   /** Taxa do provedor: valor pago − valor líquido informado pelo Asaas (nunca uma taxa fixa). */
   taxa: number | null;
   pagoEm: string | null;
+  /** Baixa no razão da cobrança paga: "pendente" até título, taxa e aviso confirmarem. */
+  baixaRazao?: "pendente" | "concluida";
   origem: "razao" | "gateway" | "loja";
   origemId: string | null;
   ambiente: "homologacao" | "producao";
@@ -267,7 +272,8 @@ export class ServicoCobrancaErp {
           : p.status === "DELETED"
             ? "cancelada"
             : "pendente";
-    const novaBaixa = status === "paga" && atual.status !== "paga";
+    // Baixa nova ou baixa anterior que não terminou no razão.
+    const novaBaixa = status === "paga" && (atual.status !== "paga" || atual.baixaRazao === "pendente");
     const c: CobrancaErp = { ...atual, status, statusProvedor: p.status, atualizadoEm: this.agora().toISOString() };
     if (status === "paga") {
       c.valorPago = reais(p.value);
@@ -275,9 +281,15 @@ export class ServicoCobrancaErp {
       c.taxa = c.valorLiquido === null ? null : reais(c.valorPago - c.valorLiquido);
       c.pagoEm = (p.paymentDate || p.clientPaymentDate || p.confirmedDate || this.d.razao.hoje()).slice(0, 10);
     }
+    if (novaBaixa) c.baixaRazao = "pendente";
     await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(TIPO_COBRANCA, id, empresa, c));
     if (novaBaixa) {
-      const lanc = await this.d.razao.obter(tenant, empresa, c.lancamentoId).catch(() => null);
+      // Cada passo é idempotente (título só baixa se pendente; taxa por chave; ouvinte com marca própria), então
+      // repetir depois de uma falha conclui sem duplicar.
+      const lanc = await this.d.razao.obter(tenant, empresa, c.lancamentoId).catch((e) => {
+        if (e instanceof ErroRazao && e.status === 404) return null;
+        throw e;
+      });
       if (lanc?.status === "pendente")
         await this.d.razao.mudarStatus(tenant, empresa, ator, c.lancamentoId, {
           status: "pago",
@@ -303,6 +315,9 @@ export class ServicoCobrancaErp {
           origemId: c.id,
         });
       await this.ouvintes.get(c.origem)?.(tenant, empresa, c);
+      c.baixaRazao = "concluida";
+      c.atualizadoEm = this.agora().toISOString();
+      await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(TIPO_COBRANCA, id, empresa, c));
     }
     return { encontrada: true as const, cobranca: c, baixou: novaBaixa };
   }
