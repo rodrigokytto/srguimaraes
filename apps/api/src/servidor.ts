@@ -881,6 +881,9 @@ await registrarErpOperacao(app, {
   repositorio: registros("dados"),
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  eventos,
+  diarioEventos: registros("integracoes"),
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
 });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);

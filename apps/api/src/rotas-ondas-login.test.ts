@@ -23,7 +23,7 @@ describe("rotas das ondas 33 a 36 exigem login", () => {
     const amostra = [
       ["GET", "/api/construtora/obras-sinapi-cronograma/detalhes"],
       ["POST", "/api/otica/vendas/pdv-balcao"],
-      ["POST", "/api/eventos/barramento-interno/publicar"],
+      ["POST", "/api/plataforma/atendimento/waha-roteador-unificado"],
       ["GET", "/api/erp/conta-digital/saldo-extrato"],
       ["GET", "/api/nossa-gente/colaboradores/perfil-360"],
       ["POST", "/api/plataforma/lgpd/portal-titular-dados"],

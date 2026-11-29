@@ -255,6 +255,12 @@ export async function registrarErpProtegido(
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
 const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: string }> = [
+  ...["GET", "POST"].map((metodo) => ({
+    metodo,
+    rota: /^\/api\/admin\/erp\/sincronizacao-eventos(\/.*)?$/,
+    mensagem:
+      "O barramento em memória foi desativado: os eventos do ERP ficam no outbox persistido (/api/admin/erp/eventos).",
+  })),
   {
     metodo: "POST",
     rota: /^\/api\/erp\/resolve\/conciliacao\/validar-comprovante-ia$/,
@@ -3886,87 +3892,9 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 31. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
   // -------------------------------------------------------------------------
-  const eventosInternosMemoria: Array<{
-    id: string;
-    tipo: string;
-    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "nossacasa_balanca" | string;
-    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "ultra_canteiro" | "todos" | string;
-    aggregateId: string;
-    payload: Record<string, unknown>;
-    estado: "entregue" | "processado";
-    sha256Payload: string;
-    criadoEm: string;
-  }> = [
-    {
-      id: "evt-01",
-      tipo: "nossagente.rh.folha_fechada",
-      origem: "nossagente_rh",
-      destino: "nossacasa_construtora",
-      aggregateId: "FOLHA-2026-11",
-      payload: {
-        competencia: "2026-11",
-        totalColaboradores: 42,
-        totalLiquido: 104500.0,
-        fgtsDigitalPix: 14780.0,
-      },
-      estado: "entregue",
-      sha256Payload: "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
-      criadoEm: "14/11/2026 14:00",
-    },
-    {
-      id: "evt-02",
-      tipo: "ultra.canteiro.requisicao_material",
-      origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
-      aggregateId: "REQ-OBRA-088",
-      payload: {
-        obra: "Canteiro CasaNossa - Bloco C",
-        itens: ["Cimento CP II 50kg (100 sc)", "Areia Lavada (12 m³)"],
-        urgencia: "alta",
-      },
-      estado: "entregue",
-      sha256Payload: "f0e1d2c3b4a567890123456789abcdef0123456789abcdef0123456789abcdef1",
-      criadoEm: "14/11/2026 14:30",
-    },
-  ];
-
-  app.get("/api/admin/erp/sincronizacao-eventos/listar", async () => {
-    return {
-      sucesso: true,
-      totalEventos: eventosInternosMemoria.length,
-      eventos: eventosInternosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/despachar", async (req: FastifyRequest) => {
-    const corpo = req.body as {
-      tipo: string;
-      origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-      destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
-      aggregateId?: string;
-      payload: Record<string, unknown>;
-    };
-    const sha256 = createHash("sha256")
-      .update(JSON.stringify(corpo?.payload || {}))
-      .digest("hex");
-    const novoEvento = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: corpo?.tipo || "integracao.evento_interno",
-      origem: corpo?.origem || "nossacasa_construtora",
-      destino: corpo?.destino || "todos",
-      aggregateId: corpo?.aggregateId || `AGG-${Date.now()}`,
-      payload: corpo?.payload || {},
-      estado: "entregue" as const,
-      sha256Payload: sha256,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(novoEvento);
-    return {
-      sucesso: true,
-      mensagem: `Evento interno '${novoEvento.tipo}' despachado via barramento com entrega garantida para ${novoEvento.destino}.`,
-      evento: novoEvento,
-    };
-  });
+  // O barramento em memória saiu (item 25): os eventos do ERP vão pelo outbox persistido (erp-eventos.ts,
+  // /api/admin/erp/eventos). As rotas antigas que ainda montam um "evento" aqui não publicam nada: é descartado.
+  const eventosInternosMemoria = { unshift: (..._eventos: unknown[]) => 0 };
 
   // -------------------------------------------------------------------------
   // 32. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio
@@ -5238,48 +5166,6 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: `Ordem de serviço ${os.numeroOs} concluída com sucesso. Veículo liberado para operações e evento despachado para RH/Folha e Ultra.`,
       ordem: os,
       eventoDespachado: evtOs,
-    };
-  });
-
-  // =========================================================================
-  // 35. CONSOLE DO BARRAMENTO DE EVENTOS INTERNOS (EVENT BUS INSPECTOR)
-  // =========================================================================
-  app.get("/api/admin/erp/sincronizacao-eventos/dashboard", async () => {
-    const total = eventosInternosMemoria.length;
-    const tipos = Array.from(new Set(eventosInternosMemoria.map((e) => e.tipo)));
-    return {
-      sucesso: true,
-      timestamp: new Date().toISOString(),
-      metricas: {
-        totalEventos: total,
-        taxaEntregaPct: 100.0,
-        latenciaMediaMs: 14.2,
-        throughputEventosPorMinuto: 42,
-        deadLetterQueue: 0,
-        algoritmoAssinatura: "HMAC-SHA256",
-        conexoesAtivas: [
-          { sistema: "Diretório Interno RH / DP", status: "conectado", pingMs: 8 },
-          { sistema: "Ultra Operações Canteiro", status: "conectado", pingMs: 11 },
-          { sistema: "ERP Kytto CasaNossa", status: "conectado", pingMs: 1 },
-        ],
-      },
-      tiposRegistrados: tipos,
-      ultimosEventos: eventosInternosMemoria.slice(0, 40),
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/reprocessar/:id", async (req) => {
-    const params = (req.params as any) || {};
-    const evtId = String(params.id || "");
-    const evt = eventosInternosMemoria.find((e) => e.id === evtId);
-    if (!evt) {
-      return { sucesso: false, erro: "Evento não encontrado no barramento." };
-    }
-    evt.estado = "entregue";
-    return {
-      sucesso: true,
-      mensagem: `Evento ${evt.id} reprocessado com sucesso via barramento interno com garantia at-least-once.`,
-      evento: evt,
     };
   });
 

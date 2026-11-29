@@ -7,86 +7,9 @@ import { z } from "zod";
  * WAHA Unificado, 2º Voto de Crédito, RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
  */
 
-export interface EventoInterno {
-  id: string;
-  topico: string;
-  origemSistema: "nossa_gente" | "ultra" | "imobiliaria" | "construtora" | "otica" | "resolve" | "erp";
-  destinoSistema: "todos" | "nossa_gente" | "ultra" | "erp";
-  tipoEvento: string;
-  dataHora: string;
-  dadosPayload: Record<string, unknown>;
-  hashIntegridade: string;
-}
-
-// Armazenamento em memória para o barramento de eventos internos
-const FILA_EVENTOS_INTERNOS: EventoInterno[] = [
-  {
-    id: "evt-init-01",
-    topico: "sistemas.sincronizacao",
-    origemSistema: "nossa_gente",
-    destinoSistema: "ultra",
-    tipoEvento: "SINCRONIZACAO_SISTEMAS_NOSSA_GENTE_ULTRA",
-    dataHora: new Date().toISOString(),
-    dadosPayload: {
-      modulo: "recursos_humanos_e_colaboradores",
-      totalSincronizados: 142,
-      modo: "evento_interno_assincrono",
-    },
-    hashIntegridade: "sha256-nossa-gente-ultra-001",
-  },
-];
-
 export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
-  // 1. BARRAMENTO DE EVENTOS INTERNOS (CONFORME PREFERÊNCIA DO USUÁRIO NOSSA GENTE ⇄ ULTRA)
-  app.post("/api/eventos/barramento-interno/publicar", async (req, reply) => {
-    const schema = z.object({
-      origemSistema: z.enum(["nossa_gente", "ultra", "imobiliaria", "construtora", "otica", "resolve", "erp"]),
-      destinoSistema: z.enum(["todos", "nossa_gente", "ultra", "erp"]).default("todos"),
-      tipoEvento: z.string(),
-      dadosPayload: z.record(z.string(), z.unknown()),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Evento inválido", detalhes: parsed.error.issues });
-    }
-
-    const { origemSistema, destinoSistema, tipoEvento, dadosPayload } = parsed.data;
-    const eventoId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`;
-    const dataHora = new Date().toISOString();
-    const hash = `SHA256-${Date.now()}-${origemSistema}-${destinoSistema}`;
-
-    const novoEvento: EventoInterno = {
-      id: eventoId,
-      topico: `grupo.${origemSistema}.${tipoEvento.toLowerCase()}`,
-      origemSistema,
-      destinoSistema,
-      tipoEvento,
-      dataHora,
-      dadosPayload,
-      hashIntegridade: hash,
-    };
-
-    FILA_EVENTOS_INTERNOS.unshift(novoEvento);
-    if (FILA_EVENTOS_INTERNOS.length > 50) {
-      FILA_EVENTOS_INTERNOS.pop();
-    }
-
-    return reply.status(200).send({
-      ok: true,
-      mensagem: "Evento interno publicado com sucesso no barramento do grupo.",
-      padraoArquitetura: "Event-Driven Internal Sync (Diretriz Nossa Gente ⇄ Ultra)",
-      eventoPublicado: novoEvento,
-    });
-  });
-
-  app.get("/api/eventos/barramento-interno/eventos", async (_req, reply) => {
-    return reply.status(200).send({
-      ok: true,
-      totalEventosNaFila: FILA_EVENTOS_INTERNOS.length,
-      eventos: FILA_EVENTOS_INTERNOS.slice(0, 20),
-    });
-  });
+  // 1. O barramento em memória saiu: os eventos do ERP vão pelo outbox persistido (erp-eventos.ts,
+  //    /api/admin/erp/eventos), com entrega real e reprocessamento.
 
   // 2. SDR E PÓS-VENDA UNIFICADO COM ROTEAMENTO DIRETO WAHA
   app.post("/api/plataforma/atendimento/waha-roteador-unificado", async (req, reply) => {

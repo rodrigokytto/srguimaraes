@@ -10,36 +10,12 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     return app;
   };
 
-  it("1. Deve publicar e consultar eventos no Barramento Interno (Nossa Gente ⇄ Ultra)", async () => {
+  it("1. O barramento em memória saiu (eventos do ERP no outbox persistido)", async () => {
     const app = await criarApp();
-    const respPub = await app.inject({
-      method: "POST",
-      url: "/api/eventos/barramento-interno/publicar",
-      payload: {
-        origemSistema: "nossa_gente",
-        destinoSistema: "ultra",
-        tipoEvento: "COLABORADOR_ADMITIDO",
-        dadosPayload: {
-          colaboradorId: "colab-9921",
-          nome: "Juliana Andrade",
-          cargo: "Consultora Imobiliária",
-        },
-      },
-    });
-
-    expect(respPub.statusCode).toBe(200);
-    const bodyPub = respPub.json();
-    expect(bodyPub.ok).toBe(true);
-    expect(bodyPub.padraoArquitetura).toContain("Event-Driven Internal Sync");
-    expect(bodyPub.eventoPublicado.id).toContain("EVT-");
-
-    const respGet = await app.inject({
-      method: "GET",
-      url: "/api/eventos/barramento-interno/eventos",
-    });
-    expect(respGet.statusCode).toBe(200);
-    const bodyGet = respGet.json();
-    expect(bodyGet.eventos.length).toBeGreaterThanOrEqual(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/eventos/barramento-interno/publicar", payload: {} })).statusCode,
+    ).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/eventos/barramento-interno/eventos" })).statusCode).toBe(404);
   });
 
   it("2. Deve rotear mensagem SDR / Pós-Venda diretamente pelo proxy WAHA", async () => {

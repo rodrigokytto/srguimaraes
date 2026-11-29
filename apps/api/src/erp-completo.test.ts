@@ -643,47 +643,16 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(envio).toHaveProperty("protocolo");
   });
 
-  it("27. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
+  it("27. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // Listagem inicial de eventos internos
-    const respList = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/listar",
-    });
-    expect(respList.statusCode).toBe(200);
-    const lista = JSON.parse(respList.body);
-    expect(lista.sucesso).toBe(true);
-    expect(lista.totalEventos).toBeGreaterThanOrEqual(2);
-    expect(lista.eventos[0]).toHaveProperty("sha256Payload");
-    expect(lista.eventos[0]).toHaveProperty("origem");
-    expect(lista.eventos[0]).toHaveProperty("destino");
-
-    // Despacho de novo evento interno: fechamento de folha Diretório Interno -> Ultra Construtora
-    const respDespacho = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/sincronizacao-eventos/despachar",
-      payload: {
-        tipo: "nossagente.rh.folha_fechada",
-        origem: "nossagente_rh",
-        destino: "ultra_operacoes",
-        aggregateId: "FOLHA-2026-11-TESTE",
-        payload: {
-          competencia: "2026-11",
-          totalColaboradores: 45,
-          totalLiquidoCentavos: 11250000,
-          fgtsDigitalPix: "00020126580014br.gov.bcb.pix...",
-        },
-      },
-    });
-    expect(respDespacho.statusCode).toBe(200);
-    const despacho = JSON.parse(respDespacho.body);
-    expect(despacho.sucesso).toBe(true);
-    expect(despacho.evento.tipo).toBe("nossagente.rh.folha_fechada");
-    expect(despacho.evento.origem).toBe("nossagente_rh");
-    expect(despacho.evento.destino).toBe("ultra_operacoes");
-    expect(despacho.evento.estado).toBe("entregue");
-    expect(despacho.evento).toHaveProperty("sha256Payload");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
+    }
   });
 
   it("28. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio: valida cálculo contábil multinível", async () => {
@@ -952,32 +921,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosFinalizar.eventoDespachado.destino).toBe("nossagente_rh");
   });
 
-  it("35. Console do Barramento de Eventos Internos: métricas de latência e reprocessamento garantido", async () => {
+  it("35. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // 1. Dashboard de eventos
-    const respDash = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/dashboard",
-    });
-    expect(respDash.statusCode).toBe(200);
-    const dadosDash = JSON.parse(respDash.body);
-    expect(dadosDash.sucesso).toBe(true);
-    expect(dadosDash.metricas.taxaEntregaPct).toBe(100.0);
-    expect(dadosDash.metricas.conexoesAtivas.length).toBe(3);
-    expect(dadosDash.ultimosEventos.length).toBeGreaterThanOrEqual(1);
-
-    // 2. Reprocessamento garantido
-    const primeiroEvt = dadosDash.ultimosEventos[0];
-    const respReproc = await app.inject({
-      method: "POST",
-      url: `/api/admin/erp/sincronizacao-eventos/reprocessar/${primeiroEvt.id}`,
-    });
-    expect(respReproc.statusCode).toBe(200);
-    const dadosReproc = JSON.parse(respReproc.body);
-    expect(dadosReproc.sucesso).toBe(true);
-    expect(dadosReproc.evento.estado).toBe("entregue");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
+    }
   });
+
   it("36. Multi-Empresa Tenant: Cadastro Fiscal com IM 33102 de Stallone Nutre Sport (Estralo) e Notificação PMT 231836", async () => {
     const app = await prepararApp();
 
