@@ -129,39 +129,10 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.operacaoPdv.valorCentavos).toBe(185000);
   });
 
-  it("6. Deve processar conciliação bancária de extrato OFX/CNAB com lançamentos do razão", async () => {
+  it("6. A conciliação que marcava tudo como conciliado saiu (vive no razão, com conferência)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/financeiro/conciliacao-ofx-cnab",
-      payload: {
-        bancoCodigo: "748_sicredi",
-        tipoArquivo: "ofx_extrato",
-        nomeArquivo: "extrato_sicredi_novembro_2026.ofx",
-        linhasLancamentos: [
-          {
-            dataTransacao: "2026-11-20",
-            documentoOuNossoNumero: "DOC-88912",
-            descricao: "RECEBIMENTO PIX CLIENTE ALUGUEL",
-            valorCentavos: 250000,
-            tipoMovimento: "credito",
-          },
-          {
-            dataTransacao: "2026-11-21",
-            documentoOuNossoNumero: "DOC-88913",
-            descricao: "PAGAMENTO FORNECEDOR CIMENTO",
-            valorCentavos: -120000,
-            tipoMovimento: "debito",
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.conciliacaoBancaria.taxaSucessoConciliacaoPct).toBe(100.0);
-    expect(body.conciliacaoBancaria.totalLinhasConciliadas).toBe(2);
+    const resp = await app.inject({ method: "POST", url: "/api/erp/financeiro/conciliacao-ofx-cnab", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("7. Deve processar folha de pagamento, apurar comissões e gerar evento eSocial S-1200", async () => {

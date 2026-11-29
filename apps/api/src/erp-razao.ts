@@ -7,11 +7,13 @@
  * - Saldo da conta = saldo inicial informado + recebimentos − pagamentos baixados nela.
  * - DRE, fluxo e resumo são calculados só com os lançamentos da empresa.
  * - O extrato OFX é lido de verdade (parseOFX) e a conciliação baixa o título com a data do banco.
+ * - O retorno de cobrança CNAB 240/400 (FEBRABAN) vira linhas a conciliar, com sugestão por nosso número, documento,
+ *   valor e data; quem baixa é a equipe, conferindo a sugestão.
  * - Outros módulos (Resolve, por exemplo) lançam no razão por `lancar`, com chave única (sem duplicar).
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
-import { dividirEmParcelas, parseOFX, somarMeses } from "@plataforma/mod-financeiro";
+import { dividirEmParcelas, lerRetornoCnab, parseOFX, somarMeses } from "@plataforma/mod-financeiro";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -107,6 +109,12 @@ export interface LinhaExtratoErp {
   statusConciliacao: "pendente" | "conciliado" | "ignorado";
   lancamentoId: string | null;
   importadoEm: string;
+  /** Arquivo de origem (sem o campo, a linha veio de OFX). */
+  origemArquivo?: "ofx" | "cnab240" | "cnab400";
+  /** Retorno CNAB: identificação do título para casar com o razão. */
+  nossoNumero?: string | null;
+  numeroDocumento?: string | null;
+  codigoOcorrencia?: string | null;
 }
 
 const TIPO = {
@@ -829,6 +837,73 @@ export class ServicoRazao {
     });
   }
 
+  /**
+   * Retorno de cobrança CNAB 240/400: cada liquidação vira uma linha a conciliar (crédito do valor pago). Nada é
+   * baixado aqui: a equipe confere a sugestão (nosso número, documento, valor e data) e concilia.
+   */
+  async importarCnab(tenant: string, empresa: string, corpo: unknown) {
+    const d = z
+      .object({ contaId: z.string().min(1).max(80), conteudo: z.string().min(20).max(5_000_000) })
+      .parse(corpo);
+    await this.contaExistente(tenant, empresa, d.contaId);
+    let retorno: ReturnType<typeof lerRetornoCnab>;
+    try {
+      retorno = lerRetornoCnab(d.conteudo);
+    } catch (e) {
+      throw new ErroRazao(e instanceof Error ? e.message : "Retorno CNAB inválido.");
+    }
+    const liquidacoes = retorno.titulos.filter((t) => t.liquidacao && t.valorPago > 0);
+    if (!retorno.titulos.length) throw new ErroRazao("Nenhum título encontrado no retorno CNAB.");
+    const extratoId = `cnab-${retorno.banco}-${retorno.dataGeracao ?? "sem-data"}`;
+    const agora = this.iso();
+    return this.d.repositorio.transacao(tenant, async (tx) => {
+      let importadas = 0;
+      let ignoradas = 0;
+      for (const t of liquidacoes) {
+        const ident = (t.nossoNumero || t.numeroDocumento).replace(/[^\w-]/g, "").slice(0, 40);
+        const dia = t.dataCredito ?? t.dataOcorrencia ?? retorno.dataGeracao ?? this.hoje();
+        const fitid = `CNAB-${ident}-${t.codigoOcorrencia}-${dia.replace(/-/g, "")}`;
+        const id = `${d.contaId}:${fitid}`;
+        if (await tx.obter<LinhaExtratoErp>(TIPO.extrato, `${empresa}:${id}`)) {
+          ignoradas++;
+          continue;
+        }
+        const linha: LinhaExtratoErp = {
+          id,
+          extratoId,
+          contaId: d.contaId,
+          fitid,
+          dataTransacao: dia,
+          valor: reais(t.valorPago),
+          tipoTransacao: "CREDIT",
+          descricaoOfx:
+            `Retorno ${retorno.layout.toUpperCase()} ${t.codigoOcorrencia} ${t.descricaoOcorrencia} · nosso número ${t.nossoNumero || "-"} · doc ${t.numeroDocumento || "-"}`.slice(
+              0,
+              200,
+            ),
+          statusConciliacao: "pendente",
+          lancamentoId: null,
+          importadoEm: agora,
+          origemArquivo: retorno.layout,
+          nossoNumero: t.nossoNumero || null,
+          numeroDocumento: t.numeroDocumento || null,
+          codigoOcorrencia: t.codigoOcorrencia,
+        };
+        await tx.salvar(TIPO.extrato, `${empresa}:${id}`, empresa, linha);
+        importadas++;
+      }
+      return {
+        ok: true,
+        layout: retorno.layout,
+        banco: retorno.banco,
+        importadas,
+        ignoradas,
+        outrasOcorrencias: retorno.titulos.length - liquidacoes.length,
+        extratoId,
+      };
+    });
+  }
+
   async linhasExtrato(tenant: string, empresa: string, q: { contaId?: string; status?: string }) {
     const [linhas, lancs] = await this.d.repositorio.transacao(tenant, async (tx) => [
       await tx.listar<LinhaExtratoErp>(TIPO.extrato, empresa),
@@ -845,12 +920,19 @@ export class ServicoRazao {
       .sort((a, b) => b.dataTransacao.localeCompare(a.dataTransacao))
       .map((l) => {
         if (l.statusConciliacao !== "pendente")
-          return { ...l, scoreConfianca: null, sugestaoLancamentoId: null, sugestaoDescricao: null };
+          return {
+            ...l,
+            scoreConfianca: null,
+            sugestaoLancamentoId: null,
+            sugestaoDescricao: null,
+            motivoSugestao: null,
+          };
         const s = sugerir(l, pendentes, usados);
         if (s) usados.add(s.lancamento.id);
         return {
           ...l,
           scoreConfianca: s?.score ?? null,
+          motivoSugestao: s?.motivo ?? null,
           sugestaoLancamentoId: s?.lancamento.id ?? null,
           sugestaoDescricao: s
             ? `${s.lancamento.descricao} (R$ ${s.lancamento.valor.toFixed(2).replace(".", ",")})`
@@ -878,7 +960,7 @@ export class ServicoRazao {
         l.pagoEm = `${linha.dataTransacao}T12:00:00.000Z`;
       }
       l.contaBancariaId = linha.contaId;
-      l.autenticacaoBancaria = `OFX ${linha.fitid}`;
+      l.autenticacaoBancaria = `${linha.origemArquivo?.startsWith("cnab") ? "CNAB" : "OFX"} ${linha.fitid}`;
       l.atualizadoEm = agora;
       l.historico.push({ em: agora, autor, texto: `Conciliado com o extrato (${linha.fitid}).` });
       linha.statusConciliacao = "conciliado";
@@ -900,9 +982,33 @@ export class ServicoRazao {
   }
 }
 
+const identificador = (v: string | null | undefined) => (v ?? "").replace(/\D/g, "").replace(/^0+/, "");
+
 function sugerir(linha: LinhaExtratoErp, pendentes: LancamentoErp[], usados: Set<string>) {
   const tipo = linha.tipoTransacao === "CREDIT" ? "receita" : "despesa";
-  let melhor: { lancamento: LancamentoErp; score: number } | null = null;
+  // Retorno CNAB: o nosso número (ou o documento) identifica o título; o valor confirma.
+  if (linha.nossoNumero || linha.numeroDocumento) {
+    const nn = identificador(linha.nossoNumero);
+    const doc = (linha.numeroDocumento ?? "").trim();
+    const porTitulo = pendentes.find(
+      (l) =>
+        !usados.has(l.id) &&
+        l.tipo === tipo &&
+        ((nn && identificador(l.documentoRef) === nn) ||
+          (doc && (l.documentoRef === doc || l.id === doc || l.chave === doc))),
+    );
+    if (porTitulo) {
+      const valorConfere = Math.abs(porTitulo.valor - Math.abs(linha.valor)) <= 0.01;
+      return {
+        lancamento: porTitulo,
+        score: valorConfere ? 100 : 60,
+        motivo: valorConfere
+          ? "Nosso número/documento e valor conferem."
+          : "Nosso número/documento confere, mas o valor pago é diferente (juros, desconto ou pagamento parcial): ajuste o lançamento antes de conciliar.",
+      };
+    }
+  }
+  let melhor: { lancamento: LancamentoErp; score: number; motivo: string } | null = null;
   for (const l of pendentes) {
     if (usados.has(l.id) || l.tipo !== tipo || Math.abs(l.valor - Math.abs(linha.valor)) > 0.01) continue;
     const dias = Math.abs((Date.parse(linha.dataTransacao) - Date.parse(l.vencimento)) / 86_400_000);
@@ -910,7 +1016,8 @@ function sugerir(linha: LinhaExtratoErp, pendentes: LancamentoErp[], usados: Set
     let score = dias === 0 ? 90 : 80;
     const desc = linha.descricaoOfx.toLowerCase();
     if (l.contraparteNome && desc.includes(l.contraparteNome.toLowerCase().split(" ")[0] ?? "")) score += 10;
-    if (!melhor || score > melhor.score) melhor = { lancamento: l, score: Math.min(score, 100) };
+    if (!melhor || score > melhor.score)
+      melhor = { lancamento: l, score: Math.min(score, 100), motivo: "Valor igual e data próxima do vencimento." };
   }
   return melhor;
 }
@@ -1158,6 +1265,11 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
     `${P}/conciliacao/upload-ofx`,
     { bodyLimit: 6 * 1024 * 1024 },
     rota(true, (c, req) => servico.importarOfx(c.tenant, c.empresa, req.body)),
+  );
+  app.post(
+    `${P}/conciliacao/upload-cnab`,
+    { bodyLimit: 6 * 1024 * 1024 },
+    rota(true, (c, req) => servico.importarCnab(c.tenant, c.empresa, req.body)),
   );
   app.get(
     `${P}/conciliacao/linhas`,

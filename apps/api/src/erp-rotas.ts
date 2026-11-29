@@ -2602,16 +2602,12 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest) => {
-    return {
-      sucesso: true,
-      titulosBaixados: 4,
-      valorLiquidado: 18450.0,
-      tarifasBancarias: 16.8,
-      conciliacaoD0: true,
-      mensagem: "Arquivo de retorno CNAB processado e títulos baixados no Razão Único.",
-    };
-  });
+  // Respondia "4 títulos baixados" sem ler arquivo nenhum. O retorno CNAB 240/400 é lido de verdade no razão.
+  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Envie o retorno CNAB 240/400 em Financeiro > Conciliação (/api/admin/razao/conciliacao/upload-cnab): a equipe confere as sugestões e concilia.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
   // 13. Perdas, Avarias de Obra & Inventário Cíclico (SPED Bloco K)

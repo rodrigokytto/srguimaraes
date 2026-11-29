@@ -153,6 +153,10 @@ export interface LinhaExtrato {
   scoreConfianca?: number | null;
   sugestaoLancamentoId?: string | null;
   sugestaoDescricao?: string | null;
+  /** Por que o servidor sugeriu o título (nosso número, valor, data). */
+  motivoSugestao?: string | null;
+  origemArquivo?: "ofx" | "cnab240" | "cnab400";
+  nossoNumero?: string | null;
 }
 
 export interface TransacaoTef {

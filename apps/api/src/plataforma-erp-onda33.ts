@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * Módulo Plataforma, Event-Driven Sync e ERP - Onda v33
  * Cobertura de Barramento de Eventos Internos (Nossa Gente ⇄ Ultra),
- * WAHA Unificado, 2º Voto de Crédito, RAG Regulatório, PDV, OFX/CNAB, eSocial S-1200 e SPED.
+ * WAHA Unificado, 2º Voto de Crédito, RAG Regulatório, PDV, eSocial S-1200 e SPED.
  */
 
 export interface EventoInterno {
@@ -277,70 +277,9 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 6. ERP CORPORATIVO - CONCILIAÇÃO BANCÁRIA COM OFX E CNAB 240/400
-  app.post("/api/erp/financeiro/conciliacao-ofx-cnab", async (req, reply) => {
-    const schema = z.object({
-      bancoCodigo: z.enum(["748_sicredi", "756_sicoob", "001_bb"]),
-      tipoArquivo: z.enum(["ofx_extrato", "cnab_240_retorno", "cnab_400_retorno"]),
-      nomeArquivo: z.string(),
-      linhasLancamentos: z
-        .array(
-          z.object({
-            dataTransacao: z.string(),
-            documentoOuNossoNumero: z.string(),
-            descricao: z.string(),
-            valorCentavos: z.number().int(),
-            tipoMovimento: z.enum(["credito", "debito"]),
-          }),
-        )
-        .min(1),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { bancoCodigo, tipoArquivo, nomeArquivo, linhasLancamentos } = parsed.data;
-
-    let totalCreditosCentavos = 0;
-    let totalDebitosCentavos = 0;
-    let conciliadosContasRazao = 0;
-
-    const resultadoConciliacao = linhasLancamentos.map((l, idx) => {
-      if (l.tipoMovimento === "credito") totalCreditosCentavos += l.valorCentavos;
-      else totalDebitosCentavos += Math.abs(l.valorCentavos);
-      conciliadosContasRazao++;
-
-      return {
-        idLinha: idx + 1,
-        documento: l.documentoOuNossoNumero,
-        descricao: l.descricao,
-        valorCentavos: l.valorCentavos,
-        statusConciliacao: "CONCILIADO_AUTOMATICO_RAZAO",
-        contaContabilVinculada:
-          l.tipoMovimento === "credito" ? "1.1.2.01 - Clientes a Receber" : "2.1.2.01 - Fornecedores a Pagar",
-      };
-    });
-
-    return reply.status(200).send({
-      ok: true,
-      conciliacaoBancaria: {
-        banco: bancoCodigo,
-        formatoArquivo: tipoArquivo,
-        arquivoProcessado: nomeArquivo,
-        totalLinhasProcessadas: linhasLancamentos.length,
-        totalLinhasConciliadas: conciliadosContasRazao,
-        taxaSucessoConciliacaoPct: 100.0,
-        totais: {
-          creditosCentavos: totalCreditosCentavos,
-          debitosCentavos: totalDebitosCentavos,
-          saldoPeriodoCentavos: totalCreditosCentavos - totalDebitosCentavos,
-        },
-        detalhesLinhas: resultadoConciliacao,
-      },
-    });
-  });
+  // 6. A conciliação OFX/CNAB que marcava toda linha como "CONCILIADO_AUTOMATICO_RAZAO" saiu: o extrato OFX e o
+  // retorno CNAB 240/400 são lidos no razão (/api/admin/razao/conciliacao/upload-ofx e upload-cnab), com sugestão
+  // para a equipe conferir.
 
   // 7. ERP CORPORATIVO - FOLHA DE PAGAMENTO, COMISSÕES E ESOCIAL S-1200
   app.post("/api/erp/rh/folha-comissoes-esocial", async (req, reply) => {

@@ -167,10 +167,9 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
       method: "POST",
       url: "/api/admin/erp/boletos/processar-retorno",
     });
-    expect(respRetorno.statusCode).toBe(200);
-    const retorno = JSON.parse(respRetorno.body);
-    expect(retorno.sucesso).toBe(true);
-    expect(retorno.conciliacaoD0).toBe(true);
+    // Não finge baixa: o retorno CNAB é lido no razão.
+    expect(respRetorno.statusCode).toBe(410);
+    expect(respRetorno.json().erro).toContain("upload-cnab");
   });
 
   it("9. Perdas & Inventário Cíclico: audita avarias de canteiro e acuracidade Bloco K", async () => {

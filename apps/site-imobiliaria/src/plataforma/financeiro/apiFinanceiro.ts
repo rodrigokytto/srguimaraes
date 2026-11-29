@@ -154,6 +154,18 @@ export const apiFinanceiro = {
     });
   },
 
+  async uploadCnab(
+    contaId: string,
+    arquivo: File,
+  ): Promise<{ layout: string; banco: string; importadas: number; ignoradas: number; outrasOcorrencias: number }> {
+    // Retorno de cobrança CNAB 240/400: o servidor lê e sugere o título; ninguém é baixado só por importar.
+    const conteudo = await arquivo.text();
+    return request("/api/admin/razao/conciliacao/upload-cnab", {
+      method: "POST",
+      body: JSON.stringify({ contaId, conteudo }),
+    });
+  },
+
   async listarLinhasExtrato(contaId?: string, status?: string): Promise<LinhaExtrato[]> {
     const p = new URLSearchParams();
     if (contaId) p.set("contaId", contaId);
