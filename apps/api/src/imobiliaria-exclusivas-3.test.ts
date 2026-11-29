@@ -577,6 +577,24 @@ describe("E11 assistente de condomínio", () => {
     ];
     expect(ratear(100_001, u, "fracao")).toEqual([25_000, 25_000, 50_001]);
     expect(ratear(100, u, "igual")).toEqual([34, 33, 33]);
+    // Frações que somam zero (ou inválidas) não viram NaN: o rateio é recusado com erro claro.
+    const zeradas = [
+      { id: "a", fracaoIdeal: 0 },
+      { id: "b", fracaoIdeal: 0 },
+    ];
+    expect(() => ratear(1_000, zeradas, "fracao")).toThrow(/fração ideal/i);
+    expect(() => ratear(1_000, [{ id: "a", fracaoIdeal: Number.NaN }], "fracao")).toThrow(/fração ideal/i);
+    expect(() =>
+      ratear(
+        1_000,
+        [
+          { id: "a", fracaoIdeal: -1 },
+          { id: "b", fracaoIdeal: 2 },
+        ],
+        "fracao",
+      ),
+    ).toThrow(/fração ideal/i);
+    expect(ratear(1_000, zeradas, "igual")).toEqual([500, 500]);
     const itens = pautaPorRegra({
       competencia: "2026-11",
       despesas: [

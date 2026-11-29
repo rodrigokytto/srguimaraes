@@ -35,6 +35,7 @@ import {
   type DespesaCondominio,
   dimensoesImagem,
   type EquipamentoBairro,
+  ErroRateio,
   ehEquirretangular,
   FONTE_OSM,
   htmlRelatorioInvestimento,
@@ -761,10 +762,16 @@ export async function registrarExclusivasImobiliaria3(app: FastifyInstance, deps
     (await repo.transacao(e.tenantId, (tx) => tx.listar<T>(tipo, e.empresaId))).filter((x) => x.condominioId === id);
   const rateioDe = (c: Condominio, despesas: Despesa[], comp: string) => {
     const doMes = despesas.filter((d) => d.competencia === comp);
-    const linhas = rateioCompetencia(
-      c.unidades.map((u) => ({ id: u.id, fracaoIdeal: u.fracaoIdeal })),
-      doMes,
-    );
+    let linhas: ReturnType<typeof rateioCompetencia>;
+    try {
+      linhas = rateioCompetencia(
+        c.unidades.map((u) => ({ id: u.id, fracaoIdeal: u.fracaoIdeal })),
+        doMes,
+      );
+    } catch (erro) {
+      if (erro instanceof ErroRateio) throw new ErroHttp(400, erro.message);
+      throw erro;
+    }
     return {
       competencia: comp,
       totalCentavos: doMes.reduce((s, d) => s + d.valorCentavos, 0),

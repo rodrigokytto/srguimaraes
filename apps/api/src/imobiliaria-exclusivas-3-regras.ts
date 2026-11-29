@@ -416,10 +416,17 @@ export interface UnidadeRateio {
  * Rateio em centavos que fecha exatamente o total (maior resto): por fração ideal ou em partes iguais.
  * Devolve centavos por unidade, na ordem recebida.
  */
+/** Rateio impossível com os dados gravados (ex.: frações ideais que somam zero). */
+export class ErroRateio extends Error {}
+
 export function ratear(totalCentavos: number, unidades: UnidadeRateio[], modo: "fracao" | "igual"): number[] {
   if (!unidades.length || totalCentavos <= 0) return unidades.map(() => 0);
   const pesos = unidades.map((u) => (modo === "igual" ? 1 : u.fracaoIdeal));
   const soma = pesos.reduce((s, p) => s + p, 0);
+  if (pesos.some((p) => !Number.isFinite(p) || p < 0) || !(soma > 0))
+    throw new ErroRateio(
+      "Rateio por fração ideal impossível: as frações das unidades precisam ser positivas e somar mais que zero.",
+    );
   const brutos = pesos.map((p) => (totalCentavos * p) / soma);
   const base = brutos.map(Math.floor);
   let falta = totalCentavos - base.reduce((s, v) => s + v, 0);
