@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { dispararEventoInternoUltra } from "./PainelBarramentoEventosUltra";
 import PainelComprasEstoqueErpKytto from "./PainelComprasEstoqueErpKytto";
 import PainelConferencia3WaySupplyChain from "./PainelConferencia3WaySupplyChain";
 import PainelFechamentoDiarioErpKytto, { type CaixaPdv, totaisCaixas } from "./PainelFechamentoDiarioErpKytto";
@@ -64,5 +65,29 @@ describe("telas do ERP sobre a operação gravada no servidor", () => {
     expect(t.abertos).toBe(1);
     expect(t.diferencas).toBe(-100);
     expect(totaisCaixas([]).vendas).toBe(0);
+  });
+
+  describe("despacho de evento interno", () => {
+    afterEach(() => vi.unstubAllGlobals());
+    it("leva só os campos permitidos (allowlist): dado pessoal novo não vaza por esquecimento", async () => {
+      const corpos: Array<{ payload: Record<string, unknown> }> = [];
+      vi.stubGlobal("fetch", async (_url: string, init: RequestInit) => {
+        corpos.push(JSON.parse(String(init.body)));
+        return new Response(JSON.stringify({ evento: { trackingId: "t-1", estado: "pendente" } }), {
+          headers: { "content-type": "application/json" },
+        });
+      });
+      await dispararEventoInternoUltra({
+        topico: "EVIDENCIAS_SOCIAIS_IMPRENSA_CONSOLIDADAS",
+        cpf: "000.000.001-91",
+        nomeTitular: "PESSOA FICTÍCIA DE TESTE",
+        email: "pessoa@exemplo.invalid",
+        telefone: "65900000000",
+        fonteId: "PainelTeste",
+        totalPerfisSociais: 2,
+        totalNoticiasImprensa: 1,
+      });
+      expect(corpos[0]?.payload).toEqual({ totalPerfisSociais: 2, totalNoticiasImprensa: 1 });
+    });
   });
 });

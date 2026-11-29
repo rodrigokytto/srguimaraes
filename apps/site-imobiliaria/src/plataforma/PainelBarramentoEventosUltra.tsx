@@ -164,8 +164,14 @@ export interface RespostaDisparoEventoUltra {
 }
 
 /**
- * Despacha um evento interno pelo barramento do servidor. Só os metadados vão no evento: CPF e nome ficam fora
- * (LGPD). Sem resposta do servidor, devolve FALHA com o motivo, sem inventar rastreio nem assinatura.
+ * Campos que podem ir no evento (allowlist): só contagens e metadados sem dado pessoal. Campo novo precisa entrar
+ * aqui de propósito; o que não está na lista (CPF, nome, e-mail, telefone...) nunca sai do navegador.
+ */
+const CAMPOS_EVENTO_ULTRA = ["totalPerfisSociais", "totalNoticiasImprensa", "municipioPolo"] as const;
+
+/**
+ * Despacha um evento interno pelo barramento do servidor. Só os campos da allowlist vão no evento (LGPD).
+ * Sem resposta do servidor, devolve FALHA com o motivo, sem inventar rastreio nem assinatura.
  */
 export async function dispararEventoInternoUltra(payload: {
   topico: string;
@@ -174,7 +180,9 @@ export async function dispararEventoInternoUltra(payload: {
   fonteId?: string;
   [key: string]: unknown;
 }): Promise<RespostaDisparoEventoUltra> {
-  const { cpf: _cpf, nomeTitular: _nome, ...semDadosPessoais } = payload;
+  const semDadosPessoais = Object.fromEntries(
+    CAMPOS_EVENTO_ULTRA.filter((campo) => payload[campo] !== undefined).map((campo) => [campo, payload[campo]]),
+  );
   const falha = (erro: string): RespostaDisparoEventoUltra => ({
     sucesso: false,
     statusSincronizacao: "FALHA",
