@@ -97,7 +97,19 @@ export interface OrdemResolve {
   } | null;
   observacao: string;
   status: StatusOrdem;
-  cobranca: { link: string; registradaEm: string } | null;
+  cobranca: {
+    link: string;
+    registradaEm: string;
+    /** Cobrança criada no provedor (Asaas): Pix dinâmico do provedor e baixa só pelo webhook dele. */
+    provedor?: "asaas";
+    asaasId?: string;
+    pixCopiaECola?: string;
+    pixQrCode?: string;
+    valorCentavos?: number;
+    vencimento?: string;
+    ambiente?: "homologacao" | "producao";
+    situacao?: "pendente" | "paga" | "cancelada";
+  } | null;
   pagamento: { confirmadoEm: string; forma: string; autor: string } | null;
   origem: "loja" | "equipe" | "whatsapp" | "imobiliaria";
   consentimento: { finalidade: "atendimento"; em: string };
@@ -371,7 +383,11 @@ export class ServicoResolve {
       agendamento: o.agendamento
         ? { data: o.agendamento.data, faixa: o.agendamento.faixa, tecnico: o.agendamento.tecnicoNome }
         : null,
-      cobranca: o.cobranca?.link ?? null,
+      cobranca: o.cobranca && o.cobranca.situacao !== "cancelada" ? o.cobranca.link : null,
+      pixCopiaECola:
+        o.cobranca?.provedor === "asaas" && o.cobranca.situacao === "pendente"
+          ? (o.cobranca.pixCopiaECola ?? null)
+          : null,
       pago: !!o.pagamento,
       linhaDoTempo: o.historico
         .filter((h) => h.status !== "nota")
@@ -457,11 +473,68 @@ export class ServicoResolve {
     const d = z.object({ forma: z.enum(["pix", "boleto", "cartao", "dinheiro", "transferencia"]) }).parse(dados);
     const ordem = await this.alterar(tenant, empresa, protocolo, (o) => {
       if (o.pagamento) throw new ErroResolve("Pagamento já confirmado.", 409);
+      // Pix e boleto cobrados no provedor só são baixados pelo aviso dele (nada de "pago" sem dinheiro).
+      if (o.cobranca?.provedor === "asaas" && o.cobranca.situacao === "pendente" && ["pix", "boleto"].includes(d.forma))
+        throw new ErroResolve("Esta ordem tem cobrança no Asaas: a baixa do Pix/boleto chega pelo webhook.", 409);
       o.pagamento = { confirmadoEm: this.iso(), forma: d.forma, autor };
       o.historico.push({ em: this.iso(), status: "pagamento", texto: "Pagamento confirmado.", autor });
     });
     await this.d.aoConfirmarPagamento?.(tenant, empresa, ordem).catch(() => undefined);
     return ordem;
+  }
+
+  /** Grava a cobrança criada no provedor (Asaas) na ordem. */
+  async registrarCobrancaProvedor(
+    tenant: string,
+    empresa: string,
+    autor: string,
+    protocolo: string,
+    c: NonNullable<OrdemResolve["cobranca"]>,
+  ) {
+    return this.alterar(tenant, empresa, protocolo, (o) => {
+      if (o.pagamento) throw new ErroResolve("Pagamento já confirmado.", 409);
+      o.cobranca = c;
+      o.historico.push({ em: this.iso(), status: "cobranca", texto: "Cobrança Pix/boleto criada no Asaas.", autor });
+    });
+  }
+
+  /**
+   * Baixa pelo provedor (webhook autenticado): confere a cobrança e o valor, grava o pagamento e lança no razão.
+   * Devolve `novo: false` para aviso repetido.
+   */
+  async confirmarPagamentoProvedor(
+    tenant: string,
+    empresa: string,
+    protocolo: string,
+    p: { asaasId: string; valorCentavos: number; data: string; forma: string },
+  ) {
+    let novo = false;
+    const ordem = await this.alterar(tenant, empresa, protocolo, (o) => {
+      if (!o.cobranca || o.cobranca.asaasId !== p.asaasId) throw new ErroResolve("Cobrança não confere.", 409);
+      if (o.pagamento) return;
+      if (o.cobranca.valorCentavos && p.valorCentavos < o.cobranca.valorCentavos)
+        throw new ErroResolve("Valor pago menor que o cobrado.", 409);
+      novo = true;
+      o.cobranca.situacao = "paga";
+      o.pagamento = { confirmadoEm: p.data, forma: p.forma, autor: "asaas" };
+      o.historico.push({
+        em: this.iso(),
+        status: "pagamento",
+        texto: "Pagamento confirmado pelo Asaas.",
+        autor: "asaas",
+      });
+    });
+    if (novo) await this.d.aoConfirmarPagamento?.(tenant, empresa, ordem).catch(() => undefined);
+    return { ordem, novo };
+  }
+
+  /** Cobrança apagada ou estornada no provedor antes do pagamento. */
+  async cancelarCobrancaProvedor(tenant: string, empresa: string, protocolo: string, asaasId: string) {
+    return this.alterar(tenant, empresa, protocolo, (o) => {
+      if (!o.cobranca || o.cobranca.asaasId !== asaasId || o.pagamento) return;
+      o.cobranca.situacao = "cancelada";
+      o.historico.push({ em: this.iso(), status: "cobranca", texto: "Cobrança cancelada no Asaas.", autor: "asaas" });
+    });
   }
 
   /** Leitura de uma ordem (usada pela operação: técnico, garantia, avaliação). */

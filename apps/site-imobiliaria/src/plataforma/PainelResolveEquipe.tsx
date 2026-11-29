@@ -272,6 +272,9 @@ function AcoesOrdem({
     ordem.valorCombinadoCentavos !== null ? String(ordem.valorCombinadoCentavos / 100).replace(".", ",") : "",
   );
   const [link, setLink] = useState(ordem.cobranca?.link ?? "");
+  const [pagadorNome, setPagadorNome] = useState(ordem.cliente.nome);
+  const [pagadorDoc, setPagadorDoc] = useState("");
+  const asaasPendente = ordem.cobranca?.provedor === "asaas" && ordem.cobranca.situacao === "pendente";
   const [nota, setNota] = useState("");
   const podeAgendar = ["recebida", "agendada"].includes(ordem.status);
   return (
@@ -333,6 +336,56 @@ function AcoesOrdem({
           </button>
         </div>
       )}
+      {!ordem.pagamento && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          {asaasPendente ? (
+            <span style={{ wordBreak: "break-all" }}>
+              Cobrança no Asaas ({reaisCentavos(ordem.cobranca?.valorCentavos ?? null)}, vence{" "}
+              {ordem.cobranca?.vencimento}): a baixa chega pelo webhook.{" "}
+              {ordem.cobranca?.link && (
+                <a href={ordem.cobranca.link} target="_blank" rel="noopener noreferrer">
+                  Fatura
+                </a>
+              )}
+              {ordem.cobranca?.pixCopiaECola && (
+                <code style={{ display: "block" }}>{ordem.cobranca.pixCopiaECola}</code>
+              )}
+            </span>
+          ) : (
+            <>
+              <input
+                placeholder="Nome de quem paga"
+                value={pagadorNome}
+                onChange={(e) => setPagadorNome(e.target.value)}
+                style={botao}
+              />
+              <input
+                placeholder="CPF/CNPJ (vai só ao Asaas)"
+                value={pagadorDoc}
+                onChange={(e) => setPagadorDoc(e.target.value)}
+                style={botao}
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                style={botao}
+                disabled={!pagadorNome || pagadorDoc.replace(/\D/g, "").length < 11}
+                onClick={() =>
+                  agir(async () => {
+                    await resolveEquipe.cobrancaAsaas(ordem.protocolo, {
+                      nomePagador: pagadorNome,
+                      cpfCnpjPagador: pagadorDoc,
+                    });
+                    setPagadorDoc("");
+                  })
+                }
+              >
+                Gerar Pix/boleto (Asaas)
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <input
           placeholder="Link de pagamento (Asaas, Mercado Pago…)"
@@ -357,8 +410,8 @@ function AcoesOrdem({
             }
           >
             <option value="">Confirmar pagamento recebido…</option>
-            <option value="pix">Pix</option>
-            <option value="boleto">Boleto</option>
+            {!asaasPendente && <option value="pix">Pix</option>}
+            {!asaasPendente && <option value="boleto">Boleto</option>}
             <option value="cartao">Cartão</option>
             <option value="dinheiro">Dinheiro</option>
             <option value="transferencia">Transferência</option>

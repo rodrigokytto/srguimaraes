@@ -27,7 +27,7 @@ describe("Resolve IA Avançada - Onda v32", () => {
     expect(orc.totalOrcamentoCentavos).toBeGreaterThan(0);
     expect(orc.mensagemFormatadaWhatsApp).toContain("RESOLVE CASA NOVA · ORÇAMENTO EXPRESS");
     expect(orc.mensagemFormatadaWhatsApp).toContain("SINAPI-MT");
-    expect(orc.pixCopiaEColaEmv).toContain("000201");
+    expect(orc).not.toHaveProperty("pixCopiaEColaEmv");
   });
 
   it("deve aplicar taxa de deslocamento para bairros periféricos de Tangará da Serra", () => {

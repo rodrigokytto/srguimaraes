@@ -47,7 +47,18 @@ export interface OrdemResolve {
   } | null;
   observacao: string;
   status: StatusOrdemResolve;
-  cobranca: { link: string; registradaEm: string } | null;
+  cobranca: {
+    link: string;
+    registradaEm: string;
+    provedor?: "asaas";
+    asaasId?: string;
+    pixCopiaECola?: string;
+    pixQrCode?: string;
+    valorCentavos?: number;
+    vencimento?: string;
+    ambiente?: "homologacao" | "producao";
+    situacao?: "pendente" | "paga" | "cancelada";
+  } | null;
   pagamento: { confirmadoEm: string; forma: string; autor: string } | null;
   origem: string;
   historico: { em: string; status: string; texto: string; autor: string }[];
@@ -83,6 +94,8 @@ export interface AcompanhamentoResolve {
   valorCombinadoCentavos: number | null;
   agendamento: { data: string; faixa: FaixaHorario; tecnico: string } | null;
   cobranca: string | null;
+  /** Pix copia e cola gerado pelo provedor (Asaas) enquanto a cobrança está pendente. */
+  pixCopiaECola?: string | null;
   pago: boolean;
   linhaDoTempo: { em: string; status: string; texto: string }[];
 }
@@ -155,6 +168,9 @@ export const resolveEquipe = {
     fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/status`, enviar("POST", { status, nota })),
   cobranca: (protocolo: string, link: string) =>
     fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/cobranca`, enviar("POST", { link })),
+  /** Cobrança da ordem no Asaas (Pix dinâmico e boleto do provedor); o CPF/CNPJ vai só ao provedor. */
+  cobrancaAsaas: (protocolo: string, dados: { nomePagador: string; cpfCnpjPagador: string }) =>
+    fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/cobranca-asaas`, enviar("POST", dados)),
   pagamento: (protocolo: string, forma: string) =>
     fetchPainel<{ ordem: OrdemResolve }>(`${P}/ordens/${protocolo}/pagamento`, enviar("POST", { forma })),
   nota: (protocolo: string, texto: string) =>

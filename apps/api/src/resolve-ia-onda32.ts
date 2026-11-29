@@ -25,7 +25,6 @@ import {
   promptOrcamento,
   promptTriagem,
 } from "./ia-onda33.ts";
-import { gerarPayloadPixCopiaECola } from "./imobiliaria-exclusivas-regras.ts";
 
 // =============================================================================================================
 // 1. Catálogo SINAPI-MT e Regras de Precificação Regional
@@ -121,7 +120,6 @@ export interface OrcamentoExpressIaResultado {
   totalOrcamentoFormatado: string;
   mensagemFormatadaWhatsApp: string;
   linkAprovacaoDigital: string;
-  pixCopiaEColaEmv: string;
 }
 
 export function gerarOrcamentoExpressIa(dados: {
@@ -221,9 +219,6 @@ export function gerarOrcamentoExpressIa(dados: {
   const totalOrcamentoFormatado = `R$ ${(totalOrcamentoCentavos / 100).toFixed(2).replace(".", ",")}`;
   const linkAprovacaoDigital = `https://casanova.kytto.com.br/resolve/aceite-orcamento?id=${id}`;
 
-  // Pix EMV simplificado com CRC16
-  const pixCopiaEColaEmv = `00020126580014br.gov.bcb.pix0136casanova-resolve-${id.slice(0, 8)}520400005303986540${(totalOrcamentoCentavos / 100).toFixed(2)}5802BR5925CASANOVA RESOLVE SERVICOS6016TANGARA DA SERRA62070503***6304ABCD`;
-
   const msgWhatsApp =
     `*RESOLVE CASA NOVA · ORÇAMENTO EXPRESS*\n` +
     `Olá, *${dados.clienteNome}*! Seu orçamento para atendimento no bairro *${dados.bairro}* foi gerado com sucesso por IA.\n\n` +
@@ -237,8 +232,7 @@ export function gerarOrcamentoExpressIa(dados: {
       : `\n🚗 Deslocamento: *Isento* (Bairro Central)`) +
     `\n\n💰 *VALOR TOTAL: ${totalOrcamentoFormatado}*\n` +
     `🛡️ *Garantia Legal CDC Art. 26:* 90 dias com Nota Fiscal inclusa.\n\n` +
-    `👉 *Aprovar e Agendar Visita pelo Link:*\n${linkAprovacaoDigital}\n\n` +
-    `_Ou copie o código Pix abaixo para pagamento imediato do sinal de agendamento._`;
+    `👉 *Aprovar e Agendar Visita pelo Link:*\n${linkAprovacaoDigital}`;
 
   return {
     id,
@@ -253,7 +247,6 @@ export function gerarOrcamentoExpressIa(dados: {
     totalOrcamentoFormatado,
     mensagemFormatadaWhatsApp: msgWhatsApp,
     linkAprovacaoDigital,
-    pixCopiaEColaEmv,
   };
 }
 
@@ -651,8 +644,6 @@ export function emitirNfseTangaraDaSerra(dados: {
 
 export interface DepsResolveIa extends DepsProtecao {
   ia?: IaOnda33;
-  /** Recebedor do Pix do orçamento (chave da empresa). Sem ele, o orçamento sai sem Pix. */
-  pix?: { chave: string; nome: string; cidade: string };
 }
 
 const EQUIPE = ["portal.gerenciar", "acesso.gerenciar", "erp.catalogo.gravar"];
@@ -735,16 +726,6 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
     const deslocamento = BAIRROS_SEM_DESLOCAMENTO.some((b) => semAcento(body.bairro).includes(b)) ? 0 : 2500;
     const preco = precificar(escolha.itens, TABELA_RESOLVE, body.bdiPct, deslocamento);
     if (preco.itens.length === 0) avisos.push("Nenhum item da tabela serve: responda as perguntas e orce na visita.");
-    let pix: string | null = null;
-    if (deps?.pix && preco.totalCentavos > 0) {
-      pix = gerarPayloadPixCopiaECola({
-        chavePix: deps.pix.chave,
-        nomeRecebedor: deps.pix.nome,
-        cidadeRecebedor: deps.pix.cidade,
-        valorReais: preco.totalCentavos / 100,
-        txid: `ORC${Date.now().toString(36).toUpperCase()}`,
-      }).payloadCompleto;
-    } else if (preco.totalCentavos > 0) avisos.push("Chave Pix da Resolve não configurada: orçamento sem Pix.");
     return reply.send({
       ok: true,
       motor,
@@ -757,7 +738,6 @@ export function registrarRotasResolveIa(app: FastifyInstance, deps?: DepsResolve
       perguntasAoCliente: escolha.perguntas,
       bdiPct: body.bdiPct,
       ...preco,
-      pixCopiaECola: pix,
       avisos,
     });
   });

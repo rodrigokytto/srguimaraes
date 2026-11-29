@@ -1395,18 +1395,15 @@ registrarRotasResolveIa(app, {
   sessao: sessaoVigente,
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   ia: iaOnda33,
-  pix: process.env.RESOLVE_PIX_CHAVE
-    ? {
-        chave: process.env.RESOLVE_PIX_CHAVE,
-        nome: process.env.RESOLVE_PIX_NOME ?? "RESOLVE CASA NOVA",
-        cidade: process.env.RESOLVE_PIX_CIDADE ?? "TANGARA DA SERRA",
-      }
-    : undefined,
 });
 registrarResolveOnda11(app, {
   sessao: sessaoVigente,
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  repositorio: registros("dados"),
+  servico: servicoResolve,
   sinapi: sinapiResolve,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);
