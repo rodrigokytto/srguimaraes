@@ -39,23 +39,17 @@ describe("Novas Fontes Integradas & Sincronização por Eventos Internos", () =>
     expect(html).toContain("78.41.90.22.18-84-RFB");
   });
 
-  it("PainelBarramentoEventosUltra renderiza topologia do barramento e eventos canônicos", () => {
+  it("PainelBarramentoEventosUltra mostra o outbox do servidor, sem evento fixo nem dado pessoal", () => {
     const html = renderToString(
       React.createElement(PainelBarramentoEventosUltra, {
-        proponente: {
-          cpf: "000.000.001-91",
-          nome: "PESSOA FICTÍCIA DE TESTE",
-          score: 840,
-          renda: 31000,
-        },
+        proponente: { cpf: "000.000.001-91", nome: "PESSOA FICTÍCIA DE TESTE" },
       }),
     );
 
-    expect(html).toContain("Barramento de Eventos Internos (EDA)");
-    expect(html).toContain("Nossa Gente RH / DP (uisa Biorrefinaria)");
-    expect(html).toContain("Ultra Construtora ERP");
-    expect(html).toContain("Kytto Enterprise EventBus");
-    expect(html).toContain("Disparar Evento Interno Agora");
-    expect(html).toContain("nossagente.pessoa.qualificacao_sincronizada");
+    expect(html).toContain("Eventos do ERP (outbox)");
+    expect(html).toContain("Reprocessar pendentes");
+    expect(html).not.toContain("000.000.001-91");
+    expect(html).not.toContain("PESSOA FICTÍCIA");
+    expect(html).not.toMatch(/evt-0498|nossagente\.pessoa\.qualificacao_sincronizada/);
   });
 });

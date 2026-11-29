@@ -38,6 +38,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import AvaliacoesResolve from "../components/AvaliacoesResolve";
+import CheckoutMercadoriasLoja from "../components/CheckoutMercadoriasLoja";
 import ModalAgendamentoAtendente from "../components/ModalAgendamentoAtendente";
 import ModalCadastroParceiroPrestador from "../components/ModalCadastroParceiroPrestador";
 import ModalCentralOrdensResolve from "../components/ModalCentralOrdensResolve";
@@ -740,6 +741,13 @@ export default function LojaResolvePublica({
     };
   }, []);
 
+  // Mercadorias do catálogo do ERP no agendamento: compradas pelo checkout da loja (pedido gravado e cobrança).
+  const mercadoriasNoAgendamento = useMemo(() => {
+    const mercadorias = new Set(catalogoErpPublico.filter((i) => i.tipo !== "servico").map((i) => i.id));
+    return servicosAgendando
+      .filter((s) => mercadorias.has(s.id))
+      .map((s) => ({ itemId: s.id, titulo: s.titulo, quantidade: s.quantidade }));
+  }, [catalogoErpPublico, servicosAgendando]);
   const servicosCatalogoErp = useMemo<ServicoResolveCatalogoErp[]>(
     () => catalogoErpPublico.map(converterItemCatalogoErpParaServico),
     [catalogoErpPublico],
@@ -6189,6 +6197,9 @@ export default function LojaResolvePublica({
               </div>
             )}
 
+            {passoAgendamento === 4 && mercadoriasNoAgendamento.length > 0 && (
+              <CheckoutMercadoriasLoja site={SITE} itens={mercadoriasNoAgendamento} />
+            )}
             {/* ETAPA 4: Identificação do Cliente & Pagamento */}
             {passoAgendamento === 4 && (
               <form onSubmit={confirmarAgendamentoAutonomoFinal}>
