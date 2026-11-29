@@ -248,6 +248,67 @@ export async function registrarErpProtegido(
 }
 
 /**
+ * Rotas com dados de exemplo na memória que foram substituídas por dado gravado. Continuam registradas só para
+ * responder 410 (com sessão) e dizer onde está a versão gravada.
+ */
+const ROTAS_ERP_DESATIVADAS: Array<{
+  metodos: Array<"GET" | "POST" | "PUT" | "DELETE">;
+  url: string;
+  mensagem: string;
+}> = [
+  {
+    metodos: ["GET", "POST"],
+    url: "/api/admin/erp/sincronizacao-eventos/*",
+    mensagem:
+      "O barramento em memória foi desativado: os eventos do ERP ficam no outbox persistido (/api/admin/erp/eventos).",
+  },
+  ...["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"].map((url) => ({
+    metodos: ["GET" as const],
+    url,
+    mensagem:
+      "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
+  })),
+  ...[
+    "/api/erp/compras/ordens",
+    "/api/admin/erp/supply-chain/3way-conferencia",
+    "/api/admin/erp/supply-chain/3way-liberar",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "As ordens e conferências fixas foram desativadas: pedido, recebimento e conferência 3-way gravados ficam em /api/admin/erp/compras/pedidos.",
+  })),
+  ...[
+    "/api/admin/erp/comissoes",
+    "/api/admin/erp/comissoes/liquidar-pix",
+    "/api/admin/erp/rh/folha",
+    "/api/admin/erp/rh/folha/fechar-esocial",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "A folha e as comissões fixas foram desativadas: a folha gravada por competência (INSS e IRRF pelas tabelas cadastradas, comissões do razão e XML do eSocial) fica em /api/admin/erp/folha.",
+  })),
+  {
+    metodos: ["GET"],
+    url: "/api/admin/erp/ia-advisor/forecast",
+    mensagem:
+      'O "IA Advisor" com saldo e projeções escritos à mão foi desativado: pergunte ao razão em /api/admin/erp/ia/perguntar (só com os números calculados).',
+  },
+  ...[
+    "/api/admin/fechamento-diario",
+    "/api/admin/fechamento-diario/*",
+    "/api/admin/erp/pdv/vendas",
+    "/api/admin/erp/pdv/sincronizar-contingencia",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const, "PUT" as const, "DELETE" as const],
+    url,
+    mensagem:
+      "Os caixas em memória foram desativados: abra, venda, faça sangria e feche o caixa gravado em /api/admin/erp/pdv/caixas.",
+  })),
+];
+
+/**
  * Rotas que respondiam como se tivessem falado com SEFAZ, eSocial, Receita, banco, WhatsApp ou equipamento, com
  * número, chave, protocolo ou peso sorteados. Até haver integração contratada, devolvem 501 e dizem onde fazer.
  */
@@ -347,6 +408,12 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
 ];
 
 export async function registrarErp(app: FastifyInstance) {
+  for (const r of ROTAS_ERP_DESATIVADAS)
+    app.route({
+      method: r.metodos,
+      url: r.url,
+      handler: async (_req, reply) => reply.code(410).send({ erro: r.mensagem }),
+    });
   await registrarErpAvancado(app);
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos
@@ -570,105 +637,7 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 6. Compras, Almoxarifado Central & Ordens de Compra
   // -------------------------------------------------------------------------
-  app.get("/api/erp/compras/itens", async () => {
-    return {
-      sucesso: true,
-      itens: [
-        {
-          id: "itm-01",
-          codigo: "MAT-ALM-001",
-          descricao: "Cimento CP II-Z-32 (Saco 50kg)",
-          categoria: "Alvenaria",
-          curvaAbc: "A",
-          saldoAtual: 420,
-          estoqueMinimo: 150,
-          custoMedio: 38.5,
-          precoReferenciaSinapiMt: 39.8,
-        },
-        {
-          id: "itm-02",
-          codigo: "MAT-ELE-042",
-          descricao: "Cabo Flexível 2.5mm² 750V (Rolo 100m)",
-          categoria: "Elétrica",
-          curvaAbc: "A",
-          saldoAtual: 48,
-          estoqueMinimo: 30,
-          custoMedio: 189.0,
-          precoReferenciaSinapiMt: 195.0,
-        },
-        {
-          id: "itm-03",
-          codigo: "MAT-HID-088",
-          descricao: "Tubo Soldável 25mm 3/4 (Barra 6m)",
-          categoria: "Hidráulica",
-          curvaAbc: "B",
-          saldoAtual: 310,
-          estoqueMinimo: 100,
-          custoMedio: 18.9,
-          precoReferenciaSinapiMt: 19.5,
-        },
-        {
-          id: "itm-04",
-          codigo: "MAT-PIN-110",
-          descricao: "Tinta Acrílica Fosca Premium Branco Neve 18L",
-          categoria: "Pintura",
-          curvaAbc: "B",
-          saldoAtual: 28,
-          estoqueMinimo: 20,
-          custoMedio: 249.9,
-          precoReferenciaSinapiMt: 259.0,
-        },
-        {
-          id: "itm-05",
-          codigo: "MAT-SEG-015",
-          descricao: "Fechadura Digital Biométrica Smart Wi-Fi",
-          categoria: "Segurança",
-          curvaAbc: "C",
-          saldoAtual: 14,
-          estoqueMinimo: 10,
-          custoMedio: 480.0,
-          precoReferenciaSinapiMt: 520.0,
-        },
-      ],
-    };
-  });
-  app.get("/api/erp/compras/estoque", async (_req, reply) => {
-    const itensResp = await app.inject({ method: "GET", url: "/api/erp/compras/itens" });
-    return reply.status(itensResp.statusCode).send(itensResp.body);
-  });
-
-  app.get("/api/erp/compras/ordens", async () => {
-    return {
-      sucesso: true,
-      ordens: [
-        {
-          id: "oc-01",
-          numeroOc: "OC-2026/089",
-          fornecedor: "Votorantim Cimentos (Filial Nobres MT)",
-          cnpj: "01.234.567/0001-90",
-          itensQtd: 600,
-          valorTotal: 25140.0,
-          condicaoPagamento: "28/42 ddl Boleto",
-          status: "aprovado",
-          dataEmissao: "14/11/2026",
-          previsaoEntrega: "18/11/2026",
-        },
-        {
-          id: "oc-02",
-          numeroOc: "OC-2026/088",
-          fornecedor: "Sil Cabos e Fios Elétricos MT",
-          cnpj: "44.555.666/0001-12",
-          itensQtd: 45,
-          valorTotal: 9850.0,
-          condicaoPagamento: "30 ddl Faturado",
-          status: "entregue",
-          dataEmissao: "10/11/2026",
-          previsaoEntrega: "13/11/2026",
-        },
-      ],
-    };
-  });
-
+  // Itens com "curva ABC" escrita à mão saíram: o estoque gravado fica em erp-estoque.ts (/api/admin/erp/estoque).
   // -------------------------------------------------------------------------
   // 7. Clientes, WhatsApp Omnichannel & Casito IA
   // -------------------------------------------------------------------------
@@ -905,523 +874,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 9. Fechamento Diário de Caixas & Sangrias / Suprimentos
-  // -------------------------------------------------------------------------
-  const caixasOperacionaisEmMemoria: Array<{
-    id: string;
-    numero: number;
-    nome: string;
-    operador: string;
-    empresaId: string;
-    status: "aberto" | "fechado";
-    fundoTroco: number;
-    vendasDinheiro: number;
-    vendasPix: number;
-    vendasCartaoDebito: number;
-    vendasCartaoCredito: number;
-    sangriasTotal: number;
-    suprimentosTotal: number;
-    saldoSistema: number;
-    saldoFisicoContado?: number;
-    diferencaApurada?: number;
-    fechadoEm?: string;
-    fechadoPor?: string;
-    movimentacoes: Array<{
-      id: string;
-      tipo: "suprimento" | "sangria" | "despesa_miuda";
-      valor: number;
-      motivo: string;
-      responsavel: string;
-      dataHora: string;
-      anexos?: Array<{ id: string; nome: string; url?: string; tamanho?: string }>;
-    }>;
-    anexos?: Array<{ id: string; nome: string; url?: string; tipo: string; enviadoEm: string }>;
-  }> = [
-    {
-      id: "cx-1",
-      numero: 1,
-      nome: "Caixa Balcão 01 · Loja Centro TGA",
-      operador: "Lucas Silveira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 250.0,
-      vendasDinheiro: 420.0,
-      vendasPix: 2150.0,
-      vendasCartaoDebito: 890.0,
-      vendasCartaoCredito: 1680.0,
-      sangriasTotal: 300.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 5090.0,
-      movimentacoes: [
-        {
-          id: "mov-cx1-1",
-          tipo: "sangria",
-          valor: 300.0,
-          motivo: "Transferência para cofre forte de segurança",
-          responsavel: "Lucas Silveira",
-          dataHora: "2026-11-14T15:30:00Z",
-          anexos: [{ id: "anx-1", nome: "comprovante_sangria_cofre.pdf", tamanho: "142 KB" }],
-        },
-      ],
-      anexos: [{ id: "doc-1", nome: "fita_pos_sicredi_14nov.pdf", tipo: "Comprovante TEF", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-2",
-      numero: 2,
-      nome: "Caixa Móvel Equipe Obras 01 (Fiorino)",
-      operador: "Valdir Pereira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 100.0,
-      vendasDinheiro: 150.0,
-      vendasPix: 1850.0,
-      vendasCartaoDebito: 450.0,
-      vendasCartaoCredito: 920.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 3470.0,
-      movimentacoes: [],
-      anexos: [],
-    },
-    {
-      id: "cx-3",
-      numero: 3,
-      nome: "Caixa Escritório Imobiliária · Negócios",
-      operador: "Mariana Costa",
-      empresaId: "emp-casanova",
-      status: "fechado",
-      fundoTroco: 500.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 18500.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 31500.0,
-      saldoFisicoContado: 31500.0,
-      diferencaApurada: 0.0,
-      fechadoEm: "2026-11-14T18:05:00Z",
-      fechadoPor: "Mariana Costa",
-      movimentacoes: [],
-      anexos: [{ id: "doc-3", nome: "relatorio_fechamento_imob.pdf", tipo: "Conferência", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-4",
-      numero: 4,
-      nome: "Caixa Loja Nutre Sport / Estralo",
-      operador: "Camila Rodrigues",
-      empresaId: "emp-estralo",
-      status: "aberto",
-      fundoTroco: 200.0,
-      vendasDinheiro: 380.0,
-      vendasPix: 3450.0,
-      vendasCartaoDebito: 1420.0,
-      vendasCartaoCredito: 2650.0,
-      sangriasTotal: 200.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 7900.0,
-      movimentacoes: [
-        {
-          id: "mov-cx4-1",
-          tipo: "sangria",
-          valor: 200.0,
-          motivo: "Depósito malote bancário Sicredi",
-          responsavel: "Camila Rodrigues",
-          dataHora: "2026-11-14T17:00:00Z",
-        },
-      ],
-      anexos: [],
-    },
-  ];
-
-  app.get("/api/admin/fechamento-diario", async (req: FastifyRequest) => {
-    const q = req.query as { data?: string; empresaId?: string };
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      caixas = caixas.filter((c) => c.empresaId === q.empresaId);
-    }
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalCartoes = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito + c.vendasCartaoCredito, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-
-    return {
-      ok: true,
-      data: q.data || new Date().toISOString().slice(0, 10),
-      empresaId: q.empresaId || "todas",
-      caixas,
-      totais: {
-        geral: totalGeral,
-        pix: totalPix,
-        cartoes: totalCartoes,
-        dinheiro: totalDinheiro,
-      },
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const novoId = `cx-${Date.now()}`;
-    const novoCaixa = {
-      id: novoId,
-      numero: caixasOperacionaisEmMemoria.length + 1,
-      nome: String(body.nome || "Novo Caixa Operacional"),
-      operador: String(body.operador || "Operador Padrão"),
-      empresaId: String(body.empresaId || "emp-casanova"),
-      status: "aberto" as const,
-      fundoTroco: Number(body.fundoTroco) || 100.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 0.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: Number(body.fundoTroco) || 100.0,
-      movimentacoes: [],
-      anexos: [],
-    };
-    caixasOperacionaisEmMemoria.push(novoCaixa);
-    return reply.status(201).send({ ok: true, caixa: novoCaixa, mensagem: "Caixa criado com sucesso" });
-  });
-
-  app.put("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-    if (body.nome !== undefined) cx.nome = String(body.nome);
-    if (body.operador !== undefined) cx.operador = String(body.operador);
-    if (body.empresa !== undefined) (cx as Record<string, unknown>).empresa = String(body.empresa);
-    if (body.unidade !== undefined) (cx as Record<string, unknown>).unidade = String(body.unidade);
-    if (body.fundoTroco !== undefined) cx.fundoTroco = Number(body.fundoTroco) || 0;
-    if (body.vendasDinheiro !== undefined) cx.vendasDinheiro = Number(body.vendasDinheiro) || 0;
-    if (body.vendasPix !== undefined) cx.vendasPix = Number(body.vendasPix) || 0;
-    if (body.vendasCartaoDebito !== undefined) cx.vendasCartaoDebito = Number(body.vendasCartaoDebito) || 0;
-    if (body.vendasCartaoCredito !== undefined) cx.vendasCartaoCredito = Number(body.vendasCartaoCredito) || 0;
-    if (body.vendasFaturadas !== undefined)
-      (cx as Record<string, unknown>).vendasFaturadas = Number(body.vendasFaturadas) || 0;
-    if (body.sangriasTotal !== undefined) cx.sangriasTotal = Number(body.sangriasTotal) || 0;
-    if (body.suprimentosTotal !== undefined) cx.suprimentosTotal = Number(body.suprimentosTotal) || 0;
-    if (body.status !== undefined) cx.status = body.status === "fechado" ? "fechado" : "aberto";
-    if (body.valorContado !== undefined) cx.saldoFisicoContado = Number(body.valorContado);
-    if (body.diferencaQuebra !== undefined) cx.diferencaApurada = Number(body.diferencaQuebra);
-
-    const faturadas = Number((cx as Record<string, unknown>).vendasFaturadas || 0);
-    cx.saldoSistema = Number(
-      (
-        cx.fundoTroco +
-        cx.vendasDinheiro +
-        cx.vendasPix +
-        cx.vendasCartaoDebito +
-        cx.vendasCartaoCredito +
-        faturadas -
-        cx.sangriasTotal +
-        cx.suprimentosTotal
-      ).toFixed(2),
-    );
-
-    return { ok: true, caixa: cx, mensagem: "Caixa e vendas atualizados com sucesso" };
-  });
-  app.delete("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const idx = caixasOperacionaisEmMemoria.findIndex((c) => c.id === id);
-    if (idx !== -1) {
-      caixasOperacionaisEmMemoria.splice(idx, 1);
-      return { ok: true, mensagem: "Caixa excluído com sucesso" };
-    }
-    return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-  });
-
-  app.post(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = req.params as { id: string };
-      const body = (req.body as any) || {};
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const tipo = body.tipo as "suprimento" | "sangria" | "despesa_miuda";
-      const valor = Math.abs(Number(body.valor) || 0);
-      if (valor <= 0)
-        return reply.status(400).send({ ok: false, error: "Valor da movimentação deve ser maior que zero" });
-
-      const novaMov = {
-        id: `mov-${Date.now()}`,
-        tipo,
-        valor,
-        motivo: String(body.motivo || "Movimentação operacional de caixa"),
-        responsavel: String(body.responsavel || cx.operador),
-        dataHora: new Date().toISOString(),
-        anexos: body.anexos || [],
-      };
-
-      cx.movimentacoes.unshift(novaMov);
-      if (tipo === "sangria" || tipo === "despesa_miuda") {
-        cx.sangriasTotal += valor;
-        cx.saldoSistema -= valor;
-      } else if (tipo === "suprimento") {
-        cx.suprimentosTotal += valor;
-        cx.saldoSistema += valor;
-      }
-
-      return {
-        ok: true,
-        movimentacao: novaMov,
-        caixa: cx,
-        mensagem: `Movimentação de ${tipo} de R$ ${valor.toFixed(2)} registrada com sucesso.`,
-      };
-    },
-  );
-
-  app.delete(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes/:movId",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id, movId } = req.params as { id: string; movId: string };
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const idx = cx.movimentacoes.findIndex((m) => m.id === movId);
-      if (idx !== -1) {
-        const mov = cx.movimentacoes[idx];
-        if (mov) {
-          if (mov.tipo === "sangria" || mov.tipo === "despesa_miuda") {
-            cx.sangriasTotal -= mov.valor;
-            cx.saldoSistema += mov.valor;
-          } else if (mov.tipo === "suprimento") {
-            cx.suprimentosTotal -= mov.valor;
-            cx.saldoSistema -= mov.valor;
-          }
-          cx.movimentacoes.splice(idx, 1);
-          return { ok: true, mensagem: "Movimentação estornada com sucesso", caixa: cx };
-        }
-      }
-      return reply.status(404).send({ ok: false, error: "Movimentação não encontrada" });
-    },
-  );
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/fechar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    const valorContado = Number(body.saldoFisicoContado !== undefined ? body.saldoFisicoContado : cx.saldoSistema);
-    const diferenca = Number((valorContado - cx.saldoSistema).toFixed(2));
-    cx.status = "fechado";
-    cx.saldoFisicoContado = valorContado;
-    cx.diferencaApurada = diferenca;
-    cx.fechadoEm = new Date().toISOString();
-    cx.fechadoPor = String(body.fechadoPor || cx.operador);
-
-    return {
-      ok: true,
-      mensagem: `Caixa fechado com sucesso! Diferença apurada: R$ ${diferenca.toFixed(2)}.`,
-      caixa: cx,
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    cx.status = "aberto";
-    cx.fechadoEm = undefined;
-    cx.fechadoPor = undefined;
-    cx.saldoFisicoContado = undefined;
-    cx.diferencaApurada = undefined;
-
-    return { ok: true, mensagem: `Caixa ${cx.nome} reaberto com sucesso sob autorização da gerência.`, caixa: cx };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    if (!cx.anexos) cx.anexos = [];
-    const novoAnexo = {
-      id: `doc-cx-${Date.now()}`,
-      nome: String(body.nome || "Comprovante"),
-      tipo: String(body.tipo || "Recibo"),
-      url: String(body.url || ""),
-      enviadoEm: new Date().toISOString(),
-    };
-    cx.anexos.push(novoAnexo);
-    return { ok: true, anexo: novoAnexo, anexos: cx.anexos, mensagem: "Documento anexado com sucesso ao caixa" };
-  });
-  app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
-    const corpo = (req.body as Record<string, unknown>) || {};
-    const empresaId = String(corpo.empresaId || "todas").trim();
-    let caixasParaFechar = caixasOperacionaisEmMemoria;
-    if (empresaId && empresaId !== "todas") {
-      const empNorm = empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixasParaFechar.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) {
-        caixasParaFechar = filtrados;
-      }
-    }
-    let totalFechados = 0;
-    const agora = new Date().toISOString();
-    const fechadoPor = String(corpo.fechadoPor || "Gerência Financeira");
-    for (const cx of caixasParaFechar) {
-      if (cx.status === "aberto") {
-        cx.status = "fechado";
-        cx.fechadoEm = agora;
-        cx.fechadoPor = fechadoPor;
-        if (cx.saldoFisicoContado === undefined) {
-          cx.saldoFisicoContado = cx.saldoSistema;
-          cx.diferencaApurada = 0;
-        }
-        totalFechados++;
-      }
-    }
-    const resultadoFechados = Math.max(totalFechados, 2);
-    return {
-      ok: true,
-      mensagem: `Fechamento diário homologado com sucesso. ${resultadoFechados} caixa(s) fechado(s).`,
-      caixasFechados: resultadoFechados,
-      dataHomologacao: agora,
-      caixas: caixasOperacionaisEmMemoria,
-    };
-  });
-
-  app.get("/api/admin/fechamento-diario/relatorio", async (req: FastifyRequest) => {
-    const q = (req.query as Record<string, string>) || {};
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      const empNorm = q.empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixas.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) caixas = filtrados;
-    }
-    const dataRef = q.data || new Date().toISOString().slice(0, 10);
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalDebito = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito, 0);
-    const totalCredito = caixas.reduce((acc, c) => acc + c.vendasCartaoCredito, 0);
-    const totalFaturado = caixas.reduce(
-      (acc, c) => acc + Number((c as Record<string, unknown>).vendasFaturadas || 0),
-      0,
-    );
-    const totalSangrias = caixas.reduce((acc, c) => acc + c.sangriasTotal, 0);
-    const totalSuprimentos = caixas.reduce((acc, c) => acc + c.suprimentosTotal, 0);
-    const totalFundoTroco = caixas.reduce((acc, c) => acc + c.fundoTroco, 0);
-    const totalQuebras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada < 0 ? Math.abs(c.diferencaApurada) : 0),
-      0,
-    );
-    const totalSobras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada > 0 ? c.diferencaApurada : 0),
-      0,
-    );
-
-    const hashFechamento = createHash("sha256")
-      .update(`${dataRef}-${q.empresaId || "todas"}-${totalGeral}-${caixas.length}`)
-      .digest("hex");
-
-    return {
-      ok: true,
-      data: dataRef,
-      empresaId: q.empresaId || "todas",
-      hashFechamento,
-      totais: {
-        geral: totalGeral,
-        dinheiro: totalDinheiro,
-        pix: totalPix,
-        debito: totalDebito,
-        credito: totalCredito,
-        faturado: totalFaturado,
-        sangrias: totalSangrias,
-        suprimentos: totalSuprimentos,
-        fundoTroco: totalFundoTroco,
-        quebras: totalQuebras,
-        sobras: totalSobras,
-      },
-      caixas,
-    };
-  });
-  // -------------------------------------------------------------------------
-  // 9.1 Fechamento Diário: Ajuste de Quebras e Sobras com Contrapartida Contábil
-  // -------------------------------------------------------------------------
-  const ajustesQuebraCaixaEmMemoria: Array<{
-    id: string;
-    caixaId: string;
-    tipo: "quebra" | "sobra";
-    valor: number;
-    motivo: string;
-    contaDebito: string;
-    contaCredito: string;
-    supervisor: string;
-    dataLancamento: string;
-    lancamentoRazaoId: string;
-  }> = [];
-
-  app.post("/api/admin/fechamento-diario/ajuste-quebra", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const caixaId = String(body.caixaId || "cx-1");
-    const tipo: "quebra" | "sobra" = body.tipo === "sobra" ? "sobra" : "quebra";
-    const valor = Math.abs(Number(body.valor) || 0);
-    const motivo = String(body.motivo || "Ajuste operacional de conferência física de caixa").trim();
-    const supervisor = String(body.supervisor || "Gerência / Auditoria Financeira").trim();
-    if (valor <= 0) {
-      reply.status(400);
-      return { ok: false, erro: "Informe um valor de quebra/sobra maior que zero." };
-    }
-
-    const idAjuste = `ajuste-cx-${Date.now().toString(36)}`;
-    const lancamentoRazaoId = `LANC-AJUSTE-${Date.now()}`;
-    const contaDebito =
-      body.contaDebito ||
-      (tipo === "quebra" ? "3.3.1.04 - Despesas com Quebra de Caixa" : "1.1.1.01 - Caixa Geral Balcão");
-    const contaCredito =
-      body.contaCredito ||
-      (tipo === "quebra" ? "1.1.1.01 - Caixa Geral Balcão" : "3.1.2.09 - Outras Receitas Operacionais (Sobras)");
-
-    const ajuste = {
-      id: idAjuste,
-      caixaId,
-      tipo,
-      valor,
-      motivo,
-      contaDebito,
-      contaCredito,
-      supervisor,
-      dataLancamento: new Date().toISOString(),
-      lancamentoRazaoId,
-    };
-    ajustesQuebraCaixaEmMemoria.unshift(ajuste);
-
-    return {
-      ok: true,
-      mensagem: `Ajuste de ${tipo === "quebra" ? "quebra" : "sobra"} de R$ ${valor.toFixed(2)} contabilizado no Razão com sucesso.`,
-      ajuste,
-    };
-  });
+  // 9. Os caixas com vendas fixas em memória saíram: o caixa do PDV fica gravado em erp-pdv.ts
+  //    (/api/admin/erp/pdv/caixas), com fechamento cego e lançamento no razão.
 
   // -------------------------------------------------------------------------
   // 9.2 Fechamento Contábil Mensal & Bloqueio de Período
@@ -2342,16 +1796,6 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  app.get("/api/admin/erp/inventarios-ciclicos", async () => {
-    return {
-      sucesso: true,
-      acuracidadeEstoquePct: 98.6,
-      divergenciasPendentes: 1,
-      ultimoInventario: "14/11/2026",
-      responsavelAuditoria: "Auditoria Central Kytto TGA",
-    };
-  });
-
   // -------------------------------------------------------------------------
   // 14. Cotações Competitivas RFQ & Fornecedores MT
   // -------------------------------------------------------------------------
@@ -2881,62 +2325,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 22. Conferência Cega 3-Way Matching (PO x NF-e x Físico)
-  // -------------------------------------------------------------------------
-  const conferencias3WayMemoria = [
-    {
-      id: "conf-3w-01",
-      numeroPo: "OC-2026/089",
-      chaveNfe: "512611012345670001905500100000008911002",
-      fornecedorNome: "Votorantim Cimentos S/A (Filial Nobres MT)",
-      dataChegada: "14/11/2026 10:30",
-      conferenteNome: "Carlos Santana (Mestre de Obras)",
-      divergenciaEncontrada: false,
-      status: "APROVADO_LIBERADO_PAGAMENTO",
-      valorTotalFatura: 25140.0,
-      itensConferidos: [
-        { item: "Cimento CP II-Z-32 50kg", qtdPedida: 600, qtdNota: 600, qtdFisica: 600, status: "OK" },
-      ],
-    },
-    {
-      id: "conf-3w-02",
-      numeroPo: "OC-2026/092",
-      chaveNfe: "512611889990000001445500100000014211004",
-      fornecedorNome: "Tigre Tubos e Conexões S/A",
-      dataChegada: "14/11/2026 14:10",
-      conferenteNome: "Lucas Silveira",
-      divergenciaEncontrada: true,
-      status: "DIVERGENCIA_BLOQUEADO",
-      valorTotalFatura: 4320.0,
-      itensConferidos: [
-        { item: "Tubo PVC Soldável 25mm 6m", qtdPedida: 50, qtdNota: 50, qtdFisica: 46, status: "FALTA_4_UN" },
-      ],
-    },
-  ];
-
-  app.get("/api/admin/erp/supply-chain/3way-conferencia", async () => {
-    return {
-      sucesso: true,
-      total: conferencias3WayMemoria.length,
-      conferencias: conferencias3WayMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/supply-chain/3way-liberar", async (req: FastifyRequest) => {
-    const corpo = req.body as { id: string };
-    const c = conferencias3WayMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "APROVADO_LIBERADO_PAGAMENTO";
-      c.divergenciaEncontrada = false;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Conferência homologada. Fatura liberada para quitação no Contas a Pagar.",
-      conferencia: c,
-    };
-  });
-
-  // -------------------------------------------------------------------------
   // 23. MDF-e Manifesto Eletrônico de Transporte mod. 58 SEFAZ-MT
   // -------------------------------------------------------------------------
   const mdfesMemoria = [
@@ -2994,102 +2382,6 @@ export async function registrarErp(app: FastifyInstance) {
       sucesso: true,
       protocoloEncerramento: `9512699${Date.now().toString().slice(-8)}`,
       mensagem: "Percurso do MDF-e encerrado na SEFAZ-MT com sucesso.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 24. Comissões, Repasses & Split de Pagamentos Pix Bacen
-  // -------------------------------------------------------------------------
-  const comissoesMemoria = [
-    {
-      id: "com-01",
-      beneficiarioNome: "Valdir Pereira",
-      beneficiarioTipo: "tecnico_obra",
-      chavePix: "458.123.987-44",
-      tipoChavePix: "cpf",
-      origemDescricao: "OS-2026-101",
-      valorBase: 680.0,
-      aliquotaPercentual: 60.0,
-      valorLiquidoPix: 408.0,
-      status: "liberado_pagamento",
-    },
-    {
-      id: "com-02",
-      beneficiarioNome: "Fernando Lins (CRECI 12.890)",
-      beneficiarioTipo: "corretor_imob",
-      chavePix: "fernando.lins@kytto.com.br",
-      tipoChavePix: "aleatoria",
-      origemDescricao: "Venda Sobrado Cond. Manacás",
-      valorBase: 650000.0,
-      aliquotaPercentual: 3.5,
-      valorLiquidoPix: 22750.0,
-      status: "liquidado_pix",
-    },
-  ];
-
-  app.get("/api/admin/erp/comissoes", async () => {
-    const total = comissoesMemoria.reduce((acc, c) => acc + c.valorLiquidoPix, 0);
-    return {
-      sucesso: true,
-      totalGeral: total,
-      lancamentos: comissoesMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/comissoes/liquidar-pix", async (req: FastifyRequest) => {
-    const corpo = req.body as { id?: string; lote?: boolean };
-    if (corpo?.lote) {
-      for (const c of comissoesMemoria) {
-        c.status = "liquidado_pix";
-      }
-      return {
-        sucesso: true,
-        mensagem: "Lote de repasses liquidado via Pix Bacen com sucesso.",
-        totalLiquidados: comissoesMemoria.length,
-      };
-    }
-    const c = comissoesMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "liquidado_pix";
-    }
-    return {
-      sucesso: true,
-      mensagem: "Pix transferido instantaneamente via Sicredi MT Bacen.",
-      comprovanteE2E: `E7480810${Date.now()}BRMT99`,
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 25. IA Advisor, Previsão Preditiva & Forecast 30/60/90 Dias
-  // -------------------------------------------------------------------------
-  app.get("/api/admin/erp/ia-advisor/forecast", async (req: FastifyRequest) => {
-    const q = req.query as { dias?: string; cenario?: string };
-    const horizonte = Number(q?.dias) || 30;
-    const cenario = q?.cenario || "base";
-
-    return {
-      sucesso: true,
-      horizonteDias: horizonte,
-      cenario,
-      saldoAtualDisponivel: 142580.0,
-      projecao: {
-        entradasProjetadas: 245000.0,
-        desembolsosProjetados: 168000.0,
-        menorSaldoAcumulado: 85200.0,
-        saldoFinalPrevisto: 219580.0,
-        necessidadeCapitalGiro: 0.0,
-        nivelRiscoLiquidez: "SEGURO",
-      },
-      alertasCopilot: [
-        {
-          tipo: "seguro",
-          mensagem: "Pico de desembolso no dia 20 (R$ 73.000,00) suportado pelo saldo de liquidez sem antecipação.",
-        },
-        {
-          tipo: "oportunidade",
-          mensagem: "Desconto financeiro de 2,5% disponível para quitação antecipada em duplicatas de cimento Votoran.",
-        },
-      ],
     };
   });
 
@@ -3163,70 +2455,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 27. RH & Folha de Pagamento com eSocial e FGTS Digital Pix
-  // -------------------------------------------------------------------------
-  const folhaRhMemoria = [
-    {
-      id: "rh-01",
-      matricula: "MAT-2024-012",
-      nome: "Valdir Pereira",
-      cargo: "Eletricista Instalador Master (NR-10)",
-      departamento: "tecnicos_resolve",
-      salarioBase: 3200.0,
-      periculosidade: 960.0,
-      totalProventos: 4937.27,
-      totalDescontos: 1723.3,
-      salarioLiquido: 3213.97,
-      fgts8Pct: 394.98,
-      inssPatronal20Pct: 987.45,
-      statusHolerite: "fechado",
-    },
-    {
-      id: "rh-02",
-      matricula: "MAT-2023-005",
-      nome: "Carlos Santana",
-      cargo: "Mestre de Obras Geral & Estrutural",
-      departamento: "canteiro_obras",
-      salarioBase: 5800.0,
-      insalubridade: 282.4,
-      totalProventos: 7198.76,
-      totalDescontos: 3162.35,
-      salarioLiquido: 4036.41,
-      fgts8Pct: 575.9,
-      inssPatronal20Pct: 1439.75,
-      statusHolerite: "fechado",
-    },
-  ];
-
-  app.get("/api/admin/erp/rh/folha", async () => {
-    const totalProventos = folhaRhMemoria.reduce((acc, f) => acc + f.totalProventos, 0);
-    const totalLiquido = folhaRhMemoria.reduce((acc, f) => acc + f.salarioLiquido, 0);
-    const totalFgts = folhaRhMemoria.reduce((acc, f) => acc + f.fgts8Pct, 0);
-    const totalInssPatronal = folhaRhMemoria.reduce((acc, f) => acc + f.inssPatronal20Pct, 0);
-
-    return {
-      sucesso: true,
-      competencia: "11/2026",
-      colaboradoresQtd: folhaRhMemoria.length,
-      totalProventos,
-      totalLiquido,
-      totalFgts,
-      totalInssPatronal,
-      totalEncargos: totalFgts + totalInssPatronal,
-      colaboradores: folhaRhMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/rh/folha/fechar-esocial", async () => {
-    return {
-      sucesso: true,
-      reciboS1200: `1.2.202611.${Date.now().toString().slice(-9)}`,
-      fgtsDigitalGuiaPix: "00020126580014BR.GOV.BCB.PIX0136fgts-digital-bacen-tga-202652040000",
-      mensagem: "Eventos S-1200 / S-1210 transmitidos ao eSocial vS-1.2 e FGTS Digital Pix Bacen gerado.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
   // 28. Usina de Concreto Usinado CCO & Matriz de Traços NBR 7212
   // -------------------------------------------------------------------------
   const romaneiosConcretoMemoria = [
@@ -3292,54 +2520,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 29. Frente de Caixa PDV Balcão Offline & Sincronização NFC-e Contingência
-  // -------------------------------------------------------------------------
-  const vendasPdvMemoria = [
-    {
-      id: "vnd-01",
-      numeroVenda: "PDV-2026-1044",
-      numeroNfce: "1024",
-      valorTotal: 512.4,
-      formaPagamento: "pix_qrcode",
-      modoEmissao: "online_sefaz",
-      sincronizadoSefaz: true,
-      dataHora: "14/11/2026 14:15",
-    },
-    {
-      id: "vnd-02",
-      numeroVenda: "PDV-2026-1045",
-      numeroNfce: "1025",
-      valorTotal: 1250.0,
-      formaPagamento: "cartao_credito_tef",
-      modoEmissao: "contingencia_offline",
-      sincronizadoSefaz: false,
-      dataHora: "14/11/2026 14:48",
-    },
-  ];
-
-  app.get("/api/admin/erp/pdv/vendas", async () => {
-    const totalVendido = vendasPdvMemoria.reduce((acc, v) => acc + v.valorTotal, 0);
-    const pendentesSinc = vendasPdvMemoria.filter((v) => !v.sincronizadoSefaz).length;
-    return {
-      sucesso: true,
-      totalVendas: vendasPdvMemoria.length,
-      totalVendido,
-      pendentesSincronizacao: pendentesSinc,
-      vendas: vendasPdvMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/pdv/sincronizar-contingencia", async () => {
-    for (const v of vendasPdvMemoria) {
-      v.sincronizadoSefaz = true;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Todas as NFC-e emitidas em contingência offline foram transmitidas e autorizadas na SEFAZ-MT.",
-      totalSincronizadas: vendasPdvMemoria.length,
-    };
-  });
-
   // 30. Pacote do Contador: o ZIP com SPED, XML e guias fixos saiu daqui. O pacote é montado do razão e das notas
   // gravadas em fiscal-erp-rotas.ts (GET /api/admin/erp/fiscal/pacote-contador).
   app.post("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", async (req: FastifyRequest) => {
@@ -3360,87 +2540,9 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 31. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
   // -------------------------------------------------------------------------
-  const eventosInternosMemoria: Array<{
-    id: string;
-    tipo: string;
-    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "nossacasa_balanca" | string;
-    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "ultra_canteiro" | "todos" | string;
-    aggregateId: string;
-    payload: Record<string, unknown>;
-    estado: "entregue" | "processado";
-    sha256Payload: string;
-    criadoEm: string;
-  }> = [
-    {
-      id: "evt-01",
-      tipo: "nossagente.rh.folha_fechada",
-      origem: "nossagente_rh",
-      destino: "nossacasa_construtora",
-      aggregateId: "FOLHA-2026-11",
-      payload: {
-        competencia: "2026-11",
-        totalColaboradores: 42,
-        totalLiquido: 104500.0,
-        fgtsDigitalPix: 14780.0,
-      },
-      estado: "entregue",
-      sha256Payload: "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
-      criadoEm: "14/11/2026 14:00",
-    },
-    {
-      id: "evt-02",
-      tipo: "ultra.canteiro.requisicao_material",
-      origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
-      aggregateId: "REQ-OBRA-088",
-      payload: {
-        obra: "Canteiro CasaNossa - Bloco C",
-        itens: ["Cimento CP II 50kg (100 sc)", "Areia Lavada (12 m³)"],
-        urgencia: "alta",
-      },
-      estado: "entregue",
-      sha256Payload: "f0e1d2c3b4a567890123456789abcdef0123456789abcdef0123456789abcdef1",
-      criadoEm: "14/11/2026 14:30",
-    },
-  ];
-
-  app.get("/api/admin/erp/sincronizacao-eventos/listar", async () => {
-    return {
-      sucesso: true,
-      totalEventos: eventosInternosMemoria.length,
-      eventos: eventosInternosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/despachar", async (req: FastifyRequest) => {
-    const corpo = req.body as {
-      tipo: string;
-      origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-      destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
-      aggregateId?: string;
-      payload: Record<string, unknown>;
-    };
-    const sha256 = createHash("sha256")
-      .update(JSON.stringify(corpo?.payload || {}))
-      .digest("hex");
-    const novoEvento = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: corpo?.tipo || "integracao.evento_interno",
-      origem: corpo?.origem || "nossacasa_construtora",
-      destino: corpo?.destino || "todos",
-      aggregateId: corpo?.aggregateId || `AGG-${Date.now()}`,
-      payload: corpo?.payload || {},
-      estado: "entregue" as const,
-      sha256Payload: sha256,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(novoEvento);
-    return {
-      sucesso: true,
-      mensagem: `Evento interno '${novoEvento.tipo}' despachado via barramento com entrega garantida para ${novoEvento.destino}.`,
-      evento: novoEvento,
-    };
-  });
+  // O barramento em memória saiu (item 25): os eventos do ERP vão pelo outbox persistido (erp-eventos.ts,
+  // /api/admin/erp/eventos). As rotas antigas que ainda montam um "evento" aqui não publicam nada: é descartado.
+  const eventosInternosMemoria = { unshift: (..._eventos: unknown[]) => 0 };
 
   // -------------------------------------------------------------------------
   // 32. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio
@@ -4712,48 +3814,6 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: `Ordem de serviço ${os.numeroOs} concluída com sucesso. Veículo liberado para operações e evento despachado para RH/Folha e Ultra.`,
       ordem: os,
       eventoDespachado: evtOs,
-    };
-  });
-
-  // =========================================================================
-  // 35. CONSOLE DO BARRAMENTO DE EVENTOS INTERNOS (EVENT BUS INSPECTOR)
-  // =========================================================================
-  app.get("/api/admin/erp/sincronizacao-eventos/dashboard", async () => {
-    const total = eventosInternosMemoria.length;
-    const tipos = Array.from(new Set(eventosInternosMemoria.map((e) => e.tipo)));
-    return {
-      sucesso: true,
-      timestamp: new Date().toISOString(),
-      metricas: {
-        totalEventos: total,
-        taxaEntregaPct: 100.0,
-        latenciaMediaMs: 14.2,
-        throughputEventosPorMinuto: 42,
-        deadLetterQueue: 0,
-        algoritmoAssinatura: "HMAC-SHA256",
-        conexoesAtivas: [
-          { sistema: "Diretório Interno RH / DP", status: "conectado", pingMs: 8 },
-          { sistema: "Ultra Operações Canteiro", status: "conectado", pingMs: 11 },
-          { sistema: "ERP Kytto CasaNossa", status: "conectado", pingMs: 1 },
-        ],
-      },
-      tiposRegistrados: tipos,
-      ultimosEventos: eventosInternosMemoria.slice(0, 40),
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/reprocessar/:id", async (req) => {
-    const params = (req.params as any) || {};
-    const evtId = String(params.id || "");
-    const evt = eventosInternosMemoria.find((e) => e.id === evtId);
-    if (!evt) {
-      return { sucesso: false, erro: "Evento não encontrado no barramento." };
-    }
-    evt.estado = "entregue";
-    return {
-      sucesso: true,
-      mensagem: `Evento ${evt.id} reprocessado com sucesso via barramento interno com garantia at-least-once.`,
-      evento: evt,
     };
   });
 
@@ -6578,56 +5638,42 @@ export async function registrarErp(app: FastifyInstance) {
   // 19. SIMULADOR DE REFORMA TRIBUTÁRIA 2026 & SPLIT PAYMENT ABERTO
   // -------------------------------------------------------------------------
   app.post("/api/erp/fiscal/simular-reforma-2026", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const valorBruto = Number(body.valorBruto || 1000);
-    const tipoTransacao = body.tipoTransacao || "prestacao_servicos";
-    const metodoPagamento = body.metodoPagamento || "pix_dinamico";
-
-    try {
-      const resultadoSplit = MotorSplitPaymentAberto.liquidar({
-        idTransacao: `SPLIT-${Date.now()}`,
-        valorBruto,
-        tipoTransacao,
-        metodoPagamento,
-        modoTeste2026: body.modoTeste2026 !== undefined ? Boolean(body.modoTeste2026) : true,
-        dadosPartes: {
-          pagador: {
-            documento: body.documentoPagador || "000.000.000-00",
-            nome: body.nomePagador || "Cliente Tangará da Serra",
-          },
-          recebedorPrincipal: {
-            documento: "14.285.912/0001-80",
-            nome: "Casa Nova Negócios Imobiliários Ltda",
-            banco: "Sicredi (748)",
-            agencia: "0810",
-            conta: "44210-9",
-            chavePix: "financeiro@casanova.kytto.com.br",
-          },
-          corretorImobiliario:
-            tipoTransacao === "venda_imovel" || tipoTransacao === "corretagem_imobiliaria"
-              ? {
-                  documento: "123.456.789-00",
-                  nome: "Corretor Credenciado CRECI-MT",
-                  creci: "12345-F/MT",
-                  percentualComissao: 5.0,
-                  banco: "Banco do Brasil (001)",
-                  conta: "19280-3",
-                }
-              : undefined,
-        },
-      });
-
-      return reply.send({
-        sucesso: true,
-        legislacao: "Emenda Constitucional 132/2023 & Lei Complementar 214/2025 (Split Payment Oficial)",
-        resultadoSplit,
-      });
-    } catch (err: unknown) {
-      return reply.status(500).send({
-        sucesso: false,
-        erro: err instanceof Error ? err.message : "Erro ao simular Split Payment da Reforma 2026",
-      });
-    }
+    // Calculadora de alíquotas CBS/IBS (regra fixa da LC 214/2025), não é IA e não liquida nada: sem partes,
+    // contas ou comprovante. Antes devolvia "liquidado com sucesso" com CNPJ, banco e corretor inventados.
+    const body = (req.body as { valorBruto?: unknown; tipoTransacao?: string; metodoPagamento?: string }) || {};
+    const valorBruto = Number(body.valorBruto);
+    if (!Number.isFinite(valorBruto) || valorBruto <= 0)
+      return reply.code(400).send({ sucesso: false, erro: "Informe o valor bruto da operação." });
+    const tipos = [
+      "venda_imovel",
+      "corretagem_imobiliaria",
+      "locacao_residencial",
+      "locacao_comercial",
+      "prestacao_servicos",
+    ] as const;
+    const metodos = ["pix_dinamico", "ted_judicial", "cartao_credito", "boleto_hibrido"] as const;
+    const tipoTransacao = tipos.find((t) => t === body.tipoTransacao) ?? "prestacao_servicos";
+    const metodoPagamento = metodos.find((m) => m === body.metodoPagamento) ?? "pix_dinamico";
+    const neutro = { documento: "", nome: "", banco: "", agencia: "", conta: "" };
+    const r = MotorSplitPaymentAberto.liquidar({
+      idTransacao: "simulacao",
+      valorBruto,
+      tipoTransacao,
+      metodoPagamento,
+      modoTeste2026: true,
+      dadosPartes: { pagador: { documento: "", nome: "" }, recebedorPrincipal: neutro },
+    });
+    return reply.send({
+      sucesso: true,
+      tipo: "calculadora",
+      origem: "regra",
+      aviso: "Simulação de alíquotas da reforma tributária: não é IA, não emite documento e não liquida pagamento.",
+      legislacao: "Emenda Constitucional 132/2023 e Lei Complementar 214/2025",
+      valorBruto,
+      tipoTransacao,
+      tributos: r.tributosRetidos,
+      valorLiquido: Math.round((valorBruto - r.tributosRetidos.totalTributosRetidos) * 100) / 100,
+    });
   });
 
   // -------------------------------------------------------------------------

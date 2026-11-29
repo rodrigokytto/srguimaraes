@@ -17,28 +17,17 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     }
   });
 
-  it("2. Fechamento Diário: confere caixas balcão/móveis e executa homologação", async () => {
+  it("2. Fechamento Diário: os caixas em memória foram desativados (410) (caixa gravado em erp-pdv.ts)", async () => {
     const app = await prepararApp();
-    const respCaixas = await app.inject({
-      method: "GET",
-      url: "/api/admin/fechamento-diario?data=2026-11-14",
-    });
-    expect(respCaixas.statusCode).toBe(200);
-    const dados = JSON.parse(respCaixas.body);
-    expect(dados.ok).toBe(true);
-    expect(Array.isArray(dados.caixas)).toBe(true);
-    expect(dados.totais).toHaveProperty("geral");
-    expect(dados.totais).toHaveProperty("pix");
-
-    const respFech = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/executar",
-      payload: { empresaId: "casanossa", fecharCaixasAbertos: true },
-    });
-    expect(respFech.statusCode).toBe(200);
-    const fechamento = JSON.parse(respFech.body);
-    expect(fechamento.ok).toBe(true);
-    expect(fechamento.caixasFechados).toBeGreaterThan(0);
+    for (const [method, url] of [
+      ["GET", "/api/admin/fechamento-diario?data=2026-11-14"],
+      ["POST", "/api/admin/fechamento-diario/executar"],
+      ["POST", "/api/admin/fechamento-diario/ajuste-quebra"],
+      ["GET", "/api/admin/erp/pdv/vendas"],
+      ["POST", "/api/admin/erp/pdv/sincronizar-contingencia"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("3. Patrimônio & Ativos: lista bens tombados com depreciação linear", async () => {
@@ -63,26 +52,11 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(kpis.patrimonio.totalBens).toBe(6);
   });
 
-  it("4. Compras & Almoxarifado Central: lista estoque ABC e ordens de compra", async () => {
+  it("4. Compras & Almoxarifado: as listas fixas foram desativados (410) (estoque em erp-estoque.ts, compras em erp-compras.ts)", async () => {
     const app = await prepararApp();
-    const respEstoque = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/estoque",
-    });
-    expect(respEstoque.statusCode).toBe(200);
-    const estoque = JSON.parse(respEstoque.body);
-    expect(estoque.sucesso).toBe(true);
-    expect(Array.isArray(estoque.itens)).toBe(true);
-    expect(estoque.itens[0]).toHaveProperty("curvaAbc");
-    expect(estoque.itens[0]).toHaveProperty("precoReferenciaSinapiMt");
-
-    const respOrdens = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/ordens",
-    });
-    expect(respOrdens.statusCode).toBe(200);
-    const ordens = JSON.parse(respOrdens.body);
-    expect(ordens.sucesso).toBe(true);
+    for (const url of ["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(410);
+    }
   });
 
   it("5. WhatsApp Cloud API & NPS: avalia canal oficial e régua de atendimento", async () => {
@@ -177,14 +151,8 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(perdas.totalPerdas).toBeGreaterThan(0);
     expect(perdas.perdas[0]).toHaveProperty("custoTotalPerda");
 
-    const respInv = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/inventarios-ciclicos",
-    });
-    expect(respInv.statusCode).toBe(200);
-    const inv = JSON.parse(respInv.body);
-    expect(inv.sucesso).toBe(true);
-    expect(inv.acuracidadeEstoquePct).toBeGreaterThanOrEqual(95);
+    // A acuracidade fixa de 98,6% saiu (estoque gravado em erp-estoque.ts).
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/inventarios-ciclicos" })).statusCode).toBe(410);
   });
 
   it("10. Cotações RFQ Fornecedores MT: compara propostas e homologa menor preço", async () => {
@@ -376,28 +344,15 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(reg.nivelRisco).toBe("ZERO");
   });
 
-  it("18. Conferência Cega 3-Way Matching: confronta PO, NF-e e Físico e libera fatura", async () => {
+  it("18. Conferência 3-Way fixa desativada (410): compras gravadas em erp-compras.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/supply-chain/3way-conferencia",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.total).toBeGreaterThanOrEqual(2);
-    expect(dados.conferencias[0]).toHaveProperty("status");
-    expect(dados.conferencias[0]).toHaveProperty("itensConferidos");
-
-    const respLiberar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/supply-chain/3way-liberar",
-      payload: { id: dados.conferencias[1].id },
-    });
-    expect(respLiberar.statusCode).toBe(200);
-    const lib = JSON.parse(respLiberar.body);
-    expect(lib.sucesso).toBe(true);
-    expect(lib.conferencia.status).toBe("APROVADO_LIBERADO_PAGAMENTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/supply-chain/3way-conferencia"],
+      ["POST", "/api/admin/erp/supply-chain/3way-liberar"],
+      ["GET", "/api/erp/compras/ordens"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("19. MDF-e mod. 58 SEFAZ-MT: lista cargas com averbação RCTR-C e encerra percurso", async () => {
@@ -424,43 +379,29 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(enc).toHaveProperty("protocoloEncerramento");
   });
 
-  it("20. Comissões, Repasses & Split Pix: calcula rateio e liquida em lote no Pix Bacen", async () => {
+  it("20. Comissões fixas desativadas (410): comissões do razão na folha gravada (erp-folha.ts)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/comissoes",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalGeral).toBeGreaterThan(0);
-    expect(dados.lancamentos[0]).toHaveProperty("chavePix");
-    expect(dados.lancamentos[0]).toHaveProperty("aliquotaPercentual");
-
-    const respLote = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/comissoes/liquidar-pix",
-      payload: { lote: true },
-    });
-    expect(respLote.statusCode).toBe(200);
-    const lote = JSON.parse(respLote.body);
-    expect(lote.sucesso).toBe(true);
-    expect(lote.totalLiquidados).toBe(dados.lancamentos.length);
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/comissoes" })).statusCode).toBe(410);
   });
 
-  it("21. IA Advisor & Forecast 90d: projeta fluxo preditivo e analisa risco de liquidez", async () => {
+  it("21. IA Advisor fixo desativado (410): perguntas ao razão em erp-perguntas.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/ia-advisor/forecast?dias=60&cenario=base",
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/ia-advisor/forecast" })).statusCode).toBe(410);
+  });
+
+  it("21.1 Simulador da reforma é calculadora rotulada, sem liquidação nem partes inventadas", async () => {
+    const app = await prepararApp();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/simular-reforma-2026",
+      payload: { valorBruto: 1000, tipoTransacao: "prestacao_servicos" },
     });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.horizonteDias).toBe(60);
-    expect(dados.projecao).toHaveProperty("saldoFinalPrevisto");
-    expect(dados.projecao.nivelRiscoLiquidez).toBe("SEGURO");
-    expect(dados.alertasCopilot.length).toBeGreaterThan(0);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ tipo: "calculadora", origem: "regra" });
+    expect(r.body).not.toMatch(/liquidado|Sicredi|CRECI|14\.285/i);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/fiscal/simular-reforma-2026", payload: {} })).statusCode,
+    ).toBe(400);
   });
 
   it("22. Retenções Tributárias Fonte & Reinf: apura INSS, ISSQN CNO e transmite DCTFWeb", async () => {
@@ -488,29 +429,9 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(transm).toHaveProperty("protocoloDctfWeb");
   });
 
-  it("23. RH & Folha de Pagamento: proventos com periculosidade NR-10 e fechamento eSocial S-1200", async () => {
+  it("23. Folha fixa desativada (410): folha gravada por competência em erp-folha.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/rh/folha",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.colaboradoresQtd).toBeGreaterThanOrEqual(2);
-    expect(dados.totalProventos).toBeGreaterThan(0);
-    expect(dados.totalFgts).toBeGreaterThan(0);
-    expect(dados.colaboradores[0]).toHaveProperty("matricula");
-
-    const respFechar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/rh/folha/fechar-esocial",
-    });
-    expect(respFechar.statusCode).toBe(200);
-    const fech = JSON.parse(respFechar.body);
-    expect(fech.sucesso).toBe(true);
-    expect(fech).toHaveProperty("reciboS1200");
-    expect(fech).toHaveProperty("fgtsDigitalGuiaPix");
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/rh/folha" })).statusCode).toBe(410);
   });
 
   it("24. Usina de Concreto CCO: lista romaneios NBR 7212 e executa pesagem computadorizada", async () => {
@@ -536,28 +457,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dos.sucesso).toBe(true);
     expect(dos.romaneio.fckMpa).toBe(30);
     expect(dos.romaneio.volumeM3).toBe(8.0);
-  });
-
-  it("25. Frente de Caixa PDV Balcão Offline: gerencia contingência e sincroniza em lote na SEFAZ", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/pdv/vendas",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalVendas).toBeGreaterThanOrEqual(2);
-    expect(dados.pendentesSincronizacao).toBeGreaterThanOrEqual(1);
-
-    const respSinc = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/pdv/sincronizar-contingencia",
-    });
-    expect(respSinc.statusCode).toBe(200);
-    const sinc = JSON.parse(respSinc.body);
-    expect(sinc.sucesso).toBe(true);
-    expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
   });
 
   it("26. Pacote do Contador: compactação PKZip; o pacote fixo saiu do erp-rotas", async () => {
@@ -595,47 +494,16 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(envio).toHaveProperty("protocolo");
   });
 
-  it("27. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
+  it("27. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // Listagem inicial de eventos internos
-    const respList = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/listar",
-    });
-    expect(respList.statusCode).toBe(200);
-    const lista = JSON.parse(respList.body);
-    expect(lista.sucesso).toBe(true);
-    expect(lista.totalEventos).toBeGreaterThanOrEqual(2);
-    expect(lista.eventos[0]).toHaveProperty("sha256Payload");
-    expect(lista.eventos[0]).toHaveProperty("origem");
-    expect(lista.eventos[0]).toHaveProperty("destino");
-
-    // Despacho de novo evento interno: fechamento de folha Diretório Interno -> Ultra Construtora
-    const respDespacho = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/sincronizacao-eventos/despachar",
-      payload: {
-        tipo: "nossagente.rh.folha_fechada",
-        origem: "nossagente_rh",
-        destino: "ultra_operacoes",
-        aggregateId: "FOLHA-2026-11-TESTE",
-        payload: {
-          competencia: "2026-11",
-          totalColaboradores: 45,
-          totalLiquidoCentavos: 11250000,
-          fgtsDigitalPix: "00020126580014br.gov.bcb.pix...",
-        },
-      },
-    });
-    expect(respDespacho.statusCode).toBe(200);
-    const despacho = JSON.parse(respDespacho.body);
-    expect(despacho.sucesso).toBe(true);
-    expect(despacho.evento.tipo).toBe("nossagente.rh.folha_fechada");
-    expect(despacho.evento.origem).toBe("nossagente_rh");
-    expect(despacho.evento.destino).toBe("ultra_operacoes");
-    expect(despacho.evento.estado).toBe("entregue");
-    expect(despacho.evento).toHaveProperty("sha256Payload");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("28. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio: valida cálculo contábil multinível", async () => {
@@ -904,32 +772,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosFinalizar.eventoDespachado.destino).toBe("nossagente_rh");
   });
 
-  it("35. Console do Barramento de Eventos Internos: métricas de latência e reprocessamento garantido", async () => {
+  it("35. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // 1. Dashboard de eventos
-    const respDash = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/dashboard",
-    });
-    expect(respDash.statusCode).toBe(200);
-    const dadosDash = JSON.parse(respDash.body);
-    expect(dadosDash.sucesso).toBe(true);
-    expect(dadosDash.metricas.taxaEntregaPct).toBe(100.0);
-    expect(dadosDash.metricas.conexoesAtivas.length).toBe(3);
-    expect(dadosDash.ultimosEventos.length).toBeGreaterThanOrEqual(1);
-
-    // 2. Reprocessamento garantido
-    const primeiroEvt = dadosDash.ultimosEventos[0];
-    const respReproc = await app.inject({
-      method: "POST",
-      url: `/api/admin/erp/sincronizacao-eventos/reprocessar/${primeiroEvt.id}`,
-    });
-    expect(respReproc.statusCode).toBe(200);
-    const dadosReproc = JSON.parse(respReproc.body);
-    expect(dadosReproc.sucesso).toBe(true);
-    expect(dadosReproc.evento.estado).toBe("entregue");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
+
   it("36. Multi-Empresa Tenant: Cadastro Fiscal com IM 33102 de Stallone Nutre Sport (Estralo) e Notificação PMT 231836", async () => {
     const app = await prepararApp();
 
@@ -1147,28 +1001,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosCalcObra.icms.valor).toBe(170.0);
     expect(dadosCalcObra.ibpt.federal).toBe(42.0);
     expect(dadosCalcObra.ibpt.estadual).toBe(170.0);
-  });
-
-  it("43. Fechamento Diário: executa ajuste contábil de quebra e sobra de caixa com contrapartida", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/ajuste-quebra",
-      payload: {
-        caixaId: "cx-1",
-        tipo: "quebra",
-        valor: 15.5,
-        motivo: "Diferença de troco miúdo no caixa balcão loja Centro",
-        supervisor: "Mariana Costa · Controladoria",
-      },
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.ajuste.tipo).toBe("quebra");
-    expect(dados.ajuste.valor).toBe(15.5);
-    expect(dados.ajuste.contaDebito).toContain("Despesas com Quebra de Caixa");
-    expect(dados.ajuste.lancamentoRazaoId).toBeDefined();
   });
 
   it("44. Fechamento Mensal: consulta apuração e executa bloqueio formal de período contábil", async () => {

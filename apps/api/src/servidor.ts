@@ -79,6 +79,7 @@ import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
 import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
+import { registrarErpOperacao } from "./erp-operacao.ts";
 import { registrarPainelErp } from "./erp-painel.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
@@ -949,6 +950,21 @@ registrarPainelErp(app, {
   pedidos: pedidosLoja,
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+await registrarErpOperacao(app, {
+  repositorio: registros("dados"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  eventos,
+  diarioEventos: registros("integracoes"),
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
+  executarIa: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
 });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);

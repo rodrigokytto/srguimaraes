@@ -1876,40 +1876,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  // -------------------------------------------------------------------------
-  // 13. ERP GESTÃO: Auditoria e Trilha Centralizada
-  // -------------------------------------------------------------------------
-  app.get("/api/erp/gestao/auditoria-trilha", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      totalLogs: STORE_TRILHA_AUDITORIA.length,
-      logs: STORE_TRILHA_AUDITORIA,
-      padraoConformidade: "SOX / ANPD LGPD / Provimento CNJ 88/2019",
-    });
-  });
-
-  app.post("/api/erp/gestao/auditoria-trilha/registrar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = req.body as Partial<RegistroAuditoria>;
-    const novoLog: RegistroAuditoria = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toLocaleString("pt-BR"),
-      operador: b.operador || "usuario.operacional@casanova.kytto.com.br",
-      ipOrigem: b.ipOrigem || "177.136.210.45 (Tangará da Serra/MT)",
-      modulo: b.modulo || "CRM_LEADS",
-      acao: b.acao || "CONSULTA_GERAL",
-      entidadeAfetada: b.entidadeAfetada || "Registro do Sistema",
-      baseLegalLgpd: b.baseLegalLgpd || "Legítimo Interesse",
-      hashSha256: `SHA256:${Math.random().toString(16).substring(2, 10)}${Date.now().toString(16)}`,
-    };
-
-    STORE_TRILHA_AUDITORIA.unshift(novoLog);
-    return reply.send({
-      ok: true,
-      logRegistrado: novoLog,
-    });
-  });
+  // 13. A trilha de auditoria do ERP saiu daqui: fica gravada e encadeada por SHA-256 em erp-trilha.ts
+  // (mesmos caminhos /api/erp/gestao/auditoria-trilha*), por empresa e com o autor da sessão.
 
   // -------------------------------------------------------------------------
   // 14. ACERVO E ANÚNCIOS: Análise e Melhoria de Fotos por IA (Agente Fotógrafo)

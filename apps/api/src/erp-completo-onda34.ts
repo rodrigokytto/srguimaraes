@@ -1,5 +1,4 @@
 import type { FastifyInstance } from "fastify";
-import { z } from "zod";
 
 /**
  * Módulo ERP Completo - Onda v34
@@ -64,51 +63,6 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
   // 6. O "hub multi-gateway" respondia APROVADA_IMEDIATO com taxa fixa de 1,49% sem falar com ninguém. O gateway é o
   // Asaas (cartão, Pix e boleto), com status e taxa do provedor: /api/admin/razao/cobrancas.
 
-  // 7. COMPRAS, COTAÇÕES E CONFERÊNCIA 3-WAY MATCH
-  app.post("/api/erp/compras/recebimento-3way-match", async (req, reply) => {
-    const schema = z.object({
-      pedidoCompraId: z.string(),
-      chaveAcessoNfe: z.string().length(44),
-      quantidadeRecebidaFisica: z.number().positive(),
-      quantidadePedido: z.number().positive(),
-      valorUnitarioNfeCentavos: z.number().int().positive(),
-      valorUnitarioPedidoCentavos: z.number().int().positive(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const {
-      pedidoCompraId,
-      chaveAcessoNfe,
-      quantidadeRecebidaFisica,
-      quantidadePedido,
-      valorUnitarioNfeCentavos,
-      valorUnitarioPedidoCentavos,
-    } = parsed.data;
-
-    const matchQuantidade = Math.abs(quantidadeRecebidaFisica - quantidadePedido) < 0.001;
-    const matchPreco = Math.abs(valorUnitarioNfeCentavos - valorUnitarioPedidoCentavos) < 1;
-    const conformidade3Way = matchQuantidade && matchPreco;
-
-    return reply.status(200).send({
-      ok: true,
-      conferencia3WayMatch: {
-        pedidoCompraId,
-        chaveAcessoNfe,
-        criterios: {
-          matchPedidoVsRecebimentoFisico: matchQuantidade ? "CONFORME" : "DIVERGENCIA_QUANTIDADE",
-          matchPedidoVsXmlNfePreco: matchPreco ? "CONFORME" : "DIVERGENCIA_VALOR",
-          validadeCertificadoXml: "AUTORIZADA_SEFAZ",
-        },
-        resultadoFinal: conformidade3Way ? "3WAY_MATCH_APROVADO" : "PENDENTE_AUDITORIA_SUPRIMENTOS",
-        acaoAutomatica: conformidade3Way
-          ? "Entrada no estoque imediata e liberação para pagamento no Contas a Pagar do Razão."
-          : "Bloqueio preventivo do título no Contas a Pagar até renegociação com fornecedor.",
-        dataConferencia: new Date().toISOString(),
-      },
-    });
-  });
+  // 7. A conferência 3-way que afirmava "AUTORIZADA_SEFAZ" sem consultar nada saiu: compras com recebimento e
+  //    conferência pedido × recebido × nota ficam gravadas em erp-compras.ts.
 }

@@ -106,19 +106,9 @@ describe("Ótica Especializada - Onda v33", () => {
     expect(body.mensagemFormatadaWaha).toContain("Ótica Casa Nova");
   });
 
-  it("4. Deve acionar especialista IA de estoque das 4 lojas de Tangará da Serra", async () => {
+  it("4. O especialista de estoque em JSON fixo saiu daqui (cálculo sobre o estoque gravado em erp-estoque.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/otica/ia/especialista-estoque",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.especialistaIaEstoque.lojasMonitoradas).toBe(4);
-    expect(body.especialistaIaEstoque.alertasRessuprimento.length).toBeGreaterThanOrEqual(2);
-    expect(body.especialistaIaEstoque.curvaAbcEstoque.classeA.percentualFaturamento).toBeGreaterThan(70);
+    expect((await app.inject({ method: "POST", url: "/api/otica/ia/especialista-estoque" })).statusCode).toBe(404);
   });
 
   it("5. Deve gerenciar OS de laboratório e disparar aviso 'óculos prontos' via WAHA ao concluir", async () => {

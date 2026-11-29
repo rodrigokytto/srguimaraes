@@ -299,33 +299,6 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataTestar.comunicacaoSefazMt).toContain("VÁLIDO NO COFRE FISCAL");
   });
 
-  it("deve consultar e registrar eventos na Trilha de Auditoria do ERP", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-
-    const resReg = await app.inject({
-      method: "POST",
-      url: "/api/erp/gestao/auditoria-trilha/registrar",
-      payload: {
-        operador: "gerente.financeiro@casanova.com.br",
-        modulo: "FISCAL",
-        acao: "TESTE_COMUNICACAO_SEFAZ",
-        entidadeAfetada: "Certificado A1",
-      },
-    });
-    expect(resReg.statusCode).toBe(200);
-    const dataReg = JSON.parse(resReg.payload);
-    expect(dataReg.logRegistrado.hashSha256).toBeDefined();
-
-    const resList = await app.inject({
-      method: "GET",
-      url: "/api/erp/gestao/auditoria-trilha",
-    });
-    expect(resList.statusCode).toBe(200);
-    const dataList = JSON.parse(resList.payload);
-    expect(dataList.logs.length).toBeGreaterThanOrEqual(3);
-  });
-
   it("deve auditar e melhorar fotos de imóveis por IA (Agente Fotógrafo HDR e Virtual Staging)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);

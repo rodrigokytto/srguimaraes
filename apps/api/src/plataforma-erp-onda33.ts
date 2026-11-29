@@ -7,86 +7,9 @@ import { z } from "zod";
  * WAHA Unificado, 2º Voto de Crédito, RAG Regulatório, PDV, eSocial S-1200 e SPED.
  */
 
-export interface EventoInterno {
-  id: string;
-  topico: string;
-  origemSistema: "nossa_gente" | "ultra" | "imobiliaria" | "construtora" | "otica" | "resolve" | "erp";
-  destinoSistema: "todos" | "nossa_gente" | "ultra" | "erp";
-  tipoEvento: string;
-  dataHora: string;
-  dadosPayload: Record<string, unknown>;
-  hashIntegridade: string;
-}
-
-// Armazenamento em memória para o barramento de eventos internos
-const FILA_EVENTOS_INTERNOS: EventoInterno[] = [
-  {
-    id: "evt-init-01",
-    topico: "sistemas.sincronizacao",
-    origemSistema: "nossa_gente",
-    destinoSistema: "ultra",
-    tipoEvento: "SINCRONIZACAO_SISTEMAS_NOSSA_GENTE_ULTRA",
-    dataHora: new Date().toISOString(),
-    dadosPayload: {
-      modulo: "recursos_humanos_e_colaboradores",
-      totalSincronizados: 142,
-      modo: "evento_interno_assincrono",
-    },
-    hashIntegridade: "sha256-nossa-gente-ultra-001",
-  },
-];
-
 export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
-  // 1. BARRAMENTO DE EVENTOS INTERNOS (CONFORME PREFERÊNCIA DO USUÁRIO NOSSA GENTE ⇄ ULTRA)
-  app.post("/api/eventos/barramento-interno/publicar", async (req, reply) => {
-    const schema = z.object({
-      origemSistema: z.enum(["nossa_gente", "ultra", "imobiliaria", "construtora", "otica", "resolve", "erp"]),
-      destinoSistema: z.enum(["todos", "nossa_gente", "ultra", "erp"]).default("todos"),
-      tipoEvento: z.string(),
-      dadosPayload: z.record(z.string(), z.unknown()),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Evento inválido", detalhes: parsed.error.issues });
-    }
-
-    const { origemSistema, destinoSistema, tipoEvento, dadosPayload } = parsed.data;
-    const eventoId = `EVT-${Date.now().toString(36).toUpperCase()}-${Math.floor(Math.random() * 1000)}`;
-    const dataHora = new Date().toISOString();
-    const hash = `SHA256-${Date.now()}-${origemSistema}-${destinoSistema}`;
-
-    const novoEvento: EventoInterno = {
-      id: eventoId,
-      topico: `grupo.${origemSistema}.${tipoEvento.toLowerCase()}`,
-      origemSistema,
-      destinoSistema,
-      tipoEvento,
-      dataHora,
-      dadosPayload,
-      hashIntegridade: hash,
-    };
-
-    FILA_EVENTOS_INTERNOS.unshift(novoEvento);
-    if (FILA_EVENTOS_INTERNOS.length > 50) {
-      FILA_EVENTOS_INTERNOS.pop();
-    }
-
-    return reply.status(200).send({
-      ok: true,
-      mensagem: "Evento interno publicado com sucesso no barramento do grupo.",
-      padraoArquitetura: "Event-Driven Internal Sync (Diretriz Nossa Gente ⇄ Ultra)",
-      eventoPublicado: novoEvento,
-    });
-  });
-
-  app.get("/api/eventos/barramento-interno/eventos", async (_req, reply) => {
-    return reply.status(200).send({
-      ok: true,
-      totalEventosNaFila: FILA_EVENTOS_INTERNOS.length,
-      eventos: FILA_EVENTOS_INTERNOS.slice(0, 20),
-    });
-  });
+  // 1. O barramento em memória saiu: os eventos do ERP vão pelo outbox persistido (erp-eventos.ts,
+  //    /api/admin/erp/eventos), com entrega real e reprocessamento.
 
   // 2. SDR E PÓS-VENDA UNIFICADO COM ROTEAMENTO DIRETO WAHA
   app.post("/api/plataforma/atendimento/waha-roteador-unificado", async (req, reply) => {
@@ -243,103 +166,14 @@ export async function registrarPlataformaErpOnda33(app: FastifyInstance) {
     });
   });
 
-  // 5. ERP CORPORATIVO - PDV E FRENTE DE CAIXA UNIFICADA
-  app.post("/api/erp/vendas/pdv-frente-caixa", async (req, reply) => {
-    const schema = z.object({
-      empresaId: z.enum(["imobiliaria", "construtora", "otica", "resolve"]),
-      operadorCaixaNome: z.string().default("Operador PDV"),
-      tipoOperacao: z.enum(["abertura_caixa", "venda_balcao", "sangria", "suprimento", "fechamento_cego"]),
-      valorCentavos: z.number().int().nonnegative(),
-      historicoOuMotivo: z.string().optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados inválidos", detalhes: parsed.error.issues });
-    }
-
-    const { empresaId, operadorCaixaNome, tipoOperacao, valorCentavos, historicoOuMotivo } = parsed.data;
-    const protocoloPdv = `PDV-${empresaId.toUpperCase().slice(0, 3)}-${Date.now().toString(36).toUpperCase()}`;
-
-    return reply.status(200).send({
-      ok: true,
-      operacaoPdv: {
-        protocoloPdv,
-        empresa: empresaId,
-        operador: operadorCaixaNome,
-        tipo: tipoOperacao,
-        valorCentavos,
-        valorFormatado: `R$ ${(valorCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
-        dataHoraOperacao: new Date().toISOString(),
-        statusCaixa: tipoOperacao === "fechamento_cego" ? "FECHADO_CONCILIADO" : "CAIXA_ABERTO_OPERACIONAL",
-        observacoes: historicoOuMotivo || "Operação registrada com integridade fiscal no razão do ERP.",
-      },
-    });
-  });
+  // 5. A frente de caixa que só ecoava o pedido saiu: o PDV com caixa gravado fica em erp-pdv.ts.
 
   // 6. A conciliação OFX/CNAB que marcava toda linha como "CONCILIADO_AUTOMATICO_RAZAO" saiu: o extrato OFX e o
   // retorno CNAB 240/400 são lidos no razão (/api/admin/razao/conciliacao/upload-ofx e upload-cnab), com sugestão
   // para a equipe conferir.
 
-  // 7. ERP CORPORATIVO - FOLHA DE PAGAMENTO, COMISSÕES E ESOCIAL S-1200
-  app.post("/api/erp/rh/folha-comissoes-esocial", async (req, reply) => {
-    const schema = z.object({
-      mesCompetencia: z.string().default("2026-11"),
-      beneficiarios: z.array(
-        z.object({
-          cpf: z.string(),
-          nome: z.string(),
-          cargo: z.enum(["corretor_imobiliario", "tecnico_resolve", "vendedor_otica", "engenheiro_civil"]),
-          salarioBaseCentavos: z.number().int().nonnegative(),
-          comissoesVendasCentavos: z.number().int().nonnegative(),
-          esocialReciboId: z.string().optional(),
-        }),
-      ),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload inválido", detalhes: parsed.error.issues });
-    }
-
-    const { mesCompetencia, beneficiarios } = parsed.data;
-
-    const folhaCalculada = beneficiarios.map((b) => {
-      const rendimentoBruto = b.salarioBaseCentavos + b.comissoesVendasCentavos;
-      const inssRetido = Math.round(rendimentoBruto * 0.11);
-      const irrfRetido = rendimentoBruto > 300000 ? Math.round(rendimentoBruto * 0.075) : 0;
-      const rendimentoLiquido = rendimentoBruto - inssRetido - irrfRetido;
-
-      return {
-        cpfMascarado: `${b.cpf.slice(0, 3)}.***.***-${b.cpf.slice(-2)}`,
-        nome: b.nome,
-        cargo: b.cargo,
-        proventos: {
-          salarioBaseCentavos: b.salarioBaseCentavos,
-          comissoesCentavos: b.comissoesVendasCentavos,
-          totalBrutoCentavos: rendimentoBruto,
-        },
-        descontos: {
-          inssCentavos: inssRetido,
-          irrfCentavos: irrfRetido,
-        },
-        valorLiquidoCentavos: rendimentoLiquido,
-        esocialReciboId: b.esocialReciboId ?? null,
-      };
-    });
-
-    return reply.status(200).send({
-      ok: true,
-      folhaPagamentoComissoes: {
-        competencia: mesCompetencia,
-        totalColaboradores: beneficiarios.length,
-        eventoEsocial: "S-1200 - Remuneração de Trabalhador vinculado ao RGPS",
-        totalFolhaBrutaCentavos: folhaCalculada.reduce((acc, f) => acc + f.proventos.totalBrutoCentavos, 0),
-        totalFolhaLiquidaCentavos: folhaCalculada.reduce((acc, f) => acc + f.valorLiquidoCentavos, 0),
-        colaboradoresFolha: folhaCalculada,
-      },
-    });
-  });
+  // 7. A folha com INSS de 11% e IRRF de 7,5% fixos saiu: a folha gravada por competência, com tabelas vigentes
+  //    cadastradas e XML do eSocial, fica em erp-folha.ts.
 
   // 8. SPED para o contador: saiu daqui (7 linhas fixas e CNPJ fictício). Ver fiscal-erp-rotas.ts
   // (/api/erp/fiscal/sped/efd-contribuicoes e /ecd, gerados do razão e do cadastro fiscal da empresa).

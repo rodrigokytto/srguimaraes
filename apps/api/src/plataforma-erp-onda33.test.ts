@@ -10,36 +10,12 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     return app;
   };
 
-  it("1. Deve publicar e consultar eventos no Barramento Interno (Nossa Gente ⇄ Ultra)", async () => {
+  it("1. O barramento em memória saiu (eventos do ERP no outbox persistido)", async () => {
     const app = await criarApp();
-    const respPub = await app.inject({
-      method: "POST",
-      url: "/api/eventos/barramento-interno/publicar",
-      payload: {
-        origemSistema: "nossa_gente",
-        destinoSistema: "ultra",
-        tipoEvento: "COLABORADOR_ADMITIDO",
-        dadosPayload: {
-          colaboradorId: "colab-9921",
-          nome: "Juliana Andrade",
-          cargo: "Consultora Imobiliária",
-        },
-      },
-    });
-
-    expect(respPub.statusCode).toBe(200);
-    const bodyPub = respPub.json();
-    expect(bodyPub.ok).toBe(true);
-    expect(bodyPub.padraoArquitetura).toContain("Event-Driven Internal Sync");
-    expect(bodyPub.eventoPublicado.id).toContain("EVT-");
-
-    const respGet = await app.inject({
-      method: "GET",
-      url: "/api/eventos/barramento-interno/eventos",
-    });
-    expect(respGet.statusCode).toBe(200);
-    const bodyGet = respGet.json();
-    expect(bodyGet.eventos.length).toBeGreaterThanOrEqual(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/eventos/barramento-interno/publicar", payload: {} })).statusCode,
+    ).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/eventos/barramento-interno/eventos" })).statusCode).toBe(404);
   });
 
   it("2. Deve rotear mensagem SDR / Pós-Venda diretamente pelo proxy WAHA", async () => {
@@ -108,25 +84,11 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.respostasCitadas[0].norma).toContain("NBR 15575");
   });
 
-  it("5. Deve registrar operação de frente de caixa PDV no ERP", async () => {
+  it("5. A frente de caixa que só ecoava saiu (PDV gravado em erp-pdv.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/vendas/pdv-frente-caixa",
-      payload: {
-        empresaId: "otica",
-        operadorCaixaNome: "Marcos Operador",
-        tipoOperacao: "venda_balcao",
-        valorCentavos: 185000,
-        historicoOuMotivo: "Venda de armação solar com cupom NFC-e",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.operacaoPdv.protocoloPdv).toContain("PDV-OTI-");
-    expect(body.operacaoPdv.valorCentavos).toBe(185000);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/vendas/pdv-frente-caixa", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("6. A conciliação que marcava tudo como conciliado saiu (vive no razão, com conferência)", async () => {
@@ -135,37 +97,11 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(resp.statusCode).toBe(404);
   });
 
-  it("7. Deve processar folha de pagamento, apurar comissões e gerar evento eSocial S-1200", async () => {
+  it("7. A folha com alíquotas fixas saiu (folha gravada em erp-folha.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/rh/folha-comissoes-esocial",
-      payload: {
-        mesCompetencia: "2026-11",
-        beneficiarios: [
-          {
-            cpf: "12345678900",
-            nome: "Rodrigo Gonçalves",
-            cargo: "corretor_imobiliario",
-            salarioBaseCentavos: 0,
-            comissoesVendasCentavos: 1250000,
-          },
-          {
-            cpf: "98765432100",
-            nome: "José Roberto Encanador",
-            cargo: "tecnico_resolve",
-            salarioBaseCentavos: 280000,
-            comissoesVendasCentavos: 145000,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.folhaPagamentoComissoes.eventoEsocial).toContain("S-1200");
-    expect(body.folhaPagamentoComissoes.totalColaboradores).toBe(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/rh/folha-comissoes-esocial", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
   it("8. SPED com 7 linhas fixas e CNPJ fictício saiu (agora gerado do razão em fiscal-erp-rotas.ts)", async () => {
