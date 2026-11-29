@@ -116,273 +116,6 @@ export interface TecnicoResolve {
   ativo: boolean;
 }
 
-export const CATALOGO_PADRAO_TANGARA: Omit<ItemCatalogoResolve, "atualizadoEm" | "atualizadoPor">[] = [
-  {
-    codigo: "ELE-CHUVEIRO",
-    nome: "Instalação ou Troca de Chuveiro Elétrico / Ducha",
-    categoria: "eletrica",
-    unidade: "un",
-    precoCentavos: 12000,
-    duracaoMinutos: 45,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-030",
-    nome: "Manutenção e Troca de Bomba Submersa (Poço)",
-    categoria: "poco_bomba",
-    unidade: "un",
-    precoCentavos: 38000,
-    duracaoMinutos: 180,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-031",
-    nome: "Limpeza e Desinfecção Química de Poço Semi-Artesiano",
-    categoria: "poco_bomba",
-    unidade: "un",
-    precoCentavos: 65000,
-    duracaoMinutos: 240,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-032",
-    nome: "Instalação de Painel de Comando com Relé Falta de Fase",
-    categoria: "poco_bomba",
-    unidade: "un",
-    precoCentavos: 28000,
-    duracaoMinutos: 120,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-033",
-    nome: "Troca de Pressostato e Calibragem de Vaso de Expansão",
-    categoria: "poco_bomba",
-    unidade: "un",
-    precoCentavos: 16000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-034",
-    nome: "Instalação de Chuveiro Elétrico e Ducha Higiênica",
-    categoria: "eletrica",
-    unidade: "un",
-    precoCentavos: 12000,
-    duracaoMinutos: 45,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-035",
-    nome: "Substituição de Disjuntor Termomagnético e Revisão QGBT",
-    categoria: "eletrica",
-    unidade: "un",
-    precoCentavos: 15000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-036",
-    nome: "Instalação / Troca de Tomada ou Interruptor NBR 14136",
-    categoria: "eletrica",
-    unidade: "un",
-    precoCentavos: 6000,
-    duracaoMinutos: 30,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-037",
-    nome: "Instalação de Ventilador de Teto com Controle",
-    categoria: "eletrica",
-    unidade: "un",
-    precoCentavos: 14000,
-    duracaoMinutos: 90,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-038",
-    nome: "Troca e Reparo de Torneira, Misturador ou Sifão",
-    categoria: "hidraulica",
-    unidade: "un",
-    precoCentavos: 9000,
-    duracaoMinutos: 45,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-039",
-    nome: "Manutenção e Regulagem de Válvula de Descarga Hydra",
-    categoria: "hidraulica",
-    unidade: "un",
-    precoCentavos: 14000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-040",
-    nome: "Desentupimento Mecânico de Pia, Ralo ou Vaso Sanitário",
-    categoria: "hidraulica",
-    unidade: "un",
-    precoCentavos: 18000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-041",
-    nome: "Higienização e Limpeza Profunda de Ar-Condicionado Split",
-    categoria: "climatizacao",
-    unidade: "un",
-    precoCentavos: 18000,
-    duracaoMinutos: 90,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-042",
-    nome: "Carga de Gás Refrigerante R-410A / R-32 para Split",
-    categoria: "climatizacao",
-    unidade: "un",
-    precoCentavos: 25000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-043",
-    nome: "Instalação Completa de Split até 12.000 BTUs",
-    categoria: "climatizacao",
-    unidade: "un",
-    precoCentavos: 45000,
-    duracaoMinutos: 180,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-044",
-    nome: "Limpeza, Desobstrução e Vedação de Calhas e Rufos",
-    categoria: "telhados_calhas",
-    unidade: "un",
-    precoCentavos: 19000,
-    duracaoMinutos: 120,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-045",
-    nome: "Troca de Telhas Quebradas e Impermeabilização",
-    categoria: "telhados_calhas",
-    unidade: "un",
-    precoCentavos: 26000,
-    duracaoMinutos: 180,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-046",
-    nome: "Retoque de Pintura, Emassamento e Correção de Paredes",
-    categoria: "pintura",
-    unidade: "un",
-    precoCentavos: 22000,
-    duracaoMinutos: 180,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-047",
-    nome: "Pintura Completa de Cômodo (Paredes e Teto)",
-    categoria: "pintura",
-    unidade: "un",
-    precoCentavos: 48000,
-    duracaoMinutos: 360,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-048",
-    nome: "Troca de Fechadura, Cilindro e Ajuste de Batente",
-    categoria: "montagem",
-    unidade: "un",
-    precoCentavos: 11000,
-    duracaoMinutos: 45,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-049",
-    nome: "Montagem e Fixação de Painel de TV / Nichos",
-    categoria: "montagem",
-    unidade: "un",
-    precoCentavos: 13000,
-    duracaoMinutos: 60,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-050",
-    nome: "Pequenos Reparos de Alvenaria e Reassentamento Cerâmico",
-    categoria: "alvenaria",
-    unidade: "un",
-    precoCentavos: 28000,
-    duracaoMinutos: 240,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-051",
-    nome: "Lavagem e Hidrojateamento de Calçadas e Fachadas",
-    categoria: "limpeza_pressao",
-    unidade: "un",
-    precoCentavos: 22000,
-    duracaoMinutos: 180,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-  {
-    codigo: "SRV-052",
-    nome: "Limpeza e Desinfecção de Caixa d'Água até 2.000 Litros",
-    categoria: "hidraulica",
-    unidade: "un",
-    precoCentavos: 18000,
-    duracaoMinutos: 90,
-    garantiaDias: 90,
-    referenciaSinapi: null,
-    ativo: true,
-  },
-];
-
 export interface CredenciamentoParceiro {
   id: string;
   nome: string;
@@ -473,6 +206,13 @@ export interface DepsResolve {
   agora?: () => Date;
   /** Aviso opcional à equipe quando chega pedido novo (ex.: WAHA da equipe). */
   avisarEquipe?: (tenant: string, texto: string) => Promise<void>;
+  /** Item da tabela SINAPI carregada no banco (resolve-sinapi.ts), para conferir a referência do catálogo. */
+  referenciaSinapi?: (
+    tenant: string,
+    empresa: string,
+    codigo: string,
+    mes: string,
+  ) => Promise<{ mes: string; precoCentavos: number } | null>;
   /** Chamado depois de confirmar o pagamento (ex.: lançar a receita no razão do ERP). */
   aoConfirmarPagamento?: (tenant: string, empresa: string, ordem: OrdemResolve) => Promise<void>;
 }
@@ -496,15 +236,10 @@ export class ServicoResolve {
 
   // ----- catálogo -----
   async catalogo(tenant: string, empresa: string, soAtivos: boolean) {
-    let itens = await this.d.repositorio.transacao(tenant, (tx) =>
+    // Só o que a equipe cadastrou: sem catálogo semeado com preços escritos no código.
+    const itens = await this.d.repositorio.transacao(tenant, (tx) =>
       tx.listar<ItemCatalogoResolve>(TIPO.catalogo, empresa),
     );
-    if (itens.length === 0) {
-      await this.semearCatalogoPadrao(tenant, empresa);
-      itens = await this.d.repositorio.transacao(tenant, (tx) =>
-        tx.listar<ItemCatalogoResolve>(TIPO.catalogo, empresa),
-      );
-    }
     return itens
       .filter((i) => !soAtivos || i.ativo)
       .sort((a, b) => a.categoria.localeCompare(b.categoria) || a.nome.localeCompare(b.nome));
@@ -526,31 +261,27 @@ export class ServicoResolve {
           .object({
             codigo: z.string().min(2).max(20),
             mes: z.string().regex(/^\d{4}-\d{2}$/),
-            precoCentavos: z.number().int().min(0),
+            precoCentavos: z.number().int().min(0).optional(),
           })
           .nullable()
           .default(null),
         ativo: z.boolean().default(true),
       })
       .parse(dados);
-    const item: ItemCatalogoResolve = { ...d, atualizadoEm: this.iso(), atualizadoPor: autor };
+    // A referência SINAPI vem da tabela carregada no banco, nunca do que foi digitado.
+    let referenciaSinapi: ItemCatalogoResolve["referenciaSinapi"] = null;
+    if (d.referenciaSinapi) {
+      const ref = this.d.referenciaSinapi
+        ? await this.d.referenciaSinapi(tenant, empresa, d.referenciaSinapi.codigo, d.referenciaSinapi.mes)
+        : null;
+      if (!ref) throw new ErroResolve("Código SINAPI não encontrado na tabela carregada para esse mês.");
+      referenciaSinapi = { codigo: d.referenciaSinapi.codigo, mes: ref.mes, precoCentavos: ref.precoCentavos };
+    }
+    const item: ItemCatalogoResolve = { ...d, referenciaSinapi, atualizadoEm: this.iso(), atualizadoPor: autor };
     await this.d.repositorio.transacao(tenant, (tx) =>
       tx.salvar(TIPO.catalogo, `${empresa}:${d.codigo}`, empresa, item),
     );
     return item;
-  }
-
-  async semearCatalogoPadrao(tenant: string, empresa: string) {
-    const agora = this.iso();
-    await this.d.repositorio.transacao(tenant, async (tx) => {
-      for (const item of CATALOGO_PADRAO_TANGARA) {
-        await tx.salvar(TIPO.catalogo, `${empresa}:${item.codigo}`, empresa, {
-          ...item,
-          atualizadoEm: agora,
-          atualizadoPor: "sistema",
-        });
-      }
-    });
   }
 
   // ----- protocolo sequencial -----

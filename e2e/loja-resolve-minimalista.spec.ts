@@ -5,8 +5,8 @@ test.beforeEach(async ({ baseURL, page }) => {
   if (!baseURL || !["localhost", "127.0.0.1"].includes(new URL(baseURL).hostname)) {
     throw new Error("Execute a regressão da loja minimalista somente no servidor local de testes.");
   }
-  await page.route("**/dados/catalogo-resolve-completo-7500.json", async (route) => {
-    await route.fulfill({ json: [] });
+  await page.route("**/api/publico/resolve/sinapi**", async (route) => {
+    await route.fulfill({ json: { referencia: null, total: 0, itens: [] } });
   });
 });
 
@@ -61,29 +61,31 @@ test("o catálogo permanece navegável além dos primeiros doze serviços", asyn
 });
 
 test("item SINAPI preserva título, preço e quantidade no orçamento compartilhado", async ({ page }) => {
-  await page.route("**/dados/catalogo-resolve-completo-7500.json", async (route) => {
+  await page.route("**/api/publico/resolve/sinapi**", async (route) => {
     await route.fulfill({
-      json: [
-        {
-          id: "sinapi-servico-ficticio",
-          cod: "TESTE-001",
-          tipo: "servico",
-          cat: "Teste",
-          desc: "Serviço fictício de manutenção para teste",
-          un: "UN",
-          preco: 123.45,
-          ncm: "00000000",
-          cfop: "0000",
-          lc116: "00.00",
-          cnae: "0000000",
-          issqn: 0,
-          icms: 0,
-          csosn: "000",
-          pis: 0,
-          cofins: 0,
-          conta: "TESTE",
+      json: {
+        referencia: {
+          mes: "2026-10",
+          uf: "MT",
+          desoneracao: "nao_desonerado",
+          fonte: "Tabela de teste",
+          total: 1,
+          insumos: 0,
+          composicoes: 1,
+          carregadaEm: "2026-11-01T00:00:00Z",
         },
-      ],
+        total: 1,
+        itens: [
+          {
+            codigo: "TESTE-001",
+            tipo: "composicao",
+            descricao: "Serviço fictício de manutenção para teste",
+            unidade: "UN",
+            precoCentavos: 12345,
+            mes: "2026-10",
+          },
+        ],
+      },
     });
   });
   await page.goto("/loja-resolve1");
@@ -102,9 +104,9 @@ test("item SINAPI preserva título, preço e quantidade no orçamento compartilh
 
 test("falha do catálogo complementar é visível e permite nova tentativa sem inventar resultados", async ({ page }) => {
   let permitirResposta = false;
-  await page.route("**/dados/catalogo-resolve-completo-7500.json", async (route) => {
+  await page.route("**/api/publico/resolve/sinapi**", async (route) => {
     if (!permitirResposta) return route.fulfill({ status: 503, json: { erro: "Catálogo indisponível no teste" } });
-    return route.fulfill({ json: [] });
+    return route.fulfill({ json: { referencia: null, total: 0, itens: [] } });
   });
   await page.goto("/loja-resolve1");
   await expect(

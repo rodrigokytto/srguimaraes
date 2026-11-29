@@ -70,6 +70,7 @@ import {
 import type { ResultadoConsultaCep } from "../lib/consultaCep";
 import { type ResultadoValidacaoCupom, simularCupomResolve } from "../lib/cuponsResolve";
 import { type CotacaoFreteResolve, cotarFreteResolve } from "../lib/fretesResolve";
+import { carregarSinapiResolve, type ReferenciaSinapiResolve, sinapiParaItemCatalogo } from "../lib/resolveApi";
 import {
   type AgendamentoOsResolve,
   alocarTecnicoAutonomo,
@@ -501,8 +502,8 @@ export const CATEGORIAS = [
   { id: "pintura", label: "Pintura & Texturas Térmicas", icone: Paintbrush },
   { id: "montagem", label: "Montagem & Fechaduras", icone: Building2 },
   { id: "diarias", label: "Diárias Marido de Aluguel", icone: Home },
-  { id: "sinapi_obras", label: "📐 Obras SINAPI-MT (2.622)", icone: HardHat },
-  { id: "sinapi_materiais", label: "📦 Insumos SINAPI (4.878)", icone: Boxes },
+  { id: "sinapi_obras", label: "📐 Composições SINAPI", icone: HardHat },
+  { id: "sinapi_materiais", label: "📦 Insumos SINAPI", icone: Boxes },
 ];
 
 function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolve {
@@ -510,15 +511,11 @@ function converterItemCatalogoParaServico(it: ItemCatalogoFiscal): ServicoResolv
   return {
     id: it.id,
     categoria: isServico ? "alvenaria" : "montagem",
-    categoriaNome: isServico ? `Engenharia SINAPI (${it.cat})` : `Insumo SINAPI (${it.cat})`,
+    categoriaNome: isServico ? `Composição (${it.cat})` : `Insumo (${it.cat})`,
     titulo: it.desc,
-    descricao: `${it.especificacao || it.desc} · Código: ${it.cod} · Unidade: ${it.un} · NCM: ${it.ncm} · LC 116: ${it.lc116 || "N/A"} · ISSQN: ${it.issqn}% · CFOP: ${it.cfop}`,
-    incluso: [
-      `Código Oficial: ${it.cod} (${it.un})`,
-      `Classificação Fiscal: NCM ${it.ncm} / CFOP ${it.cfop}`,
-      isServico ? `LC 116/03 Subitem ${it.lc116} · ISSQN Tangará 2%` : `ICMS MT ${it.icms}% · PIS/COFINS`,
-      "Garantia 90 Dias e NFS-e Emitida",
-    ],
+    // Só o que veio da tabela SINAPI carregada pela equipe: código, unidade, mês e fonte (sem dado fiscal inventado).
+    descricao: `${it.especificacao || it.desc} · Código: ${it.cod} · Unidade: ${it.un}`,
+    incluso: [`Código SINAPI: ${it.cod} (${it.un})`, it.especificacao ?? it.cat],
     tempoEstimado: isServico ? "2h a 4h" : "Aplicação Imediata",
     preco: it.preco,
     tipoPreco: it.un === "M2" ? "m2" : it.un === "H" ? "hora" : "fixo",
@@ -675,6 +672,7 @@ export default function LojaResolvePublica({
   const [carregandoCatalogo, setCarregandoCatalogo] = useState<boolean>(false);
   const [erroCatalogo, setErroCatalogo] = useState<boolean>(false);
   const [tentativaCatalogo, setTentativaCatalogo] = useState<number>(0);
+  const [referenciaSinapi, setReferenciaSinapi] = useState<ReferenciaSinapiResolve | null>(null);
   const [catalogoErpPublico, setCatalogoErpPublico] = useState<Awaited<ReturnType<typeof buscarCatalogoErpPublico>>>(
     [],
   );
@@ -688,21 +686,15 @@ export default function LojaResolvePublica({
     const controle = new AbortController();
     setCarregandoCatalogo(true);
     setErroCatalogo(false);
-    fetch("/dados/catalogo-resolve-completo-7500.json", {
-      signal: controle.signal,
-      cache: tentativaCatalogo > 0 ? "reload" : "default",
-    })
-      .then((res) => {
-        if (!res.ok) throw new Error("Catálogo não disponível");
-        return res.json();
-      })
-      .then((dados: ItemCatalogoFiscal[]) => {
-        if (!Array.isArray(dados)) throw new Error("Formato do catálogo não disponível");
-        if (!controle.signal.aborted) setCatalogoGeral(dados);
-      })
-      .catch((err) => {
+    // Tabela SINAPI vigente gravada no servidor pela equipe (mês e fonte); sem carga, a lista fica vazia.
+    carregarSinapiResolve(controle.signal, tentativaCatalogo > 0)
+      .then(({ referencia, itens }) => {
         if (controle.signal.aborted) return;
-        console.warn("Aviso ao carregar catálogo 7500:", err);
+        setReferenciaSinapi(referencia);
+        setCatalogoGeral(referencia ? itens.map((i) => sinapiParaItemCatalogo(i, referencia)) : []);
+      })
+      .catch(() => {
+        if (controle.signal.aborted) return;
         setErroCatalogo(true);
       })
       .finally(() => {
@@ -2737,9 +2729,10 @@ export default function LojaResolvePublica({
                     🔎 Resultado da Busca Inteligente para "{busca}"
                   </div>
                   <div style={{ fontSize: "12px", color: "#0284c7" }}>
-                    Exibindo <strong>{servicosFiltrados.length}</strong> itens do catálogo. A base de 7.500+ itens
-                    SINAPI-MT / Resolve Casa Nova permanece como referência separada; os itens ERP não recebem dados
-                    fiscais por inferência.
+                    Exibindo <strong>{servicosFiltrados.length}</strong> itens do catálogo.{" "}
+                    {referenciaSinapi
+                      ? `Referência SINAPI ${referenciaSinapi.uf} ${referenciaSinapi.mes}: ${referenciaSinapi.total.toLocaleString("pt-BR")} itens (fonte: ${referenciaSinapi.fonte}).`
+                      : "Tabela SINAPI ainda não carregada pela equipe."}
                   </div>
                 </div>
 
@@ -3140,7 +3133,7 @@ export default function LojaResolvePublica({
                   Opção "Outros" · Serviços Sob Medida
                 </span>
                 <h3 style={{ fontSize: "24px", fontWeight: 900, margin: "8px 0 10px", color: "#ffffff" }}>
-                  Não encontrou o que procurava em nosso catálogo de 7.500+ itens?
+                  Não encontrou o que procurava em nosso catálogo?
                 </h3>
                 <p style={{ fontSize: "14px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
                   Atendemos absolutamente <strong>qualquer reparo ou reforma</strong> em Tangará da Serra. Desde uma

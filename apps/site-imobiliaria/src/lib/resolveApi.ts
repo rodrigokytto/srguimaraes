@@ -4,6 +4,7 @@
  * Equipe: ordens, agenda, cobrança, pagamento, catálogo, técnicos e credenciamentos (login da plataforma).
  */
 import { fetchPainel, SITE } from "./api";
+import type { ItemCatalogoFiscal } from "./catalogoObras";
 
 export type StatusOrdemResolve = "recebida" | "agendada" | "a_caminho" | "em_execucao" | "concluida" | "cancelada";
 export type FaixaHorario = "manha" | "tarde" | "noite";
@@ -186,6 +187,21 @@ export const resolveEquipe = {
     fetchPainel<{ sucesso: boolean; dre: any }>(`${P}/dre-operacional`, enviar("POST", dados)),
   integracaoLocacao: (dados: unknown) =>
     fetchPainel<{ sucesso: boolean; chamado: any }>(`${P}/integracao-locacao`, enviar("POST", dados)),
+  sinapiCargas: () =>
+    fetchPainel<{ vigente: string | null; cargas: (ReferenciaSinapiResolve & { carregadaPor: string })[] }>(
+      `${P}/sinapi/cargas`,
+    ),
+  carregarSinapi: (dados: {
+    mes: string;
+    fonte: string;
+    uf: string;
+    desoneracao: "desonerado" | "nao_desonerado";
+    csv: string;
+  }) =>
+    fetchPainel<{ carga: ReferenciaSinapiResolve; lidos: number; ignoradas: number }>(
+      `${P}/sinapi/carga`,
+      enviar("PUT", dados),
+    ),
   decidir: (id: string, aprovar: boolean, motivo = "") =>
     fetchPainel<{ pedido: CredenciamentoResolve }>(
       `${P}/credenciamentos/${id}/decidir`,
@@ -195,3 +211,60 @@ export const resolveEquipe = {
 
 export const reaisCentavos = (c: number | null) =>
   c === null ? "a orçar" : (c / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+
+/** Referência SINAPI carregada pela equipe no banco (mês, UF, regime e fonte); null antes da primeira carga. */
+export interface ReferenciaSinapiResolve {
+  mes: string;
+  uf: string;
+  desoneracao: "desonerado" | "nao_desonerado";
+  fonte: string;
+  total: number;
+  insumos: number;
+  composicoes: number;
+  carregadaEm: string;
+}
+export interface ItemSinapiResolve {
+  codigo: string;
+  tipo: "insumo" | "composicao";
+  descricao: string;
+  unidade: string;
+  precoCentavos: number;
+  mes: string;
+}
+
+/** Tabela SINAPI vigente da loja, lida do servidor (substitui o JSON estático de 7.500 itens). */
+export async function carregarSinapiResolve(
+  sinal?: AbortSignal,
+  recarregar = false,
+): Promise<{ referencia: ReferenciaSinapiResolve | null; itens: ItemSinapiResolve[] }> {
+  const r = await fetch(`/api/publico/resolve/sinapi?site=${encodeURIComponent(SITE)}&porPagina=10000`, {
+    signal: sinal,
+    cache: recarregar ? "reload" : "default",
+  });
+  if (!r.ok) throw new Error("Tabela SINAPI indisponível no momento.");
+  const j = (await r.json()) as { referencia: ReferenciaSinapiResolve | null; itens: ItemSinapiResolve[] };
+  return { referencia: j.referencia, itens: Array.isArray(j.itens) ? j.itens : [] };
+}
+
+/** Converte o item SINAPI gravado para o formato de busca do catálogo (sem dado fiscal inventado). */
+export function sinapiParaItemCatalogo(i: ItemSinapiResolve, ref: ReferenciaSinapiResolve): ItemCatalogoFiscal {
+  return {
+    id: `sinapi-${i.mes}-${i.codigo}`,
+    cod: i.codigo,
+    tipo: i.tipo === "composicao" ? "servico" : "material",
+    cat: `SINAPI ${ref.uf} ${ref.mes}`,
+    desc: i.descricao,
+    un: i.unidade,
+    preco: i.precoCentavos / 100,
+    ncm: "",
+    cfop: "",
+    cnae: "",
+    issqn: 0,
+    icms: 0,
+    csosn: "",
+    pis: 0,
+    cofins: 0,
+    conta: "",
+    especificacao: `Referência SINAPI ${ref.uf} ${ref.mes} (${ref.desoneracao === "desonerado" ? "desonerado" : "não desonerado"}) · fonte: ${ref.fonte}`,
+  };
+}

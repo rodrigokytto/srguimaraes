@@ -11,6 +11,7 @@ import {
   type StatusOrdemResolve,
   type TecnicoResolve,
 } from "../lib/resolveApi";
+import { CargaSinapiResolve } from "./resolve/ResolveOnda11";
 
 type Aba =
   | "ordens"
@@ -210,7 +211,12 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
         </div>
       )}
 
-      {aba === "catalogo" && <Catalogo itens={catalogo} agir={agir} botao={botao} />}
+      {aba === "catalogo" && (
+        <>
+          <Catalogo itens={catalogo} agir={agir} botao={botao} />
+          <CargaSinapiResolve />
+        </>
+      )}
       {aba === "tecnicos" && <Tecnicos tecnicos={tecnicos} agir={agir} botao={botao} />}
       {aba === "credenciamentos" && (
         <div>

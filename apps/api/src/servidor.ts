@@ -123,8 +123,10 @@ import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./por
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
+import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
+import { ServicoSinapiResolve } from "./resolve-sinapi.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
@@ -795,10 +797,12 @@ await registrarConstrutoraAppCampo(app, {
   empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
   obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
 });
+const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+  referenciaSinapi: (tenant, empresa, codigo, mes) => sinapiResolve.item(tenant, empresa, codigo, mes),
   // Pagamento confirmado na ordem vira receita baixada no razão do ERP (mesma chave não duplica).
   aoConfirmarPagamento: async (tenant, empresa, o) => {
     const valor = (o.valorCombinadoCentavos ?? o.estimativaCentavos) / 100;
@@ -1398,6 +1402,11 @@ registrarRotasResolveIa(app, {
         cidade: process.env.RESOLVE_PIX_CIDADE ?? "TANGARA DA SERRA",
       }
     : undefined,
+});
+registrarResolveOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sinapi: sinapiResolve,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
 await registrarOndasComLogin(app, sessaoVigente);
