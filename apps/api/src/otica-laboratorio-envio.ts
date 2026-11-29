@@ -333,7 +333,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         return reply.status(getHTTPStatusCodeFromError(e)).send({ ok: false, erro: e.message });
       throw e;
     }
-    const os = (await deps.otica.otica.listarOs(s.tenantId, a.empresa.id)).find((o) => o.id === p.data.id)!;
+    const os = (await deps.otica.otica.listarOs(s.tenantId, a.empresa.id)).find((o) => o.id === p.data.id);
+    if (!os) return reply.status(404).send({ ok: false, erro: "OS não encontrada." });
     const config = os.laboratorioId
       ? await deps.repositorio.transacao(s.tenantId, (tx) =>
           tx.obter<ConfigEnvioGuardada>(TIPO_CONFIG, os.laboratorioId!, a.empresa.id),

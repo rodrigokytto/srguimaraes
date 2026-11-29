@@ -88,7 +88,7 @@ async function montar(transportes: Parameters<typeof registrarOticaLaboratorioEn
     receitaId: receita.id,
     medidas: { aroHorizontalMm: 52, aroVerticalMm: 38, ponteMm: 18, diagonalMaiorMm: 55 },
   });
-  return { app, lab, os, repositorio };
+  return { app, lab, os, repositorio, otica };
 }
 
 describe("envio do pedido OMA ao laboratório", () => {
@@ -116,6 +116,14 @@ describe("envio do pedido OMA ao laboratório", () => {
     expect(configB.statusCode).toBe(404);
     const osB = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(B, TUDO) });
     expect(osB.statusCode).toBe(400);
+  });
+
+  it("OS que some da lista da empresa entre o arquivo e o envio responde 404, sem erro interno", async () => {
+    const { app, os, otica } = await montar();
+    otica.otica.listarOs = async () => [];
+    const r = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(A, TUDO) });
+    expect(r.statusCode).toBe(404);
+    expect(r.json()).toMatchObject({ ok: false, erro: "OS não encontrada." });
   });
 
   it("sem configuração: só o download do arquivo, nada enviado", async () => {
