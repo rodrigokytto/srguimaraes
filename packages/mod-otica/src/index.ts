@@ -44,6 +44,7 @@ import {
   FORMATOS_ROSTO,
   inteligenciaEstoque,
   MATERIAIS_ARMACAO,
+  modeloDeRecompra,
   PUBLICOS_ARMACAO,
   pedidoRecomendacao,
   pedidoSimulacao,
@@ -920,13 +921,13 @@ export function criarModuloOtica(config: ConfigOtica) {
         .input(z.object({ lojaId: z.string().uuid().optional() }).optional())
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          const previsao = preverRecompra({
-            hoje: otica.hoje(),
-            compras: await otica.listarVendas(ctx.tenantId, e.id),
-            lojaId: input?.lojaId,
-          });
+          const compras = await otica.listarVendas(ctx.tenantId, e.id);
+          // Forma e escala ajustadas aos intervalos gravados de toda a empresa (sem consentimento não há contato,
+          // mas o ajuste usa só datas de compra, sem dado pessoal nem de saúde).
+          const modelo = modeloDeRecompra(compras);
+          const previsao = preverRecompra({ hoje: otica.hoje(), compras, lojaId: input?.lojaId, modelo });
           const r = await comConsentimento(ctx, previsao, "marketing_proprio", e.id);
-          return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados };
+          return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados, modelo };
         }),
       listar: procedimentoComPermissao("otica.ler")
         .input(entradaRecompra.extend({ empresaOfertaId: z.string().uuid().optional() }))

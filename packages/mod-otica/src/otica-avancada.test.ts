@@ -1,12 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
-  calcularProbabilidadeRecompraWeibull,
   emitirNfceOticaMt,
   gerenciarOsLaboratorio,
   preverDemandaCrostonSba,
   QUATRO_LOJAS_CASA_NOVA,
   simularEspessuraEPesoLente,
-  verificarReceitaVencida,
 } from "./otica-avancada.ts";
 
 describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Competitiva", () => {
@@ -26,24 +24,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     // A lente 1.74 deve ser significativamente mais fina na borda que a 1.50
     expect(lente174!.espessuraBordaMm).toBeLessThan(lente150!.espessuraBordaMm);
     expect(lente174!.recomendadaParaGrau).toBe(true);
-  });
-
-  it("5. deve alertar receita vencida (> 365 dias) segundo norma do CFM com template WAHA formatado", () => {
-    const dataAntiga = new Date();
-    dataAntiga.setDate(dataAntiga.getDate() - 380); // 380 dias atrás
-
-    const alerta = verificarReceitaVencida({
-      clienteCpf: "111.222.333-44",
-      clienteNome: "Cláudio Bastos",
-      clienteTelefone: "(65) 99988-1122",
-      dataExameOriginal: dataAntiga,
-      lojaNome: "Ótica Tangará Matriz",
-    });
-
-    expect(alerta.situacao).toBe("vencida");
-    expect(alerta.diasDesdeExame).toBeGreaterThanOrEqual(379);
-    expect(alerta.mensagemWahaFormatada).toContain("Conselho Federal de Medicina");
-    expect(alerta.mensagemWahaFormatada).toContain("1 ano");
   });
 
   it("6. deve monitorar etapas da OS de laboratório e calcular horas de atraso quando exceder SLA", () => {
@@ -97,15 +77,6 @@ describe("Módulo Avançado de Ótica Casa Nova - Homologação Pericial e Compe
     expect(nfce.fecoepCentavos).toBe(800); // 2% de 400
     expect(nfce.urlQrCodeSefazMt).toContain("sefaz.mt.gov.br/nfce");
     expect(nfce.xmlAssinado).toContain("<vFCP>8.00</vFCP>");
-  });
-
-  it("11. deve estimar probabilidade de recompra por curva de Weibull com base nos meses decorridos", () => {
-    const r1 = calcularProbabilidadeRecompraWeibull({ mesesDesdeUltimaCompra: 6 });
-    const r2 = calcularProbabilidadeRecompraWeibull({ mesesDesdeUltimaCompra: 24 }); // 2 anos
-
-    expect(r1.probabilidadePct).toBeLessThan(r2.probabilidadePct);
-    expect(r2.probabilidadePct).toBeGreaterThanOrEqual(60);
-    expect(r2.recomendacaoAcao).toContain("Disparo imediato");
   });
 
   it("12. deve gerenciar as 4 lojas físicas de Mato Grosso com estoques e metas individualizadas", () => {

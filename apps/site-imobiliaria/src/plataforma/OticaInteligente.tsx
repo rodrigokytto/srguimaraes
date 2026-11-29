@@ -536,8 +536,9 @@ export function RecompraPreditiva({ resumo }: { resumo: Resumo }) {
         <SeletorLoja resumo={resumo} valor={loja} mudar={setLoja} todas />
       </div>
       <p className="grupo-ajuda">
-        Probabilidade pelo ritmo de cada cliente (intervalo entre as compras dele; na primeira compra, cerca de 21
-        meses). Só entra quem tem base para ofertas da própria empresa; o contato segue o limite do grupo.
+        Probabilidade pela curva de Weibull ajustada aos intervalos de recompra gravados nesta ótica; com pouca amostra,
+        pelo ritmo de cada cliente. Só entra quem tem base para ofertas da própria empresa; o contato segue o limite do
+        grupo.
       </p>
       {r.erro ? (
         <Erro mensagem={r.erro} tentar={r.recarregar} />
@@ -545,6 +546,10 @@ export function RecompraPreditiva({ resumo }: { resumo: Resumo }) {
         <Carregando texto="Calculando previsão…" />
       ) : (
         <>
+          <p className="grupo-ajuda" role="note">
+            {r.dados.modelo.origem === "mle" ? "Modelo ajustado: " : "Regra simples: "}
+            {r.dados.modelo.descricao}
+          </p>
           {r.dados.bloqueadosSemConsentimento > 0 && (
             <p className="grupo-aviso" role="note">
               {r.dados.bloqueadosSemConsentimento} cliente(s) ficaram de fora por não ter consentimento de marketing

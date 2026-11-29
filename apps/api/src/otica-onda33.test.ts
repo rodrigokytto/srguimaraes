@@ -62,26 +62,15 @@ describe("Ótica Especializada - Onda v33", () => {
     expect(resp.statusCode).toBe(410);
   });
 
-  it("3. Deve calcular probabilidade de recompra Weibull e formatar notificação WAHA", async () => {
+  it("3. régua de recompra com Weibull fixo e telefone padrão saiu (410)", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
       url: "/api/otica/relacionamento/regua-disparo-recompra-weibull",
-      payload: {
-        clienteNome: "Luciana Martins",
-        clienteTelefone: "65998765432",
-        diasDesdeUltimaReceita: 420,
-        lojaPreferenciaId: "otica-loja-01",
-      },
+      payload: { clienteNome: "Cliente Sintético", diasDesdeUltimaReceita: 420 },
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.reguaDisparada).toBe(true);
-    expect(body.modeloWeibull.estagioCiclo).toBe("fadiga_visual_iminente");
-    expect(body.canalDisparo).toContain("WAHA");
-    expect(body.mensagemFormatadaWaha).toContain("Ótica Casa Nova");
+    expect(resp.statusCode).toBe(410);
+    expect(resp.payload).not.toContain("Cliente Sintético");
   });
 
   it("4. Deve acionar especialista IA de estoque das 4 lojas de Tangará da Serra", async () => {

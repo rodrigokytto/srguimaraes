@@ -5,12 +5,10 @@
  * 1. Simulação e Demonstração de Lentes (Índices 1.50, 1.56, 1.59, 1.67, 1.74, antirreflexo Crizal, Transitions Gen8 e BlueProtect)
  * (Crediário: análise pelo histórico gravado e birô com consentimento, em crediario.ts.)
  * (Receita é dado de saúde: leitura, gravação e trilha ficam só em receitas.ts, no schema otica.)
- * 5. Alerta Preventivo de Receita Vencida (Régua de 365 dias CFM com mensagem WAHA)
  * 6. Esteira Industrial de OS de Laboratório com SLA, rastreamento de etapas e atraso
  * 8. Previsão de Demanda Intermitente Croston / SBA (Syntetos-Boylan) e Transferência Interlojas
  * 9. Especialista de Compras e Estoque (leitura de saldos reais e cálculo de lote econômico)
  * 10. Emissor Fiscal de NFC-e 4.00 SEFAZ-MT (ICMS 17%, FECOEP 2%, NCM 9003 e chave de 44 dígitos)
- * 12. Modelo Confiabilístico de Recompra de Weibull
  * 13. Notificação Automática de "Óculos Prontos" formatada para WAHA
  * 14. Indicadores de Gestão (Ticket Médio, PA - Peças por Atendimento, Conversão)
  * 15. Gestão Multi-Loja das 4 Unidades de Mato Grosso
@@ -192,64 +190,6 @@ export function simularEspessuraEPesoLente(params: {
   }
 
   return resultados;
-}
-
-// ============================================================================
-// 5. ALERTA PREVENTIVO DE RECEITA VENCIDA (RÉGUA 365 DIAS CFM)
-// ============================================================================
-
-export interface AlertaReceitaVencidaOtica {
-  clienteCpf: string;
-  clienteNome: string;
-  clienteTelefone: string;
-  dataExameOriginal: string;
-  diasDesdeExame: number;
-  situacao: "vencida" | "a_vencer_30_dias" | "vigente";
-  mensagemWahaFormatada?: string;
-}
-
-export function verificarReceitaVencida(params: {
-  clienteCpf: string;
-  clienteNome: string;
-  clienteTelefone: string;
-  dataExameOriginal: Date | string;
-  lojaNome?: string;
-}): AlertaReceitaVencidaOtica {
-  const dataExame = new Date(params.dataExameOriginal);
-  const agora = new Date();
-  const diasDesde = Math.floor((agora.getTime() - dataExame.getTime()) / (1000 * 60 * 60 * 24));
-
-  let situacao: AlertaReceitaVencidaOtica["situacao"] = "vigente";
-  let msg: string | undefined;
-
-  if (diasDesde >= 365) {
-    situacao = "vencida";
-    msg = [
-      `👓 *Ótica Casa Nova - Cuidado com a sua Visão* 👓`,
-      `Olá, *${params.clienteNome}*! Tudo bem?`,
-      `Notamos que sua última receita oftálmica completou *1 ano* (feita em ${dataExame.toLocaleDateString("pt-BR")}).`,
-      `Pelas normas médicas do Conselho Federal de Medicina, recomenda-se a revisão anual da refração para evitar fadiga ocular e dores de cabeça.`,
-      `Temos condições especiais e convênio com clínicas parceiras em Tangará da Serra MT.`,
-      `Deseja agendar uma consulta com desconto exclusivo? Responda *SIM* para falarmos agora!`,
-    ].join("\n");
-  } else if (diasDesde >= 335) {
-    situacao = "a_vencer_30_dias";
-    msg = [
-      `👓 *Ótica Casa Nova - Lembrete Preventivo* 👓`,
-      `Olá, *${params.clienteNome}*! Sua receita oftálmica vencerá em menos de 30 dias.`,
-      `Aproveite para revisar suas lentes e conhecer as novas coleções da nossa loja de *${params.lojaNome ?? "Tangará Centro"}*.`,
-    ].join("\n");
-  }
-
-  return {
-    clienteCpf: params.clienteCpf,
-    clienteNome: params.clienteNome,
-    clienteTelefone: params.clienteTelefone,
-    dataExameOriginal: dataExame.toISOString().slice(0, 10),
-    diasDesdeExame: diasDesde,
-    situacao,
-    mensagemWahaFormatada: msg,
-  };
 }
 
 // ============================================================================
@@ -493,33 +433,6 @@ export function emitirNfceOticaMt(params: {
     fecoepCentavos: fecoep,
     urlQrCodeSefazMt: qrCodeUrl,
     xmlAssinado: xml,
-  };
-}
-
-// ============================================================================
-// 11. MODELO DE CONFIABILIDADE DE WEIBULL PARA RECOMPRA
-// ============================================================================
-
-export function calcularProbabilidadeRecompraWeibull(params: {
-  mesesDesdeUltimaCompra: number;
-  betaForma?: number; // padrão beta = 2.4 (taxa de desgaste acelerado após 1 ano)
-  etaEscalaMeses?: number; // escala eta = 24 meses (vida útil média de óculos)
-}): { probabilidadePct: number; recomendacaoAcao: string } {
-  const beta = params.betaForma ?? 2.4;
-  const eta = params.etaEscalaMeses ?? 24;
-  const t = params.mesesDesdeUltimaCompra;
-
-  // Função acumulada de falha/desgaste de Weibull: F(t) = 1 - exp(-(t/eta)^beta)
-  const prob = 1 - Math.exp(-((t / eta) ** beta));
-  const probPct = Math.round(prob * 100);
-
-  let recomendacao = "Monitoramento passivo";
-  if (probPct >= 60) recomendacao = "Disparo imediato de campanha de incentivo de troca com bônus de 20%";
-  else if (probPct >= 40) recomendacao = "Contato preventivo de agendamento de revisão";
-
-  return {
-    probabilidadePct: probPct,
-    recomendacaoAcao: recomendacao,
   };
 }
 

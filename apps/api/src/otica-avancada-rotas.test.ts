@@ -264,3 +264,20 @@ describe("livro de receitas e fechamento cego pela API", () => {
     expect(fecha.json().caixa.fechamento).toMatchObject({ situacao: "conforme", vendasConsideradas: 0 });
   });
 });
+
+describe("recompra pela API", () => {
+  it("401, 410 na rota antiga com CPF/telefone e previsão com o modelo do tenant", async () => {
+    const { app } = await montarApp();
+    expect((await app.inject({ method: "GET", url: "/api/otica/recompra/previsao" })).statusCode).toBe(401);
+    const antiga = await app.inject({
+      method: "POST",
+      url: "/api/otica/alerta-receita/verificar",
+      headers: auth(A, BALCAO),
+      payload: { clienteNome: "Cliente Sintético", dataExameOriginalIso: "2025-01-01" },
+    });
+    expect(antiga.statusCode).toBe(410);
+    const r = await app.inject({ method: "GET", url: "/api/otica/recompra/previsao", headers: auth(A, BALCAO) });
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ ok: true, itens: [], modelo: { origem: "regra", amostras: 0 } });
+  });
+});

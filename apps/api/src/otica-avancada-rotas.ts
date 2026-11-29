@@ -1,11 +1,9 @@
 import {
-  calcularProbabilidadeRecompraWeibull,
   type criarModuloOtica,
   MATERIAIS_LENTES_CATALOGO,
   QUATRO_LOJAS_CASA_NOVA,
   simularEspessuraEPesoLente,
   TRATAMENTOS_LENTES,
-  verificarReceitaVencida,
 } from "@plataforma/mod-otica";
 import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -180,41 +178,26 @@ export async function registrarOticaAvancadaRotas(app: FastifyInstance, deps: De
   });
 
   // --------------------------------------------------------------------------
-  // 7. ALERTA PREVENTIVO DE RECEITA VENCIDA & RECOMPRA WEIBULL
+  // 7. RECOMPRA (Weibull ajustado aos intervalos gravados) e alerta de receita pela régua do módulo
   // --------------------------------------------------------------------------
+  // A rota antiga recebia CPF, nome e telefone (com padrões fictícios) e usava β e η fixos: 410.
   app.post("/api/otica/alerta-receita/verificar", async (req, reply) => {
-    const sessao = await exigirAutenticacao(req, reply);
-    if (!sessao) return;
-
-    const schema = z.object({
-      clienteCpf: z.string().default("000.000.000-00"),
-      clienteNome: z.string(),
-      clienteTelefone: z.string().default("(65) 99999-0000"),
-      dataExameOriginalIso: z.string(),
-      mesesDesdeUltimaCompra: z.number().default(12),
+    if (!(await exigirAutenticacao(req, reply))) return;
+    return reply.status(410).send({
+      ok: false,
+      erro: "Rota desativada. Use GET /api/otica/recompra/previsao (modelo ajustado, só com consentimento).",
     });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Dados inválidos para verificação de receita" });
+  });
+  app.get("/api/otica/recompra/previsao", async (req, reply) => {
+    const c = await chamador(req, reply);
+    if (!c) return;
+    const q = z.object({ lojaId: z.string().uuid().optional() }).safeParse(req.query);
+    if (!q.success) return reply.status(400).send({ ok: false, erro: "Loja inválida." });
+    try {
+      return reply.send({ ok: true, ...(await c.recompra.previsao(q.data)) });
+    } catch (e) {
+      return falha(reply, e);
     }
-
-    const vencimento = verificarReceitaVencida({
-      clienteCpf: parsed.data.clienteCpf,
-      clienteNome: parsed.data.clienteNome,
-      clienteTelefone: parsed.data.clienteTelefone,
-      dataExameOriginal: new Date(parsed.data.dataExameOriginalIso),
-    });
-
-    const probabilidadeRecompra = calcularProbabilidadeRecompraWeibull({
-      mesesDesdeUltimaCompra: parsed.data.mesesDesdeUltimaCompra,
-    });
-
-    return reply.send({
-      ok: true,
-      vencimento,
-      probabilidadeRecompra,
-    });
   });
 
   // --------------------------------------------------------------------------
