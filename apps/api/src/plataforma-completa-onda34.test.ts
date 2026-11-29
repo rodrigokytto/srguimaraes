@@ -16,25 +16,14 @@ describe("Plataforma & IA 100% - Onda v34", () => {
     expect(resp.statusCode).toBe(404);
   });
 
-  it("2. Deve publicar ou agendar conteúdo multi-plataforma (Instagram, Facebook, TikTok)", async () => {
+  it("2. A rota que inventava o ID do post nas redes não existe mais aqui (404)", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
       url: "/api/plataforma/marketing/publicacao-social-multiplataforma",
-      payload: {
-        empresaId: "imobiliaria",
-        redesDestino: ["instagram", "facebook", "tiktok"],
-        tipoConteudo: "reels_video_9_16",
-        legendaTexto: "Conheça o novo empreendimento residencial em Tangará da Serra!",
-        midiaUrl: "https://casanova.kytto.com.br/assets/video-apresentacao-reserva.mp4",
-      },
+      payload: {},
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.publicacaoSocial.canaisDestino.length).toBe(3);
-    expect(body.publicacaoSocial.canaisDestino[0].status).toBe("PUBLICADO_IMEDIATO");
+    expect(resp.statusCode).toBe(404);
   });
 
   it("3. Deve processar requisição do titular de dados conforme Art. 18 da LGPD com trilha de auditoria", async () => {

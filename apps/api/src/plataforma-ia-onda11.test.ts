@@ -694,3 +694,51 @@ describe("Meta Lead Ads com score real do Cliente 360", () => {
     expect(b.leads).toHaveLength(1);
   });
 });
+
+describe("publicação nas redes pelo Estúdio real", () => {
+  const visao = (meta: boolean) => async (_t: string, empresa: string) => ({
+    aplicativos: { meta: { configurado: meta }, tiktok: { configurado: false } },
+    contas: empresa === E1 ? [{ id: "c1", rede: "instagram", nome: "@casa" }] : [],
+    publicacoes:
+      empresa === E1
+        ? [
+            {
+              id: "j1",
+              rede: "instagram",
+              estado: "publicado",
+              post: "17890001",
+              url: "https://instagram.com/p/x",
+              criadoEm: "2026-11-28T10:00:00Z",
+              atualizadoEm: "2026-11-28T10:05:00Z",
+            },
+          ]
+        : [],
+  });
+  const publicar = (app: Awaited<ReturnType<typeof montar>>["app"], token?: string) =>
+    app.inject({
+      method: "POST",
+      url: "/api/plataforma/marketing/publicacao-social-multiplataforma",
+      headers: token ? { authorization: token } : {},
+      payload: { redesDestino: ["instagram", "tiktok"] },
+    });
+
+  it("401 sem sessão; sem aplicativo aprovado, 503", async () => {
+    const { app } = await montar({ redes: { visao: visao(false) } });
+    expect((await publicar(app)).statusCode).toBe(401);
+    expect((await publicar(app, "Bearer a")).statusCode).toBe(503);
+  });
+
+  it("com aplicativo: só IDs de post devolvidos pela rede, por empresa", async () => {
+    const { app } = await montar({ redes: { visao: visao(true) } });
+    const r = (await publicar(app, "Bearer a")).json();
+    expect(r.redes[0]).toMatchObject({
+      rede: "instagram",
+      aplicativoConfigurado: true,
+      publicacoes: [{ idPostagemExterna: "17890001", estado: "publicado" }],
+    });
+    expect(r.redes[1]).toMatchObject({ rede: "tiktok", aplicativoConfigurado: false, publicacoes: [] });
+    const b = (await publicar(app, "Bearer b")).json();
+    expect(b.semConta).toEqual(["instagram"]);
+    expect(b.redes[0].publicacoes).toEqual([]);
+  });
+});

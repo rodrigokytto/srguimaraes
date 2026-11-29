@@ -16,6 +16,8 @@
  *   A inferência de teste vai ao Cérebro; sem IA, 503.
  * - Meta Lead Ads: os leads recebidos pelo webhook oficial (meta-leads.ts) com o score gravado no Cliente 360
  *   (nada de "leadScore 88" fixo); sem pessoa ou sem score calculado, null.
+ * - Publicação nas redes: a situação real do Estúdio (aplicativo Meta/TikTok, contas conectadas e a fila com o ID
+ *   do post devolvido pela rede). Sem aplicativo configurado, 503; nenhum ID de post é montado aqui.
  * - Agentes: a lista vem só dos agentes declarados pelos módulos ligados (`agentes` do contrato do modulo-sdk).
  *   O Fotógrafo de acervo mostra as análises gravadas pelo modelo de visão (nada de nota ou foto fixa).
  *
@@ -168,6 +170,25 @@ export interface DepsPlataformaIaOnda11 {
     listarImoveis: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
     obterImovelPorChave: (tenantId: string, empresaId: string, chave: string) => Promise<Imovel | null>;
     salvarImovel: (imovel: Imovel) => Promise<unknown>;
+  };
+  /** Estúdio de redes (estudio-redes.ts): aplicativos, contas e fila de publicação reais. */
+  redes?: {
+    visao: (
+      tenantId: string,
+      empresaId: string,
+    ) => Promise<{
+      aplicativos: { meta: { configurado: boolean }; tiktok: { configurado: boolean } };
+      contas: { id: string; rede: string; nome: string }[];
+      publicacoes: {
+        id: string;
+        rede: string;
+        estado: string;
+        post?: string;
+        url?: string;
+        criadoEm: string;
+        atualizadoEm: string;
+      }[];
+    }>;
   };
   /** Leads do Meta (entradas gravadas pelo webhook) e os scores do Cliente 360. */
   metaLeads?: {
@@ -1039,6 +1060,52 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
         }),
       );
       return { ok: true, origem: "webhook_meta + cliente_360", leads };
+    }),
+  );
+
+  // -----------------------------------------------------------------------------------------------------------
+  // Publicação nas redes: estado real do Estúdio; ID do post só o que a rede devolveu
+  // -----------------------------------------------------------------------------------------------------------
+  app.post(
+    "/api/plataforma/marketing/publicacao-social-multiplataforma",
+    rota("imobiliaria.midia.publicar", async (e, req) => {
+      const b = z
+        .object({
+          redesDestino: z
+            .array(z.enum(["instagram", "facebook", "tiktok"]))
+            .min(1)
+            .max(3),
+        })
+        .passthrough()
+        .parse(req.body ?? {});
+      if (!deps.redes) throw new ErroHttp(503, "Estúdio de redes indisponível neste servidor.");
+      const v = await deps.redes.visao(e.tenantId, e.empresaId);
+      const app = (rede: string) => (rede === "tiktok" ? v.aplicativos.tiktok : v.aplicativos.meta).configurado;
+      if (!b.redesDestino.some(app))
+        throw new ErroHttp(503, "Aplicativo da Meta/TikTok não configurado ou não aprovado: nada foi publicado.");
+      const redes = b.redesDestino.map((rede) => ({
+        rede,
+        aplicativoConfigurado: app(rede),
+        contas: v.contas.filter((c) => c.rede === rede).map((c) => ({ id: c.id, nome: c.nome })),
+        publicacoes: v.publicacoes
+          .filter((p) => p.rede === rede)
+          .slice(0, 20)
+          .map((p) => ({
+            id: p.id,
+            estado: p.estado,
+            idPostagemExterna: p.post ?? null,
+            url: p.url ?? null,
+            criadoEm: p.criadoEm,
+            atualizadoEm: p.atualizadoEm,
+          })),
+      }));
+      return {
+        ok: true,
+        // A publicação sai pela fila do Estúdio (vídeo renderizado → regras → rede); esta rota não publica sozinha.
+        publicacao: "fila_do_estudio",
+        semConta: redes.filter((r) => r.aplicativoConfigurado && r.contas.length === 0).map((r) => r.rede),
+        redes,
+      };
     }),
   );
 
