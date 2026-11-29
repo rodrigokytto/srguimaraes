@@ -103,3 +103,30 @@ A pesquisa e o motivo de não instalar o SDK estão em `docs/pesquisa/FISCAL-ENT
 - Seis jornadas Playwright com PostgreSQL aprovadas em computador/celular, incluindo filtro de entregas, cadastro e geração por liquidação. Capturas `fiscal-desktop-entregas.png` e `fiscal-celular-entregas.png` em `output/fiscal-automatico/`.
 - Build, Biome dos arquivos desta frente e `git diff --check` aprovados.
 - A checagem global opcional `pnpm codigo-morto` ainda aponta cinco exportações e dois tipos não usados em outros arquivos (`portal.ts`, `usuarios.ts`, `operacao.ts` da gestão, `comum.tsx`, `lib/api.ts` e `decisoes.ts`). Nenhum apontamento corresponde à integração de entrega desta revisão; esses arquivos não foram alterados para eliminar avisos alheios ao escopo.
+
+## Emissão no ERP pela Focus NFe (NFS-e, NF-e 55 e NFC-e 65), cofre A1, NCM e SPED
+
+Implementado em `packages/mod-fiscal` (`emissao-focus.ts`, `cofre-certificado-a1.ts`, `classificacao-ncm.ts`,
+`sped.ts`) e nas rotas de `apps/api/src/fiscal-erp-rotas.ts` (sessão, permissão e empresa da sessão em todas).
+
+| Variável | Finalidade |
+|---|---|
+| `FOCUS_NFE_TOKEN` | Token da conta Focus NFe (cai para `FOCUS_NFSE_TOKEN`). Sem ele, emissão, consulta e cancelamento respondem 503 "Focus NFe não configurada". |
+| `FOCUS_NFE_TOKEN_HOMOLOGACAO` | Token próprio do ambiente de homologação, quando a conta separa os ambientes. |
+| `FOCUS_WEBHOOK_TOKEN` | Valor que a Focus envia no cabeçalho `Authorization` do gatilho para `POST /api/fiscal/focus/retorno/<tenant>`. O retorno só dispara uma consulta à Focus pela referência; sem a variável, 503. |
+| `KMS_CHAVE_CERTIFICADOS` | Chave do Google Cloud KMS (`projects/.../cryptoKeys/...`) que embrulha a chave de dados do cofre A1. Sem ela, o envio do .pfx responde 503. |
+
+- Cadastro fiscal por empresa: `PUT /api/erp/fiscal/empresa` (CNPJ, IE/IM, município IBGE, regime, apuração do
+  PIS/COFINS, ambiente e contador). Produção exige `fiscal.nfse.producao`.
+- Emissão: `POST /api/erp/fiscal/{nfse,nfe,nfce}/emitir`, `POST /api/erp/fiscal/pdv/nfce` (itens do catálogo),
+  `GET /api/erp/fiscal/notas`, `POST /api/erp/fiscal/notas/:id/{consultar,cancelar}`.
+- Serviços para outros módulos (retorno de `registrarFiscalErp`): `emitirNfse(tenant, empresa, autor, entrada)` para a
+  Resolve e `emitirNfce(tenant, empresa, autor, entrada)` para a ótica e o PDV. A entrada segue `nfseEmissaoSchema` e
+  `nfceEmissaoSchema`; a chave de idempotência evita reemissão (use, por exemplo, `resolve:<protocolo>`).
+- Cofre A1: `GET/DELETE /api/erp/fiscal/certificados`, `POST /api/erp/fiscal/certificados/upload` (administrador).
+  Alerta de vencimento em 30, 15 e 7 dias, também na fonte de alertas da equipe.
+- NCM/CEST: `POST /api/erp/fiscal/ncm/tabela` recebe o JSON oficial da Receita (Classif/NCM); `POST /ncm/classificar`
+  sugere pelo Cérebro (ou pela regra, `origem: "regra"`), sempre com revisão humana em `/ncm/classificacoes/:id/revisar`.
+- SPED: `GET /api/erp/fiscal/sped/{efd-contribuicoes,ecd}?inicio=AAAA-MM-DD&fim=AAAA-MM-DD` e o pacote mensal em
+  `GET /api/admin/erp/fiscal/pacote-contador?competencia=AAAA-MM`, gerados do razão do ERP. O contador valida, completa
+  os blocos M (EFD) e J (ECD) e transmite pelo PVA.
