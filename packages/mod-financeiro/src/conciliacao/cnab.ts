@@ -45,9 +45,15 @@ const valor = (l: string, ini: number, fim: number) => {
 function dataCnab(t: string): string | null {
   const s = t.trim();
   if (!/^\d+$/.test(s) || /^0+$/.test(s)) return null;
-  if (s.length === 8) return `${s.slice(4, 8)}-${s.slice(2, 4)}-${s.slice(0, 2)}`;
-  if (s.length === 6) return `20${s.slice(4, 6)}-${s.slice(2, 4)}-${s.slice(0, 2)}`;
-  return null;
+  const iso =
+    s.length === 8
+      ? `${s.slice(4, 8)}-${s.slice(2, 4)}-${s.slice(0, 2)}`
+      : s.length === 6
+        ? `20${s.slice(4, 6)}-${s.slice(2, 4)}-${s.slice(0, 2)}`
+        : null;
+  // Data que não existe no calendário (31/02, mês 13) vira null em vez de entrar no razão.
+  if (!iso || Number.isNaN(Date.parse(`${iso}T00:00:00Z`))) return null;
+  return new Date(`${iso}T00:00:00Z`).toISOString().slice(0, 10) === iso ? iso : null;
 }
 
 export function lerRetornoCnab(conteudo: string): RetornoCnab {

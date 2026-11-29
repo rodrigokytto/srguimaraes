@@ -109,6 +109,33 @@ describe("retorno CNAB 240 (FEBRABAN)", () => {
   });
 });
 
+describe("datas do retorno", () => {
+  it("data impossível no calendário não vira data", () => {
+    const linhas = [
+      linha(240, [
+        [1, "748"],
+        [8, "0"],
+      ]),
+      linha(240, [
+        [1, "748"],
+        [8, "3"],
+        [14, "T"],
+        [16, "06"],
+        [38, "1"],
+      ]),
+      linha(240, [
+        [1, "748"],
+        [8, "3"],
+        [14, "U"],
+        [16, "06"],
+        [138, "31022026"],
+        [146, "15132026"],
+      ]),
+    ].join("\n");
+    expect(lerRetornoCnab(linhas).titulos[0]).toMatchObject({ dataOcorrencia: null, dataCredito: null });
+  });
+});
+
 describe("retorno CNAB 400", () => {
   const header = (banco: string) =>
     linha(400, [

@@ -390,4 +390,29 @@ describe("eventos do financeiro no barramento (outbox)", () => {
     });
     expect(JSON.stringify(eventos)).not.toContain(cliente);
   });
+
+  it("edição publica alterado e exclusão de título pendente publica cancelado", async () => {
+    const { app, h, eventos } = await montar();
+    const l = await lancar(app, h, {
+      tipo: "despesa",
+      categoria: "Outras despesas",
+      descricao: "Conta",
+      valor: 30,
+      vencimento: "2026-11-20",
+    });
+    await app.inject({
+      method: "PUT",
+      url: `/api/admin/razao/lancamentos/${l.id}`,
+      headers: h,
+      payload: { valor: 35 },
+    });
+    await app.inject({ method: "DELETE", url: `/api/admin/razao/lancamentos/${l.id}`, headers: h });
+    expect(eventos.map((e) => e.tipo)).toEqual([
+      "financeiro.lancamento.criado",
+      "financeiro.lancamento.alterado",
+      "financeiro.lancamento.cancelado",
+    ]);
+    expect(eventos[1]?.dados).toMatchObject({ lancamentoId: l.id, valor: 35 });
+    expect(eventos[2]?.dados).toMatchObject({ lancamentoId: l.id, excluido: true });
+  });
 });

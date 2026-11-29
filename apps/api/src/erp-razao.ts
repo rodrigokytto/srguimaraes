@@ -618,7 +618,7 @@ export class ServicoRazao {
       .parse(corpo ?? {});
     this.validarContraparte(empresa, d.empresaContraparteId);
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
-    return this.alterar(
+    const editado = await this.alterar(
       tenant,
       empresa,
       id,
@@ -633,17 +633,22 @@ export class ServicoRazao {
       },
       "lancamento.editado",
     );
+    await this.publicar(tenant, "financeiro.lancamento.alterado", editado);
+    return editado;
   }
 
   async excluir(tenant: string, empresa: string, id: string, autor = "sistema") {
-    await this.d.repositorio.transacao(tenant, async (tx) => {
+    const excluido = await this.d.repositorio.transacao(tenant, async (tx) => {
       const l = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
       if (!l) throw new ErroRazao("Lançamento não encontrado.", 404);
       if (l.status === "pago") throw new ErroRazao("Título pago não é excluído: estorne a baixa antes.", 409);
       if (l.origem !== "manual") throw new ErroRazao("Lançamento automático: cancele em vez de excluir.", 409);
       await tx.remover(TIPO.lancamento, `${empresa}:${id}`);
       await this.trilha(tx, empresa, autor, "lancamento.excluido", id, resumoLancamento(l));
+      return l;
     });
+    // Para quem consome o barramento, título pendente excluído deixa de existir: mesmo efeito do cancelamento.
+    await this.publicar(tenant, "financeiro.lancamento.cancelado", excluido, { excluido: true });
   }
 
   async anexar(tenant: string, empresa: string, autor: string, id: string, corpo: unknown) {

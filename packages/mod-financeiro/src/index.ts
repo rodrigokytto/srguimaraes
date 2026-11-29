@@ -465,6 +465,7 @@ export const moduloFinanceiro = definirModulo({
   permissoes: ["financeiro.ler", "financeiro.operar", "financeiro.fechar", "financeiro.conciliar", "financeiro.admin"],
   eventosPublicados: [
     "financeiro.lancamento.criado",
+    "financeiro.lancamento.alterado",
     "financeiro.lancamento.baixado",
     "financeiro.lancamento.cancelado",
     "financeiro.fechamento.concluido",
