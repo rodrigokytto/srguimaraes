@@ -10,14 +10,17 @@
  * - Especialistas com plano e aprovação humana: o especialista de estoque da ótica e o comitê de crédito leem o
  *   dado gravado (estoque inteligente; análise do dossiê), propõem um plano (justificativa pelo Cérebro ou por
  *   regra marcada) e nada executa antes da aprovação de outra pessoa com a permissão do especialista.
+ * - Agentes: a lista vem só dos agentes declarados pelos módulos ligados (`agentes` do contrato do modulo-sdk).
+ *   O Fotógrafo de acervo mostra as análises gravadas pelo modelo de visão (nada de nota ou foto fixa).
  *
  * Toda rota exige sessão da equipe (401), permissão (403) e grava por tenant e empresa.
  */
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { DocumentosDaPessoa, Dossie, ServicoCredito } from "@plataforma/mod-credito";
-import type { Lead, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
+import type { Imovel, Lead, SiteImobiliaria } from "@plataforma/mod-imobiliaria";
 import { inteligenciaEstoque, type ServicoOtica } from "@plataforma/mod-otica";
+import type { AgenteDeclarado } from "@plataforma/modulo-sdk";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
@@ -104,6 +107,16 @@ export interface DepsPlataformaIaOnda11 {
   };
   /** Cérebro (mod-ia). Sem ele, as respostas saem por regra e dizem isso. */
   cerebro?: ExecutarCerebro;
+  /** Módulos ligados neste servidor, com os agentes que cada um declara. */
+  modulos?: () => { nome: string; descricao?: string; agentes?: AgenteDeclarado[] }[];
+  /** Acervo da imobiliária, para o Fotógrafo listar as análises de fotos gravadas e registrar a capa aceita. */
+  acervo?: {
+    listarImoveis: (tenantId: string, empresaId: string) => Promise<Imovel[]>;
+    obterImovelPorChave: (tenantId: string, empresaId: string, chave: string) => Promise<Imovel | null>;
+    salvarImovel: (imovel: Imovel) => Promise<unknown>;
+  };
+  /** Modelo de visão configurado (IMOB_LEITOR_FOTOS); null quando não há. */
+  leitorFotos?: { descricao: string } | null;
   /** Dados e executores dos especialistas. Sem um deles, a rota daquele especialista responde 503. */
   especialistas?: {
     otica?: {
@@ -703,6 +716,92 @@ export async function registrarPlataformaIaOnda11(app: FastifyInstance, deps: De
       await salvarPlano(e, plano);
       await auditar(e, `especialista.plano.${b.decisao === "aprovar" ? "aprovado" : "recusado"}`, plano.id, b.motivo);
       return { ok: true, plano };
+    }),
+  );
+
+  // -----------------------------------------------------------------------------------------------------------
+  // Agentes: só os declarados pelos módulos ligados; Fotógrafo com as análises gravadas
+  // -----------------------------------------------------------------------------------------------------------
+  app.get(
+    "/api/plataforma/ia/agentes",
+    rota(null, async () => {
+      const agentes = (deps.modulos?.() ?? []).flatMap((m) => (m.agentes ?? []).map((a) => ({ ...a, modulo: m.nome })));
+      return { ok: true, origem: "modulos_declarados", total: agentes.length, agentes };
+    }),
+  );
+
+  const analiseDe = (i: Imovel) => i.analiseFotos;
+
+  app.get(
+    "/api/imoveis/fotografo-ia/acervo",
+    rota("imobiliaria.ler", async (e) => {
+      if (!deps.acervo) throw new ErroHttp(503, "Acervo indisponível neste servidor.");
+      const imoveis = await deps.acervo.listarImoveis(e.tenantId, e.empresaId);
+      const fotos = imoveis.flatMap((i) => {
+        const a = analiseDe(i);
+        if (!a?.fotos?.length) return [];
+        const capa = a.fotoCapaAceitaId ?? a.fotoCapaSugeridaId;
+        return a.fotos.map((f) => ({
+          id: f.id,
+          imovelCodigo: i.codigo,
+          imovelTitulo: i.titulo,
+          ambiente: f.ambiente,
+          // Nota do modelo de visão para a foto enviada; a versão tratada (sharp) não é reavaliada.
+          notaOriginal: f.nota,
+          notaPosIa: f.nota,
+          ehCapaRecomendada: capa === f.id,
+          capaAceita: a.fotoCapaAceitaId === f.id,
+          statusIa: f.melhoriasAplicadas?.length ? "melhorada" : "analisada",
+          problemasDetectados: f.problemas,
+          melhoriasAplicadas: f.melhoriasAplicadas ?? [],
+          urlAntes: f.urlOriginal ?? null,
+          urlDepois: f.urlMelhorada ?? f.urlOriginal ?? null,
+          modelo: a.modelo,
+          analisadaEm: a.em,
+        }));
+      });
+      const media = fotos.length
+        ? Math.round((fotos.reduce((t, f) => t + f.notaOriginal, 0) / fotos.length) * 10) / 10
+        : null;
+      return {
+        ok: true,
+        motorAtivo: deps.leitorFotos?.descricao ?? null,
+        resumoQualidade: {
+          totalFotosAuditadas: fotos.length,
+          mediaNotaAntes: media,
+          mediaNotaDepois: media,
+          // Sem medição de cliques nos portais: não há número para mostrar.
+          aumentoCliquesAnunciosPct: null,
+        },
+        fotos,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/imoveis/fotografo-ia/definir-capa",
+    rota("imobiliaria.imovel.gravar", async (e, req) => {
+      const b = z
+        .object({ fotoId: z.string().min(1).max(80), imovelCodigo: z.string().min(1).max(40) })
+        .parse(req.body ?? {});
+      if (!deps.acervo) throw new ErroHttp(503, "Acervo indisponível neste servidor.");
+      const imovel = await deps.acervo.obterImovelPorChave(e.tenantId, e.empresaId, b.imovelCodigo);
+      if (!imovel || imovel.empresaId !== e.empresaId) throw new ErroHttp(404, "Imóvel não encontrado.");
+      const a = analiseDe(imovel);
+      if (!a?.fotos?.some((f) => f.id === b.fotoId))
+        throw new ErroHttp(404, "Foto não encontrada nas análises gravadas deste imóvel.");
+      await deps.acervo.salvarImovel({
+        ...imovel,
+        analiseFotos: {
+          ...a,
+          fotoCapaAceitaId: b.fotoId,
+          capaAceitaPor: e.usuarioId,
+          capaAceitaEm: agora().toISOString(),
+        },
+        atualizadoEm: agora(),
+      });
+      await auditar(e, "fotografo.capa.aceita", `${b.imovelCodigo}:${b.fotoId}`);
+      return { ok: true, mensagem: `Capa do imóvel ${b.imovelCodigo} registrada.` };
     }),
   );
 

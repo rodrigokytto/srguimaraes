@@ -1430,6 +1430,9 @@ await registrarPlataformaIaOnda11(app, {
     asaas: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   }),
   cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
+  modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
+  acervo: imobiliaria.repositorio,
+  leitorFotos: leitoresImobiliaria.fotos,
   especialistas: {
     otica: especialistaOticaDoModulo(
       otica.otica,

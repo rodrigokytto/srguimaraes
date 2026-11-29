@@ -442,3 +442,121 @@ describe("especialistas com plano e aprovação humana", () => {
     });
   });
 });
+
+describe("agentes declarados e Fotógrafo de acervo", () => {
+  it("a lista de agentes vem só dos módulos ligados; 401 sem sessão", async () => {
+    const { app } = await montar({
+      modulos: () => [
+        {
+          nome: "imobiliaria",
+          agentes: [{ id: "redator", nome: "Redator", resumo: "r", gatilho: "g", aprovacao: "a", ferramentas: ["x"] }],
+        },
+        { nome: "core" },
+      ],
+    });
+    expect((await app.inject({ method: "GET", url: "/api/plataforma/ia/agentes" })).statusCode).toBe(401);
+    const r = (
+      await app.inject({ method: "GET", url: "/api/plataforma/ia/agentes", headers: { authorization: "Bearer a" } })
+    ).json();
+    expect(r).toMatchObject({ total: 1, agentes: [{ id: "redator", modulo: "imobiliaria" }] });
+  });
+
+  it("o módulo da imobiliária declara os agentes que executa", async () => {
+    const { CATALOGO_AGENTES, criarModuloImobiliaria, RepositorioMemoria } = await import(
+      "@plataforma/mod-imobiliaria"
+    );
+    const m = criarModuloImobiliaria({
+      validarResponsavel: async () => true,
+      repositorio: new RepositorioMemoria({ sites: [], imoveis: [] }),
+    });
+    expect(m.modulo.agentes?.map((a) => a.id)).toEqual(CATALOGO_AGENTES.map((a) => a.id));
+  });
+
+  it("acervo do Fotógrafo lista só análises gravadas, por empresa; capa aceita fica registrada", async () => {
+    const imovel = {
+      id: "i1",
+      empresaId: E1,
+      codigo: "CN-1",
+      titulo: "Casa",
+      analiseFotos: {
+        modelo: "visao-teste",
+        versao: "1.0",
+        em: "2026-11-28T10:00:00Z",
+        fotoCapaSugeridaId: "f2",
+        fotos: [
+          {
+            id: "f1",
+            nota: 61,
+            ambiente: "sala",
+            problemas: ["escura"],
+            sugestaoCapa: false,
+            legenda: "Sala",
+            melhoriasAplicadas: [],
+          },
+          {
+            id: "f2",
+            nota: 83,
+            ambiente: "fachada",
+            problemas: [],
+            sugestaoCapa: true,
+            legenda: "Fachada",
+            melhoriasAplicadas: ["nitidez_leve"],
+          },
+        ],
+      },
+    } as unknown as import("@plataforma/mod-imobiliaria").Imovel;
+    let salvo: unknown = null;
+    const acervo = {
+      listarImoveis: async (_t: string, e: string) =>
+        e === E1 ? [imovel, { ...imovel, id: "i2", analiseFotos: undefined }] : [],
+      obterImovelPorChave: async (_t: string, e: string, c: string) => (e === E1 && c === "CN-1" ? imovel : null),
+      salvarImovel: async (i: unknown) => {
+        salvo = i;
+        return i;
+      },
+    } as unknown as DepsPlataformaIaOnda11["acervo"];
+    const { app } = await montar({ acervo, leitorFotos: null });
+    expect((await app.inject({ method: "GET", url: "/api/imoveis/fotografo-ia/acervo" })).statusCode).toBe(401);
+    const r = (
+      await app.inject({
+        method: "GET",
+        url: "/api/imoveis/fotografo-ia/acervo",
+        headers: { authorization: "Bearer a" },
+      })
+    ).json();
+    expect(r.motorAtivo).toBeNull();
+    expect(r.resumoQualidade).toEqual({
+      totalFotosAuditadas: 2,
+      mediaNotaAntes: 72,
+      mediaNotaDepois: 72,
+      aumentoCliquesAnunciosPct: null,
+    });
+    expect(r.fotos.map((f: { id: string; ehCapaRecomendada: boolean }) => [f.id, f.ehCapaRecomendada])).toEqual([
+      ["f1", false],
+      ["f2", true],
+    ]);
+    const b = (
+      await app.inject({
+        method: "GET",
+        url: "/api/imoveis/fotografo-ia/acervo",
+        headers: { authorization: "Bearer b" },
+      })
+    ).json();
+    expect(b.fotos).toEqual([]);
+    const capa = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotografo-ia/definir-capa",
+      headers: { authorization: "Bearer a" },
+      payload: { fotoId: "f1", imovelCodigo: "CN-1" },
+    });
+    expect(capa.statusCode).toBe(200);
+    expect(salvo).toMatchObject({ analiseFotos: { fotoCapaAceitaId: "f1", capaAceitaPor: "ana" } });
+    const outra = await app.inject({
+      method: "POST",
+      url: "/api/imoveis/fotografo-ia/definir-capa",
+      headers: { authorization: "Bearer b" },
+      payload: { fotoId: "f1", imovelCodigo: "CN-1" },
+    });
+    expect(outra.statusCode).toBe(404);
+  });
+});

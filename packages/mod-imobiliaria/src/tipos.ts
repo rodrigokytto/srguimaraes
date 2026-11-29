@@ -87,6 +87,10 @@ export const analiseFotosImovel = z.object({
   versao: z.string(),
   em: z.string(),
   fotoCapaSugeridaId: z.string().nullable().optional(),
+  /** Capa aceita pelo corretor na tela do Fotógrafo (a sugestão do modelo não vira capa sozinha). */
+  fotoCapaAceitaId: z.string().nullable().optional(),
+  capaAceitaPor: z.string().optional(),
+  capaAceitaEm: z.string().optional(),
   fotos: z.array(analiseFotoItem),
 });
 export type AnaliseFotosImovel = z.infer<typeof analiseFotosImovel>;

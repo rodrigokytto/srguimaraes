@@ -319,32 +319,12 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataList.logs.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("deve auditar e melhorar fotos de imóveis por IA (Agente Fotógrafo HDR e Virtual Staging)", async () => {
+  it("o Fotógrafo com fotos e notas fixas saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const resGet = await app.inject({
-      method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
-    });
-    expect(resGet.statusCode).toBe(200);
-    const dataGet = JSON.parse(resGet.payload);
-    expect(dataGet.fotos.length).toBeGreaterThanOrEqual(3);
-
-    const resPost = await app.inject({
-      method: "POST",
-      url: "/api/imoveis/fotografo-ia/melhorar",
-      payload: {
-        imovelCodigo: "CN-TGA-500",
-        ambiente: "Área Gourmet & Piscina",
-        pipeline: "auto_hdr",
-        definirComoCapa: true,
-      },
-    });
-    expect(resPost.statusCode).toBe(200);
-    const dataPost = JSON.parse(resPost.payload);
-    expect(dataPost.fotoProcessada.notaPosIa).toBeGreaterThanOrEqual(95);
-    expect(dataPost.fotoProcessada.ehCapaRecomendada).toBe(true);
+    for (const url of ["/api/imoveis/fotografo-ia/melhorar", "/api/imoveis/fotografo-ia/analisar-lote"])
+      expect((await app.inject({ method: "POST", url, payload: {} })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/imoveis/fotografo-ia/acervo" })).statusCode).toBe(404);
   });
 
   it("deve integrar portais com entrada automática do lead no funil e notificação Web Push VAPID", async () => {
@@ -436,7 +416,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 1. Sem token -> 401
     const resSemToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
     });
     expect(resSemToken.statusCode).toBe(401);
 
@@ -449,7 +429,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 2. Com token válido -> 200
     const resComToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resComToken.statusCode).toBe(200);
