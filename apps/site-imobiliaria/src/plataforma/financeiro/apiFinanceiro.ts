@@ -68,7 +68,50 @@ export interface MovimentoContaDigital {
   descricao: string;
 }
 
+interface DreResumo {
+  faturamentoBruto: number;
+  receitaLiquida: number;
+  ebitda: number;
+  lucroLiquido: number;
+}
+export interface ConsolidadoGrupo {
+  mesAno: string;
+  empresas: Array<{ empresaId: string; empresa: string; dre: DreResumo }>;
+  totalSemEliminacao: DreResumo;
+  total: DreResumo;
+  eliminacoes: Array<{
+    receitaDe: string;
+    receitaDeNome: string;
+    despesaDe: string;
+    despesaDeNome: string;
+    receitaEliminada: number;
+    despesaEliminada: number;
+    divergencia: number;
+  }>;
+}
+export interface BalanceteConsolidado {
+  mesAno: string;
+  empresas: Array<{ empresaId: string; empresa: string }>;
+  linhas: Array<{
+    grupoDre: string;
+    categoria: string;
+    natureza: "credora" | "devedora";
+    porEmpresa: Record<string, number>;
+    soma: number;
+    eliminacao: number;
+    consolidado: number;
+  }>;
+  disponibilidades: Array<{ empresaId: string; empresa: string; saldoContas: number }>;
+}
+
 export const apiFinanceiro = {
+  consolidado(mesAno: string): Promise<ConsolidadoGrupo> {
+    return request<ConsolidadoGrupo>(`/api/admin/razao/consolidado?mesAno=${mesAno}`);
+  },
+  balanceteConsolidado(mesAno: string): Promise<BalanceteConsolidado> {
+    return request<BalanceteConsolidado>(`/api/admin/razao/balancete-consolidado?mesAno=${mesAno}`);
+  },
+
   contaDigital(): Promise<SituacaoContaDigital> {
     return request<SituacaoContaDigital>("/api/admin/financeiro/conta-digital");
   },

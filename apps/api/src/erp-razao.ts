@@ -52,6 +52,11 @@ export interface LancamentoErp {
   dataPagamento: string | null;
   meioPagamento: string | null;
   contraparteNome: string | null;
+  /**
+   * Empresa do mesmo grupo (tenant) do outro lado da operação. Lançamento marcado é intercompany e sai da
+   * consolidação (eliminação).
+   */
+  contraparteGrupoEmpresaId?: string | null;
   documentoRef: string | null;
   origem: string;
   origemId: string | null;
@@ -174,6 +179,7 @@ const novoLancamento = z.object({
   meioPagamento: z.enum(MEIOS).optional(),
   contaBancariaId: z.string().max(80).optional(),
   contraparteNome: texto(160).optional(),
+  contraparteGrupoEmpresaId: z.string().trim().min(1).max(120).nullable().optional(),
   documentoRef: texto(80).optional(),
   observacoes: texto(1000).optional(),
   meses: z.number().int().min(1).max(120).default(1),
@@ -264,6 +270,8 @@ export class ServicoRazao {
       if (Math.abs(soma - 100) > 0.01) throw new ErroRazao("O rateio precisa somar 100%.");
     }
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
+    if (d.contraparteGrupoEmpresaId === empresa)
+      throw new ErroRazao("A contraparte do grupo precisa ser outra empresa.");
     const parcelas = dividirEmParcelas(d.valor, d.meses, d.vencimento, d.parcelarTotal);
     const grupo = parcelas.length > 1 ? `grp-${randomUUID()}` : null;
     const agora = this.iso();
@@ -282,6 +290,7 @@ export class ServicoRazao {
       dataPagamento: d.status === "pago" ? this.hoje() : null,
       meioPagamento: d.meioPagamento ?? null,
       contraparteNome: d.contraparteNome || null,
+      contraparteGrupoEmpresaId: d.contraparteGrupoEmpresaId ?? null,
       documentoRef: d.documentoRef || null,
       origem: "manual",
       origemId: null,
@@ -453,6 +462,7 @@ export class ServicoRazao {
         competencia: data.optional(),
         categoria: texto(120).min(2).optional(),
         contraparteNome: texto(160).optional(),
+        contraparteGrupoEmpresaId: z.string().trim().min(1).max(120).nullable().optional(),
         documentoRef: texto(80).optional(),
         observacoes: texto(1000).optional(),
         contaBancariaId: z.string().max(80).optional(),
@@ -460,6 +470,8 @@ export class ServicoRazao {
         tipo: z.enum(["receita", "despesa"]).optional(),
       })
       .parse(corpo ?? {});
+    if (d.contraparteGrupoEmpresaId === empresa)
+      throw new ErroRazao("A contraparte do grupo precisa ser outra empresa.");
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
     return this.alterar(tenant, empresa, id, autor, (l) => {
       if (l.status === "pago" && (d.valor !== undefined || d.tipo !== undefined))
@@ -778,31 +790,157 @@ export class ServicoRazao {
     };
   }
 
-  /** Consolidação das empresas do mesmo grupo (tenant): DRE do mês por empresa e total. */
+  /**
+   * Consolidação das empresas do mesmo grupo (tenant): DRE do mês por empresa, eliminações intercompany e total
+   * consolidado. Intercompany = lançamento com `contraparteGrupoEmpresaId`; ele sai do consolidado dos dois lados, e
+   * a diferença entre o que A registrou contra B e o que B registrou contra A aparece como divergência.
+   */
   async consolidado(tenant: string, mesAno: string, nomes: (empresaId: string) => string) {
     if (!/^\d{4}-\d{2}$/.test(mesAno)) throw new ErroRazao("Mês no formato AAAA-MM.");
     const todos = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<LancamentoErp>(TIPO.lancamento));
+    const inicio = `${mesAno}-01`;
+    const fim = `${somarMeses(inicio, 1).slice(0, 7)}-01`;
+    const noMes = (l: LancamentoErp) => l.status !== "cancelado" && l.competencia >= inicio && l.competencia < fim;
+    const ehIntercompany = (l: LancamentoErp) =>
+      !!l.contraparteGrupoEmpresaId && l.contraparteGrupoEmpresaId !== l.empresaId;
     const porEmpresa = new Map<string, LancamentoErp[]>();
     for (const l of todos) porEmpresa.set(l.empresaId, [...(porEmpresa.get(l.empresaId) ?? []), l]);
     const empresas = await Promise.all(
       [...porEmpresa].map(async ([empresaId, lancs]) => {
-        const dre = calcularDreErp(lancs, await this.categorias(tenant, empresaId), mesAno, "competencia");
-        return { empresaId, empresa: nomes(empresaId), dre };
+        const cats = await this.categorias(tenant, empresaId);
+        const dre = calcularDreErp(lancs, cats, mesAno, "competencia");
+        const dreSemIntercompany = calcularDreErp(
+          lancs.filter((l) => !ehIntercompany(l)),
+          cats,
+          mesAno,
+          "competencia",
+        );
+        return { empresaId, empresa: nomes(empresaId), dre, dreSemIntercompany };
       }),
     );
-    const soma = (k: keyof DreErp) =>
-      reais(empresas.reduce((s, e) => s + (typeof e.dre[k] === "number" ? (e.dre[k] as number) : 0), 0));
+    // Eliminações por par (receita de A contra B × despesa de B contra A).
+    const pares = new Map<string, { receitaDe: string; despesaDe: string; receitas: number; despesas: number }>();
+    for (const l of todos) {
+      if (!noMes(l) || !ehIntercompany(l)) continue;
+      const outra = l.contraparteGrupoEmpresaId as string;
+      const [receitaDe, despesaDe] = l.tipo === "receita" ? [l.empresaId, outra] : [outra, l.empresaId];
+      const k = `${receitaDe}>${despesaDe}`;
+      const p = pares.get(k) ?? { receitaDe, despesaDe, receitas: 0, despesas: 0 };
+      if (l.tipo === "receita") p.receitas += l.valor;
+      else p.despesas += l.valor;
+      pares.set(k, p);
+    }
+    const eliminacoes = [...pares.values()].map((p) => ({
+      receitaDe: p.receitaDe,
+      receitaDeNome: nomes(p.receitaDe),
+      despesaDe: p.despesaDe,
+      despesaDeNome: nomes(p.despesaDe),
+      receitaEliminada: reais(p.receitas),
+      despesaEliminada: reais(p.despesas),
+      divergencia: reais(p.receitas - p.despesas),
+    }));
+    const soma = (k: keyof DreErp, campo: "dre" | "dreSemIntercompany") =>
+      reais(empresas.reduce((s, e) => s + (typeof e[campo][k] === "number" ? (e[campo][k] as number) : 0), 0));
+    const totais = (campo: "dre" | "dreSemIntercompany") => ({
+      faturamentoBruto: soma("faturamentoBruto", campo),
+      receitaLiquida: soma("receitaLiquida", campo),
+      ebitda: soma("ebitda", campo),
+      lucroLiquido: soma("lucroLiquido", campo),
+    });
     return {
       mesAno,
-      empresas: empresas.sort((a, b) => a.empresa.localeCompare(b.empresa)),
-      total: {
-        faturamentoBruto: soma("faturamentoBruto"),
-        receitaLiquida: soma("receitaLiquida"),
-        ebitda: soma("ebitda"),
-        lucroLiquido: soma("lucroLiquido"),
-      },
+      empresas: empresas.map(({ dreSemIntercompany: _, ...e }) => e).sort((a, b) => a.empresa.localeCompare(b.empresa)),
+      totalSemEliminacao: totais("dre"),
+      eliminacoes,
+      total: totais("dreSemIntercompany"),
       observacao:
-        "Soma simples por empresa (sem eliminação de operações entre empresas do grupo). Lançamentos entre empresas aparecem nas duas.",
+        "Consolidado com eliminação dos lançamentos marcados com contraparte do grupo. Divergência diferente de zero: as duas empresas registraram valores diferentes para a mesma operação; confira antes de fechar.",
+    };
+  }
+
+  /**
+   * Balancete consolidado do mês por categoria (regime de competência): coluna por empresa, eliminações
+   * intercompany e consolidado; mais o saldo das contas bancárias de cada empresa. Tudo calculado do razão.
+   */
+  async balanceteConsolidado(tenant: string, mesAno: string, nomes: (empresaId: string) => string) {
+    if (!/^\d{4}-\d{2}$/.test(mesAno)) throw new ErroRazao("Mês no formato AAAA-MM.");
+    const todos = await this.d.repositorio.transacao(tenant, (tx) => tx.listar<LancamentoErp>(TIPO.lancamento));
+    const inicio = `${mesAno}-01`;
+    const fim = `${somarMeses(inicio, 1).slice(0, 7)}-01`;
+    const empresas = [...new Set(todos.map((l) => l.empresaId))].sort();
+    const grupoPorEmpresa = new Map<string, Map<string, GrupoDreErp>>();
+    for (const e of empresas)
+      grupoPorEmpresa.set(e, new Map((await this.categorias(tenant, e)).map((c) => [c.nome, c.grupoDre])));
+    type Linha = {
+      grupoDre: GrupoDreErp;
+      categoria: string;
+      natureza: "credora" | "devedora";
+      porEmpresa: Record<string, number>;
+      soma: number;
+      eliminacao: number;
+      consolidado: number;
+    };
+    const linhas = new Map<string, Linha>();
+    for (const l of todos) {
+      if (l.status === "cancelado" || l.competencia < inicio || l.competencia >= fim) continue;
+      const grupo =
+        grupoPorEmpresa.get(l.empresaId)?.get(l.categoria) ??
+        (l.tipo === "receita" ? "receita_bruta" : "despesas_operacionais");
+      const k = `${grupo}|${l.categoria}|${l.tipo}`;
+      const linha = linhas.get(k) ?? {
+        grupoDre: grupo,
+        categoria: l.categoria,
+        natureza: l.tipo === "receita" ? "credora" : "devedora",
+        porEmpresa: Object.fromEntries(empresas.map((e) => [e, 0])),
+        soma: 0,
+        eliminacao: 0,
+        consolidado: 0,
+      };
+      linha.porEmpresa[l.empresaId] = reais((linha.porEmpresa[l.empresaId] ?? 0) + l.valor);
+      linha.soma = reais(linha.soma + l.valor);
+      if (l.contraparteGrupoEmpresaId && l.contraparteGrupoEmpresaId !== l.empresaId)
+        linha.eliminacao = reais(linha.eliminacao + l.valor);
+      linha.consolidado = reais(linha.soma - linha.eliminacao);
+      linhas.set(k, linha);
+    }
+    const disponibilidades = await Promise.all(
+      empresas.map(async (e) => ({
+        empresaId: e,
+        empresa: nomes(e),
+        saldoContas: reais((await this.contas(tenant, e)).filter((c) => c.ativo).reduce((s, c) => s + c.saldoAtual, 0)),
+      })),
+    );
+    const ordem: GrupoDreErp[] = [
+      "receita_bruta",
+      "deducoes",
+      "custos_diretos",
+      "despesas_operacionais",
+      "outras_receitas",
+      "outras_despesas",
+      "impostos",
+    ];
+    const lista = [...linhas.values()].sort(
+      (a, b) => ordem.indexOf(a.grupoDre) - ordem.indexOf(b.grupoDre) || a.categoria.localeCompare(b.categoria),
+    );
+    const totalNatureza = (n: "credora" | "devedora", k: "soma" | "eliminacao" | "consolidado") =>
+      reais(lista.filter((l) => l.natureza === n).reduce((s, l) => s + l[k], 0));
+    return {
+      mesAno,
+      empresas: empresas.map((e) => ({ empresaId: e, empresa: nomes(e) })),
+      linhas: lista,
+      totais: {
+        credoras: {
+          soma: totalNatureza("credora", "soma"),
+          eliminacao: totalNatureza("credora", "eliminacao"),
+          consolidado: totalNatureza("credora", "consolidado"),
+        },
+        devedoras: {
+          soma: totalNatureza("devedora", "soma"),
+          eliminacao: totalNatureza("devedora", "eliminacao"),
+          consolidado: totalNatureza("devedora", "consolidado"),
+        },
+      },
+      disponibilidades,
     };
   }
 
@@ -1248,6 +1386,16 @@ export async function registrarRazaoErp(app: FastifyInstance, deps: DepsRazao) {
     ),
   );
 
+  app.get(
+    `${P}/balancete-consolidado`,
+    rota(false, (c, req) =>
+      servico.balanceteConsolidado(
+        c.tenant,
+        (req.query as { mesAno?: string }).mesAno || servico.hoje().slice(0, 7),
+        (e) => (e === c.empresa ? "Esta empresa" : e),
+      ),
+    ),
+  );
   app.get(
     `${P}/contas-bancarias`,
     rota(false, (c) => servico.contas(c.tenant, c.empresa)),

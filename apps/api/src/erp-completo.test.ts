@@ -1398,28 +1398,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosBloq.hashAuditoriaSha256).toBeDefined();
   });
 
-  it("45. Fechamento Consolidado: apura resultado multi-empresa de TODAS as 4 empresas do grupo e homologa ata", async () => {
+  it("45. Fechamento consolidado fixo e ata inventada saíram (consolidação vem do razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/fechamento-consolidado?competencia=2026-11",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.empresas.length).toBe(4);
-    expect(dados.consolidado.totalEliminacoesIntercompany).toBeGreaterThan(0);
-    expect(dados.consolidado.saldoTotalDisponibilidadesBancarias).toBeGreaterThan(1000000);
-
-    const respHomolog = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/fechamento-consolidado/homologar",
-      payload: { competencia: "2026-11" },
-    });
-    expect(respHomolog.statusCode).toBe(200);
-    const dadosHomolog = JSON.parse(respHomolog.body);
-    expect(dadosHomolog.ok).toBe(true);
-    expect(dadosHomolog.ataNumero).toContain("ATA-CONSOLIDA-KYTTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/fechamento-consolidado?competencia=2026-11"],
+      ["POST", "/api/admin/erp/fechamento-consolidado/homologar"],
+      ["GET", "/api/admin/erp/fechamento-consolidado/eliminacoes"],
+      ["GET", "/api/erp/contabil/balancete-consolidado-grupo"],
+    ] as const) {
+      const r = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("/api/admin/razao/consolidado");
+    }
   });
 
   it("46. Inadimplência & PDD: analisa custo por negócio e recalcula matriz IFRS 9 / CPC 48", async () => {

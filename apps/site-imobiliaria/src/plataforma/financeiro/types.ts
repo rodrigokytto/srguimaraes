@@ -73,6 +73,7 @@ export interface Lancamento {
   status: StatusLancamento;
   meioPagamento?: MeioPagamento | null;
   contraparteNome?: string | null;
+  contraparteGrupoEmpresaId?: string | null;
   contraparteDocumento?: string | null;
   documentoRef?: string | null;
   origem: string;
@@ -209,24 +210,6 @@ export interface ResumoFinanceiro {
   saldoProjetadoMes: number;
   totalLancamentos: number;
   contasAtivas: number;
-}
-
-export interface EmpresaGrupo {
-  id: string;
-  codigo: string;
-  nome: string;
-  razaoSocial: string;
-  cnpj: string;
-  inscricaoEstadual?: string;
-  inscricaoMunicipal?: string;
-  municipio: string;
-  uf: string;
-  tipo: "matriz" | "filial" | "controlada";
-  cor: string;
-  saldoTotal: number;
-  receitaMes: number;
-  despesaMes: number;
-  ebitda: number;
 }
 
 export interface RetencaoFiscalItem {

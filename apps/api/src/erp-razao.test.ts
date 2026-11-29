@@ -386,3 +386,70 @@ describe("conciliação por retorno CNAB", () => {
     expect(pagos[0].autenticacaoBancaria).toMatch(/^CNAB /);
   });
 });
+
+describe("consolidação com eliminação intercompany", () => {
+  it("elimina o que uma empresa do grupo lançou contra a outra e monta o balancete do razão", async () => {
+    const { app, h } = await montar();
+    const outra = { authorization: "Bearer outra" };
+    expect((await app.inject({ url: "/api/admin/razao/balancete-consolidado" })).statusCode).toBe(401);
+    const lancar = (headers: Record<string, string>, payload: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url: "/api/admin/razao/lancamentos",
+        headers,
+        payload: { vencimento: "2026-11-10", descricao: faker.commerce.productName(), ...payload },
+      });
+    // Contraparte do grupo não pode ser a própria empresa.
+    expect(
+      (
+        await lancar(h, {
+          tipo: "receita",
+          categoria: "Serviços prestados",
+          valor: 1,
+          contraparteGrupoEmpresaId: "emp-a",
+        })
+      ).statusCode,
+    ).toBe(400);
+    await lancar(h, { tipo: "receita", categoria: "Serviços prestados", valor: 500 });
+    await lancar(h, {
+      tipo: "receita",
+      categoria: "Serviços prestados",
+      valor: 100,
+      contraparteGrupoEmpresaId: "emp-b",
+    });
+    await lancar(outra, {
+      tipo: "despesa",
+      categoria: "Repasses a técnicos e parceiros",
+      valor: 80,
+      contraparteGrupoEmpresaId: "emp-a",
+    });
+
+    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).json();
+    expect(c.totalSemEliminacao.faturamentoBruto).toBe(600);
+    expect(c.total.faturamentoBruto).toBe(500);
+    expect(c.total.lucroLiquido).toBe(500);
+    expect(c.eliminacoes).toEqual([
+      expect.objectContaining({
+        receitaDe: "emp-a",
+        despesaDe: "emp-b",
+        receitaEliminada: 100,
+        despesaEliminada: 80,
+        divergencia: 20,
+      }),
+    ]);
+
+    const b = (await app.inject({ url: "/api/admin/razao/balancete-consolidado?mesAno=2026-11", headers: h })).json();
+    const servicos = b.linhas.find((l: { categoria: string }) => l.categoria === "Serviços prestados");
+    expect(servicos).toMatchObject({
+      natureza: "credora",
+      porEmpresa: { "emp-a": 600, "emp-b": 0 },
+      soma: 600,
+      eliminacao: 100,
+      consolidado: 500,
+    });
+    const repasse = b.linhas.find((l: { categoria: string }) => l.categoria === "Repasses a técnicos e parceiros");
+    expect(repasse).toMatchObject({ natureza: "devedora", soma: 80, eliminacao: 80, consolidado: 0 });
+    expect(b.totais.credoras).toEqual({ soma: 600, eliminacao: 100, consolidado: 500 });
+    expect(b.disponibilidades).toHaveLength(2);
+  });
+});
