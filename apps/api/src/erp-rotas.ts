@@ -292,6 +292,12 @@ const ROTAS_ERP_DESATIVADAS: Array<{
     mensagem:
       "A folha e as comissões fixas foram desativadas: a folha gravada por competência (INSS e IRRF pelas tabelas cadastradas, comissões do razão e XML do eSocial) fica em /api/admin/erp/folha.",
   })),
+  {
+    metodos: ["GET"],
+    url: "/api/admin/erp/ia-advisor/forecast",
+    mensagem:
+      'O "IA Advisor" com saldo e projeções escritos à mão foi desativado: pergunte ao razão em /api/admin/erp/ia/perguntar (só com os números calculados).',
+  },
   ...[
     "/api/admin/fechamento-diario",
     "/api/admin/fechamento-diario/*",
@@ -2824,40 +2830,6 @@ export async function registrarErp(app: FastifyInstance) {
       sucesso: true,
       protocoloEncerramento: `9512699${Date.now().toString().slice(-8)}`,
       mensagem: "Percurso do MDF-e encerrado na SEFAZ-MT com sucesso.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 25. IA Advisor, Previsão Preditiva & Forecast 30/60/90 Dias
-  // -------------------------------------------------------------------------
-  app.get("/api/admin/erp/ia-advisor/forecast", async (req: FastifyRequest) => {
-    const q = req.query as { dias?: string; cenario?: string };
-    const horizonte = Number(q?.dias) || 30;
-    const cenario = q?.cenario || "base";
-
-    return {
-      sucesso: true,
-      horizonteDias: horizonte,
-      cenario,
-      saldoAtualDisponivel: 142580.0,
-      projecao: {
-        entradasProjetadas: 245000.0,
-        desembolsosProjetados: 168000.0,
-        menorSaldoAcumulado: 85200.0,
-        saldoFinalPrevisto: 219580.0,
-        necessidadeCapitalGiro: 0.0,
-        nivelRiscoLiquidez: "SEGURO",
-      },
-      alertasCopilot: [
-        {
-          tipo: "seguro",
-          mensagem: "Pico de desembolso no dia 20 (R$ 73.000,00) suportado pelo saldo de liquidez sem antecipação.",
-        },
-        {
-          tipo: "oportunidade",
-          mensagem: "Desconto financeiro de 2,5% disponível para quitação antecipada em duplicatas de cimento Votoran.",
-        },
-      ],
     };
   });
 
@@ -7371,56 +7343,42 @@ export async function registrarErp(app: FastifyInstance) {
   // 19. SIMULADOR DE REFORMA TRIBUTÁRIA 2026 & SPLIT PAYMENT ABERTO
   // -------------------------------------------------------------------------
   app.post("/api/erp/fiscal/simular-reforma-2026", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const valorBruto = Number(body.valorBruto || 1000);
-    const tipoTransacao = body.tipoTransacao || "prestacao_servicos";
-    const metodoPagamento = body.metodoPagamento || "pix_dinamico";
-
-    try {
-      const resultadoSplit = MotorSplitPaymentAberto.liquidar({
-        idTransacao: `SPLIT-${Date.now()}`,
-        valorBruto,
-        tipoTransacao,
-        metodoPagamento,
-        modoTeste2026: body.modoTeste2026 !== undefined ? Boolean(body.modoTeste2026) : true,
-        dadosPartes: {
-          pagador: {
-            documento: body.documentoPagador || "000.000.000-00",
-            nome: body.nomePagador || "Cliente Tangará da Serra",
-          },
-          recebedorPrincipal: {
-            documento: "14.285.912/0001-80",
-            nome: "Casa Nova Negócios Imobiliários Ltda",
-            banco: "Sicredi (748)",
-            agencia: "0810",
-            conta: "44210-9",
-            chavePix: "financeiro@casanova.kytto.com.br",
-          },
-          corretorImobiliario:
-            tipoTransacao === "venda_imovel" || tipoTransacao === "corretagem_imobiliaria"
-              ? {
-                  documento: "123.456.789-00",
-                  nome: "Corretor Credenciado CRECI-MT",
-                  creci: "12345-F/MT",
-                  percentualComissao: 5.0,
-                  banco: "Banco do Brasil (001)",
-                  conta: "19280-3",
-                }
-              : undefined,
-        },
-      });
-
-      return reply.send({
-        sucesso: true,
-        legislacao: "Emenda Constitucional 132/2023 & Lei Complementar 214/2025 (Split Payment Oficial)",
-        resultadoSplit,
-      });
-    } catch (err: unknown) {
-      return reply.status(500).send({
-        sucesso: false,
-        erro: err instanceof Error ? err.message : "Erro ao simular Split Payment da Reforma 2026",
-      });
-    }
+    // Calculadora de alíquotas CBS/IBS (regra fixa da LC 214/2025), não é IA e não liquida nada: sem partes,
+    // contas ou comprovante. Antes devolvia "liquidado com sucesso" com CNPJ, banco e corretor inventados.
+    const body = (req.body as { valorBruto?: unknown; tipoTransacao?: string; metodoPagamento?: string }) || {};
+    const valorBruto = Number(body.valorBruto);
+    if (!Number.isFinite(valorBruto) || valorBruto <= 0)
+      return reply.code(400).send({ sucesso: false, erro: "Informe o valor bruto da operação." });
+    const tipos = [
+      "venda_imovel",
+      "corretagem_imobiliaria",
+      "locacao_residencial",
+      "locacao_comercial",
+      "prestacao_servicos",
+    ] as const;
+    const metodos = ["pix_dinamico", "ted_judicial", "cartao_credito", "boleto_hibrido"] as const;
+    const tipoTransacao = tipos.find((t) => t === body.tipoTransacao) ?? "prestacao_servicos";
+    const metodoPagamento = metodos.find((m) => m === body.metodoPagamento) ?? "pix_dinamico";
+    const neutro = { documento: "", nome: "", banco: "", agencia: "", conta: "" };
+    const r = MotorSplitPaymentAberto.liquidar({
+      idTransacao: "simulacao",
+      valorBruto,
+      tipoTransacao,
+      metodoPagamento,
+      modoTeste2026: true,
+      dadosPartes: { pagador: { documento: "", nome: "" }, recebedorPrincipal: neutro },
+    });
+    return reply.send({
+      sucesso: true,
+      tipo: "calculadora",
+      origem: "regra",
+      aviso: "Simulação de alíquotas da reforma tributária: não é IA, não emite documento e não liquida pagamento.",
+      legislacao: "Emenda Constitucional 132/2023 e Lei Complementar 214/2025",
+      valorBruto,
+      tipoTransacao,
+      tributos: r.tributosRetidos,
+      valorLiquido: Math.round((valorBruto - r.tributosRetidos.totalTributosRetidos) * 100) / 100,
+    });
   });
 
   // -------------------------------------------------------------------------

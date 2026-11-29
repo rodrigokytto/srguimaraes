@@ -415,19 +415,24 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect((await app.inject({ method: "GET", url: "/api/admin/erp/comissoes" })).statusCode).toBe(410);
   });
 
-  it("21. IA Advisor & Forecast 90d: projeta fluxo preditivo e analisa risco de liquidez", async () => {
+  it("21. IA Advisor fixo desativado (410): perguntas ao razão em erp-perguntas.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/ia-advisor/forecast?dias=60&cenario=base",
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/ia-advisor/forecast" })).statusCode).toBe(410);
+  });
+
+  it("21.1 Simulador da reforma é calculadora rotulada, sem liquidação nem partes inventadas", async () => {
+    const app = await prepararApp();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/simular-reforma-2026",
+      payload: { valorBruto: 1000, tipoTransacao: "prestacao_servicos" },
     });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.horizonteDias).toBe(60);
-    expect(dados.projecao).toHaveProperty("saldoFinalPrevisto");
-    expect(dados.projecao.nivelRiscoLiquidez).toBe("SEGURO");
-    expect(dados.alertasCopilot.length).toBeGreaterThan(0);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ tipo: "calculadora", origem: "regra" });
+    expect(r.body).not.toMatch(/liquidado|Sicredi|CRECI|14\.285/i);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/fiscal/simular-reforma-2026", payload: {} })).statusCode,
+    ).toBe(400);
   });
 
   it("22. Retenções Tributárias Fonte & Reinf: apura INSS, ISSQN CNO e transmite DCTFWeb", async () => {

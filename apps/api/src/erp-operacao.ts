@@ -8,6 +8,7 @@ import { registrarEstoqueErp } from "./erp-estoque.ts";
 import { type DepsEventosErp, registrarEventosErp } from "./erp-eventos.ts";
 import { registrarFolhaErp } from "./erp-folha.ts";
 import { type EmissorNfce, registrarPdvErp } from "./erp-pdv.ts";
+import { type DepsPerguntasErp, registrarPerguntasErp } from "./erp-perguntas.ts";
 import type { LancamentoErp } from "./erp-razao.ts";
 import { registrarTrilhaErp } from "./erp-trilha.ts";
 
@@ -16,6 +17,8 @@ export interface DepsErpOperacao extends DepsEventosErp {
   nfce?: EmissorNfce | null;
   /** Lançamentos do razão da empresa (comissões da folha e perguntas ao razão). */
   lancamentosRazao?: (tenant: string, empresa: string) => Promise<LancamentoErp[]>;
+  /** Cérebro da plataforma para as perguntas ao razão; sem ele, resposta por regra. */
+  executarIa?: DepsPerguntasErp["executarIa"];
 }
 
 export async function registrarErpOperacao(app: FastifyInstance, deps: DepsErpOperacao) {
@@ -25,5 +28,6 @@ export async function registrarErpOperacao(app: FastifyInstance, deps: DepsErpOp
   const pdv = await registrarPdvErp(app, deps, trilha, eventos, estoque);
   const compras = await registrarComprasErp(app, deps, trilha, eventos, estoque);
   const folha = await registrarFolhaErp(app, deps, trilha, eventos);
+  await registrarPerguntasErp(app, deps);
   return { trilha, eventos, estoque, pdv, compras, folha };
 }

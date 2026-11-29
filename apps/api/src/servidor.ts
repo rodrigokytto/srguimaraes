@@ -885,6 +885,12 @@ await registrarErpOperacao(app, {
   diarioEventos: registros("integracoes"),
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
   lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
+  executarIa: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
 });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
