@@ -77,7 +77,7 @@ const CATALOGO: Record<string, import("./fiscal-erp-rotas.ts").ItemCatalogoFisca
   },
 };
 
-async function montar(op: { token?: string; webhook?: string; resposta?: () => Response } = {}) {
+async function montar(op: { token?: string; webhook?: string; resposta?: () => Response; kms?: boolean } = {}) {
   const app = Fastify();
   const sessoes: Record<string, Sessao> = {
     "Bearer a": {
@@ -92,6 +92,13 @@ async function montar(op: { token?: string; webhook?: string; resposta?: () => R
       usuarioId: "u-b",
       permissoes: ["fiscal.ler", "fiscal.configurar", "fiscal.nfse.homologacao"],
       site: "b",
+      expiraEm: 0,
+    },
+    "Bearer admin": {
+      tenantId: TENANT,
+      usuarioId: "u-adm",
+      permissoes: ["fiscal.ler", "acesso.gerenciar"],
+      site: "a",
       expiraEm: 0,
     },
     "Bearer leitor": { tenantId: TENANT, usuarioId: "u-l", permissoes: ["crm.ler"], site: "a", expiraEm: 0 },
@@ -115,6 +122,14 @@ async function montar(op: { token?: string; webhook?: string; resposta?: () => R
     repositorio: new RegistrosMemoria(),
     tokenFocus: () => (op.token === undefined ? "tok" : op.token || undefined),
     tokenWebhookFocus: op.webhook,
+    cifraCertificados: op.kms
+      ? {
+          cifrar: async () => {
+            throw new Error("não deveria cifrar arquivo inválido");
+          },
+          decifrar: async () => Buffer.alloc(0),
+        }
+      : undefined,
     itemCatalogo: async (_t, empresa, id) => (empresa === EMP_A ? (CATALOGO[id] ?? null) : null),
     requisitar: requisitar as unknown as typeof fetch,
   });
@@ -333,5 +348,32 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
       },
     });
     expect(outra.statusCode).toBe(404);
+  });
+  it("cofre A1: 401 sem sessão, 403 sem administrador, 503 sem KMS, 422 com arquivo inválido", async () => {
+    const corpo = { arquivoBase64: Buffer.from("isto não é um pfx válido").toString("base64"), senha: "x" };
+    const { app } = await montar();
+    const url = "/api/erp/fiscal/certificados/upload";
+    expect((await app.inject({ method: "POST", url, payload: corpo })).statusCode).toBe(401);
+    expect((await app.inject({ method: "GET", url: "/api/erp/fiscal/certificados" })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url, payload: corpo, headers: { authorization: "Bearer a" } })).statusCode,
+    ).toBe(403);
+    const sem = await app.inject({ method: "POST", url, payload: corpo, headers: { authorization: "Bearer admin" } });
+    expect(sem.statusCode).toBe(503);
+    expect(sem.json().erro).toContain("KMS");
+    const { app: comKms } = await montar({ kms: true });
+    const inv = await comKms.inject({
+      method: "POST",
+      url,
+      payload: corpo,
+      headers: { authorization: "Bearer admin" },
+    });
+    expect(inv.statusCode).toBe(422);
+    const sit = (
+      await comKms.inject({ url: "/api/erp/fiscal/certificados", headers: { authorization: "Bearer b" } })
+    ).json();
+    expect(sit.situacao).toBe("ausente");
+    expect(sit.kmsConfigurado).toBe(true);
+    expect(JSON.stringify(sit)).not.toContain("ATIVO_E_HOMOLOGADO");
   });
 });

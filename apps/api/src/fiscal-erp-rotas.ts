@@ -12,10 +12,12 @@ import { timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import {
   type AmbienteFiscal,
+  type CifraEnvelope,
   type EntradaNfce,
   type EntradaNfse,
   ErroFiscal,
   type ModeloFiscal,
+  ServicoCofreCertificados,
   ServicoEmissaoFiscal,
 } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -38,6 +40,8 @@ export interface DepsFiscalErp {
   tokenFocus: (ambiente: AmbienteFiscal) => string | undefined;
   /** Token que a Focus envia no cabeçalho Authorization do webhook. Sem ele, o webhook responde 503. */
   tokenWebhookFocus?: string;
+  /** Cifra envelope do cofre de certificados (Google Cloud KMS). Sem ela, o envio do .pfx responde 503. */
+  cifraCertificados?: CifraEnvelope;
   /** Item do catálogo do ERP com o cadastro fiscal (PDV do ERP). Sem isso, o PDV fiscal responde 503. */
   itemCatalogo?: (tenant: string, empresa: string, id: string) => Promise<ItemCatalogoFiscal | null>;
   requisitar?: typeof fetch;
@@ -76,6 +80,11 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
     repositorio: deps.repositorio,
     tokenFocus: deps.tokenFocus,
     requisitar: deps.requisitar,
+    agora: deps.agora,
+  });
+  const cofre = new ServicoCofreCertificados({
+    repositorio: deps.repositorio,
+    cifra: deps.cifraCertificados,
     agora: deps.agora,
   });
 
@@ -237,6 +246,31 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
   app.post(`${P}/nfe/emitir`, emitir("nfe"));
   app.post(`${P}/nfce/emitir`, emitir("nfce"));
 
+  // ------------------------------------------------------------ cofre do certificado A1
+  app.get(
+    `${P}/certificados`,
+    rota([PERMISSAO_FISCAL.ler], async (e) => ({ ok: true, ...(await cofre.situacao(e.tenantId, e.empresaId)) })),
+  );
+  app.post(
+    `${P}/certificados/upload`,
+    rota([PERMISSAO_FISCAL.certificado], async (e, req) => {
+      const corpo = z
+        .object({ arquivoBase64: z.string().min(16).max(120_000), senha: z.string().min(1).max(200) })
+        .parse(req.body ?? {});
+      const pfx = Buffer.from(corpo.arquivoBase64.replace(/^data:[^,]*,/, ""), "base64");
+      const cadastro = await emissao.empresa(e.tenantId, e.empresaId);
+      const info = await cofre.enviar(e.tenantId, e.empresaId, e.usuarioId, pfx, corpo.senha, cadastro?.cnpj);
+      return { ok: true, titular: info.titular, ...(await cofre.situacao(e.tenantId, e.empresaId)) };
+    }),
+  );
+  app.delete(
+    `${P}/certificados`,
+    rota([PERMISSAO_FISCAL.certificado], async (e, req) => {
+      const { motivo } = z.object({ motivo: z.string() }).parse(req.body ?? {});
+      return { ok: true, ...(await cofre.remover(e.tenantId, e.empresaId, e.usuarioId, motivo)) };
+    }),
+  );
+
   // ------------------------------------------------------------ retorno da Focus (webhook)
   app.post("/api/fiscal/focus/retorno/:tenant", async (req, reply) =>
     tratar(reply, async () => {
@@ -257,6 +291,7 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
 
   return {
     emissao,
+    cofre,
     escopo,
     /** NFS-e em nome da empresa (Resolve e outros módulos chamam com o escopo já validado por eles). */
     emitirNfse: (tenant: string, empresa: string, autor: string, entrada: EntradaNfse) =>

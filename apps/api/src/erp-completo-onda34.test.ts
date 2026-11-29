@@ -57,19 +57,10 @@ describe("ERP Completo - Onda v34", () => {
     expect(body.splitLiquidado.detalhesRepasses[0].statusRepassePix).toContain("LIQUIDADO_INSTANTANEO");
   });
 
-  it("3. Deve consultar status do Cofre de Certificado Digital A1 protegido por KMS/HSM", async () => {
+  it("3. Status fixo do cofre de certificado saiu (ATIVO_E_HOMOLOGADO): rota não existe mais", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/cofre-certificado-a1/status",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.cofreCertificadoA1.statusCofre).toBe("ATIVO_E_HOMOLOGADO");
-    expect(body.cofreCertificadoA1.certificado.statusValidade).toBe("VIGENTE");
-    expect(body.cofreCertificadoA1.operacoesAutorizadas.length).toBeGreaterThanOrEqual(4);
+    const resp = await app.inject({ method: "GET", url: "/api/erp/fiscal/cofre-certificado-a1/status" });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("4. Deve criar pedido de e-commerce com cálculo de frete e cupom de desconto", async () => {

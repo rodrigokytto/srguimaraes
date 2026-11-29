@@ -6,12 +6,11 @@
  */
 
 import * as crypto from "node:crypto";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { iaKyttoCasanova } from "@plataforma/mod-canais";
-import { carregarCertificado } from "@plataforma/mod-documentos";
 import { acervoCasaNova } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -1862,66 +1861,19 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const fonte = await alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId);
     const avaliacao = await alertasEquipe.alertas.avaliar(escopo.tenantId, escopo.empresaId, "cofre-a1");
     const utilizavel = fonte.situacao === "valido" || fonte.situacao === "vencendo";
-    const temArquivoPfx = existsSync("/home/ubuntu/upload/11de260804640580.pfx");
     return reply.send({
       ok: true,
       situacaoCertificado: fonte.situacao,
       utilizavel,
-      arquivoPfxPresente: temArquivoPfx,
       diasParaVencer: fonte.certificado?.diasParaVencer ?? null,
       validoAte: fonte.certificado?.validoAte ?? null,
       comunicacaoSefazMt: utilizavel
         ? "CERTIFICADO A1 VÁLIDO NO COFRE FISCAL"
         : fonte.situacao === "vencido"
           ? "CERTIFICADO A1 VENCIDO NO COFRE FISCAL"
-          : temArquivoPfx
-            ? "CERTIFICADO A1 RECEBIDO NO SERVIDOR (AGUARDANDO SENHA)"
-            : "CERTIFICADO A1 AUSENTE NO COFRE FISCAL",
+          : "CERTIFICADO A1 AUSENTE NO COFRE FISCAL (envie em /api/erp/fiscal/certificados/upload)",
       avaliacaoAlertas: avaliacao,
     });
-  });
-
-  app.post("/api/erp/fiscal/cofre-a1/instalar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const body = (req.body || {}) as { senha?: string; arquivoBase64?: string; caminhoArquivo?: string };
-    const senha = body.senha?.trim();
-    if (!senha) {
-      return reply.code(400).send({ ok: false, erro: "Informe a senha do Certificado Digital A1." });
-    }
-    const caminho = body.caminhoArquivo || "/home/ubuntu/upload/11de260804640580.pfx";
-    let pfxBase64 = body.arquivoBase64;
-    if (!pfxBase64 && existsSync(caminho)) {
-      pfxBase64 = readFileSync(caminho).toString("base64");
-    }
-    if (!pfxBase64) {
-      return reply.code(404).send({ ok: false, erro: "Arquivo do certificado A1 (.pfx) não encontrado." });
-    }
-    try {
-      const cert = carregarCertificado(pfxBase64, senha);
-      const escopo = await resolverEscopo();
-      await repositorio.transacao(escopo.tenantId, async (tx) => {
-        await tx.salvar("certificado_icp", "ativo", escopo.empresaId, {
-          info: cert.info,
-          validoDe: cert.info.validoDe,
-          validoAte: cert.info.validoAte,
-          emissor: cert.info.emissor,
-          titular: cert.info.titular,
-          documentoTitular: cert.info.documentoTitular,
-          instaladoEm: new Date().toISOString(),
-          origem: "upload_oficial",
-        });
-      });
-      return reply.send({
-        ok: true,
-        mensagem: "Certificado Digital A1 ICP-Brasil instalado e validado com sucesso no cofre seguro!",
-        info: cert.info,
-      });
-    } catch (e) {
-      return reply.code(400).send({
-        ok: false,
-        erro: `Falha ao carregar certificado A1: ${(e as Error).message}`,
-      });
-    }
   });
 
   // -------------------------------------------------------------------------

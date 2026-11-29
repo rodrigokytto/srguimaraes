@@ -1101,46 +1101,16 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosInut.eventoDespachado.tipo).toBe("fiscal.numeracao_inutilizada");
   });
 
-  it("40. Gestão de Certificados Digitais A1 (ICP-Brasil) multi-tenant e ativação para assinaturas fiscais", async () => {
+  it("40. Certificados A1 saíram da lista na memória: cofre por empresa com KMS em fiscal-erp-rotas.ts", async () => {
     const app = await prepararApp();
-
-    // 1. Listar certificados digitais
-    const respList = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/certificados?empresaId=emp-estralo",
-    });
-    expect(respList.statusCode).toBe(200);
-    const dadosList = JSON.parse(respList.body);
-    expect(dadosList.sucesso).toBe(true);
-    expect(dadosList.certificados.length).toBeGreaterThanOrEqual(1);
-    const certEstralo = dadosList.certificados[0];
-    expect(certEstralo.cnpjTitular).toBe("56.099.531/0001-38");
-    expect(certEstralo.emissor).toContain("ICP-Brasil");
-
-    // 2. Upload e validação de novo certificado com senha
-    const respUpload = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/certificados/upload",
-      payload: {
-        empresaId: "emp-estralo",
-        senha: "senha-segura-pfx-2026",
-      },
-    });
-    expect(respUpload.statusCode).toBe(200);
-    const dadosUpload = JSON.parse(respUpload.body);
-    expect(dadosUpload.sucesso).toBe(true);
-    expect(dadosUpload.certificado.status).toBe("ATIVO");
-    expect(dadosUpload.eventoDespachado.tipo).toBe("fiscal.certificado_atualizado");
-
-    // 3. Ativar certificado
-    const respAtivar = await app.inject({
-      method: "POST",
-      url: `/api/erp/fiscal/certificados/${dadosUpload.certificado.id}/ativar`,
-    });
-    expect(respAtivar.statusCode).toBe(200);
-    const dadosAtivar = JSON.parse(respAtivar.body);
-    expect(dadosAtivar.sucesso).toBe(true);
-    expect(dadosAtivar.certificado.ativoParaAssinatura).toBe(true);
+    for (const [method, url] of [
+      ["GET", "/api/erp/fiscal/certificados"],
+      ["POST", "/api/erp/fiscal/certificados/upload"],
+      ["POST", "/api/erp/fiscal/certificados/cert-1/ativar"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        404,
+      );
   });
 
   it("41. Envio de Comprovante Fiscal e Cobrança via WhatsApp oficial com disparo de evento interno", async () => {
@@ -1361,7 +1331,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
 });
 
 describe("ERP protegido pela sessão da equipe", () => {
-  it("nenhuma rota do ERP responde sem login e certificado digital exige administrador", async () => {
+  it("nenhuma rota do ERP responde sem login", async () => {
     const { registrarErpProtegido } = await import("./erp-rotas.ts");
     const app = Fastify();
     const sessoes: Record<string, { permissoes: string[] }> = {
@@ -1373,7 +1343,7 @@ describe("ERP protegido pela sessão da equipe", () => {
       ["GET", "/api/erp/agro/fazendas"],
       ["GET", "/api/erp/holding/governanca"],
       ["POST", "/api/erp/fiscal/cce/emitir"],
-      ["POST", "/api/erp/fiscal/certificados/upload"],
+      ["POST", "/api/erp/fiscal/inutilizacao"],
       ["POST", "/api/admin/erp/comissoes/liquidar-pix"],
       ["POST", "/api/erp/fiscal/whatsapp/enviar-comprovante"],
     ] as const)
@@ -1383,16 +1353,6 @@ describe("ERP protegido pela sessão da equipe", () => {
     expect(
       (await app.inject({ url: "/api/erp/agro/fazendas", headers: { authorization: "Bearer equipe" } })).statusCode,
     ).toBe(200);
-    expect(
-      (
-        await app.inject({
-          method: "POST",
-          url: "/api/erp/fiscal/certificados/upload",
-          headers: { authorization: "Bearer equipe" },
-          payload: {},
-        })
-      ).statusCode,
-    ).toBe(403);
     for (const url of [
       "/api/erp/fiscal/cce/emitir",
       "/api/erp/balanca-romaneios/pesar",

@@ -5,7 +5,7 @@ import { z } from "zod";
  * Módulo ERP Completo - Onda v34
  * Completa 100% dos requisitos do ERP Corporativo Multiempresa:
  * 1. Conta digital própria (BaaS, Pix In/Out, Split de pagamentos)
- * 2. Cofre de certificado digital A1 criptografado em HSM/KMS
+ * 2. (Cofre de certificado A1: ver fiscal-erp-rotas.ts)
  * 3. Loja online, pedidos, cupons e cálculo de frete
  * 4. Hub de integração multi-marketplace (Mercado Livre, Shopee, Magalu)
  * 5. Hub multi-gateway de pagamento com fallback inteligente
@@ -154,41 +154,8 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
     });
   });
 
-  // 3. COFRE DE CERTIFICADO DIGITAL A1 (CRIPTOGRAFIA KMS / HSM)
-  app.get("/api/erp/fiscal/cofre-certificado-a1/status", async (req, reply) => {
-    const empresa = (req.query as { empresa?: string })?.empresa || "grupo_casa_nova";
-
-    return reply.status(200).send({
-      ok: true,
-      cofreCertificadoA1: {
-        empresa,
-        statusCofre: "ATIVO_E_HOMOLOGADO",
-        provedorGuarda: "Google Cloud KMS / HSM Dedicado FIPS 140-2 Level 3",
-        certificado: {
-          tipo: "e-CNPJ A1 ICP-Brasil",
-          titular: "GRUPO CASA NOVA PARTICIPACOES LTDA:34567890000112",
-          autoridadeCertificadora: "AC VALID RFB v5",
-          numeroSerie: "34891028491029481920",
-          validadeInicio: "2026-01-10",
-          validadeFim: "2027-01-10",
-          diasAteExpiracao: 47,
-          statusValidade: "VIGENTE",
-        },
-        operacoesAutorizadas: [
-          "Emissão de NFS-e Tangará da Serra (IPM)",
-          "Autorização de NFC-e SEFAZ-MT (Mod 65)",
-          "Autorização de NF-e Mercadorias (Mod 55)",
-          "Assinatura de Eventos eSocial (S-1200 / S-2200)",
-          "Transmissão SPED PVA Contabilidade",
-        ],
-        seguranca: {
-          algoritmoCriptografiaChavePrivada: "AES-256-GCM com rotação automática de chave mestre KMS",
-          acessoRestritoMfa: true,
-          auditoriaAcessosLogSha256: true,
-        },
-      },
-    });
-  });
+  // 3. COFRE DE CERTIFICADO A1: saiu daqui (status fixo). Cofre real por empresa, com KMS, em fiscal-erp-rotas.ts
+  // (/api/erp/fiscal/certificados).
 
   // 4. LOJA ONLINE, PEDIDOS, CUPONS E CÁLCULO DE FRETE
   app.post("/api/erp/vendas/e-commerce/pedidos", async (req, reply) => {

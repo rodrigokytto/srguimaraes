@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
+import { CifraKmsGcp } from "@plataforma/mod-fiscal";
 import {
   acervoCasaNova,
   EVENTOS_IMOBILIARIA,
@@ -792,6 +793,10 @@ const fiscalErp = await registrarFiscalErp(app, {
     process.env.FOCUS_NFE_TOKEN ||
     process.env.FOCUS_NFSE_TOKEN,
   tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
+  // Cofre do certificado A1: envelope no Google Cloud KMS; sem a chave, o envio do .pfx responde 503.
+  cifraCertificados: process.env.KMS_CHAVE_CERTIFICADOS
+    ? new CifraKmsGcp(process.env.KMS_CHAVE_CERTIFICADOS)
+    : undefined,
   // PDV do ERP: preço e cadastro fiscal do item vêm do catálogo gravado da empresa.
   itemCatalogo: async (tenantId, empresaId, id) =>
     catalogoErpFiscal.obter({ tenantId, empresaId, empresaNome: "", ator: "pdv-fiscal" }, id).catch(() => null),
@@ -1115,7 +1120,10 @@ await registrarEvolucaoPlataformaRotas(app, {
   sessaoEquipe: sessaoVigente,
   repositorio: registros("leiloes"),
   alertasEquipe: avisosEquipe,
-  situacaoCertificado: async (tenant) => (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
+  // Certificado A1 do cofre fiscal da empresa primeiro; sem ele, o certificado ICP do módulo de documentos.
+  situacaoCertificado: async (tenant, empresa) =>
+    (await fiscalErp.cofre.fonteAlerta(tenant, empresa).catch(() => null)) ??
+    (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
   escopoPadrao: async () => {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
     return {

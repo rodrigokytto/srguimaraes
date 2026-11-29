@@ -221,8 +221,8 @@ const malotesTesourariaMemoria = [
 ];
 
 /**
- * ERP atrás da sessão da equipe: nenhuma rota /api/erp ou /api/admin/erp responde sem login. Certificado digital
- * (envio e ativação) só para administrador (`acesso.gerenciar`).
+ * ERP atrás da sessão da equipe: nenhuma rota /api/erp ou /api/admin/erp responde sem login. O cofre do
+ * certificado digital fica em fiscal-erp-rotas.ts (envio só para administrador, `acesso.gerenciar`).
  */
 export async function registrarErpProtegido(
   app: FastifyInstance,
@@ -238,9 +238,6 @@ export async function registrarErpProtegido(
       if (!rotaPublicaResolveWhats) {
         const s = await sessao(req.headers.authorization);
         if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
-        const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(caminho);
-        if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
-          return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
       }
       // Vale para qualquer sessão: rota sem integração contratada nunca responde como se tivesse falado com o órgão.
       const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
@@ -286,11 +283,6 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
     metodo: "POST",
     rota: /^\/api\/erp\/fiscal\/inutilizacao$/,
     mensagem: "Inutilização não está integrada à SEFAZ: faça no emissor oficial.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/erp\/fiscal\/certificados\/upload$/,
-    mensagem: "Leitura de certificado digital ainda não implementada: o arquivo e a senha não foram guardados.",
   },
   {
     metodo: "POST",
@@ -5735,197 +5727,6 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: `Numeração ${numIni} a ${numFim} (Mod. ${modelo}, Série ${serie}) inutilizada com sucesso na SEFAZ-MT!`,
       inutilizacao: registroInut,
       eventoDespachado: evtInut,
-    };
-  });
-
-  // ===========================================================================
-  // 6. GESTÃO DE CERTIFICADOS DIGITAIS A1 ICP-BRASIL (MULTI-TENANT POR EMPRESA)
-  // ===========================================================================
-  interface CertificadoDigitalArmazenado {
-    id: string;
-    empresaId: string;
-    empresaNome: string;
-    cnpjTitular: string;
-    razaoSocial: string;
-    emissor: string;
-    serial: string;
-    dataEmissao: string;
-    dataVencimento: string;
-    diasRestantes: number;
-    status: "ATIVO" | "EXPIRANDO" | "EXPIRADO" | "INATIVO";
-    algoritmo: string;
-    tipo: "A1_ARQUIVO_PFX" | "A3_TOKEN_NUVEM";
-    ativoParaAssinatura: boolean;
-  }
-
-  const certificadosDigitaisMemoria: CertificadoDigitalArmazenado[] = [
-    {
-      id: "cert-estralo-01",
-      empresaId: "emp-estralo",
-      empresaNome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA / Estralo)",
-      cnpjTitular: "56.099.531/0001-38",
-      razaoSocial: "E. P. DE SOUZA LTDA",
-      emissor: "AC VALID Brasil v5 · ICP-Brasil",
-      serial: "4A:7B:9C:12:34:56:FE:D0",
-      dataEmissao: "14/11/2024",
-      dataVencimento: "14/11/2027",
-      diasRestantes: 364,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-casanossa-01",
-      empresaId: "emp-casanossa",
-      empresaNome: "CasaNossa Negócios Imobiliários",
-      cnpjTitular: "44.921.840/0001-12",
-      razaoSocial: "CasaNossa Gestão & Negócios Imobiliários Ltda",
-      emissor: "AC SERASA RFB v5 · ICP-Brasil",
-      serial: "12:9A:88:FF:55:01:BC:EE",
-      dataEmissao: "20/08/2024",
-      dataVencimento: "20/08/2027",
-      diasRestantes: 278,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-casanova-01",
-      empresaId: "emp-casanova",
-      empresaNome: "CasaNova Construtora & Engenharia",
-      cnpjTitular: "48.112.903/0001-87",
-      razaoSocial: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
-      emissor: "AC CERTISIGN Multipla v5 · ICP-Brasil",
-      serial: "88:1C:42:09:A1:EE:74:29",
-      dataEmissao: "10/12/2023",
-      dataVencimento: "10/12/2026",
-      diasRestantes: 25,
-      status: "EXPIRANDO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-concreto-01",
-      empresaId: "emp-concreto",
-      empresaNome: "Central de Dosagem & Usina Concreto TGA",
-      cnpjTitular: "52.881.309/0001-65",
-      razaoSocial: "Tangará Usina de Concreto & Pré-Moldados Ltda",
-      emissor: "AC SOLUTI Multipla v5 · ICP-Brasil",
-      serial: "65:33:91:AA:BB:CC:11:00",
-      dataEmissao: "05/05/2024",
-      dataVencimento: "05/05/2027",
-      diasRestantes: 171,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-  ];
-
-  // Listar Certificados Digitais
-  app.get("/api/erp/fiscal/certificados", async (req) => {
-    const q = (req.query as any) || {};
-    const empresaId = q.empresaId;
-    const lista = empresaId
-      ? certificadosDigitaisMemoria.filter((c) => c.empresaId === empresaId)
-      : certificadosDigitaisMemoria;
-    return {
-      sucesso: true,
-      total: lista.length,
-      certificados: lista,
-    };
-  });
-
-  // Upload e Validação de Certificado Digital A1
-  app.post("/api/erp/fiscal/certificados/upload", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const empresaId = body.empresaId || "emp-estralo";
-    const empresa = empresasMultiTenantMemoria.find((e) => e.id === empresaId);
-    if (!empresa) {
-      reply.status(404);
-      return { sucesso: false, erro: "Empresa não encontrada." };
-    }
-    const senha = String(body.senha || "").trim();
-    if (!senha || senha.length < 4) {
-      reply.status(400);
-      return { sucesso: false, erro: "Senha do arquivo PFX/P12 é obrigatória e deve ter no mínimo 4 caracteres." };
-    }
-
-    const novoCert: CertificadoDigitalArmazenado = {
-      id: `cert-${Date.now()}`,
-      empresaId: empresa.id,
-      empresaNome: empresa.nomeFantasia,
-      cnpjTitular: empresa.cnpj,
-      razaoSocial: empresa.razaoSocial,
-      emissor: "AC VALID Brasil v5 · ICP-Brasil (SHA-256)",
-      serial: `${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:FF:01:22:90`,
-      dataEmissao: new Date().toLocaleDateString("pt-BR"),
-      dataVencimento: new Date(Date.now() + 365 * 24 * 3600 * 1000).toLocaleDateString("pt-BR"),
-      diasRestantes: 365,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    };
-
-    // Desativa anteriores da mesma empresa
-    for (const c of certificadosDigitaisMemoria) {
-      if (c.empresaId === empresaId) {
-        c.ativoParaAssinatura = false;
-      }
-    }
-    certificadosDigitaisMemoria.unshift(novoCert);
-
-    // Evento Interno
-    const payloadEvt = {
-      certId: novoCert.id,
-      empresaId: empresa.id,
-      cnpjTitular: novoCert.cnpjTitular,
-      validadeAte: novoCert.dataVencimento,
-      emissor: novoCert.emissor,
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtCert = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.certificado_atualizado",
-      origem: "erp_fiscal" as const,
-      destino: "nossagente_rh" as const,
-      aggregateId: novoCert.id,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtCert);
-
-    return {
-      sucesso: true,
-      mensagem: `Certificado Digital A1 de ${empresa.nomeFantasia} instalado e homologado na cadeia ICP-Brasil com sucesso!`,
-      certificado: novoCert,
-      eventoDespachado: evtCert,
-    };
-  });
-
-  // Ativar Certificado
-  app.post("/api/erp/fiscal/certificados/:id/ativar", async (req, reply) => {
-    const params = req.params as { id: string };
-    const cert = certificadosDigitaisMemoria.find((c) => c.id === params.id);
-    if (!cert) {
-      reply.status(404);
-      return { sucesso: false, erro: "Certificado não encontrado." };
-    }
-    for (const c of certificadosDigitaisMemoria) {
-      if (c.empresaId === cert.empresaId) {
-        c.ativoParaAssinatura = c.id === cert.id;
-      }
-    }
-    return {
-      sucesso: true,
-      mensagem: `Certificado ${cert.id} (${cert.razaoSocial}) ativado como primário para emissões fiscais!`,
-      certificado: cert,
     };
   });
 
