@@ -1651,267 +1651,23 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 9.3 Fechamento Consolidado de TODAS as Empresas do Grupo
+  // 9.3 Fechamento consolidado do grupo: calculado do razão de cada empresa, com eliminação dos lançamentos
+  // marcados com contraparte do grupo (/api/admin/razao/consolidado e /api/admin/razao/balancete-consolidado).
+  // As empresas, valores, eliminações, atas e anexos fixos que ficavam aqui saíram.
   // -------------------------------------------------------------------------
-  const empresasGrupoConsolidado = [
-    {
-      id: "emp-casanossa",
-      razaoSocial: "Casa Nova Negócios Imobiliários Ltda",
-      nomeFantasia: "Casa Nova Imóveis",
-      cnpj: "14.285.912/0001-80",
-      segmento: "Locação, Vendas e Administração Imobiliária",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 420000.0,
-      deducoes: 27720.0,
-      custos: 115000.0,
-      despesas: 132000.0,
-      margemContribuicao: 277280.0,
-      lucroLiquido: 145280.0,
-      saldoDisponibilidades: 624500.0,
-      transacoesIntercompany: 14800.0,
-    },
-    {
-      id: "emp-resolve",
-      razaoSocial: "Resolve Casa Nova 360 Serviços e Manutenção Ltda",
-      nomeFantasia: "Resolve Casa Nova 360",
-      cnpj: "28.941.503/0001-44",
-      segmento: "Engenharia, Reformas, Elétrica e Manutenção Predial",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 185000.0,
-      deducoes: 12210.0,
-      custos: 84000.0,
-      despesas: 41000.0,
-      margemContribuicao: 88790.0,
-      lucroLiquido: 47790.0,
-      saldoDisponibilidades: 182300.0,
-      transacoesIntercompany: 22400.0,
-    },
-    {
-      id: "emp-nutre",
-      razaoSocial: "Stallone Nutre Sport / Estralo Ltda",
-      nomeFantasia: "Stallone Nutre Sport / Estralo",
-      cnpj: "36.512.879/0001-12",
-      segmento: "Nutrição Esportiva, Suplementação e Varejo Fitness",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 98000.0,
-      deducoes: 6468.0,
-      custos: 49000.0,
-      despesas: 21500.0,
-      margemContribuicao: 42532.0,
-      lucroLiquido: 21032.0,
-      saldoDisponibilidades: 95400.0,
-      transacoesIntercompany: 0.0,
-    },
-    {
-      id: "emp-alvorada",
-      razaoSocial: "Construtora Alvorada & Incorporadora Ltda",
-      nomeFantasia: "Construtora Alvorada / CasaNova Obras",
-      cnpj: "42.189.605/0001-95",
-      segmento: "Incorporação Imobiliária, Loteamentos e Construção Civil",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 850000.0,
-      deducoes: 56100.0,
-      custos: 412000.0,
-      despesas: 184000.0,
-      margemContribuicao: 381900.0,
-      lucroLiquido: 197900.0,
-      saldoDisponibilidades: 1420000.0,
-      transacoesIntercompany: 35000.0,
-    },
-  ];
-
-  app.get("/api/admin/erp/fechamento-consolidado", async (req: FastifyRequest) => {
-    const q = req.query as { competencia?: string };
-    const competencia = q.competencia || "2026-11";
-    const totalReceitaBruta = empresasGrupoConsolidado.reduce((s, e) => s + e.receitaBruta, 0);
-    const totalDeducoes = empresasGrupoConsolidado.reduce((s, e) => s + e.deducoes, 0);
-    const totalCustos = empresasGrupoConsolidado.reduce((s, e) => s + e.custos, 0);
-    const totalDespesas = empresasGrupoConsolidado.reduce((s, e) => s + e.despesas, 0);
-    const totalIntercompany = empresasGrupoConsolidado.reduce((s, e) => s + e.transacoesIntercompany, 0);
-    const receitaBrutaConsolidadaAjustada = totalReceitaBruta - totalIntercompany;
-    const lucroLiquidoConsolidado = empresasGrupoConsolidado.reduce((s, e) => s + e.lucroLiquido, 0);
-    const disponibilidadesTotais = empresasGrupoConsolidado.reduce((s, e) => s + e.saldoDisponibilidades, 0);
-
-    return {
-      ok: true,
-      competencia,
-      empresas: empresasGrupoConsolidado,
-      consolidado: {
-        totalReceitaBrutaSemEliminacao: totalReceitaBruta,
-        totalEliminacoesIntercompany: totalIntercompany,
-        receitaConsolidadaAjustada: receitaBrutaConsolidadaAjustada,
-        totalDeducoesTributarias: totalDeducoes,
-        totalCustosOperacionais: totalCustos,
-        totalDespesasGerais: totalDespesas,
-        ebitdaConsolidado: receitaBrutaConsolidadaAjustada - totalDeducoes - totalCustos - totalDespesas,
-        lucroLiquidoConsolidado,
-        saldoTotalDisponibilidadesBancarias: disponibilidadesTotais,
-        statusConsolidacao: "consolidado_auditado",
-        dataConsolidacao: new Date().toISOString(),
-      },
-    };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/homologar", async (req: FastifyRequest) => {
-    const body = (req.body as any) || {};
-    const competencia = String(body.competencia || "2026-11");
-    const ataNumero = `ATA-CONSOLIDA-KYTTO-${competencia}-${Date.now().toString(36).toUpperCase()}`;
-    return {
-      ok: true,
-      mensagem: `Fechamento Consolidado do Grupo Kytto (${competencia}) homologado com sucesso.`,
-      ataNumero,
-      homologadoEm: new Date().toISOString(),
-    };
-  });
-
-  const eliminacoesIntercompanyEmMemoria: Array<{
-    id: string;
-    empresaOrigem: string;
-    empresaDestino: string;
-    descricao: string;
-    valor: number;
-    contaDebito: string;
-    contaCredito: string;
-    status: "ativo" | "inativo";
-  }> = [
-    {
-      id: "elim-1",
-      empresaOrigem: "Resolve Casa Nova 360",
-      empresaDestino: "Casa Nova Imóveis",
-      descricao: "Serviços de vistorias prediais e reparos de locação",
-      valor: 25000.0,
-      contaDebito: "3.2.1.05 - Custo de Manutenção Intercompany",
-      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
-      status: "ativo",
-    },
-    {
-      id: "elim-2",
-      empresaOrigem: "Resolve Casa Nova 360",
-      empresaDestino: "Construtora Alvorada",
-      descricao: "Subempreitada de acabamentos e infraestrutura de canteiro",
-      valor: 35000.0,
-      contaDebito: "3.2.1.08 - Subempreiteiros Obras",
-      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
-      status: "ativo",
-    },
-    {
-      id: "elim-3",
-      empresaOrigem: "Stallone Nutre Sport / Estralo",
-      empresaDestino: "Resolve Casa Nova 360",
-      descricao: "Suplementação e kits energéticos para equipes de obra",
-      valor: 12200.0,
-      contaDebito: "3.3.2.04 - Benefícios e Nutrição Operacional",
-      contaCredito: "3.1.1.04 - Vendas no Varejo Intercompany",
-      status: "ativo",
-    },
-  ];
-
-  const anexosConsolidacaoEmMemoria: Array<{ id: string; nome: string; tipo: string; tamanho: string; data: string }> =
-    [
-      {
-        id: "anx-c-1",
-        nome: "ata_reuniao_societaria_consolidacao_2026.pdf",
-        tipo: "Ata Societária",
-        tamanho: "512 KB",
-        data: "2026-11-16",
-      },
-      {
-        id: "anx-c-2",
-        nome: "parecer_auditoria_independente_intercompany.pdf",
-        tipo: "Auditoria",
-        tamanho: "1.2 MB",
-        data: "2026-11-16",
-      },
-    ];
-
-  app.get("/api/admin/erp/fechamento-consolidado/eliminacoes", async () => {
-    return {
-      ok: true,
-      eliminacoes: eliminacoesIntercompanyEmMemoria,
-      total: eliminacoesIntercompanyEmMemoria.reduce((a, e) => a + (e.status === "ativo" ? e.valor : 0), 0),
-    };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/eliminacoes", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const novaEliminacao = {
-      id: `elim-${Date.now()}`,
-      empresaOrigem: String(body.empresaOrigem || "Resolve Casa Nova 360"),
-      empresaDestino: String(body.empresaDestino || "Casa Nova Imóveis"),
-      descricao: String(body.descricao || "Eliminação de receita/despesa intercompany"),
-      valor: Number(body.valor) || 0,
-      contaDebito: String(body.contaDebito || "Custo Intercompany"),
-      contaCredito: String(body.contaCredito || "Receita Intercompany"),
-      status: "ativo" as const,
-    };
-    eliminacoesIntercompanyEmMemoria.push(novaEliminacao);
-    return reply
-      .status(201)
-      .send({ ok: true, eliminacao: novaEliminacao, mensagem: "Eliminação intercompany criada com sucesso" });
-  });
-
-  app.put("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
-    const el = eliminacoesIntercompanyEmMemoria.find((e) => e.id === id);
-    if (!el) return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
-
-    if (body.descricao !== undefined) el.descricao = String(body.descricao);
-    if (body.valor !== undefined) el.valor = Number(body.valor);
-    if (body.empresaOrigem !== undefined) el.empresaOrigem = String(body.empresaOrigem);
-    if (body.empresaDestino !== undefined) el.empresaDestino = String(body.empresaDestino);
-    if (body.status !== undefined) el.status = body.status;
-
-    return { ok: true, eliminacao: el, mensagem: "Eliminação intercompany atualizada com sucesso" };
-  });
-
-  app.delete(
-    "/api/admin/erp/fechamento-consolidado/eliminacoes/:id",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = req.params as { id: string };
-      const idx = eliminacoesIntercompanyEmMemoria.findIndex((e) => e.id === id);
-      if (idx !== -1) {
-        eliminacoesIntercompanyEmMemoria.splice(idx, 1);
-        return { ok: true, mensagem: "Eliminação intercompany excluída com sucesso" };
-      }
-      return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
-    },
-  );
-
-  app.get("/api/admin/erp/fechamento-consolidado/anexos", async () => {
-    return { ok: true, anexos: anexosConsolidacaoEmMemoria };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/anexos", async (req: FastifyRequest) => {
-    const body = (req.body as any) || {};
-    const novoAnexo = {
-      id: `anx-c-${Date.now()}`,
-      nome: String(body.nome || "Documento Societário"),
-      tipo: String(body.tipo || "Ata Societária"),
-      tamanho: String(body.tamanho || "450 KB"),
-      data: new Date().toISOString().slice(0, 10),
-    };
-    anexosConsolidacaoEmMemoria.push(novoAnexo);
-    return {
-      ok: true,
-      anexo: novoAnexo,
-      anexos: anexosConsolidacaoEmMemoria,
-      mensagem: "Documento anexado com sucesso",
-    };
-  });
-
-  app.delete(
-    "/api/admin/erp/fechamento-consolidado/anexos/:anexoId",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { anexoId } = req.params as { anexoId: string };
-      const idx = anexosConsolidacaoEmMemoria.findIndex((a) => a.id === anexoId);
-      if (idx !== -1) {
-        anexosConsolidacaoEmMemoria.splice(idx, 1);
-        return { ok: true, mensagem: "Anexo excluído com sucesso", anexos: anexosConsolidacaoEmMemoria };
-      }
-      return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
-    },
-  );
+  const consolidacaoNoRazao = async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "A consolidação do grupo é calculada do razão: /api/admin/razao/consolidado (DRE com eliminações) e /api/admin/razao/balancete-consolidado. Marque a contraparte do grupo no lançamento para eliminar.",
+    });
+  app.get("/api/admin/erp/fechamento-consolidado", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/homologar", consolidacaoNoRazao);
+  app.get("/api/admin/erp/fechamento-consolidado/eliminacoes", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/eliminacoes", consolidacaoNoRazao);
+  app.put("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", consolidacaoNoRazao);
+  app.delete("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", consolidacaoNoRazao);
+  app.get("/api/admin/erp/fechamento-consolidado/anexos", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/anexos", consolidacaoNoRazao);
+  app.delete("/api/admin/erp/fechamento-consolidado/anexos/:anexoId", consolidacaoNoRazao);
 
   // -------------------------------------------------------------------------
   // 9.4 Custo de Inadimplência por Linha de Negócio & PDD (CPC 48 / IFRS 9)
@@ -2522,73 +2278,26 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 12. Boletos Bancários Híbridos Pix & CNAB 240/400
+  // 12. Boletos e Pix: emitidos pelo Asaas no razão (/api/admin/razao/lancamentos/:id/cobranca).
+  // A lista fixa de boletos (com sacados e CNPJs inventados) e a remessa fictícia saíram.
   // -------------------------------------------------------------------------
-  const boletosMemoria = [
-    {
-      id: "bol-01",
-      nossoNumero: "26000004521",
-      bancoCodigo: "748",
-      bancoNome: "Sicredi União MT",
-      sacadoNome: "Condomínio Edifício Royal Park",
-      sacadoCpfCnpj: "04.882.112/0001-94",
-      valorOriginal: 14500.0,
-      dataVencimento: "2026-11-20",
-      status: "emitido",
-      codigoBarras: "74891100000014500002600000452100000000014061",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136d8123-sicredi-hybrid-pix-4521520400005303986540814500.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***63047FA1",
-    },
-    {
-      id: "bol-02",
-      nossoNumero: "26000004522",
-      bancoCodigo: "756",
-      bancoNome: "Sicoob Credisul MT",
-      sacadoNome: "Agropecuária Vale do Parecis",
-      sacadoCpfCnpj: "18.334.901/0001-55",
-      valorOriginal: 3950.0,
-      dataVencimento: "2026-11-25",
-      status: "liquidado",
-      codigoBarras: "75691100000003950002600000452200098765432109",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136sicoob-hybrid-pix-452252040000530398654073950.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***6304A8C2",
-    },
-  ];
+  app.get("/api/admin/erp/boletos", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Os boletos e Pix são emitidos pelo Asaas e listados em /api/admin/razao/cobrancas (Financeiro > Cobranças).",
+    }),
+  );
+  app.post("/api/admin/erp/boletos/gerar-remessa", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "A cobrança é registrada direto no Asaas: não há arquivo de remessa a gerar. Emita pelo título no razão.",
+    }),
+  );
 
-  app.get("/api/admin/erp/boletos", async () => {
-    return {
-      sucesso: true,
-      total: boletosMemoria.length,
-      boletos: boletosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/boletos/gerar-remessa", async (req: FastifyRequest) => {
-    const corpo = req.body as { banco?: string; formato?: string };
-    const banco = corpo?.banco || "748-Sicredi";
-    const formato = corpo?.formato || "cnab240";
-    const nomeArquivo = `CB${new Date().toISOString().slice(5, 10).replace("-", "")}01.REM`;
-    return {
-      sucesso: true,
-      nomeArquivo,
-      banco,
-      formato,
-      totalTitulos: boletosMemoria.length,
-      valorTotal: boletosMemoria.reduce((acc, b) => acc + b.valorOriginal, 0),
-      mensagem: "Arquivo de remessa bancária gerado com sucesso.",
-    };
-  });
-
-  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest) => {
-    return {
-      sucesso: true,
-      titulosBaixados: 4,
-      valorLiquidado: 18450.0,
-      tarifasBancarias: 16.8,
-      conciliacaoD0: true,
-      mensagem: "Arquivo de retorno CNAB processado e títulos baixados no Razão Único.",
-    };
-  });
+  // Respondia "4 títulos baixados" sem ler arquivo nenhum. O retorno CNAB 240/400 é lido de verdade no razão.
+  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Envie o retorno CNAB 240/400 em Financeiro > Conciliação (/api/admin/razao/conciliacao/upload-cnab): a equipe confere as sugestões e concilia.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
   // 13. Perdas, Avarias de Obra & Inventário Cíclico (SPED Bloco K)
@@ -6922,157 +6631,19 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 20. EMISSOR PIX EMV INSTANTÂNEO COM CRC16 BACEN (QR CODE / COPIA E COLA)
+  // 20. O BR Code estático (chave fixa + CRC montado aqui) não é cobrança: não tem vencimento, baixa nem
+  // conciliação. O Pix dinâmico vem do Asaas, pela cobrança do título no razão.
   // -------------------------------------------------------------------------
-  function formatarCampoEmv(id: string, valor: string): string {
-    const tamanho = String(valor.length).padStart(2, "0");
-    return `${id}${tamanho}${valor}`;
-  }
-
-  function calcularCrc16Bacen(payload: string): string {
-    let crc = 0xffff;
-    const polynomial = 0x1021;
-    const bytes = Buffer.from(payload, "utf8");
-
-    for (const b of bytes) {
-      for (let i = 0; i < 8; i++) {
-        const bit = ((b >> (7 - i)) & 1) === 1;
-        const c15 = ((crc >> 15) & 1) === 1;
-        crc <<= 1;
-        if (c15 !== bit) crc ^= polynomial;
-      }
-    }
-    crc &= 0xffff;
-    return crc.toString(16).toUpperCase().padStart(4, "0");
-  }
-
-  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const chavePix = String(body.chavePix || "financeiro@casanova.kytto.com.br").trim();
-    const nomeRecebedor = String(body.nomeRecebedor || "CASA NOVA NEGOCIOS IMOB").slice(0, 25);
-    const cidadeRecebedor = String(body.cidadeRecebedor || "TANGARA DA SERRA").slice(0, 15);
-    const valorCentavos = Number(body.valorCentavos || 10000);
-    const txid = String(body.txid || `CSN${Date.now().toString(36).toUpperCase()}`).slice(0, 25);
-    const valorFormatado = (valorCentavos / 100).toFixed(2);
-
-    // Merchant Account Information (Tag 26)
-    const guiPix = formatarCampoEmv("00", "br.gov.bcb.pix");
-    const chaveEmv = formatarCampoEmv("01", chavePix);
-    const descricaoEmv = body.descricao ? formatarCampoEmv("02", String(body.descricao).slice(0, 25)) : "";
-    const tag26 = formatarCampoEmv("26", `${guiPix}${chaveEmv}${descricaoEmv}`);
-
-    // Additional Data Field (Tag 62 com TXID)
-    const tag62 = formatarCampoEmv("62", formatarCampoEmv("05", txid));
-
-    // Montagem preliminar do payload EMV QRCPS sem o CRC
-    const payloadSemCrc =
-      formatarCampoEmv("00", "01") +
-      tag26 +
-      formatarCampoEmv("52", "0000") +
-      formatarCampoEmv("53", "986") +
-      formatarCampoEmv("54", valorFormatado) +
-      formatarCampoEmv("58", "BR") +
-      formatarCampoEmv("59", nomeRecebedor) +
-      formatarCampoEmv("60", cidadeRecebedor) +
-      tag62 +
-      "6304";
-
-    const crc16 = calcularCrc16Bacen(payloadSemCrc);
-    const payloadPixCompleto = `${payloadSemCrc}${crc16}`;
-
-    return reply.send({
-      sucesso: true,
-      pixCopiaECola: payloadPixCompleto,
-      txid,
-      chavePix,
-      valorFormatado,
-      nomeRecebedor,
-      cidadeRecebedor,
-      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(payloadPixCompleto)}`,
-      padrao: "BR Code / EMV QRCPS Padrão Banco Central do Brasil",
-    });
-  });
+  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Pix de cobrança é emitido pelo Asaas (QR dinâmico com baixa automática): use /api/admin/razao/lancamentos/:id/cobranca.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
-  // 21. BALANCETE CONSOLIDADO DAS 4 EMPRESAS DO GRUPO TANGARÁ DA SERRA
+  // 21. O balancete consolidado com 4 empresas e valores fixos saiu: o balancete vem do razão.
   // -------------------------------------------------------------------------
-  app.get("/api/erp/contabil/balancete-consolidado-grupo", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const empresas = [
-      {
-        empresa: "Casa Nova Imóveis Ltda",
-        cnpj: "14.285.912/0001-80",
-        segmento: "Imobiliária & Locação",
-        receitaBruta: 420000.0,
-        deducoesTributarias: 27720.0,
-        custosOperacionais: 115000.0,
-        despesasAdministrativas: 132000.0,
-        lucroLiquido: 145280.0,
-        disponibilidadeBancaria: 624500.0,
-        bancos: ["Sicredi Biomas", "Banco do Brasil"],
-      },
-      {
-        empresa: "Construtora Casa Nova / Alvorada",
-        cnpj: "42.189.605/0001-95",
-        segmento: "Construção Civil & Obras",
-        receitaBruta: 850000.0,
-        deducoesTributarias: 56100.0,
-        custosOperacionais: 412000.0,
-        despesasAdministrativas: 184000.0,
-        lucroLiquido: 197900.0,
-        disponibilidadeBancaria: 1420000.0,
-        bancos: ["Sicredi Biomas", "Caixa Econômica"],
-      },
-      {
-        empresa: "Óticas Kytto (4 Lojas Tangará)",
-        cnpj: "36.512.879/0001-12",
-        segmento: "Varejo Ótico & Laboratório",
-        receitaBruta: 298000.0,
-        deducoesTributarias: 19668.0,
-        custosOperacionais: 129000.0,
-        despesasAdministrativas: 62500.0,
-        lucroLiquido: 86832.0,
-        disponibilidadeBancaria: 285400.0,
-        bancos: ["Sicredi Biomas", "Sicoob"],
-      },
-      {
-        empresa: "Resolve Casa Nova 360",
-        cnpj: "28.941.503/0001-44",
-        segmento: "Engenharia & Manutenções",
-        receitaBruta: 185000.0,
-        deducoesTributarias: 12210.0,
-        custosOperacionais: 84000.0,
-        despesasAdministrativas: 41000.0,
-        lucroLiquido: 47790.0,
-        disponibilidadeBancaria: 182300.0,
-        bancos: ["Sicredi Biomas"],
-      },
-    ];
-
-    const totalBruto = empresas.reduce((s, e) => s + e.receitaBruta, 0);
-    const totalDeducoes = empresas.reduce((s, e) => s + e.deducoesTributarias, 0);
-    const totalCustos = empresas.reduce((s, e) => s + e.custosOperacionais, 0);
-    const totalDespesas = empresas.reduce((s, e) => s + e.despesasAdministrativas, 0);
-    const totalLucro = empresas.reduce((s, e) => s + e.lucroLiquido, 0);
-    const totalDisponibilidades = empresas.reduce((s, e) => s + e.disponibilidadeBancaria, 0);
-    const intercompanyEliminado = 72200.0; // Eliminações entre Resolve, Construtora e Imobiliária
-
-    return reply.send({
-      sucesso: true,
-      grupo: "Grupo Econômico Casa Nova & Kytto Tangará da Serra",
-      dataHoraConsolidacao: new Date().toISOString(),
-      empresas,
-      consolidado: {
-        faturamentoBrutoTotal: totalBruto,
-        eliminacaoIntercompany: intercompanyEliminado,
-        faturamentoLiquidoConsolidado: totalBruto - intercompanyEliminado,
-        deducoesTributariasConsolidadas: totalDeducoes,
-        ebitdaConsolidado: totalBruto - intercompanyEliminado - totalDeducoes - totalCustos - totalDespesas,
-        lucroLiquidoConsolidado: totalLucro,
-        disponibilidadesEmContasBancarias: totalDisponibilidades,
-        margemLiquidaGrupoPct: Number(((totalLucro / totalBruto) * 100).toFixed(2)),
-      },
-    });
-  });
+  app.get("/api/erp/contabil/balancete-consolidado-grupo", consolidacaoNoRazao);
 
   // -------------------------------------------------------------------------
   // 22. COPILOT DE DIAGNÓSTICO E ORÇAMENTO TÉCNICO RESOLVE 360

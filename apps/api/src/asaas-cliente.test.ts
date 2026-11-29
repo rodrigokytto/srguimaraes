@@ -1,0 +1,56 @@
+import { fakerPT_BR as faker } from "@faker-js/faker";
+import { describe, expect, it, vi } from "vitest";
+import { ClienteAsaas, ErroAsaas } from "./asaas-cliente.ts";
+import { fetchAsaasFalso } from "./asaas-falso-teste.ts";
+import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
+
+describe("cliente comum do Asaas", () => {
+  it("sem chave falha com 503 e não chama a rede", async () => {
+    const { http, chamadas } = fetchAsaasFalso({});
+    const c = new ClienteAsaas("", { fetch: http });
+    await expect(c.saldo()).rejects.toMatchObject({ status: 503 });
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it("erro do provedor vira 502 sem copiar o corpo da resposta", async () => {
+    const http = vi.fn(async () => new Response('{"cpf":"segredo"}', { status: 400 })) as unknown as typeof fetch;
+    const c = new ClienteAsaas("chave-teste", { fetch: http });
+    const erro = await c.saldo().catch((e) => e);
+    expect(erro).toBeInstanceOf(ErroAsaas);
+    expect(erro.status).toBe(502);
+    expect(erro.message).not.toContain("segredo");
+  });
+
+  it("a cobrança da imobiliária continua emitindo boleto e Pix do provedor (sem documento na URL)", async () => {
+    const doc = faker.string.numeric(11);
+    const { http, chamadas } = fetchAsaasFalso({
+      "GET /customers": { data: [] },
+      "POST /customers": { id: "cus_1" },
+      "POST /payments": { id: "pay_1", nossoNumero: "123", invoiceUrl: "https://asaas.test/i/pay_1" },
+      "GET /payments/pay_1/identificationField": {
+        identificationField: "linha",
+        barCode: "barras",
+        nossoNumero: "456",
+      },
+      "GET /payments/pay_1/pixQrCode": { encodedImage: "QUJD", payload: "000201pix" },
+    });
+    const emissor = new ClienteAsaasHttp("chave-teste", "homologacao", http);
+    const d = await emissor.emitir({
+      clienteNome: faker.person.fullName(),
+      clienteCpfCnpj: doc,
+      valorCentavos: 15000,
+      vencimento: "2026-12-10",
+      descricao: "Aluguel",
+      referenciaExterna: "ref-1",
+    });
+    expect(d).toMatchObject({
+      asaasId: "pay_1",
+      nossoNumero: "456",
+      linhaDigitavel: "linha",
+      pixCopiaECola: "000201pix",
+      pixQrCode: "data:image/png;base64,QUJD",
+      ambiente: "homologacao",
+    });
+    expect(chamadas.every((c) => !c.url.includes(doc))).toBe(true);
+  });
+});

@@ -24,7 +24,7 @@ describe("rotas das ondas 33 a 36 exigem login", () => {
       ["GET", "/api/construtora/obras-sinapi-cronograma/detalhes"],
       ["POST", "/api/otica/vendas/pdv-balcao"],
       ["POST", "/api/eventos/barramento-interno/publicar"],
-      ["GET", "/api/erp/conta-digital/saldo-extrato"],
+      ["GET", "/api/erp/vendas/marketplaces/hub"],
       ["GET", "/api/nossa-gente/colaboradores/perfil-360"],
       ["POST", "/api/plataforma/lgpd/portal-titular-dados"],
       ["POST", "/api/imobiliaria/visitas/disparar-waha-fila"],

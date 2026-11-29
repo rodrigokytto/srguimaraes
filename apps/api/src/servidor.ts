@@ -23,9 +23,11 @@ import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, precisaRenovar, renovarToken, senhaConfere } from "./acesso.ts";
+import { ClienteAsaas } from "./asaas-cliente.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { criarCofre } from "./avisos-equipe.ts";
 import { baixarImagemAcervo } from "./baixar-imagem.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
@@ -72,7 +74,12 @@ import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
+import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
+import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
+import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
+import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
+import { registrarPainelErp } from "./erp-painel.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
@@ -812,6 +819,22 @@ const fiscalErp = await registrarFiscalErp(app, {
   itemCatalogo: async (tenantId, empresaId, id) =>
     catalogoErpFiscal.obter({ tenantId, empresaId, empresaNome: "", ator: "pdv-fiscal" }, id).catch(() => null),
 });
+// Gateway único do ERP pelo Asaas (boleto, Pix e cartão; 503 sem ASAAS_API_KEY), baixa no razão pelo webhook.
+const cobrancaErp = registrarCobrancaErp(app, {
+  repositorio: registros("dados"),
+  razao: razaoErp,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
+});
+// Conta digital: subconta Asaas por empresa (chave cifrada com o segredo do painel), saldo, extrato e transferências.
+registrarContaDigitalErp(app, {
+  repositorio: registros("dados"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
+  cofre: criarCofre(process.env.PAINEL_SEGREDO, "asaas-subcontas"),
+});
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),
   sessao: sessaoVigente,
@@ -906,6 +929,24 @@ await registrarErpCatalogo(app, {
 });
 await registrarErpLojaOperacao(app, {
   repositorio: registros("construtora"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Checkout da loja online: pedido gravado, estoque reservado, frete e cupom do cadastro, pagamento pelo Asaas.
+const pedidosLoja = registrarPedidosLoja(app, {
+  repositorio: registros("dados"),
+  catalogo: registros("construtora"),
+  loja: new ServicoErpLojaOperacao(registros("construtora")),
+  razao: razaoErp,
+  cobranca: cobrancaErp,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Painel de gestão (BI) só com números do razão, das cobranças e dos pedidos gravados da empresa.
+registrarPainelErp(app, {
+  razao: razaoErp,
+  cobranca: cobrancaErp,
+  pedidos: pedidosLoja,
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });

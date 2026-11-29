@@ -1,6 +1,6 @@
-import { BarChart3, Calendar, CreditCard, RefreshCw } from "lucide-react";
+import { BarChart3, Calendar, CreditCard } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { apiFinanceiro } from "./apiFinanceiro";
+import { apiFinanceiro, type PainelGestao } from "./apiFinanceiro";
 import type { DreResultado } from "./types";
 
 interface Props {
@@ -13,49 +13,14 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
   const [carregando, setCarregando] = useState(false);
   const [dre, setDre] = useState<DreResultado | null>(null);
 
-  // AUDITORIA MDR CONTRATADA VS PRATICADA
-  const adquirentesMdr = [
-    {
-      adquirente: "Rede Itaú",
-      volumeBruto: 184500.0,
-      taxaContratadaPct: 1.89,
-      taxaPraticadaPct: 1.89,
-      divergenciaCentavos: 0,
-      status: "homologado",
-    },
-    {
-      adquirente: "Stone Pagamentos",
-      volumeBruto: 142800.0,
-      taxaContratadaPct: 1.75,
-      taxaPraticadaPct: 1.79,
-      divergenciaCentavos: 5712,
-      status: "divergencia",
-    },
-    {
-      adquirente: "Cielo Brasil",
-      volumeBruto: 98600.0,
-      taxaContratadaPct: 1.95,
-      taxaPraticadaPct: 1.95,
-      divergenciaCentavos: 0,
-      status: "homologado",
-    },
-    {
-      adquirente: "PagBank",
-      volumeBruto: 62400.0,
-      taxaContratadaPct: 2.1,
-      taxaPraticadaPct: 2.14,
-      divergenciaCentavos: 2496,
-      status: "divergencia",
-    },
-    {
-      adquirente: "Pix Dinâmico KyttoPay",
-      volumeBruto: 312000.0,
-      taxaContratadaPct: 0.49,
-      taxaPraticadaPct: 0.49,
-      divergenciaCentavos: 0,
-      status: "homologado",
-    },
-  ];
+  // Painel do razão: aging, despesas por categoria e taxas reais do Asaas (nada de MDR "contratado" fixo).
+  const [painel, setPainel] = useState<PainelGestao | null>(null);
+  useEffect(() => {
+    apiFinanceiro
+      .painel(mesAno)
+      .then(setPainel)
+      .catch(() => setPainel(null));
+  }, [mesAno]);
 
   const carregar = useCallback(async () => {
     setCarregando(true);
@@ -383,119 +348,38 @@ export default function DreEbitdaCompletoPanel({ toast }: Props) {
         )}
       </div>
 
-      {/* PAINEL DE CONCILIAÇÃO MDR DE CARTÕES / ADQUIRENTES */}
-      <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", overflow: "hidden" }}>
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            flexWrap: "wrap",
-            gap: 10,
-          }}
-        >
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <CreditCard size={18} color="#0f766e" />
-              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
-                Auditoria & Conciliação de Taxas MDR (Adquirentes & Gateways)
-              </h3>
+      {/* PAINEL DE GESTÃO: SÓ NÚMEROS DO RAZÃO E DAS COBRANÇAS GRAVADAS */}
+      <div style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "16px 20px" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+          <CreditCard size={18} color="#0f766e" />
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e293b" }}>
+            Recebíveis e taxas do mês (razão e Asaas)
+          </h3>
+        </div>
+        {!painel ? (
+          <div style={{ fontSize: 12, color: "#64748b" }}>Sem dados do painel.</div>
+        ) : (
+          <div style={{ display: "flex", flexDirection: "column", gap: 8, fontSize: 13 }}>
+            <div>
+              A receber: a vencer {fMoeda(painel.agingReceber.aVencer)} · até 30 dias{" "}
+              {fMoeda(painel.agingReceber.ate30)} · 31 a 60 {fMoeda(painel.agingReceber.de31a60)} · 61 a 90{" "}
+              {fMoeda(painel.agingReceber.de61a90)} · acima de 90 {fMoeda(painel.agingReceber.acima90)}
             </div>
-            <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
-              Conferência eletrônica entre taxa contratada na mesa e taxa efetivamente descontada por transação (TEF /
-              Pix).
-            </p>
+            {painel.cobrancas && (
+              <div>
+                Asaas: {painel.cobrancas.pagasNoMes} cobranças pagas no mês, {fMoeda(painel.cobrancas.recebidoNoMes)}{" "}
+                recebidos, taxas do provedor {fMoeda(painel.cobrancas.taxasNoMes)} · {painel.cobrancas.emAberto} em
+                aberto, {painel.cobrancas.vencidas} vencidas
+              </div>
+            )}
+            {painel.despesasPorCategoria.length > 0 && (
+              <div>
+                Maiores despesas:{" "}
+                {painel.despesasPorCategoria.map((d) => `${d.categoria} ${fMoeda(d.total)}`).join(" · ")}
+              </div>
+            )}
           </div>
-
-          <button
-            type="button"
-            onClick={() =>
-              toast?.(
-                "✓ Reconciliação executada: R$ 82,08 solicitados para estorno automático junto à Stone e PagBank!",
-              )
-            }
-            style={{
-              background: "#0f766e",
-              color: "#ffffff",
-              border: "none",
-              padding: "7px 12px",
-              borderRadius: 6,
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <RefreshCw size={13} /> Reivindicar Estornos
-          </button>
-        </div>
-
-        <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
-            <thead>
-              <tr style={{ background: "#f1f5f9", textAlign: "left", color: "#475569" }}>
-                <th style={{ padding: "10px 14px" }}>Adquirente / Gateway</th>
-                <th style={{ padding: "10px 14px", textAlign: "right" }}>Volume Bruto</th>
-                <th style={{ padding: "10px 14px", textAlign: "center" }}>Taxa Contratada</th>
-                <th style={{ padding: "10px 14px", textAlign: "center" }}>Taxa Praticada</th>
-                <th style={{ padding: "10px 14px", textAlign: "right" }}>Divergência (R$)</th>
-                <th style={{ padding: "10px 14px", textAlign: "center" }}>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              {adquirentesMdr.map((adm) => (
-                <tr key={adm.adquirente} style={{ borderBottom: "1px solid #e2e8f0" }}>
-                  <td style={{ padding: "10px 14px", fontWeight: 700, color: "#0f172a" }}>{adm.adquirente}</td>
-                  <td style={{ padding: "10px 14px", textAlign: "right" }}>
-                    {adm.volumeBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </td>
-                  <td style={{ padding: "10px 14px", textAlign: "center", color: "#0284c7", fontWeight: 700 }}>
-                    {adm.taxaContratadaPct.toFixed(2)}%
-                  </td>
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      textAlign: "center",
-                      fontWeight: 700,
-                      color: adm.taxaPraticadaPct > adm.taxaContratadaPct ? "#dc2626" : "#16a34a",
-                    }}
-                  >
-                    {adm.taxaPraticadaPct.toFixed(2)}%
-                  </td>
-                  <td
-                    style={{
-                      padding: "10px 14px",
-                      textAlign: "right",
-                      fontWeight: 700,
-                      color: adm.divergenciaCentavos > 0 ? "#dc2626" : "#64748b",
-                    }}
-                  >
-                    {adm.divergenciaCentavos > 0 ? `+ R$ ${(adm.divergenciaCentavos / 100).toFixed(2)}` : "R$ 0,00"}
-                  </td>
-                  <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                    <span
-                      style={{
-                        padding: "3px 8px",
-                        borderRadius: 999,
-                        fontSize: 11,
-                        fontWeight: 700,
-                        background: adm.status === "homologado" ? "#dcfce7" : "#fee2e2",
-                        color: adm.status === "homologado" ? "#166534" : "#991b1b",
-                      }}
-                    >
-                      {adm.status === "homologado" ? "✓ Conciliado" : "⚠️ Divergência"}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        )}
       </div>
     </div>
   );

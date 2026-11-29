@@ -141,36 +141,28 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(aceite.ok).toBe(true);
   });
 
-  it("8. Boletos Híbridos & CNAB: emite Pix Bacen, gera remessa e processa retorno", async () => {
+  it("8. Boletos e CNAB: lista fixa, remessa e retorno fictícios saíram (Asaas e razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/boletos",
-    });
-    expect(resp.statusCode).toBe(200);
-    const boletos = JSON.parse(resp.body);
-    expect(boletos.sucesso).toBe(true);
-    expect(boletos.boletos[0]).toHaveProperty("chavePixCopiaCola");
-    expect(boletos.boletos[0]).toHaveProperty("codigoBarras");
-
+    const resp = await app.inject({ method: "GET", url: "/api/admin/erp/boletos" });
+    expect(resp.statusCode).toBe(410);
+    expect(resp.json().erro).toContain("/api/admin/razao/cobrancas");
     const respRemessa = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/gerar-remessa",
       payload: { banco: "748-Sicredi", formato: "cnab240" },
     });
-    expect(respRemessa.statusCode).toBe(200);
-    const remessa = JSON.parse(respRemessa.body);
-    expect(remessa.sucesso).toBe(true);
-    expect(remessa.nomeArquivo).toMatch(/\.REM$/);
+    expect(respRemessa.statusCode).toBe(410);
+    const pix = await app.inject({ method: "POST", url: "/api/erp/financeiro/pix/gerar-cobranca", payload: {} });
+    expect(pix.statusCode).toBe(410);
+    expect(JSON.stringify(pix.json())).not.toContain("BR.GOV.BCB.PIX");
 
     const respRetorno = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/processar-retorno",
     });
-    expect(respRetorno.statusCode).toBe(200);
-    const retorno = JSON.parse(respRetorno.body);
-    expect(retorno.sucesso).toBe(true);
-    expect(retorno.conciliacaoD0).toBe(true);
+    // Não finge baixa: o retorno CNAB é lido no razão.
+    expect(respRetorno.statusCode).toBe(410);
+    expect(respRetorno.json().erro).toContain("upload-cnab");
   });
 
   it("9. Perdas & Inventário Cíclico: audita avarias de canteiro e acuracidade Bloco K", async () => {
@@ -1204,28 +1196,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosBloq.hashAuditoriaSha256).toBeDefined();
   });
 
-  it("45. Fechamento Consolidado: apura resultado multi-empresa de TODAS as 4 empresas do grupo e homologa ata", async () => {
+  it("45. Fechamento consolidado fixo e ata inventada saíram (consolidação vem do razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/fechamento-consolidado?competencia=2026-11",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.empresas.length).toBe(4);
-    expect(dados.consolidado.totalEliminacoesIntercompany).toBeGreaterThan(0);
-    expect(dados.consolidado.saldoTotalDisponibilidadesBancarias).toBeGreaterThan(1000000);
-
-    const respHomolog = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/fechamento-consolidado/homologar",
-      payload: { competencia: "2026-11" },
-    });
-    expect(respHomolog.statusCode).toBe(200);
-    const dadosHomolog = JSON.parse(respHomolog.body);
-    expect(dadosHomolog.ok).toBe(true);
-    expect(dadosHomolog.ataNumero).toContain("ATA-CONSOLIDA-KYTTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/fechamento-consolidado?competencia=2026-11"],
+      ["POST", "/api/admin/erp/fechamento-consolidado/homologar"],
+      ["GET", "/api/admin/erp/fechamento-consolidado/eliminacoes"],
+      ["GET", "/api/erp/contabil/balancete-consolidado-grupo"],
+    ] as const) {
+      const r = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("/api/admin/razao/consolidado");
+    }
   });
 
   it("46. Inadimplência & PDD: analisa custo por negócio e recalcula matriz IFRS 9 / CPC 48", async () => {
