@@ -376,4 +376,48 @@ describe("Rotas do fiscal do ERP (Focus NFe)", () => {
     expect(sit.kmsConfigurado).toBe(true);
     expect(JSON.stringify(sit)).not.toContain("ATIVO_E_HOMOLOGADO");
   });
+  it("NCM: 401/403, carga da tabela oficial, sugestão por regra sem IA e isolamento por empresa", async () => {
+    const { app } = await montar();
+    const carga = {
+      Data_Ultima_Atualizacao_NCM: "Vigente a partir de 01/04/2026",
+      Ato: "Resolução Gecex",
+      Nomenclaturas: [
+        { Codigo: "90.03", Descricao: "Armações para óculos e artigos semelhantes" },
+        { Codigo: "9003.11.00", Descricao: "-- De plásticos" },
+        { Codigo: "2523.29.10", Descricao: "--- Cimento Portland comum" },
+      ],
+    };
+    const url = "/api/erp/fiscal/ncm/tabela";
+    expect((await app.inject({ method: "POST", url, payload: carga })).statusCode).toBe(401);
+    expect(
+      (await app.inject({ method: "POST", url, payload: carga, headers: { authorization: "Bearer leitor" } }))
+        .statusCode,
+    ).toBe(403);
+    const a = { authorization: "Bearer a" };
+    expect((await app.inject({ method: "POST", url, payload: carga, headers: a })).json().tabela.total).toBe(2);
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/ncm/classificar",
+      headers: a,
+      payload: { descricao: "Armação de óculos em plástico" },
+    });
+    expect(r.statusCode).toBe(200);
+    expect(r.json().classificacao).toMatchObject({ ncm: "90031100", origem: "regra", revisaoHumanaObrigatoria: true });
+    const b = { authorization: "Bearer b" };
+    expect((await app.inject({ method: "GET", url, headers: b })).json().tabela).toBeNull();
+    expect(
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/erp/fiscal/ncm/classificar",
+          headers: b,
+          payload: { descricao: "Armação" },
+        })
+      ).statusCode,
+    ).toBe(409);
+    expect(
+      (await app.inject({ method: "GET", url: "/api/erp/fiscal/ncm/classificacoes", headers: b })).json()
+        .classificacoes,
+    ).toEqual([]);
+  });
 });

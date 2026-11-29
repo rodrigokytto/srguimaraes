@@ -83,23 +83,15 @@ describe("Rotas Fastify do ERP Avançado Casa Nova / Kytto", () => {
     expect(body.boleto.pixCopiaEColaPayload).toContain("br.gov.bcb.pix");
   });
 
-  it("POST /api/admin/erp/avancado/classificacao-fiscal-ia deve classificar produto por IA", async () => {
+  it("POST /api/admin/erp/avancado/classificacao-fiscal-ia saiu (if/else por palavra-chave)", async () => {
     const app = Fastify();
     await registrarErp(app);
-
     const resp = await app.inject({
       method: "POST",
       url: "/api/admin/erp/avancado/classificacao-fiscal-ia",
-      payload: {
-        descricao: "Armação Acetato Premium Tartaruga",
-      },
+      payload: { descricao: "Armação Acetato" },
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.sucesso).toBe(true);
-    expect(body.classificacao.ncmSugerido).toBe("9003.11.00");
-    expect(body.classificacao.aliquotaIcmsMtPct).toBe(17);
+    expect(resp.statusCode).toBe(404);
   });
 
   it("POST /api/admin/erp/avancado/curva-abc deve classificar estoque", async () => {

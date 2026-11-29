@@ -6,7 +6,7 @@
  * - Apuração de DRE Corporativa com EBITDA CPC 26
  * - Conciliação bancária OFX com matching e partidas dobradas
  * - Emissão de boleto híbrido com linha Febraban e Pix
- * - Classificação fiscal por IA (NCM, CFOP MT, CST e FECOEP)
+ * - (Classificação fiscal NCM/CEST: fiscal-erp-rotas.ts, sobre a tabela NCM gravada)
  * - Curva ABC de estoque
  * - Folha de pagamento com tabela progressiva INSS 2026 e provisões
  * - BI e indicadores executivos (Liquidez, ROE, Ponto de Equilíbrio)
@@ -20,7 +20,6 @@ import {
   calcularCurvaAbcEstoque,
   calcularFolhaPagamento,
   calcularIndicadoresBi,
-  classificarFiscalmentePorIa,
   conciliarExtratoOfx,
   emitirBoletoHibrido,
   gerarPacoteFechamentoContabil,
@@ -67,16 +66,6 @@ export async function registrarErpAvancado(app: FastifyInstance) {
       const b = req.body as Parameters<typeof emitirBoletoHibrido>[0];
       const boleto = emitirBoletoHibrido(b);
       return reply.send({ sucesso: true, boleto });
-    } catch (e) {
-      return reply.status(400).send({ sucesso: false, erro: (e as Error).message });
-    }
-  });
-
-  app.post(`${P}/classificacao-fiscal-ia`, async (req: FastifyRequest, reply: FastifyReply) => {
-    try {
-      const b = req.body as { descricao: string };
-      const classificacao = classificarFiscalmentePorIa(b.descricao);
-      return reply.send({ sucesso: true, classificacao });
     } catch (e) {
       return reply.status(400).send({ sucesso: false, erro: (e as Error).message });
     }

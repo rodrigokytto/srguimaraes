@@ -793,6 +793,15 @@ const fiscalErp = await registrarFiscalErp(app, {
     process.env.FOCUS_NFE_TOKEN ||
     process.env.FOCUS_NFSE_TOKEN,
   tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
+  // Classificação NCM: Cérebro só com provedor de IA ligado; sem isso, regra (busca na tabela NCM gravada).
+  ia: temIA
+    ? {
+        executar: async (p) => {
+          const r = await cerebroIa.executar(p);
+          return { texto: r.texto, bloqueado: r.bloqueado };
+        },
+      }
+    : undefined,
   // Cofre do certificado A1: envelope no Google Cloud KMS; sem a chave, o envio do .pfx responde 503.
   cifraCertificados: process.env.KMS_CHAVE_CERTIFICADOS
     ? new CifraKmsGcp(process.env.KMS_CHAVE_CERTIFICADOS)

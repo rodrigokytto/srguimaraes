@@ -16,7 +16,9 @@ import {
   type EntradaNfce,
   type EntradaNfse,
   ErroFiscal,
+  type IaClassificacao,
   type ModeloFiscal,
+  ServicoClassificacaoNcm,
   ServicoCofreCertificados,
   ServicoEmissaoFiscal,
 } from "@plataforma/mod-fiscal";
@@ -40,6 +42,8 @@ export interface DepsFiscalErp {
   tokenFocus: (ambiente: AmbienteFiscal) => string | undefined;
   /** Token que a Focus envia no cabeçalho Authorization do webhook. Sem ele, o webhook responde 503. */
   tokenWebhookFocus?: string;
+  /** Cérebro da plataforma (mod-ia). Sem ele, a classificação NCM sai pela regra (busca na tabela). */
+  ia?: IaClassificacao;
   /** Cifra envelope do cofre de certificados (Google Cloud KMS). Sem ela, o envio do .pfx responde 503. */
   cifraCertificados?: CifraEnvelope;
   /** Item do catálogo do ERP com o cadastro fiscal (PDV do ERP). Sem isso, o PDV fiscal responde 503. */
@@ -82,6 +86,7 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
     requisitar: deps.requisitar,
     agora: deps.agora,
   });
+  const ncm = new ServicoClassificacaoNcm({ repositorio: deps.repositorio, ia: deps.ia, agora: deps.agora });
   const cofre = new ServicoCofreCertificados({
     repositorio: deps.repositorio,
     cifra: deps.cifraCertificados,
@@ -271,6 +276,46 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
     }),
   );
 
+  // ------------------------------------------------------------ classificação NCM/CEST
+  app.get(
+    `${P}/ncm/tabela`,
+    rota([PERMISSAO_FISCAL.ler], async (e) => ({
+      ok: true,
+      tabela: await ncm.meta(e.tenantId, e.empresaId),
+      iaDisponivel: ncm.iaDisponivel,
+    })),
+  );
+  // Carga do JSON oficial da Receita (Classif/NCM, alguns MB).
+  app.post(
+    `${P}/ncm/tabela`,
+    { bodyLimit: 20 * 1024 * 1024 },
+    rota([PERMISSAO_FISCAL.configurar], async (e, req) => ({
+      ok: true,
+      tabela: await ncm.carregarTabela(e.tenantId, e.empresaId, e.usuarioId, req.body),
+    })),
+  );
+  app.post(
+    `${P}/ncm/classificar`,
+    rota([PERMISSAO_FISCAL.ler], async (e, req) => {
+      const { descricao } = z.object({ descricao: z.string() }).parse(req.body ?? {});
+      return { ok: true, classificacao: await ncm.classificar(e.tenantId, e.empresaId, e.usuarioId, descricao) };
+    }),
+  );
+  app.get(
+    `${P}/ncm/classificacoes`,
+    rota([PERMISSAO_FISCAL.ler], async (e) => ({
+      ok: true,
+      classificacoes: await ncm.listar(e.tenantId, e.empresaId),
+    })),
+  );
+  app.post(
+    `${P}/ncm/classificacoes/:id/revisar`,
+    rota([PERMISSAO_FISCAL.configurar], async (e, req) => ({
+      ok: true,
+      classificacao: await ncm.revisar(e.tenantId, e.empresaId, e.usuarioId, id(req), req.body),
+    })),
+  );
+
   // ------------------------------------------------------------ retorno da Focus (webhook)
   app.post("/api/fiscal/focus/retorno/:tenant", async (req, reply) =>
     tratar(reply, async () => {
@@ -292,6 +337,7 @@ export async function registrarFiscalErp(app: FastifyInstance, deps: DepsFiscalE
   return {
     emissao,
     cofre,
+    ncm,
     escopo,
     /** NFS-e em nome da empresa (Resolve e outros módulos chamam com o escopo já validado por eles). */
     emitirNfse: (tenant: string, empresa: string, autor: string, entrada: EntradaNfse) =>

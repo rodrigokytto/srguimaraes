@@ -33,6 +33,7 @@ import { ServicoZoneamentoTangaraSerra } from "./zoneamento-tangara-serra.ts";
 
 export * from "./banco-central-indices.ts";
 export * from "./certidoes-regularidade-fiscal.ts";
+export * from "./classificacao-ncm.ts";
 export * from "./cofre-certificado-a1.ts";
 export * from "./documentos.ts";
 export * from "./email.ts";
