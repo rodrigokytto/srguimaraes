@@ -524,7 +524,7 @@ export class ServicoFolhaErp {
           `<eSocial xmlns="http://www.esocial.gov.br/schema/evt/evtRemun/v_S_01_03_00"><evtRemun Id="${id1200}">` +
           `<ideEvento><indRetif>1</indRetif><indApuracao>1</indApuracao><perApur>${comp}</perApur><tpAmb>2</tpAmb><procEmi>1</procEmi><verProc>plataforma-erp</verProc></ideEvento>` +
           `${ideEmpregador}<ideTrabalhador><cpfTrab>${c.cpf}</cpfTrab></ideTrabalhador>` +
-          `<dmDev><ideDmDev>${ideDmDev}</ideDmDev><codCateg>${c.codCategoriaEsocial}</codCateg><infoPerApur><ideEstabLot><tpInsc>1</tpInsc><nrInsc>${f.cnpjEmpregador}</nrInsc><codLotacao>LOT01</codLotacao>` +
+          `<dmDev><ideDmDev>${xmlTexto(ideDmDev)}</ideDmDev><codCateg>${c.codCategoriaEsocial}</codCateg><infoPerApur><ideEstabLot><tpInsc>1</tpInsc><nrInsc>${f.cnpjEmpregador}</nrInsc><codLotacao>LOT01</codLotacao>` +
           `<remunPerApur><matricula>${xmlTexto(c.matricula)}</matricula>${rubricas}</remunPerApur></ideEstabLot></infoPerApur></dmDev>` +
           "</evtRemun></eSocial>",
       });
@@ -536,7 +536,7 @@ export class ServicoFolhaErp {
         xml:
           `<eSocial xmlns="http://www.esocial.gov.br/schema/evt/evtPgtos/v_S_01_03_00"><evtPgtos Id="${id1210}">` +
           `<ideEvento><indRetif>1</indRetif><perApur>${comp}</perApur><tpAmb>2</tpAmb><procEmi>1</procEmi><verProc>plataforma-erp</verProc></ideEvento>` +
-          `${ideEmpregador}<ideBenef><cpfBenef>${c.cpf}</cpfBenef><infoPgto><dtPgto>${f.dataPagamento}</dtPgto><tpPgto>1</tpPgto><perRef>${comp}</perRef><ideDmDev>${ideDmDev}</ideDmDev><vrLiq>${reais(l.liquidoCentavos)}</vrLiq></infoPgto></ideBenef>` +
+          `${ideEmpregador}<ideBenef><cpfBenef>${c.cpf}</cpfBenef><infoPgto><dtPgto>${f.dataPagamento}</dtPgto><tpPgto>1</tpPgto><perRef>${comp}</perRef><ideDmDev>${xmlTexto(ideDmDev)}</ideDmDev><vrLiq>${reais(l.liquidoCentavos)}</vrLiq></infoPgto></ideBenef>` +
           "</evtPgtos></eSocial>",
       });
     }

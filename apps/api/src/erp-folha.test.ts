@@ -116,7 +116,8 @@ describe("folha gravada por competência", () => {
       payload: {
         nome: faker.person.fullName(),
         cpf,
-        matricula: "0001",
+        // Matrícula com caracteres reservados do XML: precisa sair escapada no eSocial.
+        matricula: "0001<A&B>",
         cargo: "Vendedor",
         admissao: "2025-03-01",
         salarioBaseCentavos: 245000,
@@ -169,6 +170,10 @@ describe("folha gravada por competência", () => {
     expect(es.transmissao).toEqual({ realizada: false, situacao: "depende do certificado A1 e da decisão de escopo" });
     expect(es.eventos[0].xml).toContain("<vrRubr>2450.00</vrRubr>");
     expect(es.eventos[1].xml).toContain("<vrLiq>2257.50</vrLiq>");
+    for (const e of es.eventos as { xml: string }[]) {
+      expect(e.xml).not.toContain("0001<A&B>");
+      expect(e.xml).toContain("<ideDmDev>2026110001&#60;A&#38;B&#62;</ideDmDev>");
+    }
     expect((await eventos.listar(TENANT_ERP, "emp-a")).map((e) => e.tipo)).toEqual(["erp.folha.fechada"]);
   });
 
