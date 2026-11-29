@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import type { CamposImportados } from "../lib/importar-ficha";
 import DigitalizacaoOffline from "./DigitalizacaoOffline";
+import FvsObraOffline from "./FvsObraOffline";
 import { useAvisoSaida } from "./ProtecaoSaida";
 import {
   abrirRascunho,
@@ -421,6 +422,7 @@ function CampoOffline() {
           {aviso}
         </p>
       </section>
+      <FvsObraOffline />
     </main>
   );
 }
