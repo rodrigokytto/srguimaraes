@@ -452,7 +452,9 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resClf.statusCode).toBe(200);
     const bodyClf = resClf.json();
     expect(bodyClf.ok).toBe(true);
-    expect(bodyClf.itens.length).toBeGreaterThanOrEqual(8);
+    // Sem cadastro ligado não há itens: nada de exemplo se passando por dado real.
+    expect(bodyClf.itens).toEqual([]);
+    expect(bodyClf.contagens.total).toBe(0);
 
     const resSan = await app.inject({
       method: "POST",
@@ -460,7 +462,10 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: { acao: "sanear_lote" },
     });
     expect(resSan.statusCode).toBe(200);
-    expect(resSan.json().indiceConformidadePct).toBe(100);
+    // O saneamento não declara homologação: informa que não há itens.
+    expect(resSan.json().itensSaneados).toBe(0);
+    expect(resSan.json().mensagem).toContain("Nenhum item cadastrado");
+    expect(JSON.stringify(resSan.json())).not.toContain("homologad");
 
     const resRef = await app.inject({
       method: "POST",
@@ -847,6 +852,21 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.saudeTecnicaSiteSeo.sitemapTotalUrls).toBe(396);
     expect(body.gapsCaptacaoEOferta.length).toBeGreaterThanOrEqual(3);
     expect(body.funilCasitoSite.interacoesCasitoWhatsApp).toBeGreaterThan(100);
+  });
+
+  it("25b. Inteligência de portais exige login da equipe quando há sessão configurada", async () => {
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, {
+      sessaoEquipe: async (token) => (token === "Bearer token-valido" ? { usuario: "equipe" } : null),
+    });
+    const semLogin = await app.inject({ method: "GET", url: "/api/site-portais/inteligencia-completa?dias=30" });
+    expect(semLogin.statusCode).toBe(401);
+    const comLogin = await app.inject({
+      method: "GET",
+      url: "/api/site-portais/inteligencia-completa?dias=30",
+      headers: { authorization: "Bearer token-valido" },
+    });
+    expect(comLogin.statusCode).toBe(200);
   });
 
   it("26. Site e Portais 360: Ação de Regenerar Feed XML dos Portais (ZAP, VivaReal, OLX)", async () => {

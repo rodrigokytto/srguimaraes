@@ -2431,248 +2431,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     avisos: string[];
   }
 
-  const ITENS_CLASSIFICACAO_ERP: ItemClassificacaoErp[] = [
-    {
-      id: "clf-01",
-      sku: "SRV-IMOB-001",
-      nome: "Intermediação e Corretagem na Venda de Imóveis Urbanos/Rurais",
-      unidadeNegocio: "IMOBILIARIA",
-      grupo: "Imobiliária · Corretagem Vendas",
-      tipo: "servico",
-      ncm: "00000000",
-      ncmCaminho: "Serviço Tributado pelo ISSQN / IBS-CBS Imobiliário",
-      cest: "",
-      cfop: "5933",
-      origem: "0",
-      cstIcmsOuCsosn: "41",
-      aliquotaIcms: 0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "10.05.01",
-      aliquotaIss: 3.0,
-      cstIbsCbs: "200",
-      cClassTrib: "200015",
-      redutorReformaPct: 50,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-02",
-      sku: "SRV-IMOB-002",
-      nome: "Taxa de Administração de Locação Residencial e Comercial",
-      unidadeNegocio: "IMOBILIARIA",
-      grupo: "Imobiliária · Administração Locação",
-      tipo: "servico",
-      ncm: "00000000",
-      ncmCaminho: "Serviço Tributado pelo ISSQN / Regime Específico Locação LC 214/2025",
-      cest: "",
-      cfop: "5933",
-      origem: "0",
-      cstIcmsOuCsosn: "41",
-      aliquotaIcms: 0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "17.12.01",
-      aliquotaIss: 3.0,
-      cstIbsCbs: "200",
-      cClassTrib: "200022",
-      redutorReformaPct: 70,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-03",
-      sku: "SRV-CONST-001",
-      nome: "Execução de Obra por Empreitada Global / Incorporação Residencial",
-      unidadeNegocio: "CONSTRUTORA",
-      grupo: "Construtora · Incorporação & Engenharia",
-      tipo: "servico",
-      ncm: "00000000",
-      ncmCaminho: "Engenharia e Construção Civil com Dedução de Materiais / RET 4%",
-      cest: "",
-      cfop: "5933",
-      origem: "0",
-      cstIcmsOuCsosn: "41",
-      aliquotaIcms: 0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "07.02.01",
-      aliquotaIss: 2.5,
-      cstIbsCbs: "200",
-      cClassTrib: "200018",
-      redutorReformaPct: 50,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-04",
-      sku: "MAT-CONST-010",
-      nome: "Cimento Portland Composto CP-II-F-32 Saco 50kg Votoran",
-      unidadeNegocio: "CONSTRUTORA",
-      grupo: "Construtora & Resolve · Cimentos e Argamassas",
-      tipo: "produto",
-      ncm: "25232910",
-      ncmCaminho:
-        "Cap. 25 Sal; enxofre; terras e pedras › 2523 Cimentos hidráulicos › 2523.29.10 Cimento Portland comum",
-      cest: "0500100",
-      cfop: "5405",
-      origem: "0",
-      cstIcmsOuCsosn: "60",
-      aliquotaIcms: 17.0,
-      cstPisCofins: "01",
-      aliquotaPis: 1.65,
-      aliquotaCofins: 7.6,
-      cTribNac: "",
-      aliquotaIss: 0,
-      cstIbsCbs: "000",
-      cClassTrib: "000001",
-      redutorReformaPct: 0,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-05",
-      sku: "MAT-CONST-018",
-      nome: "Vergalhão de Aço CA-50 10.0mm (3/8) Barra 12m Gerdau",
-      unidadeNegocio: "CONSTRUTORA",
-      grupo: "Construtora · Aço Estrutural",
-      tipo: "produto",
-      ncm: "72142000",
-      ncmCaminho:
-        "Cap. 72 Ferro fundido, ferro e aço › 7214 Barras de ferro ou aço › 7214.20.00 Com dentados, nervuras ou sulcos",
-      cest: "1004600",
-      cfop: "5405",
-      origem: "0",
-      cstIcmsOuCsosn: "60",
-      aliquotaIcms: 17.0,
-      cstPisCofins: "01",
-      aliquotaPis: 1.65,
-      aliquotaCofins: 7.6,
-      cTribNac: "",
-      aliquotaIss: 0,
-      cstIbsCbs: "000",
-      cClassTrib: "000001",
-      redutorReformaPct: 0,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-06",
-      sku: "PROD-RES-042",
-      nome: "Disjuntor Bipolar Termomagnético DIN 40A Curva C Tramontina",
-      unidadeNegocio: "LOJA_RESOLVE",
-      grupo: "Loja Resolve · Material Elétrico",
-      tipo: "produto",
-      ncm: "85362000",
-      ncmCaminho: "Cap. 85 Máquinas e materiais elétricos › 8536 Aparelhos para interrupção › 8536.20.00 Disjuntores",
-      cest: "1200300",
-      cfop: "5102",
-      origem: "0",
-      cstIcmsOuCsosn: "00",
-      aliquotaIcms: 17.0,
-      cstPisCofins: "01",
-      aliquotaPis: 1.65,
-      aliquotaCofins: 7.6,
-      cTribNac: "",
-      aliquotaIss: 0,
-      cstIbsCbs: "000",
-      cClassTrib: "000001",
-      redutorReformaPct: 0,
-      situacao: "aviso",
-      erros: [],
-      avisos: [
-        "Item sujeito a ICMS-ST em MT (CEST 12.003.00): recomenda-se CFOP 5.405 com CST 60 / CSOSN 500 quando adquirido com retenção anterior.",
-      ],
-    },
-    {
-      id: "clf-07",
-      sku: "SRV-RES-015",
-      nome: "Manutenção Predial Elétrica, Hidráulica e Instalação de Split (OS Resolve)",
-      unidadeNegocio: "LOJA_RESOLVE",
-      grupo: "Loja Resolve · Serviços Técnicos",
-      tipo: "servico",
-      ncm: "00000000",
-      ncmCaminho: "Serviço Técnico de Manutenção e Reparo Predial — LC 116 Item 14.01",
-      cest: "",
-      cfop: "5933",
-      origem: "0",
-      cstIcmsOuCsosn: "41",
-      aliquotaIcms: 0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "14.01.01",
-      aliquotaIss: 3.0,
-      cstIbsCbs: "000",
-      cClassTrib: "000001",
-      redutorReformaPct: 0,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-08",
-      sku: "OTI-LEN-001",
-      nome: "Par de Lentes Oftálmicas Multifocais Varilux Digitais Crizal BlueCut 1.67",
-      unidadeNegocio: "OTICA",
-      grupo: "Ótica Casa Nova · Lentes Oftálmicas",
-      tipo: "produto",
-      ncm: "90015000",
-      ncmCaminho:
-        "Cap. 90 Instrumentos e aparelhos de óptica › 9001 Fibras e lentes › 9001.50.00 Lentes para óculos de outras matérias",
-      cest: "",
-      cfop: "5102",
-      origem: "0",
-      cstIcmsOuCsosn: "00",
-      aliquotaIcms: 17.0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "",
-      aliquotaIss: 0,
-      cstIbsCbs: "200",
-      cClassTrib: "200031",
-      redutorReformaPct: 60,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-    {
-      id: "clf-09",
-      sku: "OTI-ARM-019",
-      nome: "Armação Oftálmica Acetato Italiano Titanium Ray-Ban Hexagonal",
-      unidadeNegocio: "OTICA",
-      grupo: "Ótica Casa Nova · Armações Receituário",
-      tipo: "produto",
-      ncm: "90031100",
-      ncmCaminho:
-        "Cap. 90 Instrumentos e aparelhos de óptica › 9003 Armações para óculos › 9003.11.00 De plástico / acetato",
-      cest: "",
-      cfop: "5102",
-      origem: "2",
-      cstIcmsOuCsosn: "00",
-      aliquotaIcms: 17.0,
-      cstPisCofins: "01",
-      aliquotaPis: 0.65,
-      aliquotaCofins: 3.0,
-      cTribNac: "",
-      aliquotaIss: 0,
-      cstIbsCbs: "000",
-      cClassTrib: "000001",
-      redutorReformaPct: 0,
-      situacao: "ok",
-      erros: [],
-      avisos: [],
-    },
-  ];
+  // Itens a auditar vêm do cadastro da empresa. Sem cadastro ligado, a lista é vazia:
+  // os 9 itens de exemplo saíram para não se passarem por dado real.
+  const ITENS_CLASSIFICACAO_ERP: ItemClassificacaoErp[] = [];
 
   // 19.1 GET /api/erp/fiscal/classificacao-auditoria
   app.get("/api/erp/fiscal/classificacao-auditoria", async (req, reply) => {
@@ -2734,24 +2495,26 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       }) || {};
 
     if (body.acao === "sanear_lote") {
+      // Saneamento em lote só corrige o que a regra consegue provar (CFOP de substituição
+      // tributária com CEST); nunca declara homologação nas tabelas oficiais.
+      let corrigidos = 0;
       for (const item of ITENS_CLASSIFICACAO_ERP) {
-        if (item.situacao !== "ok") {
-          if (item.cest && item.cfop === "5102") {
-            item.cfop = "5405";
-            item.cstIcmsOuCsosn = "60";
-          }
-          item.erros = [];
-          item.avisos = [];
-          item.situacao = "ok";
+        if (item.situacao !== "ok" && item.cest && item.cfop === "5102") {
+          item.cfop = "5405";
+          item.cstIcmsOuCsosn = "60";
+          corrigidos++;
         }
       }
+      const pendentes = ITENS_CLASSIFICACAO_ERP.filter((i) => i.situacao !== "ok").length;
       return reply.send({
         ok: true,
         acao: "sanear_lote",
-        itensSaneados: ITENS_CLASSIFICACAO_ERP.length,
-        indiceConformidadePct: 100,
+        itensSaneados: corrigidos,
+        itensPendentes: pendentes,
         mensagem:
-          "Saneamento fiscal automático concluído: 100% dos itens homologados nas tabelas Siscomex NCM, Convênio ICMS 142/2018 e LC 214/2025.",
+          ITENS_CLASSIFICACAO_ERP.length === 0
+            ? "Nenhum item cadastrado para auditar. Ligue o cadastro de produtos e serviços da empresa."
+            : `${corrigidos} item(ns) com CFOP de substituição tributária ajustado(s); ${pendentes} item(ns) seguem para conferência manual.`,
       });
     }
 
@@ -3771,6 +3534,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
   // 23. Site e Portais 360: Inteligência de Mercado Real de Tangará da Serra, Portais e SEO
   app.get("/api/site-portais/inteligencia-completa", async (req, reply) => {
+    // Inteligência comercial (acervo, valores anunciados, concorrentes): só a equipe logada.
+    if (!(await verificarAutenticacao(req, reply))) return;
     const q = req.query as { dias?: string; site?: string };
     const dias = Number.parseInt(q.dias ?? "30", 10) || 30;
     const agora = new Date().toISOString();

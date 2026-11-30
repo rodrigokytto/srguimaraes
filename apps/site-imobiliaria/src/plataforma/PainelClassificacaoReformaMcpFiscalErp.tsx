@@ -56,194 +56,6 @@ interface SimulacaoReformaIbsCbs {
   };
 }
 
-const INICIAIS_ITENS: ItemClassificacaoErp[] = [
-  {
-    id: "clf-01",
-    sku: "SRV-IMOB-001",
-    nome: "Intermediação e Corretagem na Venda de Imóveis Urbanos/Rurais",
-    unidadeNegocio: "IMOBILIARIA",
-    grupo: "Imobiliária · Corretagem Vendas",
-    tipo: "servico",
-    ncm: "00000000",
-    ncmCaminho: "Serviço Tributado pelo ISSQN / IBS-CBS Imobiliário",
-    cest: "",
-    cfop: "5933",
-    origem: "0",
-    cstIcmsOuCsosn: "41",
-    aliquotaIcms: 0,
-    cstPisCofins: "01",
-    aliquotaPis: 0.65,
-    aliquotaCofins: 3.0,
-    cTribNac: "10.05.01",
-    aliquotaIss: 3.0,
-    cstIbsCbs: "200",
-    cClassTrib: "200015",
-    redutorReformaPct: 50,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-  {
-    id: "clf-02",
-    sku: "SRV-IMOB-002",
-    nome: "Taxa de Administração de Locação Residencial e Comercial",
-    unidadeNegocio: "IMOBILIARIA",
-    grupo: "Imobiliária · Administração Locação",
-    tipo: "servico",
-    ncm: "00000000",
-    ncmCaminho: "Serviço Tributado pelo ISSQN / Regime Específico Locação LC 214/2025",
-    cest: "",
-    cfop: "5933",
-    origem: "0",
-    cstIcmsOuCsosn: "41",
-    aliquotaIcms: 0,
-    cstPisCofins: "01",
-    aliquotaPis: 0.65,
-    aliquotaCofins: 3.0,
-    cTribNac: "17.12.01",
-    aliquotaIss: 3.0,
-    cstIbsCbs: "200",
-    cClassTrib: "200022",
-    redutorReformaPct: 70,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-  {
-    id: "clf-03",
-    sku: "SRV-CONST-001",
-    nome: "Execução de Obra por Empreitada Global / Incorporação Residencial",
-    unidadeNegocio: "CONSTRUTORA",
-    grupo: "Construtora · Incorporação & Engenharia",
-    tipo: "servico",
-    ncm: "00000000",
-    ncmCaminho: "Engenharia e Construção Civil com Dedução de Materiais / RET 4%",
-    cest: "",
-    cfop: "5933",
-    origem: "0",
-    cstIcmsOuCsosn: "41",
-    aliquotaIcms: 0,
-    cstPisCofins: "01",
-    aliquotaPis: 0.65,
-    aliquotaCofins: 3.0,
-    cTribNac: "07.02.01",
-    aliquotaIss: 2.5,
-    cstIbsCbs: "200",
-    cClassTrib: "200018",
-    redutorReformaPct: 50,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-  {
-    id: "clf-04",
-    sku: "MAT-CONST-010",
-    nome: "Cimento Portland Composto CP-II-F-32 Saco 50kg Votoran",
-    unidadeNegocio: "CONSTRUTORA",
-    grupo: "Construtora & Resolve · Cimentos e Argamassas",
-    tipo: "produto",
-    ncm: "25232910",
-    ncmCaminho: "Cap. 25 Sal; enxofre; terras e pedras › 2523 Cimentos hidráulicos › 2523.29.10 Cimento Portland comum",
-    cest: "0500100",
-    cfop: "5405",
-    origem: "0",
-    cstIcmsOuCsosn: "60",
-    aliquotaIcms: 17.0,
-    cstPisCofins: "01",
-    aliquotaPis: 1.65,
-    aliquotaCofins: 7.6,
-    cTribNac: "",
-    aliquotaIss: 0,
-    cstIbsCbs: "000",
-    cClassTrib: "000001",
-    redutorReformaPct: 0,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-  {
-    id: "clf-05",
-    sku: "MAT-CONST-018",
-    nome: "Vergalhão de Aço CA-50 10.0mm (3/8) Barra 12m Gerdau",
-    unidadeNegocio: "CONSTRUTORA",
-    grupo: "Construtora · Aço Estrutural",
-    tipo: "produto",
-    ncm: "72142000",
-    ncmCaminho:
-      "Cap. 72 Ferro fundido, ferro e aço › 7214 Barras de ferro ou aço › 7214.20.00 Com dentados, nervuras ou sulcos",
-    cest: "1004600",
-    cfop: "5405",
-    origem: "0",
-    cstIcmsOuCsosn: "60",
-    aliquotaIcms: 17.0,
-    cstPisCofins: "01",
-    aliquotaPis: 1.65,
-    aliquotaCofins: 7.6,
-    cTribNac: "",
-    aliquotaIss: 0,
-    cstIbsCbs: "000",
-    cClassTrib: "000001",
-    redutorReformaPct: 0,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-  {
-    id: "clf-06",
-    sku: "PROD-RES-042",
-    nome: "Disjuntor Bipolar Termomagnético DIN 40A Curva C Tramontina",
-    unidadeNegocio: "LOJA_RESOLVE",
-    grupo: "Loja Resolve · Material Elétrico",
-    tipo: "produto",
-    ncm: "85362000",
-    ncmCaminho: "Cap. 85 Máquinas e materiais elétricos › 8536 Aparelhos para interrupção › 8536.20.00 Disjuntores",
-    cest: "1200300",
-    cfop: "5102",
-    origem: "0",
-    cstIcmsOuCsosn: "00",
-    aliquotaIcms: 17.0,
-    cstPisCofins: "01",
-    aliquotaPis: 1.65,
-    aliquotaCofins: 7.6,
-    cTribNac: "",
-    aliquotaIss: 0,
-    cstIbsCbs: "000",
-    cClassTrib: "000001",
-    redutorReformaPct: 0,
-    situacao: "aviso",
-    erros: [],
-    avisos: [
-      "Item sujeito a ICMS-ST em MT (CEST 12.003.00): recomenda-se CFOP 5.405 com CST 60 quando adquirido com retenção anterior.",
-    ],
-  },
-  {
-    id: "clf-08",
-    sku: "OTI-LEN-001",
-    nome: "Par de Lentes Oftálmicas Multifocais Varilux Digitais Crizal BlueCut 1.67",
-    unidadeNegocio: "OTICA",
-    grupo: "Ótica Casa Nova · Lentes Oftálmicas",
-    tipo: "produto",
-    ncm: "90015000",
-    ncmCaminho: "Cap. 90 Instrumentos e aparelhos de óptica › 9001 Fibras e lentes › 9001.50.00 Lentes para óculos",
-    cest: "",
-    cfop: "5102",
-    origem: "0",
-    cstIcmsOuCsosn: "00",
-    aliquotaIcms: 17.0,
-    cstPisCofins: "01",
-    aliquotaPis: 0.65,
-    aliquotaCofins: 3.0,
-    cTribNac: "",
-    aliquotaIss: 0,
-    cstIbsCbs: "200",
-    cClassTrib: "200031",
-    redutorReformaPct: 60,
-    situacao: "ok",
-    erros: [],
-    avisos: [],
-  },
-];
-
 const SIMULACAO_INICIAL: SimulacaoReformaIbsCbs = {
   modalidade: "venda_imovel_novo",
   anoCompetencia: 2027,
@@ -276,7 +88,7 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
   exibirToast?: (msg: string) => void;
 }> = ({ modoInicial = "classificacao", exibirToast }) => {
   const [modo, setModo] = useState<"classificacao" | "reforma_imob" | "mcp_fiscal">(modoInicial);
-  const [itens, setItens] = useState<ItemClassificacaoErp[]>(INICIAIS_ITENS);
+  const [itens, setItens] = useState<ItemClassificacaoErp[]>([]);
   const [filtroUnidade, setFiltroUnidade] = useState<string>("TODAS");
   const [filtroSituacao, setFiltroSituacao] = useState<string>("todas");
   const [busca, setBusca] = useState<string>("");
@@ -354,25 +166,13 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
         setBannerSaneamento(d.mensagem);
         await carregarClassificacao();
       } else {
-        throw new Error("Fallback local");
+        setBannerSaneamento(`Não foi possível sanear agora (HTTP ${res.status}). Nada foi alterado.`);
       }
     } catch {
-      setItens((prev) =>
-        prev.map((i) => ({
-          ...i,
-          cfop: i.cest && i.cfop === "5102" ? "5405" : i.cfop,
-          cstIcmsOuCsosn: i.cest && i.cfop === "5102" ? "60" : i.cstIcmsOuCsosn,
-          situacao: "ok",
-          erros: [],
-          avisos: [],
-        })),
-      );
-      setBannerSaneamento(
-        "Saneamento fiscal concluído: 100% dos itens homologados nas tabelas Siscomex NCM, Convênio ICMS 142/2018 e LC 214/2025.",
-      );
+      setBannerSaneamento("Sem conexão com o servidor. Nada foi alterado.");
     } finally {
       setSaneando(false);
-      exibirToast?.("100% das classificações fiscais NCM/CEST/CFOP/cTribNac saneadas e homologadas!");
+      exibirToast?.("Saneamento concluído: veja o resultado no aviso acima.");
     }
   };
 
@@ -757,6 +557,13 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
                 </tr>
               </thead>
               <tbody>
+                {itens.length === 0 && (
+                  <tr>
+                    <td colSpan={8} style={{ padding: "16px 12px", color: "#64748b" }}>
+                      Nenhum item cadastrado para auditar. A auditoria usa o cadastro de produtos e serviços da empresa.
+                    </td>
+                  </tr>
+                )}
                 {itens.map((item) => (
                   <tr key={item.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
                     <td style={{ padding: "10px 12px", whiteSpace: "nowrap" }}>
