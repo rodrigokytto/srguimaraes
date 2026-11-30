@@ -253,6 +253,21 @@ describe("MCP interno: execução", () => {
     ]);
   });
 
+  it("site ou empresa em formato que não é texto também conta como outra empresa", async () => {
+    const { app, chamadas, auditoria } = await montar();
+    for (const argumentos of [{ empresaId: [EMPRESA_B] }, { empresaId: { id: EMPRESA_B } }, { site: ["outra"] }]) {
+      const r = await rpc(app, "analista-a", "tools/call", { name: "crm_resumo_empresa", arguments: argumentos });
+      expect(r.corpo.result.isError).toBe(true);
+      expect(r.corpo.result.content[0].text).toMatch(/outra empresa/);
+    }
+    expect(chamadas).toHaveLength(0);
+    expect(auditoria.map((a) => (a.dados.detalhes as { resultado: string }).resultado)).toEqual([
+      "negado_empresa",
+      "negado_empresa",
+      "negado_empresa",
+    ]);
+  });
+
   it("entrada inválida vira erro da ferramenta, sem executar", async () => {
     const { app, chamadas } = await montar();
     const r = await rpc(app, "analista-a", "tools/call", { name: "credito_diligencia_dossie", arguments: {} });

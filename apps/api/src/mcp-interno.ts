@@ -167,10 +167,11 @@ export async function registrarMcpInterno(app: FastifyInstance, d: DependenciasM
         throw new McpError(ErrorCode.InvalidRequest, `Permissão necessária: ${f.permissao}`);
       }
       const argumentos = pedido.params.arguments ?? {};
-      if (
-        (typeof argumentos.site === "string" && argumentos.site !== s.site) ||
-        (typeof argumentos.empresaId === "string" && argumentos.empresaId !== empresaId)
-      ) {
+      // Campo presente em qualquer formato que não seja o texto da própria empresa conta como outra empresa.
+      const outraEmpresa = (a: Record<string, unknown>) =>
+        ("site" in a && a.site !== undefined && a.site !== s.site) ||
+        ("empresaId" in a && a.empresaId !== undefined && a.empresaId !== empresaId);
+      if (outraEmpresa(argumentos)) {
         await auditar(s, empresaId, f.nome, "negado_empresa");
         return erroFerramenta("Pedido para outra empresa: use só a empresa do seu login.");
       }
@@ -178,6 +179,11 @@ export async function registrarMcpInterno(app: FastifyInstance, d: DependenciasM
       if (!entrada.success) {
         await auditar(s, empresaId, f.nome, "entrada_invalida");
         return erroFerramenta(`Entrada inválida: ${entrada.error.issues[0]?.message ?? "confira os campos"}`);
+      }
+      // A entrada normalizada pelo esquema da ferramenta passa pela mesma regra.
+      if (entrada.data && typeof entrada.data === "object" && outraEmpresa(entrada.data as Record<string, unknown>)) {
+        await auditar(s, empresaId, f.nome, "negado_empresa");
+        return erroFerramenta("Pedido para outra empresa: use só a empresa do seu login.");
       }
       const textoEntrada = textos(argumentos).join("\n");
       if (d.moderar && textoEntrada) {
