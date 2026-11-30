@@ -5,9 +5,8 @@
  *   normativo). Nenhuma alíquota fica escrita no código: sem tabela vigente na competência, a folha não é calculada.
  * - Comissões saem do razão: percentual do colaborador sobre as receitas pagas na competência nas categorias (e,
  *   se houver, no centro de custo) da regra dele.
- * - Gera os XML do eSocial S-1200 (remuneração) e S-1210 (pagamentos) e confere a estrutura (campos obrigatórios,
- *   CPF, CNPJ, período e valores). A transmissão depende do certificado A1 da empresa e da decisão de escopo; não é
- *   feita aqui e a resposta diz isso.
+ * - Os eventos do eSocial (S-1200, S-1210 e S-1299), a validação nos XSD oficiais, a assinatura com o A1 e a
+ *   transmissão ficam em erp-esocial.ts, a partir da folha fechada (`dadosEsocial`).
  * - CPF fica só no cadastro do colaborador (para o eSocial); listas e trilha mostram o CPF mascarado.
  */
 import { randomUUID } from "node:crypto";
@@ -214,9 +213,6 @@ const vigente = (tabelas: TabelaFolha[], tipo: TabelaFolha["tipo"], dia: string)
   tabelas
     .filter((t) => t.tipo === tipo && t.vigenciaInicio <= dia && (!t.vigenciaFim || t.vigenciaFim >= dia))
     .sort((a, b) => b.vigenciaInicio.localeCompare(a.vigenciaInicio))[0];
-
-const reais = (c: number) => (c / 100).toFixed(2);
-const xmlTexto = (v: string) => v.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export class ServicoFolhaErp {
   private d: DepsFolhaErp;
@@ -488,115 +484,24 @@ export class ServicoFolhaErp {
     return r.f;
   }
 
-  /** XML S-1200 e S-1210 por trabalhador, com conferência de estrutura. Não transmite. */
-  async esocial(tenant: string, empresa: string, comp: string) {
+  /**
+   * Folha fechada e cadastro dos colaboradores dela, para o eSocial (erp-esocial.ts). Uso só no servidor: traz o CPF
+   * completo, que nunca vai para lista, trilha ou log.
+   */
+  async dadosEsocial(tenant: string, empresa: string, comp: string) {
     const { f, colaboradores } = await this.d.repositorio.transacao(tenant, async (tx) => ({
       f: await tx.obter<FolhaCompetencia>(T.folha, `${empresa}:${comp}`, empresa),
       colaboradores: await tx.listar<Colaborador>(T.colaborador, empresa),
     }));
     if (!f) throw new ErroOperacaoErp("Folha da competência não calculada.", 404);
     if (f.status !== "fechada") throw new ErroOperacaoErp("Feche a folha antes de gerar o eSocial.", 409);
-    const raiz = f.cnpjEmpregador.slice(0, 8);
-    const carimbo = this.agora().toISOString().replace(/\D/g, "").slice(0, 14);
-    const erros: string[] = [];
-    const eventos: Array<{ evento: "S-1200" | "S-1210"; matricula: string; id: string; xml: string }> = [];
-    let seq = 0;
-    const idEvento = () => `ID1${f.cnpjEmpregador.padEnd(14, "0")}${carimbo}${String(++seq).padStart(5, "0")}`;
-    const ideEmpregador = `<ideEmpregador><tpInsc>1</tpInsc><nrInsc>${raiz}</nrInsc></ideEmpregador>`;
-    for (const l of f.linhas) {
+    const trabalhadores = f.linhas.map((l) => {
       const c = colaboradores.find((x) => x.id === l.colaboradorId);
-      if (!c) {
-        erros.push(`Matrícula ${l.matricula}: colaborador não encontrado.`);
-        continue;
-      }
-      if (!validarCpf(c.cpf)) erros.push(`Matrícula ${l.matricula}: CPF inválido.`);
-      const ideDmDev = `${comp.replace("-", "")}${l.matricula}`.slice(0, 30);
-      const rubricas = [
-        ["1000", l.salarioBaseCentavos],
-        ["1010", l.comissaoCentavos],
-        ["9201", l.inssCentavos],
-        ["9203", l.irrfCentavos],
-      ]
-        .filter(([, v]) => (v as number) > 0)
-        .map(
-          ([cod, v]) =>
-            `<itensRemun><codRubr>${cod}</codRubr><ideTabRubr>TAB01</ideTabRubr><vrRubr>${reais(v as number)}</vrRubr></itensRemun>`,
-        )
-        .join("");
-      const id1200 = idEvento();
-      eventos.push({
-        evento: "S-1200",
-        matricula: l.matricula,
-        id: id1200,
-        xml:
-          `<eSocial xmlns="http://www.esocial.gov.br/schema/evt/evtRemun/v_S_01_03_00"><evtRemun Id="${id1200}">` +
-          `<ideEvento><indRetif>1</indRetif><indApuracao>1</indApuracao><perApur>${comp}</perApur><tpAmb>2</tpAmb><procEmi>1</procEmi><verProc>plataforma-erp</verProc></ideEvento>` +
-          `${ideEmpregador}<ideTrabalhador><cpfTrab>${c.cpf}</cpfTrab></ideTrabalhador>` +
-          `<dmDev><ideDmDev>${xmlTexto(ideDmDev)}</ideDmDev><codCateg>${c.codCategoriaEsocial}</codCateg><infoPerApur><ideEstabLot><tpInsc>1</tpInsc><nrInsc>${f.cnpjEmpregador}</nrInsc><codLotacao>LOT01</codLotacao>` +
-          `<remunPerApur><matricula>${xmlTexto(c.matricula)}</matricula>${rubricas}</remunPerApur></ideEstabLot></infoPerApur></dmDev>` +
-          "</evtRemun></eSocial>",
-      });
-      const id1210 = idEvento();
-      eventos.push({
-        evento: "S-1210",
-        matricula: l.matricula,
-        id: id1210,
-        xml:
-          `<eSocial xmlns="http://www.esocial.gov.br/schema/evt/evtPgtos/v_S_01_03_00"><evtPgtos Id="${id1210}">` +
-          `<ideEvento><indRetif>1</indRetif><perApur>${comp}</perApur><tpAmb>2</tpAmb><procEmi>1</procEmi><verProc>plataforma-erp</verProc></ideEvento>` +
-          `${ideEmpregador}<ideBenef><cpfBenef>${c.cpf}</cpfBenef><infoPgto><dtPgto>${f.dataPagamento}</dtPgto><tpPgto>1</tpPgto><perRef>${comp}</perRef><ideDmDev>${xmlTexto(ideDmDev)}</ideDmDev><vrLiq>${reais(l.liquidoCentavos)}</vrLiq></infoPgto></ideBenef>` +
-          "</evtPgtos></eSocial>",
-      });
-    }
-    erros.push(
-      ...eventos.flatMap((e) =>
-        conferirEstruturaEsocial(e.evento, e.xml).map((m) => `${e.evento} ${e.matricula}: ${m}`),
-      ),
-    );
-    return {
-      competencia: comp,
-      eventos,
-      validacao: {
-        estruturaOk: erros.length === 0,
-        erros,
-        observacao: "Estrutura e campos obrigatórios conferidos. A validação no XSD oficial é feita na transmissão.",
-      },
-      transmissao: {
-        realizada: false,
-        situacao: "depende do certificado A1 e da decisão de escopo",
-      },
-    };
+      if (!c) throw new ErroOperacaoErp(`Matrícula ${l.matricula}: colaborador não encontrado.`, 409);
+      return { linha: l, cpf: c.cpf, codCategoria: c.codCategoriaEsocial };
+    });
+    return { folha: f, trabalhadores };
   }
-}
-
-/** Conferência de estrutura dos eventos gerados: tags obrigatórias, formatos de período, CPF, CNPJ e valores. */
-export function conferirEstruturaEsocial(evento: "S-1200" | "S-1210", xml: string): string[] {
-  const erros: string[] = [];
-  const obrigatorias =
-    evento === "S-1200"
-      ? [
-          "evtRemun",
-          "ideEvento",
-          "perApur",
-          "tpAmb",
-          "ideEmpregador",
-          "nrInsc",
-          "cpfTrab",
-          "dmDev",
-          "ideDmDev",
-          "codCateg",
-        ]
-      : ["evtPgtos", "ideEvento", "perApur", "ideEmpregador", "ideBenef", "cpfBenef", "infoPgto", "dtPgto", "vrLiq"];
-  for (const tag of obrigatorias) if (!xml.includes(`<${tag}`)) erros.push(`falta <${tag}>.`);
-  const valor = (tag: string) => xml.match(new RegExp(`<${tag}>([^<]*)</${tag}>`))?.[1] ?? "";
-  if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(valor("perApur"))) erros.push("perApur fora do formato AAAA-MM.");
-  if (!/^\d{8}$/.test(valor("nrInsc"))) erros.push("nrInsc do empregador deve ser a raiz do CNPJ (8 dígitos).");
-  const cpf = valor(evento === "S-1200" ? "cpfTrab" : "cpfBenef");
-  if (!/^\d{11}$/.test(cpf)) erros.push("CPF com 11 dígitos obrigatório.");
-  if (!/Id="ID1\d{33}"/.test(xml)) erros.push("Id do evento fora do padrão ID1 + 33 dígitos.");
-  for (const m of xml.matchAll(/<(vrRubr|vrLiq)>([^<]*)</g))
-    if (!/^\d+\.\d{2}$/.test(m[2] ?? "")) erros.push(`${m[1]} com valor fora do formato.`);
-  return erros;
 }
 
 export async function registrarFolhaErp(
@@ -665,10 +570,6 @@ export async function registrarFolhaErp(
   app.post(
     `${P}/competencias/:competencia/fechar`,
     rota(true, async (c, req) => ({ ok: true, folha: await servico.fechar(c.tenant, c.empresa, c.autor, comp(req)) })),
-  );
-  app.get(
-    `${P}/competencias/:competencia/esocial`,
-    rota(false, async (c, req) => ({ ok: true, ...(await servico.esocial(c.tenant, c.empresa, comp(req))) })),
   );
   return servico;
 }

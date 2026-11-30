@@ -7,7 +7,7 @@
     "dev": "node --experimental-strip-types --watch src/servidor.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000",
-    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts src/diagnosticar-mercadolivre.ts src/importar-cliente360.ts src/importar-uisa-operacional.ts src/importar-otica.ts --bundle --external:@napi-rs/canvas --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\" && node copiar-fontes-pdf.mjs && node copiar-canvas.mjs dist"
+    "build": "esbuild src/servidor.ts src/migrar.ts src/bootstrap.ts src/permissoes-banco.ts src/inspecionar-producao.ts src/rotacionar-acesso.ts src/atualizar-url-publica.ts src/fontes-publicas-servidor.ts src/homologar-microsoft.ts src/diagnosticar-mercadolivre.ts src/importar-cliente360.ts src/importar-uisa-operacional.ts src/importar-otica.ts --bundle --external:@napi-rs/canvas --external:xmllint-wasm --platform=node --format=esm --target=node22 --outdir=dist --out-extension:.js=.mjs --log-level=warning --banner:js=\"import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);\" && node copiar-fontes-pdf.mjs && node copiar-canvas.mjs dist && node copiar-esocial.mjs dist"
   },
   "dependencies": {
     "@napi-rs/canvas": "0.1.80",
@@ -33,12 +33,15 @@
     "@simplewebauthn/server": "14.1.0",
     "@trpc/server": "^11.4.0",
     "@types/web-push": "^3.6.4",
+    "@xmldom/xmldom": "0.8.15",
     "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.8",
     "google-auth-library": "11.3.4",
     "sharp": "^0.35.5",
     "unpdf": "1.9.1",
     "web-push": "^4.0.0",
+    "xml-crypto": "6.4.0",
+    "xmllint-wasm": "5.3.0",
     "zod": "^4.1.0"
   },
   "exports": {
