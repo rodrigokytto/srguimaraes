@@ -7,7 +7,7 @@ import { z } from "zod";
  * 1. Conta digital própria (BaaS, Pix In/Out, Split de pagamentos)
  * 2. Cofre de certificado digital A1 criptografado em HSM/KMS
  * 3. Loja online, pedidos, cupons e cálculo de frete
- * 4. Hub de integração multi-marketplace (Mercado Livre, Shopee, Magalu)
+ * 4. (Hub de marketplaces: ver marketplaces-rotas.ts)
  * 5. Hub multi-gateway de pagamento com fallback inteligente
  * 6. Gestão de compras, cotações comparativas e conferência 3-way match
  */
@@ -255,44 +255,8 @@ export async function registrarErpCompletoOnda34(app: FastifyInstance) {
     });
   });
 
-  // 5. HUB MULTI-MARKETPLACE (MERCADO LIVRE, SHOPEE, MAGALU)
-  app.get("/api/erp/vendas/marketplaces/hub", async (_req, reply) => {
-    return reply.status(200).send({
-      ok: true,
-      marketplacesConectados: [
-        {
-          canal: "Mercado Livre Brasil",
-          statusConexao: "ATIVO_SINCRONIZANDO",
-          anunciosAtivos: 142,
-          pedidosSincronizadosHoje: 18,
-          reputacao: "MercadoLíder Platinum",
-          tempoMedioEnvioHoras: 2.4,
-        },
-        {
-          canal: "Shopee Oficial",
-          statusConexao: "ATIVO_SINCRONIZANDO",
-          anunciosAtivos: 98,
-          pedidosSincronizadosHoje: 24,
-          reputacao: "Vendedor Indicado",
-          tempoMedioEnvioHoras: 3.1,
-        },
-        {
-          canal: "Magazine Luiza (Magalu Marketplace)",
-          statusConexao: "ATIVO_SINCRONIZANDO",
-          anunciosAtivos: 85,
-          pedidosSincronizadosHoje: 9,
-          reputacao: "Excelente",
-          tempoMedioEnvioHoras: 2.8,
-        },
-      ],
-      sincronizacaoEstoqueCentral: {
-        modo: "Estoque Único Multi-Canal com Reserva em Tempo Real",
-        armazemPrincipal: "Centro de Distribuição Tangará da Serra (Matriz)",
-        taxaRupturaPct: 0.1,
-        ultimaSincronizacao: new Date().toISOString(),
-      },
-    });
-  });
+  // 5. HUB MULTI-MARKETPLACE: saiu daqui. Devolvia anúncios, pedidos e reputação fixos; o hub real, por empresa,
+  //    fica em marketplaces-rotas.ts (Mercado Livre como vendedor, 503 sem a aplicação configurada).
 
   // 6. HUB MULTI-GATEWAY DE PAGAMENTO COM FALLBACK INTELIGENTE
   app.post("/api/erp/financeiro/gateways-hub/processar", async (req, reply) => {

@@ -101,18 +101,14 @@ describe("ERP Completo - Onda v34", () => {
     expect(body.pedidoEcommerce.pagamentoPix.chavePixCopiaECola).toContain("BR.GOV.BCB.PIX");
   });
 
-  it("5. Deve retornar hub de marketplaces com estoques sincronizados em tempo real", async () => {
+  it("5. O hub de marketplaces fixo saiu daqui: o real fica em marketplaces-rotas.ts", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "GET",
       url: "/api/erp/vendas/marketplaces/hub",
     });
 
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.marketplacesConectados.length).toBe(3);
-    expect(body.marketplacesConectados[0].canal).toContain("Mercado Livre");
+    expect(resp.statusCode).toBe(404);
   });
 
   it("6. Deve processar transação em hub multi-gateway com fallback", async () => {
