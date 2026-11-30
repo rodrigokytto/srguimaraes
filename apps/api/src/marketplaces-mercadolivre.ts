@@ -349,7 +349,7 @@ export function criarMarketplaceMercadoLivre(d: DepsMarketplaceMl) {
           continue;
         }
         const item = porSku.get(normalizarSku(a.sku));
-        if (!item || item.status !== "ativo") {
+        if (item?.status !== "ativo") {
           pendencias.push({ anuncioId: a.id, motivo: "sku_fora_do_catalogo" });
           continue;
         }
