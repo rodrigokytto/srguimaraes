@@ -75,8 +75,19 @@ jobs:
       - name: Configurar Docker Buildx
         uses: docker/setup-buildx-action@v3
 
+      # Caminho preferido: Workload Identity Federation, sem chave nem token colado no formulário.
+      # O provedor só aceita este repositório no main (assertion.repository e assertion.ref).
+      - name: Autenticar no Google Cloud por Workload Identity (sem chave)
+        id: wif
+        continue-on-error: true
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/108835006988/locations/global/workloadIdentityPools/github/providers/imob-facil
+          service_account: github-deploy-casanova@avd-uisa-sistema-vision.iam.gserviceaccount.com
+          token_format: access_token
+
       - name: Preparar Chave Service Account GCP
-        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 }}
+        if: ${{ !steps.wif.outputs.access_token && !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 }}
         id: prepare_key
         env:
           INPUT_KEY: ${{ github.event.inputs.gcp_sa_key_override }}
@@ -103,7 +114,7 @@ jobs:
           '
 
       - name: Autenticar no Google Cloud via Service Account
-        if: ${{ !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 && steps.prepare_key.outputs.sa_json }}
+        if: ${{ !steps.wif.outputs.access_token && !github.event.inputs.gcp_access_token && !github.event.inputs.gcp_token_part1 && steps.prepare_key.outputs.sa_json }}
         id: auth
         continue-on-error: true
         uses: google-github-actions/auth@v2
@@ -117,7 +128,7 @@ jobs:
         id: gcp_token
         env:
           GCP_SA_KEY: ${{ steps.prepare_key.outputs.sa_json || '' }}
-          GCP_ACCESS_TOKEN: ${{ github.event.inputs.gcp_access_token || '' }}
+          GCP_ACCESS_TOKEN: ${{ steps.wif.outputs.access_token || github.event.inputs.gcp_access_token || '' }}
           GCP_TOKEN_PART1: ${{ github.event.inputs.gcp_token_part1 || '' }}
           GCP_TOKEN_PART2: ${{ github.event.inputs.gcp_token_part2 || '' }}
         run: |
