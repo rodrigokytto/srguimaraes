@@ -76,14 +76,19 @@ for (const caminho of [
   "/api/gestao-portal/atendimento/waha/observabilidade",
   "/trpc/credito.fontes.catalogo",
   // Ondas 33 a 36 (pacote 10)
-  "/api/erp/conta-digital/saldo-extrato",
   "/api/nossa-gente/colaboradores/perfil-360",
-  "/api/eventos/barramento-interno/eventos",
   "/api/construtora/obras-sinapi-cronograma/detalhes",
   "/api/armazenamento-seguro/recuperar-copia-dados",
 ]) {
   const r = await obter(caminho);
   anotar(`GET ${caminho} pede login`, r.status === 401, `HTTP ${r.status}`);
+}
+
+// 3b. Rotas com dado fixo que saíram do código na onda 11 (#303): não existem mais (404) ou respondem 410.
+// A conta digital real é a subconta Asaas (/api/admin/financeiro/conta-digital) e o barramento é o outbox do ERP.
+for (const caminho of ["/api/erp/conta-digital/saldo-extrato", "/api/eventos/barramento-interno/eventos"]) {
+  const r = await obter(caminho);
+  anotar(`GET ${caminho} saiu do ar`, r.status === 404 || r.status === 410, `HTTP ${r.status}`);
 }
 
 // 4. Ferramenta de agente da diligência
