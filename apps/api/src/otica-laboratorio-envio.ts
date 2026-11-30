@@ -4,7 +4,7 @@
  * - O arquivo vem do procedimento `otica.os.arquivoOma` (receita lida dentro do módulo, com trilha de acesso e
  *   recusa da receita lida pela foto que não foi conferida).
  * - Configuração por empresa e laboratório: HTTP(S) (POST do arquivo), FTP (STOR em modo passivo) ou SFTP
- *   (só quando a instalação injeta um cliente SFTP; sem ele, o envio falha com motivo claro).
+ *   (otica-laboratorio-sftp.ts: fingerprint da chave do servidor obrigatório, chave privada ou senha cifradas).
  *   FTP não tem TLS (usuário, senha e arquivo trafegam abertos): só é aceito com `aceitaSemCriptografia: true`
  *   na configuração, e a resposta traz o aviso para a tela.
  *   A senha/token fica cifrada (AES-256-GCM, como em avisos-equipe.ts) e nunca volta para a tela.
@@ -24,6 +24,7 @@ import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { criarCofre } from "./avisos-equipe.ts";
 import { enderecoHttpsPublico, requisitarHttpsPublico, resolverIpv4Publico } from "./https-publico.ts";
+import { criarEnvioSftp, FINGERPRINT_VALIDO, normalizarFingerprint } from "./otica-laboratorio-sftp.ts";
 
 const TIPO_CONFIG = "lab_envio_config";
 const TIPO_ENVIO = "lab_envio";
@@ -39,6 +40,10 @@ interface ConfigEnvioGuardada {
   pasta: string | null;
   usuario: string | null;
   segredoCifrado: string | null;
+  /** SFTP: chave privada (PEM/OpenSSH) cifrada. */
+  chavePrivadaCifrada?: string | null;
+  /** SFTP: fingerprint SHA256 da chave do servidor (público, conferido a cada conexão). */
+  fingerprintHost?: string | null;
   /** FTP sem TLS confirmado por quem configurou. Ausente em registros antigos: o envio é recusado. */
   aceitaSemCriptografia?: boolean;
   ativo: boolean;
@@ -68,13 +73,15 @@ export interface DestinoEnvio {
   pasta: string | null;
   usuario: string | null;
   segredo: string | null;
+  chavePrivada?: string | null;
+  fingerprintHost?: string | null;
 }
 export type Transporte = (destino: DestinoEnvio, nome: string, conteudo: string) => Promise<string>;
 export interface TransportesLaboratorio {
   http: Transporte;
   ftp: Transporte;
-  /** Cliente SFTP da instalação (não há um embutido: exigiria dependência nova). */
-  sftp?: Transporte;
+  /** SFTP com conferência do fingerprint da chave do servidor (ssh2). */
+  sftp: Transporte;
 }
 
 const AVISO_FTP =
@@ -97,6 +104,10 @@ const configEntrada = z
     usuario: z.string().trim().max(120).optional(),
     /** Senha (ftp/sftp) ou token Bearer (http). Vazio mantém o já guardado. */
     segredo: z.string().max(500).optional(),
+    /** SFTP: chave privada sem frase-senha. Vazio mantém a já guardada. */
+    chavePrivada: z.string().max(16000).optional(),
+    /** SFTP: fingerprint da chave do servidor, como o `ssh-keygen -lf` mostra (SHA256:...). */
+    fingerprintHost: z.string().trim().max(80).optional(),
     /** Obrigatório (true) para FTP: confirma que credenciais e arquivo trafegam sem criptografia. */
     aceitaSemCriptografia: z.boolean().optional(),
     ativo: z.boolean().default(true),
@@ -109,6 +120,14 @@ const configEntrada = z
       ctx.addIssue({ code: "custom", message: "Informe só o nome do servidor (sem ftp://).", path: ["endereco"] });
     if (c.protocolo === "ftp" && c.aceitaSemCriptografia !== true)
       ctx.addIssue({ code: "custom", message: AVISO_FTP_CONFIRMAR, path: ["aceitaSemCriptografia"] });
+    if (c.protocolo === "sftp" && !FINGERPRINT_VALIDO.test(normalizarFingerprint(c.fingerprintHost ?? "")))
+      ctx.addIssue({
+        code: "custom",
+        message: "SFTP exige o fingerprint SHA256 da chave do servidor (ssh-keygen -lf), para evitar interceptação.",
+        path: ["fingerprintHost"],
+      });
+    if (c.chavePrivada && !/-----BEGIN [A-Z ]*PRIVATE KEY-----/.test(c.chavePrivada))
+      ctx.addIssue({ code: "custom", message: "Chave privada em formato não reconhecido.", path: ["chavePrivada"] });
   });
 
 // ---------- Transportes ----------
@@ -245,7 +264,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
   const transportes: TransportesLaboratorio = {
     http: deps.transportes?.http ?? enviarHttp,
     ftp: deps.transportes?.ftp ?? criarEnvioFtp(),
-    sftp: deps.transportes?.sftp,
+    sftp: deps.transportes?.sftp ?? criarEnvioSftp(),
   };
   const agora = deps.agora ?? (() => new Date());
   const eventos = deps.eventos ?? new BarramentoMemoria();
@@ -273,6 +292,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
       pasta: c.pasta,
       usuario: c.usuario,
       segredoGuardado: !!c.segredoCifrado,
+      chavePrivadaGuardada: !!c.chavePrivadaCifrada,
+      fingerprintHost: c.protocolo === "sftp" ? (c.fingerprintHost ?? null) : null,
       aceitaSemCriptografia: c.protocolo === "ftp" ? c.aceitaSemCriptografia === true : false,
       aviso: c.protocolo === "ftp" ? AVISO_FTP : null,
       ativo: c.ativo,
@@ -290,7 +311,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
     const c = await deps.repositorio.transacao(a.sessao.tenantId, (tx) =>
       tx.obter<ConfigEnvioGuardada>(TIPO_CONFIG, p.data.id, a.empresa.id),
     );
-    return reply.send({ ok: true, configuracao: publica(c), sftpDisponivel: !!transportes.sftp });
+    return reply.send({ ok: true, configuracao: publica(c), sftpDisponivel: true });
   });
 
   app.put("/api/otica/laboratorios/:id/envio", async (req, reply) => {
@@ -304,7 +325,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         .send({ ok: false, erro: corpo.success ? "Laboratório inválido." : corpo.error.issues[0]?.message });
     if (!(await laboratorioDaEmpresa(a.sessao.tenantId, a.empresa.id, p.data.id)))
       return reply.status(404).send({ ok: false, erro: "Laboratório não encontrado." });
-    if (corpo.data.segredo && !cofre.disponivel)
+    if ((corpo.data.segredo || corpo.data.chavePrivada) && !cofre.disponivel)
       return reply.status(503).send({ ok: false, erro: "Cofre indisponível: o serviço está sem o segredo do painel." });
     const salvo = await deps.repositorio.transacao(a.sessao.tenantId, async (tx) => {
       const anterior = await tx.obter<ConfigEnvioGuardada>(TIPO_CONFIG, p.data.id, a.empresa.id);
@@ -317,6 +338,14 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         pasta: corpo.data.pasta || null,
         usuario: corpo.data.usuario || null,
         segredoCifrado: corpo.data.segredo ? cofre.cifrar(corpo.data.segredo) : (anterior?.segredoCifrado ?? null),
+        chavePrivadaCifrada:
+          corpo.data.protocolo !== "sftp"
+            ? null
+            : corpo.data.chavePrivada
+              ? cofre.cifrar(corpo.data.chavePrivada)
+              : (anterior?.chavePrivadaCifrada ?? null),
+        fingerprintHost:
+          corpo.data.protocolo === "sftp" ? normalizarFingerprint(corpo.data.fingerprintHost ?? "") : null,
         aceitaSemCriptografia: corpo.data.protocolo === "ftp" && corpo.data.aceitaSemCriptografia === true,
         ativo: corpo.data.ativo,
         autor: a.sessao.usuarioId,
@@ -382,13 +411,21 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
       autor: s.usuarioId,
       em: agora().toISOString(),
     };
-    if (!transporte)
-      envio.detalhe = "SFTP não está disponível nesta instalação: configure HTTP ou FTP, ou baixe o arquivo.";
-    else if (config.protocolo === "ftp" && config.aceitaSemCriptografia !== true)
+    // Indisponibilidade honesta (503): credencial que não existe ou cofre sem o segredo do serviço.
+    let indisponivel = false;
+    if (config.protocolo === "sftp" && (!config.usuario || (!config.segredoCifrado && !config.chavePrivadaCifrada))) {
+      indisponivel = true;
+      envio.detalhe =
+        "Credencial do SFTP ausente: informe usuário e senha ou chave privada na configuração do laboratório.";
+    } else if ((config.segredoCifrado || config.chavePrivadaCifrada) && !cofre.disponivel) {
+      indisponivel = true;
+      envio.detalhe = "Cofre indisponível: o serviço está sem o segredo do painel para abrir a credencial.";
+    } else if (config.protocolo === "ftp" && config.aceitaSemCriptografia !== true)
       envio.detalhe = `Envio não feito. ${AVISO_FTP_CONFIRMAR}`;
     else
       try {
         const segredo = config.segredoCifrado ? cofre.decifrar(config.segredoCifrado) : null;
+        const chavePrivada = config.chavePrivadaCifrada ? cofre.decifrar(config.chavePrivadaCifrada) : null;
         envio.detalhe = await transporte(
           {
             protocolo: config.protocolo,
@@ -397,6 +434,8 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
             pasta: config.pasta,
             usuario: config.usuario,
             segredo,
+            chavePrivada,
+            fingerprintHost: config.fingerprintHost ?? null,
           },
           arquivo.nome,
           arquivo.conteudo,
@@ -406,7 +445,7 @@ export async function registrarOticaLaboratorioEnvio(app: FastifyInstance, deps:
         envio.detalhe = e instanceof Error ? e.message.slice(0, 300) : "Falha no envio.";
       }
     await deps.repositorio.transacao(s.tenantId, (tx) => tx.salvar(TIPO_ENVIO, envio.id, a.empresa.id, envio));
-    return reply.status(envio.situacao === "enviado" ? 200 : 502).send({
+    return reply.status(envio.situacao === "enviado" ? 200 : indisponivel ? 503 : 502).send({
       ok: envio.situacao === "enviado",
       enviado: envio.situacao === "enviado",
       envio,

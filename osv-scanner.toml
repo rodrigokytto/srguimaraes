@@ -1,53 +1,14 @@
 # Vulnerabilidades conhecidas ACEITAS TEMPORARIAMENTE, cada uma com prazo e motivo.
-# Encontradas na primeira varredura (21/10/2026). Quando o prazo vence, o CI volta a falhar.
-# Correção prevista em PRs próprios, porque envolvem atualização de versão com risco de quebra.
-
-[[IgnoredVulns]]
-id = "GHSA-gpj5-g38j-94v9"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "drizzle-orm 0.44.7 → 0.45.2 (alta, 7.5). Dependência de produção: atualizar em PR próprio com os testes de banco."
-
-[[IgnoredVulns]]
-id = "GHSA-337j-9hxr-rhxg"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "react-router 6 → 7 (média). Troca de versão maior do roteador do site: PR próprio com os testes E2E."
-
-[[IgnoredVulns]]
-id = "GHSA-wrjc-x8rr-h8h6"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "react-router 6 → 7 (média). Mesmo PR da anterior."
-
-[[IgnoredVulns]]
-id = "GHSA-82fw-gwwq-j7x9"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "vitest/@vitest/mocker 3 → 4+ (média). Só ambiente de testes; atualizar em PR próprio."
-
-[[IgnoredVulns]]
-id = "GHSA-qxg6-89mg-rqv8"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "@vitest/mocker (média). Só ambiente de testes; mesmo PR do vitest."
-
-[[IgnoredVulns]]
-id = "GHSA-5gmw-xhrv-c9v3"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "tinypool 1.1.1 (crítica, via vitest 3). Só ambiente de testes, não vai para a imagem; sai junto com o vitest."
-
-[[IgnoredVulns]]
-id = "GHSA-85c8-ppgw-ccpr"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "tinypool 1.1.1 (crítica, via vitest 3). Mesmo caso da anterior."
-
-[[IgnoredVulns]]
-id = "GHSA-3g3m-2fjr-6pw4"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "glob 10.5.0 / 13.0.7 (média, 6.3). Dependência transitiva de ferramentas de build/CLI; atualizar em PR próprio."
-
-[[IgnoredVulns]]
-id = "GHSA-g3hv-75wg-m249"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "minimatch 9.0.9 / 10.2.6 (média, 6.9). Dependência transitiva de ferramentas de build/CLI; atualizar em PR próprio."
-
-[[IgnoredVulns]]
-id = "GHSA-fc5q-39xc-vjpf"
-ignoreUntil = 2026-11-21T00:00:00Z
-reason = "picomatch 4.0.7 (alta, 8.7). Ainda sem versão corrigida publicada no npm (FIXED VERSION: --); transitiva de ferramentas de build/teste."
+# Regra (CLAUDE.md): só entra aqui o que não tem versão corrigida, com motivo e ignoreUntil de no máximo 60 dias.
+# Quando o prazo vence, o CI volta a falhar.
+#
+# 30/11/2026 (B12): lista zerada. As entradas de 21/10/2026 venceram em 21/11/2026 e foram resolvidas:
+# drizzle-orm 0.45, react-router 7 e picomatch (override) já estavam corrigidos; vitest 3 → 4.1.12 (sai o
+# tinypool e o @vitest/mocker vulnerável); glob e minimatch das ferramentas de CLI por pnpm.overrides
+# (glob ^14.0.2, minimatch ^11.0.1). osv-scanner 2.7.0 no pnpm-lock.yaml: nenhum achado.
+#
+# Modelo de entrada:
+# [[IgnoredVulns]]
+# id = "GHSA-xxxx-xxxx-xxxx"
+# ignoreUntil = 2027-01-29T00:00:00Z
+# reason = "pacote x.y (gravidade). Sem versão corrigida publicada; transitiva de <ferramenta>; acompanhar em <link>."

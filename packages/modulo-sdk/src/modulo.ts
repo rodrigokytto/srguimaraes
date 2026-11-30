@@ -14,6 +14,11 @@ export interface FerramentaAgente<E extends z.ZodType = z.ZodType> {
   permissao: string;
   /** true quando a ferramenta altera dados ou fala com o cliente — exige confirmação/auditoria. */
   efeitoColateral: boolean;
+  /**
+   * true quando a ferramenta consulta fonte paga (birô, SERPRO, Direct Data...). Fica fora do servidor MCP interno:
+   * consulta paga só pela tela, por pessoa, com consentimento e trilha.
+   */
+  fontePaga?: boolean;
   executar(ctx: ContextoPlataforma & { tenantId: string }, entrada: z.infer<E>): Promise<unknown>;
 }
 

@@ -38,6 +38,7 @@ import {
   appRouter,
   automacao,
   avisosEquipe,
+  caixaIa,
   canais,
   catalogoModulos,
   cerebroIa,
@@ -78,6 +79,7 @@ import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
 import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
 import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
+import { registrarEsocialErp } from "./erp-esocial.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
 import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
@@ -124,6 +126,8 @@ import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
+import { ligarMarketplaces } from "./marketplaces-servidor.ts";
+import { catalogoFerramentas, mcpInternoEscrita, mcpInternoLigado, registrarMcpInterno } from "./mcp-interno.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
@@ -145,6 +149,7 @@ import {
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { criarPublicacaoDireta, registrarPublicacaoDiretaRotas } from "./redes-publicacao-direta.ts";
 import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
 import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
@@ -369,14 +374,28 @@ app.get("/saude", async () => ({
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */
-app.get("/agentes/ferramentas", async () =>
-  plataforma.ferramentas.map((f) => ({
-    nome: f.nome,
-    descricao: f.descricao,
-    permissao: f.permissao,
-    efeitoColateral: f.efeitoColateral,
-  })),
-);
+app.get("/agentes/ferramentas", async () => catalogoFerramentas(plataforma.ferramentas));
+
+// Servidor MCP interno (POST /mcp): as mesmas ferramentas, com login, permissão, empresa, moderação e trilha.
+// Desligado por padrão (MCP_INTERNO=ligado). Guia: docs/MCP-INTERNO.md.
+if (mcpInternoLigado(process.env)) {
+  await registrarMcpInterno(app, {
+    ferramentas: plataforma.ferramentas,
+    sessao: sessaoVigente,
+    empresaDaSessao: async (s) => {
+      const site = await imobiliaria.repositorio.resolverSite(s.site);
+      return site && site.tenantId === s.tenantId ? site.empresaId : null;
+    },
+    db: banco,
+    eventos,
+    servicos,
+    ...(servicosIaLocal.disponiveis.guarda
+      ? { moderar: (papel, texto, cliente) => servicosIaLocal.moderar(papel, texto, cliente) }
+      : {}),
+    escrita: mcpInternoEscrita(process.env),
+    log: app.log,
+  });
+}
 
 // ---------- Atendimento WhatsApp: webhook da Cloud API e descadastro ----------
 
@@ -689,6 +708,20 @@ const redesEstudio = criarRedesEstudio({
   origem: process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
   env: process.env,
 });
+// Publicação direta (Instagram/Página) com aprovação humana na caixa do Cérebro e IA; mesma fila do agendador.
+const publicacaoDireta = criarPublicacaoDireta({
+  repo: registros("integracoes"),
+  caixa: caixaIa,
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+});
+await registrarPublicacaoDiretaRotas(app, {
+  servico: publicacaoDireta,
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  empresa: async (s) => {
+    const site = await imobiliaria.repositorio.resolverSite(s.site);
+    return site && site.tenantId === s.tenantId ? site.empresaId : null;
+  },
+});
 await registrarAgendadorRedes(app, {
   conta: process.env.ESTUDIO_AGENDADOR_CONTA,
   audiencia: new URL(
@@ -698,7 +731,9 @@ await registrarAgendadorRedes(app, {
   habilitado: () => process.env.ESTUDIO_REDES_AGENDADAS === "1" && ativos.has("imobiliaria"),
   processar: async () => {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return site ? redesEstudio.processar(site.tenantId, site.empresaId) : false;
+    if (!site) return false;
+    const estudio = await redesEstudio.processar(site.tenantId, site.empresaId);
+    return (await publicacaoDireta.processar(site.tenantId, site.empresaId)) || estudio;
   },
 });
 const motorProducaoGpu = await criarProducaoGpu(process.env);
@@ -994,7 +1029,7 @@ registrarPainelErp(app, {
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });
-await registrarErpOperacao(app, {
+const erpOperacao = await registrarErpOperacao(app, {
   repositorio: registros("dados"),
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -1011,6 +1046,29 @@ await registrarErpOperacao(app, {
       }
     : undefined,
 });
+// eSocial da folha: XSD oficiais S-1.3, assinatura com o A1 do cofre (KMS) e webservice do ambiente de
+// ESOCIAL_AMBIENTE (restrita|producao). Sem ambiente ou sem certificado, 503 e nada é enviado.
+await registrarEsocialErp(
+  app,
+  {
+    repositorio: registros("dados"),
+    sessao: sessaoVigente,
+    resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+    folha: erpOperacao.folha,
+    ambiente: process.env.ESOCIAL_AMBIENTE,
+    caExtra: process.env.ESOCIAL_CA_PEM,
+    certificado: (tenant, empresa) => fiscalErp.cofre.carregar(tenant, empresa),
+    infoCertificado: async (tenant, empresa) => {
+      const s = await fiscalErp.cofre.situacao(tenant, empresa);
+      return {
+        situacao: s.situacao,
+        titular: s.certificado?.titular ?? null,
+        validoAte: s.certificado?.validoAte ?? null,
+      };
+    },
+  },
+  erpOperacao.trilha,
+);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
@@ -1299,6 +1357,19 @@ registrarMercadoLivre(app, {
   oauth: oauthMercadoLivre,
   sessao: sessaoVigente,
   aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
+});
+// Marketplaces do ERP (Mercado Livre como vendedor): sem a aplicação de vendedor, o hub responde 503.
+await ligarMarketplaces(app, {
+  env: process.env,
+  integracoes: registros("integracoes"),
+  catalogo: registros("construtora"),
+  eventos,
+  razao: razaoErp,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  administrador: async (tenant, site, ator) =>
+    (await usuarios.listar(tenant, site)).some((u) => u.id === ator && u.ativo && u.perfil === "administrador"),
+  segredoCofre: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
 });
 const rotasMeta = lerRotasLeadsMeta(process.env.META_LEADS_ROTAS_JSON);
 const metaConfigurada =

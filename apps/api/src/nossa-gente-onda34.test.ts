@@ -48,7 +48,7 @@ describe("Nossa Gente - Suíte Completa de Gestão de Pessoas e RH - Onda v34", 
     expect(body.registroPonto.reconhecimentoFacial.autenticado).toBe(true);
   });
 
-  it("3. Deve emitir e processar eventos eSocial de SST e Trabalhistas (S-2200 a S-2299)", async () => {
+  it("3. Eventos trabalhistas e SST (S-2200 a S-2299) não são transmitidos: 501, nunca 'processado' falso", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
@@ -65,12 +65,12 @@ describe("Nossa Gente - Suíte Completa de Gestão de Pessoas e RH - Onda v34", 
       },
     });
 
-    expect(resp.statusCode).toBe(200);
+    expect(resp.statusCode).toBe(501);
     const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.transmissaoEsocial.eventoTipo).toBe("S-2220");
-    expect(body.transmissaoEsocial.statusLote).toBe("PROCESSADO_COM_SUCESSO");
-    expect(body.transmissaoEsocial.codigoRespostaSefazGov).toContain("201");
+    expect(body.ok).toBe(false);
+    expect(body.erro).toContain("S-2220");
+    expect(body.erro).toContain("/api/admin/erp/esocial");
+    expect(JSON.stringify(body)).not.toMatch(/PROCESSADO_COM_SUCESSO|reciboOficial|201/);
   });
 
   it("4. Deve consultar painel de Desempenho 360, Matriz 9-Box e OKRs corporativos", async () => {

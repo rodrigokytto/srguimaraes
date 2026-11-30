@@ -38,3 +38,34 @@ d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/Po
 d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:595
 # Token sintético de teste do componente TokenMascarado (não é segredo; o teste atual monta o valor em tempo de execução)
 2a47cfd3db35f53d8469b8cb1d704678293ecbec:apps/site-imobiliaria/src/components/TokenMascarado.test.tsx:generic-api-key:6
+
+# B12 (30/11/2026): falso positivo. "versaoApi" é o rótulo de versão do contrato da API do banco/correspondente
+# (formato v<maior>.<menor>-<produto>), não credencial. Só estas ocorrências históricas.
+7a1b6d0690eb86f2d28baffe7d8a3eff601ee3c7:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:534
+7a1b6d0690eb86f2d28baffe7d8a3eff601ee3c7:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:548
+7a1b6d0690eb86f2d28baffe7d8a3eff601ee3c7:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:562
+88f1dd3baee8e609903690b39e697d3f2ccd39a6:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:338
+88f1dd3baee8e609903690b39e697d3f2ccd39a6:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:352
+88f1dd3baee8e609903690b39e697d3f2ccd39a6:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:366
+88f1dd3baee8e609903690b39e697d3f2ccd39a6:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:380
+24932639f1a712cdd07cd2d29998aa61a1921e7a:apps/site-imobiliaria/src/plataforma/CorbanEsteira.tsx:generic-api-key:2599
+24932639f1a712cdd07cd2d29998aa61a1921e7a:apps/site-imobiliaria/src/plataforma/CorbanEsteira.tsx:generic-api-key:2610
+24932639f1a712cdd07cd2d29998aa61a1921e7a:apps/site-imobiliaria/src/plataforma/CorbanEsteira.tsx:generic-api-key:2622
+24932639f1a712cdd07cd2d29998aa61a1921e7a:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:199
+24932639f1a712cdd07cd2d29998aa61a1921e7a:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:212
+24932639f1a712cdd07cd2d29998aa61a1921e7a:packages/mod-credito/src/conectores-oficiais-corban.ts:generic-api-key:226
+
+# B12 (30/11/2026): falso positivo. "idempotencyKey" de exemplo (texto descritivo com sufixo numérico) no barramento
+# de eventos e no script de validação de telemetria; não é credencial.
+d6577759c2b048f3ab3cc0356594ce18a2bfcd77:apps/api/src/barramento-eventos-eda-rotas.ts:generic-api-key:151
+d6577759c2b048f3ab3cc0356594ce18a2bfcd77:scripts/validar-telemetria-administracao-prd.mjs:generic-api-key:164
+
+# B12 (30/11/2026): SEGREDOS REAIS no histórico (valor de fallback escrito no código). O código atual não tem mais
+# o valor fixo (só lê do ambiente), mas o histórico não é reescrito: a entrada abaixo só registra a decisão.
+# Rotação pendente, responsável: operação Kytto/CasaNova. Não remova estes comentários até a rotação ser confirmada.
+# rotacionar: chave da API do WAHA (WAHA_API_KEY, fallback de 64 hex em apps/api/src/portal.ts)
+1bf80dbaa5c92c3b9c03d550a765d523cfa4fbde:apps/api/src/portal.ts:generic-api-key:244
+# rotacionar: chave da API do WAHA (fallback de WAHA_API_KEY/WAHA_CHAVE_MESTRA em apps/api/src/imobiliaria-operacao.ts)
+0a2a598ae81005a118c07faae2c46eff841d0ad5:apps/api/src/imobiliaria-operacao.ts:generic-api-key:1586
+# rotacionar: chave privada VAPID (Web Push; fallback de VAPID_PRIVATE_KEY em apps/api/src/servidor.ts; gerar novo par)
+3bf9358ed14bcf19835d49deac19a20e1cd9bf22:apps/api/src/servidor.ts:generic-api-key:851

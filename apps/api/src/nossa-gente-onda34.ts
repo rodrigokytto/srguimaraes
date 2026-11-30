@@ -210,48 +210,16 @@ export async function registrarNossaGenteOnda34(app: FastifyInstance) {
     });
   });
 
-  // 3. ESOCIAL TRABALHISTA E SST UNIFICADO
+  // 3. ESOCIAL TRABALHISTA E SST: respondia "processado com sucesso" sem falar com o governo. Os eventos não
+  // periódicos ainda não são gerados; a remuneração (S-1200, S-1210, S-1299) vai pelo ERP (erp-esocial.ts).
   app.post("/api/nossa-gente/esocial/eventos-sst-trabalhistas", async (req, reply) => {
-    const schema = z.object({
-      eventoTipo: z.enum(["S-2200", "S-2206", "S-2210", "S-2220", "S-2240", "S-2299"]),
-      colaboradorMatricula: z.string(),
-      empresaCnpj: z.string().default("34.567.890/0001-12"),
-      dadosEvento: z.record(z.string(), z.unknown()),
-      reciboOficial: z.string().optional(),
-    });
-
-    const parsed = schema.safeParse(req.body);
-    if (!parsed.success) {
-      return reply.status(400).send({ ok: false, erro: "Payload eSocial inválido", detalhes: parsed.error.issues });
-    }
-
-    const { eventoTipo, colaboradorMatricula, empresaCnpj, dadosEvento, reciboOficial } = parsed.data;
-    const protocoloReciboGov = reciboOficial ?? null;
-
-    const titulosEventos: Record<string, string> = {
-      "S-2200": "Cadastramento Inicial do Vínculo e Admissão/Ingresso de Trabalhador",
-      "S-2206": "Alteração de Contrato de Trabalho/Relação Estatutária",
-      "S-2210": "Comunicação de Acidente de Trabalho (CAT)",
-      "S-2220": "Monitoramento da Saúde do Trabalhador (ASO - Atestado de Saúde Ocupacional)",
-      "S-2240": "Condições Ambientais do Trabalho - Fatores de Risco e Previdência (LTCAT)",
-      "S-2299": "Desligamento e Quitação de Verbas Rescisórias",
-    };
-
-    return reply.status(200).send({
-      ok: true,
-      transmissaoEsocial: {
-        reciboOficial: protocoloReciboGov,
-        eventoTipo,
-        descricaoEvento: titulosEventos[eventoTipo] ?? "Evento eSocial",
-        ambienteTransmissao: "PRODUCAO_RESTRITA_E_PRODUCAO",
-        empregadorCnpj: empresaCnpj,
-        trabalhadorMatricula: colaboradorMatricula,
-        statusLote: "PROCESSADO_COM_SUCESSO",
-        codigoRespostaSefazGov: "201 - Lote processado com sucesso",
-        dataHoraProcessamento: new Date().toISOString(),
-        assinaturaDigital: "CERTIFICADO_A1_ICP_BRASIL_COFRE_KMS",
-        dadosResumo: dadosEvento,
-      },
+    const parsed = z
+      .object({ eventoTipo: z.enum(["S-2200", "S-2206", "S-2210", "S-2220", "S-2240", "S-2299"]) })
+      .safeParse(req.body);
+    if (!parsed.success) return reply.status(400).send({ ok: false, erro: "Informe o tipo do evento eSocial." });
+    return reply.status(501).send({
+      ok: false,
+      erro: `O evento ${parsed.data.eventoTipo} ainda não é gerado nem transmitido pela plataforma: envie pelo sistema de folha ou pelo portal do eSocial. Remuneração, pagamentos e fechamento (S-1200, S-1210 e S-1299) vão por /api/admin/erp/esocial.`,
     });
   });
 

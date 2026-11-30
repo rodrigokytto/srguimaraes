@@ -2,6 +2,7 @@ import { fakerPT_BR } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
+import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarCopilotoResolve } from "./resolve-copiloto.ts";
 import { ServicoResolve } from "./resolve-servidor.ts";
 
@@ -9,7 +10,7 @@ const TENANT = "11111111-1111-4111-8111-111111111111";
 const OUTRO = "22222222-2222-4222-8222-222222222222";
 const url = "/api/erp/resolve/copilot-patologias";
 
-async function montar(ia?: { executar: ReturnType<typeof vi.fn> }) {
+async function montar(ia?: IaOnda33) {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const site = async (chave: string) =>

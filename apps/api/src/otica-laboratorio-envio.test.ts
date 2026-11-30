@@ -267,19 +267,6 @@ describe("envio do pedido OMA ao laboratório", () => {
     expect(r.json().envio.detalhe).toContain("sem criptografia");
     expect(chamadas).toEqual([]);
   });
-
-  it("SFTP sem cliente na instalação: falha com motivo claro e status gravado", async () => {
-    const { app, lab, os } = await montar();
-    await app.inject({
-      method: "PUT",
-      url: `/api/otica/laboratorios/${lab.id}/envio`,
-      headers: auth(A, TUDO),
-      payload: { protocolo: "sftp", endereco: "sftp.laboratorio.exemplo", usuario: "loja", segredo: "x" },
-    });
-    const r = await app.inject({ method: "POST", url: `/api/otica/os/${os.id}/enviar-oma`, headers: auth(A, TUDO) });
-    expect(r.statusCode).toBe(502);
-    expect(r.json().envio.detalhe).toContain("SFTP não está disponível");
-  });
 });
 
 /** Servidor FTP mínimo só para o teste (USER/PASS/TYPE/CWD/PASV/STOR/QUIT). */

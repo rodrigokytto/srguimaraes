@@ -11,13 +11,13 @@
   },
   "dependencies": {
     "@plataforma/db": "workspace:*",
+    "@plataforma/mod-imobiliaria": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
-    "zod": "^4.1.0",
-    "drizzle-orm": "0.45.2",
-    "@plataforma/mod-imobiliaria": "workspace:*"
+    "drizzle-orm": "0.45.4",
+    "zod": "^4.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "~0.3.16",
-    "@testcontainers/postgresql": "^12.2.1"
+    "@testcontainers/postgresql": "^12.2.2"
   }
 }
