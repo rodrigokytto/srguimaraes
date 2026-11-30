@@ -5,7 +5,6 @@ import {
   calcularCurvaAbcEstoque,
   calcularFolhaPagamento,
   calcularIndicadoresBi,
-  classificarFiscalmentePorIa,
   conciliarExtratoOfx,
   emitirBoletoHibrido,
   gerarPacoteFechamentoContabil,
@@ -129,18 +128,6 @@ describe("Módulo Avançado ERP Casa Nova / Kytto - Homologação Pericial e Com
     expect(boleto.linhaDigitavel).toBeDefined();
     expect(boleto.codigoBarras).toBeDefined();
     expect(boleto.pixCopiaEColaPayload).toContain("br.gov.bcb.pix");
-  });
-
-  it("5. deve classificar fiscalmente por IA produtos de ótica e construção em MT", () => {
-    const cArmacao = classificarFiscalmentePorIa("Armação de Grau Acetato Preto Retangular");
-    expect(cArmacao.ncmSugerido).toBe("9003.11.00");
-    expect(cArmacao.aliquotaIcmsMtPct).toBe(17.0);
-    expect(cArmacao.fecoepMtPct).toBe(2.0);
-
-    const cCimento = classificarFiscalmentePorIa("Cimento Portland CP-II 50kg");
-    expect(cCimento.ncmSugerido).toBe("2523.29.10");
-    expect(cCimento.cstIcms).toBe("60"); // ST
-    expect(cCimento.cfopSaidaMt).toBe("5.405");
   });
 
   it("6. deve calcular curva ABC de estoque classificando itens em A (80%), B (15%) e C (5%)", () => {

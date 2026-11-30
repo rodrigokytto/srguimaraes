@@ -135,7 +135,6 @@ const FinanceiroRazao = lazy(() => import("./plataforma/financeiro/FinanceiroRaz
 const RoletaDistribuicaoLeads = lazy(() => import("./plataforma/RoletaDistribuicaoLeads"));
 const PainelReguaCobrancaEDimob = lazy(() => import("./plataforma/PainelReguaCobrancaEDimob"));
 const PainelObrasCronogramaSinapi = lazy(() => import("./plataforma/PainelObrasCronogramaSinapi"));
-const PainelOticaNfceCaixa = lazy(() => import("./plataforma/PainelOticaNfceCaixa"));
 const CadastroImovelIa = lazy(() => import("./plataforma/CadastroImovelIa"));
 const VistoriaImoveisApp = lazy(() => import("./plataforma/VistoriaImoveisApp"));
 const ParceriasImobiliarias = lazy(() => import("./plataforma/ParceriasImobiliarias"));
@@ -146,18 +145,19 @@ const PainelOperacaoImobiliaria = lazy(() => import("./plataforma/PainelOperacao
 const ExclusivasImobiliaria = lazy(() => import("./plataforma/ExclusivasImobiliaria"));
 const DossieImovel = lazy(() => import("./plataforma/DossieImovel"));
 const PosChave = lazy(() => import("./plataforma/PosChave"));
+const ImovelAvancado = lazy(() => import("./plataforma/ImovelAvancado"));
 const FinanciamentoTaxasEsteira = lazy(() => import("./plataforma/FinanciamentoTaxasEsteira"));
 const AssistenteIaOperacao = lazy(() => import("./plataforma/AssistenteIaOperacao"));
 const NegociacaoPublica = lazy(() => import("./pages/NegociacaoPublica"));
 const CasaNovaPublica = lazy(() => import("./pages/CasaNovaPublica"));
 const AceiteParceria = lazy(() => import("./pages/ParceriaPublica"));
+const Tour360Publico = lazy(() => import("./pages/Tour360Publico"));
 const AreaParceira = lazy(() => import("./pages/ParceriaPublica").then((m) => ({ default: m.AreaParceira })));
 const LocacaoReguaDimobPage = lazy(() => import("./plataforma/LocacaoReguaDimobPage"));
 const PaginaAplicativosAndroid = lazy(() => import("./paginas/PaginaAplicativosAndroid"));
 const GovernancaIaConhecimentoLgpd = lazy(() => import("./plataforma/GovernancaIaConhecimentoLgpd"));
 const BuscaSemelhancaEmbeddings = lazy(() => import("./plataforma/BuscaSemelhancaEmbeddings"));
 const SketchupVideoConstrutora = lazy(() => import("./plataforma/SketchupVideoConstrutora"));
-const OticaReceitaEstoqueIa = lazy(() => import("./plataforma/OticaReceitaEstoqueIa"));
 const CofreCertificadoA1Auditoria = lazy(() => import("./plataforma/CofreCertificadoA1Auditoria"));
 const FotografoIaAcervoPage = lazy(() => import("./plataforma/FotografoIaAcervoPage"));
 const PortaisLeadPushCorretorPage = lazy(() => import("./plataforma/PortaisLeadPushCorretorPage"));
@@ -348,6 +348,14 @@ export function App() {
         }
       />
       <Route
+        path="/tour/:codigo"
+        element={
+          <Suspense fallback={null}>
+            <Tour360Publico />
+          </Suspense>
+        }
+      />
+      <Route
         path="/parcerias/aceitar/:token"
         element={
           <Suspense fallback={null}>
@@ -429,7 +437,7 @@ export function App() {
       <Route path="/ia-governanca-lgpd" element={<Navigate to="/plataforma/ia-governanca-lgpd" replace />} />
       <Route path="/busca-embeddings" element={<Navigate to="/plataforma/busca-embeddings" replace />} />
       <Route path="/sketchup-video-obras" element={<Navigate to="/plataforma/sketchup-video-obras" replace />} />
-      <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica-receita-estoque" replace />} />
+      <Route path="/otica-receita-estoque" element={<Navigate to="/plataforma/otica" replace />} />
       <Route path="/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
       <Route path="/plataforma/vistorias-app" element={<Navigate to="/plataforma/vistorias" replace />} />
       <Route path="/parcerias-rede" element={<Navigate to="/plataforma/parcerias" replace />} />
@@ -727,6 +735,14 @@ export function App() {
           }
         />
         <Route
+          path="imovel-avancado"
+          element={
+            <Suspense fallback={espera}>
+              <ImovelAvancado />
+            </Suspense>
+          }
+        />
+        <Route
           path="financiamento-taxas"
           element={
             <Suspense fallback={espera}>
@@ -806,14 +822,8 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="otica-receita-estoque"
-          element={
-            <Suspense fallback={espera}>
-              <OticaReceitaEstoqueIa />
-            </Suspense>
-          }
-        />
+        {/* Receita e estoque da ótica ficam na tela real (receita isolada no schema otica, com trilha). */}
+        <Route path="otica-receita-estoque" element={<Navigate to="/plataforma/otica" replace />} />
         <Route
           path="cofre-a1-auditoria"
           element={
@@ -934,17 +944,10 @@ export function App() {
         <Route path="obras-cronograma" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
         <Route path="sinapi-obras" element={<Navigate to="/plataforma/obras-sinapi-cronograma" replace />} />
 
-        {/* Ótica 4 Lojas Físicas Reais, Frente de Caixa & NFC-e SEFAZ */}
-        <Route
-          path="otica-nfce-caixas"
-          element={
-            <Suspense fallback={espera}>
-              <PainelOticaNfceCaixa />
-            </Suspense>
-          }
-        />
-        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
-        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica-nfce-caixas" replace />} />
+        {/* Lojas, caixa e PDV da ótica ficam na tela real; NFC-e só com a chave do provedor fiscal. */}
+        <Route path="otica-nfce-caixas" element={<Navigate to="/plataforma/otica" replace />} />
+        <Route path="otica-pdv" element={<Navigate to="/plataforma/otica" replace />} />
+        <Route path="otica-lojas" element={<Navigate to="/plataforma/otica" replace />} />
 
         <Route
           path="captacao"

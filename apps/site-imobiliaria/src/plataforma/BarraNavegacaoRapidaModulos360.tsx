@@ -127,10 +127,10 @@ export const MODULOS_ESTRATEGICOS_360 = [
     icone: Video,
   },
   {
-    slug: "/plataforma/otica-receita-estoque",
-    curto: "Ótica: Receita por Foto & Estoque IA",
+    slug: "/plataforma/otica",
+    curto: "Ótica: receita, OS e estoque",
     area: "Ótica",
-    descricao: "OCR em receitas oftalmológicas de Tangará e assistente especialista de estoque de armações e lentes.",
+    descricao: "Receita lida pela foto com conferência, OS com laboratório e estoque real das lojas.",
     cor: "#9333ea",
     bg: "#faf5ff",
     borda: "#e9d5ff",

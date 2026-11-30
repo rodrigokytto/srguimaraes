@@ -234,7 +234,9 @@ export const PainelEvidenciasSociaisENoticias: React.FC<PainelEvidenciasSociaisE
       });
 
       setFeedbackEnvio(
-        `Dossiê de evidências sociais e notícias transmitido com sucesso ao ERP Ultra Construtora! Tracking ID: ${evento.trackingId}`,
+        evento.sucesso
+          ? `Evento registrado pelo servidor (${evento.statusSincronizacao === "ENTREGUE" ? "entregue" : "pendente de entrega"}). Rastreio: ${evento.trackingId}`
+          : `O evento não foi registrado: ${evento.erro ?? "falha no servidor"}.`,
       );
     } catch {
       setFeedbackEnvio("Falha ao transmitir evidências sociais via barramento EDA.");

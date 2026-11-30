@@ -450,14 +450,18 @@ interface NegociacaoResumo {
   status: string;
   versoes: { numero: number; lado: string; valor: number; em: string }[];
   aceite: { versao: number; em: string; hashSha256: string } | null;
+  /** Cobrança do sinal no provedor (Asaas); a confirmação chega pelo webhook. */
   sinal?: {
     valorReais: number;
-    status: "pendente" | "comprovado" | "confirmado" | "isento";
-    txid: string;
-    pixCopiaECola: string;
-    comprovante?: { autenticacaoBancaria?: string; em: string } | null;
+    status: "pendente" | "confirmado" | "cancelado";
+    provedor: "asaas";
+    cobrancaId: string;
+    faturaUrl: string;
+    vencimento: string;
+    ambiente: "homologacao" | "producao";
     confirmadoEm?: string | null;
   } | null;
+  sinalPrevistoReais?: number | null;
   atualizadaEm: string;
 }
 
@@ -465,6 +469,7 @@ function Negociacoes() {
   const [lista, setLista] = useState<NegociacaoResumo[] | null>(null);
   const [novo, setNovo] = useState({ leadId: "", nome: "", valor: "", condicoes: "", sinalValor: "" });
   const [links, setLinks] = useState<{ comprador: string; proprietario: string } | null>(null);
+  const [cobrando, setCobrando] = useState<{ id: string; nome: string; cpfCnpj: string; valor: string } | null>(null);
   const { setAviso, caixa } = useAviso();
   const carregar = useCallback(async () => {
     const r = await chamar<{ negociacoes: NegociacaoResumo[] }>("/api/imobiliaria/negociacoes");
@@ -479,8 +484,8 @@ function Negociacoes() {
       <h2>Proposta digital com contraproposta</h2>
       <div className="op-aviso info">
         Cada parte recebe o próprio link (o servidor guarda só o hash). Comprador e proprietário alternam versões e o
-        aceite fica com assinatura eletrônica simples (Lei 14.063/2020). O sinal de reserva por Pix (arras) pode ser
-        gerado automaticamente e integrado ao Razão contábil do ERP.
+        aceite fica com assinatura eletrônica simples (Lei 14.063/2020). O sinal (arras) é cobrado pelo Asaas depois do
+        aceite; a confirmação chega pelo webhook do provedor e lança a receita no Razão do ERP (não há baixa manual).
       </div>
       {caixa}
       <div className="op-form">
@@ -497,10 +502,10 @@ function Negociacoes() {
           <input value={novo.valor} onChange={(e) => setNovo({ ...novo, valor: e.target.value })} />
         </label>
         <label>
-          Sinal Pix inicial (R$, opcional)
+          Valor do sinal combinado (R$, opcional)
           <input
             value={novo.sinalValor}
-            placeholder="Ex.: 25.000 (vazio = 5% na aceitação)"
+            placeholder="Ex.: 25.000"
             onChange={(e) => setNovo({ ...novo, sinalValor: e.target.value })}
           />
         </label>
@@ -552,7 +557,7 @@ function Negociacoes() {
             <th>Imóvel</th>
             <th>Situação</th>
             <th className="op-num">Última versão</th>
-            <th>Sinal Pix (Arras)</th>
+            <th>Sinal (Asaas)</th>
             <th>Atualizada</th>
             <th>Ações</th>
           </tr>
@@ -575,79 +580,116 @@ function Negociacoes() {
                   <div>
                     <span
                       className={`op-selo ${
-                        n.sinal.status === "confirmado" ? "bom" : n.sinal.status === "comprovado" ? "alerta" : "ruim"
+                        n.sinal.status === "confirmado" ? "bom" : n.sinal.status === "pendente" ? "alerta" : "ruim"
                       }`}
                     >
                       {n.sinal.status === "confirmado"
-                        ? "✓ Confirmado"
-                        : n.sinal.status === "comprovado"
-                          ? "⏳ Comprovado"
-                          : "● Pendente"}{" "}
+                        ? "Confirmado pelo provedor"
+                        : n.sinal.status === "pendente"
+                          ? "Aguardando pagamento"
+                          : "Cancelado"}{" "}
                       {reais(n.sinal.valorReais)}
                     </span>
-                    {n.sinal.comprovante?.autenticacaoBancaria && (
-                      <small style={{ display: "block", fontSize: 11, color: "#475569", marginTop: 2 }}>
-                        Autentic.: {n.sinal.comprovante.autenticacaoBancaria.slice(0, 16)}…
-                      </small>
-                    )}
+                    <small style={{ display: "block", fontSize: 11, color: "#475569", marginTop: 2 }}>
+                      Asaas {n.sinal.cobrancaId}
+                      {n.sinal.ambiente === "homologacao" ? " (homologação)" : ""} · vence{" "}
+                      {n.sinal.vencimento.split("-").reverse().join("/")}
+                      {n.sinal.faturaUrl && (
+                        <>
+                          {" "}
+                          ·{" "}
+                          <a href={n.sinal.faturaUrl} target="_blank" rel="noreferrer">
+                            fatura
+                          </a>
+                        </>
+                      )}
+                    </small>
                   </div>
                 ) : (
-                  <span className="op-vazio">—</span>
+                  <span className="op-vazio">
+                    {n.sinalPrevistoReais ? `previsto ${reais(n.sinalPrevistoReais)}` : "—"}
+                  </span>
                 )}
               </td>
               <td>{dataBr(n.atualizadaEm)}</td>
               <td>
-                {n.sinal && n.sinal.status !== "confirmado" ? (
+                {n.status === "aceita" && (!n.sinal || n.sinal.status === "cancelado") ? (
                   <button
                     type="button"
                     className="op-botao sec"
                     style={{ fontSize: 11, padding: "3px 8px" }}
-                    onClick={async () => {
-                      if (
-                        !confirm(
-                          `Confirmar recebimento do sinal de ${reais(n.sinal?.valorReais)} e lançar receita no Razão do ERP?`,
-                        )
-                      )
-                        return;
-                      const r = await chamar(`/api/imobiliaria/negociacoes/${n.id}/confirmar-sinal`, {
-                        metodo: "POST",
-                      });
-                      if (r.ok) {
-                        setAviso({ tipo: "ok", texto: "Sinal confirmado e receita lançada no Razão do ERP!" });
-                        carregar();
-                      } else {
-                        setAviso({ tipo: "erro", texto: r.erro });
-                      }
-                    }}
+                    onClick={() =>
+                      setCobrando({
+                        id: n.id,
+                        nome: "",
+                        cpfCnpj: "",
+                        valor: n.sinalPrevistoReais ? String(n.sinalPrevistoReais) : "",
+                      })
+                    }
                   >
-                    Confirmar no Razão
+                    Cobrar sinal no Asaas
                   </button>
-                ) : !n.sinal ? (
-                  <button
-                    type="button"
-                    className="op-botao sec"
-                    style={{ fontSize: 11, padding: "3px 8px" }}
-                    onClick={async () => {
-                      const r = await chamar(`/api/imobiliaria/negociacoes/${n.id}/gerar-sinal`, { metodo: "POST" });
-                      if (r.ok) {
-                        setAviso({ tipo: "ok", texto: "Sinal Pix gerado com sucesso!" });
-                        carregar();
-                      } else {
-                        setAviso({ tipo: "erro", texto: r.erro });
-                      }
-                    }}
-                  >
-                    Gerar Pix
-                  </button>
-                ) : (
-                  <small style={{ color: "#166534", fontWeight: 600 }}>Baixado no ERP</small>
-                )}
+                ) : n.sinal?.status === "pendente" ? (
+                  <small>A baixa vem do webhook do Asaas.</small>
+                ) : n.sinal?.status === "confirmado" ? (
+                  <small style={{ color: "#166534", fontWeight: 600 }}>Receita lançada no Razão</small>
+                ) : null}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
       {lista && lista.length === 0 && <div className="op-vazio">Nenhuma negociação.</div>}
+      {cobrando && (
+        <div className="op-cartao">
+          <h2>Cobrança do sinal no Asaas</h2>
+          <div className="op-form">
+            <label>
+              Nome de quem paga
+              <input value={cobrando.nome} onChange={(e) => setCobrando({ ...cobrando, nome: e.target.value })} />
+            </label>
+            <label>
+              CPF ou CNPJ de quem paga (vai só ao Asaas)
+              <input
+                autoComplete="off"
+                value={cobrando.cpfCnpj}
+                onChange={(e) => setCobrando({ ...cobrando, cpfCnpj: e.target.value })}
+              />
+            </label>
+            <label>
+              Valor do sinal (R$)
+              <input value={cobrando.valor} onChange={(e) => setCobrando({ ...cobrando, valor: e.target.value })} />
+            </label>
+          </div>
+          <div className="op-acoes">
+            <button
+              type="button"
+              className="op-botao"
+              disabled={cobrando.nome.trim().length < 3 || !cobrando.cpfCnpj}
+              onClick={async () => {
+                const valor = Number(cobrando.valor.replace(/\./g, "").replace(",", "."));
+                const r = await chamar(`/api/imobiliaria/negociacoes/${cobrando.id}/gerar-sinal`, {
+                  corpo: {
+                    nomePagador: cobrando.nome.trim(),
+                    cpfCnpjPagador: cobrando.cpfCnpj,
+                    ...(valor > 0 ? { valorReais: valor } : {}),
+                  },
+                });
+                if (r.ok) {
+                  setCobrando(null);
+                  setAviso({ tipo: "ok", texto: "Cobrança do sinal emitida no Asaas." });
+                  carregar();
+                } else setAviso({ tipo: "erro", texto: r.erro });
+              }}
+            >
+              Emitir cobrança
+            </button>
+            <button type="button" className="op-botao sec" onClick={() => setCobrando(null)}>
+              Cancelar
+            </button>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

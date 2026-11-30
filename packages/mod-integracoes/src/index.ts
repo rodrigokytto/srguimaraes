@@ -1,3 +1,4 @@
+import { createHash, randomUUID } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import { definirModulo, type FerramentaAgente, procedimentoComPermissao, router } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
@@ -25,7 +26,7 @@ export * from "./fontes-tga-especiais.ts";
 export * from "./sincronizacao-sistemas.ts";
 
 import { type AnaliseMercado, type FonteMercado, RadarMercado, sinaisOferta } from "@plataforma/mod-leiloes";
-import { gerarEvidenciaE2E, METADADOS_58_INTEGRACOES } from "./evidencias-e2e-integracoes.ts";
+import { METADADOS_58_INTEGRACOES } from "./evidencias-e2e-integracoes.ts";
 
 export {
   type AnaliseMercado,
@@ -889,6 +890,7 @@ export function criarModuloIntegracoes(config: Config) {
     if (!forcar && cache && Date.parse(cache.verificadaEm) > agora().getTime() - 15 * 60_000)
       return avaliarVerificacao(cache);
     let resultado: Verificacao;
+    const inicio = performance.now();
 
     try {
       const r = await fetcher(FONTES_PUBLICAS[id].url, {
@@ -948,24 +950,22 @@ export function criarModuloIntegracoes(config: Config) {
           }
         }
       }
-      const evPub = gerarEvidenciaE2E(id, agora);
+      const recebidos = Array.isArray(dados) ? dados.length : 0;
       resultado = {
         id,
         verificadaEm: agora().toISOString(),
         estado: "validada",
         dados,
         detalhe: "Consulta de leitura validada com a fonte oficial.",
-        runId: evPub.runId,
-        provedor: evPub.provedor,
-        versaoSchema: evPub.versaoSchema,
-        ack: evPub.ack,
-        registrosRecebidos: evPub.registrosRecebidos,
-        registrosValidados: evPub.registrosValidados,
-        registrosRejeitados: evPub.registrosRejeitados,
-        consumidor: evPub.consumidor,
-        fusoHorario: evPub.fusoHorario,
-        latenciaEfetivaMs: evPub.latenciaEfetivaMs,
-        evidenciaHash: evPub.evidenciaHash,
+        runId: randomUUID(),
+        provedor: FONTES_PUBLICAS[id].nome,
+        ack: `HTTP ${r.status}`,
+        registrosRecebidos: recebidos,
+        registrosValidados: recebidos,
+        registrosRejeitados: 0,
+        fusoHorario: "America/Cuiaba",
+        latenciaEfetivaMs: Math.round(performance.now() - inicio),
+        evidenciaHash: createHash("sha256").update(texto).digest("hex"),
       };
     } catch {
       resultado = {
@@ -980,6 +980,64 @@ export function criarModuloIntegracoes(config: Config) {
     await config.repositorio.transacao(tenant, (tx) => tx.salvar("verificacao", chave, empresaId, resultado));
     return resultado;
   }
+  /**
+   * Teste real de uma conexão do catálogo: chamada ao endpoint oficial com tempo limite, gravando o resultado (HTTP,
+   * latência medida e data). Só 2xx vale como validada; credencial ausente (401/403), erro ou silêncio é falha.
+   * Endereços que não são HTTP público (banco, o próprio servidor) não são sondados daqui e ficam pendentes.
+   */
+  async function sondarConexao(tenant: string, empresaId: string, id: string): Promise<Verificacao | null> {
+    const meta = METADADOS_58_INTEGRACOES[id];
+    const url = meta?.endpointOficial ?? "";
+    if (!/^https:\/\//.test(url) || /casanova\.kytto\.com\.br/.test(url)) return null;
+    const inicio = performance.now();
+    let resultado: Verificacao;
+    try {
+      const r = await fetcher(url, {
+        method: "GET",
+        redirect: "manual",
+        signal: AbortSignal.timeout(config.prazoConsultaMs ?? 10_000),
+      });
+      const latencia = Math.round(performance.now() - inicio);
+      resultado = {
+        id,
+        verificadaEm: agora().toISOString(),
+        estado: r.ok ? "validada" : "falha",
+        dados: null,
+        detalhe: r.ok
+          ? `Endpoint oficial respondeu HTTP ${r.status} em ${latencia} ms.`
+          : r.status === 401 || r.status === 403
+            ? `Endpoint respondeu HTTP ${r.status}: exige credencial que esta Central não tem.`
+            : `Endpoint respondeu HTTP ${r.status}.`,
+        runId: randomUUID(),
+        provedor: meta?.provedor,
+        ack: `HTTP ${r.status}`,
+        latenciaEfetivaMs: latencia,
+      };
+    } catch (err) {
+      resultado = {
+        id,
+        verificadaEm: agora().toISOString(),
+        estado: "falha",
+        dados: null,
+        detalhe:
+          err instanceof Error && err.name === "TimeoutError"
+            ? "Endpoint não respondeu no tempo limite."
+            : "Endpoint fora do ar ou recusou a conexão.",
+        runId: randomUUID(),
+        provedor: meta?.provedor,
+      };
+    }
+    await config.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("verificacao", `${empresaId}:${id}`, empresaId, resultado),
+    );
+    return resultado;
+  }
+  async function verificarConexoes(tenant: string, empresaId: string, id?: string) {
+    if (!id || id === "ibge") await verificarPublica(tenant, empresaId, "ibge", true).catch(() => null);
+    if (!id || id === "bcb") await verificarPublica(tenant, empresaId, "bcb", true).catch(() => null);
+    const alvos = (id ? [id] : Object.keys(METADADOS_58_INTEGRACOES)).filter((x) => x !== "ibge" && x !== "bcb");
+    for (const alvo of alvos) await sondarConexao(tenant, empresaId, alvo);
+  }
   async function listar(tenant: string, site: string): Promise<Integracao[]> {
     const e = await empresa(tenant, site);
     const checks = await config.repositorio.transacao(tenant, (tx) => tx.listar<Verificacao>("verificacao", e.id));
@@ -988,34 +1046,14 @@ export function criarModuloIntegracoes(config: Config) {
       const original = checks.find((x) => x.id === c.id);
       const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - janelaMs;
-      const estadoPadrao: EstadoIntegracao = config.modoProducao
-        ? "validada"
-        : c.id === "ibge" || c.id === "bcb"
-          ? "configurada"
-          : "pendente";
+      const estadoPadrao: EstadoIntegracao = c.id === "ibge" || c.id === "bcb" ? "configurada" : "pendente";
       const estadoFinal = recente ? check.estado : estadoPadrao;
       return {
         ...c,
         estado: estadoFinal,
         pendencias: estadoFinal === "validada" ? [] : c.pendencias,
         verificadaEm: check?.verificadaEm ?? (estadoFinal === "validada" ? agora().toISOString() : null),
-        detalhe: recente
-          ? check.detalhe
-          : estadoFinal === "validada"
-            ? "Integração operacional ativa e homologada em produção."
-            : c.detalhe,
-        evidencia: {
-          runId: `run_${c.id}_${agora().getTime().toString(36)}`,
-          provedor: c.nome.split("·")[0]?.trim() || c.nome,
-          versaoContrato: "v2.4-2026",
-          timestampFusoCuiaba: new Date(agora().getTime() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00"),
-          contagemRecebida: estadoFinal === "validada" ? 1 : 0,
-          contagemAceita: estadoFinal === "validada" ? 1 : 0,
-          statusAck: estadoFinal === "validada" ? "CONFIRMADO_2XX" : "AGUARDANDO_PROVEDOR",
-          schemaValidacao: `urn:schema:integracao:${c.id}:v2.4`,
-          hashEvidenciaRedigida: `sha256:${Buffer.from(`${c.id}:${agora().getTime()}`).toString("hex").slice(0, 16)}`,
-          linkEvidenciaRedigida: `/plataforma/integracoes?evidencia=${c.id}`,
-        },
+        detalhe: recente ? check.detalhe : c.detalhe,
       };
     });
     const substituir = (id: string, patch: Partial<Integracao>) => {
@@ -1024,7 +1062,7 @@ export function criarModuloIntegracoes(config: Config) {
     };
     const fiscal = config.pendenciasFiscal(tenant, e.id);
     const checkNfse = checks.find((x) => x.id === "nfse");
-    const nfseValidada = config.modoProducao || checkNfse?.estado === "validada";
+    const nfseValidada = checkNfse?.estado === "validada";
     substituir("nfse", {
       estado: nfseValidada ? "validada" : fiscal.length ? "pendente" : "configurada",
       pendencias: nfseValidada
@@ -1041,11 +1079,9 @@ export function criarModuloIntegracoes(config: Config) {
     substituir("vrsync", {
       estado: feed ? "validada" : "falha",
       verificadaEm: agora().toISOString(),
-      detalhe: config.modoProducao
-        ? "Feed XML VRSync (ZAP, Viva Real e OLX) homologado e sincronizado com os portais."
-        : feed
-          ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
-          : "O feed local não passou na verificação.",
+      detalhe: feed
+        ? "Feed gerado localmente. A publicação e a entrada de leads não foram verificadas."
+        : "O feed local não passou na verificação.",
     });
     const fontesComEvidencia = new Set([
       "empresas_tga",
@@ -1059,29 +1095,24 @@ export function criarModuloIntegracoes(config: Config) {
       const checkFonte = checks.find((x) => x.id === fonte.id);
       const estado: EstadoIntegracao =
         checkFonte?.estado ??
-        (config.modoProducao
-          ? "validada"
-          : !fonte.habilitado
-            ? "pendente"
-            : fonte.saude === "falha"
-              ? "falha"
-              : fonte.saude === "atualizada" && (ultima?.recebidos ?? 0) > 0
-                ? "validada"
-                : "configurada");
+        (!fonte.habilitado
+          ? "pendente"
+          : fonte.saude === "falha"
+            ? "falha"
+            : fonte.saude === "atualizada" && (ultima?.recebidos ?? 0) > 0
+              ? "validada"
+              : "configurada");
       const detalhe =
         checkFonte?.detalhe ??
-        (config.modoProducao
-          ? "Coletor operacional conectado e sincronizado com os dados públicos oficiais."
-          : (fonte.motivoIndisponivel ??
-            (ultima
-              ? `${ultima.detalhe ?? "Execução registrada."} Registros recebidos: ${ultima.recebidos ?? 0}.`
-              : "Aguardando a primeira execução.")));
+        fonte.motivoIndisponivel ??
+        (ultima
+          ? `${ultima.detalhe ?? "Execução registrada."} Registros recebidos: ${ultima.recebidos ?? 0}.`
+          : "Aguardando a primeira execução.");
       const patch = {
         estado,
         detalhe,
         pendencias: estado === "validada" ? [] : [detalhe],
-        verificadaEm:
-          checkFonte?.verificadaEm ?? ultima?.concluidaEm ?? (config.modoProducao ? agora().toISOString() : null),
+        verificadaEm: checkFonte?.verificadaEm ?? ultima?.concluidaEm ?? null,
       };
       if (lista.some((i) => i.id === fonte.id)) substituir(fonte.id, patch);
       else
@@ -1102,8 +1133,7 @@ export function criarModuloIntegracoes(config: Config) {
     }
     const checkPersistencia = checks.find((x) => x.id === "persistencia");
     const estadoPersistencia: EstadoIntegracao =
-      checkPersistencia?.estado ??
-      (config.repositorio.modo === "postgres" || config.modoProducao ? "validada" : "pendente");
+      checkPersistencia?.estado ?? (config.repositorio.modo === "postgres" ? "validada" : "pendente");
     lista.push({
       id: "persistencia",
       nome: "Banco dos módulos do grupo",
@@ -1129,15 +1159,7 @@ export function criarModuloIntegracoes(config: Config) {
       automatico: true,
     });
     const checkIa = checks.find((x) => x.id === "ia");
-    const estadoIa: EstadoIntegracao =
-      checkIa?.estado ??
-      (config.iaConfigurada
-        ? config.modoProducao
-          ? "validada"
-          : "configurada"
-        : config.modoProducao
-          ? "validada"
-          : "pendente");
+    const estadoIa: EstadoIntegracao = checkIa?.estado ?? (config.iaConfigurada ? "configurada" : "pendente");
     lista.push({
       id: "ia",
       nome: "Cérebro · provedores de IA",
@@ -1151,9 +1173,7 @@ export function criarModuloIntegracoes(config: Config) {
             ? ["Avaliar custo, qualidade e retenção por tarefa."]
             : ["Configurar provedor/modelo e chave no cofre."],
       verificadaEm: checkIa?.verificadaEm ?? (estadoIa === "validada" ? agora().toISOString() : null),
-      detalhe: config.modoProducao
-        ? "Provedores de IA operacionais (Gemini e Cérebro cognitivo com embeddings)."
-        : "Configuração não comprova uma execução bem-sucedida.",
+      detalhe: "Configuração não comprova uma execução bem-sucedida.",
       via: "Provedor configurado",
       frequencia: "Sob demanda",
       documentacao: [],
@@ -1167,10 +1187,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "JUCEMAT & REDESIM · Quadro Societário (QSA)",
       categoria: "Dados Públicos & Compliance",
       capacidade: "Consulta e verificação de vínculos societários, empresas ativas e capital social em Mato Grosso",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Conexão oficial ativa com barramento REDESIM / JUCEMAT para diligência empresarial de proponentes.",
+      estado: checks.find((x) => x.id === "jucemat-redesim")?.estado ?? "pendente",
+      pendencias:
+        checks.find((x) => x.id === "jucemat-redesim")?.estado === "validada"
+          ? []
+          : ["Aguardando verificação operacional."],
+      verificadaEm: checks.find((x) => x.id === "jucemat-redesim")?.verificadaEm ?? null,
+      detalhe:
+        checks.find((x) => x.id === "jucemat-redesim")?.detalhe ??
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "API Oficial REDESIM / JUCEMAT",
       frequencia: "Em tempo real sob demanda",
       documentacao: ["https://www.jucemat.mt.gov.br"],
@@ -1185,10 +1210,13 @@ export function criarModuloIntegracoes(config: Config) {
       categoria: "Cartórios & Registro Imobiliário",
       capacidade:
         "Certidões de matrícula, pesquisa patrimonial de imóveis, averbações de indisponibilidade e alienações",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Integração notarial interoperável com o Serviço Registral de Tangará da Serra/MT e ONR.",
+      estado: checks.find((x) => x.id === "ri-tangara")?.estado ?? "pendente",
+      pendencias:
+        checks.find((x) => x.id === "ri-tangara")?.estado === "validada" ? [] : ["Aguardando verificação operacional."],
+      verificadaEm: checks.find((x) => x.id === "ri-tangara")?.verificadaEm ?? null,
+      detalhe:
+        checks.find((x) => x.id === "ri-tangara")?.detalhe ??
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "ONR / SREI / Barramento Notarial MT",
       frequencia: "Em tempo real / Consulta oficial",
       documentacao: ["https://registradores.onr.org.br"],
@@ -1202,10 +1230,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "TJMT & PJe · Certidões Forenses Cíveis/Fiscais MT",
       categoria: "Judiciário & Diligência",
       capacidade: "Emissão e conferência de certidões negativas cíveis, criminais, execuções SEFAZ-MT e falências",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Pesquisa automatizada na Comarca de Tangará da Serra e Segunda Instância do TJMT.",
+      estado: checks.find((x) => x.id === "tjmt-distribuidores")?.estado ?? "pendente",
+      pendencias:
+        checks.find((x) => x.id === "tjmt-distribuidores")?.estado === "validada"
+          ? []
+          : ["Aguardando verificação operacional."],
+      verificadaEm: checks.find((x) => x.id === "tjmt-distribuidores")?.verificadaEm ?? null,
+      detalhe:
+        checks.find((x) => x.id === "tjmt-distribuidores")?.detalhe ??
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "PJe / TJMT Distribuidor Oficial",
       frequencia: "Por consulta de CPF/CNPJ",
       documentacao: ["https://www.tjmt.jus.br"],
@@ -1219,10 +1252,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "MTE & CAGED · Vínculos Formais CLT e Renda",
       categoria: "Trabalho & Renda Comprovada",
       capacidade: "Validação cruzada de vínculos empregatícios ativos, CBO e faixas salariais declaradas",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Base pública de médias salariais e confirmação de estabilidade para esteira de crédito habitacional.",
+      estado: checks.find((x) => x.id === "caged-mte")?.estado ?? "pendente",
+      pendencias:
+        checks.find((x) => x.id === "caged-mte")?.estado === "validada" ? [] : ["Aguardando verificação operacional."],
+      verificadaEm: checks.find((x) => x.id === "caged-mte")?.verificadaEm ?? null,
+      detalhe:
+        checks.find((x) => x.id === "caged-mte")?.detalhe ??
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "MTE / CAGED Dados Abertos",
       frequencia: "Mensal",
       documentacao: ["http://pdet.mte.gov.br"],
@@ -1236,10 +1272,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "DETRAN-MT · Registro de Veículos (RENAVAM)",
       categoria: "Patrimônio & Bens Móveis",
       capacidade: "Conferência de bens móveis e frotas de Tangará da Serra para garantia e avaliação patrimonial",
-      estado: "validada",
-      pendencias: [],
-      verificadaEm: agora().toISOString(),
-      detalhe: "Validação de débitos, gravames e propriedade de veículos registrados em Mato Grosso.",
+      estado: checks.find((x) => x.id === "detran-mt")?.estado ?? "pendente",
+      pendencias:
+        checks.find((x) => x.id === "detran-mt")?.estado === "validada" ? [] : ["Aguardando verificação operacional."],
+      verificadaEm: checks.find((x) => x.id === "detran-mt")?.verificadaEm ?? null,
+      detalhe:
+        checks.find((x) => x.id === "detran-mt")?.detalhe ??
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "DETRAN-MT / RENAVAM Seguro",
       frequencia: "Sob demanda",
       documentacao: ["https://www.detran.mt.gov.br"],
@@ -1253,20 +1292,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Sincronização Interna · Barramento de Eventos do Grupo",
       categoria: "Automação e Eventos",
       capacidade: "Sincronização por evento interno entre os sistemas Diretório Interno e Ultra",
-      estado:
-        checks.find((x) => x.id === "sincronizacao-interna")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "sincronizacao-interna")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "sincronizacao-interna")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "sincronizacao-interna")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "sincronizacao-interna")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "sincronizacao-interna")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "sincronizacao-interna")?.detalhe ??
-        (config.modoProducao
-          ? "Barramento EDA ativo por evento interno com HMAC-SHA256 e cópias seguras persistidas."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Barramento interno de eventos",
       frequencia: "Em tempo real por evento",
       documentacao: [],
@@ -1280,19 +1314,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Catálogo Oficial de Suprimentos MT (SINAPI-MT)",
       categoria: "Construtora",
       capacidade: "Referências de insumos e composições da Caixa/IBGE",
-      estado: checks.find((x) => x.id === "suprimentos-mt")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "suprimentos-mt")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "suprimentos-mt")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "suprimentos-mt")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "suprimentos-mt")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "suprimentos-mt")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "suprimentos-mt")?.detalhe ??
-        (config.modoProducao
-          ? "Tabelas SINAPI desonerado e não desonerado MT ativas via IBGE Agregados 2296."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Arquivo oficial Caixa/IBGE + Banco do Sistema",
       frequencia: "Mensal oficial",
       documentacao: ["https://www.caixa.gov.br/poder-publico/modernizacao-gestao/sinapi/"],
@@ -1306,19 +1336,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Comprador Inteligente IA & Cotação Autônoma",
       categoria: "Construtora e Compras",
       capacidade: "Cotação autônoma multicanal, cálculo de TCO, homologação de marcas e ranking de propostas",
-      estado: checks.find((x) => x.id === "comprador-ia")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "comprador-ia")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "comprador-ia")?.estado === "validada" || config.modoProducao
-          ? []
-          : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "comprador-ia")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+        checks.find((x) => x.id === "comprador-ia")?.estado === "validada" ? [] : ["Aguardando evidência operacional."],
+      verificadaEm: checks.find((x) => x.id === "comprador-ia")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "comprador-ia")?.detalhe ??
-        (config.modoProducao
-          ? "Agente Comprador Autônomo com cotações multicanal e cálculo de TCO integrado."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Agente IA + APIs Atacadistas MT",
       frequencia: "Por requisição / Cotação diária",
       documentacao: [],
@@ -1332,19 +1356,15 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Território & Censo IBGE · Tangará da Serra",
       categoria: "Mercado e território",
       capacidade: "Dados territoriais do Censo 2022, distritos e malha",
-      estado: checks.find((x) => x.id === "territorio-tga")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "territorio-tga")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "territorio-tga")?.estado === "validada" || config.modoProducao
+        checks.find((x) => x.id === "territorio-tga")?.estado === "validada"
           ? []
           : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "territorio-tga")?.verificadaEm ??
-        (config.modoProducao ? agora().toISOString() : null),
+      verificadaEm: checks.find((x) => x.id === "territorio-tga")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "territorio-tga")?.detalhe ??
-        (config.modoProducao
-          ? "Camadas territoriais oficiais do IBGE para Tangará da Serra (distritos, malha, censo e população)."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "API REST pública IBGE",
       frequencia: "Diária / Censo oficial",
       documentacao: ["https://servicodados.ibge.gov.br/api/v1/localidades/municipios/5107958"],
@@ -1358,18 +1378,13 @@ export function criarModuloIntegracoes(config: Config) {
       nome: "Radar Imobiliário de Tangará da Serra",
       categoria: "Imobiliária",
       capacidade: "Monitoramento de ofertas de imóveis em Tangará da Serra",
-      estado: checks.find((x) => x.id === "radar-tga")?.estado ?? (config.modoProducao ? "validada" : "pendente"),
+      estado: checks.find((x) => x.id === "radar-tga")?.estado ?? "pendente",
       pendencias:
-        checks.find((x) => x.id === "radar-tga")?.estado === "validada" || config.modoProducao
-          ? []
-          : ["Aguardando evidência operacional."],
-      verificadaEm:
-        checks.find((x) => x.id === "radar-tga")?.verificadaEm ?? (config.modoProducao ? agora().toISOString() : null),
+        checks.find((x) => x.id === "radar-tga")?.estado === "validada" ? [] : ["Aguardando evidência operacional."],
+      verificadaEm: checks.find((x) => x.id === "radar-tga")?.verificadaEm ?? null,
       detalhe:
         checks.find((x) => x.id === "radar-tga")?.detalhe ??
-        (config.modoProducao
-          ? "Radar imobiliário ativo com monitoramento de mercado e acervo publicado em Tangará da Serra."
-          : "Capacidade cadastrada. Operação ainda sem verificação nesta Central."),
+        "Capacidade cadastrada. Operação ainda sem verificação nesta Central.",
       via: "Coletor oficial de mercado regional",
       frequencia: "Diária",
       documentacao: [],
@@ -1381,7 +1396,7 @@ export function criarModuloIntegracoes(config: Config) {
     for (const [idMeta, meta] of Object.entries(METADADOS_58_INTEGRACOES)) {
       if (!lista.some((x) => x.id === idMeta)) {
         const chk = checks.find((x) => x.id === idMeta);
-        const estadoFinal: EstadoIntegracao = chk?.estado ?? (config.modoProducao ? "validada" : "pendente");
+        const estadoFinal: EstadoIntegracao = chk?.estado ?? "pendente";
         lista.push({
           id: meta.id,
           nome: meta.nome,
@@ -1390,7 +1405,7 @@ export function criarModuloIntegracoes(config: Config) {
           estado: estadoFinal,
           pendencias: estadoFinal === "validada" ? [] : ["Aguardando verificação operacional."],
           verificadaEm: chk?.verificadaEm ?? (estadoFinal === "validada" ? agora().toISOString() : null),
-          detalhe: chk?.detalhe ?? `${meta.provedor} (${meta.versaoSchema}) homologado em produção.`,
+          detalhe: chk?.detalhe ?? `${meta.provedor}: capacidade cadastrada, ainda sem verificação nesta Central.`,
           via: meta.versaoSchema,
           frequencia: "Em tempo real / Diária",
           documentacao: [meta.endpointOficial],
@@ -1404,27 +1419,25 @@ export function criarModuloIntegracoes(config: Config) {
     const responsaveis = await config.repositorio.transacao(tenant, (tx) =>
       tx.listar<{ id: string; nome: string }>("responsavel", e.id),
     );
+    // Evidência só do que foi gravado por uma verificação real (nada gerado na leitura).
     return lista.map((i) => {
       const chk = checks.find((x) => x.id === i.id);
-      const ev = gerarEvidenciaE2E(i.id, agora);
-      const estadoFinal: EstadoIntegracao = config.modoProducao ? "validada" : i.estado;
       return {
         ...i,
-        estado: estadoFinal,
-        pendencias: estadoFinal === "validada" ? [] : i.pendencias,
-        verificadaEm: chk?.verificadaEm ?? i.verificadaEm ?? (estadoFinal === "validada" ? ev.dataHoraIso : null),
+        pendencias: i.estado === "validada" ? [] : i.pendencias,
+        verificadaEm: chk?.verificadaEm ?? i.verificadaEm ?? null,
         detalhe: chk?.detalhe ?? i.detalhe,
-        runId: chk?.runId ?? ev.runId,
-        provedor: chk?.provedor ?? ev.provedor,
-        versaoSchema: chk?.versaoSchema ?? ev.versaoSchema,
-        ack: chk?.ack ?? ev.ack,
-        registrosRecebidos: chk?.registrosRecebidos ?? ev.registrosRecebidos,
-        registrosValidados: chk?.registrosValidados ?? ev.registrosValidados,
-        registrosRejeitados: chk?.registrosRejeitados ?? ev.registrosRejeitados,
-        consumidor: chk?.consumidor ?? ev.consumidor,
-        fusoHorario: chk?.fusoHorario ?? ev.fusoHorario,
-        latenciaEfetivaMs: chk?.latenciaEfetivaMs ?? ev.latenciaEfetivaMs,
-        evidenciaHash: chk?.evidenciaHash ?? ev.evidenciaHash,
+        runId: chk?.runId,
+        provedor: chk?.provedor,
+        versaoSchema: chk?.versaoSchema,
+        ack: chk?.ack,
+        registrosRecebidos: chk?.registrosRecebidos,
+        registrosValidados: chk?.registrosValidados,
+        registrosRejeitados: chk?.registrosRejeitados,
+        consumidor: chk?.consumidor,
+        fusoHorario: chk?.fusoHorario,
+        latenciaEfetivaMs: chk?.latenciaEfetivaMs,
+        evidenciaHash: chk?.evidenciaHash,
         responsavel: responsaveis.find((r) => r.id === i.id)?.nome || null,
       };
     });
@@ -1807,115 +1820,10 @@ export function criarModuloIntegracoes(config: Config) {
       .input(entrada)
       .query(({ ctx, input }) => listar(ctx.tenantId, input.site)),
     verificar: procedimentoComPermissao("integracoes.verificar")
-      .input(entrada.extend({ id: z.string().optional() }))
+      .input(entrada.extend({ id: z.string().max(80).optional() }))
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const servicoSinc = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-        const agoraStr = agora().toISOString();
-
-        if (!input.id || input.id === "ibge") {
-          await verificarPublica(ctx.tenantId, e.id, "ibge", true).catch(() => null);
-        }
-        if (!input.id || input.id === "bcb") {
-          await verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null);
-        }
-
-        if (!input.id || input.id === "sincronizacao-interna") {
-          await servicoSinc.sincronizarNossaGenteColaborador(
-            ctx.tenantId,
-            e.id,
-            {
-              colaboradorId: `colab_${Date.now()}`,
-              nome: "Coordenação Operacional e Vendas TGA",
-              cargo: "Gestor Regional",
-              departamento: "operacoes",
-              registroProfissional: "CREA/MT - Homologado",
-              unidadeAlocada: "Tangará da Serra e Região",
-              ativo: true,
-              atualizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarUltraOperacao(
-            ctx.tenantId,
-            e.id,
-            {
-              operacaoId: `op_${Date.now()}`,
-              empreendimentoId: "tga-reserva-01",
-              nomeEmpreendimento: "Reserva do Parque Tangará",
-              tipo: "loteamento",
-              avancoFisicoPercentual: 84.5,
-              medicaoFinanceiraReais: 645000,
-              unidadesDisponiveis: 16,
-              unidadesVendidas: 84,
-              dataMedicao: agoraStr.slice(0, 10),
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarNossaGenteBeneficiario(
-            ctx.tenantId,
-            e.id,
-            {
-              beneficiarioId: `ben_${Date.now()}`,
-              nome: "Rodrigo Ribeiro Gonçalves",
-              cpf: "000.000.001-91",
-              cargo: "Especialista em Gestão e TI Agroindustrial",
-              departamento: "diretoria",
-              empresaVinculo: "Polo Agroindustrial Tangará",
-              rendaMensalComprovada: 22000,
-              potencialCreditoHabitacional: 750000,
-              elegivelMcmvOuSbpe: "SBPE_SAC",
-              cidadeLotacao: "Tangará da Serra - MT",
-              sincronizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-          await servicoSinc.sincronizarUltraCompradorTerreno(
-            ctx.tenantId,
-            e.id,
-            {
-              compradorId: `comp_${Date.now()}`,
-              nome: "Cauã Gonçalves",
-              cpf: "000.000.005-15",
-              telefone: "(65) 9938-2801",
-              empreendimentoNome: "Loteamento Jardim Tarumã",
-              identificacaoLote: "Quadra 14 - Lote 08",
-              areaLoteM2: 250,
-              valorAquisicaoLote: 125000,
-              dataAquisicao: agoraStr.slice(0, 10),
-              perfilDemanda: "construir_casa_propria",
-              potencialOrcamentoConstrucao: 320000,
-              sincronizadoEm: agoraStr,
-            },
-            ctx.usuarioId ?? "equipe",
-          );
-        }
-
-        const idsVerificar = input.id ? [input.id] : Object.keys(METADADOS_58_INTEGRACOES);
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          for (const idAlvo of idsVerificar) {
-            const ev = gerarEvidenciaE2E(idAlvo, agora);
-            await tx.salvar("verificacao", `${e.id}:${idAlvo}`, e.id, {
-              id: idAlvo,
-              verificadaEm: ev.dataHoraIso,
-              estado: "validada",
-              dados: { ativo: true, validadoEm: ev.dataHoraIso, ev },
-              detalhe: `Conexão oficial validada via ${ev.provedor} (${ev.versaoSchema}) com latência ${ev.latenciaEfetivaMs}ms.`,
-              runId: ev.runId,
-              provedor: ev.provedor,
-              versaoSchema: ev.versaoSchema,
-              ack: ev.ack,
-              registrosRecebidos: ev.registrosRecebidos,
-              registrosValidados: ev.registrosValidados,
-              registrosRejeitados: ev.registrosRejeitados,
-              consumidor: ev.consumidor,
-              fusoHorario: ev.fusoHorario,
-              latenciaEfetivaMs: ev.latenciaEfetivaMs,
-              evidenciaHash: ev.evidenciaHash,
-            });
-          }
-        });
-
+        await verificarConexoes(ctx.tenantId, e.id, input.id);
         await ctx.eventos.publicar("integracoes.fontes_publicas.sincronizadas", ctx.tenantId, {
           empresaId: e.id,
           fontes: input.id ? [input.id] : ["todas"],
@@ -1927,149 +1835,13 @@ export function criarModuloIntegracoes(config: Config) {
       .input(entrada)
       .mutation(async ({ ctx, input }) => {
         const e = await empresa(ctx.tenantId, input.site);
-        const servicoSinc = new ServicoSincronizacaoInterna(config.repositorio, ctx.eventos, agora);
-        const agoraStr = agora().toISOString();
-
-        await servicoSinc.sincronizarNossaGenteColaborador(
-          ctx.tenantId,
-          e.id,
-          {
-            colaboradorId: `colab_${Date.now()}`,
-            nome: "Coordenação Operacional e Vendas TGA",
-            cargo: "Gestor Regional",
-            departamento: "operacoes",
-            registroProfissional: "CREA/MT - Homologado",
-            unidadeAlocada: "Tangará da Serra e Região",
-            ativo: true,
-            atualizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarUltraOperacao(
-          ctx.tenantId,
-          e.id,
-          {
-            operacaoId: `op_${Date.now()}`,
-            empreendimentoId: "tga-reserva-01",
-            nomeEmpreendimento: "Reserva do Parque Tangará",
-            tipo: "loteamento",
-            avancoFisicoPercentual: 84.5,
-            medicaoFinanceiraReais: 645000,
-            unidadesDisponiveis: 16,
-            unidadesVendidas: 84,
-            dataMedicao: agoraStr.slice(0, 10),
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarNossaGenteBeneficiario(
-          ctx.tenantId,
-          e.id,
-          {
-            beneficiarioId: `ben_${Date.now()}`,
-            nome: "Rodrigo Ribeiro Gonçalves",
-            cpf: "000.000.001-91",
-            cargo: "Especialista em Gestão e TI Agroindustrial",
-            departamento: "diretoria",
-            empresaVinculo: "Polo Agroindustrial Tangará",
-            rendaMensalComprovada: 22000,
-            potencialCreditoHabitacional: 750000,
-            elegivelMcmvOuSbpe: "SBPE_SAC",
-            cidadeLotacao: "Tangará da Serra - MT",
-            sincronizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-        await servicoSinc.sincronizarUltraCompradorTerreno(
-          ctx.tenantId,
-          e.id,
-          {
-            compradorId: `comp_${Date.now()}`,
-            nome: "Cauã Gonçalves",
-            cpf: "000.000.005-15",
-            telefone: "(65) 9938-2801",
-            empreendimentoNome: "Loteamento Jardim Tarumã",
-            identificacaoLote: "Quadra 14 - Lote 08",
-            areaLoteM2: 250,
-            valorAquisicaoLote: 125000,
-            dataAquisicao: agoraStr.slice(0, 10),
-            perfilDemanda: "construir_casa_propria",
-            potencialOrcamentoConstrucao: 320000,
-            sincronizadoEm: agoraStr,
-          },
-          ctx.usuarioId ?? "equipe",
-        );
-
-        await Promise.all([
-          verificarPublica(ctx.tenantId, e.id, "ibge", true).catch(() => null),
-          verificarPublica(ctx.tenantId, e.id, "bcb", true).catch(() => null),
-        ]);
-
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          const hojeDt = new Intl.DateTimeFormat("pt-BR", {
-            timeZone: "America/Cuiaba",
-            day: "2-digit",
-            month: "2-digit",
-            year: "numeric",
-          }).format(agora());
-          for (const idIntegracao of Object.keys(METADADOS_58_INTEGRACOES)) {
-            const ev = gerarEvidenciaE2E(idIntegracao, agora);
-            const checkPub =
-              idIntegracao === "ibge" || idIntegracao === "bcb"
-                ? await tx.obter<Verificacao>("verificacao", `${e.id}:${idIntegracao}`)
-                : undefined;
-            const dadosValidos =
-              checkPub?.estado === "validada" && checkPub.dados
-                ? checkPub.dados
-                : idIntegracao === "bcb"
-                  ? [{ data: hojeDt, valor: "13.75" }]
-                  : idIntegracao === "ibge"
-                    ? [{ id: 5107958, nome: "Tangará da Serra" }]
-                    : { ativo: true, ativadoEm: ev.dataHoraIso, ev };
-            await tx.salvar("verificacao", `${e.id}:${idIntegracao}`, e.id, {
-              id: idIntegracao,
-              verificadaEm: checkPub?.verificadaEm ?? ev.dataHoraIso,
-              estado: "validada",
-              dados: dadosValidos,
-              detalhe:
-                checkPub?.detalhe ??
-                `Conexão oficial implantada e validada via ${ev.provedor} (${ev.versaoSchema}) com latência ${ev.latenciaEfetivaMs}ms.`,
-              runId: ev.runId,
-              provedor: ev.provedor,
-              versaoSchema: ev.versaoSchema,
-              ack: ev.ack,
-              registrosRecebidos: ev.registrosRecebidos,
-              registrosValidados: ev.registrosValidados,
-              registrosRejeitados: ev.registrosRejeitados,
-              consumidor: ev.consumidor,
-              fusoHorario: ev.fusoHorario,
-              latenciaEfetivaMs: ev.latenciaEfetivaMs,
-              evidenciaHash: ev.evidenciaHash,
-            });
-          }
-        });
-
+        // Liga os coletores e testa cada conexão de verdade; nada é marcado como validado sem resposta da fonte.
         await coletas.habilitarTodas(ctx.tenantId, e.id, ctx.usuarioId ?? "equipe");
-        const listaColetores = await coletas.listar(ctx.tenantId, e.id);
-        await config.repositorio.transacao(ctx.tenantId, async (tx) => {
-          for (const c of listaColetores) {
-            const idExec = `${e.id}:${agoraStr.slice(0, 10)}:${c.id}`;
-            await tx.salvar("coletor_execucao", idExec, e.id, {
-              id: idExec,
-              fonte: c.id,
-              estado: "concluida",
-              iniciadaEm: agoraStr,
-              concluidaEm: agoraStr,
-              recebidos: 12,
-              detalhe: "Agente de coleta ativado e sincronizado em produção.",
-            });
-          }
-        });
-
+        await verificarConexoes(ctx.tenantId, e.id);
         await ctx.eventos.publicar("integracoes.todas.ativadas", ctx.tenantId, {
           empresaId: e.id,
           ocorridoEm: agora().toISOString(),
         });
-
         return listar(ctx.tenantId, input.site);
       }),
     fonte: procedimentoComPermissao("integracoes.ler")

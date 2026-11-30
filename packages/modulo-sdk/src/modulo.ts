@@ -17,6 +17,20 @@ export interface FerramentaAgente<E extends z.ZodType = z.ZodType> {
   executar(ctx: ContextoPlataforma & { tenantId: string }, entrada: z.infer<E>): Promise<unknown>;
 }
 
+/**
+ * Agente de IA que o módulo declara: o que faz, quando roda, quem aprova e quais ferramentas usa. É a única
+ * fonte da lista de agentes que a plataforma mostra (nada de vitrine com agente que não existe no código).
+ */
+export interface AgenteDeclarado {
+  id: string;
+  nome: string;
+  resumo: string;
+  gatilho: string;
+  aprovacao: string;
+  /** Nomes das ferramentas (FerramentaAgente ou rotinas do módulo) que o agente usa. */
+  ferramentas: string[];
+}
+
 export interface DependenciasModulo {
   db: unknown;
   eventos: BarramentoEventos;
@@ -36,6 +50,8 @@ export interface DefinicaoModulo {
   eventosConsumidos?: Record<string, TratadorEvento>;
   router: RouterModulo;
   ferramentas?: FerramentaAgente[];
+  /** Agentes de IA que o módulo realmente executa. */
+  agentes?: AgenteDeclarado[];
   /** Chamado na inicialização: registrar serviços, assinaturas extras etc. */
   iniciar?(deps: DependenciasModulo): void | Promise<void>;
 }

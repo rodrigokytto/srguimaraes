@@ -18,6 +18,7 @@ export { reprocessarEventosPedidos } from "./eventos-pedido.ts";
 
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { CATALOGO_AGENTES } from "./agentes.ts";
 import { correspondeOferta, type OfertaComparavel } from "./correspondencias.ts";
 import { gravarMetadadosCrm, type ItemHistoricoMovimentacao, validarPassagemEtapa } from "./crm-metadados.ts";
 import {
@@ -1776,6 +1777,14 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     eventosPublicados: Object.values(EVENTOS_IMOBILIARIA),
     router: routerImobiliaria,
     ferramentas,
+    agentes: CATALOGO_AGENTES.map((a) => ({
+      id: a.id,
+      nome: a.nome,
+      resumo: a.resumo,
+      gatilho: a.gatilho,
+      aprovacao: a.aprovacao,
+      ferramentas: a.ferramentas,
+    })),
     iniciar(deps) {
       eventos = deps.eventos;
       deps.servicos.registrar("imobiliaria.comercial", comercial);

@@ -5,6 +5,7 @@ import { buscarCatalogo, type ItemCatalogoFiscal } from "../lib/catalogoObras";
 import { consultarCepBrasil, formatarCep, type ResultadoCep } from "../lib/cepsBrasil";
 import { BAIRROS_TANGARA, buscarBairroPorCepTangara } from "../lib/cepsTangara";
 import { reais } from "../lib/formato";
+import { carregarSinapiResolve, sinapiParaItemCatalogo } from "../lib/resolveApi";
 import { adicionarOrdemManualErp, TECNICO_A_DEFINIR, TECNICOS_TANGARA } from "../lib/resolveStorage";
 
 interface ModalOrcamentoBalcaoProps {
@@ -93,22 +94,20 @@ export default function ModalOrcamentoBalcaoWhatsappErpKytto({
     }
   };
 
-  // Carregar dados de 7.501 itens sob demanda
+  // Tabela SINAPI vigente carregada pela equipe no servidor, sob demanda (vazia antes da primeira carga).
   const carregarAcervoSeNecessario = async () => {
     if (itensCarregados.length > 0) return itensCarregados;
     try {
       setBuscando(true);
-      const res = await fetch("/dados/catalogo-resolve-completo-7500.json");
-      if (res.ok) {
-        const dados = await res.json();
-        setItensCarregados(dados);
-        setBuscando(false);
-        return dados;
-      }
+      const { referencia, itens } = await carregarSinapiResolve();
+      const dados = referencia ? itens.map((i) => sinapiParaItemCatalogo(i, referencia)) : [];
+      setItensCarregados(dados);
+      return dados;
     } catch (_e) {
+      return [];
+    } finally {
       setBuscando(false);
     }
-    return [];
   };
 
   const handleBuscarAcervo = async (termo: string) => {

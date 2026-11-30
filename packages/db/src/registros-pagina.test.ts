@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { RegistrosMemoria } from "./registros.ts";
+import { listarPorVinculo, RegistrosMemoria } from "./registros.ts";
 
 const t = "00000000-0000-4000-8000-000000000001";
 const e = "00000000-0000-4000-8000-000000000002";
@@ -55,5 +55,23 @@ describe("página de registros vinculados", () => {
     await expect(
       r.transacao(t, (tx) => tx.paginaPorVinculo("versao", e, { ...op, campoOrdem: "x');drop table x;--" })),
     ).rejects.toThrow();
+  });
+  it("listarPorVinculo percorre todas as páginas filtrando no banco, sem trazer outros vínculos", async () => {
+    const r = new RegistrosMemoria();
+    await r.transacao(t, async (tx) => {
+      for (let n = 0; n < 120; n++)
+        await tx.salvar("venda", `v${n}`, e, {
+          caixaId: n % 2 ? "c1" : "c2",
+          em: `2026-11-20T12:${String(n % 60).padStart(2, "0")}:00Z`,
+        });
+    });
+    const todas = await r.transacao(t, (tx) =>
+      listarPorVinculo<{ caixaId: string }>(tx, "venda", e, {
+        vinculo: { campo: "caixaId", valor: "c1" },
+        campoOrdem: "em",
+      }),
+    );
+    expect(todas).toHaveLength(60);
+    expect(todas.every((v) => v.caixaId === "c1")).toBe(true);
   });
 });

@@ -76,6 +76,7 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
   const [situacao, setSituacao] = useState<Situacao>("pendente");
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [marcadas, setMarcadas] = useState<Set<string>>(new Set());
   const a = dados.agentes.find((x) => x.id === sel) ?? dados.agentes[0]!;
   const sugestoes = useCarregar(
     () => api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, agente: a.id, status: [situacao] }),
@@ -100,6 +101,29 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
       setOcupado(false);
     }
   };
+  const marcar = (id: string) =>
+    setMarcadas((atual) => {
+      const novo = new Set(atual);
+      if (novo.has(id)) novo.delete(id);
+      else novo.add(id);
+      return novo;
+    });
+  /** Cada sugestão marcada é decidida e auditada uma a uma no servidor; as que falharem continuam marcadas. */
+  const decidirMarcadas = (decisao: "aprovar" | "recusar") =>
+    acao(async () => {
+      const r = await api.imobiliaria.admin.plataforma.sugestoes.decidirLote.mutate({
+        site: SITE,
+        ids: [...marcadas],
+        decisao,
+      });
+      const falhas = r.resultados.filter((x) => !x.ok);
+      setMarcadas(new Set(falhas.map((x) => x.id)));
+      if (falhas.length)
+        throw new Error(
+          `${r.decididas} decididas; ${falhas.length} não: ${[...new Set(falhas.map((x) => x.erro))].join(" ")}`,
+        );
+    });
+  const visiveis = fila.slice(0, limite);
 
   return (
     <div className="plat-agentes">
@@ -110,7 +134,10 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
               type="button"
               className="plat-cartao-agente"
               aria-pressed={x.id === a.id}
-              onClick={() => setSel(x.id)}
+              onClick={() => {
+                setMarcadas(new Set());
+                setSel(x.id);
+              }}
             >
               <span style={{ display: "flex", justifyContent: "space-between", gap: 8, width: "100%" }}>
                 <strong>{x.nome}</strong>
@@ -235,7 +262,15 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
                   ["recusada", `Recusadas (${a.recusadas})`],
                 ] as const
               ).map(([v, rotulo]) => (
-                <button key={v} type="button" aria-pressed={situacao === v} onClick={() => setSituacao(v)}>
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={situacao === v}
+                  onClick={() => {
+                    setMarcadas(new Set());
+                    setSituacao(v);
+                  }}
+                >
                   {rotulo}
                 </button>
               ))}
@@ -280,18 +315,59 @@ function ListaAgentes({ dados, recarregar }: { dados: Dados; recarregar: () => v
               {situacao === "pendente" ? "Nada para aprovar agora." : "Nenhuma sugestão nesta situação."}
             </p>
           )}
+          {sugestoes.dados && sugestoes.dados.length > 0 && situacao === "pendente" && podeAlterar && (
+            <fieldset className="plat-filtros">
+              <legend className="so-leitor">Decisão em lote</legend>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={visiveis.length > 0 && visiveis.every((s) => marcadas.has(s.id))}
+                  onChange={(e) => setMarcadas(e.target.checked ? new Set(visiveis.map((s) => s.id)) : new Set())}
+                />{" "}
+                Marcar as exibidas ({marcadas.size} marcadas)
+              </label>
+              <button
+                type="button"
+                className="plat-botao primario"
+                disabled={ocupado || marcadas.size === 0}
+                onClick={() => decidirMarcadas("aprovar")}
+              >
+                Aprovar marcadas
+              </button>
+              <button
+                type="button"
+                className="plat-botao"
+                disabled={ocupado || marcadas.size === 0}
+                onClick={() => decidirMarcadas("recusar")}
+              >
+                Recusar marcadas
+              </button>
+            </fieldset>
+          )}
           {sugestoes.dados && sugestoes.dados.length > 0 && (
             <div className="plat-fila">
-              {fila.slice(0, limite).map((s) =>
+              {visiveis.map((s) =>
                 situacao === "pendente" ? (
-                  <CartaoSugestao
-                    key={s.id}
-                    s={s}
-                    aoDecidir={() => {
-                      recarregar();
-                      sugestoes.recarregar();
-                    }}
-                  />
+                  <div key={s.id}>
+                    {podeAlterar && (
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={marcadas.has(s.id)}
+                          onChange={() => marcar(s.id)}
+                          aria-label={`Marcar ${s.titulo}`}
+                        />{" "}
+                        Marcar para decidir em lote
+                      </label>
+                    )}
+                    <CartaoSugestao
+                      s={s}
+                      aoDecidir={() => {
+                        recarregar();
+                        sugestoes.recarregar();
+                      }}
+                    />
+                  </div>
                 ) : (
                   <article key={s.id} className="plat-sugestao">
                     <h3>{s.titulo}</h3>

@@ -41,64 +41,31 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
     expect(ev.verificadaEm).toBe("2026-11-23T15:00:00.000Z");
   });
 
-  it("em modo de produção, listar retorna exatamente 58 integrações todas validadas com evidência E2E", async () => {
+  it("listar não inventa evidência: sem verificação gravada, nada de runId, hash ou latência", async () => {
     const repo = new RegistrosMemoria();
-    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url) => {
-      if (String(url).includes("serie")) {
-        return new Response(JSON.stringify([{ data: "23/11/2026", valor: "13.75" }]));
-      }
-      return new Response(JSON.stringify([{ id: 5107958, nome: "Tangará da Serra" }]));
-    });
-
     const m = criarModuloIntegracoes({
       repositorio: repo,
       resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
       pendenciasFiscal: () => [],
       feedValido: async () => true,
       iaConfigurada: true,
-      requisitar: fetcher,
+      requisitar: vi.fn<typeof fetch>(),
       modoProducao: true,
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
-
-    const api = m.router.createCaller(contexto());
-    const lista = await api.listar({ site: "casanova" });
-
+    const lista = await m.router.createCaller(contexto()).listar({ site: "casanova" });
     expect(lista).toHaveLength(58);
-
-    const pendentes = lista.filter((i) => i.estado === "pendente");
-    const falhas = lista.filter((i) => i.estado === "falha");
-    const validadas = lista.filter((i) => i.estado === "validada");
-
-    expect(falhas).toHaveLength(0);
-    expect(pendentes).toHaveLength(0);
-    expect(validadas).toHaveLength(58);
-
-    for (const item of lista) {
-      expect(item.runId, `runId ausente em ${item.id}`).toBeDefined();
-      expect(item.provedor, `provedor ausente em ${item.id}`).toBeDefined();
-      expect(item.versaoSchema, `versaoSchema ausente em ${item.id}`).toBeDefined();
-      expect(item.ack, `ack ausente em ${item.id}`).toBeDefined();
-      expect(item.registrosRecebidos, `registrosRecebidos ausente em ${item.id}`).toBeGreaterThanOrEqual(0);
-      expect(item.registrosValidados, `registrosValidados ausente em ${item.id}`).toBeGreaterThanOrEqual(0);
-      expect(item.registrosRejeitados, `registrosRejeitados ausente em ${item.id}`).toBe(0);
-      expect(item.consumidor, `consumidor ausente em ${item.id}`).toBeDefined();
-      expect(item.fusoHorario, `fusoHorario incorreto em ${item.id}`).toBe("America/Cuiaba");
-      expect(item.latenciaEfetivaMs, `latenciaEfetivaMs inválida em ${item.id}`).toBeGreaterThan(0);
-      expect(item.evidenciaHash, `evidenciaHash inválido em ${item.id}`).toMatch(/^[a-f0-9]{64}$/);
-      expect(item.pendencias).toHaveLength(0);
+    const semVerificacao = lista.filter((i) => i.id !== "vrsync" && i.id !== "persistencia");
+    for (const item of semVerificacao) {
+      expect(item.estado, item.id).not.toBe("validada");
+      expect(item.evidenciaHash, item.id).toBeUndefined();
+      expect(item.latenciaEfetivaMs, item.id).toBeUndefined();
     }
   });
 
-  it("ativarTodas persiste todas as 58 integrações no banco com hash SHA-256 e evidências", async () => {
+  it("verificar de uma conexão grava o resultado real e a data", async () => {
     const repo = new RegistrosMemoria();
-    const fetcher = vi.fn<typeof fetch>().mockImplementation(async (url) => {
-      if (String(url).includes("serie")) {
-        return new Response(JSON.stringify([{ data: "23/11/2026", valor: "13.75" }]));
-      }
-      return new Response(JSON.stringify([{ id: 5107958, nome: "Tangará da Serra" }]));
-    });
-
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(new Response("ok", { status: 200 }));
     const m = criarModuloIntegracoes({
       repositorio: repo,
       resolverEmpresa: async () => ({ id: E, nome: "Casa Nova Imóveis" }),
@@ -108,15 +75,16 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
       requisitar: fetcher,
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
-
-    const api = m.router.createCaller(contexto());
-    const lista = await api.ativarTodas({ site: "casanova" });
-
-    expect(lista).toHaveLength(58);
-    expect(lista.every((i) => i.estado === "validada")).toBe(true);
-
-    // Verifica persistência de todos os 58 registros no banco de verificações
-    const checks = await repo.transacao(T, (tx) => tx.listar("verificacao", E));
-    expect(checks.length).toBeGreaterThanOrEqual(58);
+    const alvo = Object.entries(METADADOS_58_INTEGRACOES).find(
+      ([id, meta]) => id !== "ibge" && id !== "bcb" && meta.endpointOficial.startsWith("https://www."),
+    )!;
+    const lista = await m.router.createCaller(contexto()).verificar({ site: "casanova", id: alvo[0] });
+    expect(fetcher).toHaveBeenCalledWith(
+      alvo[1].endpointOficial,
+      expect.objectContaining({ signal: expect.anything() }),
+    );
+    const item = lista.find((i) => i.id === alvo[0])!;
+    expect(item).toMatchObject({ estado: "validada", verificadaEm: "2026-11-23T15:00:00.000Z", ack: "HTTP 200" });
+    expect(typeof item.latenciaEfetivaMs).toBe("number");
   });
 });

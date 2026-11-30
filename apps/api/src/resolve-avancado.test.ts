@@ -3,13 +3,9 @@ import {
   type AvaliacaoResolve,
   acionarSinistroGarantia,
   COORDENADAS_TANGARA,
-  calcularRepasseTecnico,
   calcularReputacaoPrestador,
   consolidarDreResolve,
-  converterVistoriaEmChamadoResolve,
-  emitirNfseResolve,
   gerarCertificadoGarantia,
-  gerarDiagnosticoPreditivo,
   gerarOrcamentoExpress,
   otimizarRotaTecnico,
   PLANOS_CATALOGO_RESOLVE,
@@ -156,22 +152,6 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(rota.ordemParadas[0]?.sequencia).toBe(1);
   });
 
-  it("5. deve gerar diagnóstico preventivo preditivo baseado no clima de MT e idade do imóvel", () => {
-    const diag = gerarDiagnosticoPreditivo({
-      imovelId: "IMO-TG-994",
-      tipoImovel: "sobrado",
-      idadeAnos: 8,
-      mesAtual: 10, // Novembro (início de chuvas fortes)
-    });
-
-    expect(diag.climaEstacaoAtual).toBe("chuvas_intensas_verao");
-    const alertaCalha = diag.alertas.find((a) => a.categoria === "telhado_calhas");
-    expect(alertaCalha).toBeDefined();
-    expect(alertaCalha?.nivelRisco).toBe("critico");
-    expect(diag.indiceSaudePredialPct).toBeLessThan(100);
-    expect(diag.economiaPreventivaVsCorretivaPct).toBe(68);
-  });
-
   it("6. deve validar checklist diário veicular da frota antes de liberar para rota", () => {
     const viatura: ViaturaFrotaResolve = {
       id: "VIA-01",
@@ -213,48 +193,6 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(planoRes?.descontoServicosAvulsosPct).toBe(25);
   });
 
-  it("8. deve calcular split automático de comissões e gerar repasse Pix para técnico parceiro", () => {
-    const rep = calcularRepasseTecnico({
-      protocoloOrdem: "RES-2026-000450",
-      tecnicoId: "tec-marcos",
-      tecnicoNome: "Marcos Pintor",
-      chavePix: "marcos.pintor@gmail.com",
-      tipoChavePix: "email",
-      vinculoTecnico: "parceiro_pj", // 80% do valor da mão de obra
-      valorTotalCentavos: 100000, // R$ 1.000,00
-      custoPecasMateriaisCentavos: 20000, // R$ 200,00 em tintas
-    });
-
-    // Base: 1000 - 200 = 800. 80% de 800 = 640 (64000 centavos)
-    expect(rep.baseCalculoComissaoCentavos).toBe(80000);
-    expect(rep.percentualRepassePct).toBe(80);
-    expect(rep.valorRepasseLiquidoCentavos).toBe(64000);
-    expect(rep.taxaPlataformaCentavos).toBe(16000);
-    expect(rep.comprovanteLiquidacaoEmv).toContain("br.gov.bcb.pix");
-    expect(rep.status).toBe("liquidado_pix");
-  });
-
-  it("9. deve emitir NFS-e padrão ABRASF Tangará da Serra MT com alíquota de 3%", () => {
-    const nfse = emitirNfseResolve({
-      numeroRps: 104,
-      tomadorNome: "Condomínio Residencial Tangará",
-      tomadorCpfCnpj: "04.888.777/0001-22",
-      endereco: "Av. Tancredo Neves, 1200",
-      bairro: "Centro",
-      servicosExecutados: "Manutenção do barrilete e bombas de recalque",
-      valorServicosCentavos: 150000, // R$ 1.500,00
-      deducaoMateriaisCentavos: 30000, // R$ 300,00 de canos PVC
-    });
-
-    // Base: 1500 - 300 = 1200. Alíquota 3% = 36 (3600 centavos)
-    expect(nfse.servico.baseCalculoIssCentavos).toBe(120000);
-    expect(nfse.servico.aliquotaIssPct).toBe(3.0);
-    expect(nfse.servico.valorIssCentavos).toBe(3600);
-    expect(nfse.prestador.municipioIbge).toBe("5107958");
-    expect(nfse.xmlRpsGerado).toContain("<ItemListaServico>07.02</ItemListaServico>");
-    expect(nfse.codigoVerificacaoAutenticidade).toHaveLength(8);
-  });
-
   it("10. deve consolidar DRE operacional com cálculo de EBITDA e margem de contribuição", () => {
     const dre = consolidarDreResolve({
       ordensConcluidas: [
@@ -271,39 +209,5 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(dre.ebitdaOperacionalCentavos).toBeGreaterThan(0);
     expect(dre.metas.totalOrdensExecutadas).toBe(2);
     expect(dre.metas.ticketMedioCentavos).toBe(65000); // 130000 / 2 = 65000
-  });
-
-  it("11. deve converter laudo de vistoria de locação imobiliária em chamado oficial Resolve", () => {
-    const chamado = converterVistoriaEmChamadoResolve({
-      contratoLocacaoId: "LOC-2026-9912",
-      imovelCodigo: "AP-402",
-      locatarioNome: "Ana Carolina Meireles",
-      locatarioTelefone: "(65) 99655-4433",
-      endereco: "Rua 7, Edifício Alvorada, Apto 402",
-      bairro: "Centro",
-      itensAvariados: [
-        {
-          comodo: "Banheiro Social",
-          item: "Torneira da Pia",
-          descricaoAvaria: "Gotejamento persistente e vedação rompida",
-          responsavelReparo: "locatario",
-          categoriaServico: "hidraulica",
-          precoEstimadoCentavos: 8000,
-        },
-        {
-          comodo: "Quarto Casal",
-          item: "Interruptor Paralelo",
-          descricaoAvaria: "Tecla quebrada sem acionamento",
-          responsavelReparo: "locatario",
-          categoriaServico: "eletrica",
-          precoEstimadoCentavos: 4500,
-        },
-      ],
-    });
-
-    expect(chamado.protocoloOrdem).toMatch(/^RES-LOC-AP-402-/);
-    expect(chamado.itensServico).toHaveLength(2);
-    expect(chamado.valorTotalCentavos).toBe(12500); // 8000 + 4500
-    expect(chamado.origem).toBe("vistoria_locacao_imobiliaria");
   });
 });

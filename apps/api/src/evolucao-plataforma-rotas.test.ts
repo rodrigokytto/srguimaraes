@@ -12,53 +12,13 @@ import {
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
 
 describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
-  it("deve gerenciar Governança de IA com Modelos Abertos no GCP e custo zero por token", async () => {
+  it("a lista fixa de modelos no GCP e a inferência por emulação saíram deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/ia/governanca/modelos-abertos",
-    });
-
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.ok).toBe(true);
-    expect(data.modelos.length).toBeGreaterThanOrEqual(6);
-    expect(data.modelos[0].custoPorToken).toBe(0);
-    expect(data.soberaniaDados).toContain("VPC privada");
-    expect(data.statusCluster).toBe("operacional");
-
-    // Testar inferência
-    const resInf = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "Minuta de compra e venda de imóvel em Tangará da Serra",
-      },
-    });
-
-    expect(resInf.statusCode).toBe(200);
-    const dataInf = JSON.parse(resInf.payload);
-    expect(dataInf.ok).toBe(true);
-    expect(dataInf.custoApiExterna).toContain("$0.00");
-    expect(dataInf.tokensGerados).toBeGreaterThan(10);
-    expect(dataInf.tokensEntrada).toBeGreaterThan(0);
-    expect(dataInf.hashAuditoria).toBeDefined();
-    expect(dataInf.resposta).toContain("Tangará da Serra");
-
-    // Testar validação de prompt vazio
-    const resVazio = await app.inject({
-      method: "POST",
-      url: "/api/ia/governanca/inferencia",
-      payload: {
-        modeloId: "llama-3.3-70b-casanova",
-        prompt: "",
-      },
-    });
-    expect(resVazio.statusCode).toBe(400);
-  }, 15000);
+    expect((await app.inject({ method: "GET", url: "/api/ia/governanca/modelos-abertos" })).statusCode).toBe(404);
+    const inf = await app.inject({ method: "POST", url: "/api/ia/governanca/inferencia", payload: { prompt: "x" } });
+    expect(inf.statusCode).toBe(404);
+  });
 
   it("deve consultar a Base de Conhecimento Aprovada com Versão e Página Citada", async () => {
     const app = fastify();
@@ -226,7 +186,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(data.alçadaAprovacao).toBe("Diretoria Executiva");
   });
 
-  it("Tarefa 18: rota de analisar-foto isolada deve responder 501 sem modelo e proteger dados de saúde", async () => {
+  it("Tarefa 18: rota de analisar-foto antiga responde 410 e aponta a leitura do módulo da ótica", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
     await registrarOticaIsolamentoRotas(app, async () => true);
@@ -236,25 +196,18 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       url: "/api/otica/receita/analisar-foto",
       payload: { fotoReceitaUrl: "/storage/receitas/receita_lucas_tga.jpg" },
     });
-    expect(res.statusCode).toBe(501);
+    expect(res.statusCode).toBe(410);
     const data = JSON.parse(res.payload);
     expect(data.ok).toBe(false);
-    expect(data.codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
-    expect(data.mensagem).toContain("mod-otica");
+    expect(data.codigo).toBe("ROTA_MOVIDA");
+    expect(data.mensagem).toContain("/api/otica/receitas/extrair-ia");
   });
 
-  it("deve consultar o Especialista de Estoque IA da Ótica", async () => {
+  it("o especialista de estoque da ótica com dados fixos saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/otica/estoque/especialista-ia",
-    });
-    expect(res.statusCode).toBe(200);
-    const data = JSON.parse(res.payload);
-    expect(data.especialistaNome).toContain("Íris");
-    expect(data.analiseGiroEstoque.alertaReposicaoLentesGiroRapido.length).toBeGreaterThan(0);
+    const res = await app.inject({ method: "GET", url: "/api/otica/estoque/especialista-ia" });
+    expect(res.statusCode).toBe(404);
   });
 
   it("deve gerenciar o Cofre de Certificado Digital A1 lendo a validade real do cofre fiscal e testar comunicação SEFAZ-MT", async () => {
@@ -299,59 +252,12 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(dataTestar.comunicacaoSefazMt).toContain("VÁLIDO NO COFRE FISCAL");
   });
 
-  it("deve consultar e registrar eventos na Trilha de Auditoria do ERP", async () => {
+  it("o Fotógrafo com fotos e notas fixas saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-
-    const resReg = await app.inject({
-      method: "POST",
-      url: "/api/erp/gestao/auditoria-trilha/registrar",
-      payload: {
-        operador: "gerente.financeiro@casanova.com.br",
-        modulo: "FISCAL",
-        acao: "TESTE_COMUNICACAO_SEFAZ",
-        entidadeAfetada: "Certificado A1",
-      },
-    });
-    expect(resReg.statusCode).toBe(200);
-    const dataReg = JSON.parse(resReg.payload);
-    expect(dataReg.logRegistrado.hashSha256).toBeDefined();
-
-    const resList = await app.inject({
-      method: "GET",
-      url: "/api/erp/gestao/auditoria-trilha",
-    });
-    expect(resList.statusCode).toBe(200);
-    const dataList = JSON.parse(resList.payload);
-    expect(dataList.logs.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it("deve auditar e melhorar fotos de imóveis por IA (Agente Fotógrafo HDR e Virtual Staging)", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-
-    const resGet = await app.inject({
-      method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
-    });
-    expect(resGet.statusCode).toBe(200);
-    const dataGet = JSON.parse(resGet.payload);
-    expect(dataGet.fotos.length).toBeGreaterThanOrEqual(3);
-
-    const resPost = await app.inject({
-      method: "POST",
-      url: "/api/imoveis/fotografo-ia/melhorar",
-      payload: {
-        imovelCodigo: "CN-TGA-500",
-        ambiente: "Área Gourmet & Piscina",
-        pipeline: "auto_hdr",
-        definirComoCapa: true,
-      },
-    });
-    expect(resPost.statusCode).toBe(200);
-    const dataPost = JSON.parse(resPost.payload);
-    expect(dataPost.fotoProcessada.notaPosIa).toBeGreaterThanOrEqual(95);
-    expect(dataPost.fotoProcessada.ehCapaRecomendada).toBe(true);
+    for (const url of ["/api/imoveis/fotografo-ia/melhorar", "/api/imoveis/fotografo-ia/analisar-lote"])
+      expect((await app.inject({ method: "POST", url, payload: {} })).statusCode).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/imoveis/fotografo-ia/acervo" })).statusCode).toBe(404);
   });
 
   it("deve integrar portais com entrada automática do lead no funil e notificação Web Push VAPID", async () => {
@@ -443,7 +349,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 1. Sem token -> 401
     const resSemToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
     });
     expect(resSemToken.statusCode).toBe(401);
 
@@ -456,7 +362,7 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     // 2. Com token válido -> 200
     const resComToken = await app.inject({
       method: "GET",
-      url: "/api/imoveis/fotografo-ia/acervo",
+      url: "/api/compliance/lgpd/trilha-auditoria",
       headers: { authorization: "Bearer token-valido" },
     });
     expect(resComToken.statusCode).toBe(200);
@@ -617,17 +523,13 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resDelib.statusCode).toBe(200);
     expect(resDelib.json().pedido.status).toBe("atendido");
 
-    // 3. Consultar Dra. Íris na Ótica
+    // 3. A "Dra. Íris" de respostas fixas saiu: o especialista real está em plataforma-ia-onda11.ts.
     const resIris = await app.inject({
       method: "POST",
       url: "/api/otica/estoque/perguntar-ia",
-      payload: {
-        pergunta: "Quais blocos de resina e lentes estão em estoque abaixo do mínimo para reposição?",
-      },
+      payload: { pergunta: "Quais lentes estão abaixo do mínimo?" },
     });
-    expect(resIris.statusCode).toBe(200);
-    expect(resIris.json().especialistaNome).toContain("Dra. Íris");
-    expect(resIris.json().resposta).toContain("Diagnóstico de Giro & Curva ABC");
+    expect(resIris.statusCode).toBe(404);
 
     // 4. Cofre A1 enriquecido com serviços habilitados e regra de alerta
     const resCofre = await app.inject({
@@ -765,11 +667,11 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.qualificacaoBant).toBeDefined();
   });
 
-  it("24. Ótica: Captura de Foto/Upload, Gravação de Prontuário, OS, Descontos e Pedidos de Compra", async () => {
+  it("24. Ótica: rotas paralelas de receita, prontuário, OS e estoque saíram (410) e não tocam a trilha geral", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
 
-    // 1. Analisar foto com base64 e nome do paciente (rota isolada 501)
+    // 1. Analisar foto antiga: movida para o módulo (410)
     await registrarOticaIsolamentoRotas(app, async () => true);
     const resFoto = await app.inject({
       method: "POST",
@@ -777,73 +679,33 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
       payload: {
         imagemBase64: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP...",
         nomeArquivo: "receita_oftalmo_dr_mendonca.jpg",
-        pacienteNome: "Mariana Souza Santos",
+        pacienteNome: "Paciente Sintético Teste",
       },
     });
-    expect(resFoto.statusCode).toBe(501);
-    expect(resFoto.json().codigo).toBe("OCR_OFTALMOLOGICO_NAO_IMPLEMENTADO");
+    expect(resFoto.statusCode).toBe(410);
+    expect(resFoto.json().codigo).toBe("ROTA_MOVIDA");
 
-    // 2. Gravar Prontuário
-    const resPront = await app.inject({
-      method: "POST",
-      url: "/api/otica/receita/gravar-prontuario",
-      payload: {
-        pacienteNome: "Mariana Souza Santos",
-        medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-        od: { esferico: -2.25, cilindrico: -0.75, eixo: 180 },
-        oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175 },
-        dnpTotal: 62.5,
-      },
-    });
-    expect(resPront.statusCode).toBe(200);
-    const bodyPront = resPront.json();
-    expect(bodyPront.ok).toBe(true);
-    expect(bodyPront.protocolo).toContain("PRONT-OTICA-2026-");
-
-    // 3. Criar Ordem de Serviço (OS)
-    const resOs = await app.inject({
-      method: "POST",
-      url: "/api/otica/os/criar",
-      payload: {
-        pacienteNome: "Mariana Souza Santos",
-        armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-        lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59",
-        valorArmacao: 285.0,
-        valorLentes: 750.0,
-      },
-    });
-    expect(resOs.statusCode).toBe(200);
-    const bodyOs = resOs.json();
-    expect(bodyOs.ok).toBe(true);
-    expect(bodyOs.osNumero).toContain("OS-2026-OTICA-");
-    expect(bodyOs.ordemServico.valorTotal).toBe(1035.0);
-
-    // 4. Listar Prontuários e OSs
-    const resListar = await app.inject({
-      method: "GET",
-      url: "/api/otica/prontuarios-os",
-    });
-    expect(resListar.statusCode).toBe(200);
-    const bodyListar = resListar.json();
-    expect(bodyListar.prontuarios.length).toBeGreaterThanOrEqual(1);
-    expect(bodyListar.ordensServico.length).toBeGreaterThanOrEqual(1);
-
-    // 5. Aplicar Desconto e Emitir Pedido de Compra de Estoque
-    const resDesc = await app.inject({
-      method: "POST",
-      url: "/api/otica/estoque/aplicar-desconto",
-      payload: { modelo: "Ref. OT402", descontoPercentual: 25 },
-    });
-    expect(resDesc.statusCode).toBe(200);
-    expect(resDesc.json().status).toBe("promocao_ativa");
-
-    const resPc = await app.inject({
-      method: "POST",
-      url: "/api/otica/estoque/emitir-pedido-compra",
-      payload: { item: "Monofocal BlueCut (-1.50 a -2.50)", quantidade: 20 },
-    });
-    expect(resPc.statusCode).toBe(200);
-    expect(resPc.json().pedidoNumero).toContain("PC-2026-LENTES-");
+    // 2 a 5. Prontuário, OS e estoque em memória saíram: 410, nada gravado e nada na trilha geral
+    const paciente = "Paciente Sintético Teste";
+    for (const [method, url] of [
+      ["POST", "/api/otica/receita/gravar-prontuario"],
+      ["POST", "/api/otica/os/criar"],
+      ["GET", "/api/otica/prontuarios-os"],
+      ["POST", "/api/otica/estoque/aplicar-desconto"],
+      ["POST", "/api/otica/estoque/emitir-pedido-compra"],
+    ] as const) {
+      const r = await app.inject({
+        method,
+        url,
+        ...(method === "POST" ? { payload: { pacienteNome: paciente, od: { esferico: -2.25 } } } : {}),
+      });
+      expect(r.statusCode).toBe(410);
+      expect(r.payload).not.toContain(paciente);
+    }
+    const trilha = await app.inject({ method: "GET", url: "/api/compliance/lgpd/trilha-auditoria" });
+    expect(trilha.payload).not.toContain(paciente);
+    expect((trilha.json().trilha as { modulo: string }[]).some((t) => t.modulo === "OTICA")).toBe(false);
+    // A recusa de registros da Ótica na trilha geral é testada em erp-trilha.test.ts (trilha gravada).
 
     // 6. Construtora: Upload de Projeto SketchUp
     const resSkp = await app.inject({
@@ -1002,40 +864,14 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(body.portaisNotificados).toContain("VivaReal");
   });
 
-  it("27. Inteligência Competitiva: Radar de Brechas e Quedas de Preço de Concorrentes em Tangará", async () => {
+  it("27/28. O radar de brechas público com constantes saiu deste módulo (404 aqui)", async () => {
     const app = fastify();
     await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "GET",
-      url: "/api/inteligencia/competitiva/radar-brechas",
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.totalConcorrentesMonitorados).toBe(28);
-    expect(body.totalImoveisMapeados).toBe(2275);
-    expect(body.matrizVantagemCompetitiva.length).toBeGreaterThanOrEqual(5);
-    expect(body.quedasDePrecoDetectadas.length).toBeGreaterThanOrEqual(2);
-    expect(body.imoveisEncalhadosConcorrencia.length).toBeGreaterThanOrEqual(2);
-  });
-
-  it("28. Inteligência Competitiva: Acolhimento e Ação de Capturar Brecha para Corretor", async () => {
-    const app = fastify();
-    await registrarEvolucaoPlataformaRotas(app);
-    const res = await app.inject({
-      method: "POST",
-      url: "/api/inteligencia/competitiva/capturar-brecha",
-      payload: {
-        brechaId: "enc-01",
-        corretorId: "Rodrigo Gonçalves",
-        estrategia: "Tour 3D + Crédito Caixa Express",
-      },
-    });
-    expect(res.statusCode).toBe(200);
-    const body = res.json();
-    expect(body.ok).toBe(true);
-    expect(body.protocolo).toContain("BRECHA-TGA-");
-    expect(body.detalhes.corretorResponsavel).toContain("Rodrigo Gonçalves");
+    expect((await app.inject({ method: "GET", url: "/api/inteligencia/competitiva/radar-brechas" })).statusCode).toBe(
+      404,
+    );
+    const cap = await app.inject({ method: "POST", url: "/api/inteligencia/competitiva/capturar-brecha", payload: {} });
+    expect(cap.statusCode).toBe(404);
   });
 
   it("29. Conexão Ativa & Performance: Barramento de Eventos e Cockpit 360", async () => {

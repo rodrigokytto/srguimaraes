@@ -246,13 +246,111 @@ export interface PrevisaoRecompra {
 
 /** Janela de troca de óculos quando o cliente só comprou uma vez (cerca de 21 meses). */
 export const INTERVALO_PADRAO_DIAS = 640;
+/** Intervalos menores que isto são complemento da mesma compra (ex.: solar depois do grau), não recompra. */
+const INTERVALO_MINIMO_DIAS = 60;
+/** Abaixo deste número de intervalos gravados, o ajuste não é confiável: usa a regra simples, rotulada. */
+export const AMOSTRAS_MINIMAS_WEIBULL = 20;
+
+export type ModeloRecompra =
+  | { origem: "mle"; beta: number; eta: number; amostras: number; descricao: string }
+  | { origem: "regra"; amostras: number; minimoAmostras: number; descricao: string };
 
 /**
- * Probabilidade de recompra pelo intervalo típico do próprio cliente (Weibull com forma 2):
- * P = 1 − e^(−(t/λ)²), com t = dias desde a última compra e λ = intervalo típico.
- * Muito além do dobro do intervalo, o cliente vira "reativar".
+ * Ajuste de Weibull (forma β, escala η) por máxima verossimilhança aos intervalos entre compras gravados.
+ * Resolve ∂ℓ/∂β = 0 por Newton-Raphson: Σxᵝ·ln x / Σxᵝ − 1/β − média(ln x) = 0, e η = (Σxᵝ/n)^(1/β).
+ * Intervalos em dias (> 0). Retorna null se não convergir.
  */
-export function preverRecompra(p: { hoje: string; compras: CompraCliente[]; lojaId?: string }): PrevisaoRecompra[] {
+export function ajustarWeibull(intervalos: number[]): { beta: number; eta: number } | null {
+  const x = intervalos.filter((v) => Number.isFinite(v) && v > 0);
+  if (x.length < 2) return null;
+  // Escala pela média para estabilidade numérica; η volta na escala original no fim.
+  const media = x.reduce((s, v) => s + v, 0) / x.length;
+  const y = x.map((v) => v / media);
+  const ln = y.map((v) => Math.log(v));
+  const mediaLn = ln.reduce((s, v) => s + v, 0) / y.length;
+  if (ln.every((v) => Math.abs(v - mediaLn) < 1e-12)) return null; // todos iguais: forma indefinida
+  let beta = 1.2;
+  for (let i = 0; i < 100; i++) {
+    let s0 = 0;
+    let s1 = 0;
+    let s2 = 0;
+    for (let k = 0; k < y.length; k++) {
+      const p = y[k]! ** beta;
+      s0 += p;
+      s1 += p * ln[k]!;
+      s2 += p * ln[k]! * ln[k]!;
+    }
+    const g = s1 / s0 - 1 / beta - mediaLn;
+    const dg = (s2 * s0 - s1 * s1) / (s0 * s0) + 1 / (beta * beta);
+    const proximo = Math.min(50, Math.max(0.05, beta - g / dg));
+    if (Math.abs(proximo - beta) < 1e-9) {
+      beta = proximo;
+      const eta = media * (y.reduce((s, v) => s + v ** beta, 0) / y.length) ** (1 / beta);
+      return { beta, eta };
+    }
+    beta = proximo;
+  }
+  return null;
+}
+
+/** Intervalos entre compras (dias) de todos os clientes, um por par de compras consecutivas em dias distintos. */
+export function intervalosDeRecompra(compras: CompraCliente[]): number[] {
+  const porPessoa = new Map<string, Set<string>>();
+  for (const c of compras) {
+    if (c.status === "cancelada" || c.status === "devolvida") continue;
+    const dias = porPessoa.get(c.pessoaId) ?? new Set<string>();
+    dias.add(hojeCuiaba(new Date(c.criadaEm)));
+    porPessoa.set(c.pessoaId, dias);
+  }
+  const saida: number[] = [];
+  for (const dias of porPessoa.values()) {
+    const d = [...dias].sort();
+    for (let i = 1; i < d.length; i++) {
+      const intervalo = diasEntre(d[i - 1]!, d[i]!);
+      if (intervalo >= INTERVALO_MINIMO_DIAS) saida.push(intervalo);
+    }
+  }
+  return saida;
+}
+
+/** Modelo da empresa: Weibull ajustado com amostra suficiente; senão a regra simples, dita como regra. */
+export function modeloDeRecompra(compras: CompraCliente[], minimo = AMOSTRAS_MINIMAS_WEIBULL): ModeloRecompra {
+  const intervalos = intervalosDeRecompra(compras);
+  const ajuste = intervalos.length >= minimo ? ajustarWeibull(intervalos) : null;
+  if (ajuste)
+    return {
+      origem: "mle",
+      beta: Math.round(ajuste.beta * 1000) / 1000,
+      eta: Math.round(ajuste.eta),
+      amostras: intervalos.length,
+      descricao: `Weibull ajustado por máxima verossimilhança a ${intervalos.length} intervalos de recompra gravados (forma ${ajuste.beta.toFixed(2).replace(".", ",")}, escala ${Math.round(ajuste.eta)} dias).`,
+    };
+  return {
+    origem: "regra",
+    amostras: intervalos.length,
+    minimoAmostras: minimo,
+    descricao: `Regra simples: só ${intervalos.length} intervalo(s) de recompra gravado(s) (mínimo ${minimo} para ajustar). Usa o intervalo típico de cada cliente com forma 2, ou ${INTERVALO_PADRAO_DIAS} dias na primeira compra.`,
+  };
+}
+
+/**
+ * Probabilidade de recompra P = 1 − e^(−(t/η)^β), com t = dias desde a última compra.
+ * Com o modelo ajustado ("mle"), β e η vêm dos intervalos gravados da empresa. Na regra simples, β = 2 e
+ * η = intervalo típico do próprio cliente (ou a janela padrão na primeira compra).
+ * Muito além do dobro da escala, o cliente vira "reativar".
+ */
+export function preverRecompra(p: {
+  hoje: string;
+  compras: CompraCliente[];
+  lojaId?: string;
+  modelo?: ModeloRecompra;
+}): PrevisaoRecompra[] {
+  const modelo = p.modelo ?? {
+    origem: "regra" as const,
+    amostras: 0,
+    minimoAmostras: AMOSTRAS_MINIMAS_WEIBULL,
+    descricao: "",
+  };
   const porPessoa = new Map<string, CompraCliente[]>();
   for (const c of p.compras) {
     if (c.status === "cancelada" || c.status === "devolvida") continue;
@@ -267,20 +365,23 @@ export function preverRecompra(p: { hoje: string; compras: CompraCliente[]; loja
     const intervalos = datas
       .slice(1)
       .map((d, i) => diasEntre(datas[i]!, d))
-      .filter((d) => d >= 60);
+      .filter((d) => d >= INTERVALO_MINIMO_DIAS);
     const ordenados = [...intervalos].sort((a, b) => a - b);
     const mediana = ordenados.length ? ordenados[Math.floor(ordenados.length / 2)]! : INTERVALO_PADRAO_DIAS;
-    const lambda = Math.min(1500, Math.max(180, mediana));
+    const lambda = modelo.origem === "mle" ? modelo.eta : Math.min(1500, Math.max(180, mediana));
+    const forma = modelo.origem === "mle" ? modelo.beta : 2;
     const t = diasEntre(ultima, p.hoje);
-    const prob = 1 - Math.exp(-((t / lambda) ** 2));
+    const prob = 1 - Math.exp(-((t / lambda) ** forma));
     const momento: PrevisaoRecompra["momento"] =
       t > 2 * lambda ? "reativar" : prob >= 0.6 ? "agora" : prob >= 0.35 ? "em_breve" : "cedo";
     const ticket = Math.round(lista.reduce((s, c) => s + c.totalCentavos, 0) / lista.length);
     const motivos = [
       `Última compra há ${t} dias.`,
-      intervalos.length
-        ? `Costuma voltar a cada ${mediana} dias (${datas.length} compras).`
-        : "Primeira compra: usa a janela típica de troca, cerca de 21 meses.",
+      modelo.origem === "mle"
+        ? `Modelo da ótica: metade dos clientes volta em cerca de ${Math.round(lambda * Math.LN2 ** (1 / forma))} dias.`
+        : intervalos.length
+          ? `Costuma voltar a cada ${mediana} dias (${datas.length} compras).`
+          : "Primeira compra: usa a janela típica de troca, cerca de 21 meses.",
     ];
     if (momento === "reativar") motivos.push("Passou do dobro do intervalo: campanha de reativação, não de lembrete.");
     saida.push({

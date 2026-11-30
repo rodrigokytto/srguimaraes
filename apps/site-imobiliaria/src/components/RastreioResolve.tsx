@@ -204,6 +204,11 @@ export default function RastreioResolve({ protocoloInicial = "" }: { protocoloIn
                 </a>
               </p>
             )}
+            {resultado.pixCopiaECola && !resultado.pago && (
+              <p style={{ margin: "0 0 6px", fontSize: 13, wordBreak: "break-all" }}>
+                Pix copia e cola: <code>{resultado.pixCopiaECola}</code>
+              </p>
+            )}
             {resultado.pago && (
               <p style={{ margin: "0 0 6px", fontSize: 14, color: "#15803d" }}>Pagamento confirmado.</p>
             )}

@@ -24,6 +24,7 @@ import { MapaLocalizacaoImovel } from "../components/MapaLocalizacaoImovel";
 import { ModalQrCodeTour } from "../components/ModalQrCodeTour";
 import { PreAnaliseCompra } from "../components/PreAnaliseCompra";
 import { Simulador } from "../components/Simulador";
+import { LinkTour360 } from "../components/tour360/LinkTour360";
 import { VideosImovel } from "../components/VideosImovel";
 import { api, type ImovelPublico, SITE } from "../lib/api";
 import { useFavoritos } from "../lib/favoritos";
@@ -692,6 +693,7 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
               <MessageCircle aria-hidden="true" />
             </a>
           )}
+          <LinkTour360 codigo={i.codigo} />
           <a className="botao" href="#contato">
             {reservado ? "Tirar dúvida" : "Agendar visita"}
           </a>

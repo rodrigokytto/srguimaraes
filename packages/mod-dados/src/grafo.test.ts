@@ -57,6 +57,21 @@ describe("Grafo canônico do grupo", () => {
     expect(grafo.nos[0]?.propriedades.situacao).toBe("devolvida");
     expect((await m.cerebro.consultar(OUTRO_T, E)).totalNos).toBe(0);
   });
+  it("projeta a venda do PDV e a compra recebida do ERP no grafo da empresa", async () => {
+    const m = criarModuloDados({
+      repositorio: new RegistrosMemoria(),
+      resolverEmpresa: async () => ({ id: E, nome: "Teste" }),
+      fonteImobiliaria: { listar: async () => [] },
+    });
+    const consumidores = m.modulo.eventosConsumidos!;
+    const venda = novoEvento("erp.venda.registrada", T, { empresaId: E, vendaId: "pdv-1", totalCentavos: 2500 });
+    const compra = novoEvento("erp.compra.recebida", T, { empresaId: E, compraId: "pc-1", valorCentavos: 9000 });
+    await consumidores[venda.tipo]!(venda);
+    await consumidores[compra.tipo]!(compra);
+    const grafo = await m.cerebro.consultar(T, E);
+    expect(grafo.nos.map((n) => n.tipo).sort()).toEqual(["compra", "venda"]);
+    expect((await m.cerebro.consultar(T, OUTRA_E)).totalNos).toBe(0);
+  });
   it("deduplica entidades e repete um lote idempotente sem criar nós novos", async () => {
     const c = criar();
     const r = await c.importar(T, E, "lote-001", [entrada()]);

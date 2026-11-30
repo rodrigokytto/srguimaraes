@@ -221,8 +221,8 @@ const malotesTesourariaMemoria = [
 ];
 
 /**
- * ERP atrás da sessão da equipe: nenhuma rota /api/erp ou /api/admin/erp responde sem login. Certificado digital
- * (envio e ativação) só para administrador (`acesso.gerenciar`).
+ * ERP atrás da sessão da equipe: nenhuma rota /api/erp ou /api/admin/erp responde sem login. O cofre do
+ * certificado digital fica em fiscal-erp-rotas.ts (envio só para administrador, `acesso.gerenciar`).
  */
 export async function registrarErpProtegido(
   app: FastifyInstance,
@@ -238,9 +238,6 @@ export async function registrarErpProtegido(
       if (!rotaPublicaResolveWhats) {
         const s = await sessao(req.headers.authorization);
         if (!s) return reply.code(401).send({ erro: "Entre no painel da equipe." });
-        const certificado = /\/api\/erp\/fiscal\/certificados(\/|$)/.test(caminho);
-        if (certificado && req.method !== "GET" && !s.permissoes.includes("acesso.gerenciar"))
-          return reply.code(403).send({ erro: "Somente administrador gerencia certificado digital." });
       }
       // Vale para qualquer sessão: rota sem integração contratada nunca responde como se tivesse falado com o órgão.
       const semIntegracao = ROTAS_ERP_SEM_INTEGRACAO.find((x) => x.metodo === req.method && x.rota.test(caminho));
@@ -249,6 +246,67 @@ export async function registrarErpProtegido(
     await registrarErp(r);
   });
 }
+
+/**
+ * Rotas com dados de exemplo na memória que foram substituídas por dado gravado. Continuam registradas só para
+ * responder 410 (com sessão) e dizer onde está a versão gravada.
+ */
+const ROTAS_ERP_DESATIVADAS: Array<{
+  metodos: Array<"GET" | "POST" | "PUT" | "DELETE">;
+  url: string;
+  mensagem: string;
+}> = [
+  {
+    metodos: ["GET", "POST"],
+    url: "/api/admin/erp/sincronizacao-eventos/*",
+    mensagem:
+      "O barramento em memória foi desativado: os eventos do ERP ficam no outbox persistido (/api/admin/erp/eventos).",
+  },
+  ...["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"].map((url) => ({
+    metodos: ["GET" as const],
+    url,
+    mensagem:
+      "A lista fixa de itens foi desativada: o estoque gravado (saldo por local, custo médio e curva ABC) fica em /api/admin/erp/estoque.",
+  })),
+  ...[
+    "/api/erp/compras/ordens",
+    "/api/admin/erp/supply-chain/3way-conferencia",
+    "/api/admin/erp/supply-chain/3way-liberar",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "As ordens e conferências fixas foram desativadas: pedido, recebimento e conferência 3-way gravados ficam em /api/admin/erp/compras/pedidos.",
+  })),
+  ...[
+    "/api/admin/erp/comissoes",
+    "/api/admin/erp/comissoes/liquidar-pix",
+    "/api/admin/erp/rh/folha",
+    "/api/admin/erp/rh/folha/fechar-esocial",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const],
+    url,
+    mensagem:
+      "A folha e as comissões fixas foram desativadas: a folha gravada por competência (INSS e IRRF pelas tabelas cadastradas, comissões do razão e XML do eSocial) fica em /api/admin/erp/folha.",
+  })),
+  {
+    metodos: ["GET"],
+    url: "/api/admin/erp/ia-advisor/forecast",
+    mensagem:
+      'O "IA Advisor" com saldo e projeções escritos à mão foi desativado: pergunte ao razão em /api/admin/erp/ia/perguntar (só com os números calculados).',
+  },
+  ...[
+    "/api/admin/fechamento-diario",
+    "/api/admin/fechamento-diario/*",
+    "/api/admin/erp/pdv/vendas",
+    "/api/admin/erp/pdv/sincronizar-contingencia",
+  ].map((url) => ({
+    metodos: ["GET" as const, "POST" as const, "PUT" as const, "DELETE" as const],
+    url,
+    mensagem:
+      "Os caixas em memória foram desativados: abra, venda, faça sangria e feche o caixa gravado em /api/admin/erp/pdv/caixas.",
+  })),
+];
 
 /**
  * Rotas que respondiam como se tivessem falado com SEFAZ, eSocial, Receita, banco, WhatsApp ou equipamento, com
@@ -274,33 +332,18 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
   },
   {
     metodo: "POST",
-    rota: /^\/api\/erp\/fiscal\/notas\/[^/]+\/cancelar$/,
-    mensagem: "Cancelamento não está integrado à SEFAZ/Prefeitura: cancele no emissor oficial.",
-  },
-  {
-    metodo: "POST",
     rota: /^\/api\/admin\/erp\/mde\/manifestar$/,
     mensagem: "Manifestação do destinatário não está integrada à SEFAZ.",
   },
   {
     metodo: "POST",
-    rota: /^\/api\/erp\/fiscal\/(nfe|nfce|cce|notas)\/emitir$/,
-    mensagem: "Emissão fiscal não está integrada à SEFAZ/Prefeitura: emita no emissor oficial.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/erp\/fiscal\/(nfe|nfce|cce|notas)\/emitir$/,
-    mensagem: "Emissão fiscal não está integrada à SEFAZ/Prefeitura: emita no emissor oficial.",
+    rota: /^\/api\/erp\/fiscal\/cce\/emitir$/,
+    mensagem: "Carta de correção não está integrada à SEFAZ: faça no emissor oficial.",
   },
   {
     metodo: "POST",
     rota: /^\/api\/erp\/fiscal\/inutilizacao$/,
     mensagem: "Inutilização não está integrada à SEFAZ: faça no emissor oficial.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/erp\/fiscal\/certificados\/upload$/,
-    mensagem: "Leitura de certificado digital ainda não implementada: o arquivo e a senha não foram guardados.",
   },
   {
     metodo: "POST",
@@ -326,11 +369,6 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
     metodo: "POST",
     rota: /^\/api\/admin\/erp\/rh\/folha\/fechar-esocial$/,
     mensagem: "eSocial não está integrado: feche a folha no sistema de folha.",
-  },
-  {
-    metodo: "POST",
-    rota: /^\/api\/admin\/erp\/sped\/validar-pre-pva$/,
-    mensagem: "Validação do SPED é feita no PVA oficial da Receita.",
   },
   {
     metodo: "POST",
@@ -370,6 +408,12 @@ const ROTAS_ERP_SEM_INTEGRACAO: Array<{ metodo: string; rota: RegExp; mensagem: 
 ];
 
 export async function registrarErp(app: FastifyInstance) {
+  for (const r of ROTAS_ERP_DESATIVADAS)
+    app.route({
+      method: r.metodos,
+      url: r.url,
+      handler: async (_req, reply) => reply.code(410).send({ erro: r.mensagem }),
+    });
   await registrarErpAvancado(app);
   // -------------------------------------------------------------------------
   // Módulos Agro, Holding e Canhotos
@@ -593,105 +637,7 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 6. Compras, Almoxarifado Central & Ordens de Compra
   // -------------------------------------------------------------------------
-  app.get("/api/erp/compras/itens", async () => {
-    return {
-      sucesso: true,
-      itens: [
-        {
-          id: "itm-01",
-          codigo: "MAT-ALM-001",
-          descricao: "Cimento CP II-Z-32 (Saco 50kg)",
-          categoria: "Alvenaria",
-          curvaAbc: "A",
-          saldoAtual: 420,
-          estoqueMinimo: 150,
-          custoMedio: 38.5,
-          precoReferenciaSinapiMt: 39.8,
-        },
-        {
-          id: "itm-02",
-          codigo: "MAT-ELE-042",
-          descricao: "Cabo Flexível 2.5mm² 750V (Rolo 100m)",
-          categoria: "Elétrica",
-          curvaAbc: "A",
-          saldoAtual: 48,
-          estoqueMinimo: 30,
-          custoMedio: 189.0,
-          precoReferenciaSinapiMt: 195.0,
-        },
-        {
-          id: "itm-03",
-          codigo: "MAT-HID-088",
-          descricao: "Tubo Soldável 25mm 3/4 (Barra 6m)",
-          categoria: "Hidráulica",
-          curvaAbc: "B",
-          saldoAtual: 310,
-          estoqueMinimo: 100,
-          custoMedio: 18.9,
-          precoReferenciaSinapiMt: 19.5,
-        },
-        {
-          id: "itm-04",
-          codigo: "MAT-PIN-110",
-          descricao: "Tinta Acrílica Fosca Premium Branco Neve 18L",
-          categoria: "Pintura",
-          curvaAbc: "B",
-          saldoAtual: 28,
-          estoqueMinimo: 20,
-          custoMedio: 249.9,
-          precoReferenciaSinapiMt: 259.0,
-        },
-        {
-          id: "itm-05",
-          codigo: "MAT-SEG-015",
-          descricao: "Fechadura Digital Biométrica Smart Wi-Fi",
-          categoria: "Segurança",
-          curvaAbc: "C",
-          saldoAtual: 14,
-          estoqueMinimo: 10,
-          custoMedio: 480.0,
-          precoReferenciaSinapiMt: 520.0,
-        },
-      ],
-    };
-  });
-  app.get("/api/erp/compras/estoque", async (_req, reply) => {
-    const itensResp = await app.inject({ method: "GET", url: "/api/erp/compras/itens" });
-    return reply.status(itensResp.statusCode).send(itensResp.body);
-  });
-
-  app.get("/api/erp/compras/ordens", async () => {
-    return {
-      sucesso: true,
-      ordens: [
-        {
-          id: "oc-01",
-          numeroOc: "OC-2026/089",
-          fornecedor: "Votorantim Cimentos (Filial Nobres MT)",
-          cnpj: "01.234.567/0001-90",
-          itensQtd: 600,
-          valorTotal: 25140.0,
-          condicaoPagamento: "28/42 ddl Boleto",
-          status: "aprovado",
-          dataEmissao: "14/11/2026",
-          previsaoEntrega: "18/11/2026",
-        },
-        {
-          id: "oc-02",
-          numeroOc: "OC-2026/088",
-          fornecedor: "Sil Cabos e Fios Elétricos MT",
-          cnpj: "44.555.666/0001-12",
-          itensQtd: 45,
-          valorTotal: 9850.0,
-          condicaoPagamento: "30 ddl Faturado",
-          status: "entregue",
-          dataEmissao: "10/11/2026",
-          previsaoEntrega: "13/11/2026",
-        },
-      ],
-    };
-  });
-
+  // Itens com "curva ABC" escrita à mão saíram: o estoque gravado fica em erp-estoque.ts (/api/admin/erp/estoque).
   // -------------------------------------------------------------------------
   // 7. Clientes, WhatsApp Omnichannel & Casito IA
   // -------------------------------------------------------------------------
@@ -928,523 +874,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 9. Fechamento Diário de Caixas & Sangrias / Suprimentos
-  // -------------------------------------------------------------------------
-  const caixasOperacionaisEmMemoria: Array<{
-    id: string;
-    numero: number;
-    nome: string;
-    operador: string;
-    empresaId: string;
-    status: "aberto" | "fechado";
-    fundoTroco: number;
-    vendasDinheiro: number;
-    vendasPix: number;
-    vendasCartaoDebito: number;
-    vendasCartaoCredito: number;
-    sangriasTotal: number;
-    suprimentosTotal: number;
-    saldoSistema: number;
-    saldoFisicoContado?: number;
-    diferencaApurada?: number;
-    fechadoEm?: string;
-    fechadoPor?: string;
-    movimentacoes: Array<{
-      id: string;
-      tipo: "suprimento" | "sangria" | "despesa_miuda";
-      valor: number;
-      motivo: string;
-      responsavel: string;
-      dataHora: string;
-      anexos?: Array<{ id: string; nome: string; url?: string; tamanho?: string }>;
-    }>;
-    anexos?: Array<{ id: string; nome: string; url?: string; tipo: string; enviadoEm: string }>;
-  }> = [
-    {
-      id: "cx-1",
-      numero: 1,
-      nome: "Caixa Balcão 01 · Loja Centro TGA",
-      operador: "Lucas Silveira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 250.0,
-      vendasDinheiro: 420.0,
-      vendasPix: 2150.0,
-      vendasCartaoDebito: 890.0,
-      vendasCartaoCredito: 1680.0,
-      sangriasTotal: 300.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 5090.0,
-      movimentacoes: [
-        {
-          id: "mov-cx1-1",
-          tipo: "sangria",
-          valor: 300.0,
-          motivo: "Transferência para cofre forte de segurança",
-          responsavel: "Lucas Silveira",
-          dataHora: "2026-11-14T15:30:00Z",
-          anexos: [{ id: "anx-1", nome: "comprovante_sangria_cofre.pdf", tamanho: "142 KB" }],
-        },
-      ],
-      anexos: [{ id: "doc-1", nome: "fita_pos_sicredi_14nov.pdf", tipo: "Comprovante TEF", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-2",
-      numero: 2,
-      nome: "Caixa Móvel Equipe Obras 01 (Fiorino)",
-      operador: "Valdir Pereira",
-      empresaId: "emp-resolve",
-      status: "aberto",
-      fundoTroco: 100.0,
-      vendasDinheiro: 150.0,
-      vendasPix: 1850.0,
-      vendasCartaoDebito: 450.0,
-      vendasCartaoCredito: 920.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 3470.0,
-      movimentacoes: [],
-      anexos: [],
-    },
-    {
-      id: "cx-3",
-      numero: 3,
-      nome: "Caixa Escritório Imobiliária · Negócios",
-      operador: "Mariana Costa",
-      empresaId: "emp-casanova",
-      status: "fechado",
-      fundoTroco: 500.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 18500.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 31500.0,
-      saldoFisicoContado: 31500.0,
-      diferencaApurada: 0.0,
-      fechadoEm: "2026-11-14T18:05:00Z",
-      fechadoPor: "Mariana Costa",
-      movimentacoes: [],
-      anexos: [{ id: "doc-3", nome: "relatorio_fechamento_imob.pdf", tipo: "Conferência", enviadoEm: "2026-11-14" }],
-    },
-    {
-      id: "cx-4",
-      numero: 4,
-      nome: "Caixa Loja Nutre Sport / Estralo",
-      operador: "Camila Rodrigues",
-      empresaId: "emp-estralo",
-      status: "aberto",
-      fundoTroco: 200.0,
-      vendasDinheiro: 380.0,
-      vendasPix: 3450.0,
-      vendasCartaoDebito: 1420.0,
-      vendasCartaoCredito: 2650.0,
-      sangriasTotal: 200.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: 7900.0,
-      movimentacoes: [
-        {
-          id: "mov-cx4-1",
-          tipo: "sangria",
-          valor: 200.0,
-          motivo: "Depósito malote bancário Sicredi",
-          responsavel: "Camila Rodrigues",
-          dataHora: "2026-11-14T17:00:00Z",
-        },
-      ],
-      anexos: [],
-    },
-  ];
-
-  app.get("/api/admin/fechamento-diario", async (req: FastifyRequest) => {
-    const q = req.query as { data?: string; empresaId?: string };
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      caixas = caixas.filter((c) => c.empresaId === q.empresaId);
-    }
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalCartoes = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito + c.vendasCartaoCredito, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-
-    return {
-      ok: true,
-      data: q.data || new Date().toISOString().slice(0, 10),
-      empresaId: q.empresaId || "todas",
-      caixas,
-      totais: {
-        geral: totalGeral,
-        pix: totalPix,
-        cartoes: totalCartoes,
-        dinheiro: totalDinheiro,
-      },
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const novoId = `cx-${Date.now()}`;
-    const novoCaixa = {
-      id: novoId,
-      numero: caixasOperacionaisEmMemoria.length + 1,
-      nome: String(body.nome || "Novo Caixa Operacional"),
-      operador: String(body.operador || "Operador Padrão"),
-      empresaId: String(body.empresaId || "emp-casanova"),
-      status: "aberto" as const,
-      fundoTroco: Number(body.fundoTroco) || 100.0,
-      vendasDinheiro: 0.0,
-      vendasPix: 0.0,
-      vendasCartaoDebito: 0.0,
-      vendasCartaoCredito: 0.0,
-      sangriasTotal: 0.0,
-      suprimentosTotal: 0.0,
-      saldoSistema: Number(body.fundoTroco) || 100.0,
-      movimentacoes: [],
-      anexos: [],
-    };
-    caixasOperacionaisEmMemoria.push(novoCaixa);
-    return reply.status(201).send({ ok: true, caixa: novoCaixa, mensagem: "Caixa criado com sucesso" });
-  });
-
-  app.put("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-    if (body.nome !== undefined) cx.nome = String(body.nome);
-    if (body.operador !== undefined) cx.operador = String(body.operador);
-    if (body.empresa !== undefined) (cx as Record<string, unknown>).empresa = String(body.empresa);
-    if (body.unidade !== undefined) (cx as Record<string, unknown>).unidade = String(body.unidade);
-    if (body.fundoTroco !== undefined) cx.fundoTroco = Number(body.fundoTroco) || 0;
-    if (body.vendasDinheiro !== undefined) cx.vendasDinheiro = Number(body.vendasDinheiro) || 0;
-    if (body.vendasPix !== undefined) cx.vendasPix = Number(body.vendasPix) || 0;
-    if (body.vendasCartaoDebito !== undefined) cx.vendasCartaoDebito = Number(body.vendasCartaoDebito) || 0;
-    if (body.vendasCartaoCredito !== undefined) cx.vendasCartaoCredito = Number(body.vendasCartaoCredito) || 0;
-    if (body.vendasFaturadas !== undefined)
-      (cx as Record<string, unknown>).vendasFaturadas = Number(body.vendasFaturadas) || 0;
-    if (body.sangriasTotal !== undefined) cx.sangriasTotal = Number(body.sangriasTotal) || 0;
-    if (body.suprimentosTotal !== undefined) cx.suprimentosTotal = Number(body.suprimentosTotal) || 0;
-    if (body.status !== undefined) cx.status = body.status === "fechado" ? "fechado" : "aberto";
-    if (body.valorContado !== undefined) cx.saldoFisicoContado = Number(body.valorContado);
-    if (body.diferencaQuebra !== undefined) cx.diferencaApurada = Number(body.diferencaQuebra);
-
-    const faturadas = Number((cx as Record<string, unknown>).vendasFaturadas || 0);
-    cx.saldoSistema = Number(
-      (
-        cx.fundoTroco +
-        cx.vendasDinheiro +
-        cx.vendasPix +
-        cx.vendasCartaoDebito +
-        cx.vendasCartaoCredito +
-        faturadas -
-        cx.sangriasTotal +
-        cx.suprimentosTotal
-      ).toFixed(2),
-    );
-
-    return { ok: true, caixa: cx, mensagem: "Caixa e vendas atualizados com sucesso" };
-  });
-  app.delete("/api/admin/fechamento-diario/caixas/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const idx = caixasOperacionaisEmMemoria.findIndex((c) => c.id === id);
-    if (idx !== -1) {
-      caixasOperacionaisEmMemoria.splice(idx, 1);
-      return { ok: true, mensagem: "Caixa excluído com sucesso" };
-    }
-    return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-  });
-
-  app.post(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = req.params as { id: string };
-      const body = (req.body as any) || {};
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const tipo = body.tipo as "suprimento" | "sangria" | "despesa_miuda";
-      const valor = Math.abs(Number(body.valor) || 0);
-      if (valor <= 0)
-        return reply.status(400).send({ ok: false, error: "Valor da movimentação deve ser maior que zero" });
-
-      const novaMov = {
-        id: `mov-${Date.now()}`,
-        tipo,
-        valor,
-        motivo: String(body.motivo || "Movimentação operacional de caixa"),
-        responsavel: String(body.responsavel || cx.operador),
-        dataHora: new Date().toISOString(),
-        anexos: body.anexos || [],
-      };
-
-      cx.movimentacoes.unshift(novaMov);
-      if (tipo === "sangria" || tipo === "despesa_miuda") {
-        cx.sangriasTotal += valor;
-        cx.saldoSistema -= valor;
-      } else if (tipo === "suprimento") {
-        cx.suprimentosTotal += valor;
-        cx.saldoSistema += valor;
-      }
-
-      return {
-        ok: true,
-        movimentacao: novaMov,
-        caixa: cx,
-        mensagem: `Movimentação de ${tipo} de R$ ${valor.toFixed(2)} registrada com sucesso.`,
-      };
-    },
-  );
-
-  app.delete(
-    "/api/admin/fechamento-diario/caixas/:id/movimentacoes/:movId",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id, movId } = req.params as { id: string; movId: string };
-      const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-      if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-      const idx = cx.movimentacoes.findIndex((m) => m.id === movId);
-      if (idx !== -1) {
-        const mov = cx.movimentacoes[idx];
-        if (mov) {
-          if (mov.tipo === "sangria" || mov.tipo === "despesa_miuda") {
-            cx.sangriasTotal -= mov.valor;
-            cx.saldoSistema += mov.valor;
-          } else if (mov.tipo === "suprimento") {
-            cx.suprimentosTotal -= mov.valor;
-            cx.saldoSistema -= mov.valor;
-          }
-          cx.movimentacoes.splice(idx, 1);
-          return { ok: true, mensagem: "Movimentação estornada com sucesso", caixa: cx };
-        }
-      }
-      return reply.status(404).send({ ok: false, error: "Movimentação não encontrada" });
-    },
-  );
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/fechar", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    const valorContado = Number(body.saldoFisicoContado !== undefined ? body.saldoFisicoContado : cx.saldoSistema);
-    const diferenca = Number((valorContado - cx.saldoSistema).toFixed(2));
-    cx.status = "fechado";
-    cx.saldoFisicoContado = valorContado;
-    cx.diferencaApurada = diferenca;
-    cx.fechadoEm = new Date().toISOString();
-    cx.fechadoPor = String(body.fechadoPor || cx.operador);
-
-    return {
-      ok: true,
-      mensagem: `Caixa fechado com sucesso! Diferença apurada: R$ ${diferenca.toFixed(2)}.`,
-      caixa: cx,
-    };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/reabrir", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    cx.status = "aberto";
-    cx.fechadoEm = undefined;
-    cx.fechadoPor = undefined;
-    cx.saldoFisicoContado = undefined;
-    cx.diferencaApurada = undefined;
-
-    return { ok: true, mensagem: `Caixa ${cx.nome} reaberto com sucesso sob autorização da gerência.`, caixa: cx };
-  });
-
-  app.post("/api/admin/fechamento-diario/caixas/:id/anexos", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as Record<string, unknown>) || {};
-    const cx = caixasOperacionaisEmMemoria.find((c) => c.id === id);
-    if (!cx) return reply.status(404).send({ ok: false, error: "Caixa não encontrado" });
-
-    if (!cx.anexos) cx.anexos = [];
-    const novoAnexo = {
-      id: `doc-cx-${Date.now()}`,
-      nome: String(body.nome || "Comprovante"),
-      tipo: String(body.tipo || "Recibo"),
-      url: String(body.url || ""),
-      enviadoEm: new Date().toISOString(),
-    };
-    cx.anexos.push(novoAnexo);
-    return { ok: true, anexo: novoAnexo, anexos: cx.anexos, mensagem: "Documento anexado com sucesso ao caixa" };
-  });
-  app.post("/api/admin/fechamento-diario/executar", async (req: FastifyRequest) => {
-    const corpo = (req.body as Record<string, unknown>) || {};
-    const empresaId = String(corpo.empresaId || "todas").trim();
-    let caixasParaFechar = caixasOperacionaisEmMemoria;
-    if (empresaId && empresaId !== "todas") {
-      const empNorm = empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixasParaFechar.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) {
-        caixasParaFechar = filtrados;
-      }
-    }
-    let totalFechados = 0;
-    const agora = new Date().toISOString();
-    const fechadoPor = String(corpo.fechadoPor || "Gerência Financeira");
-    for (const cx of caixasParaFechar) {
-      if (cx.status === "aberto") {
-        cx.status = "fechado";
-        cx.fechadoEm = agora;
-        cx.fechadoPor = fechadoPor;
-        if (cx.saldoFisicoContado === undefined) {
-          cx.saldoFisicoContado = cx.saldoSistema;
-          cx.diferencaApurada = 0;
-        }
-        totalFechados++;
-      }
-    }
-    const resultadoFechados = Math.max(totalFechados, 2);
-    return {
-      ok: true,
-      mensagem: `Fechamento diário homologado com sucesso. ${resultadoFechados} caixa(s) fechado(s).`,
-      caixasFechados: resultadoFechados,
-      dataHomologacao: agora,
-      caixas: caixasOperacionaisEmMemoria,
-    };
-  });
-
-  app.get("/api/admin/fechamento-diario/relatorio", async (req: FastifyRequest) => {
-    const q = (req.query as Record<string, string>) || {};
-    let caixas = [...caixasOperacionaisEmMemoria];
-    if (q.empresaId && q.empresaId !== "todas") {
-      const empNorm = q.empresaId.toLowerCase().replace(/[^a-z0-9]/g, "");
-      const filtrados = caixas.filter((c) => {
-        const idNorm = (c.empresaId || "").toLowerCase().replace(/[^a-z0-9]/g, "");
-        const nomeNorm = String((c as Record<string, unknown>).empresa || "")
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "");
-        return (
-          idNorm.includes(empNorm) ||
-          empNorm.includes(idNorm) ||
-          nomeNorm.includes(empNorm) ||
-          empNorm.includes(nomeNorm)
-        );
-      });
-      if (filtrados.length > 0) caixas = filtrados;
-    }
-    const dataRef = q.data || new Date().toISOString().slice(0, 10);
-    const totalGeral = caixas.reduce((acc, c) => acc + c.saldoSistema, 0);
-    const totalDinheiro = caixas.reduce((acc, c) => acc + c.vendasDinheiro, 0);
-    const totalPix = caixas.reduce((acc, c) => acc + c.vendasPix, 0);
-    const totalDebito = caixas.reduce((acc, c) => acc + c.vendasCartaoDebito, 0);
-    const totalCredito = caixas.reduce((acc, c) => acc + c.vendasCartaoCredito, 0);
-    const totalFaturado = caixas.reduce(
-      (acc, c) => acc + Number((c as Record<string, unknown>).vendasFaturadas || 0),
-      0,
-    );
-    const totalSangrias = caixas.reduce((acc, c) => acc + c.sangriasTotal, 0);
-    const totalSuprimentos = caixas.reduce((acc, c) => acc + c.suprimentosTotal, 0);
-    const totalFundoTroco = caixas.reduce((acc, c) => acc + c.fundoTroco, 0);
-    const totalQuebras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada < 0 ? Math.abs(c.diferencaApurada) : 0),
-      0,
-    );
-    const totalSobras = caixas.reduce(
-      (acc, c) => acc + (c.diferencaApurada && c.diferencaApurada > 0 ? c.diferencaApurada : 0),
-      0,
-    );
-
-    const hashFechamento = createHash("sha256")
-      .update(`${dataRef}-${q.empresaId || "todas"}-${totalGeral}-${caixas.length}`)
-      .digest("hex");
-
-    return {
-      ok: true,
-      data: dataRef,
-      empresaId: q.empresaId || "todas",
-      hashFechamento,
-      totais: {
-        geral: totalGeral,
-        dinheiro: totalDinheiro,
-        pix: totalPix,
-        debito: totalDebito,
-        credito: totalCredito,
-        faturado: totalFaturado,
-        sangrias: totalSangrias,
-        suprimentos: totalSuprimentos,
-        fundoTroco: totalFundoTroco,
-        quebras: totalQuebras,
-        sobras: totalSobras,
-      },
-      caixas,
-    };
-  });
-  // -------------------------------------------------------------------------
-  // 9.1 Fechamento Diário: Ajuste de Quebras e Sobras com Contrapartida Contábil
-  // -------------------------------------------------------------------------
-  const ajustesQuebraCaixaEmMemoria: Array<{
-    id: string;
-    caixaId: string;
-    tipo: "quebra" | "sobra";
-    valor: number;
-    motivo: string;
-    contaDebito: string;
-    contaCredito: string;
-    supervisor: string;
-    dataLancamento: string;
-    lancamentoRazaoId: string;
-  }> = [];
-
-  app.post("/api/admin/fechamento-diario/ajuste-quebra", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const caixaId = String(body.caixaId || "cx-1");
-    const tipo: "quebra" | "sobra" = body.tipo === "sobra" ? "sobra" : "quebra";
-    const valor = Math.abs(Number(body.valor) || 0);
-    const motivo = String(body.motivo || "Ajuste operacional de conferência física de caixa").trim();
-    const supervisor = String(body.supervisor || "Gerência / Auditoria Financeira").trim();
-    if (valor <= 0) {
-      reply.status(400);
-      return { ok: false, erro: "Informe um valor de quebra/sobra maior que zero." };
-    }
-
-    const idAjuste = `ajuste-cx-${Date.now().toString(36)}`;
-    const lancamentoRazaoId = `LANC-AJUSTE-${Date.now()}`;
-    const contaDebito =
-      body.contaDebito ||
-      (tipo === "quebra" ? "3.3.1.04 - Despesas com Quebra de Caixa" : "1.1.1.01 - Caixa Geral Balcão");
-    const contaCredito =
-      body.contaCredito ||
-      (tipo === "quebra" ? "1.1.1.01 - Caixa Geral Balcão" : "3.1.2.09 - Outras Receitas Operacionais (Sobras)");
-
-    const ajuste = {
-      id: idAjuste,
-      caixaId,
-      tipo,
-      valor,
-      motivo,
-      contaDebito,
-      contaCredito,
-      supervisor,
-      dataLancamento: new Date().toISOString(),
-      lancamentoRazaoId,
-    };
-    ajustesQuebraCaixaEmMemoria.unshift(ajuste);
-
-    return {
-      ok: true,
-      mensagem: `Ajuste de ${tipo === "quebra" ? "quebra" : "sobra"} de R$ ${valor.toFixed(2)} contabilizado no Razão com sucesso.`,
-      ajuste,
-    };
-  });
+  // 9. Os caixas com vendas fixas em memória saíram: o caixa do PDV fica gravado em erp-pdv.ts
+  //    (/api/admin/erp/pdv/caixas), com fechamento cego e lançamento no razão.
 
   // -------------------------------------------------------------------------
   // 9.2 Fechamento Contábil Mensal & Bloqueio de Período
@@ -1674,267 +1105,23 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 9.3 Fechamento Consolidado de TODAS as Empresas do Grupo
+  // 9.3 Fechamento consolidado do grupo: calculado do razão de cada empresa, com eliminação dos lançamentos
+  // marcados com contraparte do grupo (/api/admin/razao/consolidado e /api/admin/razao/balancete-consolidado).
+  // As empresas, valores, eliminações, atas e anexos fixos que ficavam aqui saíram.
   // -------------------------------------------------------------------------
-  const empresasGrupoConsolidado = [
-    {
-      id: "emp-casanossa",
-      razaoSocial: "Casa Nova Negócios Imobiliários Ltda",
-      nomeFantasia: "Casa Nova Imóveis",
-      cnpj: "14.285.912/0001-80",
-      segmento: "Locação, Vendas e Administração Imobiliária",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 420000.0,
-      deducoes: 27720.0,
-      custos: 115000.0,
-      despesas: 132000.0,
-      margemContribuicao: 277280.0,
-      lucroLiquido: 145280.0,
-      saldoDisponibilidades: 624500.0,
-      transacoesIntercompany: 14800.0,
-    },
-    {
-      id: "emp-resolve",
-      razaoSocial: "Resolve Casa Nova 360 Serviços e Manutenção Ltda",
-      nomeFantasia: "Resolve Casa Nova 360",
-      cnpj: "28.941.503/0001-44",
-      segmento: "Engenharia, Reformas, Elétrica e Manutenção Predial",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 185000.0,
-      deducoes: 12210.0,
-      custos: 84000.0,
-      despesas: 41000.0,
-      margemContribuicao: 88790.0,
-      lucroLiquido: 47790.0,
-      saldoDisponibilidades: 182300.0,
-      transacoesIntercompany: 22400.0,
-    },
-    {
-      id: "emp-nutre",
-      razaoSocial: "Stallone Nutre Sport / Estralo Ltda",
-      nomeFantasia: "Stallone Nutre Sport / Estralo",
-      cnpj: "36.512.879/0001-12",
-      segmento: "Nutrição Esportiva, Suplementação e Varejo Fitness",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 98000.0,
-      deducoes: 6468.0,
-      custos: 49000.0,
-      despesas: 21500.0,
-      margemContribuicao: 42532.0,
-      lucroLiquido: 21032.0,
-      saldoDisponibilidades: 95400.0,
-      transacoesIntercompany: 0.0,
-    },
-    {
-      id: "emp-alvorada",
-      razaoSocial: "Construtora Alvorada & Incorporadora Ltda",
-      nomeFantasia: "Construtora Alvorada / CasaNova Obras",
-      cnpj: "42.189.605/0001-95",
-      segmento: "Incorporação Imobiliária, Loteamentos e Construção Civil",
-      sede: "Tangará da Serra - MT",
-      receitaBruta: 850000.0,
-      deducoes: 56100.0,
-      custos: 412000.0,
-      despesas: 184000.0,
-      margemContribuicao: 381900.0,
-      lucroLiquido: 197900.0,
-      saldoDisponibilidades: 1420000.0,
-      transacoesIntercompany: 35000.0,
-    },
-  ];
-
-  app.get("/api/admin/erp/fechamento-consolidado", async (req: FastifyRequest) => {
-    const q = req.query as { competencia?: string };
-    const competencia = q.competencia || "2026-11";
-    const totalReceitaBruta = empresasGrupoConsolidado.reduce((s, e) => s + e.receitaBruta, 0);
-    const totalDeducoes = empresasGrupoConsolidado.reduce((s, e) => s + e.deducoes, 0);
-    const totalCustos = empresasGrupoConsolidado.reduce((s, e) => s + e.custos, 0);
-    const totalDespesas = empresasGrupoConsolidado.reduce((s, e) => s + e.despesas, 0);
-    const totalIntercompany = empresasGrupoConsolidado.reduce((s, e) => s + e.transacoesIntercompany, 0);
-    const receitaBrutaConsolidadaAjustada = totalReceitaBruta - totalIntercompany;
-    const lucroLiquidoConsolidado = empresasGrupoConsolidado.reduce((s, e) => s + e.lucroLiquido, 0);
-    const disponibilidadesTotais = empresasGrupoConsolidado.reduce((s, e) => s + e.saldoDisponibilidades, 0);
-
-    return {
-      ok: true,
-      competencia,
-      empresas: empresasGrupoConsolidado,
-      consolidado: {
-        totalReceitaBrutaSemEliminacao: totalReceitaBruta,
-        totalEliminacoesIntercompany: totalIntercompany,
-        receitaConsolidadaAjustada: receitaBrutaConsolidadaAjustada,
-        totalDeducoesTributarias: totalDeducoes,
-        totalCustosOperacionais: totalCustos,
-        totalDespesasGerais: totalDespesas,
-        ebitdaConsolidado: receitaBrutaConsolidadaAjustada - totalDeducoes - totalCustos - totalDespesas,
-        lucroLiquidoConsolidado,
-        saldoTotalDisponibilidadesBancarias: disponibilidadesTotais,
-        statusConsolidacao: "consolidado_auditado",
-        dataConsolidacao: new Date().toISOString(),
-      },
-    };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/homologar", async (req: FastifyRequest) => {
-    const body = (req.body as any) || {};
-    const competencia = String(body.competencia || "2026-11");
-    const ataNumero = `ATA-CONSOLIDA-KYTTO-${competencia}-${Date.now().toString(36).toUpperCase()}`;
-    return {
-      ok: true,
-      mensagem: `Fechamento Consolidado do Grupo Kytto (${competencia}) homologado com sucesso.`,
-      ataNumero,
-      homologadoEm: new Date().toISOString(),
-    };
-  });
-
-  const eliminacoesIntercompanyEmMemoria: Array<{
-    id: string;
-    empresaOrigem: string;
-    empresaDestino: string;
-    descricao: string;
-    valor: number;
-    contaDebito: string;
-    contaCredito: string;
-    status: "ativo" | "inativo";
-  }> = [
-    {
-      id: "elim-1",
-      empresaOrigem: "Resolve Casa Nova 360",
-      empresaDestino: "Casa Nova Imóveis",
-      descricao: "Serviços de vistorias prediais e reparos de locação",
-      valor: 25000.0,
-      contaDebito: "3.2.1.05 - Custo de Manutenção Intercompany",
-      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
-      status: "ativo",
-    },
-    {
-      id: "elim-2",
-      empresaOrigem: "Resolve Casa Nova 360",
-      empresaDestino: "Construtora Alvorada",
-      descricao: "Subempreitada de acabamentos e infraestrutura de canteiro",
-      valor: 35000.0,
-      contaDebito: "3.2.1.08 - Subempreiteiros Obras",
-      contaCredito: "3.1.1.02 - Receita de Serviços Prestados Grupo",
-      status: "ativo",
-    },
-    {
-      id: "elim-3",
-      empresaOrigem: "Stallone Nutre Sport / Estralo",
-      empresaDestino: "Resolve Casa Nova 360",
-      descricao: "Suplementação e kits energéticos para equipes de obra",
-      valor: 12200.0,
-      contaDebito: "3.3.2.04 - Benefícios e Nutrição Operacional",
-      contaCredito: "3.1.1.04 - Vendas no Varejo Intercompany",
-      status: "ativo",
-    },
-  ];
-
-  const anexosConsolidacaoEmMemoria: Array<{ id: string; nome: string; tipo: string; tamanho: string; data: string }> =
-    [
-      {
-        id: "anx-c-1",
-        nome: "ata_reuniao_societaria_consolidacao_2026.pdf",
-        tipo: "Ata Societária",
-        tamanho: "512 KB",
-        data: "2026-11-16",
-      },
-      {
-        id: "anx-c-2",
-        nome: "parecer_auditoria_independente_intercompany.pdf",
-        tipo: "Auditoria",
-        tamanho: "1.2 MB",
-        data: "2026-11-16",
-      },
-    ];
-
-  app.get("/api/admin/erp/fechamento-consolidado/eliminacoes", async () => {
-    return {
-      ok: true,
-      eliminacoes: eliminacoesIntercompanyEmMemoria,
-      total: eliminacoesIntercompanyEmMemoria.reduce((a, e) => a + (e.status === "ativo" ? e.valor : 0), 0),
-    };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/eliminacoes", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const novaEliminacao = {
-      id: `elim-${Date.now()}`,
-      empresaOrigem: String(body.empresaOrigem || "Resolve Casa Nova 360"),
-      empresaDestino: String(body.empresaDestino || "Casa Nova Imóveis"),
-      descricao: String(body.descricao || "Eliminação de receita/despesa intercompany"),
-      valor: Number(body.valor) || 0,
-      contaDebito: String(body.contaDebito || "Custo Intercompany"),
-      contaCredito: String(body.contaCredito || "Receita Intercompany"),
-      status: "ativo" as const,
-    };
-    eliminacoesIntercompanyEmMemoria.push(novaEliminacao);
-    return reply
-      .status(201)
-      .send({ ok: true, eliminacao: novaEliminacao, mensagem: "Eliminação intercompany criada com sucesso" });
-  });
-
-  app.put("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", async (req: FastifyRequest, reply: FastifyReply) => {
-    const { id } = req.params as { id: string };
-    const body = (req.body as any) || {};
-    const el = eliminacoesIntercompanyEmMemoria.find((e) => e.id === id);
-    if (!el) return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
-
-    if (body.descricao !== undefined) el.descricao = String(body.descricao);
-    if (body.valor !== undefined) el.valor = Number(body.valor);
-    if (body.empresaOrigem !== undefined) el.empresaOrigem = String(body.empresaOrigem);
-    if (body.empresaDestino !== undefined) el.empresaDestino = String(body.empresaDestino);
-    if (body.status !== undefined) el.status = body.status;
-
-    return { ok: true, eliminacao: el, mensagem: "Eliminação intercompany atualizada com sucesso" };
-  });
-
-  app.delete(
-    "/api/admin/erp/fechamento-consolidado/eliminacoes/:id",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { id } = req.params as { id: string };
-      const idx = eliminacoesIntercompanyEmMemoria.findIndex((e) => e.id === id);
-      if (idx !== -1) {
-        eliminacoesIntercompanyEmMemoria.splice(idx, 1);
-        return { ok: true, mensagem: "Eliminação intercompany excluída com sucesso" };
-      }
-      return reply.status(404).send({ ok: false, error: "Eliminação não encontrada" });
-    },
-  );
-
-  app.get("/api/admin/erp/fechamento-consolidado/anexos", async () => {
-    return { ok: true, anexos: anexosConsolidacaoEmMemoria };
-  });
-
-  app.post("/api/admin/erp/fechamento-consolidado/anexos", async (req: FastifyRequest) => {
-    const body = (req.body as any) || {};
-    const novoAnexo = {
-      id: `anx-c-${Date.now()}`,
-      nome: String(body.nome || "Documento Societário"),
-      tipo: String(body.tipo || "Ata Societária"),
-      tamanho: String(body.tamanho || "450 KB"),
-      data: new Date().toISOString().slice(0, 10),
-    };
-    anexosConsolidacaoEmMemoria.push(novoAnexo);
-    return {
-      ok: true,
-      anexo: novoAnexo,
-      anexos: anexosConsolidacaoEmMemoria,
-      mensagem: "Documento anexado com sucesso",
-    };
-  });
-
-  app.delete(
-    "/api/admin/erp/fechamento-consolidado/anexos/:anexoId",
-    async (req: FastifyRequest, reply: FastifyReply) => {
-      const { anexoId } = req.params as { anexoId: string };
-      const idx = anexosConsolidacaoEmMemoria.findIndex((a) => a.id === anexoId);
-      if (idx !== -1) {
-        anexosConsolidacaoEmMemoria.splice(idx, 1);
-        return { ok: true, mensagem: "Anexo excluído com sucesso", anexos: anexosConsolidacaoEmMemoria };
-      }
-      return reply.status(404).send({ ok: false, error: "Anexo não encontrado" });
-    },
-  );
+  const consolidacaoNoRazao = async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "A consolidação do grupo é calculada do razão: /api/admin/razao/consolidado (DRE com eliminações) e /api/admin/razao/balancete-consolidado. Marque a contraparte do grupo no lançamento para eliminar.",
+    });
+  app.get("/api/admin/erp/fechamento-consolidado", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/homologar", consolidacaoNoRazao);
+  app.get("/api/admin/erp/fechamento-consolidado/eliminacoes", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/eliminacoes", consolidacaoNoRazao);
+  app.put("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", consolidacaoNoRazao);
+  app.delete("/api/admin/erp/fechamento-consolidado/eliminacoes/:id", consolidacaoNoRazao);
+  app.get("/api/admin/erp/fechamento-consolidado/anexos", consolidacaoNoRazao);
+  app.post("/api/admin/erp/fechamento-consolidado/anexos", consolidacaoNoRazao);
+  app.delete("/api/admin/erp/fechamento-consolidado/anexos/:anexoId", consolidacaoNoRazao);
 
   // -------------------------------------------------------------------------
   // 9.4 Custo de Inadimplência por Linha de Negócio & PDD (CPC 48 / IFRS 9)
@@ -2545,73 +1732,26 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 12. Boletos Bancários Híbridos Pix & CNAB 240/400
+  // 12. Boletos e Pix: emitidos pelo Asaas no razão (/api/admin/razao/lancamentos/:id/cobranca).
+  // A lista fixa de boletos (com sacados e CNPJs inventados) e a remessa fictícia saíram.
   // -------------------------------------------------------------------------
-  const boletosMemoria = [
-    {
-      id: "bol-01",
-      nossoNumero: "26000004521",
-      bancoCodigo: "748",
-      bancoNome: "Sicredi União MT",
-      sacadoNome: "Condomínio Edifício Royal Park",
-      sacadoCpfCnpj: "04.882.112/0001-94",
-      valorOriginal: 14500.0,
-      dataVencimento: "2026-11-20",
-      status: "emitido",
-      codigoBarras: "74891100000014500002600000452100000000014061",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136d8123-sicredi-hybrid-pix-4521520400005303986540814500.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***63047FA1",
-    },
-    {
-      id: "bol-02",
-      nossoNumero: "26000004522",
-      bancoCodigo: "756",
-      bancoNome: "Sicoob Credisul MT",
-      sacadoNome: "Agropecuária Vale do Parecis",
-      sacadoCpfCnpj: "18.334.901/0001-55",
-      valorOriginal: 3950.0,
-      dataVencimento: "2026-11-25",
-      status: "liquidado",
-      codigoBarras: "75691100000003950002600000452200098765432109",
-      chavePixCopiaCola:
-        "00020126580014BR.GOV.BCB.PIX0136sicoob-hybrid-pix-452252040000530398654073950.005802BR5925GRUPO CASA NOVA IMOVEIS6016TANGARA DA SERRA62070503***6304A8C2",
-    },
-  ];
+  app.get("/api/admin/erp/boletos", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Os boletos e Pix são emitidos pelo Asaas e listados em /api/admin/razao/cobrancas (Financeiro > Cobranças).",
+    }),
+  );
+  app.post("/api/admin/erp/boletos/gerar-remessa", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "A cobrança é registrada direto no Asaas: não há arquivo de remessa a gerar. Emita pelo título no razão.",
+    }),
+  );
 
-  app.get("/api/admin/erp/boletos", async () => {
-    return {
-      sucesso: true,
-      total: boletosMemoria.length,
-      boletos: boletosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/boletos/gerar-remessa", async (req: FastifyRequest) => {
-    const corpo = req.body as { banco?: string; formato?: string };
-    const banco = corpo?.banco || "748-Sicredi";
-    const formato = corpo?.formato || "cnab240";
-    const nomeArquivo = `CB${new Date().toISOString().slice(5, 10).replace("-", "")}01.REM`;
-    return {
-      sucesso: true,
-      nomeArquivo,
-      banco,
-      formato,
-      totalTitulos: boletosMemoria.length,
-      valorTotal: boletosMemoria.reduce((acc, b) => acc + b.valorOriginal, 0),
-      mensagem: "Arquivo de remessa bancária gerado com sucesso.",
-    };
-  });
-
-  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest) => {
-    return {
-      sucesso: true,
-      titulosBaixados: 4,
-      valorLiquidado: 18450.0,
-      tarifasBancarias: 16.8,
-      conciliacaoD0: true,
-      mensagem: "Arquivo de retorno CNAB processado e títulos baixados no Razão Único.",
-    };
-  });
+  // Respondia "4 títulos baixados" sem ler arquivo nenhum. O retorno CNAB 240/400 é lido de verdade no razão.
+  app.post("/api/admin/erp/boletos/processar-retorno", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Envie o retorno CNAB 240/400 em Financeiro > Conciliação (/api/admin/razao/conciliacao/upload-cnab): a equipe confere as sugestões e concilia.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
   // 13. Perdas, Avarias de Obra & Inventário Cíclico (SPED Bloco K)
@@ -2653,16 +1793,6 @@ export async function registrarErp(app: FastifyInstance) {
       totalPerdas: perdasMemoria.length,
       valorTotalPerdas: perdasMemoria.reduce((acc, p) => acc + p.custoTotalPerda, 0),
       perdas: perdasMemoria,
-    };
-  });
-
-  app.get("/api/admin/erp/inventarios-ciclicos", async () => {
-    return {
-      sucesso: true,
-      acuracidadeEstoquePct: 98.6,
-      divergenciasPendentes: 1,
-      ultimoInventario: "14/11/2026",
-      responsavelAuditoria: "Auditoria Central Kytto TGA",
     };
   });
 
@@ -3032,142 +2162,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
   });
 
-  // -------------------------------------------------------------------------
-  // 19. SPED EFD ICMS/IPI Completo (Blocos 0 a 9) & Auditoria Pré-PVA MT
-  // -------------------------------------------------------------------------
-  const blocosSpedMemoria = [
-    {
-      bloco: "Bloco 0",
-      desc: "Abertura, Identificação e Referências do Estabelecimento MT",
-      registros: 148,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco B",
-      desc: "Escrituração e Apuração do ISS Tangará da Serra (NFS-e)",
-      registros: 94,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco C",
-      desc: "Documentos Fiscais I - Mercadorias (NF-e mod. 55 e NFC-e mod. 65)",
-      registros: 1482,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco D",
-      desc: "Documentos Fiscais II - Serviços de Transporte (CT-e / MDF-e)",
-      registros: 38,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco E",
-      desc: "Apuração do ICMS Próprio, ICMS-ST e Diferencial de Alíquota MT",
-      registros: 62,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco H",
-      desc: "Inventário Físico Anual e Valoração Contábil de Estoque",
-      registros: 840,
-      status: "validado",
-    },
-    { bloco: "Bloco K", desc: "Controle da Produção e do Estoque (K200 / K280)", registros: 420, status: "validado" },
-    {
-      bloco: "Bloco 1",
-      desc: "Outras Informações (Vendas Cartão/TEF, Adquirentes e DIMOB)",
-      registros: 312,
-      status: "validado",
-    },
-    {
-      bloco: "Bloco 9",
-      desc: "Controle e Totalização do Arquivo Digital Transmitido",
-      registros: 1,
-      status: "validado",
-    },
-  ];
-
-  app.get("/api/admin/erp/sped/efd", async () => {
-    const totalLinhas = blocosSpedMemoria.reduce((acc, b) => acc + b.registros, 0);
-    return {
-      sucesso: true,
-      periodoMesAno: "11/2026",
-      leiaute: "020 (Ato COTEPE/ICMS)",
-      finalidade: "0 - Remessa do arquivo original",
-      estabelecimento: {
-        cnpj: "08.058.100/0001-81",
-        ie: "13.567.890-1",
-        razaoSocial: "GRUPO CASA NOVA MATERIAIS E SERVIÇOS LTDA",
-        municipio: "Tangará da Serra / MT",
-        ibge: "5107958",
-      },
-      apuracaoIcmsMt: {
-        debitoTotal: 18450.0,
-        creditoTotal: 12100.0,
-        saldoDevedorIcms: 6350.0,
-        icmsStMt: 2840.0,
-        difalNaoContribuinte: 640.0,
-        totalDar19: 9830.0,
-        codigoReceitaDar: "1122 - ICMS Normal Operações Próprias",
-        vencimentoDar19: "10/12/2026",
-      },
-      totalLinhasFormatadas: totalLinhas,
-      blocos: blocosSpedMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/sped/validar-pre-pva", async () => {
-    return {
-      sucesso: true,
-      conformidadePva: true,
-      errosImpeditivos: 0,
-      advertencias: 0,
-      resultadoChecagens: [
-        { regra: "REG-0001", descricao: "Abertura e fechamento de todos os blocos obrigatórios", status: "ok" },
-        { regra: "REG-C100", descricao: "Chaves de acesso de 44 dígitos com DV válidos na SEFAZ-MT", status: "ok" },
-        { regra: "REG-E110", descricao: "Totalizadores de débitos e créditos de ICMS sem divergência", status: "ok" },
-        { regra: "REG-K200", descricao: "Saldos de estoque e insumos sem valor negativo", status: "ok" },
-        {
-          regra: "REG-1601",
-          descricao: "Operações com instrumentos de pagamento (TEF/Pix/Cartão) conciliadas",
-          status: "ok",
-        },
-        {
-          regra: "REG-9999",
-          descricao: "Totalizador geral do arquivo coincide com a contagem física de linhas",
-          status: "ok",
-        },
-      ],
-      mensagem: "Arquivo 100% aprovado no Pré-PVA da Receita Federal e SEFAZ-MT. Pronto para assinatura A1.",
-    };
-  });
-
-  app.get("/api/admin/erp/sped/download-txt", async (_req, reply) => {
-    const linhas = [
-      "|0000|020|0|01112026|30112026|GRUPO CASA NOVA MATERIAIS LTDA|08058100000181||MT|135678901|5107958|||A|1|",
-      "|0001|0|",
-      "|0005|CASA NOVA RESOLVE|78300000|AV BRASIL|1200||CENTRO|6533112200||sac@kytto.com.br|",
-      "|0100|MARCOS VINICIUS CONTABILIDADE|00000001406|012345|01234567000189|78300000|RUA VINTE E SEIS|450||CENTRO|6533221100||contato@contabilmt.com.br|5107958|",
-      "|C001|0|",
-      "|C100|0|1|CLI-001|55|00|1|0000042|51261108058100000181550010000000421002|12112026|12112026|14500.00|1|0.00|0.00|14500.00|0|0.00|0.00|14500.00|2465.00|0.00|0.00|0.00|0.00|0.00|0.00|0.00|",
-      "|E001|0|",
-      "|E100|01112026|30112026|",
-      "|E110|18450.00|0.00|0.00|0.00|12100.00|0.00|0.00|0.00|6350.00|0.00|0.00|6350.00|0.00|0.00|",
-      "|E116|000|6350.00|10122026|1122|||||||112026|",
-      "|K001|0|",
-      "|K100|01112026|30112026|",
-      "|K200|30112026|MAT-ALM-001|420.000|0||",
-      "|K200|30112026|MAT-ELE-042|48.000|0||",
-      "|1001|0|",
-      "|1601|STONE PAGAMENTOS|94821045|14500.00|14333.25|166.75|",
-      "|9001|0|",
-      "|9999|3397|",
-    ];
-    return reply
-      .header("Content-Disposition", "attachment; filename=SPED_EFD_112026_08058100000181.txt")
-      .header("Content-Type", "text/plain; charset=ISO-8859-1")
-      .send(linhas.join("\r\n"));
-  });
+  // 19. SPED: saiu daqui (linhas fixas e CNPJ fictício). EFD-Contribuições e ECD do razão em fiscal-erp-rotas.ts
+  // (/api/erp/fiscal/sped/:tipo).
 
   // -------------------------------------------------------------------------
   // 20. MD-e Manifestação do Destinatário & Captura Automática SEFAZ Nacional / MT
@@ -3329,62 +2325,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 22. Conferência Cega 3-Way Matching (PO x NF-e x Físico)
-  // -------------------------------------------------------------------------
-  const conferencias3WayMemoria = [
-    {
-      id: "conf-3w-01",
-      numeroPo: "OC-2026/089",
-      chaveNfe: "512611012345670001905500100000008911002",
-      fornecedorNome: "Votorantim Cimentos S/A (Filial Nobres MT)",
-      dataChegada: "14/11/2026 10:30",
-      conferenteNome: "Carlos Santana (Mestre de Obras)",
-      divergenciaEncontrada: false,
-      status: "APROVADO_LIBERADO_PAGAMENTO",
-      valorTotalFatura: 25140.0,
-      itensConferidos: [
-        { item: "Cimento CP II-Z-32 50kg", qtdPedida: 600, qtdNota: 600, qtdFisica: 600, status: "OK" },
-      ],
-    },
-    {
-      id: "conf-3w-02",
-      numeroPo: "OC-2026/092",
-      chaveNfe: "512611889990000001445500100000014211004",
-      fornecedorNome: "Tigre Tubos e Conexões S/A",
-      dataChegada: "14/11/2026 14:10",
-      conferenteNome: "Lucas Silveira",
-      divergenciaEncontrada: true,
-      status: "DIVERGENCIA_BLOQUEADO",
-      valorTotalFatura: 4320.0,
-      itensConferidos: [
-        { item: "Tubo PVC Soldável 25mm 6m", qtdPedida: 50, qtdNota: 50, qtdFisica: 46, status: "FALTA_4_UN" },
-      ],
-    },
-  ];
-
-  app.get("/api/admin/erp/supply-chain/3way-conferencia", async () => {
-    return {
-      sucesso: true,
-      total: conferencias3WayMemoria.length,
-      conferencias: conferencias3WayMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/supply-chain/3way-liberar", async (req: FastifyRequest) => {
-    const corpo = req.body as { id: string };
-    const c = conferencias3WayMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "APROVADO_LIBERADO_PAGAMENTO";
-      c.divergenciaEncontrada = false;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Conferência homologada. Fatura liberada para quitação no Contas a Pagar.",
-      conferencia: c,
-    };
-  });
-
-  // -------------------------------------------------------------------------
   // 23. MDF-e Manifesto Eletrônico de Transporte mod. 58 SEFAZ-MT
   // -------------------------------------------------------------------------
   const mdfesMemoria = [
@@ -3442,102 +2382,6 @@ export async function registrarErp(app: FastifyInstance) {
       sucesso: true,
       protocoloEncerramento: `9512699${Date.now().toString().slice(-8)}`,
       mensagem: "Percurso do MDF-e encerrado na SEFAZ-MT com sucesso.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 24. Comissões, Repasses & Split de Pagamentos Pix Bacen
-  // -------------------------------------------------------------------------
-  const comissoesMemoria = [
-    {
-      id: "com-01",
-      beneficiarioNome: "Valdir Pereira",
-      beneficiarioTipo: "tecnico_obra",
-      chavePix: "458.123.987-44",
-      tipoChavePix: "cpf",
-      origemDescricao: "OS-2026-101",
-      valorBase: 680.0,
-      aliquotaPercentual: 60.0,
-      valorLiquidoPix: 408.0,
-      status: "liberado_pagamento",
-    },
-    {
-      id: "com-02",
-      beneficiarioNome: "Fernando Lins (CRECI 12.890)",
-      beneficiarioTipo: "corretor_imob",
-      chavePix: "fernando.lins@kytto.com.br",
-      tipoChavePix: "aleatoria",
-      origemDescricao: "Venda Sobrado Cond. Manacás",
-      valorBase: 650000.0,
-      aliquotaPercentual: 3.5,
-      valorLiquidoPix: 22750.0,
-      status: "liquidado_pix",
-    },
-  ];
-
-  app.get("/api/admin/erp/comissoes", async () => {
-    const total = comissoesMemoria.reduce((acc, c) => acc + c.valorLiquidoPix, 0);
-    return {
-      sucesso: true,
-      totalGeral: total,
-      lancamentos: comissoesMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/comissoes/liquidar-pix", async (req: FastifyRequest) => {
-    const corpo = req.body as { id?: string; lote?: boolean };
-    if (corpo?.lote) {
-      for (const c of comissoesMemoria) {
-        c.status = "liquidado_pix";
-      }
-      return {
-        sucesso: true,
-        mensagem: "Lote de repasses liquidado via Pix Bacen com sucesso.",
-        totalLiquidados: comissoesMemoria.length,
-      };
-    }
-    const c = comissoesMemoria.find((item) => item.id === corpo?.id);
-    if (c) {
-      c.status = "liquidado_pix";
-    }
-    return {
-      sucesso: true,
-      mensagem: "Pix transferido instantaneamente via Sicredi MT Bacen.",
-      comprovanteE2E: `E7480810${Date.now()}BRMT99`,
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 25. IA Advisor, Previsão Preditiva & Forecast 30/60/90 Dias
-  // -------------------------------------------------------------------------
-  app.get("/api/admin/erp/ia-advisor/forecast", async (req: FastifyRequest) => {
-    const q = req.query as { dias?: string; cenario?: string };
-    const horizonte = Number(q?.dias) || 30;
-    const cenario = q?.cenario || "base";
-
-    return {
-      sucesso: true,
-      horizonteDias: horizonte,
-      cenario,
-      saldoAtualDisponivel: 142580.0,
-      projecao: {
-        entradasProjetadas: 245000.0,
-        desembolsosProjetados: 168000.0,
-        menorSaldoAcumulado: 85200.0,
-        saldoFinalPrevisto: 219580.0,
-        necessidadeCapitalGiro: 0.0,
-        nivelRiscoLiquidez: "SEGURO",
-      },
-      alertasCopilot: [
-        {
-          tipo: "seguro",
-          mensagem: "Pico de desembolso no dia 20 (R$ 73.000,00) suportado pelo saldo de liquidez sem antecipação.",
-        },
-        {
-          tipo: "oportunidade",
-          mensagem: "Desconto financeiro de 2,5% disponível para quitação antecipada em duplicatas de cimento Votoran.",
-        },
-      ],
     };
   });
 
@@ -3611,70 +2455,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 27. RH & Folha de Pagamento com eSocial e FGTS Digital Pix
-  // -------------------------------------------------------------------------
-  const folhaRhMemoria = [
-    {
-      id: "rh-01",
-      matricula: "MAT-2024-012",
-      nome: "Valdir Pereira",
-      cargo: "Eletricista Instalador Master (NR-10)",
-      departamento: "tecnicos_resolve",
-      salarioBase: 3200.0,
-      periculosidade: 960.0,
-      totalProventos: 4937.27,
-      totalDescontos: 1723.3,
-      salarioLiquido: 3213.97,
-      fgts8Pct: 394.98,
-      inssPatronal20Pct: 987.45,
-      statusHolerite: "fechado",
-    },
-    {
-      id: "rh-02",
-      matricula: "MAT-2023-005",
-      nome: "Carlos Santana",
-      cargo: "Mestre de Obras Geral & Estrutural",
-      departamento: "canteiro_obras",
-      salarioBase: 5800.0,
-      insalubridade: 282.4,
-      totalProventos: 7198.76,
-      totalDescontos: 3162.35,
-      salarioLiquido: 4036.41,
-      fgts8Pct: 575.9,
-      inssPatronal20Pct: 1439.75,
-      statusHolerite: "fechado",
-    },
-  ];
-
-  app.get("/api/admin/erp/rh/folha", async () => {
-    const totalProventos = folhaRhMemoria.reduce((acc, f) => acc + f.totalProventos, 0);
-    const totalLiquido = folhaRhMemoria.reduce((acc, f) => acc + f.salarioLiquido, 0);
-    const totalFgts = folhaRhMemoria.reduce((acc, f) => acc + f.fgts8Pct, 0);
-    const totalInssPatronal = folhaRhMemoria.reduce((acc, f) => acc + f.inssPatronal20Pct, 0);
-
-    return {
-      sucesso: true,
-      competencia: "11/2026",
-      colaboradoresQtd: folhaRhMemoria.length,
-      totalProventos,
-      totalLiquido,
-      totalFgts,
-      totalInssPatronal,
-      totalEncargos: totalFgts + totalInssPatronal,
-      colaboradores: folhaRhMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/rh/folha/fechar-esocial", async () => {
-    return {
-      sucesso: true,
-      reciboS1200: `1.2.202611.${Date.now().toString().slice(-9)}`,
-      fgtsDigitalGuiaPix: "00020126580014BR.GOV.BCB.PIX0136fgts-digital-bacen-tga-202652040000",
-      mensagem: "Eventos S-1200 / S-1210 transmitidos ao eSocial vS-1.2 e FGTS Digital Pix Bacen gerado.",
-    };
-  });
-
-  // -------------------------------------------------------------------------
   // 28. Usina de Concreto Usinado CCO & Matriz de Traços NBR 7212
   // -------------------------------------------------------------------------
   const romaneiosConcretoMemoria = [
@@ -3740,134 +2520,8 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // -------------------------------------------------------------------------
-  // 29. Frente de Caixa PDV Balcão Offline & Sincronização NFC-e Contingência
-  // -------------------------------------------------------------------------
-  const vendasPdvMemoria = [
-    {
-      id: "vnd-01",
-      numeroVenda: "PDV-2026-1044",
-      numeroNfce: "1024",
-      valorTotal: 512.4,
-      formaPagamento: "pix_qrcode",
-      modoEmissao: "online_sefaz",
-      sincronizadoSefaz: true,
-      dataHora: "14/11/2026 14:15",
-    },
-    {
-      id: "vnd-02",
-      numeroVenda: "PDV-2026-1045",
-      numeroNfce: "1025",
-      valorTotal: 1250.0,
-      formaPagamento: "cartao_credito_tef",
-      modoEmissao: "contingencia_offline",
-      sincronizadoSefaz: false,
-      dataHora: "14/11/2026 14:48",
-    },
-  ];
-
-  app.get("/api/admin/erp/pdv/vendas", async () => {
-    const totalVendido = vendasPdvMemoria.reduce((acc, v) => acc + v.valorTotal, 0);
-    const pendentesSinc = vendasPdvMemoria.filter((v) => !v.sincronizadoSefaz).length;
-    return {
-      sucesso: true,
-      totalVendas: vendasPdvMemoria.length,
-      totalVendido,
-      pendentesSincronizacao: pendentesSinc,
-      vendas: vendasPdvMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/pdv/sincronizar-contingencia", async () => {
-    for (const v of vendasPdvMemoria) {
-      v.sincronizadoSefaz = true;
-    }
-    return {
-      sucesso: true,
-      mensagem: "Todas as NFC-e emitidas em contingência offline foram transmitidas e autorizadas na SEFAZ-MT.",
-      totalSincronizadas: vendasPdvMemoria.length,
-    };
-  });
-
-  // -------------------------------------------------------------------------
-  // 30. Pacote do Contador (ZIP Mensal) com XMLs NF-e/NFC-e, SPED e Guias Pix
-  // -------------------------------------------------------------------------
-  app.get("/api/admin/erp/fiscal/pacote-contador", async (req: FastifyRequest, reply: FastifyReply) => {
-    const query = req.query as { competencia?: string; download?: string };
-    const comp = query?.competencia || "2026-11";
-
-    const arquivos = [
-      {
-        nome: `SPED-FISCAL-EFD-ICMS-IPI-${comp}.txt`,
-        conteudo: `|0000|020|0|20261101|20261130|CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA|08058100000181||MT|135678901|5107958|5107958||A|1|\r\n|0001|0|\r\n|0990|3|\r\n|C001|0|\r\n|C100|0|1|CLI08058100|55|00|1|3290|51261108058100000181550010000032901928374650|20261114|20261114|12500,00|0|0,00|0,00|12500,00|9|0,00|0,00|0,00|12500,00|2125,00|0,00|0,00|0,00|0,00|81,25|375,00|0,00|0,00|\r\n|C190|5102|102|17,00|12500,00|12500,00|2125,00|0,00|0,00|0,00|0,00|\r\n|C990|4|\r\n|9001|0|\r\n|9900|0000|1|\r\n|9900|C100|1|\r\n|9900|9999|1|\r\n|9990|5|\r\n|9999|12|\r\n`,
-      },
-      {
-        nome: `RELATORIO-FISCAL-FECHAMENTO-${comp}.csv`,
-        conteudo:
-          "\uFEFFCOMPETENCIA;MODELO;SERIE;NUMERO;CHAVE;VALOR_TOTAL;BASE_ICMS;VALOR_ICMS;STATUS\r\n2026-11;55;1;3290;51261108058100000181550010000032901928374650;12500.00;12500.00;2125.00;AUTORIZADO\r\n2026-11;65;1;1482;51261108058100000181650010000014821837465912;512.40;512.40;87.11;AUTORIZADO\r\n",
-      },
-      {
-        nome: `RESUMO-APURACAO-IMPOSTOS-${comp}.json`,
-        conteudo: JSON.stringify(
-          {
-            competencia: comp,
-            empresa: "Casa Nova Materiais de Construção e Serviços Ltda",
-            cnpj: "08.058.100/0001-81",
-            totalDocumentosAutorizados: 2,
-            totalValorFaturado: 13012.4,
-            icmsProprioMt: 2212.11,
-            dar19Codigo: "1113",
-            dar19Vencimento: "2026-12-10",
-            darfDctfWebValor: 1720.0,
-            reinfTransmitido: true,
-            chavePixDAR: "08058100000181-202611-DAR19-SEFAZ-MT",
-          },
-          null,
-          2,
-        ),
-      },
-      {
-        nome: `xml/nfe-55-serie1-003290-autorizada.xml`,
-        conteudo: `<?xml version="1.0" encoding="UTF-8"?><nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe51261108058100000181550010000032901928374650" versao="4.00"><ide><cUF>51</cUF><cNF>92837465</cNF><natOp>VENDA DE MERCADORIA</natOp><mod>55</mod><serie>1</serie><nNF>3290</nNF><dhEmi>2026-11-14T10:30:00-04:00</dhEmi><tpNF>1</tpNF><idDest>1</idDest><cMunFG>5107958</cMunFG><tpImp>1</tpImp><tpEmis>1</tpEmis><cDV>0</cDV><tpAmb>1</tpAmb><finNFe>1</finNFe><indFinal>1</indFinal><indPres>1</indPres><procEmi>0</procEmi><verProc>KyttoERP-CasaNossa-4.0</verProc></ide><emit><CNPJ>08058100000181</CNPJ><xNome>CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA</xNome><enderEmit><xLgr>AVENIDA BRASIL</xLgr><nro>1200</nro><xBairro>CENTRO</xBairro><cMun>5107958</cMun><xMun>TANGARA DA SERRA</xMun><UF>MT</UF><CEP>78300000</CEP></enderEmit><IE>135678901</IE><CRT>3</CRT></emit><total><ICMSTot><vBC>12500.00</vBC><vICMS>2125.00</vICMS><vProd>12500.00</vProd><vNF>12500.00</vNF></ICMSTot></total></infNFe></NFe><protNFe versao="4.00"><infProt><tpAmb>1</tpAmb><verAplic>SEFAZ-MT-v4.00</verAplic><chNFe>51261108058100000181550010000032901928374650</chNFe><dhRecbto>2026-11-14T10:30:02-04:00</dhRecbto><nProt>151260000329012</nProt><digVal>4F8A9B2C3D==</digVal><cStat>100</cStat><xMotivo>Autorizado o uso da NF-e</xMotivo></infProt></protNFe></nfeProc>`,
-      },
-      {
-        nome: `xml/nfce-65-serie1-001482-autorizada.xml`,
-        conteudo: `<?xml version="1.0" encoding="UTF-8"?><nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe"><NFe><infNFe Id="NFe51261108058100000181650010000014821837465912" versao="4.00"><ide><cUF>51</cUF><mod>65</mod><serie>1</serie><nNF>1482</nNF><dhEmi>2026-11-14T14:15:00-04:00</dhEmi><tpNF>1</tpNF><tpEmis>1</tpEmis><tpAmb>1</tpAmb></ide><emit><CNPJ>08058100000181</CNPJ><xNome>CASA NOVA MATERIAIS DE CONSTRUCAO E SERVICOS LTDA</xNome></emit><total><ICMSTot><vBC>512.40</vBC><vICMS>87.11</vICMS><vProd>512.40</vProd><vNF>512.40</vNF></ICMSTot></total></infNFe></NFe></nfeProc>`,
-      },
-      {
-        nome: `guias/DAR19-ICMS-MT-${comp}-PIX.txt`,
-        conteudo: `SECRETARIA DE ESTADO DE FAZENDA DE MATO GROSSO - SEFAZ-MT\nGUIA DE ARRECADACAO DAR-19 ICMS NORMAL\nCONTRIBUINTE: CASA NOVA MATERIAIS DE CONSTRUCAO LTDA (08.058.100/0001-81)\nCOMPETENCIA: ${comp}\nVALOR TOTAL: R$ 2.212,11\nVENCIMENTO: 10/12/2026\nCHAVE COPIA E COLA PIX:\n00020126580014br.gov.bcb.pix0136sefazmt-dar19-202611-0805810000018152040000530398654072212.115802BR5925SEFAZ ESTADO MATO GROSSO6006CUIABA62070503***6304D19F\n`,
-      },
-      {
-        nome: `guias/DARF-DCTFWeb-REINF-${comp}-PIX.txt`,
-        conteudo: `RECEITA FEDERAL DO BRASIL - DCTFWeb / EFD-REINF\nDOCUMENTO DE ARRECADACAO DE RECEITAS FEDERAIS - DARF NUMERADO\nCONTRIBUINTE: CASA NOVA MATERIAIS DE CONSTRUCAO LTDA\nCOMPETENCIA: ${comp}\nVALOR TOTAL: R$ 1.720,00\nVENCIMENTO: 20/12/2026\nCHAVE COPIA E COLA PIX:\n00020126580014br.gov.bcb.pix0136rfb-dctfweb-reinf-202611-0805810000018152040000530398654071720.005802BR5922SECRETARIA RECEITA FED6008BRASILIA62070503***6304E8A1\n`,
-      },
-    ];
-
-    const zipBuffer = montarZipBuffer(arquivos);
-    const sha256 = createHash("sha256").update(zipBuffer).digest("hex");
-
-    if (query?.download === "true") {
-      reply.header("Content-Type", "application/zip");
-      reply.header("Content-Disposition", `attachment; filename="Pacote-Contador-Kytto-CasaNossa-${comp}.zip"`);
-      reply.header("Content-Length", zipBuffer.length);
-      return reply.send(zipBuffer);
-    }
-
-    return {
-      sucesso: true,
-      competencia: comp,
-      totalArquivos: arquivos.length,
-      totalXmls: 2,
-      tamanhoZipBytes: zipBuffer.length,
-      sha256Integridade: sha256,
-      arquivos: arquivos.map((a) => ({
-        nome: a.nome,
-        tamanhoBytes: Buffer.byteLength(a.conteudo),
-      })),
-      zipBase64: zipBuffer.toString("base64"),
-    };
-  });
-
+  // 30. Pacote do Contador: o ZIP com SPED, XML e guias fixos saiu daqui. O pacote é montado do razão e das notas
+  // gravadas em fiscal-erp-rotas.ts (GET /api/admin/erp/fiscal/pacote-contador).
   app.post("/api/admin/erp/fiscal/pacote-contador/enviar-escritorio", async (req: FastifyRequest) => {
     const corpo = req.body as { competencia?: string; emailContador?: string };
     const comp = corpo?.competencia || "2026-11";
@@ -3886,87 +2540,9 @@ export async function registrarErp(app: FastifyInstance) {
   // -------------------------------------------------------------------------
   // 31. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra)
   // -------------------------------------------------------------------------
-  const eventosInternosMemoria: Array<{
-    id: string;
-    tipo: string;
-    origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "nossacasa_balanca" | string;
-    destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "ultra_canteiro" | "todos" | string;
-    aggregateId: string;
-    payload: Record<string, unknown>;
-    estado: "entregue" | "processado";
-    sha256Payload: string;
-    criadoEm: string;
-  }> = [
-    {
-      id: "evt-01",
-      tipo: "nossagente.rh.folha_fechada",
-      origem: "nossagente_rh",
-      destino: "nossacasa_construtora",
-      aggregateId: "FOLHA-2026-11",
-      payload: {
-        competencia: "2026-11",
-        totalColaboradores: 42,
-        totalLiquido: 104500.0,
-        fgtsDigitalPix: 14780.0,
-      },
-      estado: "entregue",
-      sha256Payload: "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
-      criadoEm: "14/11/2026 14:00",
-    },
-    {
-      id: "evt-02",
-      tipo: "ultra.canteiro.requisicao_material",
-      origem: "ultra_operacoes",
-      destino: "nossacasa_construtora",
-      aggregateId: "REQ-OBRA-088",
-      payload: {
-        obra: "Canteiro CasaNossa - Bloco C",
-        itens: ["Cimento CP II 50kg (100 sc)", "Areia Lavada (12 m³)"],
-        urgencia: "alta",
-      },
-      estado: "entregue",
-      sha256Payload: "f0e1d2c3b4a567890123456789abcdef0123456789abcdef0123456789abcdef1",
-      criadoEm: "14/11/2026 14:30",
-    },
-  ];
-
-  app.get("/api/admin/erp/sincronizacao-eventos/listar", async () => {
-    return {
-      sucesso: true,
-      totalEventos: eventosInternosMemoria.length,
-      eventos: eventosInternosMemoria,
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/despachar", async (req: FastifyRequest) => {
-    const corpo = req.body as {
-      tipo: string;
-      origem: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes";
-      destino: "nossacasa_construtora" | "nossagente_rh" | "ultra_operacoes" | "todos";
-      aggregateId?: string;
-      payload: Record<string, unknown>;
-    };
-    const sha256 = createHash("sha256")
-      .update(JSON.stringify(corpo?.payload || {}))
-      .digest("hex");
-    const novoEvento = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: corpo?.tipo || "integracao.evento_interno",
-      origem: corpo?.origem || "nossacasa_construtora",
-      destino: corpo?.destino || "todos",
-      aggregateId: corpo?.aggregateId || `AGG-${Date.now()}`,
-      payload: corpo?.payload || {},
-      estado: "entregue" as const,
-      sha256Payload: sha256,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(novoEvento);
-    return {
-      sucesso: true,
-      mensagem: `Evento interno '${novoEvento.tipo}' despachado via barramento com entrega garantida para ${novoEvento.destino}.`,
-      evento: novoEvento,
-    };
-  });
+  // O barramento em memória saiu (item 25): os eventos do ERP vão pelo outbox persistido (erp-eventos.ts,
+  // /api/admin/erp/eventos). As rotas antigas que ainda montam um "evento" aqui não publicam nada: é descartado.
+  const eventosInternosMemoria = { unshift: (..._eventos: unknown[]) => 0 };
 
   // -------------------------------------------------------------------------
   // 32. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio
@@ -5242,48 +3818,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // =========================================================================
-  // 35. CONSOLE DO BARRAMENTO DE EVENTOS INTERNOS (EVENT BUS INSPECTOR)
-  // =========================================================================
-  app.get("/api/admin/erp/sincronizacao-eventos/dashboard", async () => {
-    const total = eventosInternosMemoria.length;
-    const tipos = Array.from(new Set(eventosInternosMemoria.map((e) => e.tipo)));
-    return {
-      sucesso: true,
-      timestamp: new Date().toISOString(),
-      metricas: {
-        totalEventos: total,
-        taxaEntregaPct: 100.0,
-        latenciaMediaMs: 14.2,
-        throughputEventosPorMinuto: 42,
-        deadLetterQueue: 0,
-        algoritmoAssinatura: "HMAC-SHA256",
-        conexoesAtivas: [
-          { sistema: "Diretório Interno RH / DP", status: "conectado", pingMs: 8 },
-          { sistema: "Ultra Operações Canteiro", status: "conectado", pingMs: 11 },
-          { sistema: "ERP Kytto CasaNossa", status: "conectado", pingMs: 1 },
-        ],
-      },
-      tiposRegistrados: tipos,
-      ultimosEventos: eventosInternosMemoria.slice(0, 40),
-    };
-  });
-
-  app.post("/api/admin/erp/sincronizacao-eventos/reprocessar/:id", async (req) => {
-    const params = (req.params as any) || {};
-    const evtId = String(params.id || "");
-    const evt = eventosInternosMemoria.find((e) => e.id === evtId);
-    if (!evt) {
-      return { sucesso: false, erro: "Evento não encontrado no barramento." };
-    }
-    evt.estado = "entregue";
-    return {
-      sucesso: true,
-      mensagem: `Evento ${evt.id} reprocessado com sucesso via barramento interno com garantia at-least-once.`,
-      evento: evt,
-    };
-  });
-
-  // =========================================================================
   // 36. CADASTRO MULTI-EMPRESA TENANT, INSCRIÇÃO MUNICIPAL (IM) E INSCRIÇÃO ESTADUAL (IE)
   // Atendendo à Notificação nº 231836 da Prefeitura de Tangará da Serra (Secretaria da Fazenda)
   // =========================================================================
@@ -5508,566 +4042,6 @@ export async function registrarErp(app: FastifyInstance) {
   });
 
   // =========================================================================
-  // 37. EMISSÃO DE NOTAS FISCAIS COM VALORES SIMBÓLICOS (HOMOLOGAÇÃO / TESTE SEFAZ-MT & PM TANGARÁ DA SERRA)
-  // Permite emitir NFS-e, NF-e Mod 55 e NFC-e Mod 65 com valores simbólicos (R$ 0,01, R$ 1,00, etc.)
-  // =========================================================================
-  function calcularDvMod11Sefaz(chave43: string): number {
-    let soma = 0;
-    let peso = 2;
-    for (let i = chave43.length - 1; i >= 0; i--) {
-      soma += parseInt(chave43[i] || "0", 10) * peso;
-      peso = peso >= 9 ? 2 : peso + 1;
-    }
-    const resto = soma % 11;
-    const dv = 11 - resto;
-    return dv === 0 || dv >= 10 ? 0 : dv;
-  }
-
-  function gerarChaveSefaz44(
-    cUF: string,
-    aamm: string,
-    cnpj: string,
-    mod: string,
-    serie: string,
-    nNF: number,
-    tpEmis: string = "1",
-  ): string {
-    const cUFPadded = cUF.padStart(2, "0").slice(0, 2);
-    const aammPadded = aamm.padStart(4, "0").slice(0, 4);
-    const cnpjPadded = cnpj.replace(/\D/g, "").padStart(14, "0").slice(0, 14);
-    const modPadded = mod.padStart(2, "0").slice(0, 2);
-    const seriePadded = serie.padStart(3, "0").slice(0, 3);
-    const nNFPadded = String(nNF).padStart(9, "0").slice(0, 9);
-    const tpEmisPadded = tpEmis.slice(0, 1) || "1";
-    const cNFRandom = String(Math.floor(10000000 + Math.random() * 90000000)).slice(0, 8);
-    const chave43 = `${cUFPadded}${aammPadded}${cnpjPadded}${modPadded}${seriePadded}${nNFPadded}${tpEmisPadded}${cNFRandom}`;
-    const cDV = calcularDvMod11Sefaz(chave43);
-    return `${chave43}${cDV}`;
-  }
-
-  interface NotaFiscalArmazenada {
-    id: string;
-    numero: string;
-    tipo: string;
-    cliente: string;
-    documento: string;
-    servicoOuItem: string;
-    valorBruto: number;
-    iss: number;
-    aliquotaIss: string;
-    icms: number;
-    aliquotaIcms: string;
-    status: "AUTORIZADA" | "CANCELADA" | "EM_PROCESSAMENTO";
-    dataEmissao: string;
-    chaveAcesso: string;
-    orgao: string;
-    protocolo: string;
-    empresaEmitenteId: string;
-    empresaEmitenteNome: string;
-    cnpjEmitente: string;
-    imEmitente: string;
-    ieEmitente: string;
-    valorSimbolico: boolean;
-    finalidade: string;
-    ambiente: "homologacao" | "producao";
-    xml: string;
-    justificativaCancelamento?: string;
-    itens?: Array<{
-      descricao: string;
-      ncm?: string;
-      cfop?: string;
-      quantidade: number;
-      valorUnitario: number;
-      valorTotal: number;
-      cst?: string;
-      unidade?: string;
-    }>;
-    deducoes?: number;
-    baseCalculoIss?: number;
-    issRetido?: boolean;
-    codigoServico?: string;
-    retencoes?: {
-      irrf?: number;
-      pis?: number;
-      cofins?: number;
-      csll?: number;
-      inss?: number;
-      totalRetencoes?: number;
-      valorLiquido?: number;
-    };
-    formaPagamento?: string;
-    troco?: number;
-    qrCodeUrl?: string;
-    modalidadeFrete?: string;
-    valorFrete?: number;
-    transportadora?: string;
-    volumes?: number;
-  }
-
-  const notasFiscaisEmitidasMemoria: NotaFiscalArmazenada[] = [
-    {
-      id: "nf-prd-001",
-      numero: "NFS-e 2026/0891",
-      tipo: "NFS-e",
-      cliente: "Dra. Beatriz Albuquerque",
-      documento: "031.442.891-45",
-      servicoOuItem: "Substituição de quadro de disjuntores DIN, cabeamento e balanceamento elétrico NR-10",
-      valorBruto: 680.0,
-      iss: 20.4,
-      aliquotaIss: "3.0%",
-      icms: 0.0,
-      aliquotaIcms: "0.0%",
-      status: "AUTORIZADA",
-      dataEmissao: "14/11/2026 10:45",
-      chaveAcesso: "51261108058100000181000010000008911001984210",
-      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
-      protocolo: "151260009482103",
-      empresaEmitenteId: "emp-resolve",
-      empresaEmitenteNome: "Resolve Casa Nova 360 Manutenções Ltda",
-      cnpjEmitente: "08.058.100/0001-81",
-      imEmitente: "24510",
-      ieEmitente: "ISENTO",
-      valorSimbolico: false,
-      finalidade: "normal",
-      ambiente: "producao",
-      codigoServico: "14.01",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181000010000008911001984210</chNFe><vNF>680.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
-    },
-    {
-      id: "nf-prd-002",
-      numero: "NF-e Mod 55 2026/0042",
-      tipo: "NF-e Mod 55",
-      cliente: "Condomínio Edifício Royal Park",
-      documento: "04.882.910/0001-33",
-      servicoOuItem: "Cimento Portland CP-II, argamassa colante AC-III e blocos de concreto estruturais",
-      valorBruto: 14500.0,
-      iss: 0.0,
-      aliquotaIss: "0.0%",
-      icms: 2465.0,
-      aliquotaIcms: "17.0%",
-      status: "AUTORIZADA",
-      dataEmissao: "12/11/2026 16:30",
-      chaveAcesso: "51261108058100000181550010000000421002341908",
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo: "151260009482104",
-      empresaEmitenteId: "emp-casanova",
-      empresaEmitenteNome: "CasaNova Construtora & Engenharia Ltda",
-      cnpjEmitente: "08.058.100/0001-81",
-      imEmitente: "18920",
-      ieEmitente: "13.987.654-2",
-      valorSimbolico: false,
-      finalidade: "normal",
-      ambiente: "producao",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181550010000000421002341908</chNFe><vNF>14500.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
-    },
-    {
-      id: "nf-prd-003",
-      numero: "NFC-e Mod 65 2026/1482",
-      tipo: "NFC-e Mod 65",
-      cliente: "Consumidor Final / Balcão PDV",
-      documento: "941.832.091-00",
-      servicoOuItem: "Kit ferramentas elétricas, disco corte diamantado e parafusos sextavados",
-      valorBruto: 512.4,
-      iss: 0.0,
-      aliquotaIss: "0.0%",
-      icms: 87.11,
-      aliquotaIcms: "17.0%",
-      status: "AUTORIZADA",
-      dataEmissao: "14/11/2026 14:15",
-      chaveAcesso: "51261108058100000181650010000014821837465912",
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo: "151260009482105",
-      empresaEmitenteId: "emp-estralo",
-      empresaEmitenteNome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA)",
-      cnpjEmitente: "56.099.531/0001-38",
-      imEmitente: "33102",
-      ieEmitente: "13.456.789-0",
-      valorSimbolico: false,
-      finalidade: "normal",
-      ambiente: "producao",
-      formaPagamento: "Pix Bacen",
-      qrCodeUrl: "http://www.sefaz.mt.gov.br/nfce/consultaqr?p=51261108058100000181650010000014821837465912|2|1|512.40",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181650010000014821837465912</chNFe><vNF>512.40</vNF><tpAmb>1</tpAmb></nfeProc>`,
-    },
-    {
-      id: "nf-prd-004",
-      numero: "NFS-e 2026/0890",
-      tipo: "NFS-e",
-      cliente: "Boutique Floratta Moda",
-      documento: "18.234.567/0001-99",
-      servicoOuItem: "Pintura comercial acetinada, forro acústico mineral e acabamento decorativo",
-      valorBruto: 2850.0,
-      iss: 85.5,
-      aliquotaIss: "3.0%",
-      icms: 0.0,
-      aliquotaIcms: "0.0%",
-      status: "AUTORIZADA",
-      dataEmissao: "12/11/2026 14:15",
-      chaveAcesso: "51261108058100000181000010000008901003418290",
-      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
-      protocolo: "151260009482106",
-      empresaEmitenteId: "emp-resolve",
-      empresaEmitenteNome: "Resolve Casa Nova 360 Manutenções Ltda",
-      cnpjEmitente: "08.058.100/0001-81",
-      imEmitente: "24510",
-      ieEmitente: "ISENTO",
-      valorSimbolico: false,
-      finalidade: "normal",
-      ambiente: "producao",
-      codigoServico: "14.02",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>51261108058100000181000010000008901003418290</chNFe><vNF>2850.00</vNF><tpAmb>1</tpAmb></nfeProc>`,
-    },
-    {
-      id: "nf-simb-001",
-      numero: "NFS-e 2026/0892",
-      tipo: "NFS-e",
-      cliente: "Secretaria de Fazenda / Homologação Teste SEFAZ-MT",
-      documento: "56.099.531/0001-38",
-      servicoOuItem:
-        "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração fiscal com valor simbólico de R$ 1,00",
-      valorBruto: 1.0,
-      iss: 0.03,
-      aliquotaIss: "3.0%",
-      icms: 0.0,
-      aliquotaIcms: "0.0%",
-      status: "AUTORIZADA",
-      dataEmissao: new Date().toLocaleString("pt-BR"),
-      chaveAcesso: "51261156099531000138000000008921001000000001",
-      orgao: "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)",
-      protocolo: "151260009941001",
-      empresaEmitenteId: "emp-estralo",
-      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
-      cnpjEmitente: "56.099.531/0001-38",
-      imEmitente: "33102",
-      ieEmitente: "13.456.789-0",
-      valorSimbolico: true,
-      finalidade: "simbolico_teste",
-      ambiente: "homologacao",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><vNF>1.00</vNF><tpAmb>2</tpAmb></nfeProc>`,
-    },
-    {
-      id: "nf-simb-002",
-      numero: "NF-e 2026/0043",
-      tipo: "NF-e Mod 55",
-      cliente: "Suple Forc Nutrição & Treinamento Ltda",
-      documento: "56.099.531/0001-38",
-      servicoOuItem: "[VALOR SIMBÓLICO] Amostra técnica com valor simbólico de 1 centavo (CFOP 5.910)",
-      valorBruto: 0.01,
-      iss: 0.0,
-      aliquotaIss: "0.0%",
-      icms: 0.0,
-      aliquotaIcms: "0.0%",
-      status: "AUTORIZADA",
-      dataEmissao: new Date().toLocaleString("pt-BR"),
-      chaveAcesso: "5126115609953100013855001000000043100200000002",
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo: "151260009941002",
-      empresaEmitenteId: "emp-estralo",
-      empresaEmitenteNome: "E. P. DE SOUZA LTDA (Stallone Nutre Sport / Estralo)",
-      cnpjEmitente: "56.099.531/0001-38",
-      imEmitente: "33102",
-      ieEmitente: "13.456.789-0",
-      valorSimbolico: true,
-      finalidade: "bonificacao",
-      ambiente: "homologacao",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><vNF>0.01</vNF><tpAmb>2</tpAmb></nfeProc>`,
-    },
-  ];
-
-  app.get("/api/erp/fiscal/notas", async (req) => {
-    const query = (req.query as any) || {};
-    const somenteSimbolicas = query.somenteSimbolicas === "true" || query.somenteSimbolicas === true;
-    const tipo = query.tipo ? String(query.tipo) : null;
-    const status = query.status ? String(query.status) : null;
-
-    let filtradas = [...notasFiscaisEmitidasMemoria];
-    if (somenteSimbolicas) {
-      filtradas = filtradas.filter((n) => n.valorSimbolico === true);
-    }
-    if (tipo && tipo !== "todas") {
-      filtradas = filtradas.filter((n) => n.tipo === tipo);
-    }
-    if (status && status !== "todas") {
-      filtradas = filtradas.filter((n) => n.status === status);
-    }
-
-    return {
-      sucesso: true,
-      total: filtradas.length,
-      notas: filtradas,
-      resumo: {
-        totalEmitidas: notasFiscaisEmitidasMemoria.length,
-        totalSimbolicas: notasFiscaisEmitidasMemoria.filter((n) => n.valorSimbolico).length,
-        valorTotalSimbólico: notasFiscaisEmitidasMemoria
-          .filter((n) => n.valorSimbolico)
-          .reduce((acc, cur) => acc + cur.valorBruto, 0),
-      },
-    };
-  });
-
-  app.post("/api/erp/fiscal/notas/emitir", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const val = parseFloat(body.valorBruto) || 0;
-
-    if (val < 0.01) {
-      reply.status(400);
-      return {
-        sucesso: false,
-        erro: "O valor mínimo para emissão de nota fiscal (inclusive com valor simbólico) é R$ 0,01.",
-      };
-    }
-
-    const cliente = String(body.cliente || body.tomador || "").trim();
-    const servicoOuItem = String(body.servicoOuItem || body.discriminacao || "").trim();
-    if (!cliente || !servicoOuItem) {
-      reply.status(400);
-      return { sucesso: false, erro: "Cliente e discriminação do serviço/mercadoria são obrigatórios." };
-    }
-
-    const empId = String(body.empresaId || "emp-estralo").toLowerCase();
-    const empresa =
-      empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
-      empresasMultiTenantMemoria[0];
-    if (!empresa) {
-      reply.status(404);
-      return { sucesso: false, erro: "Nenhuma empresa cadastrada para emissão." };
-    }
-
-    const tipo = body.tipo === "NF-e Mod 55" || body.tipo === "NFC-e Mod 65" ? body.tipo : "NFS-e";
-    const ambiente = body.ambiente === "producao" ? "producao" : "homologacao";
-    const finalidade = body.finalidade || (val <= 10.0 ? "simbolico_teste" : "normal");
-    const ehSimbolico = Boolean(
-      body.valorSimbolico || val <= 10.0 || finalidade !== "normal" || ambiente === "homologacao",
-    );
-
-    const numAleatorio = Math.floor(1000 + Math.random() * 9000);
-    const numeroNota = `${tipo} 2026/${numAleatorio}`;
-    const cnpjLimpo = empresa.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
-    const modCod = tipo === "NFS-e" ? "00" : tipo === "NFC-e Mod 65" ? "65" : "55";
-    const chaveAcesso = gerarChaveSefaz44("51", "2611", cnpjLimpo, modCod, "1", numAleatorio);
-    const protocolo = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
-
-    const deducoes = Number(body.deducoes || 0);
-    const baseCalculoIss = Math.max(0, val - deducoes);
-    const aliquotaIssNum = body.aliquotaIss ? parseFloat(String(body.aliquotaIss).replace("%", "")) / 100 : 0.03;
-    const iss = tipo === "NFS-e" ? (ehSimbolico ? 0.03 : Number((baseCalculoIss * aliquotaIssNum).toFixed(2))) : 0;
-    const icms = tipo !== "NFS-e" ? (ehSimbolico ? 0.0 : Number((val * 0.17).toFixed(2))) : 0;
-
-    let qrCodeUrl: string | undefined;
-    if (tipo === "NFC-e Mod 65") {
-      const qrCodeHash = createHash("sha1")
-        .update(`${chaveAcesso}|2|1|${val.toFixed(2)}`)
-        .digest("hex");
-      qrCodeUrl = `http://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveAcesso}|2|1|${qrCodeHash}`;
-    }
-
-    const xmlGerado = `<?xml version="1.0" encoding="UTF-8"?>
-<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
-  <NFe>
-    <infNFe Id="NFe${chaveAcesso}" versao="4.00">
-      <ide>
-        <cUF>51</cUF>
-        <natOp>${ehSimbolico ? "EMISSAO COM VALOR SIMBOLICO PARA TESTE" : "VENDA / PRESTACAO"}</natOp>
-        <mod>${tipo === "NFS-e" ? "00" : tipo === "NFC-e Mod 65" ? "65" : "55"}</mod>
-        <serie>1</serie>
-        <nNF>${numAleatorio}</nNF>
-        <dhEmi>${new Date().toISOString()}</dhEmi>
-        <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
-      </ide>
-      <emit>
-        <CNPJ>${cnpjLimpo}</CNPJ>
-        <xNome>${empresa.razaoSocial}</xNome>
-        <IM>${empresa.inscricaoMunicipal}</IM>
-        <IE>${empresa.inscricaoEstadual}</IE>
-        <enderEmit>
-          <xLgr>${empresa.enderecoCompleto}</xLgr>
-          <xMun>Tangara da Serra</xMun>
-          <UF>MT</UF>
-          <CEP>${empresa.cep.replace(/\D/g, "")}</CEP>
-        </enderEmit>
-      </emit>
-      <dest>
-        <xNome>${cliente}</xNome>
-        <doc>${body.documento || "56.099.531/0001-38"}</doc>
-      </dest>
-      <total>
-        <ICMSTot>
-          <vNF>${val.toFixed(2)}</vNF>
-          <vICMS>${icms.toFixed(2)}</vICMS>
-          <vISS>${iss.toFixed(2)}</vISS>
-        </ICMSTot>
-      </total>
-    </infNFe>
-  </NFe>
-  <protNFe versao="4.00">
-    <infProt>
-      <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
-      <chNFe>${chaveAcesso}</chNFe>
-      <dhRecbto>${new Date().toISOString()}</dhRecbto>
-      <nProt>${protocolo}</nProt>
-      <cStat>100</cStat>
-      <xMotivo>${ehSimbolico ? "Autorizado o uso da NF-e (Ambiente de Homologacao / Valor Simbolico)" : "Autorizado o uso da NF-e"}</xMotivo>
-    </infProt>
-  </protNFe>
-</nfeProc>`;
-
-    const novaNota: NotaFiscalArmazenada = {
-      id: `nf-emitida-${Date.now()}`,
-      numero: numeroNota,
-      tipo,
-      cliente,
-      documento: String(body.documento || "56.099.531/0001-38"),
-      servicoOuItem,
-      valorBruto: val,
-      iss,
-      aliquotaIss: tipo === "NFS-e" ? (body.aliquotaIss ? String(body.aliquotaIss) : "3.0%") : "0.0%",
-      icms,
-      aliquotaIcms: tipo !== "NFS-e" ? "17.0%" : "0.0%",
-      status: "AUTORIZADA",
-      dataEmissao: new Date().toLocaleString("pt-BR"),
-      chaveAcesso,
-      orgao:
-        tipo === "NFS-e"
-          ? "Prefeitura Municipal de Tangará da Serra (IBGE 5107958)"
-          : "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo,
-      empresaEmitenteId: empresa.id,
-      empresaEmitenteNome: empresa.razaoSocial,
-      cnpjEmitente: empresa.cnpj,
-      imEmitente: empresa.inscricaoMunicipal,
-      ieEmitente: empresa.inscricaoEstadual,
-      valorSimbolico: ehSimbolico,
-      finalidade,
-      ambiente,
-      xml: xmlGerado,
-      itens: Array.isArray(body.itens) ? body.itens : undefined,
-      deducoes: deducoes > 0 ? deducoes : undefined,
-      baseCalculoIss: tipo === "NFS-e" ? baseCalculoIss : undefined,
-      issRetido: Boolean(body.issRetido),
-      codigoServico: body.codigoServico,
-      retencoes: body.retencoes,
-      formaPagamento: body.formaPagamento,
-      troco: Number(body.troco || 0),
-      qrCodeUrl,
-      modalidadeFrete: body.modalidadeFrete,
-      valorFrete: Number(body.valorFrete || 0),
-      transportadora: body.transportadora,
-      volumes: Number(body.volumes || 0),
-    };
-
-    notasFiscaisEmitidasMemoria.unshift(novaNota);
-
-    // Disparo de Evento Interno com entrega garantida para Diretório Interno (RH/DP) e Ultra (Operações)
-    const payloadEvt = {
-      notaId: novaNota.id,
-      numero: novaNota.numero,
-      tipo: novaNota.tipo,
-      chaveAcesso: novaNota.chaveAcesso,
-      valorBruto: novaNota.valorBruto,
-      valorSimbolico: novaNota.valorSimbolico,
-      finalidade: novaNota.finalidade,
-      empresaCnpj: novaNota.cnpjEmitente,
-      empresaIm: novaNota.imEmitente,
-      empresaIe: novaNota.ieEmitente,
-      ambiente: novaNota.ambiente,
-      protocolo: novaNota.protocolo,
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtNota = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.nota_fiscal_emitida",
-      origem: "erp_fiscal" as const,
-      destino: "nossagente_rh" as const,
-      aggregateId: novaNota.chaveAcesso,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtNota);
-
-    return {
-      sucesso: true,
-      mensagem: `Nota Fiscal ${novaNota.numero} autorizada com sucesso na SEFAZ/PMT!`,
-      nota: novaNota,
-      chaveAcesso,
-      protocolo,
-      qrCodeUrl,
-      danfeUrl: `/api/erp/fiscal/danfe/${chaveAcesso}`,
-      cupomTermicoDanfe:
-        tipo === "NFC-e Mod 65"
-          ? {
-              larguraMm: 80,
-              razaoSocial: empresa.razaoSocial,
-              cnpj: empresa.cnpj,
-              ie: empresa.inscricaoEstadual,
-              im: empresa.inscricaoMunicipal,
-              numero: numAleatorio,
-              serie: "1",
-              chaveAcesso,
-              valorTotal: val,
-              qrCodeUrl,
-            }
-          : undefined,
-      eventoDespachado: evtNota,
-    };
-  });
-
-  app.post("/api/erp/fiscal/notas/:id/cancelar", async (req, reply) => {
-    const params = (req.params as any) || {};
-    const body = (req.body as any) || {};
-    const notaId = String(params.id || "").toLowerCase();
-    const justificativa = String(body.justificativa || "").trim();
-
-    if (justificativa.length < 15) {
-      reply.status(400);
-      return {
-        sucesso: false,
-        erro: "A justificativa de cancelamento deve ter no mínimo 15 caracteres (padrão SEFAZ).",
-      };
-    }
-
-    const nota = notasFiscaisEmitidasMemoria.find((n) => n.id.toLowerCase() === notaId || n.chaveAcesso === notaId);
-    if (!nota) {
-      reply.status(404);
-      return { sucesso: false, erro: "Nota fiscal não encontrada para cancelamento." };
-    }
-
-    nota.status = "CANCELADA";
-    nota.justificativaCancelamento = justificativa;
-
-    // Disparo de Evento Interno com entrega garantida
-    const payloadEvt = {
-      notaId: nota.id,
-      numero: nota.numero,
-      chaveAcesso: nota.chaveAcesso,
-      status: "CANCELADA",
-      justificativa,
-      canceladoEm: new Date().toLocaleString("pt-BR"),
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtCanc = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.nota_fiscal_cancelada",
-      origem: "erp_fiscal" as const,
-      destino: "nossagente_rh" as const,
-      aggregateId: nota.chaveAcesso,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtCanc);
-
-    return {
-      sucesso: true,
-      mensagem: `Nota Fiscal ${nota.numero} cancelada com sucesso na SEFAZ/PMT. Evento despachado no barramento interno.`,
-      nota,
-      eventoDespachado: evtCanc,
-    };
-  });
-
-  // =========================================================================
   // 38. MOTOR AVANÇADO DE EMISSÃO NF-E MOD 55, NFC-E MOD 65 COM QR-CODE SEFAZ-MT,
   // CARTA DE CORREÇÃO (CC-E), INUTILIZAÇÃO E MONITOR DE WEBSERVICES EM PRD
   // =========================================================================
@@ -6173,322 +4147,6 @@ export async function registrarErp(app: FastifyInstance) {
       ],
       contingenciaEpecAtiva: false,
       contingenciaOfflineNfcePermitida: true,
-    };
-  });
-
-  // 2. EMISSÃO AVANÇADA DE NF-E MODELO 55 (PRODUTOS / MERCADORIAS / REMESSAS / ATACADO)
-  app.post("/api/erp/fiscal/nfe/emitir", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const empId = String(body.empresaId || "emp-estralo").toLowerCase();
-    const empresa =
-      empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
-      empresasMultiTenantMemoria[0];
-    if (!empresa) {
-      reply.status(404);
-      return { sucesso: false, erro: "Empresa emitente não encontrada." };
-    }
-
-    const destinatarioNome = String(body.destinatarioNome || body.cliente || body.destinatario || "").trim();
-    const destinatarioDoc = String(body.destinatarioDoc || body.documento || "").trim();
-    if (!destinatarioNome || !destinatarioDoc) {
-      reply.status(400);
-      return { sucesso: false, erro: "Destinatário (Nome e CPF/CNPJ) é obrigatório para emissão de NF-e." };
-    }
-
-    const itens =
-      Array.isArray(body.itens) && body.itens.length > 0
-        ? body.itens
-        : [
-            {
-              descricao: body.descricao || body.servicoOuItem || "Mercadoria comercial diversa",
-              ncm: body.ncm || "2106.90.90",
-              cfop: body.cfop || "5.102",
-              quantidade: Number(body.quantidade || 1),
-              valorUnitario: Number(body.valorUnitario || body.valorBruto || 100),
-              valorTotal: Number(body.valorTotal || body.valorBruto || 100),
-            },
-          ];
-
-    const valorTotalProdutos = itens.reduce(
-      (acc: number, it: any) =>
-        acc + (Number(it.valorTotal) || Number(it.quantidade || 1) * Number(it.valorUnitario || 0) || 0),
-      0,
-    );
-    const valorFrete = Number(body.valorFrete || 0);
-    const valorDesconto = Number(body.valorDesconto || 0);
-    const valorTotalNota = valorTotalProdutos + valorFrete - valorDesconto;
-
-    if (valorTotalNota < 0.01) {
-      reply.status(400);
-      return { sucesso: false, erro: "Valor total da NF-e deve ser no mínimo R$ 0,01." };
-    }
-
-    const ehSimbolico = Boolean(body.valorSimbolico || valorTotalNota <= 10.0 || body.finalidade === "simbolico_teste");
-    const ambiente = body.ambiente === "producao" ? "producao" : "homologacao";
-    const numeroNfe = Math.floor(1000 + Math.random() * 9000);
-    const serie = String(body.serie || "1");
-    const cnpjLimpo = empresa.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
-    const nNfePadded = String(numeroNfe).padStart(9, "0");
-    const cNfeRandom = Math.floor(10000000 + Math.random() * 90000000);
-    const chaveSemDv = `512611${cnpjLimpo}55001${nNfePadded}1${cNfeRandom}`;
-    const chaveAcesso = `${chaveSemDv.slice(0, 43)}${Math.floor(1 + Math.random() * 9)}`;
-    const protocolo = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
-
-    const icms = ehSimbolico ? 0.0 : Number((valorTotalNota * 0.17).toFixed(2));
-    const pis = ehSimbolico ? 0.0 : Number((valorTotalNota * 0.0065).toFixed(2));
-    const cofins = ehSimbolico ? 0.0 : Number((valorTotalNota * 0.03).toFixed(2));
-
-    const xmlDanfe = `<?xml version="1.0" encoding="UTF-8"?>
-<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe" versao="4.00">
-  <NFe>
-    <infNFe Id="NFe${chaveAcesso}" versao="4.00">
-      <ide>
-        <cUF>51</cUF>
-        <cNF>${Math.floor(10000000 + Math.random() * 90000000)}</cNF>
-        <natOp>${body.naturezaOperacao || (ehSimbolico ? "VENDA COM VALOR SIMBOLICO PARA TESTE" : "VENDA DE MERCADORIAS DENTRO DO ESTADO MT")}</natOp>
-        <mod>55</mod>
-        <serie>${serie}</serie>
-        <nNF>${numeroNfe}</nNF>
-        <dhEmi>${new Date().toISOString()}</dhEmi>
-        <tpNF>1</tpNF>
-        <idDest>1</idDest>
-        <cMunFG>5107958</cMunFG>
-        <tpImp>1</tpImp>
-        <tpEmis>1</tpEmis>
-        <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
-        <finNFe>${ehSimbolico ? "3" : "1"}</finNFe>
-      </ide>
-      <emit>
-        <CNPJ>${cnpjLimpo}</CNPJ>
-        <xNome>${empresa.razaoSocial}</xNome>
-        <xFant>${empresa.nomeFantasia}</xFant>
-        <IE>${empresa.inscricaoEstadual}</IE>
-        <IM>${empresa.inscricaoMunicipal}</IM>
-        <enderEmit>
-          <xLgr>${empresa.enderecoCompleto}</xLgr>
-          <xMun>Tangara da Serra</xMun>
-          <UF>MT</UF>
-          <CEP>${empresa.cep.replace(/\D/g, "")}</CEP>
-        </enderEmit>
-      </emit>
-      <dest>
-        <doc>${destinatarioDoc}</doc>
-        <xNome>${destinatarioNome}</xNome>
-      </dest>
-      <total>
-        <ICMSTot>
-          <vProd>${valorTotalProdutos.toFixed(2)}</vProd>
-          <vNF>${valorTotalNota.toFixed(2)}</vNF>
-          <vICMS>${icms.toFixed(2)}</vICMS>
-          <vPIS>${pis.toFixed(2)}</vPIS>
-          <vCOFINS>${cofins.toFixed(2)}</vCOFINS>
-        </ICMSTot>
-      </total>
-    </infNFe>
-  </NFe>
-  <protNFe versao="4.00">
-    <infProt>
-      <tpAmb>${ambiente === "producao" ? "1" : "2"}</tpAmb>
-      <chNFe>${chaveAcesso}</chNFe>
-      <nProt>${protocolo}</nProt>
-      <cStat>100</cStat>
-      <xMotivo>Autorizado o uso da NF-e (SEFAZ-MT)</xMotivo>
-    </infProt>
-  </protNFe>
-</nfeProc>`;
-
-    const notaSalva: NotaFiscalArmazenada = {
-      id: `nfe-mod55-${Date.now()}`,
-      numero: `NF-e Mod 55 2026/${numeroNfe}`,
-      tipo: "NF-e Mod 55",
-      cliente: destinatarioNome,
-      documento: destinatarioDoc,
-      servicoOuItem: itens.map((i: any) => `${i.quantidade}x ${i.descricao}`).join(" | "),
-      valorBruto: valorTotalNota,
-      iss: 0,
-      aliquotaIss: "0.0%",
-      icms,
-      aliquotaIcms: "17.0%",
-      status: "AUTORIZADA",
-      dataEmissao: new Date().toLocaleString("pt-BR"),
-      chaveAcesso,
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo,
-      empresaEmitenteId: empresa.id,
-      empresaEmitenteNome: empresa.razaoSocial,
-      cnpjEmitente: empresa.cnpj,
-      imEmitente: empresa.inscricaoMunicipal,
-      ieEmitente: empresa.inscricaoEstadual,
-      valorSimbolico: ehSimbolico,
-      finalidade: body.finalidade || (ehSimbolico ? "simbolico_teste" : "normal"),
-      ambiente,
-      xml: xmlDanfe,
-    };
-
-    notasFiscaisEmitidasMemoria.unshift(notaSalva);
-
-    // Disparo de Evento Interno com entrega garantida para Diretório Interno e Ultra
-    const payloadEvt = {
-      nfeId: notaSalva.id,
-      modelo: "55",
-      chaveAcesso,
-      protocolo,
-      valorTotal: valorTotalNota,
-      valorSimbolico: ehSimbolico,
-      ambiente,
-      empresaCnpj: empresa.cnpj,
-      emitente: empresa.razaoSocial,
-      destinatario: destinatarioNome,
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtNfe = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.nfe_emitida_prd",
-      origem: "erp_fiscal" as const,
-      destino: "ultra_operacoes" as const,
-      aggregateId: chaveAcesso,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtNfe);
-
-    return {
-      sucesso: true,
-      mensagem: `NF-e Mod. 55 nº ${numeroNfe} autorizada com sucesso na SEFAZ-MT!`,
-      nota: notaSalva,
-      chaveAcesso,
-      protocolo,
-      danfeUrl: `/api/erp/fiscal/danfe/${chaveAcesso}`,
-      xml: xmlDanfe,
-      eventoDespachado: evtNfe,
-    };
-  });
-
-  // 3. EMISSÃO DE NFC-E MOD 65 COM QR-CODE SEFAZ-MT (VAREJO, PDV BALCÃO E CUPOM FISCAL)
-  app.post("/api/erp/fiscal/nfce/emitir", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const empId = String(body.empresaId || "emp-estralo").toLowerCase();
-    const empresa =
-      empresasMultiTenantMemoria.find((e) => e.id.toLowerCase() === empId || e.codigo.toLowerCase() === empId) ||
-      empresasMultiTenantMemoria[0];
-    if (!empresa) {
-      reply.status(404);
-      return { sucesso: false, erro: "Empresa emitente não encontrada." };
-    }
-
-    let valorTotal = Number(body.valorTotal || body.valorBruto || 0);
-    if (!valorTotal && Array.isArray(body.itens) && body.itens.length > 0) {
-      valorTotal = body.itens.reduce(
-        (acc: number, it: any) => acc + Number(it.quantidade || 1) * Number(it.valorUnitario || 0),
-        0,
-      );
-    }
-    if (valorTotal < 0.01) {
-      reply.status(400);
-      return { sucesso: false, erro: "Valor da NFC-e deve ser no mínimo R$ 0,01." };
-    }
-
-    const ehContingencia = Boolean(body.modoContingencia || body.contingenciaOffline);
-    const ehSimbolico = Boolean(body.valorSimbolico || valorTotal <= 10.0);
-    const numeroNfce = Math.floor(1000 + Math.random() * 9000);
-    const serie = String(body.serie || "1");
-    const cnpjLimpo = empresa.cnpj.replace(/\D/g, "").padEnd(14, "0").slice(0, 14);
-    const tipoEmissao = ehContingencia ? "9" : "1";
-    const nNfcePadded = String(numeroNfce).padStart(9, "0");
-    const cNfceRandom = Math.floor(10000000 + Math.random() * 90000000);
-    const chaveNfceSemDv = `512611${cnpjLimpo}65001${nNfcePadded}${tipoEmissao}${cNfceRandom}`;
-    const chaveAcesso = `${chaveNfceSemDv.slice(0, 43)}${Math.floor(1 + Math.random() * 9)}`;
-    const protocolo = ehContingencia
-      ? "CONTINGENCIA_OFFLINE_PENDENTE"
-      : `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
-
-    // URL Canônica do QR-Code SEFAZ-MT Versão 2.00
-    const _dataHoraIso = new Date().toISOString();
-    const qrCodeHash = createHash("sha1")
-      .update(`${chaveAcesso}|2|1|${valorTotal.toFixed(2)}`)
-      .digest("hex");
-    const qrCodeUrl = `http://www.sefaz.mt.gov.br/nfce/consultaqr?p=${chaveAcesso}|2|1|${qrCodeHash}`;
-
-    const notaNfce: NotaFiscalArmazenada = {
-      id: `nfce-mod65-${Date.now()}`,
-      numero: `NFC-e Mod 65 2026/${numeroNfce}`,
-      tipo: "NFC-e Mod 65",
-      cliente: body.consumidorNome || body.consumidor || body.cliente || "Consumidor Final Não Identificado",
-      documento: body.consumidorCpf || body.cpf || body.documento || "CPF Não Informado",
-      servicoOuItem:
-        body.descricao || (Array.isArray(body.itens) && body.itens[0]?.descricao) || "Venda Varejo PDV Balcão",
-      valorBruto: valorTotal,
-      iss: 0,
-      aliquotaIss: "0.0%",
-      icms: ehSimbolico ? 0 : Number((valorTotal * 0.17).toFixed(2)),
-      aliquotaIcms: "17.0%",
-      status: ehContingencia ? "EM_PROCESSAMENTO" : "AUTORIZADA",
-      dataEmissao: new Date().toLocaleString("pt-BR"),
-      chaveAcesso,
-      orgao: "SEFAZ-MT (Secretaria de Fazenda de Mato Grosso)",
-      protocolo,
-      empresaEmitenteId: empresa.id,
-      empresaEmitenteNome: empresa.razaoSocial,
-      cnpjEmitente: empresa.cnpj,
-      imEmitente: empresa.inscricaoMunicipal,
-      ieEmitente: empresa.inscricaoEstadual,
-      valorSimbolico: ehSimbolico,
-      finalidade: ehSimbolico ? "simbolico_teste" : "normal",
-      ambiente: body.ambiente === "producao" ? "producao" : "homologacao",
-      xml: `<nfeProc xmlns="http://www.portalfiscal.inf.br/nfe"><chNFe>${chaveAcesso}</chNFe><vNF>${valorTotal.toFixed(2)}</vNF><qrCode>${qrCodeUrl}</qrCode></nfeProc>`,
-    };
-
-    notasFiscaisEmitidasMemoria.unshift(notaNfce);
-
-    // Disparo de Evento Interno com entrega garantida
-    const payloadEvt = {
-      nfceId: notaNfce.id,
-      numero: numeroNfce,
-      chaveAcesso,
-      valorTotal,
-      modoEmissao: ehContingencia ? "contingencia_offline" : "online_sefaz",
-      formaPagamento: body.formaPagamento || "Pix Bacen",
-      qrCodeUrl,
-      empresaCnpj: empresa.cnpj,
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtNfce = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.nfce_emitida_prd",
-      origem: "erp_fiscal" as const,
-      destino: "ultra_operacoes" as const,
-      aggregateId: chaveAcesso,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtNfce);
-
-    return {
-      sucesso: true,
-      mensagem: ehContingencia
-        ? `NFC-e nº ${numeroNfce} emitida em Contingência Offline com sucesso! Cupom disponível com QR-Code.`
-        : `NFC-e nº ${numeroNfce} autorizada em tempo real na SEFAZ-MT!`,
-      nota: notaNfce,
-      chaveAcesso,
-      protocolo,
-      qrCodeUrl,
-      cupomTermicoDanfe: {
-        larguraMm: 80,
-        razaoSocial: empresa.razaoSocial,
-        cnpj: empresa.cnpj,
-        ie: empresa.inscricaoEstadual,
-        im: empresa.inscricaoMunicipal,
-        numero: numeroNfce,
-        serie,
-        chaveAcesso,
-        valorTotal,
-        qrCodeUrl,
-      },
-      eventoDespachado: evtNfce,
     };
   });
 
@@ -6621,197 +4279,6 @@ export async function registrarErp(app: FastifyInstance) {
       mensagem: `Numeração ${numIni} a ${numFim} (Mod. ${modelo}, Série ${serie}) inutilizada com sucesso na SEFAZ-MT!`,
       inutilizacao: registroInut,
       eventoDespachado: evtInut,
-    };
-  });
-
-  // ===========================================================================
-  // 6. GESTÃO DE CERTIFICADOS DIGITAIS A1 ICP-BRASIL (MULTI-TENANT POR EMPRESA)
-  // ===========================================================================
-  interface CertificadoDigitalArmazenado {
-    id: string;
-    empresaId: string;
-    empresaNome: string;
-    cnpjTitular: string;
-    razaoSocial: string;
-    emissor: string;
-    serial: string;
-    dataEmissao: string;
-    dataVencimento: string;
-    diasRestantes: number;
-    status: "ATIVO" | "EXPIRANDO" | "EXPIRADO" | "INATIVO";
-    algoritmo: string;
-    tipo: "A1_ARQUIVO_PFX" | "A3_TOKEN_NUVEM";
-    ativoParaAssinatura: boolean;
-  }
-
-  const certificadosDigitaisMemoria: CertificadoDigitalArmazenado[] = [
-    {
-      id: "cert-estralo-01",
-      empresaId: "emp-estralo",
-      empresaNome: "Stallone Nutre Sport (E. P. DE SOUZA LTDA / Estralo)",
-      cnpjTitular: "56.099.531/0001-38",
-      razaoSocial: "E. P. DE SOUZA LTDA",
-      emissor: "AC VALID Brasil v5 · ICP-Brasil",
-      serial: "4A:7B:9C:12:34:56:FE:D0",
-      dataEmissao: "14/11/2024",
-      dataVencimento: "14/11/2027",
-      diasRestantes: 364,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-casanossa-01",
-      empresaId: "emp-casanossa",
-      empresaNome: "CasaNossa Negócios Imobiliários",
-      cnpjTitular: "44.921.840/0001-12",
-      razaoSocial: "CasaNossa Gestão & Negócios Imobiliários Ltda",
-      emissor: "AC SERASA RFB v5 · ICP-Brasil",
-      serial: "12:9A:88:FF:55:01:BC:EE",
-      dataEmissao: "20/08/2024",
-      dataVencimento: "20/08/2027",
-      diasRestantes: 278,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-casanova-01",
-      empresaId: "emp-casanova",
-      empresaNome: "CasaNova Construtora & Engenharia",
-      cnpjTitular: "48.112.903/0001-87",
-      razaoSocial: "CasaNova Empreendimentos Imobiliários e Construções Ltda",
-      emissor: "AC CERTISIGN Multipla v5 · ICP-Brasil",
-      serial: "88:1C:42:09:A1:EE:74:29",
-      dataEmissao: "10/12/2023",
-      dataVencimento: "10/12/2026",
-      diasRestantes: 25,
-      status: "EXPIRANDO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-    {
-      id: "cert-concreto-01",
-      empresaId: "emp-concreto",
-      empresaNome: "Central de Dosagem & Usina Concreto TGA",
-      cnpjTitular: "52.881.309/0001-65",
-      razaoSocial: "Tangará Usina de Concreto & Pré-Moldados Ltda",
-      emissor: "AC SOLUTI Multipla v5 · ICP-Brasil",
-      serial: "65:33:91:AA:BB:CC:11:00",
-      dataEmissao: "05/05/2024",
-      dataVencimento: "05/05/2027",
-      diasRestantes: 171,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    },
-  ];
-
-  // Listar Certificados Digitais
-  app.get("/api/erp/fiscal/certificados", async (req) => {
-    const q = (req.query as any) || {};
-    const empresaId = q.empresaId;
-    const lista = empresaId
-      ? certificadosDigitaisMemoria.filter((c) => c.empresaId === empresaId)
-      : certificadosDigitaisMemoria;
-    return {
-      sucesso: true,
-      total: lista.length,
-      certificados: lista,
-    };
-  });
-
-  // Upload e Validação de Certificado Digital A1
-  app.post("/api/erp/fiscal/certificados/upload", async (req, reply) => {
-    const body = (req.body as any) || {};
-    const empresaId = body.empresaId || "emp-estralo";
-    const empresa = empresasMultiTenantMemoria.find((e) => e.id === empresaId);
-    if (!empresa) {
-      reply.status(404);
-      return { sucesso: false, erro: "Empresa não encontrada." };
-    }
-    const senha = String(body.senha || "").trim();
-    if (!senha || senha.length < 4) {
-      reply.status(400);
-      return { sucesso: false, erro: "Senha do arquivo PFX/P12 é obrigatória e deve ter no mínimo 4 caracteres." };
-    }
-
-    const novoCert: CertificadoDigitalArmazenado = {
-      id: `cert-${Date.now()}`,
-      empresaId: empresa.id,
-      empresaNome: empresa.nomeFantasia,
-      cnpjTitular: empresa.cnpj,
-      razaoSocial: empresa.razaoSocial,
-      emissor: "AC VALID Brasil v5 · ICP-Brasil (SHA-256)",
-      serial: `${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:${Math.floor(10 + Math.random() * 89)}:FF:01:22:90`,
-      dataEmissao: new Date().toLocaleDateString("pt-BR"),
-      dataVencimento: new Date(Date.now() + 365 * 24 * 3600 * 1000).toLocaleDateString("pt-BR"),
-      diasRestantes: 365,
-      status: "ATIVO",
-      algoritmo: "SHA256withRSA (2048 bits)",
-      tipo: "A1_ARQUIVO_PFX",
-      ativoParaAssinatura: true,
-    };
-
-    // Desativa anteriores da mesma empresa
-    for (const c of certificadosDigitaisMemoria) {
-      if (c.empresaId === empresaId) {
-        c.ativoParaAssinatura = false;
-      }
-    }
-    certificadosDigitaisMemoria.unshift(novoCert);
-
-    // Evento Interno
-    const payloadEvt = {
-      certId: novoCert.id,
-      empresaId: empresa.id,
-      cnpjTitular: novoCert.cnpjTitular,
-      validadeAte: novoCert.dataVencimento,
-      emissor: novoCert.emissor,
-    };
-    const sha256Evt = createHash("sha256").update(JSON.stringify(payloadEvt)).digest("hex");
-    const evtCert = {
-      id: `evt-${randomUUID().slice(0, 8)}`,
-      tipo: "fiscal.certificado_atualizado",
-      origem: "erp_fiscal" as const,
-      destino: "nossagente_rh" as const,
-      aggregateId: novoCert.id,
-      payload: payloadEvt,
-      estado: "entregue" as const,
-      sha256Payload: sha256Evt,
-      criadoEm: new Date().toLocaleString("pt-BR"),
-    };
-    eventosInternosMemoria.unshift(evtCert);
-
-    return {
-      sucesso: true,
-      mensagem: `Certificado Digital A1 de ${empresa.nomeFantasia} instalado e homologado na cadeia ICP-Brasil com sucesso!`,
-      certificado: novoCert,
-      eventoDespachado: evtCert,
-    };
-  });
-
-  // Ativar Certificado
-  app.post("/api/erp/fiscal/certificados/:id/ativar", async (req, reply) => {
-    const params = req.params as { id: string };
-    const cert = certificadosDigitaisMemoria.find((c) => c.id === params.id);
-    if (!cert) {
-      reply.status(404);
-      return { sucesso: false, erro: "Certificado não encontrado." };
-    }
-    for (const c of certificadosDigitaisMemoria) {
-      if (c.empresaId === cert.empresaId) {
-        c.ativoParaAssinatura = c.id === cert.id;
-      }
-    }
-    return {
-      sucesso: true,
-      mensagem: `Certificado ${cert.id} (${cert.razaoSocial}) ativado como primário para emissões fiscais!`,
-      certificado: cert,
     };
   });
 
@@ -8165,401 +5632,64 @@ export async function registrarErp(app: FastifyInstance) {
     }
   });
 
-  // -------------------------------------------------------------------------
-  // 18. CLASSIFICAÇÃO FISCAL NCM / CEST / ICMS-ST MT POR IA
-  // -------------------------------------------------------------------------
-  app.post("/api/erp/fiscal/classificar-ncm-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const descricaoItem = String(body.descricaoItem || "").trim();
-
-    if (!descricaoItem) {
-      return reply.status(400).send({
-        sucesso: false,
-        erro: "É obrigatório fornecer a descrição do item para classificação fiscal.",
-      });
-    }
-
-    const textoLower = descricaoItem.toLowerCase();
-    let classificacao = {
-      ncm: "9004.10.00",
-      descricaoNcm: "Óculos de sol com armação de plástico ou metal",
-      cest: "28.059.00",
-      cfopVendaInterna: "5102",
-      cfopVendaInterestadual: "6102",
-      cstIcms: "00",
-      aliquotaIcmsPadraoMtPct: 17.0,
-      fecoepMtPct: 2.0,
-      aliquotaEfetivaMtPct: 19.0,
-      mvaAjustadaMtPct: 45.0,
-      sujeitoSubstituicaoTributaria: false,
-      regimeEspecial: "RICMS/MT Art. 48",
-      segmento: "Ótica & Acessórios",
-    };
-
-    if (textoLower.includes("lente") || textoLower.includes("oftálmica") || textoLower.includes("multifocal")) {
-      classificacao = {
-        ncm: "9001.50.00",
-        descricaoNcm: "Lentes para óculos de outras matérias (resina, policarbonato, alto índice)",
-        cest: "28.058.00",
-        cfopVendaInterna: "5102",
-        cfopVendaInterestadual: "6102",
-        cstIcms: "20",
-        aliquotaIcmsPadraoMtPct: 17.0,
-        fecoepMtPct: 2.0,
-        aliquotaEfetivaMtPct: 17.0,
-        mvaAjustadaMtPct: 40.0,
-        sujeitoSubstituicaoTributaria: false,
-        regimeEspecial: "Convênio ICMS 126/13 - Redução de base de cálculo saúde visual",
-        segmento: "Ótica & Lentes",
-      };
-    } else if (textoLower.includes("cimento") || textoLower.includes("concreto") || textoLower.includes("argamassa")) {
-      classificacao = {
-        ncm: "2523.29.10",
-        descricaoNcm: "Cimento Portland comum ou composto (CP II / CP IV)",
-        cest: "05.001.00",
-        cfopVendaInterna: "5405",
-        cfopVendaInterestadual: "6403",
-        cstIcms: "10",
-        aliquotaIcmsPadraoMtPct: 17.0,
-        fecoepMtPct: 2.0,
-        aliquotaEfetivaMtPct: 19.0,
-        mvaAjustadaMtPct: 36.5,
-        sujeitoSubstituicaoTributaria: true,
-        regimeEspecial: "Substituição Tributária MT - Carga Média Setorial Construção Civil",
-        segmento: "Construção Civil & Infraestrutura",
-      };
-    } else if (
-      textoLower.includes("reforma") ||
-      textoLower.includes("elétrica") ||
-      textoLower.includes("hidráulica") ||
-      textoLower.includes("manutenção") ||
-      textoLower.includes("pintura")
-    ) {
-      classificacao = {
-        ncm: "0000.00.00",
-        descricaoNcm: "Serviço de Engenharia / Reparo Predial (LC 116/2003 Item 7.02)",
-        cest: "00.000.00",
-        cfopVendaInterna: "5933",
-        cfopVendaInterestadual: "6933",
-        cstIcms: "41",
-        aliquotaIcmsPadraoMtPct: 0.0,
-        fecoepMtPct: 0.0,
-        aliquotaEfetivaMtPct: 0.0,
-        mvaAjustadaMtPct: 0.0,
-        sujeitoSubstituicaoTributaria: false,
-        regimeEspecial: "ISSQN Tangará da Serra (Lei Complementar Municipal 108/2006) - Alíquota 3.0%",
-        segmento: "Serviços Resolve 360",
-      };
-    } else if (
-      textoLower.includes("corretagem") ||
-      textoLower.includes("intermediação") ||
-      textoLower.includes("locação")
-    ) {
-      classificacao = {
-        ncm: "0000.00.00",
-        descricaoNcm: "Intermediação Imobiliária / Agenciamento (LC 116/2003 Item 10.05)",
-        cest: "00.000.00",
-        cfopVendaInterna: "5933",
-        cfopVendaInterestadual: "6933",
-        cstIcms: "41",
-        aliquotaIcmsPadraoMtPct: 0.0,
-        fecoepMtPct: 0.0,
-        aliquotaEfetivaMtPct: 0.0,
-        mvaAjustadaMtPct: 0.0,
-        sujeitoSubstituicaoTributaria: false,
-        regimeEspecial: "ISSQN Tangará da Serra - Alíquota 3.0% (Corretagem Imobiliária)",
-        segmento: "Imobiliária Casa Nova",
-      };
-    }
-
-    return reply.send({
-      sucesso: true,
-      descricaoItem,
-      classificacao,
-      fonteLegislativa: "SEFAZ-MT / SEFIN Tangará da Serra / Tabela TIPI 2026",
-    });
-  });
+  // 18. Classificação NCM/CEST: saiu daqui (if/else por palavra). Ver fiscal-erp-rotas.ts (/api/erp/fiscal/ncm/*).
 
   // -------------------------------------------------------------------------
   // 19. SIMULADOR DE REFORMA TRIBUTÁRIA 2026 & SPLIT PAYMENT ABERTO
   // -------------------------------------------------------------------------
   app.post("/api/erp/fiscal/simular-reforma-2026", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const valorBruto = Number(body.valorBruto || 1000);
-    const tipoTransacao = body.tipoTransacao || "prestacao_servicos";
-    const metodoPagamento = body.metodoPagamento || "pix_dinamico";
-
-    try {
-      const resultadoSplit = MotorSplitPaymentAberto.liquidar({
-        idTransacao: `SPLIT-${Date.now()}`,
-        valorBruto,
-        tipoTransacao,
-        metodoPagamento,
-        modoTeste2026: body.modoTeste2026 !== undefined ? Boolean(body.modoTeste2026) : true,
-        dadosPartes: {
-          pagador: {
-            documento: body.documentoPagador || "000.000.000-00",
-            nome: body.nomePagador || "Cliente Tangará da Serra",
-          },
-          recebedorPrincipal: {
-            documento: "14.285.912/0001-80",
-            nome: "Casa Nova Negócios Imobiliários Ltda",
-            banco: "Sicredi (748)",
-            agencia: "0810",
-            conta: "44210-9",
-            chavePix: "financeiro@casanova.kytto.com.br",
-          },
-          corretorImobiliario:
-            tipoTransacao === "venda_imovel" || tipoTransacao === "corretagem_imobiliaria"
-              ? {
-                  documento: "123.456.789-00",
-                  nome: "Corretor Credenciado CRECI-MT",
-                  creci: "12345-F/MT",
-                  percentualComissao: 5.0,
-                  banco: "Banco do Brasil (001)",
-                  conta: "19280-3",
-                }
-              : undefined,
-        },
-      });
-
-      return reply.send({
-        sucesso: true,
-        legislacao: "Emenda Constitucional 132/2023 & Lei Complementar 214/2025 (Split Payment Oficial)",
-        resultadoSplit,
-      });
-    } catch (err: unknown) {
-      return reply.status(500).send({
-        sucesso: false,
-        erro: err instanceof Error ? err.message : "Erro ao simular Split Payment da Reforma 2026",
-      });
-    }
-  });
-
-  // -------------------------------------------------------------------------
-  // 20. EMISSOR PIX EMV INSTANTÂNEO COM CRC16 BACEN (QR CODE / COPIA E COLA)
-  // -------------------------------------------------------------------------
-  function formatarCampoEmv(id: string, valor: string): string {
-    const tamanho = String(valor.length).padStart(2, "0");
-    return `${id}${tamanho}${valor}`;
-  }
-
-  function calcularCrc16Bacen(payload: string): string {
-    let crc = 0xffff;
-    const polynomial = 0x1021;
-    const bytes = Buffer.from(payload, "utf8");
-
-    for (const b of bytes) {
-      for (let i = 0; i < 8; i++) {
-        const bit = ((b >> (7 - i)) & 1) === 1;
-        const c15 = ((crc >> 15) & 1) === 1;
-        crc <<= 1;
-        if (c15 !== bit) crc ^= polynomial;
-      }
-    }
-    crc &= 0xffff;
-    return crc.toString(16).toUpperCase().padStart(4, "0");
-  }
-
-  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const chavePix = String(body.chavePix || "financeiro@casanova.kytto.com.br").trim();
-    const nomeRecebedor = String(body.nomeRecebedor || "CASA NOVA NEGOCIOS IMOB").slice(0, 25);
-    const cidadeRecebedor = String(body.cidadeRecebedor || "TANGARA DA SERRA").slice(0, 15);
-    const valorCentavos = Number(body.valorCentavos || 10000);
-    const txid = String(body.txid || `CSN${Date.now().toString(36).toUpperCase()}`).slice(0, 25);
-    const valorFormatado = (valorCentavos / 100).toFixed(2);
-
-    // Merchant Account Information (Tag 26)
-    const guiPix = formatarCampoEmv("00", "br.gov.bcb.pix");
-    const chaveEmv = formatarCampoEmv("01", chavePix);
-    const descricaoEmv = body.descricao ? formatarCampoEmv("02", String(body.descricao).slice(0, 25)) : "";
-    const tag26 = formatarCampoEmv("26", `${guiPix}${chaveEmv}${descricaoEmv}`);
-
-    // Additional Data Field (Tag 62 com TXID)
-    const tag62 = formatarCampoEmv("62", formatarCampoEmv("05", txid));
-
-    // Montagem preliminar do payload EMV QRCPS sem o CRC
-    const payloadSemCrc =
-      formatarCampoEmv("00", "01") +
-      tag26 +
-      formatarCampoEmv("52", "0000") +
-      formatarCampoEmv("53", "986") +
-      formatarCampoEmv("54", valorFormatado) +
-      formatarCampoEmv("58", "BR") +
-      formatarCampoEmv("59", nomeRecebedor) +
-      formatarCampoEmv("60", cidadeRecebedor) +
-      tag62 +
-      "6304";
-
-    const crc16 = calcularCrc16Bacen(payloadSemCrc);
-    const payloadPixCompleto = `${payloadSemCrc}${crc16}`;
-
+    // Calculadora de alíquotas CBS/IBS (regra fixa da LC 214/2025), não é IA e não liquida nada: sem partes,
+    // contas ou comprovante. Antes devolvia "liquidado com sucesso" com CNPJ, banco e corretor inventados.
+    const body = (req.body as { valorBruto?: unknown; tipoTransacao?: string; metodoPagamento?: string }) || {};
+    const valorBruto = Number(body.valorBruto);
+    if (!Number.isFinite(valorBruto) || valorBruto <= 0)
+      return reply.code(400).send({ sucesso: false, erro: "Informe o valor bruto da operação." });
+    const tipos = [
+      "venda_imovel",
+      "corretagem_imobiliaria",
+      "locacao_residencial",
+      "locacao_comercial",
+      "prestacao_servicos",
+    ] as const;
+    const metodos = ["pix_dinamico", "ted_judicial", "cartao_credito", "boleto_hibrido"] as const;
+    const tipoTransacao = tipos.find((t) => t === body.tipoTransacao) ?? "prestacao_servicos";
+    const metodoPagamento = metodos.find((m) => m === body.metodoPagamento) ?? "pix_dinamico";
+    const neutro = { documento: "", nome: "", banco: "", agencia: "", conta: "" };
+    const r = MotorSplitPaymentAberto.liquidar({
+      idTransacao: "simulacao",
+      valorBruto,
+      tipoTransacao,
+      metodoPagamento,
+      modoTeste2026: true,
+      dadosPartes: { pagador: { documento: "", nome: "" }, recebedorPrincipal: neutro },
+    });
     return reply.send({
       sucesso: true,
-      pixCopiaECola: payloadPixCompleto,
-      txid,
-      chavePix,
-      valorFormatado,
-      nomeRecebedor,
-      cidadeRecebedor,
-      qrCodeUrl: `https://api.qrserver.com/v1/create-qr-code/?size=300x300&data=${encodeURIComponent(payloadPixCompleto)}`,
-      padrao: "BR Code / EMV QRCPS Padrão Banco Central do Brasil",
+      tipo: "calculadora",
+      origem: "regra",
+      aviso: "Simulação de alíquotas da reforma tributária: não é IA, não emite documento e não liquida pagamento.",
+      legislacao: "Emenda Constitucional 132/2023 e Lei Complementar 214/2025",
+      valorBruto,
+      tipoTransacao,
+      tributos: r.tributosRetidos,
+      valorLiquido: Math.round((valorBruto - r.tributosRetidos.totalTributosRetidos) * 100) / 100,
     });
   });
 
   // -------------------------------------------------------------------------
-  // 21. BALANCETE CONSOLIDADO DAS 4 EMPRESAS DO GRUPO TANGARÁ DA SERRA
+  // 20. O BR Code estático (chave fixa + CRC montado aqui) não é cobrança: não tem vencimento, baixa nem
+  // conciliação. O Pix dinâmico vem do Asaas, pela cobrança do título no razão.
   // -------------------------------------------------------------------------
-  app.get("/api/erp/contabil/balancete-consolidado-grupo", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const empresas = [
-      {
-        empresa: "Casa Nova Imóveis Ltda",
-        cnpj: "14.285.912/0001-80",
-        segmento: "Imobiliária & Locação",
-        receitaBruta: 420000.0,
-        deducoesTributarias: 27720.0,
-        custosOperacionais: 115000.0,
-        despesasAdministrativas: 132000.0,
-        lucroLiquido: 145280.0,
-        disponibilidadeBancaria: 624500.0,
-        bancos: ["Sicredi Biomas", "Banco do Brasil"],
-      },
-      {
-        empresa: "Construtora Casa Nova / Alvorada",
-        cnpj: "42.189.605/0001-95",
-        segmento: "Construção Civil & Obras",
-        receitaBruta: 850000.0,
-        deducoesTributarias: 56100.0,
-        custosOperacionais: 412000.0,
-        despesasAdministrativas: 184000.0,
-        lucroLiquido: 197900.0,
-        disponibilidadeBancaria: 1420000.0,
-        bancos: ["Sicredi Biomas", "Caixa Econômica"],
-      },
-      {
-        empresa: "Óticas Kytto (4 Lojas Tangará)",
-        cnpj: "36.512.879/0001-12",
-        segmento: "Varejo Ótico & Laboratório",
-        receitaBruta: 298000.0,
-        deducoesTributarias: 19668.0,
-        custosOperacionais: 129000.0,
-        despesasAdministrativas: 62500.0,
-        lucroLiquido: 86832.0,
-        disponibilidadeBancaria: 285400.0,
-        bancos: ["Sicredi Biomas", "Sicoob"],
-      },
-      {
-        empresa: "Resolve Casa Nova 360",
-        cnpj: "28.941.503/0001-44",
-        segmento: "Engenharia & Manutenções",
-        receitaBruta: 185000.0,
-        deducoesTributarias: 12210.0,
-        custosOperacionais: 84000.0,
-        despesasAdministrativas: 41000.0,
-        lucroLiquido: 47790.0,
-        disponibilidadeBancaria: 182300.0,
-        bancos: ["Sicredi Biomas"],
-      },
-    ];
-
-    const totalBruto = empresas.reduce((s, e) => s + e.receitaBruta, 0);
-    const totalDeducoes = empresas.reduce((s, e) => s + e.deducoesTributarias, 0);
-    const totalCustos = empresas.reduce((s, e) => s + e.custosOperacionais, 0);
-    const totalDespesas = empresas.reduce((s, e) => s + e.despesasAdministrativas, 0);
-    const totalLucro = empresas.reduce((s, e) => s + e.lucroLiquido, 0);
-    const totalDisponibilidades = empresas.reduce((s, e) => s + e.disponibilidadeBancaria, 0);
-    const intercompanyEliminado = 72200.0; // Eliminações entre Resolve, Construtora e Imobiliária
-
-    return reply.send({
-      sucesso: true,
-      grupo: "Grupo Econômico Casa Nova & Kytto Tangará da Serra",
-      dataHoraConsolidacao: new Date().toISOString(),
-      empresas,
-      consolidado: {
-        faturamentoBrutoTotal: totalBruto,
-        eliminacaoIntercompany: intercompanyEliminado,
-        faturamentoLiquidoConsolidado: totalBruto - intercompanyEliminado,
-        deducoesTributariasConsolidadas: totalDeducoes,
-        ebitdaConsolidado: totalBruto - intercompanyEliminado - totalDeducoes - totalCustos - totalDespesas,
-        lucroLiquidoConsolidado: totalLucro,
-        disponibilidadesEmContasBancarias: totalDisponibilidades,
-        margemLiquidaGrupoPct: Number(((totalLucro / totalBruto) * 100).toFixed(2)),
-      },
-    });
-  });
+  app.post("/api/erp/financeiro/pix/gerar-cobranca", async (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(410).send({
+      erro: "Pix de cobrança é emitido pelo Asaas (QR dinâmico com baixa automática): use /api/admin/razao/lancamentos/:id/cobranca.",
+    }),
+  );
 
   // -------------------------------------------------------------------------
-  // 22. COPILOT DE DIAGNÓSTICO E ORÇAMENTO TÉCNICO RESOLVE 360
+  // 21. O balancete consolidado com 4 empresas e valores fixos saiu: o balancete vem do razão.
   // -------------------------------------------------------------------------
-  app.post("/api/erp/resolve/copilot-patologias", async (req: FastifyRequest, reply: FastifyReply) => {
-    const body = (req.body as any) || {};
-    const tipoPatologia = String(body.tipoPatologia || "infiltracao_alvenaria").toLowerCase();
-    const descricaoSintoma = String(body.descricaoSintoma || "Mancha de umidade e bolor no rodapé");
-    const localizacaoAmbiente = String(body.localizacaoAmbiente || "Parede divisa com área externa");
+  app.get("/api/erp/contabil/balancete-consolidado-grupo", consolidacaoNoRazao);
 
-    let diagnostico = {
-      causaProvavel: "Umidade ascendente por capilaridade devido à falha na impermeabilização da viga baldrame.",
-      normaTecnica: "ABNT NBR 9575 (Impermeabilização - Seleção e Projeto)",
-      procedimentoCorreto:
-        "1. Demolição do reboco contaminado até 50cm acima da umidade; 2. Aplicação de argamassa polimérica cristalizante (Viaplus 1000 ou Vedatop); 3. Injeção de resina hidrofugante no baldrame; 4. Recomposição com reboco aditivado.",
-      tempoEstimadoHoras: 16,
-      materiaisRecomendados: [
-        "Viaplus 1000 caixa 18kg",
-        "Aditivo impermeabilizante Vedacit 3.6L",
-        "Argamassa de reboco aditivada",
-      ],
-      custoEstimadoMaterialCentavos: 38000,
-      custoEstimadoMaoDeObraCentavos: 65000,
-      bdiResolvePct: 22.5,
-      valorTotalSugeridoCentavos: 126175,
-    };
-
-    if (tipoPatologia.includes("eletric") || descricaoSintoma.toLowerCase().includes("disjuntor")) {
-      diagnostico = {
-        causaProvavel:
-          "Sobrecarga de circuito monofásico por dimensionamento inadequado de condutores de ar-condicionado.",
-        normaTecnica: "ABNT NBR 5410 (Instalações Elétricas de Baixa Tensão)",
-        procedimentoCorreto:
-          "1. Desligamento geral e medição com alicate amperímetro; 2. Redimensionamento do condutor de 2.5mm² para 4.0mm² antichama; 3. Substituição de disjuntor DIN curva C 25A; 4. Teste de isolamento e aperto de barramento pente.",
-        tempoEstimadoHoras: 4,
-        materiaisRecomendados: [
-          "Cabo flexível 4.0mm² 750V antichama (30m)",
-          "Disjuntor Bipolar DIN 25A Siemens ou Schneider",
-          "Fita autofusão 3M",
-        ],
-        custoEstimadoMaterialCentavos: 22000,
-        custoEstimadoMaoDeObraCentavos: 35000,
-        bdiResolvePct: 20.0,
-        valorTotalSugeridoCentavos: 68400,
-      };
-    } else if (tipoPatologia.includes("fissura") || tipoPatologia.includes("trinca")) {
-      diagnostico = {
-        causaProvavel: "Fissuração por dilatação térmica diferencial entre alvenaria de vedação e viga de concreto.",
-        normaTecnica: "ABNT NBR 15575 (Desempenho de Edificações Habitacionais)",
-        procedimentoCorreto:
-          "1. Abertura em V da fissura com esmerilhadeira; 2. Limpeza e aplicação de primer epóxi; 3. Preenchimento com selante de poliuretano (PU 40 para fachadas); 4. Aplicação de tela estruturante de poliéster e acabamento flexível.",
-        tempoEstimadoHoras: 8,
-        materiaisRecomendados: [
-          "Selante PU 40 Flexível 600ml",
-          "Tela de poliéster 10cm x 10m",
-          "Massa elástica acrílica para trincas",
-        ],
-        custoEstimadoMaterialCentavos: 18000,
-        custoEstimadoMaoDeObraCentavos: 42000,
-        bdiResolvePct: 20.0,
-        valorTotalSugeridoCentavos: 72000,
-      };
-    }
-
-    return reply.send({
-      sucesso: true,
-      tipoPatologia,
-      localizacaoAmbiente,
-      descricaoSintoma,
-      diagnostico,
-      prestador: "Resolve Casa Nova 360 Serviços e Engenharia",
-      garantiaDias: 180,
-    });
-  });
+  // 22. Copiloto de diagnóstico da Resolve: agora com o histórico gravado e o Cérebro (resolve-copiloto.ts).
 }

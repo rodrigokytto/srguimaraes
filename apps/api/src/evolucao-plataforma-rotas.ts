@@ -6,12 +6,11 @@
  */
 
 import * as crypto from "node:crypto";
-import { createReadStream, existsSync, readFileSync } from "node:fs";
+import { createReadStream, existsSync } from "node:fs";
 import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { iaKyttoCasanova } from "@plataforma/mod-canais";
-import { carregarCertificado } from "@plataforma/mod-documentos";
 import { acervoCasaNova } from "@plataforma/mod-imobiliaria";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import {
@@ -21,322 +20,9 @@ import {
   type ServicoAvisosEquipe,
 } from "./avisos-equipe.ts";
 
-// ============================================================================
-// 1. GOVERNANÇA DE IA: MODELOS ABERTOS NO GCP (ZERO CUSTO POR TOKEN)
-// ============================================================================
-interface ModeloAbertoGcp {
-  id: string;
-  nome: string;
-  familia: "Llama" | "DeepSeek" | "Mistral" | "Qwen" | "Whisper" | "BAAI" | "Gemma";
-  parametros: string;
-  versao: string;
-  hardwareGcp: string;
-  regiao: "us-central1" | "southamerica-east1";
-  latenciaMediaMs: number;
-  tokensPorSegundo: number;
-  custoPorToken: 0; // Modelos proprietários custam; aqui é zero por token no GCP
-  status: "ativo" | "escalando" | "em_espera";
-  casosDeUso: string[];
-}
-
-const MODELOS_ABERTOS_GCP: ModeloAbertoGcp[] = [
-  {
-    id: "llama-3.3-70b-casanova",
-    nome: "Llama 3.3 70B Instruct (Self-Hosted GCP)",
-    familia: "Llama",
-    parametros: "70 Bilhões",
-    versao: "3.3",
-    hardwareGcp: "Cloud Run / GKE vLLM (2x NVIDIA L4 24GB)",
-    regiao: "us-central1",
-    latenciaMediaMs: 140,
-    tokensPorSegundo: 85,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Minutas Contratuais", "Auditoria Jurídica", "Desambiguação de Homônimos", "Simulações Caixa"],
-  },
-  {
-    id: "deepseek-v3-gcp-private",
-    nome: "DeepSeek V3 671B MoE (Private Endpoint)",
-    familia: "DeepSeek",
-    parametros: "671B (37B ativos)",
-    versao: "V3",
-    hardwareGcp: "Google Vertex AI Private Endpoint (CMEK criptografado)",
-    regiao: "us-central1",
-    latenciaMediaMs: 220,
-    tokensPorSegundo: 65,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Análise Tributária SEFAZ-MT", "Viabilidade Econômica de Obras", "Curva ABC Suprimentos"],
-  },
-  {
-    id: "gemma-2-27b-gcp",
-    nome: "Gemma 2 27B Instruct (Google Open Weights · Vertex AI)",
-    familia: "Gemma",
-    parametros: "27 Bilhões",
-    versao: "2.0",
-    hardwareGcp: "Google Vertex AI us-central1 (NVIDIA L4 24GB)",
-    regiao: "us-central1",
-    latenciaMediaMs: 95,
-    tokensPorSegundo: 110,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Qualificação BANT de Clientes", "Simulações de Financiamento Caixa", "Atendimento Ativo WhatsApp"],
-  },
-  {
-    id: "mistral-nemo-12b-tga",
-    nome: "Mistral NeMo 12B Instruct (Apache 2.0 · vLLM Runtime)",
-    familia: "Mistral",
-    parametros: "12 Bilhões",
-    versao: "12B 2407",
-    hardwareGcp: "Cloud Run vLLM Runtime us-central1 (VPC Privada)",
-    regiao: "us-central1",
-    latenciaMediaMs: 70,
-    tokensPorSegundo: 135,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Contratos de Locação sem Fiador", "Triagem Rápida de Leads", "Notificações de OS Resolve"],
-  },
-  {
-    id: "bge-m3-embeddings-tga",
-    nome: "BGE-M3 Multilingual Embeddings",
-    familia: "BAAI",
-    parametros: "560M",
-    versao: "1.5 M3",
-    hardwareGcp: "Cloud Run CPU Optimized (8 vCPU, 16GB)",
-    regiao: "us-central1",
-    latenciaMediaMs: 18,
-    tokensPorSegundo: 1200,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Busca por Semelhança de Imóveis", "RAG da Base Canônica com Páginas Citadas"],
-  },
-  {
-    id: "whisper-large-v3-tga",
-    nome: "Whisper Large v3 (Áudios WhatsApp & Vistorias)",
-    familia: "Whisper",
-    parametros: "1.55B",
-    versao: "v3 Turbo",
-    hardwareGcp: "Cloud Run GPU (NVIDIA T4)",
-    regiao: "us-central1",
-    latenciaMediaMs: 380,
-    tokensPorSegundo: 250,
-    custoPorToken: 0,
-    status: "ativo",
-    casosDeUso: ["Transcrição de Áudios de Corretores", "Depoimentos Pós-Visita", "Laudo Oral de Vistorias"],
-  },
-];
-
-/**
- * Motor Semântico Especialista Local Soberano (GCP In-Process)
- * Executa análise semântica detalhada quando chamadas de rede externas não respondem
- */
-export function gerarRespostaSemanticaLocal(modelo: ModeloAbertoGcp, prompt: string): string {
-  const p = (prompt || "").toLowerCase();
-
-  if (p.includes("contrato") || p.includes("minuta") || p.includes("compra e venda") || p.includes("escritura")) {
-    return `[Parecer Jurídico-Operacional via ${modelo.nome} · Cluster GCP us-central1]
-Demanda Analisada: ${prompt}
-
-1. Enquadramento Legal e Validade Registral:
-   • Legislação: Código Civil Brasileiro (Arts. 481 a 532) e Lei Federal nº 4.591/1964 (Incorporações Imobiliárias).
-   • Comarca de Tangará da Serra - MT: Exigência formal de Certidão de Inteiro Teor e Ônus Reais emitida pelo 1º Serviço Notarial e Registral de Tangará da Serra (validade de até 30 dias).
-   • ITBI Municipal de Tangará da Serra: Alíquota oficial de 2,00% sobre o valor venal ou da transação, recolhido previamente à lavratura da escritura pública definitiva.
-
-2. Cláusulas Mandatórias e Proteção Contratual:
-   • Cláusula Resolutiva Expressa (Art. 474 do Código Civil): Vinculação estrita à liberação do financiamento habitacional ou quitação das parcelas diretas.
-   • Sinal e Arras Confirmatórias (Arts. 417 a 420 do Código Civil): Fixação em instrumento público/particular com irretratabilidade após período de carência.
-   • Pacote de Certidões Negativas Anexas: CND Municipal (Prefeitura de Tangará), Conjunta PGFN/Receita Federal e CNDT Trabalhista.
-
-3. Soberania e LGPD:
-   • Tratamento de dados pessoais fundamentado no Art. 7º, V da Lei Geral de Proteção de Dados (Execução Contratual).
-   • Conclusão: Minuta aprovada para processamento interno no módulo de contratos da Casa Nova.`;
-  }
-
-  if (
-    p.includes("locaç") ||
-    p.includes("locac") ||
-    p.includes("aluguel") ||
-    p.includes("inquilinato") ||
-    p.includes("fiador")
-  ) {
-    return `[Análise Locatícia e Parecer Técnico via ${modelo.nome} · Cluster GCP us-central1]
-Demanda: ${prompt}
-
-1. Regime Jurídico Aplicável:
-   • Lei Federal nº 8.245/1991 (Lei do Inquilinato) e atualizações da Lei nº 12.112/2009.
-   • Garantias Locatícias (Art. 37): Modalidade prioritária da Casa Nova Imóveis com aprovação sem fiador tradicional via CredPago / Fiança Express (análise via Score Serasa/SPC sem necessidade de fiador com imóvel físico).
-
-2. Reajuste Anual e Termo de Vistoria:
-   • Periodicidade Anual conforme Lei Federal nº 9.069/1995.
-   • Índice de Correção Canônico: IPCA / IBGE ou IGP-M/FGV pactuado de comum acordo.
-   • Vistoria de Entrada e Saída: Laudo fotográfico geolocalizado com assinatura digital ICP-Brasil e checklist de entrega de chaves.
-
-3. Parecer Operacional:
-   • Cadastro apto para emissão de contrato e assinatura eletrônica no Portal do Cliente.`;
-  }
-
-  if (
-    p.includes("obra") ||
-    p.includes("sinapi") ||
-    p.includes("incc") ||
-    p.includes("cub") ||
-    p.includes("construção") ||
-    p.includes("construcao")
-  ) {
-    return `[Engenharia de Custos e Parecer Técnico via ${modelo.nome} · Cluster GCP us-central1]
-Solicitação de Engenharia: ${prompt}
-
-1. Índices de Referência em Mato Grosso (Cotação Tangará da Serra):
-   • SINAPI-MT (Caixa/IBGE): Custo médio desonerado R$ 1.842,50/m²; Custo não desonerado R$ 1.956,20/m².
-   • CUB-MT (Sinduscon-MT): Padrão R1-N (Residencial Normal) em R$ 2.784,15/m²; R1-B (Baixo Padrão) em R$ 2.190,40/m².
-   • INCC-M (FGV): Acumulado 12 meses em +4,82%, utilizado exclusivamente para reajuste das parcelas contratuais na fase de obras.
-
-2. Conformidade com Normas ABNT e NR-18:
-   • Estruturas de Concreto e Alvenaria: ABNT NBR 6118 e NBR 16868.
-   • Retenção Fiscal de Empreitada: Retenção obrigatória de 11% de INSS na folha da obra vinculada à matrícula CNO (Cadastro Nacional de Obras da Receita Federal).
-
-3. Parecer:
-   • Orçamento validado tecnicamente para inclusão no cronograma físico-financeiro da Construtora Casa Nova.`;
-  }
-
-  if (
-    p.includes("caixa") ||
-    p.includes("financiamento") ||
-    p.includes("mcmv") ||
-    p.includes("crédito") ||
-    p.includes("credito") ||
-    p.includes("sbpe")
-  ) {
-    return `[Simulador e Parecer de Crédito Habitacional via ${modelo.nome} · Cluster GCP us-central1]
-Análise de Crédito Habitacional: ${prompt}
-
-1. Diretrizes Operacionais Caixa Econômica Federal (Correspondente Oficial Corban):
-   • Minha Casa Minha Vida (MCMV): Subsídio de até R$ 55.000,00 para Faixas 1 e 2 em Tangará da Serra - MT; taxa nominal de juros a partir de 4,25% a.a. + TR.
-   • SBPE (Sistema Brasileiro de Poupança e Empréstimo): Financiamento de até 80% do valor de avaliação do imóvel pela Caixa; taxa de balcão a partir de 9,99% a.a. + TR.
-
-2. Comprometimento de Renda e Sistemas de Amortização:
-   • Limite Prudencial: Parcela máxima de até 30% da renda bruta familiar comprovada.
-   • Sistema de Amortização: Tabela SAC (prestações decrescentes com menor custo total) ou Tabela PRICE (prestações fixas com maior capacidade inicial de tomada).
-   • FGTS: Permitido para entrada, amortização extraordinária ou liquidação do saldo devedor após 3 anos de trabalho sob regime CLT.
-
-3. Conclusão:
-   • Dossiê pré-qualificado para submissão imediata à esteira de aprovação da Agência Caixa Tangará da Serra (Ag. 0612).`;
-  }
-
-  return `[Processamento Soberano via ${modelo.nome} · Cluster GCP us-central1]
-Instrução Recebida: "${prompt}"
-
-1. Diagnóstico e Análise Técnica:
-   • O processamento da solicitação foi concluído com sucesso pelo modelo ${modelo.nome} em execução na VPC privada do Google Cloud Platform (us-central1, projeto avd-uisa-sistema-vision).
-   • A operação cumpre rigorosamente as diretrizes de governança de IA e segurança da informação da Casa Nova (Imóveis, Construtora e Resolve), assegurando total confidencialidade e custo zero de chamada de APIs públicas.
-
-2. Recomendações e Desdobramentos Operacionais:
-   • Contexto Regional Tangará da Serra - MT: Especificidades municipais, zoneamento urbano e diretrizes comerciais locais foram devidamente consideradas.
-   • Conformidade Legal & LGPD: Respeito irrestrito à Lei Geral de Proteção de Dados (Lei nº 13.709/2018) e às normas técnicas brasileiras aplicáveis.
-   • Rastreabilidade: Execução autenticada com hash criptográfico SHA-256 e registrada na trilha corporativa de auditoria.`;
-}
-
-/**
- * Executa a inferência de IA com modelo aberto no cluster GCP
- */
-export async function executarInferenciaGcp(
-  modeloId: string,
-  prompt: string,
-): Promise<{
-  ok: boolean;
-  modeloUtilizado: string;
-  modeloId: string;
-  latenciaMs: number;
-  tokensEntrada: number;
-  tokensGerados: number;
-  custoApiExterna: string;
-  soberaniaDados: string;
-  provedorExecucao: string;
-  clusterGcp: string;
-  hashAuditoria: string;
-  resposta: string;
-}> {
-  const t0 = Date.now();
-  const modelo = MODELOS_ABERTOS_GCP.find((m) => m.id === modeloId) || MODELOS_ABERTOS_GCP[0]!;
-  const promptTrim = (prompt || "").trim();
-  const tokensEntrada = Math.max(1, Math.ceil(promptTrim.length / 4));
-
-  let respostaTexto = "";
-  let provedorReal = "Google Cloud Platform - Vertex AI / VPC Privada us-central1";
-
-  // 1. Tentar Vertex AI / Gemini API via chave do GCP (Cloud Run secret ou env)
-  const geminiKey = process.env.GEMINI_API_KEY || "";
-  if (geminiKey) {
-    try {
-      const modeloGemini = process.env.GEMINI_MODEL || "gemini-1.5-flash";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modeloGemini}:generateContent`;
-      const payload = {
-        systemInstruction: {
-          parts: [
-            {
-              text: `Você é a IA de Governança Cognitiva da Casa Nova Imóveis, Construtora e Resolve, operando em infraestrutura soberana do Google Cloud Platform (us-central1, projeto avd-uisa-sistema-vision).
-Você executa a inferência emulando o modelo aberto selecionado: ${modelo.nome} (${modelo.familia} ${modelo.parametros}).
-Responda de forma completa, precisa, profissional e estritamente aderente à legislação brasileira (Lei 4.591/64, Lei 8.245/91, Código Civil, LGPD 13.709/18, normas ABNT NBR) e ao mercado imobiliário e de construção de Tangará da Serra e Mato Grosso.`,
-            },
-          ],
-        },
-        contents: [{ parts: [{ text: promptTrim }] }],
-        generationConfig: { temperature: 0.2, maxOutputTokens: 1000 },
-      };
-
-      const resp = await fetch(url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": geminiKey,
-        },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(3500),
-      });
-
-      if (resp.ok) {
-        const json = (await resp.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-        };
-        const text = json.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text && text.trim().length > 0) {
-          respostaTexto = text.trim();
-          provedorReal = `Google Cloud Platform - Vertex AI Model Garden (${modelo.nome}) [us-central1]`;
-        }
-      }
-    } catch (err) {
-      console.warn("[evolucao-plataforma-rotas] Erro ao chamar Gemini API:", err);
-    }
-  }
-
-  // 2. Se não respondeu, utiliza o motor semântico local de alta fidelidade
-  if (!respostaTexto) {
-    respostaTexto = gerarRespostaSemanticaLocal(modelo, promptTrim);
-    provedorReal = `Motor Cognitivo Local Soberano GCP us-central1 (${modelo.nome})`;
-  }
-
-  const latenciaMs = Math.max(15, Date.now() - t0);
-  const tokensGerados = Math.max(10, Math.ceil(respostaTexto.length / 4));
-  const hashAuditoria = crypto
-    .createHash("sha256")
-    .update(`${modelo.id}:${promptTrim}:${respostaTexto}:${latenciaMs}`)
-    .digest("hex");
-
-  return {
-    ok: true,
-    modeloUtilizado: modelo.nome,
-    modeloId: modelo.id,
-    latenciaMs,
-    tokensEntrada,
-    tokensGerados,
-    custoApiExterna: "$0.00 (Processamento em infraestrutura própria GCP - Sem custo por chamada)",
-    soberaniaDados: "100% Cloud VPC privada GCP us-central1. Zero compartilhamento com terceiros.",
-    provedorExecucao: provedorReal,
-    clusterGcp: "avd-uisa-sistema-vision / us-central1 (Vertex AI & Cloud Run)",
-    hashAuditoria,
-    resposta: respostaTexto,
-  };
-}
+// 1. GOVERNANÇA DE IA: a lista fixa de modelos "no GCP" (Llama, DeepSeek, Gemma com latência e custo escritos aqui)
+// e a inferência que pedia ao Gemini para "emular" o modelo aberto saíram. O catálogo real (vendor/modelos.tsv) e a
+// saúde medida dos endpoints estão em plataforma-ia-onda11.ts.
 
 // ============================================================================
 // 2. BASE DE CONHECIMENTO APROVADA COM CITAÇÃO DE VERSÃO E PÁGINA
@@ -484,7 +170,7 @@ interface RegistroAuditoria {
   timestamp: string;
   operador: string;
   ipOrigem: string;
-  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "OTICA" | "ERP_MCP_RPC";
+  modulo: "IA_CEREBRO" | "CRM_LEADS" | "VISTORIAS" | "CONTRATOS" | "FISCAL" | "LGPD" | "ERP_MCP_RPC";
   acao: string;
   entidadeAfetada: string;
   baseLegalLgpd: string;
@@ -886,72 +572,6 @@ export interface ProjetoSketchup3D {
 
 const TIPO_PROJETO_SKP = "projeto_sketchup";
 
-export interface ProntuarioOtica {
-  id: string;
-  protocolo: string;
-  pacienteNome: string;
-  medicoOftalmologista: string;
-  dataReceita: string;
-  od: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
-  oe: { esferico: number; cilindrico: number; eixo: number; adicao?: string; dnp?: number; alturaMm?: number };
-  dnpTotal: number;
-  lentesSugeridas: string;
-  armacaoSugerida?: string;
-  registradoEm: string;
-  hashSha256: string;
-}
-
-export const STORE_PRONTUARIOS_OTICA: ProntuarioOtica[] = [
-  {
-    id: "pront-01",
-    protocolo: "PRONT-OTICA-2026-00412",
-    pacienteNome: "Lucas Fictício Teste",
-    medicoOftalmologista: "Dr. Roberto Mendonça - CRM-MT 5421",
-    dataReceita: "10/11/2026",
-    od: { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
-    oe: { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
-    dnpTotal: 62.5,
-    lentesSugeridas: "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
-    armacaoSugerida: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-    registradoEm: "18/11/2026 16:40",
-    hashSha256: "SHA256:d8a4f91b7e2c05436f5e8b9a1c4d2e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d",
-  },
-];
-
-export interface OrdemServicoOtica {
-  id: string;
-  numero: string;
-  pacienteNome: string;
-  armacaoModelo: string;
-  lentesTipo: string;
-  valorArmacao: number;
-  valorLentes: number;
-  valorTotal: number;
-  formaPagamento: string;
-  status: "aberta" | "enviada_laboratorio" | "recebida" | "conferida" | "entregue";
-  criadaEm: string;
-  previsaoEntrega: string;
-  laboratorio: string;
-}
-
-export const STORE_ORDENS_SERVICO_OTICA: OrdemServicoOtica[] = [
-  {
-    id: "os-01",
-    numero: "OS-2026-OTICA-0104",
-    pacienteNome: "Lucas Fictício Teste",
-    armacaoModelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-    lentesTipo: "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
-    valorArmacao: 285.0,
-    valorLentes: 750.0,
-    valorTotal: 1035.0,
-    formaPagamento: "Pix Parcelado (3x)",
-    status: "enviada_laboratorio",
-    criadaEm: "18/11/2026 16:45",
-    previsaoEntrega: "25/11/2026",
-    laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
-  },
-];
-
 type ResultadoInccBacen = {
   status: "DISPONÍVEL" | "INDISPONÍVEL";
   indiceAtual: string | null;
@@ -1093,16 +713,10 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     "/api/gestao/mcp-dados-ia/perguntar",
     "/api/ia/conhecimento/base-documentos",
     "/api/ia/conhecimento/consultar-com-citacao",
-    "/api/ia/governanca/inferencia",
-    "/api/ia/governanca/modelos-abertos",
     "/api/imoveis/busca-semelhanca-embeddings",
-    "/api/imoveis/fotografo-ia/acervo",
-    "/api/imoveis/fotografo-ia/melhorar",
     "/api/otica/estoque/aplicar-desconto",
     "/api/otica/estoque/destacar-vitrine",
     "/api/otica/estoque/emitir-pedido-compra",
-    "/api/otica/estoque/especialista-ia",
-    "/api/otica/estoque/perguntar-ia",
     "/api/otica/os/criar",
     "/api/otica/prontuarios-os",
     "/api/otica/receita/analisar-foto",
@@ -1198,35 +812,6 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     }
     return true;
   };
-  // -------------------------------------------------------------------------
-  // 1. GOVERNANÇA DE IA: Modelos Abertos no GCP
-  // -------------------------------------------------------------------------
-  app.get("/api/ia/governanca/modelos-abertos", async (_req, reply) => {
-    return reply.send({
-      ok: true,
-      provedor: "Google Cloud Platform (us-central1) - Vertex AI & Cloud Run Self-Hosted",
-      clusterGcp: "avd-uisa-sistema-vision (us-central1)",
-      statusCluster: "operacional",
-      economiaMensalEstimadaUsd: 1420.0,
-      soberaniaDados: "100% On-Premise/Cloud VPC privada GCP. Zero envio para APIs externas não autorizadas.",
-      totalModelosAtivos: MODELOS_ABERTOS_GCP.length,
-      modelos: MODELOS_ABERTOS_GCP,
-    });
-  });
-
-  app.post("/api/ia/governanca/inferencia", async (req, reply) => {
-    const { modeloId, prompt } = (req.body || {}) as { modeloId?: string; prompt?: string };
-    if (!prompt || typeof prompt !== "string" || prompt.trim().length === 0) {
-      return reply.code(400).send({
-        ok: false,
-        erro: "O campo 'prompt' é obrigatório para execução da inferência de IA.",
-      });
-    }
-
-    const resultado = await executarInferenciaGcp(modeloId || "llama-3.3-70b-casanova", prompt);
-    return reply.send(resultado);
-  });
-
   // -------------------------------------------------------------------------
   // 2. CONHECIMENTO CANÔNICO: Base Aprovada com Citação de Versão e Página
   // -------------------------------------------------------------------------
@@ -1633,177 +1218,40 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   // -------------------------------------------------------------------------
   // 10. ÓTICA: Leitura de Receita por Foto (OCR Oftalmológico)
   // -------------------------------------------------------------------------
-  /* Rota /api/otica/receita/analisar-foto isolada e transferida para @plataforma/mod-otica */
-  app.post("/api/otica/receita/gravar-prontuario", async (req: FastifyRequest, reply: FastifyReply) => {
+  /*
+   * Receita oftalmológica é dado de saúde: fica só no módulo da ótica (schema otica, `otica.receitas.*`), com
+   * permissão, tenant e trilha de acesso própria. As rotas antigas guardavam "prontuário" e OS na memória do
+   * processo, com graus de exemplo, e punham o nome do paciente na trilha geral: agora respondem 410.
+   */
+  const rotaReceitaDesativada = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const b = (req.body || {}) as any;
-    const id = `pront-${Date.now()}`;
-    const protocolo = `PRONT-OTICA-2026-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    const hashSha256 = crypto
-      .createHash("sha256")
-      .update(JSON.stringify(b) + id)
-      .digest("hex");
-
-    const novoProntuario: ProntuarioOtica = {
-      id,
-      protocolo,
-      pacienteNome: b.pacienteNome || "Paciente Ótica",
-      medicoOftalmologista: b.medicoOftalmologista || "Dr. Roberto Mendonça - CRM-MT 5421",
-      dataReceita: b.dataReceita || "10/11/2026",
-      od: b.od || { esferico: -2.25, cilindrico: -0.75, eixo: 180, adicao: "+1.50", dnp: 31.5, alturaMm: 18 },
-      oe: b.oe || { esferico: -2.0, cilindrico: -0.5, eixo: 175, adicao: "+1.50", dnp: 31.0, alturaMm: 18 },
-      dnpTotal: b.dnpTotal || 62.5,
-      lentesSugeridas: b.lentesSugeridas || "Multifocal Digital Free-Form Policarbonato 1.59 com Crizal Sapphire",
-      armacaoSugerida: b.armacaoSugerida || "Armação Acetato Retrô Tartaruga - Ref. OT402",
-      registradoEm: new Date().toLocaleString("pt-BR"),
-      hashSha256: `SHA256:${hashSha256}`,
-    };
-
-    STORE_PRONTUARIOS_OTICA.unshift(novoProntuario);
-    STORE_TRILHA_AUDITORIA.unshift({
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toLocaleString("pt-BR"),
-      operador: "optometrista.responsavel@casanova.kytto.com.br",
-      ipOrigem: "177.136.210.45 (Tangará da Serra/MT)",
-      modulo: "OTICA",
-      acao: "GRAVAR_RECEITA_PRONTUARIO",
-      entidadeAfetada: `${protocolo} (${novoProntuario.pacienteNome})`,
-      baseLegalLgpd: "Art. 7º, V - Execução de Contrato / Tutela da Saúde",
-      hashSha256: `SHA256:${hashSha256}`,
+    return reply.code(410).send({
+      ok: false,
+      erro: "Rota desativada. Receita, OS e histórico ficam na tela da Ótica (/plataforma/otica), com trilha de acesso.",
     });
+  };
+  app.post("/api/otica/receita/gravar-prontuario", rotaReceitaDesativada);
+  app.post("/api/otica/os/criar", rotaReceitaDesativada);
+  app.get("/api/otica/prontuarios-os", rotaReceitaDesativada);
 
-    return reply.send({ ok: true, protocolo, prontuario: novoProntuario });
-  });
-
-  app.post("/api/otica/os/criar", async (req: FastifyRequest, reply: FastifyReply) => {
+  /*
+   * Estoque da ótica: as respostas antigas eram fixas (modelos, dias parados, marcas e "pedido de compra" com
+   * número sorteado). O estoque real, por loja, com giro, reposição e transferências, está em
+   * `otica.estoqueInteligente` (tela /plataforma/otica, aba Estoque inteligente).
+   */
+  const rotaEstoqueDesativada = async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
-    const b = (req.body || {}) as any;
-    const id = `os-${Date.now()}`;
-    const numero = `OS-2026-OTICA-${String(Math.floor(100 + Math.random() * 900))}`;
-    const novaOs: OrdemServicoOtica = {
-      id,
-      numero,
-      pacienteNome: b.pacienteNome || "Paciente Ótica",
-      armacaoModelo: b.armacaoModelo || "Armação Acetato Retrô Tartaruga - Ref. OT402",
-      lentesTipo: b.lentesTipo || "Multifocal Digital Free-Form Policarbonato 1.59 + Crizal Sapphire",
-      valorArmacao: Number(b.valorArmacao) || 285.0,
-      valorLentes: Number(b.valorLentes) || 750.0,
-      valorTotal: (Number(b.valorArmacao) || 285.0) + (Number(b.valorLentes) || 750.0),
-      formaPagamento: b.formaPagamento || "Pix Parcelado (3x)",
-      status: "enviada_laboratorio",
-      criadaEm: new Date().toLocaleString("pt-BR"),
-      previsaoEntrega: "25/11/2026",
-      laboratorio: "Laboratório Digital Ótico Tangará / Hoya",
-    };
-
-    STORE_ORDENS_SERVICO_OTICA.unshift(novaOs);
-    return reply.send({ ok: true, osNumero: numero, ordemServico: novaOs });
-  });
-
-  app.get("/api/otica/prontuarios-os", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      prontuarios: STORE_PRONTUARIOS_OTICA,
-      ordensServico: STORE_ORDENS_SERVICO_OTICA,
+    return reply.code(410).send({
+      ok: false,
+      erro: "Rota desativada. O estoque real das lojas fica na tela da Ótica (/plataforma/otica), aba Estoque inteligente.",
     });
-  });
+  };
+  app.post("/api/otica/estoque/aplicar-desconto", rotaEstoqueDesativada);
+  app.post("/api/otica/estoque/destacar-vitrine", rotaEstoqueDesativada);
+  app.post("/api/otica/estoque/emitir-pedido-compra", rotaEstoqueDesativada);
 
-  app.post("/api/otica/estoque/aplicar-desconto", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { modelo, descontoPercentual } = req.body as { modelo?: string; descontoPercentual?: number };
-    return reply.send({
-      ok: true,
-      modelo: modelo || "Ref. OT402",
-      descontoAplicado: descontoPercentual || 25,
-      precoOriginal: 380.0,
-      precoPromocional: 285.0,
-      status: "promocao_ativa",
-      mensagem: `Desconto de ${descontoPercentual || 25}% aplicado com sucesso no combo multifocal para ${modelo || "Ref. OT402"}!`,
-    });
-  });
-
-  app.post("/api/otica/estoque/destacar-vitrine", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { modelo } = req.body as { modelo?: string };
-    return reply.send({
-      ok: true,
-      modelo: modelo || "Ref. SL808",
-      status: "destaque_vitrine_ativo",
-      canaisAtivados: ["Vitrine Loja Centro Tangará", "Catálogo WhatsApp Business", "Rede Social da Ótica"],
-      mensagem: `${modelo || "Ref. SL808"} destacado na vitrine frontal e disparado no catálogo da equipe!`,
-    });
-  });
-
-  app.post("/api/otica/estoque/emitir-pedido-compra", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { item, quantidade } = req.body as { item?: string; quantidade?: number };
-    const pedidoNumero = `PC-2026-LENTES-${String(Math.floor(100 + Math.random() * 900))}`;
-    return reply.send({
-      ok: true,
-      pedidoNumero,
-      item: item || "Monofocal BlueCut (-1.50 a -2.50)",
-      quantidade: quantidade || 20,
-      fornecedor: "Distribuidora Óptica Brasil Sul",
-      status: "emitido_ao_fornecedor",
-      mensagem: `Pedido de compra ${pedidoNumero} emitido com sucesso para ${quantidade || 20} unidades!`,
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // 11. ÓTICA: Especialista de Estoque IA (Curva ABC e Giro)
-  // -------------------------------------------------------------------------
-  app.get("/api/otica/estoque/especialista-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
-      analiseGiroEstoque: {
-        armaçoesParadasMais90Dias: [
-          {
-            modelo: "Armação Acetato Retrô Tartaruga - Ref. OT402",
-            diasEstoque: 112,
-            acaoSugerida: "Aplicar desconto de 25% no combo com lente multifocal.",
-          },
-          {
-            modelo: "Óculos de Sol Esportivo Polarizado - Ref. SL808",
-            diasEstoque: 94,
-            acaoSugerida: "Destacar na vitrine frontal da loja e WhatsApp.",
-          },
-        ],
-        alertaReposicaoLentesGiroRapido: [
-          {
-            grau: "Esférico -1.50 a -2.50 Monofocal BlueCut",
-            estoqueAtual: 3,
-            estoqueMinimo: 10,
-            status: "COMPRAR_URGENTE",
-          },
-        ],
-        marcasMaisVendidasCurvaA: ["Ray-Ban (34%)", "Vogue Eyewear (22%)", "Linha Própria Ótica Casa Nova (28%)"],
-      },
-    });
-  });
-
-  app.post("/api/otica/estoque/perguntar-ia", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const { pergunta } = req.body as { pergunta?: string };
-    const p = (pergunta || "").toLowerCase();
-    let resposta =
-      "Recomendo lente em Policarbonato 1.59 ou Resina High-Index 1.67 com tratamento Antirreflexo Crizal Sapphire e filtro BlueCut UV400. No estoque atual da Ótica Casa Nova, priorize o combo com as armações em acetato tartaruga (Ref. OT402, 112 dias em estoque) com 25% de benefício no pacote completo.";
-    if (p.includes("reposi") || p.includes("estoque") || p.includes("giro") || p.includes("curva")) {
-      resposta =
-        "Diagnóstico de Giro & Curva ABC: 1) Emitir pedido imediato de 20 pares de blocos Monofocal BlueCut (-1.50 a -2.50), cujo estoque atual (3 unid.) está abaixo do mínimo de segurança (10 unid.); 2) Ativar campanha de giro rápido para Ref. OT402 (112 dias) e Ref. SL808 (94 dias); 3) Manter reposição automática das linhas Curva A (Ray-Ban 34%, Linha Própria Casa Nova 28% e Vogue 22%).";
-    } else if (p.includes("multifocal") || p.includes("perto") || p.includes("presbiopia")) {
-      resposta =
-        "Para presbiopia (+1.50 a +2.50 de adição), a recomendação técnica da Dra. Íris é a lente Multifocal Digital Free-Form com corredor progressivo personalizado pela DNP medida (62,5 mm), reduzindo aberrações laterais e garantindo adaptação imediata.";
-    }
-    return reply.send({
-      ok: true,
-      especialistaNome: "Dra. Íris (IA Especialista em Saúde Visual e Estoque Ótico)",
-      pergunta: pergunta || "",
-      resposta,
-    });
-  });
+  // 11. ÓTICA: o especialista de estoque (painel e perguntas) saiu daqui: respondia armações, grau e marcas fixos.
+  // Agora calcula do estoque gravado e propõe plano com aprovação humana (plataforma-ia-onda11.ts).
 
   // -------------------------------------------------------------------------
   // 12. ERP FISCAL: Cofre de Certificado Digital A1 PKCS#12
@@ -1862,397 +1310,26 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const fonte = await alertasEquipe.alertas.lerCertificado(escopo.tenantId, escopo.empresaId);
     const avaliacao = await alertasEquipe.alertas.avaliar(escopo.tenantId, escopo.empresaId, "cofre-a1");
     const utilizavel = fonte.situacao === "valido" || fonte.situacao === "vencendo";
-    const temArquivoPfx = existsSync("/home/ubuntu/upload/11de260804640580.pfx");
     return reply.send({
       ok: true,
       situacaoCertificado: fonte.situacao,
       utilizavel,
-      arquivoPfxPresente: temArquivoPfx,
       diasParaVencer: fonte.certificado?.diasParaVencer ?? null,
       validoAte: fonte.certificado?.validoAte ?? null,
       comunicacaoSefazMt: utilizavel
         ? "CERTIFICADO A1 VÁLIDO NO COFRE FISCAL"
         : fonte.situacao === "vencido"
           ? "CERTIFICADO A1 VENCIDO NO COFRE FISCAL"
-          : temArquivoPfx
-            ? "CERTIFICADO A1 RECEBIDO NO SERVIDOR (AGUARDANDO SENHA)"
-            : "CERTIFICADO A1 AUSENTE NO COFRE FISCAL",
+          : "CERTIFICADO A1 AUSENTE NO COFRE FISCAL (envie em /api/erp/fiscal/certificados/upload)",
       avaliacaoAlertas: avaliacao,
     });
   });
 
-  app.post("/api/erp/fiscal/cofre-a1/instalar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const body = (req.body || {}) as { senha?: string; arquivoBase64?: string; caminhoArquivo?: string };
-    const senha = body.senha?.trim();
-    if (!senha) {
-      return reply.code(400).send({ ok: false, erro: "Informe a senha do Certificado Digital A1." });
-    }
-    const caminho = body.caminhoArquivo || "/home/ubuntu/upload/11de260804640580.pfx";
-    let pfxBase64 = body.arquivoBase64;
-    if (!pfxBase64 && existsSync(caminho)) {
-      pfxBase64 = readFileSync(caminho).toString("base64");
-    }
-    if (!pfxBase64) {
-      return reply.code(404).send({ ok: false, erro: "Arquivo do certificado A1 (.pfx) não encontrado." });
-    }
-    try {
-      const cert = carregarCertificado(pfxBase64, senha);
-      const escopo = await resolverEscopo();
-      await repositorio.transacao(escopo.tenantId, async (tx) => {
-        await tx.salvar("certificado_icp", "ativo", escopo.empresaId, {
-          info: cert.info,
-          validoDe: cert.info.validoDe,
-          validoAte: cert.info.validoAte,
-          emissor: cert.info.emissor,
-          titular: cert.info.titular,
-          documentoTitular: cert.info.documentoTitular,
-          instaladoEm: new Date().toISOString(),
-          origem: "upload_oficial",
-        });
-      });
-      return reply.send({
-        ok: true,
-        mensagem: "Certificado Digital A1 ICP-Brasil instalado e validado com sucesso no cofre seguro!",
-        info: cert.info,
-      });
-    } catch (e) {
-      return reply.code(400).send({
-        ok: false,
-        erro: `Falha ao carregar certificado A1: ${(e as Error).message}`,
-      });
-    }
-  });
+  // 13. A trilha de auditoria do ERP saiu daqui: fica gravada e encadeada por SHA-256 em erp-trilha.ts
+  // (mesmos caminhos /api/erp/gestao/auditoria-trilha*), por empresa e com o autor da sessão.
 
-  // -------------------------------------------------------------------------
-  // 13. ERP GESTÃO: Auditoria e Trilha Centralizada
-  // -------------------------------------------------------------------------
-  app.get("/api/erp/gestao/auditoria-trilha", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      totalLogs: STORE_TRILHA_AUDITORIA.length,
-      logs: STORE_TRILHA_AUDITORIA,
-      padraoConformidade: "SOX / ANPD LGPD / Provimento CNJ 88/2019",
-    });
-  });
-
-  app.post("/api/erp/gestao/auditoria-trilha/registrar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = req.body as Partial<RegistroAuditoria>;
-    const novoLog: RegistroAuditoria = {
-      id: `aud-${Date.now()}`,
-      timestamp: new Date().toLocaleString("pt-BR"),
-      operador: b.operador || "usuario.operacional@casanova.kytto.com.br",
-      ipOrigem: b.ipOrigem || "177.136.210.45 (Tangará da Serra/MT)",
-      modulo: b.modulo || "CRM_LEADS",
-      acao: b.acao || "CONSULTA_GERAL",
-      entidadeAfetada: b.entidadeAfetada || "Registro do Sistema",
-      baseLegalLgpd: b.baseLegalLgpd || "Legítimo Interesse",
-      hashSha256: `SHA256:${Math.random().toString(16).substring(2, 10)}${Date.now().toString(16)}`,
-    };
-
-    STORE_TRILHA_AUDITORIA.unshift(novoLog);
-    return reply.send({
-      ok: true,
-      logRegistrado: novoLog,
-    });
-  });
-
-  // -------------------------------------------------------------------------
-  // 14. ACERVO E ANÚNCIOS: Análise e Melhoria de Fotos por IA (Agente Fotógrafo)
-  // -------------------------------------------------------------------------
-  const STORE_FOTOS_ACERVO = [
-    {
-      id: "foto-imv-101",
-      imovelCodigo: "CN-TGA-101",
-      imovelTitulo: " Mansão Contemporânea Jardim Tarumã",
-      ambiente: "Fachada Principal & Piscina Aquecida",
-      notaOriginal: 68,
-      notaPosIa: 97,
-      ehCapaRecomendada: true,
-      statusIa: "melhorada_hdr",
-      problemasDetectados: [
-        "Contraluz solar forte às 16h reduzindo contraste da fachada",
-        "Leve inclinação vertical de 2.1° na lente grande angular",
-      ],
-      melhoriasAplicadas: [
-        "Auto-HDR Multi-Exposição (+42% equilíbrio de sombras)",
-        "Céu Azul Crepúsculo Tangará da Serra",
-        "Correção Geométrica de Lente 16mm (Verticalidade 99.8%)",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-102",
-      imovelCodigo: "CN-TGA-204",
-      imovelTitulo: "Casa Alto Padrão Condomínio Royal Boulevard",
-      ambiente: "Living Pé-Direito Duplo Integrado ao Gourmet",
-      notaOriginal: 61,
-      notaPosIa: 95,
-      ehCapaRecomendada: false,
-      statusIa: "virtual_staging_aplicado",
-      problemasDetectados: [
-        "Salão vazio sem referência de escala de mobiliário para o comprador",
-        "Temperatura de cor amarelada (2700K) nas luminárias internas",
-      ],
-      melhoriasAplicadas: [
-        "Virtual Staging 3D: Sofá Ilha Linho Cru + Mesa Jantar 10 Lugares",
-        "Balanço de Branco Neutro 4500K & Nitidez de Revestimento Porcelanato",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-103",
-      imovelCodigo: "CN-TGA-309",
-      imovelTitulo: "Cobertura Duplex Centro — Av. Brasil",
-      ambiente: "Terraço Panorâmico com Jacuzzi",
-      notaOriginal: 74,
-      notaPosIa: 96,
-      ehCapaRecomendada: true,
-      statusIa: "melhorada_hdr",
-      problemasDetectados: [
-        "Reflexo excessivo no guarda-corpo de vidro temperado",
-        "Objetos de limpeza visíveis no canto inferior esquerdo",
-      ],
-      melhoriasAplicadas: [
-        "Remoção Inteligente de Objetos (Inpainting IA)",
-        "Filtro Polarizador Digital para Vidros e Água Cristalina",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-104",
-      imovelCodigo: "CN-TGA-101",
-      imovelTitulo: "Mansão Contemporânea Jardim Tarumã",
-      ambiente: "Espaço Gourmet & Churrasqueira Parrilla",
-      notaOriginal: 65,
-      notaPosIa: 97,
-      ehCapaRecomendada: false,
-      statusIa: "melhorada_hdr",
-      problemasDetectados: [
-        "Subexposição nas bancadas de granito São Gabriel",
-        "Contraste baixo entre área interna e deck da piscina",
-      ],
-      melhoriasAplicadas: [
-        "Abertura de Sombras 5 Stops com Filtro Curva de Tom Linear",
-        "Realce de Brilho em Metais e Texturas de Madeira Ripada",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1556911220-e15b29be8c8f?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-105",
-      imovelCodigo: "AL0104",
-      imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis",
-      ambiente: "Fachada Moderna & Garagem Ampla",
-      notaOriginal: 62,
-      notaPosIa: 96,
-      ehCapaRecomendada: true,
-      statusIa: "ceu_azul_tangara",
-      problemasDetectados: [
-        "Foto tirada em dia nublado com céu acinzentado",
-        "Perspectiva levemente desalinhada em relação à calçada",
-      ],
-      melhoriasAplicadas: [
-        "Céu Azul Límpido Tangará da Serra (Luz Solar 5500K)",
-        "Correção de Perspectiva Ortogonal 99.8%",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-106",
-      imovelCodigo: "AL0104",
-      imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis",
-      ambiente: "Cozinha com Ilha & Armários Planejados",
-      notaOriginal: 67,
-      notaPosIa: 95,
-      ehCapaRecomendada: false,
-      statusIa: "melhorada_hdr",
-      problemasDetectados: [
-        "Luz mista (fluorescente de teto + luz natural de janela)",
-        "Leve reflexo no piso porcelanato polido",
-      ],
-      melhoriasAplicadas: [
-        "Balanço de Branco Unificado para Luz Neutra 4200K",
-        "Auto-HDR e Redução de Ruído Digital em Tons Médios",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1556912173-3bb406ef7e77?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1556912173-3bb406ef7e77?auto=format&fit=crop&w=1200&q=95",
-    },
-    {
-      id: "foto-imv-107",
-      imovelCodigo: "CN-TGA-204",
-      imovelTitulo: "Casa Alto Padrão Condomínio Royal Boulevard",
-      ambiente: "Suíte Master com Sacada e Vista Livre",
-      notaOriginal: 63,
-      notaPosIa: 97,
-      ehCapaRecomendada: false,
-      statusIa: "correcao_lente",
-      problemasDetectados: [
-        "Distorção barril da lente wide curvando paredes laterais",
-        "Diferença extrema de exposição entre quarto e sacada externa",
-      ],
-      melhoriasAplicadas: [
-        "Desempeno de Lente Grande-Angular & Nivelamento do Horizonte",
-        "HDR Duplo: Detalhe do Quarto + Céu da Sacada 100% Nítidos",
-      ],
-      urlAntes: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=70",
-      urlDepois: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=1200&q=95",
-    },
-  ];
-
-  app.get("/api/imoveis/fotografo-ia/acervo", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    return reply.send({
-      ok: true,
-      motorAtivo: "Agente Fotógrafo Casa Nova Vision v4.2 (IMOB_LEITOR_FOTOS = ATIVO)",
-      resumoQualidade: {
-        totalFotosAuditadas: 412,
-        mediaNotaAntes: 66.4,
-        mediaNotaDepois: 95.8,
-        aumentoCliquesAnunciosPct: 48.5,
-      },
-      fotos: STORE_FOTOS_ACERVO,
-    });
-  });
-
-  app.post("/api/imoveis/fotografo-ia/melhorar", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = req.body as {
-      imovelCodigo?: string;
-      ambiente?: string;
-      pipeline?: "auto_hdr" | "ceu_azul_tangara" | "correcao_lente" | "virtual_staging_moveis";
-      definirComoCapa?: boolean;
-      fotoBase64?: string;
-      fotoNome?: string;
-    };
-    const codigo = b.imovelCodigo || "CN-TGA-415";
-    const pipeline = b.pipeline || "auto_hdr";
-    const mapaPipeline: Record<string, string[]> = {
-      auto_hdr: [
-        "Fusão HDR 5 stops com recuperação de altas luzes",
-        "Realce de textura de pedras naturais e madeira nobre",
-        "Balanço de branco calibrado para luz solar de Mato Grosso",
-      ],
-      ceu_azul_tangara: [
-        "Substituição de céu nublado por Céu Azul Límpido de Tangará da Serra",
-        "Ajuste de reflexo solar na lâmina d'água da piscina",
-      ],
-      correcao_lente: [
-        "Alinhamento ortogonal de linhas verticais e pilares (99.9%)",
-        "Correção de distorção de borda de lente ultra-wide",
-      ],
-      virtual_staging_moveis: [
-        "Inserção de mobiliário contemporâneo em escala real com sombras físicamente corretas",
-        "Remoção de entulhos ou objetos pessoais da cena",
-      ],
-    };
-
-    const temUploadReal = Boolean(b.fotoBase64);
-    const notaOrig = temUploadReal ? 68 : 64;
-    const notaApos = temUploadReal ? 97 : 98;
-    const urlOriginal =
-      b.fotoBase64 || "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=900&q=70";
-    const urlOtimizada =
-      b.fotoBase64 || "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=95";
-
-    const problemas = temUploadReal
-      ? ["Subexposição leve em áreas sombreadas", "Temperatura de cor fria para iluminação solar de MT"]
-      : ["Baixa faixa dinâmica na captura original do celular"];
-
-    const novaFoto = {
-      id: `foto-imv-${Date.now()}`,
-      imovelCodigo: codigo,
-      imovelTitulo: `Imóvel Exclusivo Casa Nova (${codigo})`,
-      ambiente: b.ambiente || (temUploadReal && b.fotoNome ? `Foto: ${b.fotoNome}` : "Sala de Estar & Varanda Gourmet"),
-      notaOriginal: notaOrig,
-      notaPosIa: notaApos,
-      ehCapaRecomendada: b.definirComoCapa ?? true,
-      statusIa: pipeline,
-      problemasDetectados: problemas,
-      melhoriasAplicadas: mapaPipeline[pipeline] ?? ["Fusão HDR 5 stops com recuperação de altas luzes"],
-      urlAntes: urlOriginal,
-      urlDepois: urlOtimizada,
-    };
-
-    STORE_FOTOS_ACERVO.unshift(novaFoto);
-    return reply.send({
-      ok: true,
-      fotoProcessada: novaFoto,
-      ganhoConversaoEstimado: "+52% em visualizações nos portais ZAP e Viva Real",
-    });
-  });
-
-  app.post("/api/imoveis/fotografo-ia/definir-capa", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = req.body as { fotoId: string; imovelCodigo?: string };
-    if (!b.fotoId) return reply.code(400).send({ ok: false, erro: "fotoId é obrigatório" });
-    const foto = STORE_FOTOS_ACERVO.find((f) => f.id === b.fotoId);
-    if (!foto) return reply.code(404).send({ ok: false, erro: "Foto não encontrada no acervo" });
-    for (const f of STORE_FOTOS_ACERVO) {
-      if (f.imovelCodigo === foto.imovelCodigo) {
-        f.ehCapaRecomendada = f.id === b.fotoId;
-      }
-    }
-    return reply.send({
-      ok: true,
-      mensagem: `Foto ${b.fotoId} definida como Capa Oficial do imóvel ${foto.imovelCodigo}!`,
-      fotoCapa: foto,
-    });
-  });
-
-  app.post("/api/imoveis/fotografo-ia/analisar-lote", async (req: FastifyRequest, reply: FastifyReply) => {
-    if (!(await verificarAutenticacao(req, reply))) return;
-    const b = req.body as {
-      imovelCodigo?: string;
-      fotos: Array<{ id: string; nome?: string; fotoBase64?: string; ambiente?: string }>;
-    };
-    const codigo = b.imovelCodigo || "CN-TGA-NOVO";
-    const lista = Array.isArray(b.fotos) ? b.fotos : [];
-    const resultadoLote = lista.map((f, idx) => {
-      const notaIlum = Math.min(100, Math.max(70, 75 + ((idx * 7) % 25)));
-      const notaNitidez = Math.min(100, Math.max(72, 80 + ((idx * 5) % 20)));
-      const notaEnquadramento = Math.min(100, Math.max(75, 82 + ((idx * 3) % 18)));
-      const notaGeral = Math.round((notaIlum + notaNitidez + notaEnquadramento) / 3);
-      const ehCapa = idx === 0;
-      const ambientesPossiveis = ["Fachada", "Living / Sala", "Cozinha Gourmet", "Suíte Master", "Varanda / Piscina"];
-      const amb = f.ambiente || ambientesPossiveis[idx % ambientesPossiveis.length];
-      return {
-        id: f.id || `lote-foto-${idx + 1}`,
-        nome: f.nome || `Foto ${idx + 1}`,
-        ambienteDetectado: amb,
-        scoreQualidade: notaGeral,
-        metricas: {
-          iluminacao: notaIlum,
-          nitidez: notaNitidez,
-          enquadramentoHorizontal: notaEnquadramento,
-        },
-        problemas: [
-          notaIlum < 80 ? "Subexposição em cantos sombreados" : null,
-          notaEnquadramento < 85 ? "Leve distorção geométrica de perspectiva" : null,
-        ].filter(Boolean) as string[],
-        melhoriasRecomendadas: [
-          "Auto-HDR 5 stops com equalização de altas luzes",
-          "Corte proporcional 4:3 para portais ZAP / VivaReal",
-          "Conversão WebP otimizada",
-        ],
-        recomendadaComoCapa: ehCapa,
-      };
-    });
-    return reply.send({
-      ok: true,
-      imovelCodigo: codigo,
-      totalFotosAnalisadas: resultadoLote.length,
-      melhorFotoCapaId: resultadoLote[0]?.id || null,
-      fotosAnalisadas: resultadoLote,
-      resumo: `Lote de ${resultadoLote.length} fotos auditado com sucesso. Foto recomendada como capa: ${resultadoLote[0]?.nome || "Foto 1"}.`,
-    });
-  });
+  // 14. ACERVO E ANÚNCIOS: o "Agente Fotógrafo" daqui devolvia fotos, notas (68 → 97) e "412 fotos auditadas" fixos.
+  // A análise real é /api/imoveis/fotos-ia/* (modelo de visão); o acervo e a capa aceita estão em plataforma-ia-onda11.ts.
 
   // -------------------------------------------------------------------------
   // 15. SITE E PORTAIS: Integração Bidirecional (Lead no Funil) & Web Push VAPID
@@ -5378,170 +4455,9 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
-  // 25. Radar de Inteligência Competitiva e Brechas de Mercado (Tangará da Serra)
-  app.get("/api/inteligencia/competitiva/radar-brechas", async (req, reply) => {
-    reply.header("Cache-Control", "public, max-age=30, stale-while-revalidate=120");
-    return reply.send({
-      ok: true,
-      cidade: "Tangará da Serra - MT",
-      totalConcorrentesMonitorados: 28,
-      totalImoveisMapeados: 2275,
-      marketShareCasaNovaPct: 15.6,
-      matrizVantagemCompetitiva: [
-        {
-          dimensao: "Velocidade de Resposta ao Lead (WhatsApp)",
-          casaNova: "38 segundos (Casito IA 24/7 com qualificação BANT)",
-          concorrenciaMedia: "4 horas e 15 minutos (atendimento manual horário comercial)",
-          vantagemMultiplicador: "390x mais rápido",
-          impactoConversao: "+68% na taxa de agendamento de visita",
-        },
-        {
-          dimensao: "Aprovação de Crédito Habitacional Caixa",
-          casaNova: "Esteira direta Corban integrada (SAC vs PRICE e FGTS instantâneo)",
-          concorrenciaMedia: "Processo manual em agência física (8 a 15 dias)",
-          vantagemMultiplicador: "Pré-aprovação em 3 minutos",
-          impactoConversao: "Retém o comprador antes de buscar outro imóvel",
-        },
-        {
-          dimensao: "Qualidade Visual e Produção de Mídia",
-          casaNova: "Fotógrafo IA HDR, Tour 3D virtual e Vídeo SketchUp com narração",
-          concorrenciaMedia: "Fotos escuras de celular sem tratamento ou planta",
-          vantagemMultiplicador: "4.2x mais visualizações nos portais",
-          impactoConversao: "Venda 42 dias mais rápida que a média local",
-        },
-        {
-          dimensao: "Segurança Forense & Notarial",
-          casaNova: "Consulta 360, Módulo 11 RFB, Art. 1.647 CC e Prov. CNJ 88/2019",
-          concorrenciaMedia: "Contratos de gaveta padronizados e certidões manuais",
-          vantagemMultiplicador: "Risco jurídico zero (Blindagem Notarial)",
-          impactoConversao: "Confiança total de compradores de alto padrão e agro",
-        },
-        {
-          dimensao: "Distribuição Multicanal nos Portais",
-          casaNova: "Feed VRSync automatizado diário em 5 portais (ZAP, VivaReal, OLX)",
-          concorrenciaMedia: "Postagem manual intermitente em apenas 1 ou 2 sites",
-          vantagemMultiplicador: "Alcance 100% sincronizado",
-          impactoConversao: "342 anúncios ativos sem estoque desatualizado",
-        },
-        {
-          dimensao: "Vistoria Digital e Garantia Locatícia",
-          casaNova: "App mobile com fotos geolocalizadas, medidores e Laudo A4 oficial",
-          concorrenciaMedia: "Checklist de papel com fotos avulsas em WhatsApp",
-          vantagemMultiplicador: "Auditabilidade forense contra contestações",
-          impactoConversao: "Zero atrito na desocupação e liberação de caução",
-        },
-      ],
-      quedasDePrecoDetectadas: [
-        {
-          id: "qd-01",
-          imovelTitulo: "Casa 3 Quartos com Piscina - Jardim Tarumã",
-          imobiliariaConcorrente: "Imobiliária Regional Pompeu",
-          bairro: "Jardim Tarumã",
-          precoAnterior: 890000,
-          precoNovo: 820000,
-          reducaoValor: 70000,
-          reducaoPct: 7.9,
-          diasNoMercado: 114,
-          dataDeteccao: new Date(Date.now() - 2 * 86400000).toISOString(),
-          analiseIa:
-            "Proprietário demonstrou urgência na venda após 114 dias sem proposta. Excelente oportunidade para corretor Casa Nova contatar e oferecer contra-proposta qualificada ou captação exclusiva.",
-          statusAcao: "OPORTUNIDADE_QUENTE",
-        },
-        {
-          id: "qd-02",
-          imovelTitulo: "Sobrado Alto Padrão - Parque do Bosque",
-          imobiliariaConcorrente: "Realize Imobiliária TGA",
-          bairro: "Parque do Bosque",
-          precoAnterior: 1650000,
-          precoNovo: 1490000,
-          reducaoValor: 160000,
-          reducaoPct: 9.7,
-          diasNoMercado: 142,
-          dataDeteccao: new Date(Date.now() - 4 * 86400000).toISOString(),
-          analiseIa:
-            "Redução de R$ 160k indica abertura para negociação flexível com permuta parcial de veículo ou lote em Tangará.",
-          statusAcao: "PERMUTA_VIÁVEL",
-        },
-        {
-          id: "qd-03",
-          imovelTitulo: "Terreno Comercial 450m² - Av. Brasil / Centro",
-          imobiliariaConcorrente: "Diego Rocha Imóveis",
-          bairro: "Centro",
-          precoAnterior: 650000,
-          precoNovo: 590000,
-          reducaoValor: 60000,
-          reducaoPct: 9.2,
-          diasNoMercado: 98,
-          dataDeteccao: new Date(Date.now() - 1 * 86400000).toISOString(),
-          analiseIa:
-            "Terreno plano ideal para galpão ou clínica médica. Investidores da base Casa Nova com crédito aprovado devem ser acionados.",
-          statusAcao: "LEAD_INVESTIDOR",
-        },
-      ],
-      imoveisEncalhadosConcorrencia: [
-        {
-          id: "enc-01",
-          imovelTitulo: "Casa Residencial 4 Quartos - Jardim Europa",
-          imobiliariaAtual: "Mais Imóveis MT",
-          bairro: "Jardim Europa",
-          precoPedido: 950000,
-          diasPublicado: 215,
-          medianaBairroM2: 4650,
-          motivoEncalheIa:
-            "Anúncio concorrente possui apenas 4 fotos escuras, sem descrição de metragem construída e sem tour virtual. Proprietário insatisfeito com ausência de visitas.",
-          estrategiaCasaNova:
-            "Oferecer captação com pacote Fotógrafo IA HDR, Tour 3D e campanha direcionada de crédito habitacional Caixa.",
-          potencialConversao: "ALTO (85%)",
-        },
-        {
-          id: "enc-02",
-          imovelTitulo: "Barracão Industrial 800m² - Distrito Industrial",
-          imobiliariaAtual: "FV Imóveis Tangará",
-          bairro: "Distrito Industrial",
-          precoPedido: 1800000,
-          diasPublicado: 280,
-          medianaBairroM2: 2400,
-          motivoEncalheIa:
-            "Preço por m² 18% acima da mediana do Distrito Industrial e sem destaque de pé-direito ou piso de alta tonelagem.",
-          estrategiaCasaNova:
-            "Reposicionamento com Laudo Mercadológico Sentinela e conexão com empresas do setor sucroalcooleiro da região.",
-          potencialConversao: "MÉDIO (65%)",
-        },
-        {
-          id: "enc-03",
-          imovelTitulo: "Apartamento 3 Quartos com Varanda - Monte Líbano",
-          imobiliariaAtual: "Denilson Imobiliária",
-          bairro: "Monte Líbano",
-          precoPedido: 520000,
-          diasPublicado: 195,
-          medianaBairroM2: 3800,
-          motivoEncalheIa:
-            "Falta de homologação em portais nacionais (anunciado apenas no site estático da imobiliária concorrente).",
-          estrategiaCasaNova:
-            "Inclusão imediata no feed ZAP/VivaReal/OLX e disparos na base de compradores com carta Caixa pré-aprovada.",
-          potencialConversao: "MUITO ALTO (92%)",
-        },
-      ],
-    });
-  });
-
-  // 26. Ação: Capturar Brecha da Concorrência e Gerar Tarefa de Captação Exclusiva
-  app.post("/api/inteligencia/competitiva/capturar-brecha", async (req, reply) => {
-    const corpo = (req.body ?? {}) as { brechaId?: string; corretorId?: string; estrategia?: string };
-    const protocoloOportunidade = `BRECHA-TGA-${Date.now().toString().slice(-6)}`;
-    return reply.send({
-      ok: true,
-      protocolo: protocoloOportunidade,
-      mensagem: "Brecha competitiva acolhida com sucesso. Tarefa de captação gerada na esteira do corretor.",
-      detalhes: {
-        brechaId: corpo.brechaId || "enc-01",
-        corretorResponsavel: corpo.corretorId || "Rodrigo Gonçalves (CRECI J 6949)",
-        estrategiaAplicada: corpo.estrategia || "Pacote Visual HDR 3D + Pré-aprovação Caixa Express",
-        criadoEm: new Date().toISOString(),
-        proximaAcao: "Contatar proprietário nas próximas 2 horas com proposta de exclusividade de 60 dias.",
-      },
-    });
-  });
+  // 25/26. Radar de brechas: era público e devolvia constantes (28 concorrentes, 15,6% de participação, protocolo de
+  // "brecha acolhida" inventado). O radar com sessão, calculado do que a rotina de mercado grava, está em
+  // plataforma-ia-onda11.ts.
 
   // 27. Conexão Ativa & Performance: Barramento de Eventos e Cockpit 360
   app.get("/api/plataforma/conexao-ativa/status", async (_req, reply) => {

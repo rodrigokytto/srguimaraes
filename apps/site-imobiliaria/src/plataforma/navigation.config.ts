@@ -110,6 +110,7 @@ export const NAV_SECTIONS: NavSection[] = [
   { label: "Inteligência comercial", icon: BarChart3, path: "/inteligencia-comercial", permissao: "imobiliaria.ler" },
   { label: "Dossiê do imóvel", icon: FileSearch, path: "/dossie-imovel", permissao: "imobiliaria.ler" },
   { label: "Pós-chave", icon: Home, path: "/pos-chave", permissao: "imobiliaria.ler" },
+  { label: "Imóvel avançado", icon: FileSearch, path: "/imovel-avancado", permissao: "imobiliaria.ler" },
   {
     label: "Financiamento: taxas e esteira",
     icon: BarChart3,
@@ -918,13 +919,7 @@ export const NAV_SECTIONS: NavSection[] = [
     icon: Glasses,
     path: "/otica",
     permissao: "otica.ler",
-  },
-  {
-    label: "4 Lojas & NFC-e SEFAZ",
-    icon: ShoppingBag,
-    path: "/otica-nfce-caixas",
-    permissao: "otica.ler",
-    outrosCaminhos: ["/otica-pdv", "/otica-lojas"],
+    outrosCaminhos: ["/otica-receita-estoque", "/otica-nfce-caixas", "/otica-pdv", "/otica-lojas"],
   },
 
   // Administração e TI › Acesso e conformidade
@@ -979,13 +974,6 @@ export const NAV_SECTIONS: NavSection[] = [
     path: "/sketchup-video-obras",
     permissao: "construtora.ler",
     outrosCaminhos: ["/plataforma/sketchup-video-obras"],
-  },
-  {
-    label: "Receita OCR & Estoque IA",
-    icon: Glasses,
-    path: "/otica-receita-estoque",
-    permissao: "otica.ler",
-    outrosCaminhos: ["/plataforma/otica-receita-estoque"],
   },
   {
     label: "Open Finance, SERPRO & Bancos",
@@ -1078,6 +1066,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Roteiro de visitas",
       "Rede de parcerias & Co-corretagem",
       "Contatos do site",
+      "Imóvel avançado",
     ],
   },
   {
@@ -1312,7 +1301,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Central de Aprovações",
     ],
   },
-  { label: "Ótica", icon: Glasses, sections: ["Ótica", "4 Lojas & NFC-e SEFAZ", "Receita OCR & Estoque IA"] },
+  { label: "Ótica", icon: Glasses, sections: ["Ótica"] },
   {
     label: "Acesso e conformidade",
     icon: ShieldCheck,

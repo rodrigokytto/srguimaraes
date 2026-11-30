@@ -84,7 +84,8 @@ export interface LogTransmissaoApi {
   metodo: "GET" | "POST" | "PUT";
   endpoint: string;
   statusHttp: number;
-  latenciaMs: number;
+  /** Medida em volta de uma chamada real; null quando nenhuma chamada foi feita. */
+  latenciaMs: number | null;
   timestamp: string;
   sucesso: boolean;
   detalhePayload: string;
@@ -93,9 +94,10 @@ export interface LogTransmissaoApi {
 export interface TesteConexaoResultado {
   administradoraId: AdministradoraConsorcio;
   administradoraNome: string;
-  status: "sucesso" | "erro" | "alerta";
+  status: "sucesso" | "erro" | "alerta" | "nao_configurado";
   statusHttp: number;
-  latenciaMs: number;
+  /** Medida em volta de uma chamada real; null quando nenhuma chamada foi feita. */
+  latenciaMs: number | null;
   endpointTestado: string;
   timestamp: string;
   mensagem: string;

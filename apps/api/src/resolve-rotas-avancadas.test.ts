@@ -125,26 +125,14 @@ describe("Rotas Fastify Avançadas do Módulo Resolve Casa Nova", () => {
     expect(body.planos.length).toBeGreaterThanOrEqual(3);
   });
 
-  it("POST /api/resolve/equipe/nfse/emitir deve gerar NFS-e com alíquota de 3%", async () => {
+  it("POST /api/resolve/equipe/nfse/emitir saiu: NFS-e só pela Focus NFe no fiscal do ERP", async () => {
     const { app, equipe } = await montar();
     const resp = await app.inject({
       method: "POST",
       url: "/api/resolve/equipe/nfse/emitir",
       headers: equipe,
-      payload: {
-        numeroRps: 105,
-        tomadorNome: "Empresa Parceira Ltda",
-        tomadorCpfCnpj: "05.123.456/0001-99",
-        endereco: "Av. Brasil, 500",
-        bairro: "Centro",
-        servicosExecutados: "Revisão geral do quadro elétrico",
-        valorServicosCentavos: 100000,
-      },
+      payload: { numeroRps: 105, valorServicosCentavos: 100000 },
     });
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.sucesso).toBe(true);
-    expect(body.nfse.servico.aliquotaIssPct).toBe(3);
-    expect(body.nfse.prestador.municipioIbge).toBe("5107958");
+    expect(resp.statusCode).toBe(404);
   });
 });

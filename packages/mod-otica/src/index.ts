@@ -10,6 +10,15 @@ import {
 } from "@plataforma/modulo-sdk";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
+import { aberturaCaixa, CaixasOtica, fechamentoCaixa } from "./caixa.ts";
+import {
+  decidirCrediario,
+  historicoCrediario,
+  type PagamentoParcela,
+  pagamentoParcelaEntrada,
+  pedidoAnaliseCrediario,
+  type ResumoBiroOtica,
+} from "./crediario.ts";
 import {
   ErroOtica,
   ETAPAS_OS,
@@ -35,6 +44,7 @@ import {
   FORMATOS_ROSTO,
   inteligenciaEstoque,
   MATERIAIS_ARMACAO,
+  modeloDeRecompra,
   PUBLICOS_ARMACAO,
   pedidoRecomendacao,
   pedidoSimulacao,
@@ -50,6 +60,7 @@ import {
   remontagemEntrada,
 } from "./laboratorio.ts";
 import { conferirArquivo, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
+import { entradaLivro, LivroReceitas } from "./livro-receitas.ts";
 import {
   centragem,
   compararMateriais,
@@ -60,14 +71,16 @@ import {
   prismaPrentice,
   tipoDeLente,
 } from "./optica.ts";
-import { olhoSchema, type RepositorioReceitas, receitaEntrada, ServicoReceitas } from "./receitas.ts";
+import { olhoSchema, type RepositorioReceitas, receitaEntrada, receitaPendente, ServicoReceitas } from "./receitas.ts";
 
+export * from "./caixa.ts";
+export * from "./crediario.ts";
 export * from "./dominio.ts";
 export * from "./inteligencia.ts";
 export * from "./laboratorio.ts";
 export { extrairJson, INSTRUCAO_LEITURA_RECEITA, type LeitorReceita, normalizarLeitura } from "./leitura-receita.ts";
 export * from "./optica.ts";
-export { ReceitasMemoria, ReceitasPostgres, type RepositorioReceitas } from "./receitas.ts";
+export { ReceitasMemoria, ReceitasPostgres, type RepositorioReceitas, receitaPendente } from "./receitas.ts";
 
 export const PERMISSOES_OTICA = [
   "otica.ler",
@@ -76,6 +89,8 @@ export const PERMISSOES_OTICA = [
   "otica.os",
   "otica.receita.ler",
   "otica.receita.gravar",
+  /** Conferência da receita lida pela foto: só o optometrista. Sem ela a receita não vale. */
+  "otica.receita.conferir",
 ] as const;
 
 /** Eventos da ótica levam só ids e valores da venda — nunca campos da receita. */
@@ -172,13 +187,18 @@ export interface ConfigOtica {
   crediario?: CondicoesCrediario;
   /** Prazo médio de reposição dos fornecedores, em dias corridos. */
   prazoReposicaoDias?: number;
+  /**
+   * Birô de crédito já integrado na Consulta CPF (Direct Data: Quod ou Boa Vista). Só é chamado com consentimento
+   * `analise_credito` da pessoa. Sem ele, o crediário é analisado só pelo histórico gravado na ótica.
+   */
+  consultarBiro?: (tenant: string, pessoaId: string) => Promise<ResumoBiroOtica>;
 }
 
 /** Consentimentos que liberam o contato: marketing próprio e, para usar a receita, lembrete de saúde visual. */
 async function comConsentimento<T extends { pessoaId: string }>(
   ctx: Ctx,
   itens: T[],
-  finalidade: "marketing_proprio" | "lembrete_saude_visual",
+  finalidade: "marketing_proprio" | "lembrete_saude_visual" | "analise_credito",
   empresaId?: string,
 ) {
   const servico = ctx.servicos.existe(NOME_SERVICO_CONSENTIMENTOS)
@@ -208,6 +228,13 @@ export function criarModuloOtica(config: ConfigOtica) {
   const otica = new ServicoOtica(config.repositorio, agora);
   const receitas = new ServicoReceitas(
     config.receitas,
+    async (t, e, lojaId) => (await otica.listarLojas(t, e)).some((l) => l.id === lojaId && l.ativa),
+    agora,
+  );
+  const livro = new LivroReceitas(config.repositorio, receitas, agora);
+  const caixas = new CaixasOtica(
+    config.repositorio,
+    (t, e) => otica.listarVendas(t, e),
     async (t, e, lojaId) => (await otica.listarLojas(t, e)).some((l) => l.id === lojaId && l.ativa),
     agora,
   );
@@ -407,6 +434,7 @@ export function criarModuloOtica(config: ConfigOtica) {
           os: tem(ctx, "otica.os"),
           receitaLer: tem(ctx, "otica.receita.ler"),
           receitaGravar: tem(ctx, "otica.receita.gravar"),
+          receitaConferir: tem(ctx, "otica.receita.conferir"),
         },
       };
     }),
@@ -619,6 +647,11 @@ export function criarModuloOtica(config: ConfigOtica) {
             throw new TRPCError({ code: "BAD_REQUEST", message: "Vincule a receita à OS para gerar o pedido." });
           const r = await receitas.obter(ctx.tenantId, e.id, autor(ctx), os.receitaId, os.pessoaId);
           if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "Receita da OS não encontrada." });
+          if (receitaPendente(r))
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Receita lida pela foto aguarda a conferência do optometrista antes do pedido.",
+            });
           if (!r.olhoDireito.dnp || !r.olhoEsquerdo.dnp)
             throw new TRPCError({
               code: "BAD_REQUEST",
@@ -670,7 +703,135 @@ export function criarModuloOtica(config: ConfigOtica) {
           return armacoesParecidas(base, catalogo);
         }),
     }),
+    /** Livro de registro de receitas: referência à receita isolada + SHA-256 encadeado. */
+    livro: router({
+      registrar: procedimentoComPermissao("otica.receita.gravar")
+        .input(entradaLivro)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => livro.registrar(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      listar: procedimentoComPermissao("otica.receita.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return livro.listar(ctx.tenantId, e.id);
+      }),
+      verificar: procedimentoComPermissao("otica.receita.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return livro.verificar(ctx.tenantId, e.id, autor(ctx));
+      }),
+    }),
+    /** Caixa da loja com fechamento cego: o esperado sai das vendas gravadas, nunca de quem fecha. */
+    caixa: router({
+      listar: procedimentoComPermissao("otica.vender")
+        .input(filtroLoja)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return caixas.listar(ctx.tenantId, e.id, input?.lojaId);
+        }),
+      abrir: procedimentoComPermissao("otica.vender")
+        .input(aberturaCaixa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => caixas.abrir(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+      fechar: procedimentoComPermissao("otica.vender")
+        .input(fechamentoCaixa)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => caixas.fechar(ctx.tenantId, e.id, autor(ctx), input));
+        }),
+    }),
     crediario: router({
+      /** Baixa de uma parcela do crediário (data em que o cliente pagou): é o histórico que a análise usa. */
+      registrarPagamento: procedimentoComPermissao("otica.vender")
+        .input(pagamentoParcelaEntrada)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const venda = (await otica.listarVendas(ctx.tenantId, e.id)).find((v) => v.id === input.vendaId);
+          if (!venda) throw new TRPCError({ code: "NOT_FOUND", message: "Venda não encontrada." });
+          if (venda.formaPagamento !== "crediario")
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Esta venda não foi no crediário." });
+          if (venda.status === "cancelada" || venda.status === "devolvida")
+            throw new TRPCError({ code: "BAD_REQUEST", message: "Venda cancelada ou devolvida." });
+          if (input.parcela > venda.parcelas)
+            throw new TRPCError({ code: "BAD_REQUEST", message: `A venda tem ${venda.parcelas} parcela(s).` });
+          if (input.pagoEm > otica.hoje())
+            throw new TRPCError({ code: "BAD_REQUEST", message: "A data do pagamento não pode estar no futuro." });
+          const registro: PagamentoParcela = {
+            id: `${venda.id}:${input.parcela}`,
+            empresaId: e.id,
+            vendaId: venda.id,
+            pessoaId: venda.pessoaId,
+            parcela: input.parcela,
+            pagoEm: input.pagoEm,
+            autor: autor(ctx),
+            registradoEm: agora().toISOString(),
+          };
+          return config.repositorio.transacao(ctx.tenantId, async (tx) => {
+            const ja = await tx.obter<PagamentoParcela>("crediario_pagamento", registro.id, e.id);
+            if (ja) throw new TRPCError({ code: "CONFLICT", message: "Parcela já baixada." });
+            await tx.salvar("crediario_pagamento", registro.id, e.id, registro);
+            return registro;
+          });
+        }),
+      /**
+       * Análise pelo histórico gravado (compras, parcelas pagas, atrasos e vencidas) e, com birô ligado e
+       * consentimento `analise_credito`, pelo resumo do birô. Nenhum score vem do chamador.
+       */
+      analisar: procedimentoComPermissao("otica.vender")
+        .input(pedidoAnaliseCrediario)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const vendas = (await otica.listarVendas(ctx.tenantId, e.id)).filter((v) => v.pessoaId === input.pessoaId);
+          const pagamentos = (
+            await config.repositorio.transacao(ctx.tenantId, (tx) =>
+              tx.listar<PagamentoParcela>("crediario_pagamento", e.id),
+            )
+          ).filter((p) => p.pessoaId === input.pessoaId);
+          const historico = historicoCrediario({ hoje: otica.hoje(), vendas, pagamentos });
+          let simulacao: ReturnType<typeof simularCrediario>;
+          try {
+            const { valorCentavos, entradaCentavos, parcelas } = input;
+            simulacao = simularCrediario(
+              { valorCentavos, entradaCentavos, parcelas },
+              config.crediario ?? CONDICOES_PADRAO,
+            );
+          } catch (erro) {
+            throw new TRPCError({ code: "BAD_REQUEST", message: (erro as Error).message });
+          }
+          let biro: ResumoBiroOtica | null = null;
+          let biroMotivo = "Sem birô de crédito ligado nesta instalação: análise só pelo histórico gravado na ótica.";
+          if (config.consultarBiro) {
+            const consentiu = (await comConsentimento(ctx, [{ pessoaId: input.pessoaId }], "analise_credito")).itens
+              .length;
+            if (!consentiu)
+              biroMotivo =
+                "Birô não consultado: falta o consentimento de análise de crédito da pessoa. Análise só pelo histórico.";
+            else
+              try {
+                biro = await config.consultarBiro(ctx.tenantId, input.pessoaId);
+              } catch {
+                biroMotivo = "Birô indisponível agora: análise só pelo histórico gravado na ótica.";
+              }
+          }
+          const decisao = decidirCrediario({
+            historico,
+            biro,
+            biroMotivo,
+            valorCentavos: input.valorCentavos,
+            entradaCentavos: input.entradaCentavos,
+            parcelaCentavos: simulacao.parcelaCentavos,
+            rendaMensalCentavos: input.rendaMensalCentavos,
+          });
+          return {
+            origem: biro ? ("historico_e_biro" as const) : ("historico" as const),
+            regra: "regra" as const,
+            ...decisao,
+            historico,
+            biro,
+            simulacao,
+          };
+        }),
       simular: procedimentoComPermissao("otica.vender")
         .input(pedidoSimulacao)
         .query(({ input }) => {
@@ -760,13 +921,13 @@ export function criarModuloOtica(config: ConfigOtica) {
         .input(z.object({ lojaId: z.string().uuid().optional() }).optional())
         .query(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
-          const previsao = preverRecompra({
-            hoje: otica.hoje(),
-            compras: await otica.listarVendas(ctx.tenantId, e.id),
-            lojaId: input?.lojaId,
-          });
+          const compras = await otica.listarVendas(ctx.tenantId, e.id);
+          // Forma e escala ajustadas aos intervalos gravados de toda a empresa (sem consentimento não há contato,
+          // mas o ajuste usa só datas de compra, sem dado pessoal nem de saúde).
+          const modelo = modeloDeRecompra(compras);
+          const previsao = preverRecompra({ hoje: otica.hoje(), compras, lojaId: input?.lojaId, modelo });
           const r = await comConsentimento(ctx, previsao, "marketing_proprio", e.id);
-          return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados };
+          return { itens: r.itens, bloqueadosSemConsentimento: r.bloqueados, modelo };
         }),
       listar: procedimentoComPermissao("otica.ler")
         .input(entradaRecompra.extend({ empresaOfertaId: z.string().uuid().optional() }))
@@ -830,6 +991,13 @@ export function criarModuloOtica(config: ConfigOtica) {
           // Sem evento: a existência de receita não sai do módulo.
           return regra(() => receitas.gravar(ctx.tenantId, e.id, autor(ctx), input));
         }),
+      /** Optometrista confere a receita lida pela foto: só então ela vale para OS e laboratório. */
+      conferir: procedimentoComPermissao("otica.receita.conferir")
+        .input(id)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => receitas.conferir(ctx.tenantId, e.id, autor(ctx), input.id));
+        }),
     }),
   });
 
@@ -863,7 +1031,11 @@ export function criarModuloOtica(config: ConfigOtica) {
   return {
     otica,
     receitas,
+    livro,
+    caixas,
     comercial,
+    /** Há modelo de visão ligado (OTICA_LEITOR_RECEITA)? Sem ele a leitura pela foto responde 503. */
+    leitorReceitaDisponivel: !!config.leitorReceita,
     router: oticaRouter,
     modulo: definirModulo({
       nome: "otica",
@@ -882,7 +1054,7 @@ export function criarModuloOtica(config: ConfigOtica) {
   };
 }
 
+export * from "./importacao.ts";
 export * from "./livro-receitas.ts";
-export * from "./operacao-real.ts";
 
 export * from "./otica-avancada.ts";

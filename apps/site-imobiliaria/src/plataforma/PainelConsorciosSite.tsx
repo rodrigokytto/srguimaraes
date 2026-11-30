@@ -209,7 +209,6 @@ export const PainelConsorciosSite: React.FC = () => {
 
   const dispararWebhookSimulado = () => {
     const adm = TABELAS_ADMINISTRADORAS[webhookAdminId] || TABELAS_ADMINISTRADORAS.porto_seguro;
-    const inicio = performance.now();
     const now = new Date();
     const idTecnico = crypto.randomUUID().replace(/-/g, "");
     const hash = `0x${idTecnico.slice(0, 16)}`.toUpperCase();
@@ -222,7 +221,8 @@ export const PainelConsorciosSite: React.FC = () => {
       endpoint: `/api/v2/webhooks/consorcios/${adm.id}/eventos`,
       statusHttp: 200,
       sucesso: true,
-      latenciaMs: Math.round(performance.now() - inicio),
+      // Simulação local: nenhum webhook foi recebido pela rede, então não há latência a medir.
+      latenciaMs: null,
       timestamp: now.toISOString().replace("T", " ").substring(0, 19),
       detalhePayload: JSON.stringify({
         event: webhookTipoEvento,
@@ -247,8 +247,12 @@ export const PainelConsorciosSite: React.FC = () => {
     };
 
     setLogsIntegracao((prev) => [novoLog, ...prev]);
-    setWebhookSucessoMsg(`Webhook ${webhookTipoEvento} recebido e validado com sucesso! Log #${novoLog.id}`);
-    dispararToast(`Webhook ${webhookTipoEvento} (${adm.nome}) processado com status 200 OK!`);
+    setWebhookSucessoMsg(
+      `Simulação local de ${webhookTipoEvento} registrada (log #${novoLog.id}). Nenhum webhook real da administradora foi recebido.`,
+    );
+    dispararToast(
+      `Simulação local de ${webhookTipoEvento} (${adm.nome}) registrada; nada foi enviado à administradora.`,
+    );
     setTimeout(() => {
       setWebhookSucessoMsg(null);
     }, 5000);
@@ -2184,8 +2188,13 @@ export const PainelConsorciosSite: React.FC = () => {
                         {log.statusHttp} {log.statusHttp === 200 ? "OK" : "CREATED"}
                       </span>
                     </td>
-                    <td style={{ fontWeight: "700", color: log.latenciaMs < 150 ? "#a88440" : "#d97706" }}>
-                      {log.latenciaMs} ms
+                    <td
+                      style={{
+                        fontWeight: "700",
+                        color: log.latenciaMs === null ? "#64748b" : log.latenciaMs < 150 ? "#a88440" : "#d97706",
+                      }}
+                    >
+                      {log.latenciaMs === null ? "—" : `${log.latenciaMs} ms`}
                     </td>
                     <td>
                       <button
@@ -3038,7 +3047,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     fontWeight: "800",
                   }}
                 >
-                  HTTP {testeResultado.statusHttp} OK
+                  {testeResultado.statusHttp ? `HTTP ${testeResultado.statusHttp}` : "Não configurada"}
                 </span>
               </div>
 
@@ -3050,7 +3059,7 @@ export const PainelConsorciosSite: React.FC = () => {
                     Latência P95
                   </span>
                   <div style={{ fontSize: "18px", fontWeight: "800", color: "#2563eb", marginTop: "2px" }}>
-                    {testeResultado.latenciaMs} ms
+                    {testeResultado.latenciaMs === null ? "sem chamada" : `${testeResultado.latenciaMs} ms`}
                   </div>
                 </div>
 

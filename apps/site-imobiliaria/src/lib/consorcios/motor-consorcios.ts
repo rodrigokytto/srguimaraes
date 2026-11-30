@@ -1482,8 +1482,9 @@ export function salvarLogsIntegracao(logs: LogTransmissaoApi[]): void {
 }
 
 /**
- * Executa um teste real/simulado de conexão e ping com a API da administradora selecionada.
- * Retorna telemetria com latência, status HTTP e adiciona o log na esteira da Gama.
+ * Teste de conexão com a API da administradora. Não há integração contratada nesta instalação: nenhuma chamada é
+ * feita, então não há status HTTP, latência nem resposta para mostrar. O resultado e o log dizem isso, em vez de
+ * montar uma resposta de sucesso com números de referência.
  */
 export function executarTesteIntegracao(
   administradoraId: AdministradoraConsorcio,
@@ -1491,77 +1492,41 @@ export function executarTesteIntegracao(
 ): TesteConexaoResultado {
   const admin = TABELAS_ADMINISTRADORAS[administradoraId];
   const agora = new Date().toISOString().replace("T", " ").slice(0, 19);
-
-  // Latência de referência cadastrada da administradora (sem variação inventada).
-  const latenciaMs = admin.latenciaMediaMs ?? 150;
-
-  const endpointBase = admin.endpointBaseUrl ?? `https://api.${admin.id}.com.br/v2`;
-  let endpointTestado = `${endpointBase}/healthcheck`;
-  let tipoEvento: LogTransmissaoApi["tipoEvento"] = "ping_saude";
-  let payloadResposta = {};
-
-  if (tipoTeste === "catalogo") {
-    endpointTestado = `${endpointBase}/grupos/catalogo`;
-    tipoEvento = "catalogo_grupos";
-    payloadResposta = {
-      administradora: admin.nome,
-      codigoBacen: admin.codigoBacen,
-      gruposAbertos: 14,
-      vagasDisponiveisTotal: 380,
-      prazoMaximoMeses: Math.max(...admin.prazosDisponiveis),
-      taxaAdmPadrao: `${admin.taxaAdmMediaPct}%`,
-      permiteLanceEmbutido: admin.permiteLanceEmbutido,
-      maxLanceEmbutido: `${admin.maxLanceEmbutidoPct}%`,
-      indicesReajuste: admin.reajusteIndice,
-      status: "SINCRONIZADO_SUCESSO",
-    };
-  } else if (tipoTeste === "simulacao_proposta") {
-    endpointTestado = `${endpointBase}/propostas/simulacao-online`;
-    tipoEvento = "envio_proposta";
-    payloadResposta = {
-      statusAprovacaoAutomatica: "ELEGIVEL",
-      canalGamaParceiroId: "GAMA-PATRIMONIAL-BR-01",
-      limiteCreditoSugerido: "R$ 5.000.000,00",
-      tempoRetornoMs: latenciaMs,
-      seguroObrigatorio: `${admin.seguroVidaMensalPct}% a.m.`,
-      taxaEfetivaAno: `${(admin.taxaAdmMediaPct / 10).toFixed(2)}%`,
-    };
-  } else {
-    payloadResposta = {
-      statusServico: "OPERACIONAL_ONLINE",
-      versaoApi: admin.protocoloIntegracao ?? "REST v2.4",
-      certificadoBacenMtls: "AUTENTICADO_VALIDO",
-      criptografia: "TLS 1.3 / AES-256-GCM",
-      tempoResposta: `${latenciaMs}ms`,
-    };
-  }
+  const caminho =
+    tipoTeste === "catalogo"
+      ? "/grupos/catalogo"
+      : tipoTeste === "simulacao_proposta"
+        ? "/propostas/simulacao-online"
+        : "/healthcheck";
+  const tipoEvento: LogTransmissaoApi["tipoEvento"] =
+    tipoTeste === "catalogo" ? "catalogo_grupos" : tipoTeste === "simulacao_proposta" ? "envio_proposta" : "ping_saude";
+  const mensagem = `Integração com a API da administradora ${admin.nome} não configurada: nenhuma chamada foi feita.`;
 
   const resultado: TesteConexaoResultado = {
     administradoraId,
     administradoraNome: admin.nome,
-    status: "sucesso",
-    statusHttp: 200,
-    latenciaMs,
-    endpointTestado,
+    status: "nao_configurado",
+    statusHttp: 0,
+    latenciaMs: null,
+    endpointTestado: admin.endpointBaseUrl ? `${admin.endpointBaseUrl}${caminho}` : caminho,
     timestamp: agora,
-    mensagem: `Conexão estabelecida com sucesso com a API da administradora ${admin.nome}. Protocolo ${admin.protocoloIntegracao}.`,
-    detalhesJson: payloadResposta,
+    mensagem,
+    detalhesJson: { chamadaRealizada: false },
   };
 
-  // Registra no histórico de logs
   const logsAtuais = carregarLogsIntegracao();
   const novoLog: LogTransmissaoApi = {
-    id: `LOG-2026-${String(Date.now()).slice(-4)}`,
+    id: `LOG-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
     administradoraId,
     administradoraNome: admin.nome,
     tipoEvento,
     metodo: tipoTeste === "simulacao_proposta" ? "POST" : "GET",
-    endpoint: endpointTestado.replace(endpointBase, ""),
-    statusHttp: 200,
-    latenciaMs,
+    endpoint: caminho,
+    statusHttp: 0,
+    latenciaMs: null,
     timestamp: agora,
-    sucesso: true,
-    detalhePayload: JSON.stringify(payloadResposta),
+    sucesso: false,
+    detalhePayload: JSON.stringify({ chamadaRealizada: false, motivo: mensagem }),
   };
 
   salvarLogsIntegracao([novoLog, ...logsAtuais.slice(0, 49)]); // mantem ultimos 50 logs

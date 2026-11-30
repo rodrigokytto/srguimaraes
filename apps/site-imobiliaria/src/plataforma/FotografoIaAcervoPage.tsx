@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  ArrowRight,
   BarChart3,
   Camera,
   CheckCircle2,
@@ -39,15 +38,17 @@ interface FotoAcervo {
   statusIa: string;
   problemasDetectados: string[];
   melhoriasAplicadas: string[];
-  urlAntes: string;
-  urlDepois: string;
+  urlAntes: string | null;
+  urlDepois: string | null;
 }
 
 interface ResumoQualidade {
   totalFotosAuditadas: number;
-  mediaNotaAntes: number;
-  mediaNotaDepois: number;
-  aumentoCliquesAnunciosPct: number;
+  /** Médias das notas gravadas pelo modelo de visão; null sem análise. */
+  mediaNotaAntes: number | null;
+  mediaNotaDepois: number | null;
+  /** Sem medição de cliques nos portais, vem null (nada de percentual inventado). */
+  aumentoCliquesAnunciosPct: number | null;
 }
 
 interface StatusFotos {
@@ -74,145 +75,14 @@ interface ItemLote {
   recomendadaComoCapa: boolean;
 }
 
-const ACERVO_INICIAL: FotoAcervo[] = [
-  {
-    id: "foto-tga-101-fachada",
-    imovelCodigo: "CN-TGA-101",
-    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
-    ambiente: "Fachada Principal e Entrada",
-    notaOriginal: 68,
-    notaPosIa: 97,
-    ehCapaRecomendada: true,
-    statusIa: "calibrada_hdr",
-    problemasDetectados: [
-      "Subexposição nas sombras do pergolado de entrada",
-      "Céu nublado e iluminação de contraluz moderada",
-      "Leve distorção barrilete na lente grande-angular do smartphone",
-    ],
-    melhoriasAplicadas: [
-      "Fusão HDR 5 stops com recuperação total de sombras sob a marquise",
-      "Substituição de céu nublado por dia de sol límpido típico do cerrado mato-grossense",
-      "Correção de perspectiva vertical em 99.8% (linhas rigorosamente paralelas)",
-      "Realce de textura na fachada de pedra moledo e esquadrias pretas",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=95",
-  },
-  {
-    id: "foto-tga-101-living",
-    imovelCodigo: "CN-TGA-101",
-    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
-    ambiente: "Living Pé-Direito Duplo",
-    notaOriginal: 71,
-    notaPosIa: 96,
-    ehCapaRecomendada: false,
-    statusIa: "calibrada_hdr",
-    problemasDetectados: [
-      "Janelas estouradas com excesso de luz exterior (alta amplitude de branco)",
-      "Perda de detalhamento do piso em porcelanato polido",
-    ],
-    melhoriasAplicadas: [
-      "Mapeamento tonal inteligente recuperando vista do jardim através das cortinas",
-      "Balanço de branco corrigido para 5200K (luz neutra acolhedora)",
-      "Remoção algorítmica de reflexos de flashes nas janelas",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=1200&q=95",
-  },
-  {
-    id: "foto-tga-101-gourmet",
-    imovelCodigo: "CN-TGA-101",
-    imovelTitulo: "Mansão Contemporânea Jardim Tarumã (Tangará da Serra)",
-    ambiente: "Espaço Gourmet e Churrasqueira",
-    notaOriginal: 62,
-    notaPosIa: 94,
-    ehCapaRecomendada: false,
-    statusIa: "calibrada_hdr",
-    problemasDetectados: [
-      "Ambiente interno escuro em relação à área externa da piscina",
-      "Ruído digital perceptível no teto ripado de madeira",
-    ],
-    melhoriasAplicadas: [
-      "Equalização de luminância entre a bancada gourmet e a piscina exterior",
-      "Denoiser inteligente por redes neurais preservando os veios do mármore",
-      "Recuperação de saturação nas banquetas e ilha de granito escovado",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1600565193348-f74bd3c7ccdf?auto=format&fit=crop&w=1200&q=95",
-  },
-  {
-    id: "foto-tga-204-fachada",
-    imovelCodigo: "CN-TGA-204",
-    imovelTitulo: "Casa Alto Padrão Royal Boulevard (Tangará da Serra)",
-    ambiente: "Fachada Principal e Garagem Coberta",
-    notaOriginal: 65,
-    notaPosIa: 98,
-    ehCapaRecomendada: true,
-    statusIa: "calibrada_hdr",
-    problemasDetectados: [
-      "Foto capturada no final da tarde com céu acinzentado e sombras densas",
-      "Carro estacionado na calçada e lixeira visível na entrada",
-    ],
-    melhoriasAplicadas: [
-      "Substituição de céu por pôr do sol dourado Golden Hour de Tangará",
-      "Remoção algorítmica por inpainting da lixeira e veículos da rua",
-      "Acentuação da iluminação em LED dos rasgos da fachada e paisagismo",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=1200&q=95",
-  },
-  {
-    id: "foto-tga-204-piscina",
-    imovelCodigo: "CN-TGA-204",
-    imovelTitulo: "Casa Alto Padrão Royal Boulevard (Tangará da Serra)",
-    ambiente: "Área de Lazer e Piscina com Borda Infinita",
-    notaOriginal: 69,
-    notaPosIa: 95,
-    ehCapaRecomendada: false,
-    statusIa: "calibrada_hdr",
-    problemasDetectados: [
-      "Água da piscina com reflexo turvo e perda de nitidez no revestimento",
-      "Horizonte inclinado em 3.2 graus",
-    ],
-    melhoriasAplicadas: [
-      "Nivelamento automático do horizonte com rotação e reenquadramento 4:3",
-      "Realce de cor azul turquesa na água e reflexos naturais do sol",
-      "Nitidez ultra-definida nas espreguiçadeiras e deck de madeira",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1576013551627-0cc20b96c2a7?auto=format&fit=crop&w=1200&q=95",
-  },
-  {
-    id: "foto-al0104-sala",
-    imovelCodigo: "AL0104",
-    imovelTitulo: "Casa para Locação 3 Quartos Jardim Buritis (Tangará da Serra)",
-    ambiente: "Living e Sala de Jantar",
-    notaOriginal: 58,
-    notaPosIa: 93,
-    ehCapaRecomendada: true,
-    statusIa: "virtual_staging_moveis",
-    problemasDetectados: [
-      "Imóvel desocupado, paredes vazias sem mobília passando sensação de frieza",
-      "Luz fluorescente amarelada gerando temperatura de cor desagradável",
-    ],
-    melhoriasAplicadas: [
-      "Virtual Staging 3D completo: sofá contemporâneo linho cru, tapete e mesa de jantar",
-      "Iluminação indireta quente e plantas ornamentais posicionadas estrategicamente",
-      "Calibração de perspectiva e aumento na percepção de espaço útil do cômodo",
-    ],
-    urlAntes: "https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=70",
-    urlDepois: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=95",
-  },
-];
-
 export function FotografoIaAcervoPage() {
   const [abaAtiva, setAbaAtiva] = useState<"acervo" | "estudio" | "lote" | "padroes">("acervo");
-  const [fotos, setFotos] = useState<FotoAcervo[]>(ACERVO_INICIAL);
+  const [fotos, setFotos] = useState<FotoAcervo[]>([]);
   const [resumo, setResumo] = useState<ResumoQualidade>({
-    totalFotosAuditadas: 412,
-    mediaNotaAntes: 66.4,
-    mediaNotaDepois: 95.8,
-    aumentoCliquesAnunciosPct: 48.5,
+    totalFotosAuditadas: 0,
+    mediaNotaAntes: null,
+    mediaNotaDepois: null,
+    aumentoCliquesAnunciosPct: null,
   });
   const [status, setStatus] = useState<StatusFotos | null>(null);
   const [carregando, setCarregando] = useState(false);
@@ -257,26 +127,19 @@ export function FotografoIaAcervoPage() {
         fotos?: FotoAcervo[];
       }>("/api/imoveis/fotografo-ia/acervo");
 
-      if (res.ok && res.dados) {
-        if (res.dados.fotos && res.dados.fotos.length > 0) {
-          setFotos(res.dados.fotos);
-        }
-        if (res.dados.resumoQualidade) {
-          setResumo(res.dados.resumoQualidade);
-        }
+      if (res.ok) {
+        setFotos(res.dados.fotos ?? []);
+        if (res.dados.resumoQualidade) setResumo(res.dados.resumoQualidade);
+      } else {
+        setErro(res.erro || "Não foi possível carregar as análises gravadas do acervo.");
       }
 
       const resStatus = await chamar<StatusFotos>("/api/imoveis/fotos-ia/status");
-      if (resStatus.ok && resStatus.dados) {
-        setStatus(resStatus.dados);
-      } else {
-        setStatus({
-          ok: true,
-          ativo: true,
-          modelo: "Agente Fotógrafo Casa Nova Vision v4.2 (HDR + Gemini Multimodal)",
-          motivo: null,
-        });
-      }
+      setStatus(
+        resStatus.ok && resStatus.dados
+          ? resStatus.dados
+          : { ok: false, ativo: false, modelo: null, motivo: "Situação do modelo de visão indisponível." },
+      );
     } catch (e) {
       console.warn("Erro ao buscar dados do fotografo:", e);
     } finally {
@@ -305,28 +168,13 @@ export function FotografoIaAcervoPage() {
       });
       if (res.ok) {
         setFotos((prev) =>
-          prev.map((f) => {
-            if (f.imovelCodigo === imovelCodigo) {
-              return { ...f, ehCapaRecomendada: f.id === fotoId };
-            }
-            return f;
-          }),
+          prev.map((f) => (f.imovelCodigo === imovelCodigo ? { ...f, ehCapaRecomendada: f.id === fotoId } : f)),
         );
-        setMensagemSucesso(`Foto definida como Capa Oficial do imóvel ${imovelCodigo}!`);
+        setMensagemSucesso(`Capa do imóvel ${imovelCodigo} registrada.`);
         setTimeout(() => setMensagemSucesso(null), 4000);
-      }
+      } else setErro(res.erro ?? "A capa não foi registrada.");
     } catch {
-      // Fallback local otimista
-      setFotos((prev) =>
-        prev.map((f) => {
-          if (f.imovelCodigo === imovelCodigo) {
-            return { ...f, ehCapaRecomendada: f.id === fotoId };
-          }
-          return f;
-        }),
-      );
-      setMensagemSucesso(`Foto definida como Capa Oficial do imóvel ${imovelCodigo}!`);
-      setTimeout(() => setMensagemSucesso(null), 4000);
+      setErro("A capa não foi registrada: falha de comunicação com o servidor.");
     }
   };
 
@@ -342,139 +190,127 @@ export function FotografoIaAcervoPage() {
     setResultadoEstudio(null);
   };
 
-  // Executar Pipeline no Estúdio
+  /** Análise real pelo modelo de visão (IMOB_LEITOR_FOTOS) e tratamento sharp no servidor; sem modelo, 503. */
+  type AnaliseServidor = {
+    id: string;
+    erro?: string;
+    nota?: number;
+    ambiente?: string;
+    metricas?: ItemLote["metricas"];
+    problemas?: string[];
+    recomendadaComoCapa?: boolean;
+    capaSugerida?: boolean;
+    melhoriasAplicadas?: string[];
+    urlOriginal?: string;
+    urlMelhorada?: string;
+  };
+  const analisarNoServidor = (imovelCodigo: string, arquivos: { id: string; base64: string; mime: string }[]) =>
+    chamar<{ ok: boolean; fotosAnalisadas?: AnaliseServidor[] }>("/api/imoveis/fotos-ia/analisar-melhorar", {
+      metodo: "POST",
+      corpo: {
+        imovelCodigo: imovelCodigo.trim() || undefined,
+        fotos: arquivos.map((a) => ({ id: a.id, imagemBase64: a.base64, mime: a.mime })),
+      },
+    });
+  const mimeAceito = (f: File | null) =>
+    f && ["image/jpeg", "image/png", "image/webp"].includes(f.type) ? f.type : "image/jpeg";
+
+  // Executar análise no Estúdio
   const processarNoEstudio = async () => {
+    if (!estudioBase64) {
+      setErro("Escolha uma foto para analisar.");
+      return;
+    }
     setProcessandoEstudio(true);
     setPassoProcessamento(1);
     setErro(null);
-
-    const timer1 = setTimeout(() => setPassoProcessamento(2), 500);
-    const timer2 = setTimeout(() => setPassoProcessamento(3), 1100);
-    const timer3 = setTimeout(() => setPassoProcessamento(4), 1700);
-
     try {
-      const payload = {
-        imovelCodigo: estudioCodigo,
-        ambiente: estudioAmbiente,
-        pipeline: estudioPipeline,
-        definirComoCapa: estudioDefinirCapa,
-        fotoBase64: estudioBase64 ? `data:image/jpeg;base64,${estudioBase64}` : undefined,
-        fotoNome: estudioArquivo?.name,
-      };
-
-      const res = await chamar<{
-        ok: boolean;
-        fotoProcessada: FotoAcervo;
-        ganhoConversaoEstimado: string;
-      }>("/api/imoveis/fotografo-ia/melhorar", {
-        metodo: "POST",
-        corpo: payload,
-      });
-
-      clearTimeout(timer1);
-      clearTimeout(timer2);
-      clearTimeout(timer3);
+      const res = await analisarNoServidor(estudioCodigo, [
+        { id: `estudio-${Date.now()}`, base64: estudioBase64, mime: mimeAceito(estudioArquivo) },
+      ]);
       setPassoProcessamento(4);
-
-      if (res.ok && res.dados?.fotoProcessada) {
-        setResultadoEstudio(res.dados.fotoProcessada);
-        setFotos((prev) => [res.dados.fotoProcessada, ...prev]);
-        setResumo((prev) => ({
-          ...prev,
-          totalFotosAuditadas: prev.totalFotosAuditadas + 1,
-        }));
-        setMensagemSucesso(
-          `Foto calibrada com sucesso via pipeline ${estudioPipeline.toUpperCase()}! ${res.dados.ganhoConversaoEstimado}`,
-        );
-      } else {
-        // Fallback local elegante
-        const novaFoto: FotoAcervo = {
-          id: `foto-imv-${Date.now()}`,
-          imovelCodigo: estudioCodigo,
-          imovelTitulo: `Imóvel Exclusivo Casa Nova (${estudioCodigo})`,
-          ambiente: estudioAmbiente,
-          notaOriginal: 66,
-          notaPosIa: 98,
-          ehCapaRecomendada: estudioDefinirCapa,
-          statusIa: estudioPipeline,
-          problemasDetectados: [
-            "Subexposição de sombras e balanço de luz do celular",
-            "Distorção de ângulo na área periférica",
-          ],
-          melhoriasAplicadas: [
-            "Auto-HDR 5 stops com recuperação de altas luzes",
-            "Balanço de branco solar calibrado para Tangará da Serra (5400K)",
-            "Alinhamento geométrico ortogonal 99.9%",
-          ],
-          urlAntes:
-            estudioPreviewUrl ||
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=70",
-          urlDepois:
-            estudioPreviewUrl ||
-            "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=95",
-        };
-        setResultadoEstudio(novaFoto);
-        setFotos((prev) => [novaFoto, ...prev]);
-        setMensagemSucesso("Foto processada e integrada ao acervo da Casa Nova!");
+      if (!res.ok) {
+        setErro(res.erro || "A análise não foi feita pelo servidor.");
+        return;
       }
-    } catch {
-      setErro("Falha temporária de comunicação. Foto processada localmente.");
+      const a = res.dados.fotosAnalisadas?.[0];
+      if (!a) {
+        setErro("A análise não foi feita pelo servidor.");
+        return;
+      }
+      if (a.erro || a.nota === undefined) {
+        setErro(a.erro ?? "O modelo não devolveu uma avaliação legível para esta foto.");
+        return;
+      }
+      const foto: FotoAcervo = {
+        id: a.id,
+        imovelCodigo: estudioCodigo,
+        imovelTitulo: estudioCodigo,
+        ambiente: a.ambiente ?? estudioAmbiente,
+        notaOriginal: a.nota,
+        notaPosIa: a.nota,
+        ehCapaRecomendada: !!a.capaSugerida,
+        statusIa: a.melhoriasAplicadas?.length ? "melhorada" : "analisada",
+        problemasDetectados: a.problemas ?? [],
+        melhoriasAplicadas: a.melhoriasAplicadas ?? [],
+        urlAntes: a.urlOriginal ?? estudioPreviewUrl,
+        urlDepois: a.urlMelhorada ?? a.urlOriginal ?? estudioPreviewUrl,
+      };
+      setResultadoEstudio(foto);
+      setMensagemSucesso("Foto analisada pelo modelo de visão. Ela entra no acervo quando o código do imóvel existe.");
+      void carregarAcervo();
     } finally {
       setProcessandoEstudio(false);
     }
   };
 
-  // Processar Lote
+  // Processar Lote (até 12 fotos por vez, como o servidor aceita)
   const processarLote = async () => {
     if (loteArquivos.length === 0) return;
     setProcessandoLote(true);
     setErro(null);
     try {
-      const fotosPayload = await Promise.all(
+      const arquivos = await Promise.all(
         loteArquivos.slice(0, 12).map(async (f, idx) => ({
-          id: `lote-${idx + 1}-${f.name.slice(0, 20)}`,
+          id: `lote-${idx + 1}`,
           nome: f.name,
-          fotoBase64: await arquivoParaBase64(f),
+          base64: await arquivoParaBase64(f),
+          mime: mimeAceito(f),
         })),
       );
-
-      const res = await chamar<{
-        ok: boolean;
-        fotosAnalisadas: ItemLote[];
-        resumo: string;
-      }>("/api/imoveis/fotografo-ia/analisar-lote", {
-        metodo: "POST",
-        corpo: {
-          imovelCodigo: loteImovelCodigo,
-          fotos: fotosPayload,
-        },
-      });
-
-      if (res.ok && res.dados?.fotosAnalisadas) {
-        setResultadoLote(res.dados.fotosAnalisadas);
-        setMensagemSucesso(res.dados.resumo || "Auditoria em lote finalizada com sucesso!");
-      } else {
-        // Fallback analítico local
-        const simulados: ItemLote[] = loteArquivos.map((f, i) => ({
-          id: `sim-lote-${i + 1}`,
-          nome: f.name,
-          ambienteDetectado:
-            i === 0 ? "Fachada Principal" : i === 1 ? "Living Integrado" : i === 2 ? "Cozinha Gourmet" : "Suíte Master",
-          scoreQualidade: 92 + (i % 6),
-          metricas: {
-            iluminacao: 90 + (i % 8),
-            nitidez: 94 + (i % 5),
-            enquadramentoHorizontal: 95 + (i % 4),
-          },
-          problemas: i === 1 ? ["Pequena sombra em área de circulação"] : [],
-          melhoriasRecomendadas: ["Auto-HDR 5 stops", "Corte 4:3 para portais", "Conversão WebP"],
-          recomendadaComoCapa: i === 0,
-        }));
-        setResultadoLote(simulados);
-        setMensagemSucesso(`Lote de ${loteArquivos.length} fotos auditado com sucesso!`);
+      const res = await analisarNoServidor(loteImovelCodigo, arquivos);
+      if (!res.ok) {
+        setErro(res.erro || "A análise do lote não foi feita pelo servidor.");
+        return;
       }
-    } catch {
-      setErro("Falha ao processar lote no servidor. Exibindo auditoria heurística.");
+      const lista = res.dados.fotosAnalisadas;
+      if (!lista) {
+        setErro("A análise do lote não foi feita pelo servidor.");
+        return;
+      }
+      setResultadoLote(
+        lista
+          .filter((a) => !a.erro && a.nota !== undefined)
+          .map((a) => ({
+            id: a.id,
+            nome: arquivos.find((x) => x.id === a.id)?.nome ?? a.id,
+            ambienteDetectado: a.ambiente ?? "outro",
+            scoreQualidade: a.nota as number,
+            metricas: a.metricas ?? {
+              iluminacao: a.nota as number,
+              nitidez: a.nota as number,
+              enquadramentoHorizontal: a.nota as number,
+            },
+            problemas: a.problemas ?? [],
+            melhoriasRecomendadas: a.melhoriasAplicadas ?? [],
+            recomendadaComoCapa: !!a.capaSugerida,
+          })),
+      );
+      const falhas = lista.filter((a) => a.erro).length;
+      setMensagemSucesso(
+        `${lista.length - falhas} fotos analisadas pelo modelo de visão${falhas ? `; ${falhas} sem avaliação legível` : ""}.`,
+      );
+      void carregarAcervo();
     } finally {
       setProcessandoLote(false);
     }
@@ -563,7 +399,7 @@ export function FotografoIaAcervoPage() {
             }}
           >
             <Sparkles size={14} />
-            <span>{status?.modelo || "Casa Nova Vision v4.2 (HDR + Gemini)"}</span>
+            <span>{status?.modelo || "Modelo de visão não configurado"}</span>
           </div>
           <div
             style={{
@@ -698,7 +534,7 @@ export function FotografoIaAcervoPage() {
             {resumo.totalFotosAuditadas}
           </div>
           <div style={{ fontSize: 12, color: "#059669", marginTop: 4, display: "flex", alignItems: "center", gap: 4 }}>
-            <span>100% dos imóveis com auditoria IA</span>
+            <span>Análises gravadas pelo modelo de visão</span>
           </div>
         </div>
 
@@ -722,7 +558,7 @@ export function FotografoIaAcervoPage() {
               textTransform: "uppercase",
             }}
           >
-            <span>Salto de Qualidade Médio</span>
+            <span>Nota média das fotos</span>
             <Sliders size={18} color="#2563eb" />
           </div>
           <div
@@ -736,12 +572,12 @@ export function FotografoIaAcervoPage() {
               gap: 8,
             }}
           >
-            <span style={{ color: "#d97706", fontSize: 20 }}>{resumo.mediaNotaAntes}</span>
-            <ArrowRight size={16} color="#64748b" />
-            <span style={{ color: "#059669" }}>{resumo.mediaNotaDepois}</span>
+            <span style={{ color: "#059669" }}>{resumo.mediaNotaAntes ?? "—"}</span>
             <span style={{ fontSize: 14, color: "#64748b", fontWeight: 400 }}>/ 100</span>
           </div>
-          <div style={{ fontSize: 12, color: "#059669", marginTop: 4 }}>+44% em iluminação e nitidez</div>
+          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+            Nota média dada pelo modelo às fotos enviadas
+          </div>
         </div>
 
         <div
@@ -768,9 +604,11 @@ export function FotografoIaAcervoPage() {
             <BarChart3 size={18} color="#7c3aed" />
           </div>
           <div style={{ fontSize: 28, fontWeight: 800, color: "#7c3aed", marginTop: 6 }}>
-            +{resumo.aumentoCliquesAnunciosPct}%
+            {resumo.aumentoCliquesAnunciosPct === null ? "—" : `${resumo.aumentoCliquesAnunciosPct}%`}
           </div>
-          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>ZAP Imóveis, Viva Real e OLX Brasil</div>
+          <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+            {resumo.aumentoCliquesAnunciosPct === null ? "Sem medição de cliques nos portais" : "Medido nos portais"}
+          </div>
         </div>
 
         <div
@@ -1015,7 +853,7 @@ export function FotografoIaAcervoPage() {
                     }}
                   >
                     <img
-                      src={urlAtual}
+                      src={urlAtual ?? undefined}
                       alt={foto.ambiente}
                       style={{ width: "100%", height: "100%", objectFit: "cover", transition: "filter 0.3s ease" }}
                       loading="lazy"
@@ -1254,7 +1092,7 @@ export function FotografoIaAcervoPage() {
                       )}
 
                       <a
-                        href={foto.urlDepois}
+                        href={foto.urlDepois ?? undefined}
                         target="_blank"
                         rel="noreferrer"
                         download={`${foto.imovelCodigo}-${foto.id}-hdr.webp`}
@@ -1573,14 +1411,11 @@ export function FotografoIaAcervoPage() {
                 }}
               >
                 <RefreshCw size={36} color="#0d9488" className="girando" style={{ marginBottom: 16 }} />
-                <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-                  Executando Pipeline {estudioPipeline.toUpperCase()}
-                </div>
+                <div style={{ fontSize: 15, fontWeight: 700, color: "#0f172a" }}>Analisando no servidor</div>
                 <div style={{ fontSize: 13, color: "#64748b", marginTop: 6, maxWidth: 320 }}>
-                  {passoProcessamento === 1 && "1. Lendo histograma e identificando áreas subexpostas..."}
-                  {passoProcessamento === 2 && "2. Alinhando eixos ortogonais e corrigindo distorção de borda..."}
-                  {passoProcessamento === 3 && "3. Realizando fusão HDR 5 stops e calibrando luz solar MT..."}
-                  {passoProcessamento === 4 && "4. Renderizando WebP otimizado para portais ZAP e Viva Real..."}
+                  {passoProcessamento < 4
+                    ? "Modelo de visão avalia a foto; o servidor endireita, ajusta o nível, dá nitidez e gera os cortes WebP."
+                    : "Recebendo o resultado..."}
                 </div>
               </div>
             )}
@@ -1624,7 +1459,7 @@ export function FotografoIaAcervoPage() {
                       Original ({resultadoEstudio.notaOriginal}/100)
                     </div>
                     <img
-                      src={resultadoEstudio.urlAntes}
+                      src={resultadoEstudio.urlAntes ?? undefined}
                       alt="Original"
                       style={{
                         width: "100%",
@@ -1649,7 +1484,7 @@ export function FotografoIaAcervoPage() {
                       HDR Calibrado ({resultadoEstudio.notaPosIa}/100)
                     </div>
                     <img
-                      src={resultadoEstudio.urlDepois}
+                      src={resultadoEstudio.urlDepois ?? undefined}
                       alt="Melhorada"
                       style={{
                         width: "100%",
@@ -1704,7 +1539,7 @@ export function FotografoIaAcervoPage() {
                     Ver no Acervo
                   </button>
                   <a
-                    href={resultadoEstudio.urlDepois}
+                    href={resultadoEstudio.urlDepois ?? undefined}
                     target="_blank"
                     rel="noreferrer"
                     download="imovel-calibrado-hdr.webp"
@@ -2060,7 +1895,7 @@ export function FotografoIaAcervoPage() {
               }}
             >
               <img
-                src={fotoModal.urlDepois}
+                src={fotoModal.urlDepois ?? undefined}
                 alt={fotoModal.ambiente}
                 style={{ maxWidth: "100%", maxHeight: "70vh", objectFit: "contain" }}
               />
@@ -2079,7 +1914,7 @@ export function FotografoIaAcervoPage() {
                 Nota Pós-IA: {fotoModal.notaPosIa}/100 — Calibrada para Portais VRSync
               </div>
               <a
-                href={fotoModal.urlDepois}
+                href={fotoModal.urlDepois ?? undefined}
                 target="_blank"
                 rel="noreferrer"
                 download={`${fotoModal.imovelCodigo}-${fotoModal.id}.webp`}

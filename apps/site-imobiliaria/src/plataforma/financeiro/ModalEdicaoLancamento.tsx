@@ -37,6 +37,7 @@ export default function ModalEdicaoLancamento({
   );
   const [contaBancariaId, setContaBancariaId] = useState(lancamento?.contaBancariaId || contas[0]?.id || "cta-sicredi");
   const [documentoRef, setDocumentoRef] = useState(lancamento?.documentoRef || "");
+  const [contraparteGrupo, setContraparteGrupo] = useState(lancamento?.contraparteGrupoEmpresaId || "");
   const [meioPagamento, setMeioPagamento] = useState(lancamento?.meioPagamento || "pix");
   const [status, setStatus] = useState<"pendente" | "pago">(lancamento?.status === "pago" ? "pago" : "pendente");
   const [observacoes, setObservacoes] = useState(lancamento?.observacoes || "");
@@ -63,6 +64,8 @@ export default function ModalEdicaoLancamento({
       categoria,
       contaBancariaId,
       documentoRef: documentoRef.trim(),
+      // Empresa do grupo do outro lado: o lançamento vira intercompany e sai da consolidação.
+      contraparteGrupoEmpresaId: contraparteGrupo.trim() || null,
       meioPagamento,
       status,
       observacoes: observacoes.trim(),
@@ -375,6 +378,26 @@ export default function ModalEdicaoLancamento({
                 )}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+              Empresa do grupo do outro lado (intercompany, opcional)
+            </label>
+            <input
+              type="text"
+              value={contraparteGrupo}
+              onChange={(e) => setContraparteGrupo(e.target.value)}
+              placeholder="Identificador da empresa do grupo"
+              style={{
+                width: "100%",
+                padding: "10px 12px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                fontSize: 13,
+                boxSizing: "border-box",
+              }}
+            />
           </div>
 
           {/* Documento e Meio de Pagamento */}
