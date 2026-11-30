@@ -125,6 +125,7 @@ import { registrarImoveisMidia } from "./imoveis-midia.ts";
 import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
+import { ligarMarketplaces } from "./marketplaces-servidor.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
@@ -1323,6 +1324,19 @@ registrarMercadoLivre(app, {
   oauth: oauthMercadoLivre,
   sessao: sessaoVigente,
   aplicacaoId: process.env.MERCADO_LIVRE_CLIENT_ID,
+});
+// Marketplaces do ERP (Mercado Livre como vendedor): sem a aplicação de vendedor, o hub responde 503.
+await ligarMarketplaces(app, {
+  env: process.env,
+  integracoes: registros("integracoes"),
+  catalogo: registros("construtora"),
+  eventos,
+  razao: razaoErp,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  administrador: async (tenant, site, ator) =>
+    (await usuarios.listar(tenant, site)).some((u) => u.id === ator && u.ativo && u.perfil === "administrador"),
+  segredoCofre: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
 });
 const rotasMeta = lerRotasLeadsMeta(process.env.META_LEADS_ROTAS_JSON);
 const metaConfigurada =

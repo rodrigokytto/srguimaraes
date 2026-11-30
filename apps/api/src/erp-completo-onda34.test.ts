@@ -31,26 +31,10 @@ describe("ERP Completo - Onda v34", () => {
     ).toBe(404);
   });
 
-  it("5. Hub de marketplaces sem integração de vendedor: 401 sem sessão e 503 honesto com sessão", async () => {
-    const app = Fastify();
-    await registrarErpCompletoOnda34(app, {
-      sessao: async (h) => (h === "Bearer valido" ? { tenantId: "t" } : null),
-    });
-    await app.ready();
-    const semSessao = await app.inject({ method: "GET", url: "/api/erp/vendas/marketplaces/hub" });
-    expect(semSessao.statusCode).toBe(401);
-
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/vendas/marketplaces/hub",
-      headers: { authorization: "Bearer valido" },
-    });
-    expect(resp.statusCode).toBe(503);
-    const body = resp.json();
-    expect(body.ok).toBe(false);
-    expect(body.erro).toBe("Integração de vendedor do Mercado Livre não configurada");
-    expect(body).not.toHaveProperty("marketplacesConectados");
-    expect(resp.body).not.toMatch(/ATIVO_SINCRONIZANDO|142|MercadoLíder/);
+  it("5. O hub de marketplaces fixo saiu daqui: o real fica em marketplaces-rotas.ts", async () => {
+    const app = await criarApp();
+    const resp = await app.inject({ method: "GET", url: "/api/erp/vendas/marketplaces/hub" });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("6. O hub de gateways que aprovava tudo com taxa fixa saiu (Asaas no razão)", async () => {
