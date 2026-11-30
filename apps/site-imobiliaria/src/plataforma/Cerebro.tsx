@@ -1578,7 +1578,12 @@ function Arena({ resumo }: { resumo: Resumo }) {
 
 // ------------------------------------------------------------------ 6. caixa de aprovação
 
-const TIPO_ITEM = { aprendizado: "Aprendizado", acao_sensivel: "Ação sensível", instrucao: "Instrução" } as const;
+const TIPO_ITEM = {
+  aprendizado: "Aprendizado",
+  acao_sensivel: "Ação sensível",
+  instrucao: "Instrução",
+  publicacao_rede: "Publicação nas redes",
+} as const;
 
 function Caixa({ resumo }: { resumo: Resumo }) {
   const [estado, setEstado] = useState<"pendente" | "aprovado" | "editado" | "rejeitado">("pendente");

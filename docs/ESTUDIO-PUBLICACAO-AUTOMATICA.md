@@ -20,6 +20,17 @@ Estados de publicação: pendente, aguardando usuário (TikTok), enviando, proce
 
 Somente a rede autorizada recebe uma URL temporária para o filme final reservado. Fontes, plantas e modelo original continuam privados. Revogar a conta também invalida o acesso de mídia vinculado à publicação. O upload final aceita partes de até 8 MiB e compõe o objeto no armazenamento privado; download utiliza fluxo de dados, preservando filmes maiores que o limite de uma resposta não transmitida do Cloud Run.
 
+## Publicação direta com aprovação humana (Instagram e Página)
+
+Além dos vídeos do estúdio, a plataforma publica posts avulsos em `/api/redes/publicacao-direta` (permissão `imobiliaria.midia.publicar`), código em `apps/api/src/redes-publicacao-direta.ts`:
+
+- Token por empresa (conta profissional do Instagram e Página do Facebook) em `PUT /api/redes/publicacao-direta/config`, cifrado com o cofre do painel (`AVISOS_SEGREDO`/`PAINEL_SEGREDO`) e nunca devolvido. Sem token, o pedido responde 503.
+- `POST /api/redes/publicacao-direta/publicacoes` não publica: cria um item `publicacao_rede` na caixa de aprovação do Cérebro e IA. Só uma pessoa aprova, edita a legenda ou rejeita; agente não aprova. Antes de chamar a Meta, o processamento confere de novo a decisão na caixa.
+- Instagram: contêiner + `media_publish` para imagem, carrossel (itens + `CAROUSEL`) e reels (aguarda `status_code` FINISHED pela fila). Página: `/photos` (imagem), `/feed` (texto ou link) e várias fotos (`published=false` + `attached_media`). Reels da Página seguem pelo estúdio.
+- `agendadoPara` define a data; a fila é o próprio registro (estado, próxima tentativa e lease), processada pelo agendador de `/api/estudio/redes/agendar` (site padrão) ou por `POST /api/redes/publicacao-direta/processar`.
+- Grava estado, id externo e link. Erro da Meta fica como veio (HTTP, código, subcódigo e mensagem). POST sem resposta vira `incerto` e não é repetido sozinho, para não duplicar post.
+- LinkedIn não tem provedor modelado na plataforma e ficou de fora.
+
 ## Ferramentas e licenças
 
 Google Auth Library 11.3.2 (Apache-2.0) valida o OIDC oficial. MP4Box.js (BSD-3-Clause), OpenSKP e Three.js (MIT), PDF.js (Apache-2.0) e WebCodecs compõem o fluxo local. Postiz foi pesquisado, mas sua licença AGPL não atende à constituição do projeto; não foi incorporado. Activepieces possui núcleo MIT e áreas comerciais distintas; não foi necessário adicionar outro serviço para a fila já suportada pela plataforma. Higgsfield e Veo permanecem opcionais, sujeitos a configuração e cobrança própria.
