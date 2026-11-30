@@ -49,9 +49,9 @@ export const CONFIG_PALETAS: Record<
 > = {
   casanova: {
     nome: "Casa Nova Imóveis",
-    corPrimaria: "#0284c7",
+    corPrimaria: "#0080A9",
     corSecundaria: "#38bdf8",
-    corLinha: "#1d4ed8",
+    corLinha: "#0080A9",
     corFundoTopo: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
     iconeEmpresa: "🏠",
   },
@@ -372,7 +372,7 @@ export function MapaTangaraRealista({
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #2563eb; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #0080A9; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
               Google
             </a>
             <a href="https://waze.com/ul?ll=${lat},${lng}&navigate=yes" target="_blank" rel="noreferrer" style="display: block; text-align: center; background: #0ea5e9; color: #ffffff; text-decoration: none; padding: 5px 2px; border-radius: 4px; font-size: 10px; font-weight: 700;">
