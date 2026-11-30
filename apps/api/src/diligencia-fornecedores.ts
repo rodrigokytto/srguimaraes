@@ -388,8 +388,9 @@ export function criarClienteListaTcu(
 
 // ---------- Lista Suja do MTE (PDF público) ----------
 
+/** Endereço do PDF vigente (atualização de outubro/2026, conferida em 28/11/2026). O antigo, em documentos-pdf/, ficou na versão de julho. */
 export const URL_LISTA_SUJA =
-  "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/documentos-pdf/cadastro_de_empregadores.pdf";
+  "https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/cadastro_de_empregadores.pdf";
 
 /** Tira do texto do PDF os CPFs e CNPJs listados e a data da atualização. Nome e endereço não são guardados. */
 export function lerListaSuja(textoPdf: string): { atualizadaEm: string; registros: RegistroListaDocumento[] } {
