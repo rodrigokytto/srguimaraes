@@ -1,12 +1,13 @@
 function randomUUID(): string {
-  if (typeof globalThis !== "undefined" && globalThis.crypto?.randomUUID) {
-    return globalThis.crypto.randomUUID();
-  }
-  return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => {
-    const r = (Math.random() * 16) | 0;
-    const v = c === "x" ? r : (r & 0x3) | 0x8;
-    return v.toString(16);
-  });
+  // Identificador de evento só com gerador criptográfico: Math.random é previsível e permitiria colisão forjada.
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  if (!c?.getRandomValues) throw new Error("Gerador criptográfico indisponível para criar o id do evento.");
+  const b = c.getRandomValues(new Uint8Array(16));
+  b[6] = ((b[6] ?? 0) & 0x0f) | 0x40;
+  b[8] = ((b[8] ?? 0) & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
 }
 
 function isDeepStrictEqual(a: unknown, b: unknown): boolean {
