@@ -162,3 +162,55 @@ it("separa falha de rede de resposta incompatível sem persistir uma conexão", 
     expect((await s.estado(T)).conectado).toBe(false);
   }
 });
+
+it("aplicação de vendedor guarda conexão separada, por empresa sugerida, e expõe só a conta", async () => {
+  const repo = new RegistrosMemoria();
+  const http = vi.fn<typeof fetch>().mockImplementation(
+    async () =>
+      new Response(
+        JSON.stringify({
+          access_token: "token-vendedor-ficticio",
+          refresh_token: "renovacao-vendedor-ficticia",
+          expires_in: 21600,
+          user_id: 777,
+          scope: "read write offline_access",
+        }),
+        { status: 200 },
+      ),
+  );
+  const E2 = "00000000-0000-4000-8000-000000000022";
+  const base = {
+    repo,
+    segredo: "segredo-ficticio-com-mais-de-32-caracteres",
+    validarAtor: async () => true,
+    clientId: "12345",
+    clientSecret: "segredo-app-ficticio",
+    requisitar: http,
+  };
+  const compras = criarOAuthMercadoLivre({ ...base, empresa: async () => ({ id: E }) });
+  const vendedor = criarOAuthMercadoLivre({
+    ...base,
+    prefixo: "ml_vendedor",
+    retorno: "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
+    empresa: async (_t, sugerida) => {
+      if (sugerida !== E && sugerida !== E2) throw Error("Empresa fora do tenant.");
+      return { id: sugerida };
+    },
+  });
+  const inicio = await vendedor.iniciar(T, "equipe", E2);
+  const url = new URL(inicio.url);
+  expect(url.searchParams.get("redirect_uri")).toBe(
+    "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
+  );
+  const state = url.searchParams.get("state")!;
+  await expect(compras.concluir(state, "codigo", inicio.cookie)).rejects.toThrow();
+  await vendedor.concluir(state, "codigo", inicio.cookie);
+  expect((await vendedor.estado(T, E2)).conectado).toBe(true);
+  expect((await vendedor.estado(T, E)).conectado).toBe(false);
+  expect((await compras.estado(T)).conectado).toBe(false);
+  expect(await vendedor.conta(T, E2)).toBe("777");
+  expect(await vendedor.conta(T, E)).toBeNull();
+  expect(await vendedor.credencial(T, E2)).toBe("token-vendedor-ficticio");
+  const gravado = await repo.transacao(T, (tx) => tx.listar("ml_vendedor_conexao", E2));
+  expect(JSON.stringify(gravado)).not.toContain("token-vendedor-ficticio");
+});
