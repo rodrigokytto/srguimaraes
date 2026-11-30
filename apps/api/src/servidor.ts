@@ -38,6 +38,7 @@ import {
   appRouter,
   automacao,
   avisosEquipe,
+  caixaIa,
   canais,
   catalogoModulos,
   cerebroIa,
@@ -145,6 +146,7 @@ import {
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { criarPublicacaoDireta, registrarPublicacaoDiretaRotas } from "./redes-publicacao-direta.ts";
 import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
 import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
@@ -689,6 +691,20 @@ const redesEstudio = criarRedesEstudio({
   origem: process.env.ESTUDIO_URL_PUBLICA ?? "https://nossacasa.kytto.com.br",
   env: process.env,
 });
+// Publicação direta (Instagram/Página) com aprovação humana na caixa do Cérebro e IA; mesma fila do agendador.
+const publicacaoDireta = criarPublicacaoDireta({
+  repo: registros("integracoes"),
+  caixa: caixaIa,
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+});
+await registrarPublicacaoDiretaRotas(app, {
+  servico: publicacaoDireta,
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  empresa: async (s) => {
+    const site = await imobiliaria.repositorio.resolverSite(s.site);
+    return site && site.tenantId === s.tenantId ? site.empresaId : null;
+  },
+});
 await registrarAgendadorRedes(app, {
   conta: process.env.ESTUDIO_AGENDADOR_CONTA,
   audiencia: new URL(
@@ -698,7 +714,9 @@ await registrarAgendadorRedes(app, {
   habilitado: () => process.env.ESTUDIO_REDES_AGENDADAS === "1" && ativos.has("imobiliaria"),
   processar: async () => {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    return site ? redesEstudio.processar(site.tenantId, site.empresaId) : false;
+    if (!site) return false;
+    const estudio = await redesEstudio.processar(site.tenantId, site.empresaId);
+    return (await publicacaoDireta.processar(site.tenantId, site.empresaId)) || estudio;
   },
 });
 const motorProducaoGpu = await criarProducaoGpu(process.env);

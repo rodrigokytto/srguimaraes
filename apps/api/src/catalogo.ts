@@ -1337,6 +1337,8 @@ export const leitoresImobiliaria = {
 export const servicosIaLocal = ia.servicos;
 /** Cérebro da plataforma (roteia a tarefa para o modelo próprio ou Vertex, com moderação e uso registrado). */
 export const cerebroIa = ia.cerebro;
+/** Caixa de aprovação do Cérebro e IA (publicação nas redes passa por ela). */
+export const caixaIa = ia.caixa;
 
 /** Certificado e-CNPJ A1 (ICP-Brasil) da imobiliária para o selo dos PDFs assinados; aberto uma vez e guardado. */
 let certificadoEmpresa: ReturnType<typeof carregarCertificado> | null | undefined;

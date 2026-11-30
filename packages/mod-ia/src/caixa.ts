@@ -1,6 +1,6 @@
 /**
  * Caixa única de aprovações (padrão agent-inbox): aprendizados propostos, ações sensíveis que a
- * moderação mandou revisar e mudanças de instrução em produção. Cada item tem evidência, diff,
+ * moderação mandou revisar, mudanças de instrução em produção e publicações nas redes sociais. Cada item tem evidência, diff,
  * prazo e as decisões Aprovar / Editar / Rejeitar com motivo, tudo auditado.
  */
 import { randomUUID } from "node:crypto";
@@ -9,7 +9,7 @@ import type { LinhaDiff } from "./diff.ts";
 import { auditar } from "./governanca.ts";
 import { mascarar } from "./mascara.ts";
 
-export type TipoItemCaixa = "aprendizado" | "acao_sensivel" | "instrucao";
+export type TipoItemCaixa = "aprendizado" | "acao_sensivel" | "instrucao" | "publicacao_rede";
 export type EstadoItemCaixa = "pendente" | "aprovado" | "editado" | "rejeitado";
 export type DecisaoCaixa = "aprovar" | "editar" | "rejeitar";
 
@@ -30,7 +30,15 @@ export interface ItemCaixa {
   /** Aprovação precisa ser de outra pessoa (mudança de instrução em produção). */
   exigeOutraPessoa: boolean;
   decisao?: { por: string; em: string; motivo: string; textoEditado?: string };
-  ref: { aprendizadoId?: string; versaoId?: string; acao?: "promover" | "reverter"; rastroId?: string };
+  ref: {
+    aprendizadoId?: string;
+    versaoId?: string;
+    acao?: "promover" | "reverter";
+    rastroId?: string;
+    /** Publicação nas redes que espera aprovação humana (apps/api/src/redes-publicacao-direta.ts). */
+    publicacaoId?: string;
+    empresaId?: string;
+  };
   conteudo?: { proposta: string };
   exemplo?: boolean;
 }
