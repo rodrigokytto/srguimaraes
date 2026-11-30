@@ -24,14 +24,14 @@
     "@plataforma/mod-pessoas": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@trpc/server": "^11.4.0",
-    "emailjs": "5.0.3",
+    "emailjs": "5.0.5",
     "pdfkit": "0.20.2",
     "zod": "^4.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
-    "@testcontainers/postgresql": "12.2.1",
-    "@types/pdfkit": "0.17.6",
-    "drizzle-orm": "0.45.2"
+    "@testcontainers/postgresql": "12.2.2",
+    "@types/pdfkit": "0.17.7",
+    "drizzle-orm": "0.45.4"
   }
 }
