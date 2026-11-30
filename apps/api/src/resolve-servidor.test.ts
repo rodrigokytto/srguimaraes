@@ -206,14 +206,18 @@ describe("Resolve no servidor", () => {
     expect(ultimo).toBe(429);
   });
 
-  it("semeia o catálogo de Tangará da Serra quando vazio, mas não inventa técnicos", async () => {
+  it("catálogo vazio até a equipe cadastrar (nada semeado com preço do código) e não inventa técnicos", async () => {
     const { app, equipe } = await montar();
-    const cat = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=casanova" });
-    expect(cat.statusCode).toBe(200);
-    const itens = cat.json().itens;
-    expect(itens.length).toBeGreaterThan(10);
-    expect(itens.some((i: any) => i.codigo === "SRV-030" && i.precoCentavos === 38000)).toBe(true);
+    const vazio = await app.inject({ method: "GET", url: "/api/publico/resolve/catalogo?site=casanova" });
+    expect(vazio.statusCode).toBe(200);
+    expect(vazio.json().itens).toEqual([]);
 
+    await app.inject({
+      method: "PUT",
+      url: "/api/resolve/equipe/catalogo",
+      headers: equipe,
+      payload: { codigo: "SRV-030", nome: "Bomba submersa", categoria: "poco_bomba", precoCentavos: 38000 },
+    });
     const r = await app.inject({
       method: "POST",
       url: "/api/publico/resolve/ordens",
@@ -228,5 +232,37 @@ describe("Resolve no servidor", () => {
     const tecRes = await app.inject({ url: "/api/resolve/equipe/tecnicos", headers: equipe });
     expect(tecRes.statusCode).toBe(200);
     expect(tecRes.json().tecnicos).toEqual([]);
+  });
+
+  it("referência SINAPI do catálogo só com código da tabela carregada; o preço vem do banco", async () => {
+    const app = Fastify();
+    await registrarResolveServidor(app, {
+      repositorio: new RegistrosMemoria(),
+      resolverSite: async () => ({ tenantId: TENANT, empresaId: EMPRESA }),
+      sessao: async () => ({
+        tenantId: TENANT,
+        usuarioId: "u",
+        permissoes: ["portal.gerenciar"],
+        site: "casanova",
+        expiraEm: 0,
+      }),
+      referenciaSinapi: async (_t, _e, codigo, mes) => (codigo === "93112" ? { mes, precoCentavos: 8350 } : null),
+    });
+    const base = { codigo: "ELE-01", nome: "Disjuntor", categoria: "eletrica", precoCentavos: 15000 };
+    const errado = await app.inject({
+      method: "PUT",
+      url: "/api/resolve/equipe/catalogo",
+      headers: { authorization: "Bearer x" },
+      payload: { ...base, referenciaSinapi: { codigo: "00000", mes: "2026-10", precoCentavos: 1 } },
+    });
+    expect(errado.statusCode).toBe(400);
+    const certo = await app.inject({
+      method: "PUT",
+      url: "/api/resolve/equipe/catalogo",
+      headers: { authorization: "Bearer x" },
+      payload: { ...base, referenciaSinapi: { codigo: "93112", mes: "2026-10", precoCentavos: 1 } },
+    });
+    expect(certo.statusCode).toBe(200);
+    expect(certo.json().item.referenciaSinapi).toEqual({ codigo: "93112", mes: "2026-10", precoCentavos: 8350 });
   });
 });

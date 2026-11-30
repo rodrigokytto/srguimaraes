@@ -13,6 +13,7 @@
  */
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import type { ClienteBiro } from "@plataforma/mod-credito";
 import type { CertificadoCarregado } from "@plataforma/mod-documentos";
 import type { LeitorImagem } from "@plataforma/mod-ia";
 import {
@@ -37,7 +38,7 @@ import {
   type LancamentoContabilImobiliaria,
   registrarCobrancaEConciliacaoRotas,
 } from "./imobiliaria-cobranca-asaas.ts";
-import { type ProvedorBiro, type RespostaBiroOficial, registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
+import { registrarCreditoBiroRotas } from "./imobiliaria-credito-biro.ts";
 import { type ReferenciaTaxasBcb, registrarFinanciamentoEsteiraRotas } from "./imobiliaria-financiamento-esteira.ts";
 import { registrarLocacaoImobiliaria } from "./imobiliaria-locacao.ts";
 import {
@@ -160,9 +161,8 @@ export interface DependenciasOperacaoImobiliaria {
   razaoContabil?: (tenant: string, empresa: string, lancamento: LancamentoContabilImobiliaria) => Promise<void>;
   /** Lançamento automático no razão do ERP (idempotente pela chave). Sem isso, a parceria não "sincroniza". */
   lancarRazao?: (tenant: string, empresa: string, lancamento: LancamentoAutomatico) => Promise<unknown>;
-  provedorBiro?: ProvedorBiro;
-  apiKeyBiro?: string;
-  consultarBiroMockavel?: (cpf: string, finalidade: string) => Promise<RespostaBiroOficial | null>;
+  /** Birô da Consulta CPF (Quod ou Boa Vista pela Direct Data). Sem ele, a análise de crédito responde 503. */
+  clienteBiro?: ClienteBiro | null;
   agora?: () => Date;
 }
 
@@ -5370,13 +5370,14 @@ ${
 
   // Análise de Crédito do Locatário / Comprador com Birô e Consentimento LGPD (Item 34)
   registrarCreditoBiroRotas(app, {
-    crm: deps.crm,
     portal: deps.portal,
-    sessao: escopo,
+    sessao: (req, permissao) => escopo(req, permissao),
+    clienteBiro: deps.clienteBiro,
+    proposta: async (tenant, empresa, id) => {
+      const lead = await deps.imobiliaria.obterLead(tenant, id);
+      return lead && lead.empresaId === empresa ? { imovelCodigo: lead.imovelCodigo } : null;
+    },
     agora,
-    provedorBiro: deps.provedorBiro,
-    apiKeyBiro: deps.apiKeyBiro,
-    consultarBiroMockavel: deps.consultarBiroMockavel,
   });
 
   // Consultor de Financiamento e Esteira Corban por Proponente (Item 35)

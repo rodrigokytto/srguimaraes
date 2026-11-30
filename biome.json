@@ -12,6 +12,7 @@
       "!**/dist",
       "!**/.turbo",
       "!vendor",
+      "!**/public/vendor",
       "!prototipo",
       "!docs",
       "!**/dados",

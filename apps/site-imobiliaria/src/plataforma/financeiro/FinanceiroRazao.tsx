@@ -37,9 +37,11 @@ import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
 import ConciliacaoTefPixPanel from "./ConciliacaoTefPixPanel";
 import ConsolidacaoMultiEmpresaPanel from "./ConsolidacaoMultiEmpresaPanel";
+import ContaDigitalPanel from "./ContaDigitalPanel";
 import DreEbitdaCompletoPanel from "./DreEbitdaCompletoPanel";
 import FechamentoDiaPanel from "./FechamentoDiaPanel";
 import FiscalRetencoesPanel from "./FiscalRetencoesPanel";
+import ModalCobrancaAsaas from "./ModalCobrancaAsaas";
 import ModalEdicaoLancamento from "./ModalEdicaoLancamento";
 import { ModalEvidenciaFinanceira } from "./ModalEvidenciaFinanceira";
 import ModalGestaoAnexos from "./ModalGestaoAnexos";
@@ -77,6 +79,7 @@ export type AbaFinanceiro =
   | "fechamento"
   | "conciliacao"
   | "tesouraria"
+  | "conta_digital"
   | "ajustes";
 
 interface Props {
@@ -150,6 +153,7 @@ export default function FinanceiroRazao({
   const [lancamentoEvidencia, setLancamentoEvidencia] = useState<Lancamento | null>(null);
   const [lancamentoParaEditar, setLancamentoParaEditar] = useState<Lancamento | null>(null);
   const [lancamentoParaMovimentar, setLancamentoParaMovimentar] = useState<Lancamento | null>(null);
+  const [lancamentoParaCobrar, setLancamentoParaCobrar] = useState<Lancamento | null>(null);
   const [lancamentoParaAnexos, setLancamentoParaAnexos] = useState<Lancamento | null>(null);
   const hojeStr = new Date().toISOString().slice(0, 10);
   const [filtroSubPagar, setFiltroSubPagar] = useState<"pendentes" | "vencidos" | "hoje" | "pagos" | "todos">(
@@ -741,6 +745,7 @@ export default function FinanceiroRazao({
             { id: "fechamento", label: "Fechamento do Dia", icon: Calendar },
             { id: "conciliacao", label: "🏦 Conciliação Bancária & TEF", icon: Landmark },
             { id: "tesouraria", label: "Tesouraria & Cofre", icon: Lock },
+            { id: "conta_digital", label: "Conta Digital (Asaas)", icon: Landmark },
             { id: "ajustes", label: "Centros de Custo & Plano", icon: Layers },
           ].map((item) => {
             const ativo = aba === item.id;
@@ -2235,6 +2240,28 @@ export default function FinanceiroRazao({
                             >
                               <ArrowRightLeft size={13} /> Movimentar
                             </button>
+                            {c.tipo === "receita" && c.status === "pendente" && (
+                              <button
+                                type="button"
+                                title="Emitir boleto/Pix pelo Asaas"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setLancamentoParaCobrar(c);
+                                }}
+                                style={{
+                                  border: "1px solid #bbf7d0",
+                                  background: "#f0fdf4",
+                                  color: "#15803d",
+                                  padding: "5px 8px",
+                                  borderRadius: 6,
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  cursor: "pointer",
+                                }}
+                              >
+                                Cobrar
+                              </button>
+                            )}
                             <button
                               type="button"
                               title="Gerenciar documentos e comprovantes anexos"
@@ -2398,6 +2425,7 @@ export default function FinanceiroRazao({
       {/* ========================================================================= */}
       {/* ABA 8: TESOURARIA & COFRE */}
       {aba === "tesouraria" && <TesourariaCofrePanel toast={mostrarToast} />}
+      {aba === "conta_digital" && <ContaDigitalPanel toast={mostrarToast} />}
 
       {/* ========================================================================= */}
       {/* ABA 9: CENTROS DE CUSTO & AJUSTES */}
@@ -2921,6 +2949,14 @@ export default function FinanceiroRazao({
             setLancamentoParaMovimentar(null);
             carregarTudo();
           }}
+          exibirToast={mostrarToast}
+        />
+      )}
+      {lancamentoParaCobrar && (
+        <ModalCobrancaAsaas
+          lancamento={lancamentoParaCobrar}
+          onFechar={() => setLancamentoParaCobrar(null)}
+          aoEmitir={() => carregarTudo()}
           exibirToast={mostrarToast}
         />
       )}

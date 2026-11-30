@@ -11,6 +11,13 @@ import {
   type StatusOrdemResolve,
   type TecnicoResolve,
 } from "../lib/resolveApi";
+import {
+  CargaSinapiResolve,
+  ConversasWhatsappResolve,
+  CopilotoResolve,
+  NfseOrdem,
+  ParametrosNfseResolve,
+} from "./resolve/ResolveOnda11";
 
 type Aba =
   | "ordens"
@@ -23,7 +30,8 @@ type Aba =
   | "frota"
   | "planos"
   | "repasses"
-  | "nfse_dre";
+  | "nfse_dre"
+  | "whatsapp";
 const PROXIMO: Partial<Record<StatusOrdemResolve, StatusOrdemResolve>> = {
   agendada: "a_caminho",
   a_caminho: "em_execucao",
@@ -102,6 +110,9 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
         </button>
         <button type="button" style={ativo("tecnicos")} onClick={() => setAba("tecnicos")}>
           Técnicos ({tecnicos.length})
+        </button>
+        <button type="button" style={ativo("whatsapp")} onClick={() => setAba("whatsapp")}>
+          WhatsApp
         </button>
         <button type="button" style={ativo("credenciamentos")} onClick={() => setAba("credenciamentos")}>
           Credenciamento de parceiros ({pedidos.filter((p) => p.status === "em_analise").length})
@@ -210,8 +221,14 @@ export default function PainelResolveEquipe({ abaInicial = "ordens" }: { abaInic
         </div>
       )}
 
-      {aba === "catalogo" && <Catalogo itens={catalogo} agir={agir} botao={botao} />}
+      {aba === "catalogo" && (
+        <>
+          <Catalogo itens={catalogo} agir={agir} botao={botao} />
+          <CargaSinapiResolve />
+        </>
+      )}
       {aba === "tecnicos" && <Tecnicos tecnicos={tecnicos} agir={agir} botao={botao} />}
+      {aba === "whatsapp" && <ConversasWhatsappResolve />}
       {aba === "credenciamentos" && (
         <div>
           {pedidos.length === 0 && <p>Nenhum pedido de credenciamento.</p>}
@@ -266,6 +283,9 @@ function AcoesOrdem({
     ordem.valorCombinadoCentavos !== null ? String(ordem.valorCombinadoCentavos / 100).replace(".", ",") : "",
   );
   const [link, setLink] = useState(ordem.cobranca?.link ?? "");
+  const [pagadorNome, setPagadorNome] = useState(ordem.cliente.nome);
+  const [pagadorDoc, setPagadorDoc] = useState("");
+  const asaasPendente = ordem.cobranca?.provedor === "asaas" && ordem.cobranca.situacao === "pendente";
   const [nota, setNota] = useState("");
   const podeAgendar = ["recebida", "agendada"].includes(ordem.status);
   return (
@@ -327,6 +347,56 @@ function AcoesOrdem({
           </button>
         </div>
       )}
+      {!ordem.pagamento && (
+        <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
+          {asaasPendente ? (
+            <span style={{ wordBreak: "break-all" }}>
+              Cobrança no Asaas ({reaisCentavos(ordem.cobranca?.valorCentavos ?? null)}, vence{" "}
+              {ordem.cobranca?.vencimento}): a baixa chega pelo webhook.{" "}
+              {ordem.cobranca?.link && (
+                <a href={ordem.cobranca.link} target="_blank" rel="noopener noreferrer">
+                  Fatura
+                </a>
+              )}
+              {ordem.cobranca?.pixCopiaECola && (
+                <code style={{ display: "block" }}>{ordem.cobranca.pixCopiaECola}</code>
+              )}
+            </span>
+          ) : (
+            <>
+              <input
+                placeholder="Nome de quem paga"
+                value={pagadorNome}
+                onChange={(e) => setPagadorNome(e.target.value)}
+                style={botao}
+              />
+              <input
+                placeholder="CPF/CNPJ (vai só ao Asaas)"
+                value={pagadorDoc}
+                onChange={(e) => setPagadorDoc(e.target.value)}
+                style={botao}
+                autoComplete="off"
+              />
+              <button
+                type="button"
+                style={botao}
+                disabled={!pagadorNome || pagadorDoc.replace(/\D/g, "").length < 11}
+                onClick={() =>
+                  agir(async () => {
+                    await resolveEquipe.cobrancaAsaas(ordem.protocolo, {
+                      nomePagador: pagadorNome,
+                      cpfCnpjPagador: pagadorDoc,
+                    });
+                    setPagadorDoc("");
+                  })
+                }
+              >
+                Gerar Pix/boleto (Asaas)
+              </button>
+            </>
+          )}
+        </div>
+      )}
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
         <input
           placeholder="Link de pagamento (Asaas, Mercado Pago…)"
@@ -351,8 +421,8 @@ function AcoesOrdem({
             }
           >
             <option value="">Confirmar pagamento recebido…</option>
-            <option value="pix">Pix</option>
-            <option value="boleto">Boleto</option>
+            {!asaasPendente && <option value="pix">Pix</option>}
+            {!asaasPendente && <option value="boleto">Boleto</option>}
             <option value="cartao">Cartão</option>
             <option value="dinheiro">Dinheiro</option>
             <option value="transferencia">Transferência</option>
@@ -360,6 +430,7 @@ function AcoesOrdem({
         )}
         {ordem.pagamento && <span>Pago ({ordem.pagamento.forma})</span>}
       </div>
+      {ordem.pagamento && <NfseOrdem protocolo={ordem.protocolo} agir={agir} botao={botao} />}
       <div style={{ display: "flex", gap: 6 }}>
         <input
           placeholder="Nota interna"
@@ -619,92 +690,7 @@ function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResol
         </div>
       )}
 
-      {aba === "preditivo" && (
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>
-            🤖 Copilot IA Preditivo de Manutenção Predial e Residencial
-          </h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Monitoramento de riscos periciais baseado na idade da edificação e na sazonalidade extrema de Mato Grosso
-            (chuvas de verão vs estiagem de inverno).
-          </p>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 14,
-              marginTop: 12,
-            }}
-          >
-            <div style={{ background: "#fef2f2", border: "1px solid #ef4444", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#dc2626",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                RISCO CRÍTICO
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#991b1b" }}>Limpeza de Calhas e Rufos (Chuvas MT)</h4>
-              <p style={{ fontSize: 13, color: "#7f1d1d", margin: 0 }}>
-                Tempestades severas no cerrado causam transbordamento para o forro. Recomendada desobstrução mecânica
-                imediata.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#b91c1c" }}>
-                Custo Estimado: R$ 350,00 | Economia vs Corretiva: 72%
-              </div>
-            </div>
-            <div style={{ background: "#fffbeb", border: "1px solid #f59e0b", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#d97706",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                RISCO MODERADO
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#92400e" }}>Termografia e Reaperto do QGBT</h4>
-              <p style={{ fontSize: 13, color: "#78350f", margin: 0 }}>
-                Imóveis com mais de 5 anos apresentam afrouxamento por dilatação térmica. Previne queima de
-                eletrodomésticos e incêndios.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#b45309" }}>
-                Custo Estimado: R$ 220,00 | Economia vs Corretiva: 65%
-              </div>
-            </div>
-            <div style={{ background: "#eff6ff", border: "1px solid #3b82f6", borderRadius: 8, padding: 14 }}>
-              <span
-                style={{
-                  fontSize: 11,
-                  background: "#2563eb",
-                  color: "#fff",
-                  padding: "2px 6px",
-                  borderRadius: 4,
-                  fontWeight: 700,
-                }}
-              >
-                PREVENTIVA PERIÓDICA
-              </span>
-              <h4 style={{ margin: "8px 0 4px 0", color: "#1e40af" }}>Higienização de Ar Condicionado</h4>
-              <p style={{ fontSize: 13, color: "#1e3a8a", margin: 0 }}>
-                Temperaturas superiores a 38°C em Tangará exigem eficiência térmica e bactericida para reduzir em 30% a
-                conta de luz.
-              </p>
-              <div style={{ marginTop: 8, fontSize: 12, fontWeight: 600, color: "#1d4ed8" }}>
-                Custo Estimado: R$ 180,00/aparelho
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {aba === "preditivo" && <CopilotoResolve />}
 
       {aba === "garantia" && (
         <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
@@ -870,122 +856,12 @@ function PaineisAvancadosResolve({ aba, ordens }: { aba: Aba; ordens: OrdemResol
 
       {aba === "repasses" && (
         <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>💸 Split Automático de Comissões e Repasses Pix</h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Cálculo instantâneo na conclusão da ordem: 70% bonificação para CLT e 80% repasse líquido para parceiro PJ
-            credenciado via Pix.
-          </p>
-          <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 12 }}>
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
-              <thead>
-                <tr style={{ background: "#f1f5f9", textAlign: "left" }}>
-                  <th style={{ padding: 8 }}>Protocolo</th>
-                  <th style={{ padding: 8 }}>Técnico</th>
-                  <th style={{ padding: 8 }}>Vínculo</th>
-                  <th style={{ padding: 8 }}>Valor OS</th>
-                  <th style={{ padding: 8 }}>Repasse Líquido</th>
-                  <th style={{ padding: 8 }}>Status Pix</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr style={{ borderBottom: "1px solid #f1f5f9" }}>
-                  <td style={{ padding: 8, fontWeight: 600 }}>RES-2026-000001</td>
-                  <td style={{ padding: 8 }}>Carlos Eletricista</td>
-                  <td style={{ padding: 8 }}>CLT (70%)</td>
-                  <td style={{ padding: 8 }}>R$ 250,00</td>
-                  <td style={{ padding: 8, fontWeight: 700, color: "#16a34a" }}>R$ 175,00</td>
-                  <td style={{ padding: 8 }}>
-                    <span style={{ background: "#dcfce7", color: "#166534", padding: "2px 6px", borderRadius: 4 }}>
-                      Liquidado Pix
-                    </span>
-                  </td>
-                </tr>
-                <tr>
-                  <td style={{ padding: 8, fontWeight: 600 }}>RES-2026-000002</td>
-                  <td style={{ padding: 8 }}>João Encanador</td>
-                  <td style={{ padding: 8 }}>Parceiro PJ (80%)</td>
-                  <td style={{ padding: 8 }}>R$ 380,00</td>
-                  <td style={{ padding: 8, fontWeight: 700, color: "#16a34a" }}>R$ 304,00</td>
-                  <td style={{ padding: 8 }}>
-                    <span style={{ background: "#dcfce7", color: "#166534", padding: "2px 6px", borderRadius: 4 }}>
-                      Liquidado Pix
-                    </span>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
+          Repasses, taxa da plataforma e ISS retido ficam gravados em Resolve &gt; Operação &gt; Repasses a parceiros,
+          com Pix pelo Asaas quando configurado.
         </div>
       )}
 
-      {aba === "nfse_dre" && (
-        <div style={{ border: "1px solid #cbd5e1", borderRadius: 10, padding: 16, background: "#f8fafc" }}>
-          <h3 style={{ margin: "0 0 12px 0", color: "#0f172a" }}>📊 NFS-e Integrada e DRE Operacional com EBITDA</h3>
-          <p style={{ fontSize: 14, color: "#64748b" }}>
-            Emissão eletrônica de NFS-e padrão ABRASF Tangará da Serra MT (ISS 3%) e DRE operacional com apuração
-            pericial de margem de contribuição.
-          </p>
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-              gap: 14,
-              marginTop: 12,
-            }}
-          >
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-              <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 8 }}>Última NFS-e Emitida</div>
-              <div style={{ fontSize: 13, lineHeight: "1.8" }}>
-                <div>
-                  <strong>NFS-e Nº:</strong> 20260000104
-                </div>
-                <div>
-                  <strong>Código Verificação:</strong> D4E982A1
-                </div>
-                <div>
-                  <strong>Tomador:</strong> Condomínio Tangará (04.888.777/0001-22)
-                </div>
-                <div>
-                  <strong>Valor do Serviço:</strong> R$ 1.500,00
-                </div>
-                <div>
-                  <strong>Alíquota ISS Tangará da Serra:</strong> 3.00% (R$ 36,00)
-                </div>
-              </div>
-            </div>
-            <div style={{ background: "#fff", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-              <div style={{ fontWeight: 700, color: "#0f172a", marginBottom: 8 }}>DRE Operacional do Mês</div>
-              <div style={{ fontSize: 13, lineHeight: "1.8" }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span>Receita Bruta:</span>
-                  <strong>R$ 38.450,00</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#b91c1c" }}>
-                  <span>(-) ISS Tangará (3%):</span>
-                  <span>- R$ 1.153,50</span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", color: "#b91c1c" }}>
-                  <span>(-) Repasses e Materiais:</span>
-                  <span>- R$ 26.915,00</span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    borderTop: "1px solid #e2e8f0",
-                    paddingTop: 4,
-                    fontWeight: 700,
-                    color: "#047857",
-                  }}
-                >
-                  <span>EBITDA Operacional:</span>
-                  <span>R$ 10.381,50 (27.8%)</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
+      {aba === "nfse_dre" && <ParametrosNfseResolve />}
     </>
   );
 }

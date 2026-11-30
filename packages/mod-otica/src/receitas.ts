@@ -42,8 +42,14 @@ export const receitaEntrada = z
     olhoDireito: olhoSchema,
     olhoEsquerdo: olhoSchema,
     observacao: z.string().trim().max(500).optional(),
+    /**
+     * De onde vieram os valores. "foto_ia" = rascunho do modelo de visão revisado no balcão: a receita só vale
+     * (OS, pedido ao laboratório) depois da conferência do optometrista (`otica.receita.conferir`).
+     */
+    origem: z.enum(["digitada", "foto_ia"]).default("digitada"),
   })
   .strict();
+export type OrigemReceita = "digitada" | "foto_ia";
 export interface Receita {
   id: string;
   empresaId: string;
@@ -57,14 +63,20 @@ export interface Receita {
   observacao: string | null;
   autor: string;
   criadaEm: string;
+  origem: OrigemReceita;
+  /** Só para a receita lida pela foto: quem conferiu e quando. Antes disso ela não vale. */
+  conferidaPor: string | null;
+  conferidaEm: string | null;
 }
+/** Receita lida pela foto e ainda não conferida pelo optometrista: não vale para OS nem laboratório. */
+export const receitaPendente = (r: Pick<Receita, "origem" | "conferidaEm">) => r.origem === "foto_ia" && !r.conferidaEm;
 /** Trilha de acesso: quem leu ou gravou receita de qual pessoa. Nunca guarda valores da receita. */
 export interface AcessoReceita {
   id: string;
   empresaId: string;
   receitaId: string | null;
   pessoaId: string;
-  acao: "ler" | "gravar";
+  acao: "ler" | "gravar" | "conferir";
   autor: string;
   em: string;
 }
@@ -83,6 +95,13 @@ export interface RepositorioReceitas {
   /** Só pessoa, loja e validade — para a régua de recompra. */
   vencimentos(tenant: string, empresa: string): Promise<VencimentoReceita[]>;
   acessos(tenant: string, empresa: string): Promise<AcessoReceita[]>;
+  /** Marca a receita lida pela foto como conferida e registra a trilha na mesma transação. */
+  conferir(
+    tenant: string,
+    empresa: string,
+    id: string,
+    acesso: Omit<AcessoReceita, "pessoaId">,
+  ): Promise<"conferida" | "ja_conferida" | "nao_precisa" | "nao_encontrada">;
 }
 
 const validarTenant = (id: string) => {
@@ -135,6 +154,17 @@ export class ReceitasMemoria implements RepositorioReceitas {
   async acessos(tenant: string, empresa: string) {
     return structuredClone(this.doTenant(tenant).acessos.filter((a) => a.empresaId === empresa));
   }
+  async conferir(tenant: string, empresa: string, id: string, acesso: Omit<AcessoReceita, "pessoaId">) {
+    const d = this.doTenant(tenant);
+    const r = d.receitas.find((x) => x.id === id && x.empresaId === empresa);
+    if (!r) return "nao_encontrada" as const;
+    if (r.origem !== "foto_ia") return "nao_precisa" as const;
+    if (r.conferidaEm) return "ja_conferida" as const;
+    r.conferidaPor = acesso.autor;
+    r.conferidaEm = acesso.em;
+    d.acessos.push({ ...structuredClone(acesso), pessoaId: r.pessoaId });
+    return "conferida" as const;
+  }
 }
 
 type LinhaReceita = {
@@ -151,6 +181,9 @@ type LinhaReceita = {
   observacao: string | null;
   autor: string;
   criada_em: string;
+  origem: OrigemReceita;
+  conferida_por: string | null;
+  conferida_em: string | null;
 };
 const instante = (coluna: string) => sql.raw(`to_char(${coluna} at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`);
 
@@ -170,7 +203,7 @@ export class ReceitasPostgres implements RepositorioReceitas {
     validarTenant(tenant);
     await comTenant(this.banco, tenant, async (tx) => {
       await tx.execute(
-        sql`insert into otica.receita (tenant_id,id,empresa_id,pessoa_id,loja_id,data_exame,validade,profissional_nome,profissional_registro,olho_direito,olho_esquerdo,observacao,autor,criada_em) values (${tenant}::uuid,${r.id}::uuid,${r.empresaId}::uuid,${r.pessoaId}::uuid,${r.lojaId}::uuid,${r.dataExame}::date,${r.validade}::date,${r.profissional.nome},${r.profissional.registro},${JSON.stringify(r.olhoDireito)}::jsonb,${JSON.stringify(r.olhoEsquerdo)}::jsonb,${r.observacao},${r.autor},${r.criadaEm}::timestamptz)`,
+        sql`insert into otica.receita (tenant_id,id,empresa_id,pessoa_id,loja_id,data_exame,validade,profissional_nome,profissional_registro,olho_direito,olho_esquerdo,observacao,autor,criada_em,origem) values (${tenant}::uuid,${r.id}::uuid,${r.empresaId}::uuid,${r.pessoaId}::uuid,${r.lojaId}::uuid,${r.dataExame}::date,${r.validade}::date,${r.profissional.nome},${r.profissional.registro},${JSON.stringify(r.olhoDireito)}::jsonb,${JSON.stringify(r.olhoEsquerdo)}::jsonb,${r.observacao},${r.autor},${r.criadaEm}::timestamptz,${r.origem})`,
       );
       await this.gravarAcesso(tx, tenant, acesso);
     });
@@ -189,6 +222,9 @@ export class ReceitasPostgres implements RepositorioReceitas {
       observacao: l.observacao,
       autor: l.autor,
       criadaEm: l.criada_em,
+      origem: l.origem ?? "digitada",
+      conferidaPor: l.conferida_por ?? null,
+      conferidaEm: l.conferida_em ?? null,
     };
   }
   async obter(tenant: string, empresa: string, id: string, acesso: AcessoReceita) {
@@ -196,7 +232,7 @@ export class ReceitasPostgres implements RepositorioReceitas {
     return comTenant(this.banco, tenant, async (tx) => {
       await this.gravarAcesso(tx, tenant, acesso);
       const r = await tx.execute(
-        sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and id=${id}::uuid`,
+        sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em, origem, conferida_por, ${instante("conferida_em")} as conferida_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and id=${id}::uuid`,
       );
       const l = (r.rows as LinhaReceita[])[0];
       return l ? this.paraReceita(l) : null;
@@ -211,7 +247,7 @@ export class ReceitasPostgres implements RepositorioReceitas {
     return comTenant(this.banco, tenant, async (tx) => {
       await this.gravarAcesso(tx, tenant, acesso);
       const r = await tx.execute(
-        sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and pessoa_id=${pessoaId}::uuid order by data_exame desc`,
+        sql`select id::text, empresa_id::text, pessoa_id::text, loja_id::text, to_char(data_exame,'YYYY-MM-DD') as data_exame, to_char(validade,'YYYY-MM-DD') as validade, profissional_nome, profissional_registro, olho_direito, olho_esquerdo, observacao, autor, ${instante("criada_em")} as criada_em, origem, conferida_por, ${instante("conferida_em")} as conferida_em from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and pessoa_id=${pessoaId}::uuid order by data_exame desc`,
       );
       return (r.rows as LinhaReceita[]).map((l) => this.paraReceita(l));
     });
@@ -241,6 +277,23 @@ export class ReceitasPostgres implements RepositorioReceitas {
         sql`select id::text, empresa_id::text as "empresaId", receita_id::text as "receitaId", pessoa_id::text as "pessoaId", acao, autor, ${instante("em")} as em from otica.receita_acesso where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid order by em, id`,
       );
       return r.rows as unknown as AcessoReceita[];
+    });
+  }
+  async conferir(tenant: string, empresa: string, id: string, acesso: Omit<AcessoReceita, "pessoaId">) {
+    validarTenant(tenant);
+    return comTenant(this.banco, tenant, async (tx) => {
+      const r = await tx.execute(
+        sql`select origem, conferida_em is not null as conferida, pessoa_id::text as pessoa from otica.receita where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and id=${id}::uuid for update`,
+      );
+      const l = (r.rows as { origem: OrigemReceita; conferida: boolean; pessoa: string }[])[0];
+      if (!l) return "nao_encontrada" as const;
+      if (l.origem !== "foto_ia") return "nao_precisa" as const;
+      if (l.conferida) return "ja_conferida" as const;
+      await tx.execute(
+        sql`update otica.receita set conferida_por=${acesso.autor}, conferida_em=${acesso.em}::timestamptz where tenant_id=${tenant}::uuid and empresa_id=${empresa}::uuid and id=${id}::uuid`,
+      );
+      await this.gravarAcesso(tx, tenant, { ...acesso, pessoaId: l.pessoa });
+      return "conferida" as const;
     });
   }
 }
@@ -279,6 +332,9 @@ export class ServicoReceitas {
       observacao: d.observacao ?? null,
       autor,
       criadaEm: agora.toISOString(),
+      origem: d.origem,
+      conferidaPor: null,
+      conferidaEm: null,
     };
     await this.repo.gravar(tenant, receita, {
       id: randomUUID(),
@@ -289,7 +345,19 @@ export class ServicoReceitas {
       autor,
       em: agora.toISOString(),
     });
-    return { id: receita.id, validade };
+    return { id: receita.id, validade, aguardandoConferencia: receitaPendente(receita) };
+  }
+  /**
+   * Conferência do optometrista da receita lida pela foto: a partir daqui ela vale para OS e laboratório.
+   * Fica na trilha (acao "conferir") com quem conferiu, sem valores.
+   */
+  async conferir(tenant: string, empresa: string, autor: string, id: string) {
+    const { pessoaId: _sem, ...acesso } = this.acesso(empresa, autor, "", id, "conferir");
+    const resultado = await this.repo.conferir(tenant, empresa, id, acesso);
+    if (resultado === "nao_precisa") throw new ErroOtica("Receita digitada não precisa de conferência.");
+    if (resultado === "ja_conferida") throw new ErroOtica("Esta receita já foi conferida.");
+    if (resultado === "nao_encontrada") throw new ErroOtica("Receita não encontrada.");
+    return { id, conferidaPor: autor, conferidaEm: this.agora().toISOString() };
   }
   private acesso(
     empresa: string,
@@ -313,9 +381,16 @@ export class ServicoReceitas {
   ): Promise<InfoReceitaOs> {
     const r = await this.repo.obter(tenant, empresa, id, this.acesso(empresa, autor, pessoaId, id, "ler"));
     if (!r || r.pessoaId !== pessoaId)
-      return { existe: false, temAdicao: false, temAlturaNosDoisOlhos: false, temDnpNosDoisOlhos: false };
+      return {
+        existe: false,
+        conferida: false,
+        temAdicao: false,
+        temAlturaNosDoisOlhos: false,
+        temDnpNosDoisOlhos: false,
+      };
     return {
       existe: true,
+      conferida: !receitaPendente(r),
       temAdicao: (r.olhoDireito.adicao ?? 0) > 0 || (r.olhoEsquerdo.adicao ?? 0) > 0,
       temAlturaNosDoisOlhos: !!r.olhoDireito.altura && !!r.olhoEsquerdo.altura,
       temDnpNosDoisOlhos: !!r.olhoDireito.dnp && !!r.olhoEsquerdo.dnp,

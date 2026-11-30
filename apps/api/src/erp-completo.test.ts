@@ -17,28 +17,17 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     }
   });
 
-  it("2. Fechamento Diário: confere caixas balcão/móveis e executa homologação", async () => {
+  it("2. Fechamento Diário: os caixas em memória foram desativados (410) (caixa gravado em erp-pdv.ts)", async () => {
     const app = await prepararApp();
-    const respCaixas = await app.inject({
-      method: "GET",
-      url: "/api/admin/fechamento-diario?data=2026-11-14",
-    });
-    expect(respCaixas.statusCode).toBe(200);
-    const dados = JSON.parse(respCaixas.body);
-    expect(dados.ok).toBe(true);
-    expect(Array.isArray(dados.caixas)).toBe(true);
-    expect(dados.totais).toHaveProperty("geral");
-    expect(dados.totais).toHaveProperty("pix");
-
-    const respFech = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/executar",
-      payload: { empresaId: "casanossa", fecharCaixasAbertos: true },
-    });
-    expect(respFech.statusCode).toBe(200);
-    const fechamento = JSON.parse(respFech.body);
-    expect(fechamento.ok).toBe(true);
-    expect(fechamento.caixasFechados).toBeGreaterThan(0);
+    for (const [method, url] of [
+      ["GET", "/api/admin/fechamento-diario?data=2026-11-14"],
+      ["POST", "/api/admin/fechamento-diario/executar"],
+      ["POST", "/api/admin/fechamento-diario/ajuste-quebra"],
+      ["GET", "/api/admin/erp/pdv/vendas"],
+      ["POST", "/api/admin/erp/pdv/sincronizar-contingencia"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("3. Patrimônio & Ativos: lista bens tombados com depreciação linear", async () => {
@@ -63,26 +52,11 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(kpis.patrimonio.totalBens).toBe(6);
   });
 
-  it("4. Compras & Almoxarifado Central: lista estoque ABC e ordens de compra", async () => {
+  it("4. Compras & Almoxarifado: as listas fixas foram desativados (410) (estoque em erp-estoque.ts, compras em erp-compras.ts)", async () => {
     const app = await prepararApp();
-    const respEstoque = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/estoque",
-    });
-    expect(respEstoque.statusCode).toBe(200);
-    const estoque = JSON.parse(respEstoque.body);
-    expect(estoque.sucesso).toBe(true);
-    expect(Array.isArray(estoque.itens)).toBe(true);
-    expect(estoque.itens[0]).toHaveProperty("curvaAbc");
-    expect(estoque.itens[0]).toHaveProperty("precoReferenciaSinapiMt");
-
-    const respOrdens = await app.inject({
-      method: "GET",
-      url: "/api/erp/compras/ordens",
-    });
-    expect(respOrdens.statusCode).toBe(200);
-    const ordens = JSON.parse(respOrdens.body);
-    expect(ordens.sucesso).toBe(true);
+    for (const url of ["/api/erp/compras/itens", "/api/erp/compras/estoque", "/api/admin/erp/inventarios-ciclicos"]) {
+      expect((await app.inject({ method: "GET", url })).statusCode, url).toBe(410);
+    }
   });
 
   it("5. WhatsApp Cloud API & NPS: avalia canal oficial e régua de atendimento", async () => {
@@ -141,36 +115,28 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(aceite.ok).toBe(true);
   });
 
-  it("8. Boletos Híbridos & CNAB: emite Pix Bacen, gera remessa e processa retorno", async () => {
+  it("8. Boletos e CNAB: lista fixa, remessa e retorno fictícios saíram (Asaas e razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/boletos",
-    });
-    expect(resp.statusCode).toBe(200);
-    const boletos = JSON.parse(resp.body);
-    expect(boletos.sucesso).toBe(true);
-    expect(boletos.boletos[0]).toHaveProperty("chavePixCopiaCola");
-    expect(boletos.boletos[0]).toHaveProperty("codigoBarras");
-
+    const resp = await app.inject({ method: "GET", url: "/api/admin/erp/boletos" });
+    expect(resp.statusCode).toBe(410);
+    expect(resp.json().erro).toContain("/api/admin/razao/cobrancas");
     const respRemessa = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/gerar-remessa",
       payload: { banco: "748-Sicredi", formato: "cnab240" },
     });
-    expect(respRemessa.statusCode).toBe(200);
-    const remessa = JSON.parse(respRemessa.body);
-    expect(remessa.sucesso).toBe(true);
-    expect(remessa.nomeArquivo).toMatch(/\.REM$/);
+    expect(respRemessa.statusCode).toBe(410);
+    const pix = await app.inject({ method: "POST", url: "/api/erp/financeiro/pix/gerar-cobranca", payload: {} });
+    expect(pix.statusCode).toBe(410);
+    expect(JSON.stringify(pix.json())).not.toContain("BR.GOV.BCB.PIX");
 
     const respRetorno = await app.inject({
       method: "POST",
       url: "/api/admin/erp/boletos/processar-retorno",
     });
-    expect(respRetorno.statusCode).toBe(200);
-    const retorno = JSON.parse(respRetorno.body);
-    expect(retorno.sucesso).toBe(true);
-    expect(retorno.conciliacaoD0).toBe(true);
+    // Não finge baixa: o retorno CNAB é lido no razão.
+    expect(respRetorno.statusCode).toBe(410);
+    expect(respRetorno.json().erro).toContain("upload-cnab");
   });
 
   it("9. Perdas & Inventário Cíclico: audita avarias de canteiro e acuracidade Bloco K", async () => {
@@ -185,14 +151,8 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(perdas.totalPerdas).toBeGreaterThan(0);
     expect(perdas.perdas[0]).toHaveProperty("custoTotalPerda");
 
-    const respInv = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/inventarios-ciclicos",
-    });
-    expect(respInv.statusCode).toBe(200);
-    const inv = JSON.parse(respInv.body);
-    expect(inv.sucesso).toBe(true);
-    expect(inv.acuracidadeEstoquePct).toBeGreaterThanOrEqual(95);
+    // A acuracidade fixa de 98,6% saiu (estoque gravado em erp-estoque.ts).
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/inventarios-ciclicos" })).statusCode).toBe(410);
   });
 
   it("10. Cotações RFQ Fornecedores MT: compara propostas e homologa menor preço", async () => {
@@ -316,37 +276,14 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(conc.totalConciliadas).toBe(dados.totalTransacoes);
   });
 
-  it("15. SPED Fiscal EFD ICMS/IPI & Pré-PVA: audita blocos 0 a 9, DAR-19 MT e gera arquivo TXT", async () => {
+  it("15. SPED com linhas fixas saiu: arquivos do razão em /api/erp/fiscal/sped/:tipo (fiscal-erp-rotas.ts)", async () => {
     const app = await prepararApp();
-    const respEfd = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sped/efd",
-    });
-    expect(respEfd.statusCode).toBe(200);
-    const efd = JSON.parse(respEfd.body);
-    expect(efd.sucesso).toBe(true);
-    expect(efd.blocos.length).toBe(9);
-    expect(efd.apuracaoIcmsMt).toHaveProperty("totalDar19");
-    expect(efd.apuracaoIcmsMt.totalDar19).toBe(9830.0);
-
-    const respPva = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/sped/validar-pre-pva",
-    });
-    expect(respPva.statusCode).toBe(200);
-    const pva = JSON.parse(respPva.body);
-    expect(pva.sucesso).toBe(true);
-    expect(pva.conformidadePva).toBe(true);
-    expect(pva.errosImpeditivos).toBe(0);
-
-    const respTxt = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sped/download-txt",
-    });
-    expect(respTxt.statusCode).toBe(200);
-    expect(respTxt.headers["content-disposition"]).toContain("SPED_EFD_112026");
-    expect(respTxt.body).toContain("|0000|020|");
-    expect(respTxt.body).toContain("|9999|");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sped/efd"],
+      ["POST", "/api/admin/erp/sped/validar-pre-pva"],
+      ["GET", "/api/admin/erp/sped/download-txt"],
+    ] as const)
+      expect((await app.inject({ method, url })).statusCode, url).toBe(404);
   });
 
   it("16. MD-e Manifestação do Destinatário: lista notas recebidas e confirma operação SEFAZ", async () => {
@@ -407,28 +344,15 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(reg.nivelRisco).toBe("ZERO");
   });
 
-  it("18. Conferência Cega 3-Way Matching: confronta PO, NF-e e Físico e libera fatura", async () => {
+  it("18. Conferência 3-Way fixa desativada (410): compras gravadas em erp-compras.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/supply-chain/3way-conferencia",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.total).toBeGreaterThanOrEqual(2);
-    expect(dados.conferencias[0]).toHaveProperty("status");
-    expect(dados.conferencias[0]).toHaveProperty("itensConferidos");
-
-    const respLiberar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/supply-chain/3way-liberar",
-      payload: { id: dados.conferencias[1].id },
-    });
-    expect(respLiberar.statusCode).toBe(200);
-    const lib = JSON.parse(respLiberar.body);
-    expect(lib.sucesso).toBe(true);
-    expect(lib.conferencia.status).toBe("APROVADO_LIBERADO_PAGAMENTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/supply-chain/3way-conferencia"],
+      ["POST", "/api/admin/erp/supply-chain/3way-liberar"],
+      ["GET", "/api/erp/compras/ordens"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("19. MDF-e mod. 58 SEFAZ-MT: lista cargas com averbação RCTR-C e encerra percurso", async () => {
@@ -455,43 +379,29 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(enc).toHaveProperty("protocoloEncerramento");
   });
 
-  it("20. Comissões, Repasses & Split Pix: calcula rateio e liquida em lote no Pix Bacen", async () => {
+  it("20. Comissões fixas desativadas (410): comissões do razão na folha gravada (erp-folha.ts)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/comissoes",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalGeral).toBeGreaterThan(0);
-    expect(dados.lancamentos[0]).toHaveProperty("chavePix");
-    expect(dados.lancamentos[0]).toHaveProperty("aliquotaPercentual");
-
-    const respLote = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/comissoes/liquidar-pix",
-      payload: { lote: true },
-    });
-    expect(respLote.statusCode).toBe(200);
-    const lote = JSON.parse(respLote.body);
-    expect(lote.sucesso).toBe(true);
-    expect(lote.totalLiquidados).toBe(dados.lancamentos.length);
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/comissoes" })).statusCode).toBe(410);
   });
 
-  it("21. IA Advisor & Forecast 90d: projeta fluxo preditivo e analisa risco de liquidez", async () => {
+  it("21. IA Advisor fixo desativado (410): perguntas ao razão em erp-perguntas.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/ia-advisor/forecast?dias=60&cenario=base",
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/ia-advisor/forecast" })).statusCode).toBe(410);
+  });
+
+  it("21.1 Simulador da reforma é calculadora rotulada, sem liquidação nem partes inventadas", async () => {
+    const app = await prepararApp();
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/erp/fiscal/simular-reforma-2026",
+      payload: { valorBruto: 1000, tipoTransacao: "prestacao_servicos" },
     });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.horizonteDias).toBe(60);
-    expect(dados.projecao).toHaveProperty("saldoFinalPrevisto");
-    expect(dados.projecao.nivelRiscoLiquidez).toBe("SEGURO");
-    expect(dados.alertasCopilot.length).toBeGreaterThan(0);
+    expect(r.statusCode).toBe(200);
+    expect(r.json()).toMatchObject({ tipo: "calculadora", origem: "regra" });
+    expect(r.body).not.toMatch(/liquidado|Sicredi|CRECI|14\.285/i);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/fiscal/simular-reforma-2026", payload: {} })).statusCode,
+    ).toBe(400);
   });
 
   it("22. Retenções Tributárias Fonte & Reinf: apura INSS, ISSQN CNO e transmite DCTFWeb", async () => {
@@ -519,29 +429,9 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(transm).toHaveProperty("protocoloDctfWeb");
   });
 
-  it("23. RH & Folha de Pagamento: proventos com periculosidade NR-10 e fechamento eSocial S-1200", async () => {
+  it("23. Folha fixa desativada (410): folha gravada por competência em erp-folha.ts", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/rh/folha",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.colaboradoresQtd).toBeGreaterThanOrEqual(2);
-    expect(dados.totalProventos).toBeGreaterThan(0);
-    expect(dados.totalFgts).toBeGreaterThan(0);
-    expect(dados.colaboradores[0]).toHaveProperty("matricula");
-
-    const respFechar = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/rh/folha/fechar-esocial",
-    });
-    expect(respFechar.statusCode).toBe(200);
-    const fech = JSON.parse(respFechar.body);
-    expect(fech.sucesso).toBe(true);
-    expect(fech).toHaveProperty("reciboS1200");
-    expect(fech).toHaveProperty("fgtsDigitalGuiaPix");
+    expect((await app.inject({ method: "GET", url: "/api/admin/erp/rh/folha" })).statusCode).toBe(410);
   });
 
   it("24. Usina de Concreto CCO: lista romaneios NBR 7212 e executa pesagem computadorizada", async () => {
@@ -569,29 +459,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dos.romaneio.volumeM3).toBe(8.0);
   });
 
-  it("25. Frente de Caixa PDV Balcão Offline: gerencia contingência e sincroniza em lote na SEFAZ", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/pdv/vendas",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.totalVendas).toBeGreaterThanOrEqual(2);
-    expect(dados.pendentesSincronizacao).toBeGreaterThanOrEqual(1);
-
-    const respSinc = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/pdv/sincronizar-contingencia",
-    });
-    expect(respSinc.statusCode).toBe(200);
-    const sinc = JSON.parse(respSinc.body);
-    expect(sinc.sucesso).toBe(true);
-    expect(sinc.totalSincronizadas).toBeGreaterThanOrEqual(2);
-  });
-
-  it("26. Pacote do Contador (ZIP Mensal): compactação PKZip, SPED EFD, CSV e Guias com Pix Bacen", async () => {
+  it("26. Pacote do Contador: compactação PKZip; o pacote fixo saiu do erp-rotas", async () => {
     // Teste unitário da função montarZipBuffer
     const arquivosExemplo = [
       { nome: "relatorio.csv", conteudo: "COMPETENCIA;VALOR\n2026-11;13012.40\n" },
@@ -605,30 +473,13 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(zipBuf.toString("utf8")).toContain("xml/nfe-3290.xml");
     expect(zipBuf.toString("utf8")).toContain("SPED-FISCAL.txt");
 
-    // Teste dos endpoints Fastify
+    // O pacote com SPED, XML e guias fixos saiu do erp-rotas (agora em fiscal-erp-rotas.ts, do razão gravado).
     const app = await prepararApp();
     const respPacote = await app.inject({
       method: "GET",
       url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11",
     });
-    expect(respPacote.statusCode).toBe(200);
-    const dados = JSON.parse(respPacote.body);
-    expect(dados.sucesso).toBe(true);
-    expect(dados.competencia).toBe("2026-11");
-    expect(dados.totalArquivos).toBeGreaterThanOrEqual(6);
-    expect(dados.totalXmls).toBe(2);
-    expect(dados).toHaveProperty("sha256Integridade");
-    expect(dados).toHaveProperty("zipBase64");
-
-    // Teste do download direto binário do arquivo ZIP
-    const respDownload = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/fiscal/pacote-contador?competencia=2026-11&download=true",
-    });
-    expect(respDownload.statusCode).toBe(200);
-    expect(respDownload.headers["content-type"]).toBe("application/zip");
-    expect(respDownload.headers["content-disposition"]).toContain("Pacote-Contador-Kytto-CasaNossa-2026-11.zip");
-    expect(respDownload.rawPayload.readUInt32LE(0)).toBe(0x04034b50);
+    expect(respPacote.statusCode).toBe(404);
 
     // Teste de envio ao escritório contábil
     const respEnvio = await app.inject({
@@ -643,47 +494,16 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(envio).toHaveProperty("protocolo");
   });
 
-  it("27. Sincronização por Eventos Internos (Diretório Interno ⇄ Ultra): disparo com SHA-256 e entrega garantida", async () => {
+  it("27. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // Listagem inicial de eventos internos
-    const respList = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/listar",
-    });
-    expect(respList.statusCode).toBe(200);
-    const lista = JSON.parse(respList.body);
-    expect(lista.sucesso).toBe(true);
-    expect(lista.totalEventos).toBeGreaterThanOrEqual(2);
-    expect(lista.eventos[0]).toHaveProperty("sha256Payload");
-    expect(lista.eventos[0]).toHaveProperty("origem");
-    expect(lista.eventos[0]).toHaveProperty("destino");
-
-    // Despacho de novo evento interno: fechamento de folha Diretório Interno -> Ultra Construtora
-    const respDespacho = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/sincronizacao-eventos/despachar",
-      payload: {
-        tipo: "nossagente.rh.folha_fechada",
-        origem: "nossagente_rh",
-        destino: "ultra_operacoes",
-        aggregateId: "FOLHA-2026-11-TESTE",
-        payload: {
-          competencia: "2026-11",
-          totalColaboradores: 45,
-          totalLiquidoCentavos: 11250000,
-          fgtsDigitalPix: "00020126580014br.gov.bcb.pix...",
-        },
-      },
-    });
-    expect(respDespacho.statusCode).toBe(200);
-    const despacho = JSON.parse(respDespacho.body);
-    expect(despacho.sucesso).toBe(true);
-    expect(despacho.evento.tipo).toBe("nossagente.rh.folha_fechada");
-    expect(despacho.evento.origem).toBe("nossagente_rh");
-    expect(despacho.evento.destino).toBe("ultra_operacoes");
-    expect(despacho.evento.estado).toBe("entregue");
-    expect(despacho.evento).toHaveProperty("sha256Payload");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
 
   it("28. DRE Gerencial Avançada (CPC / Lei 6.404/76), EBITDA e Ponto de Equilíbrio: valida cálculo contábil multinível", async () => {
@@ -952,32 +772,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosFinalizar.eventoDespachado.destino).toBe("nossagente_rh");
   });
 
-  it("35. Console do Barramento de Eventos Internos: métricas de latência e reprocessamento garantido", async () => {
+  it("35. Barramento em memória saiu: eventos do ERP no outbox persistido (erp-eventos.ts)", async () => {
     const app = await prepararApp();
-
-    // 1. Dashboard de eventos
-    const respDash = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/sincronizacao-eventos/dashboard",
-    });
-    expect(respDash.statusCode).toBe(200);
-    const dadosDash = JSON.parse(respDash.body);
-    expect(dadosDash.sucesso).toBe(true);
-    expect(dadosDash.metricas.taxaEntregaPct).toBe(100.0);
-    expect(dadosDash.metricas.conexoesAtivas.length).toBe(3);
-    expect(dadosDash.ultimosEventos.length).toBeGreaterThanOrEqual(1);
-
-    // 2. Reprocessamento garantido
-    const primeiroEvt = dadosDash.ultimosEventos[0];
-    const respReproc = await app.inject({
-      method: "POST",
-      url: `/api/admin/erp/sincronizacao-eventos/reprocessar/${primeiroEvt.id}`,
-    });
-    expect(respReproc.statusCode).toBe(200);
-    const dadosReproc = JSON.parse(respReproc.body);
-    expect(dadosReproc.sucesso).toBe(true);
-    expect(dadosReproc.evento.estado).toBe("entregue");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/sincronizacao-eventos/listar"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/despachar"],
+      ["GET", "/api/admin/erp/sincronizacao-eventos/dashboard"],
+      ["POST", "/api/admin/erp/sincronizacao-eventos/reprocessar/evt-01"],
+    ] as const) {
+      expect((await app.inject({ method, url })).statusCode, url).toBe(410);
+    }
   });
+
   it("36. Multi-Empresa Tenant: Cadastro Fiscal com IM 33102 de Stallone Nutre Sport (Estralo) e Notificação PMT 231836", async () => {
     const app = await prepararApp();
 
@@ -1030,87 +836,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosAtualizar.eventoDespachado.destino).toBe("nossagente_rh");
     expect(dadosAtualizar.eventoDespachado.payload.inscricaoMunicipal).toBe("33102");
   });
-  it("37. Emissão de Notas Fiscais com Valores Simbólicos (R$ 1,00 e R$ 0,01): homologação SEFAZ-MT e Tangará da Serra com eventos internos", async () => {
+  it("37. Notas fiscais saíram da lista na memória: emissão real só pela Focus NFe (fiscal-erp-rotas.ts)", async () => {
     const app = await prepararApp();
-
-    // 1. Listagem de notas fiscais com filtro de valores simbólicos
-    const respNotas = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/notas?somenteSimbolicas=true",
-    });
-    expect(respNotas.statusCode).toBe(200);
-    const dadosNotas = JSON.parse(respNotas.body);
-    expect(dadosNotas.sucesso).toBe(true);
-    expect(dadosNotas.total).toBeGreaterThanOrEqual(2);
-    expect(dadosNotas.notas.every((n: any) => n.valorSimbolico)).toBe(true);
-
-    // 2. Emissão de NFS-e com valor simbólico de R$ 1,00 para E. P. DE SOUZA LTDA (IM: 33102)
-    const respEmitir1Real = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/notas/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        tipo: "NFS-e",
-        cliente: "Secretaria de Fazenda / Homologação Teste SEFAZ-MT",
-        documento: "56.099.531/0001-38",
-        servicoOuItem:
-          "[HOMOLOGAÇÃO / VALOR SIMBÓLICO] Teste técnico de integração fiscal com valor simbólico de R$ 1,00",
-        valorBruto: 1.0,
-        valorSimbolico: true,
-        finalidade: "simbolico_teste",
-        ambiente: "homologacao",
-      },
-    });
-    expect(respEmitir1Real.statusCode).toBe(200);
-    const dadosEmitir1Real = JSON.parse(respEmitir1Real.body);
-    expect(dadosEmitir1Real.sucesso).toBe(true);
-    expect(dadosEmitir1Real.nota.valorBruto).toBe(1.0);
-    expect(dadosEmitir1Real.nota.valorSimbolico).toBe(true);
-    expect(dadosEmitir1Real.nota.imEmitente).toBe("33102");
-    expect(dadosEmitir1Real.nota.cnpjEmitente).toBe("56.099.531/0001-38");
-    expect(dadosEmitir1Real.nota.status).toBe("AUTORIZADA");
-    expect(dadosEmitir1Real.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_emitida");
-    expect(dadosEmitir1Real.eventoDespachado.destino).toBe("nossagente_rh");
-    expect(dadosEmitir1Real.eventoDespachado.payload.valorBruto).toBe(1.0);
-
-    // 3. Emissão de NF-e Mod 55 com valor simbólico de R$ 0,01 (centavo simbólico)
-    const respEmitirCentavo = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/notas/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        tipo: "NF-e Mod 55",
-        cliente: "Suple Forc Nutrição & Treinamento Ltda",
-        documento: "56.099.531/0001-38",
-        servicoOuItem: "[VALOR SIMBÓLICO] Remessa em bonificação / amostra técnica com valor de 1 centavo (CFOP 5.910)",
-        valorBruto: 0.01,
-        valorSimbolico: true,
-        finalidade: "bonificacao",
-        ambiente: "homologacao",
-      },
-    });
-    expect(respEmitirCentavo.statusCode).toBe(200);
-    const dadosEmitirCentavo = JSON.parse(respEmitirCentavo.body);
-    expect(dadosEmitirCentavo.sucesso).toBe(true);
-    expect(dadosEmitirCentavo.nota.valorBruto).toBe(0.01);
-    expect(dadosEmitirCentavo.nota.ieEmitente).toBe("13.456.789-0");
-    expect(dadosEmitirCentavo.nota.xml).toContain("<vNF>0.01</vNF>");
-    expect(dadosEmitirCentavo.nota.xml).toContain("<tpAmb>2</tpAmb>");
-
-    // 4. Cancelamento de nota fiscal com justificativa regulamentar SEFAZ
-    const notaId = dadosEmitir1Real.nota.id;
-    const respCancelar = await app.inject({
-      method: "POST",
-      url: `/api/erp/fiscal/notas/${notaId}/cancelar`,
-      payload: {
-        justificativa: "Cancelamento de nota fiscal teste emitida em ambiente de homologação com valor simbólico.",
-      },
-    });
-    expect(respCancelar.statusCode).toBe(200);
-    const dadosCancelar = JSON.parse(respCancelar.body);
-    expect(dadosCancelar.sucesso).toBe(true);
-    expect(dadosCancelar.nota.status).toBe("CANCELADA");
-    expect(dadosCancelar.eventoDespachado.tipo).toBe("fiscal.nota_fiscal_cancelada");
+    for (const [method, url] of [
+      ["GET", "/api/erp/fiscal/notas"],
+      ["POST", "/api/erp/fiscal/notas/emitir"],
+      ["POST", "/api/erp/fiscal/notas/nf-prd-001/cancelar"],
+      ["POST", "/api/erp/fiscal/nfe/emitir"],
+      ["POST", "/api/erp/fiscal/nfce/emitir"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        404,
+      );
   });
   it("38. Monitor de WebServices SEFAZ-MT e Emissão Avançada de NF-e Mod 55 e NFC-e Mod 65 com QR-Code em Produção", async () => {
     const app = await prepararApp();
@@ -1125,69 +862,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosStatus.sucesso).toBe(true);
     expect(dadosStatus.statusGeral).toBe("OPERACIONAL_100_PCT");
     expect(dadosStatus.servicos.length).toBeGreaterThanOrEqual(7);
-
-    // 2. Emissão de NF-e Mod 55 completa em PRD para Stallone Nutre Sport (E. P. DE SOUZA - IM: 33102, IE: 13.456.789-0)
-    const respNfe = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/nfe/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        destinatarioNome: "Academia Pantanal Fitness Ltda",
-        destinatarioDoc: "41.982.341/0001-19",
-        ambiente: "producao",
-        itens: [
-          {
-            descricao: "Suplemento Whey Protein Isolado 900g Baunilha",
-            ncm: "2106.90.90",
-            cfop: "5.102",
-            quantidade: 10,
-            valorUnitario: 180.0,
-            valorTotal: 1800.0,
-          },
-          {
-            descricao: "Creatina Creapure 300g Micronizada",
-            ncm: "2106.90.90",
-            cfop: "5.102",
-            quantidade: 5,
-            valorUnitario: 120.0,
-            valorTotal: 600.0,
-          },
-        ],
-        valorFrete: 50.0,
-      },
-    });
-    expect(respNfe.statusCode).toBe(200);
-    const dadosNfe = JSON.parse(respNfe.body);
-    expect(dadosNfe.sucesso).toBe(true);
-    expect(dadosNfe.nota.tipo).toBe("NF-e Mod 55");
-    expect(dadosNfe.nota.valorBruto).toBe(2450.0);
-    expect(dadosNfe.chaveAcesso).toHaveLength(44);
-    expect(dadosNfe.nota.imEmitente).toBe("33102");
-    expect(dadosNfe.nota.ieEmitente).toBe("13.456.789-0");
-    expect(dadosNfe.eventoDespachado.tipo).toBe("fiscal.nfe_emitida_prd");
-    expect(dadosNfe.eventoDespachado.destino).toBe("ultra_operacoes");
-
-    // 3. Emissão de NFC-e Mod 65 para PDV Balcão com QR-Code Oficial SEFAZ-MT
-    const respNfce = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/nfce/emitir",
-      payload: {
-        empresaId: "emp-estralo",
-        valorTotal: 85.5,
-        formaPagamento: "Pix Bacen",
-        consumidorNome: "Carlos Eduardo Silva",
-        consumidorCpf: "034.882.109-88",
-        ambiente: "producao",
-        descricao: "Barra de Proteína Suple Forc + Bebida Isotônica",
-      },
-    });
-    expect(respNfce.statusCode).toBe(200);
-    const dadosNfce = JSON.parse(respNfce.body);
-    expect(dadosNfce.sucesso).toBe(true);
-    expect(dadosNfce.nota.tipo).toBe("NFC-e Mod 65");
-    expect(dadosNfce.qrCodeUrl).toContain("sefaz.mt.gov.br/nfce/consultaqr");
-    expect(dadosNfce.cupomTermicoDanfe.larguraMm).toBe(80);
-    expect(dadosNfce.eventoDespachado.tipo).toBe("fiscal.nfce_emitida_prd");
   });
 
   it("39. Carta de Correção Eletrônica (CC-e) e Inutilização de Faixa Fiscal na SEFAZ-MT com Barramento de Eventos", async () => {
@@ -1233,46 +907,16 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosInut.eventoDespachado.tipo).toBe("fiscal.numeracao_inutilizada");
   });
 
-  it("40. Gestão de Certificados Digitais A1 (ICP-Brasil) multi-tenant e ativação para assinaturas fiscais", async () => {
+  it("40. Certificados A1 saíram da lista na memória: cofre por empresa com KMS em fiscal-erp-rotas.ts", async () => {
     const app = await prepararApp();
-
-    // 1. Listar certificados digitais
-    const respList = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/certificados?empresaId=emp-estralo",
-    });
-    expect(respList.statusCode).toBe(200);
-    const dadosList = JSON.parse(respList.body);
-    expect(dadosList.sucesso).toBe(true);
-    expect(dadosList.certificados.length).toBeGreaterThanOrEqual(1);
-    const certEstralo = dadosList.certificados[0];
-    expect(certEstralo.cnpjTitular).toBe("56.099.531/0001-38");
-    expect(certEstralo.emissor).toContain("ICP-Brasil");
-
-    // 2. Upload e validação de novo certificado com senha
-    const respUpload = await app.inject({
-      method: "POST",
-      url: "/api/erp/fiscal/certificados/upload",
-      payload: {
-        empresaId: "emp-estralo",
-        senha: "senha-segura-pfx-2026",
-      },
-    });
-    expect(respUpload.statusCode).toBe(200);
-    const dadosUpload = JSON.parse(respUpload.body);
-    expect(dadosUpload.sucesso).toBe(true);
-    expect(dadosUpload.certificado.status).toBe("ATIVO");
-    expect(dadosUpload.eventoDespachado.tipo).toBe("fiscal.certificado_atualizado");
-
-    // 3. Ativar certificado
-    const respAtivar = await app.inject({
-      method: "POST",
-      url: `/api/erp/fiscal/certificados/${dadosUpload.certificado.id}/ativar`,
-    });
-    expect(respAtivar.statusCode).toBe(200);
-    const dadosAtivar = JSON.parse(respAtivar.body);
-    expect(dadosAtivar.sucesso).toBe(true);
-    expect(dadosAtivar.certificado.ativoParaAssinatura).toBe(true);
+    for (const [method, url] of [
+      ["GET", "/api/erp/fiscal/certificados"],
+      ["POST", "/api/erp/fiscal/certificados/upload"],
+      ["POST", "/api/erp/fiscal/certificados/cert-1/ativar"],
+    ] as const)
+      expect((await app.inject({ method, url, payload: method === "POST" ? {} : undefined })).statusCode, url).toBe(
+        404,
+      );
   });
 
   it("41. Envio de Comprovante Fiscal e Cobrança via WhatsApp oficial com disparo de evento interno", async () => {
@@ -1359,28 +1003,6 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosCalcObra.ibpt.estadual).toBe(170.0);
   });
 
-  it("43. Fechamento Diário: executa ajuste contábil de quebra e sobra de caixa com contrapartida", async () => {
-    const app = await prepararApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/admin/fechamento-diario/ajuste-quebra",
-      payload: {
-        caixaId: "cx-1",
-        tipo: "quebra",
-        valor: 15.5,
-        motivo: "Diferença de troco miúdo no caixa balcão loja Centro",
-        supervisor: "Mariana Costa · Controladoria",
-      },
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.ajuste.tipo).toBe("quebra");
-    expect(dados.ajuste.valor).toBe(15.5);
-    expect(dados.ajuste.contaDebito).toContain("Despesas com Quebra de Caixa");
-    expect(dados.ajuste.lancamentoRazaoId).toBeDefined();
-  });
-
   it("44. Fechamento Mensal: consulta apuração e executa bloqueio formal de período contábil", async () => {
     const app = await prepararApp();
     const respGet = await app.inject({
@@ -1406,28 +1028,18 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
     expect(dadosBloq.hashAuditoriaSha256).toBeDefined();
   });
 
-  it("45. Fechamento Consolidado: apura resultado multi-empresa de TODAS as 4 empresas do grupo e homologa ata", async () => {
+  it("45. Fechamento consolidado fixo e ata inventada saíram (consolidação vem do razão)", async () => {
     const app = await prepararApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/admin/erp/fechamento-consolidado?competencia=2026-11",
-    });
-    expect(resp.statusCode).toBe(200);
-    const dados = JSON.parse(resp.body);
-    expect(dados.ok).toBe(true);
-    expect(dados.empresas.length).toBe(4);
-    expect(dados.consolidado.totalEliminacoesIntercompany).toBeGreaterThan(0);
-    expect(dados.consolidado.saldoTotalDisponibilidadesBancarias).toBeGreaterThan(1000000);
-
-    const respHomolog = await app.inject({
-      method: "POST",
-      url: "/api/admin/erp/fechamento-consolidado/homologar",
-      payload: { competencia: "2026-11" },
-    });
-    expect(respHomolog.statusCode).toBe(200);
-    const dadosHomolog = JSON.parse(respHomolog.body);
-    expect(dadosHomolog.ok).toBe(true);
-    expect(dadosHomolog.ataNumero).toContain("ATA-CONSOLIDA-KYTTO");
+    for (const [method, url] of [
+      ["GET", "/api/admin/erp/fechamento-consolidado?competencia=2026-11"],
+      ["POST", "/api/admin/erp/fechamento-consolidado/homologar"],
+      ["GET", "/api/admin/erp/fechamento-consolidado/eliminacoes"],
+      ["GET", "/api/erp/contabil/balancete-consolidado-grupo"],
+    ] as const) {
+      const r = await app.inject({ method, url, payload: method === "POST" ? {} : undefined });
+      expect(r.statusCode, url).toBe(410);
+      expect(r.json().erro).toContain("/api/admin/razao/consolidado");
+    }
   });
 
   it("46. Inadimplência & PDD: analisa custo por negócio e recalcula matriz IFRS 9 / CPC 48", async () => {
@@ -1493,7 +1105,7 @@ describe("ERP Integrado Kytto - Suíte de Rotas e Módulos", () => {
 });
 
 describe("ERP protegido pela sessão da equipe", () => {
-  it("nenhuma rota do ERP responde sem login e certificado digital exige administrador", async () => {
+  it("nenhuma rota do ERP responde sem login", async () => {
     const { registrarErpProtegido } = await import("./erp-rotas.ts");
     const app = Fastify();
     const sessoes: Record<string, { permissoes: string[] }> = {
@@ -1504,8 +1116,8 @@ describe("ERP protegido pela sessão da equipe", () => {
     for (const [method, url] of [
       ["GET", "/api/erp/agro/fazendas"],
       ["GET", "/api/erp/holding/governanca"],
-      ["POST", "/api/erp/fiscal/nfe/emitir"],
-      ["POST", "/api/erp/fiscal/certificados/upload"],
+      ["POST", "/api/erp/fiscal/cce/emitir"],
+      ["POST", "/api/erp/fiscal/inutilizacao"],
       ["POST", "/api/admin/erp/comissoes/liquidar-pix"],
       ["POST", "/api/erp/fiscal/whatsapp/enviar-comprovante"],
     ] as const)
@@ -1515,18 +1127,8 @@ describe("ERP protegido pela sessão da equipe", () => {
     expect(
       (await app.inject({ url: "/api/erp/agro/fazendas", headers: { authorization: "Bearer equipe" } })).statusCode,
     ).toBe(200);
-    expect(
-      (
-        await app.inject({
-          method: "POST",
-          url: "/api/erp/fiscal/certificados/upload",
-          headers: { authorization: "Bearer equipe" },
-          payload: {},
-        })
-      ).statusCode,
-    ).toBe(403);
     for (const url of [
-      "/api/erp/fiscal/nfe/emitir",
+      "/api/erp/fiscal/cce/emitir",
       "/api/erp/balanca-romaneios/pesar",
       "/api/admin/erp/comissoes/liquidar-pix",
     ]) {

@@ -30,6 +30,14 @@ async function montar() {
         return { tenantId: TENANT, usuarioId: "u-b", permissoes: ["*"], site: "outra", expiraEm: 0 };
       if (cab === "Bearer leitor")
         return { tenantId: TENANT, usuarioId: "u-l", permissoes: ["financeiro.ler"], site: "casanova", expiraEm: 0 };
+      if (cab === "Bearer admin")
+        return {
+          tenantId: TENANT,
+          usuarioId: "u-adm",
+          permissoes: ["financeiro.admin"],
+          site: "casanova",
+          expiraEm: 0,
+        };
       if (cab === "Bearer sem")
         return { tenantId: TENANT, usuarioId: "u-s", permissoes: ["imoveis.ver"], site: "casanova", expiraEm: 0 };
       return null;
@@ -151,6 +159,7 @@ describe("razão do ERP gravado por empresa", () => {
 
   it("isola as empresas e consolida o grupo", async () => {
     const { app, h } = await montar();
+    const adm = { authorization: "Bearer admin" };
     for (const [cab, valor] of [
       ["Bearer fin", 500],
       ["Bearer outra", 200],
@@ -168,7 +177,14 @@ describe("razão do ERP gravado por empresa", () => {
         },
       });
     expect((await app.inject({ url: "/api/admin/razao/lancamentos", headers: h })).json()).toHaveLength(1);
-    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: h })).json();
+    // Consolidar o grupo expõe o razão das outras empresas: só a administração financeira.
+    for (const cab of ["Bearer fin", "Bearer leitor"])
+      for (const rota of ["consolidado", "balancete-consolidado"])
+        expect(
+          (await app.inject({ url: `/api/admin/razao/${rota}?mesAno=2026-11`, headers: { authorization: cab } }))
+            .statusCode,
+        ).toBe(403);
+    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: adm })).json();
     expect(c.empresas).toHaveLength(2);
     expect(c.total.faturamentoBruto).toBe(700);
   });
@@ -252,5 +268,205 @@ describe("razão do ERP gravado por empresa", () => {
     expect(
       (await app.inject({ method: "DELETE", url: `/api/admin/razao/lancamentos/${l[0].id}`, headers: h })).statusCode,
     ).toBe(409);
+  });
+});
+
+/** Linha de largura fixa a partir de [posição 1-indexada, valor]. */
+function linhaFixa(largura: number, campos: Array<[number, string]>) {
+  const l = Array.from({ length: largura }, () => " ");
+  for (const [ini, v] of campos) for (let i = 0; i < v.length; i++) l[ini - 1 + i] = v[i]!;
+  return l.join("");
+}
+function retornoCnab240(nossoNumero: string, pagoCentavos: number, ocorrencia = "06") {
+  const n = (v: number, t: number) => String(v).padStart(t, "0");
+  return [
+    linhaFixa(240, [
+      [1, "748"],
+      [4, "0000"],
+      [8, "0"],
+      [144, "18112026"],
+    ]),
+    linhaFixa(240, [
+      [1, "748"],
+      [8, "3"],
+      [14, "T"],
+      [16, ocorrencia],
+      [38, nossoNumero.padEnd(20)],
+      [82, n(pagoCentavos, 15)],
+    ]),
+    linhaFixa(240, [
+      [1, "748"],
+      [8, "3"],
+      [14, "U"],
+      [16, ocorrencia],
+      [78, n(pagoCentavos, 15)],
+      [138, "17112026"],
+      [146, "18112026"],
+    ]),
+    linhaFixa(240, [
+      [1, "748"],
+      [8, "9"],
+    ]),
+  ].join("\r\n");
+}
+
+describe("conciliação por retorno CNAB", () => {
+  it("exige sessão e grava por empresa: a outra empresa não vê as linhas", async () => {
+    const { app, h } = await montar();
+    expect(
+      (await app.inject({ method: "POST", url: "/api/admin/razao/conciliacao/upload-cnab", payload: {} })).statusCode,
+    ).toBe(401);
+    const conta = (
+      await app.inject({
+        method: "POST",
+        url: "/api/admin/razao/contas-bancarias",
+        headers: h,
+        payload: { nome: "Cobrança", banco: "Banco 748" },
+      })
+    ).json();
+    const imp = await app.inject({
+      method: "POST",
+      url: "/api/admin/razao/conciliacao/upload-cnab",
+      headers: h,
+      payload: { contaId: conta.id, conteudo: retornoCnab240("123", 10000) },
+    });
+    expect(imp.json()).toMatchObject({ layout: "cnab240", importadas: 1 });
+    const outra = (
+      await app.inject({ url: "/api/admin/razao/conciliacao/linhas", headers: { authorization: "Bearer outra" } })
+    ).json();
+    expect(outra).toEqual([]);
+  });
+
+  it("sugere pelo nosso número, não baixa sozinho e concilia quando a equipe confirma", async () => {
+    const { app, h } = await montar();
+    const conta = (
+      await app.inject({
+        method: "POST",
+        url: "/api/admin/razao/contas-bancarias",
+        headers: h,
+        payload: { nome: "Cobrança", banco: "Banco 748" },
+      })
+    ).json();
+    const criar = async (valor: number, documentoRef: string) =>
+      (
+        await app.inject({
+          method: "POST",
+          url: "/api/admin/razao/lancamentos",
+          headers: h,
+          payload: {
+            tipo: "receita",
+            categoria: "Serviços prestados",
+            descricao: faker.commerce.productName(),
+            valor,
+            vencimento: "2026-10-01",
+            documentoRef,
+          },
+        })
+      ).json().lancamentos[0];
+    // Mesmo valor nos dois: só o nosso número diz qual é o título.
+    await criar(250.5, "000999");
+    const alvo = await criar(250.5, "000123");
+    const imp = await app.inject({
+      method: "POST",
+      url: "/api/admin/razao/conciliacao/upload-cnab",
+      headers: h,
+      payload: {
+        contaId: conta.id,
+        conteudo: [retornoCnab240("00000000000123", 25050), retornoCnab240("777", 1000, "02")].join("\r\n"),
+      },
+    });
+    expect(imp.statusCode).toBe(200);
+    expect(imp.json()).toMatchObject({ importadas: 1 });
+    const linhas = (await app.inject({ url: "/api/admin/razao/conciliacao/linhas", headers: h })).json();
+    expect(linhas).toHaveLength(1);
+    expect(linhas[0]).toMatchObject({
+      origemArquivo: "cnab240",
+      dataTransacao: "2026-11-18",
+      valor: 250.5,
+      sugestaoLancamentoId: alvo.id,
+      scoreConfianca: 100,
+    });
+    // Nada foi baixado só por importar.
+    const antes = (await app.inject({ url: "/api/admin/razao/lancamentos?status=pago", headers: h })).json();
+    expect(antes).toEqual([]);
+    const r = await app.inject({
+      method: "POST",
+      url: `/api/admin/razao/conciliacao/linhas/${encodeURIComponent(linhas[0].id)}/conciliar`,
+      headers: h,
+      payload: { lancamentoId: alvo.id },
+    });
+    expect(r.statusCode).toBe(200);
+    const pagos = (await app.inject({ url: "/api/admin/razao/lancamentos?status=pago", headers: h })).json();
+    expect(pagos).toHaveLength(1);
+    expect(pagos[0]).toMatchObject({ id: alvo.id, dataPagamento: "2026-11-18" });
+    expect(pagos[0].autenticacaoBancaria).toMatch(/^CNAB /);
+  });
+});
+
+describe("consolidação com eliminação intercompany", () => {
+  it("elimina o que uma empresa do grupo lançou contra a outra e monta o balancete do razão", async () => {
+    const { app, h } = await montar();
+    const outra = { authorization: "Bearer outra" };
+    const adm = { authorization: "Bearer admin" };
+    expect((await app.inject({ url: "/api/admin/razao/balancete-consolidado" })).statusCode).toBe(401);
+    const lancar = (headers: Record<string, string>, payload: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url: "/api/admin/razao/lancamentos",
+        headers,
+        payload: { vencimento: "2026-11-10", descricao: faker.commerce.productName(), ...payload },
+      });
+    // Contraparte do grupo não pode ser a própria empresa.
+    expect(
+      (
+        await lancar(h, {
+          tipo: "receita",
+          categoria: "Serviços prestados",
+          valor: 1,
+          contraparteGrupoEmpresaId: "emp-a",
+        })
+      ).statusCode,
+    ).toBe(400);
+    await lancar(h, { tipo: "receita", categoria: "Serviços prestados", valor: 500 });
+    await lancar(h, {
+      tipo: "receita",
+      categoria: "Serviços prestados",
+      valor: 100,
+      contraparteGrupoEmpresaId: "emp-b",
+    });
+    await lancar(outra, {
+      tipo: "despesa",
+      categoria: "Repasses a técnicos e parceiros",
+      valor: 80,
+      contraparteGrupoEmpresaId: "emp-a",
+    });
+
+    const c = (await app.inject({ url: "/api/admin/razao/consolidado?mesAno=2026-11", headers: adm })).json();
+    expect(c.totalSemEliminacao.faturamentoBruto).toBe(600);
+    expect(c.total.faturamentoBruto).toBe(500);
+    expect(c.total.lucroLiquido).toBe(500);
+    expect(c.eliminacoes).toEqual([
+      expect.objectContaining({
+        receitaDe: "emp-a",
+        despesaDe: "emp-b",
+        receitaEliminada: 100,
+        despesaEliminada: 80,
+        divergencia: 20,
+      }),
+    ]);
+
+    const b = (await app.inject({ url: "/api/admin/razao/balancete-consolidado?mesAno=2026-11", headers: adm })).json();
+    const servicos = b.linhas.find((l: { categoria: string }) => l.categoria === "Serviços prestados");
+    expect(servicos).toMatchObject({
+      natureza: "credora",
+      porEmpresa: { "emp-a": 600, "emp-b": 0 },
+      soma: 600,
+      eliminacao: 100,
+      consolidado: 500,
+    });
+    const repasse = b.linhas.find((l: { categoria: string }) => l.categoria === "Repasses a técnicos e parceiros");
+    expect(repasse).toMatchObject({ natureza: "devedora", soma: 80, eliminacao: 80, consolidado: 0 });
+    expect(b.totais.credoras).toEqual({ soma: 600, eliminacao: 100, consolidado: 500 });
+    expect(b.disponibilidades).toHaveLength(2);
   });
 });

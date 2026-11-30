@@ -302,6 +302,9 @@ export function criarModuloDados(config: {
       "construtora.custo.lancado": (e) => projetar(e as EventoProjecao, "compra"),
       "construtora.medicao.aprovada": (e) => projetar(e as EventoProjecao, "medicao"),
       "construtora.unidade.salva": (e) => projetar(e as EventoProjecao, "imovel"),
+      // ERP operacional (PDV e compras): só identificador, situação e valor, pelo outbox do barramento.
+      "erp.venda.registrada": (e) => projetar(e as EventoProjecao, "venda"),
+      "erp.compra.recebida": (e) => projetar(e as EventoProjecao, "compra"),
     },
   });
   return { modulo, router: dadosRouter, cerebro };

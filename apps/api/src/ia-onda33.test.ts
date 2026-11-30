@@ -19,7 +19,7 @@ import {
   precificar,
 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada, type TaxaParaSimulacao } from "./imobiliaria-avancada-onda32.ts";
-import { registrarRotasResolveIa, TABELA_RESOLVE } from "./resolve-ia-onda32.ts";
+import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
 
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const EMPRESA = "22222222-2222-4222-8222-222222222222";
@@ -135,6 +135,16 @@ describe("IA da onda 33: funções", () => {
   });
 
   it("o modelo só escolhe itens da tabela; o preço vem da tabela com BDI", () => {
+    const TABELA_RESOLVE = [
+      {
+        codigo: "ELE-01",
+        descricao: "Troca de disjuntor",
+        unidade: "un",
+        custoMaterialCentavos: 2850,
+        custoMaoObraCentavos: 5500,
+        categoria: "eletrica",
+      },
+    ];
     const codigo = TABELA_RESOLVE[0]!.codigo;
     const escolha = lerEscolhaItens(
       `{"itens":[{"codigo":"${codigo}","quantidade":2},{"codigo":"INVENTADO","quantidade":1}],"diagnostico":"disjuntor","severidade":"Urgente","perguntas":[]}`,
@@ -230,13 +240,9 @@ describe("IA da onda 33: rotas", () => {
     "/api/imobiliaria/marketing/gerar-roteiro-video-ia",
     "/api/corretor/notificacoes/registrar-push",
     "/api/corretor/notificacoes/enviar-teste",
-    "/api/erp/resolve/ia/orcamento-express",
-    "/api/resolve/ia/orcamento-express",
     "/api/erp/resolve/ia/despacho-geointeligente",
-    "/api/erp/resolve/imobiliaria/chamados-locacao",
+    // Orçamento express e chamados da locação foram para resolve-whatsapp.ts e resolve-locacao.ts (testes próprios).
     "/api/erp/resolve/ia/chat-diagnostico",
-    "/api/erp/resolve/financeiro/repasses-pix",
-    "/api/erp/resolve/fiscal/emitir-nfse",
   ];
 
   it("todas as rotas recusam quem não está logado (antes respondiam a qualquer um)", async () => {
@@ -365,26 +371,6 @@ describe("IA da onda 33: rotas", () => {
     expect((await post(app, "/api/corretor/notificacoes/enviar-teste")).statusCode).toBe(501);
   });
 
-  it("orçamento express: o Cérebro escolhe itens; sem chave Pix, avisa em vez de gerar Pix falso", async () => {
-    const codigo = TABELA_RESOLVE[1]!.codigo;
-    const { app } = montar(["erp.catalogo.gravar"], {
-      executar: async () => ({
-        texto: `{"itens":[{"codigo":"${codigo}","quantidade":1}],"diagnostico":"vazamento","severidade":"Alta","perguntas":["Onde fica?"]}`,
-      }),
-    });
-    const r = (
-      await post(app, "/api/erp/resolve/ia/orcamento-express", {
-        bairro: "Centro",
-        descricaoPatologia: "cano pingando",
-      })
-    ).json();
-    expect(r.iaReal).toBe(true);
-    expect(r.itens[0].codigo).toBe(codigo);
-    expect(r.deslocamentoCentavos).toBe(0);
-    expect(r.pixCopiaECola).toBeNull();
-    expect(r.avisos.join(" ")).toContain("Pix");
-  });
-
   it("triagem: emergência continua com a instrução de segurança mesmo quando o modelo responde", async () => {
     const { app } = montar(["erp.catalogo.gravar"], {
       executar: async () => ({ texto: '{"categoria":"hidraulica","urgencia":"normal","resposta":"Qual seu bairro?"}' }),
@@ -396,21 +382,5 @@ describe("IA da onda 33: rotas", () => {
     expect(r.triagem.urgencia).toBe("emergencia");
     expect(r.triagem.resposta).toContain("registro");
     expect(r.triagem.resposta).toContain("Qual seu bairro?");
-  });
-
-  it("NFS-e pela rota: rascunho, nunca número de nota", async () => {
-    const { app } = montar(["fiscal.rascunho.gravar"]);
-    const r = (
-      await post(app, "/api/erp/resolve/fiscal/emitir-nfse", {
-        ordemProtocolo: "RES-1",
-        tomadorNome: fakerPT_BR.person.fullName(),
-        tomadorCpfCnpj: fakerPT_BR.string.numeric(11),
-        tomadorEmail: fakerPT_BR.internet.email(),
-        descricaoServico: "Troca de disjuntor",
-        valorServicoCentavos: 10000,
-      })
-    ).json();
-    expect(r.nfse.numeroNfse).toBeNull();
-    expect(r.nfse.transmitida).toBe(false);
   });
 });

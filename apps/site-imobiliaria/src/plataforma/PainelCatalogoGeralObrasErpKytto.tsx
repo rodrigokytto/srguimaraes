@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { buscarCatalogo, type ItemCatalogoFiscal } from "../lib/catalogoObras";
 import { decomporTributosMaoDeObra, type ServicoResolve, salvarOuCriarServico } from "../lib/catalogoServicosStorage";
 import { reais } from "../lib/formato";
+import { carregarSinapiResolve, type ReferenciaSinapiResolve, sinapiParaItemCatalogo } from "../lib/resolveApi";
 
 interface PainelCatalogoGeralProps {
   onNotificar?: (msg: string) => void;
@@ -29,24 +30,21 @@ export default function PainelCatalogoGeralObrasErpKytto({
   const [popularPromocao, setPopularPromocao] = useState(false);
   const [tempoEstimadoPromocao, setTempoEstimadoPromocao] = useState("2h");
 
-  // Carregar dados de 7.501 itens
+  // Tabela SINAPI vigente gravada no servidor (mês e fonte); sem carga, a lista fica vazia e a tela diz isso.
+  const [referencia, setReferencia] = useState<ReferenciaSinapiResolve | null>(null);
   useEffect(() => {
+    const controle = new AbortController();
     setCarregando(true);
-    fetch("/dados/catalogo-resolve-completo-7500.json")
-      .then((res) => {
-        if (!res.ok) throw new Error("Falha ao ler catálogo completo");
-        return res.json();
+    carregarSinapiResolve(controle.signal)
+      .then(({ referencia: ref, itens: lista }) => {
+        setReferencia(ref);
+        setItens(ref ? lista.map((i) => sinapiParaItemCatalogo(i, ref)) : []);
       })
-      .then((dados: ItemCatalogoFiscal[]) => {
-        if (Array.isArray(dados)) {
-          setItens(dados);
-        }
-        setCarregando(false);
-      })
-      .catch((err) => {
-        console.warn("Aviso ao carregar 7500 itens:", err);
-        setCarregando(false);
+      .catch(() => setItens([]))
+      .finally(() => {
+        if (!controle.signal.aborted) setCarregando(false);
       });
+    return () => controle.abort();
   }, []);
 
   // Busca e filtragem
@@ -131,14 +129,14 @@ export default function PainelCatalogoGeralObrasErpKytto({
       .slice(0, 1000)
       .map(
         (it) =>
-          `"${it.cod}";"${it.tipo}";"${it.cat}";"${it.desc.replace(/"/g, '""')}";"${it.un}";"${it.preco}";"${it.ncm}";"${it.lc116 || ""}";"${it.cnae || ""}";"${it.issqn || 2}";"${it.cfop || ""}";"${it.conta || ""}"`,
+          `"${it.cod}";"${it.tipo}";"${it.cat}";"${it.desc.replace(/"/g, '""')}";"${it.un}";"${it.preco}";"${it.ncm}";"${it.lc116 || ""}";"${it.cnae || ""}";"${it.issqn || ""}";"${it.cfop || ""}";"${it.conta || ""}"`,
       )
       .join("\n");
     const blob = new Blob([`\uFEFF${cabecalho}${linhas}`], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `acervo_completo_obras_7500_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.download = `referencia_sinapi_${referencia?.mes ?? "sem-carga"}_${new Date().toISOString().slice(0, 10)}.csv`;
     link.click();
     URL.revokeObjectURL(url);
     onNotificar?.("Exportados até 1.000 itens do acervo para CSV!");
@@ -172,18 +170,21 @@ export default function PainelCatalogoGeralObrasErpKytto({
                 fontWeight: 800,
               }}
             >
-              ACERVO NACIONAL SINAPI-MT / SEINFRA / TCPO
+              REFERÊNCIA SINAPI GRAVADA PELA EQUIPE
             </span>
-            <span style={{ color: "#93c5fd", fontSize: 12 }}>Tributação Oficial Tangará da Serra (MT)</span>
+            <span style={{ color: "#93c5fd", fontSize: 12 }}>
+              {referencia
+                ? `${referencia.uf} ${referencia.mes} · fonte: ${referencia.fonte}`
+                : "Nenhuma tabela carregada ainda"}
+            </span>
           </div>
           <h2 style={{ fontSize: 20, fontWeight: 800, margin: "0 0 4px" }}>
-            Catálogo Geral de Obras, Serviços & Insumos (
-            {itens.length > 0 ? itens.length.toLocaleString("pt-BR") : "7.501"} Itens)
+            Catálogo Geral de Obras, Serviços & Insumos ({itens.length.toLocaleString("pt-BR")} itens)
           </h2>
           <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: 820 }}>
-            Banco de dados completo cobrindo todas as disciplinas de engenharia civil, elétrica, hidráulica,
-            climatização, alvenaria, acabamentos, poços e o serviço "Outros / Sob Medida", com NCM, LC 116/03, CNAE,
-            ISSQN 2% TGA, CFOP e Conta Contábil SPED.
+            {referencia
+              ? `Tabela SINAPI ${referencia.uf} de ${referencia.mes}: ${referencia.composicoes.toLocaleString("pt-BR")} composições e ${referencia.insumos.toLocaleString("pt-BR")} insumos, carregada em ${new Date(referencia.carregadaEm).toLocaleDateString("pt-BR")}.`
+              : "A equipe ainda não carregou a tabela SINAPI do mês (Resolve > Catálogo > Referência SINAPI)."}
           </p>
         </div>
 
@@ -338,7 +339,7 @@ export default function PainelCatalogoGeralObrasErpKytto({
         >
           <div>
             {carregando ? (
-              <span>Carregando base de dados nacional (7.501 itens)...</span>
+              <span>Carregando a tabela SINAPI gravada...</span>
             ) : (
               <span>
                 Exibindo <strong>{itensFiltrados.length.toLocaleString("pt-BR")}</strong> itens encontrados · Página{" "}
@@ -409,7 +410,7 @@ export default function PainelCatalogoGeralObrasErpKytto({
               {carregando ? (
                 <tr>
                   <td colSpan={7} style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
-                    Carregando acervo oficial de 7.501 itens de obras...
+                    Carregando a tabela SINAPI gravada...
                   </td>
                 </tr>
               ) : itensPaginaAtual.length === 0 ? (

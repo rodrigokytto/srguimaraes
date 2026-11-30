@@ -34,7 +34,148 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Cobrança emitida no Asaas para um título do razão (dados do provedor, nada montado na plataforma). */
+export interface CobrancaAsaas {
+  id: string;
+  lancamentoId: string;
+  asaasId: string;
+  forma: string;
+  valor: number;
+  vencimento: string;
+  status: "pendente" | "paga" | "vencida" | "estornada" | "cancelada";
+  statusProvedor: string;
+  nossoNumero: string | null;
+  linhaDigitavel: string | null;
+  pixCopiaECola: string | null;
+  pixQrCode: string | null;
+  invoiceUrl: string | null;
+  valorPago: number | null;
+  valorLiquido: number | null;
+  taxa: number | null;
+  pagoEm: string | null;
+  ambiente: string;
+}
+
+export interface SituacaoContaDigital {
+  asaasConfigurado: boolean;
+  conta: { asaasContaId: string; walletId: string; nome: string; ambiente: string; criadaEm: string } | null;
+}
+export interface MovimentoContaDigital {
+  id: string;
+  data: string;
+  valor: number;
+  tipo: string;
+  descricao: string;
+}
+
+interface DreResumo {
+  faturamentoBruto: number;
+  receitaLiquida: number;
+  ebitda: number;
+  lucroLiquido: number;
+}
+export interface ConsolidadoGrupo {
+  mesAno: string;
+  empresas: Array<{ empresaId: string; empresa: string; dre: DreResumo }>;
+  totalSemEliminacao: DreResumo;
+  total: DreResumo;
+  eliminacoes: Array<{
+    receitaDe: string;
+    receitaDeNome: string;
+    despesaDe: string;
+    despesaDeNome: string;
+    receitaEliminada: number;
+    despesaEliminada: number;
+    divergencia: number;
+  }>;
+}
+export interface BalanceteConsolidado {
+  mesAno: string;
+  empresas: Array<{ empresaId: string; empresa: string }>;
+  linhas: Array<{
+    grupoDre: string;
+    categoria: string;
+    natureza: "credora" | "devedora";
+    porEmpresa: Record<string, number>;
+    soma: number;
+    eliminacao: number;
+    consolidado: number;
+  }>;
+  disponibilidades: Array<{ empresaId: string; empresa: string; saldoContas: number }>;
+}
+
+/** Painel de gestão: só números do razão e dos módulos gravados da empresa. */
+export interface PainelGestao {
+  mesAno: string;
+  agingReceber: {
+    aVencer: number;
+    ate30: number;
+    de31a60: number;
+    de61a90: number;
+    acima90: number;
+    /** Títulos pendentes com data de vencimento ilegível (não entram nas faixas de atraso). */
+    semVencimento?: number;
+  };
+  despesasPorCategoria: Array<{ categoria: string; grupoDre: string; total: number }>;
+  cobrancas: {
+    emAberto: number;
+    vencidas: number;
+    pagasNoMes: number;
+    recebidoNoMes: number;
+    taxasNoMes: number;
+  } | null;
+  loja: { pedidosNoMes: number; pedidosPagos: number; faturamentoPago: number; ticketMedio: number } | null;
+}
+
 export const apiFinanceiro = {
+  painel(mesAno: string): Promise<PainelGestao> {
+    return request<PainelGestao>(`/api/admin/razao/painel?mesAno=${mesAno}`);
+  },
+
+  consolidado(mesAno: string): Promise<ConsolidadoGrupo> {
+    return request<ConsolidadoGrupo>(`/api/admin/razao/consolidado?mesAno=${mesAno}`);
+  },
+  balanceteConsolidado(mesAno: string): Promise<BalanceteConsolidado> {
+    return request<BalanceteConsolidado>(`/api/admin/razao/balancete-consolidado?mesAno=${mesAno}`);
+  },
+
+  contaDigital(): Promise<SituacaoContaDigital> {
+    return request<SituacaoContaDigital>("/api/admin/financeiro/conta-digital");
+  },
+  saldoContaDigital(): Promise<{ saldo: number; consultadoEm: string }> {
+    return request("/api/admin/financeiro/conta-digital/saldo");
+  },
+  extratoContaDigital(inicio: string, fim: string): Promise<{ movimentos: MovimentoContaDigital[] }> {
+    return request(`/api/admin/financeiro/conta-digital/extrato?inicio=${inicio}&fim=${fim}`);
+  },
+  transferirContaDigital(corpo: {
+    destinoEmpresaId: string;
+    valor: number;
+    descricao: string;
+  }): Promise<{ statusProvedor: string }> {
+    return request("/api/admin/financeiro/conta-digital/transferencias", {
+      method: "POST",
+      body: JSON.stringify(corpo),
+    });
+  },
+
+  async listarCobrancas(lancamentoId?: string): Promise<CobrancaAsaas[]> {
+    const p = new URLSearchParams();
+    if (lancamentoId) p.set("lancamentoId", lancamentoId);
+    return request<CobrancaAsaas[]>(`/api/admin/razao/cobrancas?${p.toString()}`);
+  },
+
+  async emitirCobranca(
+    lancamentoId: string,
+    corpo: { forma: string; pagador: { nome: string; cpfCnpj: string; email?: string } },
+  ): Promise<CobrancaAsaas> {
+    const r = await request<{ cobranca: CobrancaAsaas }>(
+      `/api/admin/razao/lancamentos/${encodeURIComponent(lancamentoId)}/cobranca`,
+      { method: "POST", body: JSON.stringify(corpo) },
+    );
+    return r.cobranca;
+  },
+
   // Lançamentos
   async listarLancamentos(filtros?: {
     tipo?: string;
@@ -149,6 +290,18 @@ export const apiFinanceiro = {
     // O servidor lê o OFX de verdade; o arquivo vai como texto (sem multipart).
     const conteudo = await arquivo.text();
     return request<{ importadas: number; ignoradas: number }>("/api/admin/razao/conciliacao/upload-ofx", {
+      method: "POST",
+      body: JSON.stringify({ contaId, conteudo }),
+    });
+  },
+
+  async uploadCnab(
+    contaId: string,
+    arquivo: File,
+  ): Promise<{ layout: string; banco: string; importadas: number; ignoradas: number; outrasOcorrencias: number }> {
+    // Retorno de cobrança CNAB 240/400: o servidor lê e sugere o título; ninguém é baixado só por importar.
+    const conteudo = await arquivo.text();
+    return request("/api/admin/razao/conciliacao/upload-cnab", {
       method: "POST",
       body: JSON.stringify({ contaId, conteudo }),
     });

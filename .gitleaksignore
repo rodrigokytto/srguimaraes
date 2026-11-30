@@ -36,3 +36,5 @@ da75b073190da7383dce5021bfeccc7734b5ec12:apps/site-imobiliaria/src/plataforma/Po
 419af4fdbdfa8efeb08d3cd1a343a6618a9110a3:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:372
 d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:109
 d4cff69100c8d538a77cad06c4e2a0634de565f8:apps/site-imobiliaria/src/plataforma/PortaisLeadPushCorretorPage.tsx:generic-api-key:595
+# Token sintético de teste do componente TokenMascarado (não é segredo; o teste atual monta o valor em tempo de execução)
+2a47cfd3db35f53d8469b8cb1d704678293ecbec:apps/site-imobiliaria/src/components/TokenMascarado.test.tsx:generic-api-key:6

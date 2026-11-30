@@ -35,6 +35,26 @@ function pagina<T>(linhas: { id: string; valor: T; ordem: string }[], limite: nu
   };
 }
 
+/**
+ * Todos os registros de um vínculo, página a página: o filtro (vínculo e atributos) roda no banco, sem carregar
+ * os demais registros da empresa. Use quando o conjunto filtrado é pequeno mas o tipo inteiro pode crescer.
+ */
+export async function listarPorVinculo<T>(
+  tx: Pick<TransacaoRegistros, "paginaPorVinculo">,
+  tipo: string,
+  empresaId: string,
+  opcoes: Omit<OpcoesPaginaRegistros, "limite" | "antes">,
+): Promise<T[]> {
+  const todos: T[] = [];
+  let antes: CursorRegistros | undefined;
+  do {
+    const p: PaginaRegistros<T> = await tx.paginaPorVinculo<T>(tipo, empresaId, { ...opcoes, limite: 50, antes });
+    for (const i of p.itens) todos.push(i.valor);
+    antes = p.proximo ?? undefined;
+  } while (antes);
+  return todos;
+}
+
 export interface TransacaoRegistros {
   obter<T>(tipo: string, id: string, empresaId?: string): Promise<T | null>;
   obterRegistro<T>(tipo: string, id: string): Promise<{ empresaId: string | null; valor: T } | null>;

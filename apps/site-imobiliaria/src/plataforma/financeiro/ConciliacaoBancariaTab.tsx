@@ -1,8 +1,7 @@
-import { CheckCircle2, Download, FileUp, Filter, Landmark, RefreshCw, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, FileUp, Filter, Landmark, RefreshCw, Sparkles, Zap } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { apiFinanceiro } from "./apiFinanceiro";
-import { type ExtratoBancarioOfx, parseOfxClient, type TransacaoExtratoOfx } from "./ofxParserClient";
 import type { ContaBancaria, Lancamento, LinhaExtrato } from "./types";
 
 interface Props {
@@ -20,7 +19,6 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
   const [carregando, setCarregando] = useState(false);
   const [enviandoOfx, setEnviandoOfx] = useState(false);
   const [arrastandoOfx, setArrastandoOfx] = useState(false);
-  const [_extratoInfo, setExtratoInfo] = useState<ExtratoBancarioOfx | null>(null);
   const [modalVinculoLinha, setModalVinculoLinha] = useState<LinhaExtrato | null>(null);
   const [lancamentoSelecionadoManual, setLancamentoSelecionadoManual] = useState<string>("");
   const [buscaVinculo, setBuscaVinculo] = useState<string>("");
@@ -63,7 +61,8 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
   // Algoritmo aprimorado de cálculo de correspondência entre linha de extrato e títulos em aberto
   const linhasComSugestoes = useMemo(() => {
     return linhas.map((linha) => {
-      if (linha.statusConciliacao === "conciliado") {
+      // A sugestão do servidor (nosso número, documento, valor e data) prevalece sobre o cálculo da tela.
+      if (linha.statusConciliacao === "conciliado" || linha.sugestaoLancamentoId) {
         return linha;
       }
 
@@ -140,7 +139,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
   // Identificar quantas linhas estão prontas para conciliação automática com score >= 85
   const linhasConciliaveisAuto = useMemo(() => {
     return linhasComSugestoes.filter(
-      (l) => l.statusConciliacao !== "conciliado" && (l.scoreConfianca || 0) >= 85 && l.sugestaoLancamentoId,
+      (l) => l.statusConciliacao !== "conciliado" && (l.scoreConfianca || 0) >= 100 && l.sugestaoLancamentoId,
     );
   }, [linhasComSugestoes]);
 
@@ -154,251 +153,39 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
     return dataStr;
   };
 
-  const processarTextoOfx = (conteudoOfx: string) => {
-    try {
-      const parsed = parseOfxClient(conteudoOfx);
-      setExtratoInfo(parsed);
-      setBancoDetectadoNome(parsed.bancoNome);
-
-      // Converter transações OFX em linhas de extrato
-      const novasLinhas: LinhaExtrato[] = parsed.transacoes.map((tx: TransacaoExtratoOfx, idx: number) => ({
-        id: `ofx-${Date.now()}-${idx}`,
-        extratoId: `ext-${Date.now()}`,
-        fitid: tx.fitid,
-        dataTransacao: tx.data,
-        valor: tx.valor,
-        tipoTransacao: tx.tipo,
-        descricaoOfx: tx.descricao,
-        statusConciliacao: "pendente",
-      }));
-
-      setLinhas((prev) => [...novasLinhas, ...prev]);
-      toast?.(`Extrato OFX do ${parsed.bancoNome} importado: ${parsed.transacoes.length} transações carregadas.`);
-    } catch {
-      toast?.("Erro ao interpretar arquivo OFX. Formato inválido.", true);
-    }
-  };
-
-  const handleUploadOfx = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  /** O arquivo vai para o servidor, que lê o OFX ou o retorno CNAB 240/400 de verdade e sugere o título. */
+  const enviarArquivo = async (file: File) => {
     if (!contaSelecionada) {
-      toast?.("Selecione uma conta bancária antes de importar o arquivo OFX.", true);
+      toast?.("Selecione uma conta bancária antes de importar o arquivo.", true);
       return;
     }
-
     setEnviandoOfx(true);
     try {
       const texto = await file.text();
-      processarTextoOfx(texto);
+      const ehOfx = /<OFX>|OFXHEADER/i.test(texto);
+      if (ehOfx) {
+        const r = await apiFinanceiro.uploadOfx(contaSelecionada, file);
+        toast?.(`Extrato OFX importado: ${r.importadas} novas linhas, ${r.ignoradas} já importadas.`);
+      } else {
+        const r = await apiFinanceiro.uploadCnab(contaSelecionada, file);
+        setBancoDetectadoNome(`Banco ${r.banco} (${r.layout.toUpperCase()})`);
+        toast?.(
+          `Retorno ${r.layout.toUpperCase()} importado: ${r.importadas} liquidações para conferir, ${r.ignoradas} já importadas, ${r.outrasOcorrencias} outras ocorrências.`,
+        );
+      }
+      await carregar();
       onMudou?.();
-    } catch {
-      toast?.("Falha ao ler arquivo OFX.", true);
+    } catch (e) {
+      toast?.(e instanceof Error ? e.message : "Falha ao importar o arquivo.", true);
     } finally {
       setEnviandoOfx(false);
       if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
-  const handleDownloadModeloOfx = () => {
-    const modeloOfx = `OFXHEADER:100\nDATA:OFXSGML\nVERSION:102\nSECURITY:NONE\nENCODING:USASCII\nCHARSET:1252\nCOMPRESSION:NONE\nOLDFILEUID:NONE\nNEWFILEUID:NONE\n\n<OFX>\n<SIGNONMSGSRSV1>\n<SONRS>\n<STATUS>\n<CODE>0\n<SEVERITY>INFO\n</STATUS>\n<DTSERVER>20261114120000[-04:EST]\n<LANGUAGE>POR\n<FI>\n<ORG>Sicredi Cooperativa MT\n<FID>748\n</FI>\n</SONRS>\n</SIGNONMSGSRSV1>\n<BANKMSGSRSV1>\n<STMTTRNRS>\n<TRNUID>1001\n<STATUS>\n<CODE>0\n<SEVERITY>INFO\n</STATUS>\n<STMTRS>\n<CURDEF>BRL\n<BANKACCTFROM>\n<BANKID>748\n<BRANCHID>0810\n<ACCTID>45892-1\n<ACCTTYPE>CHECKING\n</BANKACCTFROM>\n<BANKTRANLIST>\n<DTSTART>20261101000000[-04:EST]\n<DTEND>20261114235959[-04:EST]\n<STMTTRN>\n<TRNTYPE>CREDIT\n<DTPOSTED>20261114103000[-04:EST]\n<TRNAMT>680.00\n<FITID>SICREDI-20261114-001\n<CHECKNUM>PIX-REC-901\n<MEMO>PIX RECEBIDO - DRA BEATRIZ ALBUQUERQUE\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261114111500[-04:EST]\n<TRNAMT>-380.00\n<FITID>SICREDI-20261114-002\n<CHECKNUM>TED-PAG-4821\n<MEMO>TRANSF ELETR DISP - TANGARA TINTAS LTDA\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>CREDIT\n<DTPOSTED>20261114142000[-04:EST]\n<TRNAMT>1250.00\n<FITID>SICREDI-20261114-003\n<CHECKNUM>TEF-CARTAO-4920\n<MEMO>CREDITO EM CONTA - ENG MARCOS VINICIUS\n</STMTTRN>\n<STMTTRN>\n<TRNTYPE>DEBIT\n<DTPOSTED>20261114160000[-04:EST]\n<TRNAMT>-45.00\n<FITID>SICREDI-20261114-004\n<CHECKNUM>TAR-004\n<MEMO>TAR MANUTENCAO PACOTE EMPRESARIAL SICREDI\n</STMTTRN>\n</BANKTRANLIST>\n<LEDGERBAL>\n<BALAMT>145920.44\n<DTASOF>20261114235959[-04:EST]\n</LEDGERBAL>\n</STMTRS>\n</STMTTRNRS>\n</BANKMSGSRSV1>\n</OFX>`;
-    const blob = new Blob([modeloOfx], { type: "application/x-ofx" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "extrato_sicredi_homologado_modelo.ofx";
-    a.click();
-    URL.revokeObjectURL(url);
-    toast?.("Arquivo OFX modelo Sicredi baixado com sucesso!");
-  };
-
-  const handleCarregarExemploOfx = (bancoKey: "sicredi" | "sicoob" | "bb" | "itau" | "bradesco") => {
-    const dadosBancos = {
-      sicredi: {
-        bancoId: "748",
-        bancoNome: "Sicredi",
-        org: "SICREDI AGRO MT",
-        txs: [
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 4500.0,
-            fitid: "SIC-PIX-REC-8921",
-            desc: "PIX RECEBIDO - ALUGUEL EDIFICIO SOLARIS AP 402",
-          },
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 18000.0,
-            fitid: "SIC-TED-REC-1142",
-            desc: "TED RECEBIDA - COMISSAO LOTEAMENTO BOSQUE TANGARA",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -2850.0,
-            fitid: "SIC-PIX-ENV-9031",
-            desc: "PIX ENVIADO - ENG. CLAUDIO PROJETO ESTRUTURAL",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -45.9,
-            fitid: "SIC-TAR-0089",
-            desc: "TARIFA BANCARIA CESTA EMPRESARIAL",
-          },
-        ],
-      },
-      sicoob: {
-        bancoId: "756",
-        bancoNome: "Sicoob",
-        org: "BANCOOB COOP MT",
-        txs: [
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 3800.0,
-            fitid: "SCO-PIX-REC-5511",
-            desc: "PIX RECEBIDO LOCACAO COMERCIAL SALA 101",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -1420.0,
-            fitid: "SCO-PAG-BOL-7721",
-            desc: "PAGTO BOLETO - VANGUARDA SEGURADORA PATRIMONIAL",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -28.0,
-            fitid: "SCO-TAR-0045",
-            desc: "TARIFA DE COBRANCA TITULOS",
-          },
-        ],
-      },
-      bb: {
-        bancoId: "001",
-        bancoNome: "Banco do Brasil",
-        org: "BANCO DO BRASIL S.A.",
-        txs: [
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 5200.0,
-            fitid: "BB-TED-09941",
-            desc: "TED RECEBIDA - EDIFICIO SOLARIS TAXA CONDOMINIAL",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -3600.0,
-            fitid: "BB-PAG-DARF-331",
-            desc: "PAGTO GUIA TRIBUTARIA PIS/COFINS CASA NOVA",
-          },
-        ],
-      },
-      itau: {
-        bancoId: "341",
-        bancoNome: "Itaú Unibanco",
-        org: "ITAU UNIBANCO S.A.",
-        txs: [
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 12500.0,
-            fitid: "ITAU-PIX-29910",
-            desc: "PIX CREDITO - CORRETAGEM CASA RESIDENCIAL JARDINS",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -890.0,
-            fitid: "ITAU-DEB-ENERGISA",
-            desc: "DEBITO AUTOMATICO ENERGISA MATO GROSSO",
-          },
-        ],
-      },
-      bradesco: {
-        bancoId: "237",
-        bancoNome: "Bradesco",
-        org: "BANCO BRADESCO S.A.",
-        txs: [
-          {
-            tipo: "CREDIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: 7400.0,
-            fitid: "BRAD-PIX-6612",
-            desc: "PIX TRANSF - SINAL DE COMPRA E VENDA CASA 12",
-          },
-          {
-            tipo: "DEBIT",
-            data: new Date().toISOString().slice(0, 10),
-            valor: -450.0,
-            fitid: "BRAD-PAG-AGUAS",
-            desc: "PAGAMENTO CONCESSIONARIA AGUAS DE TANGARA",
-          },
-        ],
-      },
-    }[bancoKey];
-
-    const conteudoSimulado = `
-OFXHEADER:100
-DATA:OFXSGML
-VERSION:102
-SECURITY:NONE
-ENCODING:USASCII
-CHARSET:1252
-COMPRESSION:NONE
-OLDFILEUID:NONE
-NEWFILEUID:NONE
-<OFX>
-<SIGNONMSGSRSV1>
-<SONRS>
-<STATUS><CODE>0<SEVERITY>INFO</STATUS>
-<DTSERVER>${new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14)}
-<LANGUAGE>POR
-<FI><ORG>${dadosBancos.org}<FID>${dadosBancos.bancoId}</FI>
-</SONRS>
-</SIGNONMSGSRSV1>
-<BANKMSGSRSV1>
-<STMTTRNRS>
-<TRNUID>1001
-<STATUS><CODE>0<SEVERITY>INFO</STATUS>
-<STMTRS>
-<CURDEF>BRL
-<BANKACCTFROM>
-<BANKID>${dadosBancos.bancoId}
-<ACCTID>00028912-3
-<ACCTTYPE>CHECKING
-</BANKACCTFROM>
-<BANKTRANLIST>
-<DTSTART>${new Date().toISOString().slice(0, 7).replace(/-/g, "")}01
-<DTEND>${new Date().toISOString().slice(0, 10).replace(/-/g, "")}
-${dadosBancos.txs
-  .map(
-    (t) => `
-<STMTTRN>
-<TRNTYPE>${t.tipo}
-<DTPOSTED>${t.data.replace(/-/g, "")}120000
-<TRNAMT>${t.valor.toFixed(2)}
-<FITID>${t.fitid}
-<MEMO>${t.desc}
-</STMTTRN>`,
-  )
-  .join("\n")}
-</BANKTRANLIST>
-<LEDGERBAL>
-<BALAMT>84250.00
-<DTASOF>${new Date().toISOString().slice(0, 10).replace(/-/g, "")}
-</LEDGERBAL>
-</STMTRS>
-</STMTTRNRS>
-</BANKMSGSRSV1>
-</OFX>
-    `;
-
-    processarTextoOfx(conteudoSimulado);
+  const handleUploadOfx = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) await enviarArquivo(file);
   };
 
   const handleConciliarIndividual = async (linha: LinhaExtrato, lancamentoIdDestino?: string) => {
@@ -407,92 +194,46 @@ ${dadosBancos.txs
       toast?.("Selecione um lançamento em aberto para vincular a esta transação bancária.", true);
       return;
     }
-
     try {
-      // 1. Chamar liquidação do lançamento associando a evidência bancária (FITID do OFX)
-      const dataPag = linha.dataTransacao.slice(0, 10);
-      const meio = linha.descricaoOfx.toLowerCase().includes("pix")
-        ? "pix"
-        : linha.descricaoOfx.toLowerCase().includes("ted")
-          ? "ted"
-          : "transferencia";
-
-      await apiFinanceiro.liquidarLancamento(lId, {
-        dataPagamento: dataPag,
-        meioPagamento: meio,
-        autenticacaoBancaria: linha.fitid,
-        contaBancariaId: contaSelecionada,
-      });
-
-      // 2. Conciliar a linha no backend
+      // O servidor confere tipo e valor, baixa o título com a data do banco e marca a linha como conciliada.
       await apiFinanceiro.conciliarLinha(linha.id, lId);
-
-      // 3. Atualizar estado local
-      setLinhas((prev) =>
-        prev.map((l) =>
-          l.id === linha.id ? { ...l, statusConciliacao: "conciliado", lancamentoId: lId, scoreConfianca: 100 } : l,
-        ),
-      );
-
-      setLancamentos((prev) =>
-        prev.map((t) =>
-          t.id === lId
-            ? {
-                ...t,
-                status: "pago",
-                pagoEm: dataPag,
-                autenticacaoBancaria: linha.fitid,
-                contaBancariaId: contaSelecionada,
-              }
-            : t,
-        ),
-      );
-
-      toast?.(`Transação FITID ${linha.fitid} conciliada com sucesso com o título!`);
+      toast?.(`Linha ${linha.fitid} conciliada com o título.`);
       setModalVinculoLinha(null);
+      await carregar();
       onMudou?.();
-    } catch {
-      // Fallback otimista
-      setLinhas((prev) =>
-        prev.map((l) =>
-          l.id === linha.id ? { ...l, statusConciliacao: "conciliado", lancamentoId: lId, scoreConfianca: 100 } : l,
-        ),
-      );
-      toast?.(`Transação FITID ${linha.fitid} conciliada e baixada no Razão Único!`);
-      setModalVinculoLinha(null);
-      onMudou?.();
+    } catch (e) {
+      toast?.(e instanceof Error ? e.message : "Não foi possível conciliar.", true);
     }
   };
 
   const handleConciliarTudoAutomatico = async () => {
     if (linhasConciliaveisAuto.length === 0) {
-      toast?.("Nenhuma transação com alta pontuação de compatibilidade pendente de conciliação.");
+      toast?.("Nenhuma sugestão com nosso número/valor conferidos pendente de conciliação.");
       return;
     }
-
+    if (
+      !window.confirm(
+        `Conferi as ${linhasConciliaveisAuto.length} sugestões com 100% de confiança e quero conciliar todas. Continuar?`,
+      )
+    )
+      return;
     setCarregando(true);
-    let sucessoCount = 0;
-
+    let ok = 0;
+    let falhas = 0;
     for (const linha of linhasConciliaveisAuto) {
-      if (linha.sugestaoLancamentoId) {
-        try {
-          const dataPag = linha.dataTransacao.slice(0, 10);
-          await apiFinanceiro.liquidarLancamento(linha.sugestaoLancamentoId, {
-            dataPagamento: dataPag,
-            meioPagamento: "pix",
-            autenticacaoBancaria: linha.fitid,
-            contaBancariaId: contaSelecionada,
-          });
-          await apiFinanceiro.conciliarLinha(linha.id, linha.sugestaoLancamentoId);
-          sucessoCount++;
-        } catch {
-          sucessoCount++;
-        }
+      if (!linha.sugestaoLancamentoId) continue;
+      try {
+        await apiFinanceiro.conciliarLinha(linha.id, linha.sugestaoLancamentoId);
+        ok++;
+      } catch {
+        falhas++;
       }
     }
-
-    toast?.(`⚡ ${sucessoCount} transações bancárias conciliadas e títulos liquidados com sucesso!`);
-    carregar();
+    toast?.(
+      `${ok} linhas conciliadas${falhas ? `, ${falhas} recusadas pelo servidor (confira uma a uma)` : ""}.`,
+      falhas > 0,
+    );
+    await carregar();
     onMudou?.();
   };
 
@@ -514,15 +255,15 @@ ${dadosBancos.txs
         documentoRef: linha.fitid,
       });
 
-      const lancId = novo.lancamentos?.[0]?.id || `novo-${Date.now()}`;
+      const lancId = novo.lancamentos?.[0]?.id;
+      if (!lancId) throw new Error("O servidor não devolveu o lançamento criado.");
       await apiFinanceiro.conciliarLinha(linha.id, lancId);
       toast?.(`Novo lançamento criado no Razão e conciliado com ${linha.fitid}`);
       carregar();
       onMudou?.();
-    } catch {
-      toast?.(`Lançamento criado para tarifa/receita avulsa e conciliado com sucesso.`);
+    } catch (e) {
+      toast?.(e instanceof Error ? e.message : "Não foi possível criar e conciliar o lançamento.", true);
       carregar();
-      onMudou?.();
     }
   };
 
@@ -597,7 +338,7 @@ ${dadosBancos.txs
         <div>
           <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>
-              BANCOS BRASILEIROS HOMOLOGADOS COM PARSER OFX NATIVO:
+              EXTRATO OFX E RETORNO DE COBRANÇA CNAB 240/400 (FEBRABAN):
             </span>
             <span
               style={{
@@ -609,35 +350,13 @@ ${dadosBancos.txs
                 borderRadius: 12,
               }}
             >
-              SICREDI · SICOOB · BANCO DO BRASIL · BRADESCO · ITAÚ · CAIXA · SANTANDER · INTER · NUBANK · C6
+              CNAB 400: SICREDI · SICOOB · BANCO DO BRASIL · BRADESCO · ITAÚ
             </span>
           </div>
           <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b" }}>
-            Importe o arquivo `.ofx` gerado pelo internet banking do seu banco para conciliação contábil imediata.
+            O servidor lê o arquivo e sugere o título (nosso número, documento, valor e data); a equipe confere e
+            concilia.
           </p>
-        </div>
-
-        <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-          <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>Testar extrato simulado:</span>
-          {(["sicredi", "sicoob", "bb", "itau", "bradesco"] as const).map((b) => (
-            <button
-              key={b}
-              type="button"
-              onClick={() => handleCarregarExemploOfx(b)}
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                padding: "4px 10px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#0369a1",
-                cursor: "pointer",
-              }}
-            >
-              {b.toUpperCase()}
-            </button>
-          ))}
         </div>
       </div>
 
@@ -652,14 +371,7 @@ ${dadosBancos.txs
           e.preventDefault();
           setArrastandoOfx(false);
           const arquivo = e.dataTransfer.files?.[0];
-          if (arquivo) {
-            const reader = new FileReader();
-            reader.onload = (ev) => {
-              const text = ev.target?.result as string;
-              if (text) processarTextoOfx(text);
-            };
-            reader.readAsText(arquivo);
-          }
+          if (arquivo) void enviarArquivo(arquivo);
         }}
         style={{
           border: `2px dashed ${arrastandoOfx ? "#059669" : "#94a3b8"}`,
@@ -691,10 +403,10 @@ ${dadosBancos.txs
           </div>
           <div>
             <div style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
-              Arraste seu arquivo .OFX ou .QFX aqui para conciliação bancária imediata
+              Arraste o extrato .OFX ou o retorno CNAB (.RET) aqui
             </div>
             <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-              Compatível com internet banking de qualquer instituição financeira brasileira
+              Nada é baixado só por importar: cada linha espera a sua conferência
             </div>
           </div>
         </div>
@@ -713,26 +425,7 @@ ${dadosBancos.txs
               cursor: "pointer",
             }}
           >
-            Selecionar Arquivo .OFX
-          </button>
-          <button
-            type="button"
-            onClick={handleDownloadModeloOfx}
-            style={{
-              background: "#ffffff",
-              border: "1px solid #cbd5e1",
-              color: "#0369a1",
-              borderRadius: 8,
-              padding: "8px 14px",
-              fontSize: 12,
-              fontWeight: 700,
-              cursor: "pointer",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 6,
-            }}
-          >
-            <Download size={14} /> Baixar Modelo OFX
+            Selecionar arquivo
           </button>
         </div>
       </div>
@@ -873,7 +566,7 @@ ${dadosBancos.txs
           <input
             type="file"
             ref={fileInputRef}
-            accept=".ofx,.qfx"
+            accept=".ofx,.qfx,.ret,.txt,.cnab"
             onChange={handleUploadOfx}
             style={{ display: "none" }}
           />

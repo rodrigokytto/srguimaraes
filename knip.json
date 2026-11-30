@@ -19,6 +19,7 @@
     "apps/site-imobiliaria": {
       "ignore": [
         "public/sw.js",
+        "public/vendor/**",
         "src/lib/transporte-estatico.ts",
         "src/components/RastreioResolve.tsx",
         "src/plataforma/CommandPaletteErpKytto.tsx",
@@ -51,6 +52,7 @@
         "src/diagnosticar-mercadolivre.ts",
         "src/importar-cliente360.ts",
         "src/importar-uisa-operacional.ts",
+        "src/importar-otica.ts",
         "src/otica-isolamento-rotas.ts"
       ],
       "ignoreDependencies": ["sharp"]

@@ -185,12 +185,14 @@ describe("Motor de Cálculos de Consórcio Gama Patrimonial", () => {
     const logsIniciais = carregarLogsIntegracao();
     expect(logsIniciais.length).toBeGreaterThanOrEqual(5);
 
+    // Sem integração contratada, nenhuma chamada é feita: sem HTTP 200, sem latência e sem resposta montada.
     const resultadoTeste = executarTesteIntegracao("john_deere", "catalogo");
-    expect(resultadoTeste.status).toBe("sucesso");
-    expect(resultadoTeste.statusHttp).toBe(200);
-    expect(resultadoTeste.latenciaMs).toBeGreaterThan(0);
+    expect(resultadoTeste.status).toBe("nao_configurado");
+    expect(resultadoTeste.statusHttp).toBe(0);
+    expect(resultadoTeste.latenciaMs).toBeNull();
     expect(resultadoTeste.administradoraNome).toContain("John Deere");
-    expect(resultadoTeste.detalhesJson).toBeDefined();
+    expect(resultadoTeste.mensagem).toContain("não configurada");
+    expect(resultadoTeste.detalhesJson).toEqual({ chamadaRealizada: false });
 
     const logsAposTeste = carregarLogsIntegracao();
     expect(logsAposTeste.length).toBe(logsIniciais.length + 1);

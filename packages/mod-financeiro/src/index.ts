@@ -15,6 +15,7 @@ import {
 import { calcularTaxaMdr, type ModalidadePagamentoTef } from "./tef/servico.ts";
 import { validarMalote } from "./tesouraria/servico.ts";
 
+export * from "./conciliacao/cnab.ts";
 export * from "./conciliacao/ofx.ts";
 export * from "./conciliacao/servico.ts";
 export * from "./erp-financeiro-construcao.ts";

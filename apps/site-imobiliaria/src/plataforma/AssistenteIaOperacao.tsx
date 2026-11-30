@@ -319,47 +319,68 @@ function Roteiro() {
 }
 
 interface RespOrcamento {
+  numero: string;
   motor: string;
+  origem: "ia" | "regra";
   iaReal: boolean;
   avisos: string[];
   diagnostico: string;
   severidade: string;
   perguntasAoCliente: string[];
-  bdiPct: number;
   itens: Array<{ codigo: string; descricao: string; unidade: string; quantidade: number; totalCentavos: number }>;
-  deslocamentoCentavos: number;
   totalCentavos: number;
-  pixCopiaECola: string | null;
+  envio: { enviado: true; canal: string } | { enviado: false; motivo: string } | null;
 }
 
 function Orcamento() {
   const [bairro, setBairro] = useState("");
   const [descricao, setDescricao] = useState("");
+  const [protocolo, setProtocolo] = useState("");
+  const [enviarCliente, setEnviarCliente] = useState(false);
   const { dados, enviando, enviar, caixa } = useEnvio<RespOrcamento>();
   return (
     <section className="op-cartao">
       <h2>Orçamento express da Resolve</h2>
       <div className="op-aviso info">
-        A IA escolhe os serviços da tabela de referência; o preço sai da tabela com o BDI. Não grava pedido: para
-        agendar, abra a ordem em Resolve.
+        A IA escolhe os serviços do catálogo cadastrado; o preço é o do catálogo. O orçamento fica gravado. Com a ordem
+        informada, dá para enviar ao cliente pelo WhatsApp oficial, respeitando o consentimento e o limite de contato.
       </div>
       {caixa}
       <form
         className="op-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (bairro.trim() && descricao.trim())
-            enviar("/api/erp/resolve/ia/orcamento-express", { bairro, descricaoPatologia: descricao });
+          if (descricao.trim())
+            enviar("/api/erp/resolve/ia/orcamento-express", {
+              descricaoPatologia: descricao,
+              ...(bairro.trim() ? { bairro } : {}),
+              ...(protocolo.trim() ? { protocolo: protocolo.trim().toUpperCase(), enviar: enviarCliente } : {}),
+            });
         }}
       >
         <label>
           Bairro
           <input value={bairro} onChange={(e) => setBairro(e.target.value)} maxLength={80} />
         </label>
+        <label>
+          Ordem (opcional)
+          <input
+            value={protocolo}
+            onChange={(e) => setProtocolo(e.target.value)}
+            placeholder="RES-2026-000001"
+            maxLength={20}
+          />
+        </label>
         <label className="op-inteiro">
           O que o cliente descreveu
           <textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} rows={3} maxLength={2000} />
         </label>
+        {protocolo.trim() && (
+          <label>
+            <input type="checkbox" checked={enviarCliente} onChange={(e) => setEnviarCliente(e.target.checked)} />{" "}
+            Enviar ao cliente pelo WhatsApp
+          </label>
+        )}
         <div className="op-acoes">
           <button type="submit" className="op-botao" disabled={enviando}>
             {enviando ? "Orçando…" : "Orçar"}
@@ -370,8 +391,14 @@ function Orcamento() {
         <>
           <Motor motor={dados.motor} iaReal={dados.iaReal} avisos={dados.avisos} />
           <p>
-            <strong>{dados.diagnostico}</strong> · gravidade {dados.severidade}
+            <strong>{dados.numero}</strong> · {dados.diagnostico} · gravidade {dados.severidade}
           </p>
+          {dados.envio &&
+            (dados.envio.enviado ? (
+              <div className="op-aviso info">Enviado ao cliente ({dados.envio.canal}).</div>
+            ) : (
+              <div className="op-aviso erro">Não enviado: {dados.envio.motivo}</div>
+            ))}
           {dados.itens.length > 0 && (
             <div className="op-tabela-rolagem">
               <table className="op-tabela">
@@ -379,7 +406,7 @@ function Orcamento() {
                   <tr>
                     <th>Serviço</th>
                     <th className="op-num">Qtd.</th>
-                    <th className="op-num">Total com BDI</th>
+                    <th className="op-num">Total</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -394,13 +421,6 @@ function Orcamento() {
                       <td className="op-num">{centavos(i.totalCentavos)}</td>
                     </tr>
                   ))}
-                  <tr>
-                    <td>Deslocamento</td>
-                    <td />
-                    <td className="op-num">
-                      {dados.deslocamentoCentavos ? centavos(dados.deslocamentoCentavos) : "Isento"}
-                    </td>
-                  </tr>
                   <tr>
                     <td>
                       <strong>Total</strong>
@@ -423,12 +443,6 @@ function Orcamento() {
                 ))}
               </ul>
             </>
-          )}
-          {dados.pixCopiaECola && (
-            <label className="op-inteiro">
-              Pix copia e cola
-              <textarea readOnly rows={3} value={dados.pixCopiaECola} />
-            </label>
           )}
         </>
       )}

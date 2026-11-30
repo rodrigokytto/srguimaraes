@@ -16,6 +16,7 @@ import { processarRetornoCnab240 } from "@plataforma/mod-credito";
 import { parseOFX } from "@plataforma/mod-financeiro";
 import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
+import { ASAAS_NAO_CONFIGURADO, ClienteAsaas, ErroAsaas } from "./asaas-cliente.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Tipos e Interfaces
@@ -125,27 +126,15 @@ export interface DependenciasCobrancaAsaas {
 // ---------------------------------------------------------------------------------------------------------------
 
 export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
-  private apiKey: string;
-  private baseUrl: string;
+  // Chamadas HTTP no cliente comum (asaas-cliente.ts), o mesmo do financeiro do ERP.
+  private cliente: ClienteAsaas;
 
-  constructor(apiKey?: string, ambiente: "homologacao" | "producao" = "producao") {
-    this.apiKey = apiKey || process.env.ASAAS_API_KEY || "";
-    this.baseUrl =
-      ambiente === "producao" && !process.env.ASAAS_SANDBOX
-        ? "https://api.asaas.com/v3"
-        : "https://sandbox.asaas.com/v3";
+  constructor(apiKey?: string, ambiente: "homologacao" | "producao" = "producao", http?: typeof fetch) {
+    this.cliente = new ClienteAsaas(apiKey, { ambiente, fetch: http });
   }
 
   temChave(): boolean {
-    return Boolean(this.apiKey && this.apiKey.trim().length > 0);
-  }
-
-  private headers() {
-    return {
-      "Content-Type": "application/json",
-      access_token: this.apiKey,
-      "User-Agent": "CasaNovaImoveis-Gestao/1.0",
-    };
+    return this.cliente.temChave();
   }
 
   async emitir(pedido: {
@@ -158,128 +147,66 @@ export class ClienteAsaasHttp implements EmissorCobrancaAsaas {
     descricao: string;
     referenciaExterna: string;
   }): Promise<DadosProvedorAsaas> {
-    if (!this.apiKey) {
-      const erro = new Error("Integração Asaas não configurada (ASAAS_API_KEY).");
+    if (!this.cliente.temChave()) {
+      const erro = new Error(ASAAS_NAO_CONFIGURADO);
       // @ts-expect-error http statusCode
       erro.statusCode = 503;
       throw erro;
     }
-
-    // 1. Criar ou buscar cliente
-    let customerId = "";
-    // CPF/CNPJ nunca vai em URL (CLAUDE.md): a busca usa a referência externa, um hash do documento.
-    const referenciaCliente = `doc-${createHash("sha256").update(pedido.clienteCpfCnpj.replace(/\D/g, "")).digest("hex").slice(0, 32)}`;
-    const searchRes = await fetch(`${this.baseUrl}/customers?externalReference=${referenciaCliente}`, {
-      headers: this.headers(),
+    // 1. Cliente (buscado pelo hash do documento) e 2. cobrança híbrida (boleto + Pix).
+    const customer = await this.cliente.garantirCliente({
+      nome: pedido.clienteNome,
+      cpfCnpj: pedido.clienteCpfCnpj,
+      email: pedido.clienteEmail,
+      telefone: pedido.clienteTelefone,
     });
-    if (searchRes.ok) {
-      const data = (await searchRes.json()) as { data?: Array<{ id: string }> };
-      if (data.data && data.data.length > 0) {
-        customerId = data.data[0]!.id;
-      }
-    }
-    if (!customerId) {
-      const createRes = await fetch(`${this.baseUrl}/customers`, {
-        method: "POST",
-        headers: this.headers(),
-        body: JSON.stringify({
-          name: pedido.clienteNome,
-          cpfCnpj: pedido.clienteCpfCnpj.replace(/\D/g, ""),
-          externalReference: referenciaCliente,
-          email: pedido.clienteEmail || undefined,
-          mobilePhone: pedido.clienteTelefone?.replace(/\D/g, "") || undefined,
-        }),
-      });
-      if (!createRes.ok) throw new Error(`Falha ao registrar cliente no Asaas (${createRes.status}).`);
-      const novo = (await createRes.json()) as { id: string };
-      customerId = novo.id;
-    }
-
-    // 2. Criar cobrança (Boleto + Pix)
-    const payRes = await fetch(`${this.baseUrl}/payments`, {
-      method: "POST",
-      headers: this.headers(),
-      body: JSON.stringify({
-        customer: customerId,
-        billingType: "UNDEFINED",
-        value: pedido.valorCentavos / 100,
-        dueDate: pedido.vencimento,
-        description: pedido.descricao,
-        externalReference: pedido.referenciaExterna,
-        postalService: false,
-      }),
+    const payment = await this.cliente.criarCobranca({
+      cliente: customer,
+      forma: "UNDEFINED",
+      valorCentavos: pedido.valorCentavos,
+      vencimento: pedido.vencimento,
+      descricao: pedido.descricao,
+      referenciaExterna: pedido.referenciaExterna,
     });
-    if (!payRes.ok) throw new Error(`Falha ao emitir cobrança no Asaas (${payRes.status}).`);
-    const payment = (await payRes.json()) as {
-      id: string;
-      nossoNumero?: string;
-      bankSlipUrl?: string;
-      invoiceUrl?: string;
-    };
-
-    // 3. Obter linha digitável do boleto vinda do provedor Asaas
-    let linhaDigitavel = "";
-    let codigoBarras = "";
-    let nossoNumero = payment.nossoNumero || "";
-    const idFieldRes = await fetch(`${this.baseUrl}/payments/${payment.id}/identificationField`, {
-      headers: this.headers(),
-    });
-    if (idFieldRes.ok) {
-      const idData = (await idFieldRes.json()) as {
-        identificationField?: string;
-        barCode?: string;
-        nossoNumero?: string;
-      };
-      linhaDigitavel = idData.identificationField || "";
-      codigoBarras = idData.barCode || "";
-      if (idData.nossoNumero) nossoNumero = idData.nossoNumero;
-    }
-
-    // 4. Obter QR Code Pix vindo do provedor Asaas
-    let pixQrCode = "";
-    let pixCopiaECola = "";
-    const pixRes = await fetch(`${this.baseUrl}/payments/${payment.id}/pixQrCode`, {
-      headers: this.headers(),
-    });
-    if (pixRes.ok) {
-      const pixData = (await pixRes.json()) as { encodedImage?: string; payload?: string };
-      pixQrCode = pixData.encodedImage ? `data:image/png;base64,${pixData.encodedImage}` : "";
-      pixCopiaECola = pixData.payload || "";
-    }
-
+    // 3. Linha digitável e 4. QR Code Pix vindos do provedor.
+    const boleto = await this.cliente.linhaDigitavel(payment.id);
+    const pix = await this.cliente.pixQrCode(payment.id);
     return {
       provedor: "asaas",
       asaasId: payment.id,
-      nossoNumero: nossoNumero || `AS-${payment.id}`,
-      linhaDigitavel,
-      codigoBarras,
-      pixQrCode,
-      pixCopiaECola,
+      nossoNumero: boleto.nossoNumero || payment.nossoNumero || `AS-${payment.id}`,
+      linhaDigitavel: boleto.linhaDigitavel,
+      codigoBarras: boleto.codigoBarras,
+      pixQrCode: pix.imagem,
+      pixCopiaECola: pix.copiaECola,
       bankSlipUrl: payment.bankSlipUrl || "",
       invoiceUrl: payment.invoiceUrl || "",
-      ambiente: this.baseUrl.includes("sandbox") ? "homologacao" : "producao",
+      ambiente: this.cliente.ambiente,
     };
   }
 
   async consultar(asaasId: string): Promise<DadosProvedorAsaas | null> {
-    if (!this.apiKey) return null;
-    const res = await fetch(`${this.baseUrl}/payments/${encodeURIComponent(asaasId)}`, {
-      headers: this.headers(),
-    });
-    if (!res.ok) return null;
-    const p = (await res.json()) as { id: string; bankSlipUrl?: string; invoiceUrl?: string };
-    return {
-      provedor: "asaas",
-      asaasId: p.id,
-      nossoNumero: `AS-${p.id}`,
-      linhaDigitavel: "",
-      codigoBarras: "",
-      pixQrCode: "",
-      pixCopiaECola: "",
-      bankSlipUrl: p.bankSlipUrl || "",
-      invoiceUrl: p.invoiceUrl || "",
-      ambiente: this.baseUrl.includes("sandbox") ? "homologacao" : "producao",
-    };
+    if (!this.cliente.temChave()) return null;
+    try {
+      const p = await this.cliente.obterCobranca(asaasId);
+      return {
+        provedor: "asaas",
+        asaasId: p.id,
+        nossoNumero: `AS-${p.id}`,
+        linhaDigitavel: "",
+        codigoBarras: "",
+        pixQrCode: "",
+        pixCopiaECola: "",
+        bankSlipUrl: p.bankSlipUrl || "",
+        invoiceUrl: p.invoiceUrl || "",
+        ambiente: this.cliente.ambiente,
+      };
+    } catch (e) {
+      // Só o 404 do Asaas significa "não existe". 5xx, tempo esgotado ou rede lançam: tratar como inexistente
+      // levaria a emitir a mesma cobrança de novo.
+      if (e instanceof ErroAsaas && e.statusProvedor === 404) return null;
+      throw e;
+    }
   }
 }
 

@@ -10,148 +10,59 @@ describe("ERP Completo - Onda v34", () => {
     return app;
   };
 
-  it("1. Deve consultar saldo e dados da Conta Digital Própria (BaaS)", async () => {
+  it("1 e 2. Conta digital com saldos fixos e split liquidado na hora saíram (Asaas por empresa)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/conta-digital/saldo-extrato?empresa=imobiliaria",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.subconta.empresa).toContain("Imobiliários");
-    expect(body.subconta.saldos.saldoDisponivelCentavos).toBeGreaterThan(0);
-    expect(body.bancoProvedorBaaS).toContain("Casa Nova Bank");
+    expect((await app.inject({ method: "GET", url: "/api/erp/conta-digital/saldo-extrato" })).statusCode).toBe(404);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/conta-digital/split-pagamentos", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
-  it("2. Deve executar split de pagamentos em tempo real entre empresas do grupo", async () => {
+  it("3. Status fixo do cofre de certificado saiu (ATIVO_E_HOMOLOGADO): rota não existe mais", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/conta-digital/split-pagamentos",
-      payload: {
-        transacaoOrigemId: "TX-VENDA-IMOB-1020",
-        valorBrutoCentavos: 1000000,
-        divisaoSplit: [
-          {
-            empresaOuFavorecido: "Casa Nova Imobiliária (Corretagem)",
-            chavePixOuConta: "financeiro@casanova.kytto.com.br",
-            percentualSplit: 50,
-            tipoRetencaoTributariaPct: 6,
-          },
-          {
-            empresaOuFavorecido: "Parceiro Corretor Vendedor",
-            chavePixOuConta: "corretor@gmail.com",
-            percentualSplit: 50,
-            tipoRetencaoTributariaPct: 11,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.splitLiquidado.quantidadeRecebedores).toBe(2);
-    expect(body.splitLiquidado.detalhesRepasses[0].statusRepassePix).toContain("LIQUIDADO_INSTANTANEO");
+    const resp = await app.inject({ method: "GET", url: "/api/erp/fiscal/cofre-certificado-a1/status" });
+    expect(resp.statusCode).toBe(404);
   });
 
-  it("3. Deve consultar status do Cofre de Certificado Digital A1 protegido por KMS/HSM", async () => {
+  it("4. O pedido de e-commerce que não gravava saiu (checkout gravado em /api/loja-resolve/pedidos)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/cofre-certificado-a1/status",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.cofreCertificadoA1.statusCofre).toBe("ATIVO_E_HOMOLOGADO");
-    expect(body.cofreCertificadoA1.certificado.statusValidade).toBe("VIGENTE");
-    expect(body.cofreCertificadoA1.operacoesAutorizadas.length).toBeGreaterThanOrEqual(4);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/vendas/e-commerce/pedidos", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
-  it("4. Deve criar pedido de e-commerce com cálculo de frete e cupom de desconto", async () => {
-    const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/vendas/e-commerce/pedidos",
-      payload: {
-        clienteNome: "Luciana Martins",
-        clienteCpf: "12345678900",
-        cepDestino: "78300-000",
-        cupomDesconto: "CASANOVA10",
-        itens: [
-          {
-            produtoId: "LNT-MULTI-01",
-            descricao: "Lente Multifocal Digital Premium",
-            quantidade: 1,
-            precoUnitarioCentavos: 85000,
-          },
-        ],
-      },
+  it("5. Hub de marketplaces sem integração de vendedor: 401 sem sessão e 503 honesto com sessão", async () => {
+    const app = Fastify();
+    await registrarErpCompletoOnda34(app, {
+      sessao: async (h) => (h === "Bearer valido" ? { tenantId: "t" } : null),
     });
+    await app.ready();
+    const semSessao = await app.inject({ method: "GET", url: "/api/erp/vendas/marketplaces/hub" });
+    expect(semSessao.statusCode).toBe(401);
 
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.pedidoEcommerce.financeiro.descontoCupomCentavos).toBe(8500);
-    expect(body.pedidoEcommerce.entrega.custoFreteCentavos).toBe(0);
-    expect(body.pedidoEcommerce.pagamentoPix.chavePixCopiaECola).toContain("BR.GOV.BCB.PIX");
-  });
-
-  it("5. Deve retornar hub de marketplaces com estoques sincronizados em tempo real", async () => {
-    const app = await criarApp();
     const resp = await app.inject({
       method: "GET",
       url: "/api/erp/vendas/marketplaces/hub",
+      headers: { authorization: "Bearer valido" },
     });
-
-    expect(resp.statusCode).toBe(200);
+    expect(resp.statusCode).toBe(503);
     const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.marketplacesConectados.length).toBe(3);
-    expect(body.marketplacesConectados[0].canal).toContain("Mercado Livre");
+    expect(body.ok).toBe(false);
+    expect(body.erro).toBe("Integração de vendedor do Mercado Livre não configurada");
+    expect(body).not.toHaveProperty("marketplacesConectados");
+    expect(resp.body).not.toMatch(/ATIVO_SINCRONIZANDO|142|MercadoLíder/);
   });
 
-  it("6. Deve processar transação em hub multi-gateway com fallback", async () => {
+  it("6. O hub de gateways que aprovava tudo com taxa fixa saiu (Asaas no razão)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/financeiro/gateways-hub/processar",
-      payload: {
-        valorCentavos: 45000,
-        formaPagamento: "cartao_credito",
-        gatewayPrioritario: "asaas",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.orquestracaoPagamento.statusTransacao).toBe("APROVADA_IMEDIATO");
-    expect(body.orquestracaoPagamento.gatewayUtilizado).toBe("asaas");
+    const resp = await app.inject({ method: "POST", url: "/api/erp/financeiro/gateways-hub/processar", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
-  it("7. Deve executar conferência 3-way match em recebimento de compras", async () => {
+  it("7. A conferência 3-way que afirmava autorização na SEFAZ saiu (compras gravadas em erp-compras.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/compras/recebimento-3way-match",
-      payload: {
-        pedidoCompraId: "PED-COMPRA-2026-881",
-        chaveAcessoNfe: "51261134567890000112550010000100481004891234",
-        quantidadeRecebidaFisica: 50.0,
-        quantidadePedido: 50.0,
-        valorUnitarioNfeCentavos: 3850,
-        valorUnitarioPedidoCentavos: 3850,
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.conferencia3WayMatch.resultadoFinal).toBe("3WAY_MATCH_APROVADO");
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/compras/recebimento-3way-match", payload: {} })).statusCode,
+    ).toBe(404);
   });
 });

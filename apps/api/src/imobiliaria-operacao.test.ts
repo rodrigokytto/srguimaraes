@@ -1,4 +1,4 @@
-import { createHmac, randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import { carregarCertificado, gerarCertificadoTeste } from "@plataforma/mod-documentos";
@@ -8,6 +8,8 @@ import Fastify from "fastify";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
 import type { LancamentoContabilImobiliaria } from "./imobiliaria-cobranca-asaas.ts";
+import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
+import { jsonCanonico } from "./imobiliaria-exclusivas-2-regras.ts";
 import {
   type ContratoCarteira,
   extrairDadosImovelTexto,
@@ -133,9 +135,7 @@ interface Montagem {
 async function montar(
   opcoes: {
     ia?: Parameters<typeof registrarOperacaoImobiliaria>[1]["ia"];
-    provedorBiro?: Parameters<typeof registrarOperacaoImobiliaria>[1]["provedorBiro"];
-    apiKeyBiro?: string;
-    consultarBiroMockavel?: Parameters<typeof registrarOperacaoImobiliaria>[1]["consultarBiroMockavel"];
+    clienteBiro?: Parameters<typeof registrarOperacaoImobiliaria>[1]["clienteBiro"];
     emissorAsaas?: Parameters<typeof registrarOperacaoImobiliaria>[1]["emissorAsaas"];
     /** Dependências extras (sobrepõem as padrão). */
     extra?: Partial<Parameters<typeof registrarOperacaoImobiliaria>[1]>;
@@ -244,9 +244,7 @@ async function montar(
     razaoContabil: async (_tenant, _empresa, l) => {
       lancamentosContabeis.push(l);
     },
-    provedorBiro: opcoes.provedorBiro,
-    apiKeyBiro: opcoes.apiKeyBiro,
-    consultarBiroMockavel: opcoes.consultarBiroMockavel,
+    clienteBiro: opcoes.clienteBiro,
     agora: () => AGORA,
     ...opcoes.extra,
   });
@@ -2774,133 +2772,266 @@ NEWFILEUID:NONE
     expect(body.cobranca.comprovanteQuitacao.autenticacaoEletronica).toContain("CASANOVA-QUITACAO-");
   });
 
-  describe("análise de crédito do inquilino e comprador (Item 34)", () => {
-    const cpfValidoExemplo = "52998224725"; // CPF válido com dígitos verificadores corretos
-
-    it("recusa sem consentimento explícito com HTTP 422 nos termos da LGPD e CDC", async () => {
-      const m = await montar();
-      const resSemConsentimento = await m.app.inject({
-        method: "POST",
-        url: "/api/credito/analisar-locatario",
-        headers: como("anaA"),
-        payload: {
-          cpf: cpfValidoExemplo,
-          nome: "Mariana Souza",
-          rendaComprovadaCentavos: 800000,
-          valorAluguelCentavos: 200000,
-          garantiaEscolhida: "seguro_fianca",
-        },
-      });
-      expect(resSemConsentimento.statusCode).toBe(422);
-      const body = resSemConsentimento.json();
-      expect(body.ok).toBe(false);
-      expect(body.erro).toContain("Consentimento explícito obrigatório");
-    });
-
-    it("sem fonte externa contratada, informa explicitamente e calcula com renda e documentos sem forjar score", async () => {
-      const m = await montar();
-      const res = await m.app.inject({
-        method: "POST",
-        url: "/api/credito/analisar-locatario",
-        headers: como("anaA"),
-        payload: {
-          cpf: cpfValidoExemplo,
-          nome: "Mariana Souza",
-          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
-          valorAluguelCentavos: 250000, // R$ 2.500,00 (25% <= 30%)
-          valorEncargosCentavos: 30000,
-          garantiaEscolhida: "credpago_fianca",
-          consentimento: {
-            consentimento: true,
-            dataHoraAceite: AGORA.toISOString(),
-            finalidade: "analise_locaticia",
-            prazoRetencaoMeses: 24,
+  describe("análise de crédito do pretendente à locação (item 34)", () => {
+    // CPF sintético com dígitos verificadores válidos (não é de ninguém conhecido).
+    const cpfSintetico = "52998224725";
+    const consentimento = {
+      aceite: true,
+      finalidade: "analise_locaticia",
+      registradoEm: AGORA.toISOString(),
+      canal: "presencial",
+      versaoTexto: "v1",
+    };
+    const biroFalso = (r: Partial<import("@plataforma/mod-credito").ResultadoBiro> = {}, falhar = false) => {
+      const chamadas: string[] = [];
+      return {
+        chamadas,
+        cliente: {
+          fornecedor: "Quod pela Direct Data",
+          async consultar(cpf: string) {
+            chamadas.push(cpf);
+            if (falhar) throw new Error("Direct Data indisponível em Score (HTTP 500).");
+            return { score: 720, faixa: "B", pendencias: 0, valorPendenciasCentavos: 0, ...r };
           },
         },
-      });
-
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.ok).toBe(true);
-      expect(body.analise.temFonteExternaContratada).toBe(false);
-      expect(body.mensagemFonteExterna).toBe("sem fonte externa contratada");
-      expect(body.analise.scoreBiro).toBeNull();
-      expect(body.analise.protocoloBiro).toBeNull();
-      expect(body.analise.comprometimentoPct).toBe(28); // 2.800 / 10.000 = 28%
-      expect(body.analise.decisao).toBe("aprovado");
-      expect(body.analise.parecerExplicavel).toContain("APROVADO");
-      expect(body.analise.hashAuditoriaSha256).toBeDefined();
+      };
+    };
+    const pedido = async (m: Montagem, empresa = EMPRESA_A, tenant = TENANT_A) =>
+      (await m.repo.salvarLead(lead(tenant, empresa))).id;
+    const corpo = (propostaId: string, extra: Record<string, unknown> = {}) => ({
+      propostaId,
+      cpf: cpfSintetico,
+      nome: "Pretendente Sintético",
+      rendaComprovadaCentavos: 1_000_000,
+      valorAluguelCentavos: 250_000,
+      valorEncargosCentavos: 30_000,
+      garantiaEscolhida: "seguro_fianca",
+      consentimento,
+      ...extra,
     });
 
-    it("com birô contratado, grava protocolo oficial e ajusta parecer conforme score e pendências", async () => {
-      const m = await montar({
-        provedorBiro: "serasa",
-        apiKeyBiro: "chave-serasa-teste",
-        consultarBiroMockavel: async () => ({
-          provedor: "serasa",
-          protocoloBiro: "SERASA-PROT-202611-9876",
-          score: 680,
-          faixaRisco: "baixo",
-          pendencias: [],
-          dataHoraConsulta: AGORA.toISOString(),
+    it("401 sem sessão", async () => {
+      const m = await montar({ clienteBiro: biroFalso().cliente });
+      const id = await pedido(m);
+      const sem = await m.app.inject({ method: "POST", url: "/api/credito/analisar-locatario", payload: corpo(id) });
+      expect(sem.statusCode).toBe(401);
+      const status = await m.app.inject({ method: "GET", url: "/api/credito/biros-status" });
+      expect(status.statusCode).toBe(401);
+    });
+
+    it("sem consentimento registrado responde 422 e não consulta o birô", async () => {
+      const b = biroFalso();
+      const m = await montar({ clienteBiro: b.cliente });
+      const id = await pedido(m);
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(id, { consentimento: undefined }),
+      });
+      expect(r.statusCode).toBe(422);
+      expect(r.json().erro).toContain("Consentimento do pretendente");
+      expect(b.chamadas).toHaveLength(0);
+    });
+
+    it("sem birô configurado responde 503 honesto e nada é gravado", async () => {
+      const m = await montar();
+      const id = await pedido(m);
+      const st = await m.app.inject({ method: "GET", url: "/api/credito/biros-status", headers: como("anaA") });
+      expect(st.json()).toMatchObject({ configurado: false, fornecedor: null });
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(id),
+      });
+      expect(r.statusCode).toBe(503);
+      expect(r.json().erro).toContain("Birô de crédito não configurado");
+      const lista = await m.app.inject({
+        method: "GET",
+        url: `/api/credito/propostas/${id}/analises`,
+        headers: como("anaA"),
+      });
+      expect(lista.json().analises).toEqual([]);
+    });
+
+    it("com birô, grava score e restrições na proposta, parecer por regra e sem CPF em claro", async () => {
+      const b = biroFalso({ score: 680, pendencias: 1, valorPendenciasCentavos: 50_000, restricoes: 1 });
+      const m = await montar({ clienteBiro: b.cliente });
+      const id = await pedido(m);
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(id),
+      });
+      expect(r.statusCode).toBe(201);
+      const a = r.json().analise;
+      expect(b.chamadas).toEqual([cpfSintetico]);
+      expect(a.propostaId).toBe(id);
+      expect(a.biro.fornecedor).toBe("Quod pela Direct Data");
+      expect(a.biro.resultado.score).toBe(680);
+      expect(a.biro.resultado.restricoes).toBe(1);
+      expect(a.comprometimentoPct).toBe(28);
+      expect(a.decisao).toBe("aprovado_com_garantia");
+      expect(a.origem).toBe("regra");
+      expect(a.regras.map((x: { regra: string }) => x.regra)).toEqual(
+        expect.arrayContaining(["comprometimento_renda", "pendencias_financeiras", "restricoes", "score"]),
+      );
+      expect(a.consentimento).toMatchObject({ finalidade: "analise_locaticia", registradoPor: "ana" });
+      expect(JSON.stringify(a)).not.toContain(cpfSintetico);
+      expect(a.cpfFinal).toBe("25");
+      // SHA-256 puro do CPF seria revertido por força bruta (11 dígitos): só HMAC com segredo, ou nada.
+      expect(JSON.stringify(a)).not.toContain(createHash("sha256").update(cpfSintetico).digest("hex"));
+      expect(a.cpfSha256).toBeUndefined();
+      // Hash de auditoria sobre JSON canônico (chaves ordenadas): reconferível sem depender da ordem dos campos.
+      const { hashAuditoriaSha256, ...semHash } = a;
+      expect(hashAuditoriaSha256).toBe(createHash("sha256").update(jsonCanonico(semHash)).digest("hex"));
+      const lista = await m.app.inject({
+        method: "GET",
+        url: `/api/credito/propostas/${id}/analises`,
+        headers: como("anaA"),
+      });
+      expect(lista.json().analises).toHaveLength(1);
+    });
+
+    it("lista as análises da proposta consultando pelo vínculo, sem carregar todas as da empresa", async () => {
+      const m = await montar({ clienteBiro: biroFalso().cliente });
+      const id = await pedido(m);
+      const outra = await pedido(m);
+      const gravar = (n: number, propostaId: string) =>
+        m.portal.transacao(TENANT_A, async (tx) => {
+          for (let i = 0; i < n; i++) {
+            const consultadoEm = new Date(AGORA.getTime() - i * 60_000).toISOString();
+            await tx.salvar("analise_credito_locacao", `${propostaId}-${i}`, EMPRESA_A, {
+              id: `${propostaId}-${i}`,
+              empresaId: EMPRESA_A,
+              propostaId,
+              consultadoEm,
+            });
+          }
+        });
+      await gravar(55, id);
+      await gravar(3, outra);
+      const transacaoOriginal = m.portal.transacao.bind(m.portal);
+      const listados: string[] = [];
+      m.portal.transacao = (tenant, executar) =>
+        transacaoOriginal(tenant, (tx) =>
+          executar({
+            ...tx,
+            listar: (tipo, empresa) => {
+              listados.push(tipo);
+              return tx.listar(tipo, empresa);
+            },
+          }),
+        );
+      const lista = await m.app.inject({
+        method: "GET",
+        url: `/api/credito/propostas/${id}/analises`,
+        headers: como("anaA"),
+      });
+      expect(lista.statusCode).toBe(200);
+      const analises = lista.json().analises as { propostaId: string; consultadoEm: string }[];
+      expect(analises).toHaveLength(55);
+      expect(analises.every((a) => a.propostaId === id)).toBe(true);
+      expect(analises[0]?.consultadoEm).toBe(AGORA.toISOString());
+      expect(listados).not.toContain("analise_credito_locacao");
+    });
+
+    it("o birô do ambiente é o mesmo da Consulta CPF (Direct Data), com o CPF só na chamada ao fornecedor", async () => {
+      expect(clienteBiroDoAmbiente({})).toBeNull();
+      expect(clienteBiroDoAmbiente({ DIRECTD_TOKEN: "t" })).toBeNull();
+      const urls: string[] = [];
+      const requisitar = (async (u: string) => {
+        urls.push(u);
+        return new Response(JSON.stringify({ retorno: { pessoaFisica: { score: "812", faixaScore: "A" } } }), {
+          status: 200,
+        });
+      }) as unknown as typeof fetch;
+      const c = clienteBiroDoAmbiente({ DIRECTD_TOKEN: "t", BIRO_DIRECTD: "quod" }, requisitar);
+      expect(c?.fornecedor).toBe("Quod pela Direct Data");
+      const r = await c!.consultar(cpfSintetico);
+      expect(r.score).toBe(812);
+      expect(urls[0]).toContain("apiv3.directd.com.br/api/Score");
+    });
+
+    it("reprova por regra quando o comprometimento passa de 35% ou o score é baixo", async () => {
+      const m = await montar({ clienteBiro: biroFalso({ score: 350 }).cliente });
+      const id = await pedido(m);
+      const r = await m.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(id, {
+          rendaComprovadaCentavos: 500_000,
+          valorAluguelCentavos: 230_000,
+          valorEncargosCentavos: 0,
         }),
       });
-
-      const res = await m.app.inject({
-        method: "POST",
-        url: "/api/credito/analisar-locatario",
-        headers: como("anaA"),
-        payload: {
-          cpf: cpfValidoExemplo,
-          nome: "Roberto Mendes Consultoria",
-          rendaComprovadaCentavos: 1000000, // R$ 10.000,00
-          valorAluguelCentavos: 320000, // R$ 3.200,00 (32% > 30% mas <= 35%)
-          garantiaEscolhida: "fiador",
-          consentimento: {
-            consentimento: true,
-            dataHoraAceite: AGORA.toISOString(),
-            finalidade: "analise_locaticia",
-            prazoRetencaoMeses: 24,
-          },
-        },
-      });
-
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.ok).toBe(true);
-      expect(body.analise.temFonteExternaContratada).toBe(true);
-      expect(body.analise.protocoloBiro).toBe("SERASA-PROT-202611-9876");
-      expect(body.analise.scoreBiro).toBe(680);
-      expect(body.analise.comprometimentoPct).toBe(32);
-      expect(body.analise.decisao).toBe("aprovado_com_garantia");
+      expect(r.json().analise.comprometimentoPct).toBe(46);
+      expect(r.json().analise.decisao).toBe("reprovado");
     });
 
-    it("reprova locatário quando o comprometimento excede o teto prudencial de 35%", async () => {
-      const m = await montar();
-      const res = await m.app.inject({
+    it("falha do birô vira 502 sem gravar; proposta de outra empresa é 404 e a análise não vaza", async () => {
+      const m = await montar({ clienteBiro: biroFalso({}, true).cliente });
+      const id = await pedido(m);
+      const r = await m.app.inject({
         method: "POST",
         url: "/api/credito/analisar-locatario",
         headers: como("anaA"),
-        payload: {
-          cpf: cpfValidoExemplo,
-          nome: "Proponente com Renda Insuficiente",
-          rendaComprovadaCentavos: 500000, // R$ 5.000,00
-          valorAluguelCentavos: 230000, // R$ 2.300,00 (46% > 35%)
-          garantiaEscolhida: "caucao",
-          consentimento: {
-            consentimento: true,
-            dataHoraAceite: AGORA.toISOString(),
-            finalidade: "analise_locaticia",
-            prazoRetencaoMeses: 12,
+        payload: corpo(id),
+      });
+      expect(r.statusCode).toBe(502);
+      expect(r.json().erro).not.toContain(cpfSintetico);
+      // A mensagem externa do birô não é ecoada: resposta genérica, sem URL nem CPF.
+      expect(r.json().erro).toBe("Falha ao consultar o birô.");
+      const vazador = await montar({
+        clienteBiro: {
+          fornecedor: "Quod pela Direct Data",
+          async consultar(cpf: string) {
+            throw new TypeError(`fetch failed https://biro.exemplo.invalid/score?cpf=${cpf}`);
           },
         },
       });
+      const r2 = await vazador.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(await pedido(vazador)),
+      });
+      expect(r2.statusCode).toBe(502);
+      expect(r2.json().erro).toBe("Falha ao consultar o birô.");
+      expect(r2.body).not.toContain("biro.exemplo");
+      expect(r2.body).not.toContain(cpfSintetico.replace(/\D/g, ""));
 
-      expect(res.statusCode).toBe(200);
-      const body = res.json();
-      expect(body.analise.comprometimentoPct).toBe(46);
-      expect(body.analise.decisao).toBe("reprovado");
-      expect(body.analise.parecerExplicavel).toContain("REPROVADO");
+      const m2 = await montar({ clienteBiro: biroFalso().cliente });
+      const idA = await pedido(m2);
+      const outra = await m2.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("gestorB"),
+        payload: corpo(idA),
+      });
+      expect(outra.statusCode).toBe(404);
+      const ok = await m2.app.inject({
+        method: "POST",
+        url: "/api/credito/analisar-locatario",
+        headers: como("anaA"),
+        payload: corpo(idA),
+      });
+      const analiseId = ok.json().analise.id;
+      const deB = await m2.app.inject({
+        method: "GET",
+        url: `/api/credito/consultas/${analiseId}`,
+        headers: como("gestorB"),
+      });
+      expect(deB.statusCode).toBe(404);
+      const listaB = await m2.app.inject({
+        method: "GET",
+        url: `/api/credito/propostas/${idA}/analises`,
+        headers: como("gestorB"),
+      });
+      expect(listaB.json().analises).toEqual([]);
     });
   });
 

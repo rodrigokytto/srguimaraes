@@ -140,8 +140,8 @@ export default function OticaGrupo() {
     ["recompra", "Recompra"],
     ["metricas", "Indicadores"],
     ["demonstracao", "🔬 Demonstração Lentes"],
-    ["crediario", "💳 Crediário 5 Cs"],
-    ["nfce_caixa", "🧾 NFC-e & 4 Lojas MT"],
+    ["crediario", "Crediário"],
+    ["nfce_caixa", "Caixa da loja"],
     ...(p.receitaLer || p.receitaGravar ? ([["receitas", "Receitas"]] as [Aba, string][]) : []),
   ];
   const teclado = (e: KeyboardEvent<HTMLDivElement>) => {
@@ -206,7 +206,7 @@ export default function OticaGrupo() {
         {aba === "recompra" && <Recompra resumo={resumo} />}
         {aba === "metricas" && <Metricas />}
         {aba === "receitas" && <Receitas resumo={resumo} />}
-        <PaineisAvancadosOtica aba={aba} />
+        <PaineisAvancadosOtica aba={aba} resumo={resumo} />
       </section>
     </div>
   );
@@ -1308,20 +1308,27 @@ function Receitas({ resumo }: { resumo: Resumo }) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
     const form = e.currentTarget;
-    const ok = await gravacao.executar(() => {
-      if (rascunho && texto(f, "pessoa") !== rascunho.pessoaId)
-        throw Error("A leitura pertence a outro cliente. Refaça a leitura para o cadastro selecionado.");
-      return api.otica.receitas.gravar.mutate({
-        pessoaId: texto(f, "pessoa"),
-        lojaId: texto(f, "loja"),
-        dataExame: texto(f, "exame"),
-        validade: texto(f, "validade") || undefined,
-        profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
-        olhoDireito: lerOlho(f, "od"),
-        olhoEsquerdo: lerOlho(f, "oe"),
-        observacao: texto(f, "observacao") || undefined,
-      });
-    }, "Receita gravada. Validade padrão de um ano quando não informada.");
+    const ok = await gravacao.executar(
+      () => {
+        if (rascunho && texto(f, "pessoa") !== rascunho.pessoaId)
+          throw Error("A leitura pertence a outro cliente. Refaça a leitura para o cadastro selecionado.");
+        return api.otica.receitas.gravar.mutate({
+          pessoaId: texto(f, "pessoa"),
+          lojaId: texto(f, "loja"),
+          dataExame: texto(f, "exame"),
+          validade: texto(f, "validade") || undefined,
+          profissional: { nome: texto(f, "profissional"), registro: texto(f, "registro") },
+          olhoDireito: lerOlho(f, "od"),
+          olhoEsquerdo: lerOlho(f, "oe"),
+          observacao: texto(f, "observacao") || undefined,
+          // Valores vindos da leitura da foto: a receita só vale depois da conferência do optometrista.
+          origem: rascunho ? "foto_ia" : "digitada",
+        });
+      },
+      rascunho
+        ? "Receita gravada como lida pela foto: só vale depois da conferência do optometrista."
+        : "Receita gravada. Validade padrão de um ano quando não informada.",
+    );
     if (ok) {
       form.reset();
       setRascunho(null);
@@ -1389,6 +1396,29 @@ function Receitas({ resumo }: { resumo: Resumo }) {
                               {r.profissional.nome} · {r.profissional.registro}
                             </div>
                             <div className="grupo-ajuda num">Código {r.id}</div>
+                            {r.origem === "foto_ia" && !r.conferidaEm && (
+                              <div className="grupo-ajuda">
+                                <strong>Lida pela foto · aguarda conferência do optometrista</strong>
+                                {resumo.permissoes.receitaConferir && (
+                                  <button
+                                    type="button"
+                                    className="plat-botao secundario"
+                                    disabled={consulta.ocupado}
+                                    onClick={() =>
+                                      consulta.executar(async () => {
+                                        await api.otica.receitas.conferir.mutate({ id: r.id });
+                                        setReceitas(await api.otica.receitas.daPessoa.query({ pessoaId: pessoa }));
+                                      }, "Receita conferida: agora vale para OS e laboratório.")
+                                    }
+                                  >
+                                    Conferir receita
+                                  </button>
+                                )}
+                              </div>
+                            )}
+                            {r.origem === "foto_ia" && r.conferidaEm && (
+                              <div className="grupo-ajuda">Lida pela foto · conferida em {data(r.conferidaEm)}</div>
+                            )}
                           </td>
                         )}
                         <th scope="row">{lado}</th>
@@ -1514,7 +1544,200 @@ function Receitas({ resumo }: { resumo: Resumo }) {
   );
 }
 
-function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
+type CaixaOtica = Awaited<ReturnType<typeof api.otica.caixa.listar.query>>[number];
+/**
+ * Caixa por loja com fechamento cego: abre com o troco, informa só o dinheiro contado e o esperado sai das vendas
+ * pagas gravadas no turno. NFC-e: a emissão fica com o módulo fiscal; esta tela não mostra autorização da SEFAZ.
+ */
+function CaixaLoja({ resumo }: { resumo: Resumo }) {
+  const [lojaId, setLojaId] = useState(resumo.lojas[0]?.id ?? "");
+  const [caixas, setCaixas] = useState<CaixaOtica[] | null>(null);
+  const acao = useAcao();
+  const carregar = async (id = lojaId) => setCaixas(id ? await api.otica.caixa.listar.query({ lojaId: id }) : []);
+  const aberto = caixas?.find((c) => c.status === "aberto");
+  const abrir = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    await acao.executar(async () => {
+      await api.otica.caixa.abrir.mutate({ lojaId, saldoAberturaCentavos: Math.round(numero(f, "troco") * 100) });
+      await carregar();
+    }, "Caixa aberto.");
+  };
+  const fechar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!aberto) return;
+    const f = new FormData(e.currentTarget);
+    await acao.executar(async () => {
+      await api.otica.caixa.fechar.mutate({
+        caixaId: aberto.id,
+        dinheiroContadoCentavos: Math.round(numero(f, "contado") * 100),
+        observacao: texto(f, "obs") || undefined,
+      });
+      await carregar();
+    }, "Caixa fechado: confira o resultado abaixo.");
+  };
+  if (!resumo.lojas.length) return <Vazio>Cadastre as lojas na aba Estoque por loja para usar o caixa.</Vazio>;
+  return (
+    <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">
+      <div className="grupo-cartao">
+        <h2>Caixa da loja (fechamento cego)</h2>
+        <p className="grupo-ajuda">
+          O operador informa só o dinheiro contado na gaveta. O esperado é calculado das vendas pagas gravadas nesta
+          loja durante o turno. NFC-e: emitida pelo módulo fiscal; sem a chave do provedor, a venda não aparece como
+          autorizada.
+        </p>
+        <div className="grupo-acoes">
+          <label>
+            Loja
+            <select
+              value={lojaId}
+              onChange={(e) => {
+                setLojaId(e.target.value);
+                void carregar(e.target.value);
+              }}
+            >
+              {resumo.lojas.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.nome}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="button" className="plat-botao secundario" onClick={() => void carregar()}>
+            Ver caixas
+          </button>
+        </div>
+        {acao.avisos}
+        {caixas && !aberto && (
+          <form className="grupo-acoes" onSubmit={abrir}>
+            <label>
+              Troco de abertura (R$)
+              <input name="troco" type="number" min={0} step={0.01} required />
+            </label>
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Abrir caixa
+            </button>
+          </form>
+        )}
+        {aberto && (
+          <form className="grupo-acoes" onSubmit={fechar}>
+            <span>Caixa aberto em {new Date(aberto.abertoEm).toLocaleString("pt-BR")}</span>
+            <label>
+              Dinheiro contado na gaveta (R$)
+              <input name="contado" type="number" min={0} step={0.01} required />
+            </label>
+            <label>
+              Observação
+              <input name="obs" maxLength={500} />
+            </label>
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Fechar caixa
+            </button>
+          </form>
+        )}
+        {caixas?.filter((c) => c.fechamento).length === 0 && <Vazio>Nenhum caixa fechado nesta loja.</Vazio>}
+        {caixas
+          ?.filter((c) => c.fechamento)
+          .map((c) => (
+            <div key={c.id} className="grupo-ajuda">
+              {new Date(c.fechamento!.fechadoEm).toLocaleString("pt-BR")}: esperado na gaveta{" "}
+              {reais(c.fechamento!.esperado.dinheiroNaGaveta)}, contado {reais(c.fechamento!.dinheiroContadoCentavos)} (
+              {c.fechamento!.situacao}
+              {c.fechamento!.diferencaCentavos ? ` de ${reais(Math.abs(c.fechamento!.diferencaCentavos))}` : ""}) ·{" "}
+              {c.fechamento!.vendasConsideradas} venda(s), total {reais(c.fechamento!.esperado.totalVendas)}
+            </div>
+          ))}
+      </div>
+    </section>
+  );
+}
+
+type AnaliseCrediario = Awaited<ReturnType<typeof api.otica.crediario.analisar.query>>;
+const DECISAO_CREDIARIO: Record<AnaliseCrediario["decisao"], string> = {
+  aprovado: "Aprovado",
+  aprovado_com_entrada: "Aprovado com entrada",
+  analise_manual: "Análise manual do gerente",
+  reprovado: "Reprovado",
+};
+/** Crediário: análise pelo histórico gravado na ótica e, com consentimento, pelo birô da Consulta CPF. */
+function CrediarioAnalise() {
+  const [resultado, setResultado] = useState<AnaliseCrediario | null>(null);
+  const acao = useAcao();
+  const analisar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const reaisEmCentavos = (nome: string) => Math.round(numero(f, nome) * 100);
+    await acao.executar(async () => {
+      setResultado(
+        await api.otica.crediario.analisar.query({
+          pessoaId: texto(f, "pessoa"),
+          valorCentavos: reaisEmCentavos("valor"),
+          entradaCentavos: texto(f, "entrada") ? reaisEmCentavos("entrada") : 0,
+          parcelas: numero(f, "parcelas"),
+          rendaMensalCentavos: texto(f, "renda") ? reaisEmCentavos("renda") : undefined,
+        }),
+      );
+    }, "Análise feita com o histórico gravado.");
+  };
+  return (
+    <section className="otica-painel" aria-labelledby="aba-otica-crediario">
+      <div className="grupo-cartao">
+        <h2>Crediário: análise de crédito</h2>
+        <p className="grupo-ajuda">
+          Usa as compras e as parcelas do crediário gravadas nesta ótica (pagas em dia, com atraso e vencidas). Com birô
+          ligado e consentimento de análise de crédito da pessoa, o resumo do birô entra junto. Regra explícita, sem
+          score informado à mão.
+        </p>
+        <form className="grupo-form" onSubmit={analisar}>
+          <BuscaPessoa nome="pessoa" rotulo="Cliente" obrigatorio />
+          <label>
+            Valor da venda (R$)
+            <input name="valor" type="number" min={1} step={0.01} required />
+          </label>
+          <label>
+            Entrada (R$, opcional)
+            <input name="entrada" type="number" min={0} step={0.01} />
+          </label>
+          <label>
+            Parcelas
+            <input name="parcelas" type="number" min={1} max={36} defaultValue={3} required />
+          </label>
+          <label>
+            Renda mensal declarada (R$, opcional)
+            <input name="renda" type="number" min={1} step={0.01} />
+          </label>
+          <div className="inteiro">
+            {acao.avisos}
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Analisar
+            </button>
+          </div>
+        </form>
+        {resultado && (
+          <div role="status">
+            <h3>
+              {DECISAO_CREDIARIO[resultado.decisao]}
+              {resultado.entradaMinimaCentavos !== null &&
+                ` · entrada mínima ${reais(resultado.entradaMinimaCentavos)}`}
+            </h3>
+            <p className="grupo-ajuda">
+              Fonte: {resultado.origem === "historico_e_biro" ? "histórico da ótica + birô" : "só o histórico da ótica"}
+              {" · "}
+              {resultado.simulacao.parcelas}x de {reais(resultado.simulacao.parcelaCentavos)}
+            </p>
+            <ul>
+              {resultado.motivos.map((m) => (
+                <li key={m}>{m}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function PaineisAvancadosOtica({ aba, resumo }: { aba: Aba; resumo: Resumo }) {
   return (
     <>
       {aba === "demonstracao" && (
@@ -1590,108 +1813,9 @@ function PaineisAvancadosOtica({ aba }: { aba: Aba }) {
         </section>
       )}
 
-      {aba === "crediario" && (
-        <section className="otica-painel" aria-labelledby="aba-otica-crediario">
-          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
-            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-              💳 Crediário Próprio Casa Nova Integrado à Mesa Corban
-            </h3>
-            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-              Análise instantânea de crédito com motor de 5 Cs, alçadas de risco A a D, parcelamento em até 10x e
-              emissão de carnê com Pix Dinâmico por parcela.
-            </p>
-            <div
-              style={{ background: "#fff", padding: 16, borderRadius: 8, border: "1px solid #e2e8f0", marginTop: 16 }}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-                  gap: 12,
-                  marginBottom: 16,
-                }}
-              >
-                <div style={{ background: "#ecfdf5", padding: 12, borderRadius: 6, border: "1px solid #10b981" }}>
-                  <div style={{ fontSize: 12, color: "#065f46" }}>Classificação de Crédito</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#047857" }}>Rating A (Score 780)</div>
-                </div>
-                <div style={{ background: "#eff6ff", padding: 12, borderRadius: 6, border: "1px solid #3b82f6" }}>
-                  <div style={{ fontSize: 12, color: "#1e40af" }}>Limite Aprovado no Grupo</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#1d4ed8" }}>R$ 4.500,00</div>
-                </div>
-                <div style={{ background: "#f8fafc", padding: 12, borderRadius: 6, border: "1px solid #cbd5e1" }}>
-                  <div style={{ fontSize: 12, color: "#475569" }}>Condição da Venda</div>
-                  <div style={{ fontSize: 20, fontWeight: 700, color: "#0f172a" }}>10x R$ 120,00 sem juros</div>
-                </div>
-              </div>
-              <div style={{ fontSize: 13, fontWeight: 600, color: "#334155", marginBottom: 8 }}>
-                Carnê Digital com Pix por Parcela:
-              </div>
-              <div style={{ fontSize: 13, color: "#64748b" }}>
-                Parcela 1/10 (Vencimento 21/12/2026): R$ 120,00 — Chave Pix Copia-e-Cola gerada e enviada via WhatsApp
-                WAHA.
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {aba === "crediario" && <CrediarioAnalise />}
 
-      {aba === "nfce_caixa" && (
-        <section className="otica-painel" aria-labelledby="aba-otica-nfce_caixa">
-          <div style={{ background: "#f8fafc", padding: 20, borderRadius: 12, border: "1px solid #cbd5e1" }}>
-            <h3 style={{ margin: "0 0 8px 0", color: "#0f172a" }}>
-              🧾 Gestão das 4 Lojas Físicas e Frente de Caixa NFC-e SEFAZ-MT
-            </h3>
-            <p style={{ fontSize: 14, color: "#64748b", margin: 0 }}>
-              Operação consolidada das 4 unidades do Grupo Casa Nova em Tangará da Serra, Cuiabá e Rondonópolis, com
-              emissão de NFC-e 4.00 e fechamento cego de caixa.
-            </p>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-                gap: 14,
-                marginTop: 16,
-              }}
-            >
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 01 · Tangará Matriz Centro</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0001-90 | IE: 13.999.001-1</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 3.450,00 (Vendas Dia: R$ 9.840,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>
-                  Última NFC-e autorizada: Nº 1045 (Chave 512611...4)
-                </div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 02 · Shopping Tarumã (TGA)</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0002-71 | IE: 13.999.002-0</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 2.100,00 (Vendas Dia: R$ 7.620,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 320 armações | 12 transferências no mês</div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 03 · Cuiabá Av. CPA</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0003-52 | IE: 13.999.003-8</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 5.200,00 (Vendas Dia: R$ 15.400,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 650 armações | Meta atingida: 85.5%</div>
-              </div>
-              <div style={{ background: "#fff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                <div style={{ fontWeight: 700, color: "#0f172a" }}>Loja 04 · Rondonópolis Centro</div>
-                <div style={{ fontSize: 13, color: "#64748b" }}>CNPJ: 12.345.678/0004-33 | IE: 13.999.004-6</div>
-                <div style={{ fontSize: 13, margin: "6px 0", color: "#16a34a", fontWeight: 600 }}>
-                  Caixa Aberto: R$ 2.800,00 (Vendas Dia: R$ 8.900,00)
-                </div>
-                <div style={{ fontSize: 12, color: "#475569" }}>Estoque: 390 armações | Meta atingida: 80.9%</div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {aba === "nfce_caixa" && <CaixaLoja resumo={resumo} />}
     </>
   );
 }

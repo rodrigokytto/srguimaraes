@@ -16,7 +16,7 @@ it("runner da ótica aplica o histórico uma vez e preserva as três políticas 
     const pastas = [
       { modulo: "otica", dir: fileURLToPath(new URL("../../../packages/mod-otica/migrations", import.meta.url)) },
     ];
-    expect(await aplicarMigracoes(pool, pastas, () => {})).toBe(1);
+    expect(await aplicarMigracoes(pool, pastas, () => {})).toBe(2);
     expect(await aplicarMigracoes(pool, pastas, () => {})).toBe(0);
     const r = await pg.query<{ tablename: string; qual: string; with_check: string }>(
       "select tablename,qual,with_check from pg_policies where schemaname='otica' order by tablename",

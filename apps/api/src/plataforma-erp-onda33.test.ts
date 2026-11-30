@@ -10,83 +10,28 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     return app;
   };
 
-  it("1. Deve publicar e consultar eventos no Barramento Interno (Nossa Gente ⇄ Ultra)", async () => {
+  it("1. O barramento em memória saiu (eventos do ERP no outbox persistido)", async () => {
     const app = await criarApp();
-    const respPub = await app.inject({
-      method: "POST",
-      url: "/api/eventos/barramento-interno/publicar",
-      payload: {
-        origemSistema: "nossa_gente",
-        destinoSistema: "ultra",
-        tipoEvento: "COLABORADOR_ADMITIDO",
-        dadosPayload: {
-          colaboradorId: "colab-9921",
-          nome: "Juliana Andrade",
-          cargo: "Consultora Imobiliária",
-        },
-      },
-    });
-
-    expect(respPub.statusCode).toBe(200);
-    const bodyPub = respPub.json();
-    expect(bodyPub.ok).toBe(true);
-    expect(bodyPub.padraoArquitetura).toContain("Event-Driven Internal Sync");
-    expect(bodyPub.eventoPublicado.id).toContain("EVT-");
-
-    const respGet = await app.inject({
-      method: "GET",
-      url: "/api/eventos/barramento-interno/eventos",
-    });
-    expect(respGet.statusCode).toBe(200);
-    const bodyGet = respGet.json();
-    expect(bodyGet.eventos.length).toBeGreaterThanOrEqual(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/eventos/barramento-interno/publicar", payload: {} })).statusCode,
+    ).toBe(404);
+    expect((await app.inject({ method: "GET", url: "/api/eventos/barramento-interno/eventos" })).statusCode).toBe(404);
   });
 
-  it("2. Deve rotear mensagem SDR / Pós-Venda diretamente pelo proxy WAHA", async () => {
+  it("2. A rota SDR que fingia envio pelo WAHA não existe mais (404)", async () => {
     const app = await criarApp();
     const resp = await app.inject({
       method: "POST",
       url: "/api/plataforma/atendimento/waha-roteador-unificado",
-      payload: {
-        telefoneCliente: "65998765432",
-        nomeCliente: "Juliana Andrade",
-        frenteNegocio: "imobiliaria",
-        mensagemTexto: "Seu contrato de locação está disponível para assinatura digital!",
-        tipoAtendimento: "pos_venda",
-      },
+      payload: { mensagemTexto: "teste", tipoAtendimento: "pos_venda" },
     });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.despachoWaha.servico).toContain("WAHA");
-    expect(body.despachoWaha.autenticacaoMetaCloudApiBypass).toBe(true);
-    expect(body.despachoWaha.status).toBe("ENVIADO_SUCESSO");
+    expect(resp.statusCode).toBe(404);
   });
 
-  it("3. Deve registrar 2º voto colegiado na Mesa de Crédito", async () => {
+  it("3. A rota do comitê que devolvia o voto digitado como concedido não existe mais (404)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/credito/mesa/segundo-voto-colegiado",
-      payload: {
-        propostaId: "PROP-CRED-2026-99",
-        clienteNome: "Carlos Eduardo Souza",
-        valorSolicitadoCentavos: 35000000,
-        scorePrimeiroVotoMotor: 820,
-        parecerPrimeiroVoto: "APROVADO",
-        diretorResponsavel: "Diretoria de Crédito do Grupo",
-        decisaoSegundoVoto: "HOMOLOGADO_COMITE",
-        justificativaTecnica:
-          "Capacidade de pagamento comprovada com margem consignável e patrimônio imobiliário compatível.",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.comiteCredito.statusFinalProposta).toBe("CREDITO_CONCEDIDO");
-    expect(body.comiteCredito.segundoVotoDiretoria.decisao).toBe("HOMOLOGADO_COMITE");
+    const resp = await app.inject({ method: "POST", url: "/api/credito/mesa/segundo-voto-colegiado", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
   it("4. Deve consultar base de documentos regulatórios com versão e página citada", async () => {
@@ -108,107 +53,29 @@ describe("Plataforma, Event-Driven Sync e ERP - Onda v33", () => {
     expect(body.respostasCitadas[0].norma).toContain("NBR 15575");
   });
 
-  it("5. Deve registrar operação de frente de caixa PDV no ERP", async () => {
+  it("5. A frente de caixa que só ecoava saiu (PDV gravado em erp-pdv.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/vendas/pdv-frente-caixa",
-      payload: {
-        empresaId: "otica",
-        operadorCaixaNome: "Marcos Operador",
-        tipoOperacao: "venda_balcao",
-        valorCentavos: 185000,
-        historicoOuMotivo: "Venda de armação solar com cupom NFC-e",
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.operacaoPdv.protocoloPdv).toContain("PDV-OTI-");
-    expect(body.operacaoPdv.valorCentavos).toBe(185000);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/vendas/pdv-frente-caixa", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
-  it("6. Deve processar conciliação bancária de extrato OFX/CNAB com lançamentos do razão", async () => {
+  it("6. A conciliação que marcava tudo como conciliado saiu (vive no razão, com conferência)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/financeiro/conciliacao-ofx-cnab",
-      payload: {
-        bancoCodigo: "748_sicredi",
-        tipoArquivo: "ofx_extrato",
-        nomeArquivo: "extrato_sicredi_novembro_2026.ofx",
-        linhasLancamentos: [
-          {
-            dataTransacao: "2026-11-20",
-            documentoOuNossoNumero: "DOC-88912",
-            descricao: "RECEBIMENTO PIX CLIENTE ALUGUEL",
-            valorCentavos: 250000,
-            tipoMovimento: "credito",
-          },
-          {
-            dataTransacao: "2026-11-21",
-            documentoOuNossoNumero: "DOC-88913",
-            descricao: "PAGAMENTO FORNECEDOR CIMENTO",
-            valorCentavos: -120000,
-            tipoMovimento: "debito",
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.conciliacaoBancaria.taxaSucessoConciliacaoPct).toBe(100.0);
-    expect(body.conciliacaoBancaria.totalLinhasConciliadas).toBe(2);
+    const resp = await app.inject({ method: "POST", url: "/api/erp/financeiro/conciliacao-ofx-cnab", payload: {} });
+    expect(resp.statusCode).toBe(404);
   });
 
-  it("7. Deve processar folha de pagamento, apurar comissões e gerar evento eSocial S-1200", async () => {
+  it("7. A folha com alíquotas fixas saiu (folha gravada em erp-folha.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "POST",
-      url: "/api/erp/rh/folha-comissoes-esocial",
-      payload: {
-        mesCompetencia: "2026-11",
-        beneficiarios: [
-          {
-            cpf: "12345678900",
-            nome: "Rodrigo Gonçalves",
-            cargo: "corretor_imobiliario",
-            salarioBaseCentavos: 0,
-            comissoesVendasCentavos: 1250000,
-          },
-          {
-            cpf: "98765432100",
-            nome: "José Roberto Encanador",
-            cargo: "tecnico_resolve",
-            salarioBaseCentavos: 280000,
-            comissoesVendasCentavos: 145000,
-          },
-        ],
-      },
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.folhaPagamentoComissoes.eventoEsocial).toContain("S-1200");
-    expect(body.folhaPagamentoComissoes.totalColaboradores).toBe(2);
+    expect(
+      (await app.inject({ method: "POST", url: "/api/erp/rh/folha-comissoes-esocial", payload: {} })).statusCode,
+    ).toBe(404);
   });
 
-  it("8. Deve exportar arquivo SPED Fiscal para envio ao contador", async () => {
+  it("8. SPED com 7 linhas fixas e CNPJ fictício saiu (agora gerado do razão em fiscal-erp-rotas.ts)", async () => {
     const app = await criarApp();
-    const resp = await app.inject({
-      method: "GET",
-      url: "/api/erp/fiscal/exportar-sped-contador?mes=2026-11",
-    });
-
-    expect(resp.statusCode).toBe(200);
-    const body = resp.json();
-    expect(body.ok).toBe(true);
-    expect(body.exportacaoSped.layout).toContain("SPED Fiscal");
-    expect(body.exportacaoSped.conteudoArquivoTxt).toContain("|0000|");
-    expect(body.exportacaoSped.conteudoArquivoTxt).toContain("|9999|");
+    const resp = await app.inject({ method: "GET", url: "/api/erp/fiscal/exportar-sped-contador?mes=2026-11" });
+    expect(resp.statusCode).toBe(404);
   });
 });

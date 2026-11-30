@@ -3,6 +3,7 @@ import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
+import { CifraKmsGcp } from "@plataforma/mod-fiscal";
 import {
   acervoCasaNova,
   EVENTOS_IMOBILIARIA,
@@ -10,6 +11,7 @@ import {
   saiuDoSiteAntigoCasaNova,
   sincronizarAcervo,
 } from "@plataforma/mod-imobiliaria";
+import { empresaOticaPadrao } from "@plataforma/mod-otica";
 import {
   BarramentoOutbox,
   type ContextoPlataforma,
@@ -22,9 +24,11 @@ import Fastify from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { emitirToken, lerToken, precisaRenovar, renovarToken, senhaConfere } from "./acesso.ts";
+import { ClienteAsaas } from "./asaas-cliente.ts";
 import { registrarAssinaturaPublica } from "./assinatura-rotas.ts";
 import { registrarRotasAuditoriaWebhooksEIA } from "./auditoria-webhooks-ia.ts";
 import { autorizarExecucao } from "./autorizacao-agentes.ts";
+import { criarCofre } from "./avisos-equipe.ts";
 import { baixarImagemAcervo } from "./baixar-imagem.ts";
 import { registrarBarramentoEventosEdaRotas } from "./barramento-eventos-eda-rotas.ts";
 import { registrarCadastrosMestresRotas } from "./cadastros-mestres-rotas.ts";
@@ -50,6 +54,7 @@ import {
   leitoresImobiliaria,
   moduloCrm,
   oauthMercadoLivre,
+  otica,
   pessoas,
   poolGrupo,
   portal,
@@ -70,7 +75,14 @@ import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
 import { registrarConsulta360Rotas } from "./consulta360-rotas.ts";
 import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
+import { ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
+import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
+import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
+import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
+import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
+import { registrarErpOperacao } from "./erp-operacao.ts";
+import { registrarPainelErp } from "./erp-painel.ts";
 import { registrarRazaoErp } from "./erp-razao.ts";
 import { registrarErpProtegido } from "./erp-rotas.ts";
 import { arquivosGcs, arquivosLocais } from "./estudio-arquivos.ts";
@@ -90,11 +102,13 @@ import { registrarRecuperacaoEventos } from "./eventos-servidor.ts";
 import { registrarEvolucaoPlataformaRotas } from "./evolucao-plataforma-rotas.ts";
 import { registrarRotasFiliacaoSegura } from "./filiacao-segura-rotas.ts";
 import { registrarEmailFiscal } from "./fiscal-email.ts";
+import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
+import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
 import { registrarExclusivasImobiliaria } from "./imobiliaria-exclusivas.ts";
 import {
   armazenamentoDossieDoAmbiente,
@@ -102,6 +116,7 @@ import {
   registrarExclusivasImobiliaria2,
   servicosGrupoPosChave,
 } from "./imobiliaria-exclusivas-2.ts";
+import { registrarExclusivasImobiliaria3 } from "./imobiliaria-exclusivas-3.ts";
 import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { type ContratoCarteira, registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { registrarRotasPendenciasImobiliaria } from "./imobiliaria-pendencias-rotas.ts";
@@ -117,14 +132,27 @@ import { aplicarMigracoes, verificarMigracoes } from "./migracoes.ts";
 import { monitorarProximaFonte } from "./monitor-fontes-credito.ts";
 import { registrarOticaAvancadaRotas } from "./otica-avancada-rotas.ts";
 import { registrarOticaIsolamentoRotas } from "./otica-isolamento-rotas.ts";
+import { registrarOticaLaboratorioEnvio } from "./otica-laboratorio-envio.ts";
 import { registrarPasskeys } from "./passkeys-rotas.ts";
 import { pastasMigracoes } from "./pastas-migracoes.ts";
+import {
+  depsPosVendaDoServidor,
+  endpointsModelosDoAmbiente,
+  especialistaComiteDoModulo,
+  especialistaOticaDoModulo,
+  registrarPlataformaIaOnda11,
+} from "./plataforma-ia-onda11.ts";
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
+import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
 import { registrarRotasResolveIa } from "./resolve-ia-onda32.ts";
+import { registrarResolveOnda11 } from "./resolve-onda11.ts";
 import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
+import { ServicoSinapiResolve } from "./resolve-sinapi.ts";
+import { canalResolveDe } from "./resolve-whatsapp.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
@@ -556,6 +584,7 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "otica.os",
       "otica.receita.ler",
       "otica.receita.gravar",
+      "otica.receita.conferir",
       "pessoas.ler",
       "core.consentimento.registrar",
     ];
@@ -779,6 +808,52 @@ const razaoErp = await registrarRazaoErp(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
 });
+const catalogoErpFiscal = new ServicoCatalogoErp(registros("construtora"));
+// Fiscal do ERP: NFS-e, NF-e e NFC-e pela Focus NFe (token no cofre; sem ele, 503), por empresa.
+const fiscalErp = await registrarFiscalErp(app, {
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  repositorio: registros("fiscal"),
+  tokenFocus: (ambiente) =>
+    (ambiente === "homologacao" ? process.env.FOCUS_NFE_TOKEN_HOMOLOGACAO : undefined) ||
+    process.env.FOCUS_NFE_TOKEN ||
+    process.env.FOCUS_NFSE_TOKEN,
+  tokenWebhookFocus: process.env.FOCUS_WEBHOOK_TOKEN,
+  // SPED do contador a partir do razão gravado da empresa.
+  lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
+  // Classificação NCM: Cérebro só com provedor de IA ligado; sem isso, regra (busca na tabela NCM gravada).
+  ia: temIA
+    ? {
+        executar: async (p) => {
+          const r = await cerebroIa.executar(p);
+          return { texto: r.texto, bloqueado: r.bloqueado };
+        },
+      }
+    : undefined,
+  // Cofre do certificado A1: envelope no Google Cloud KMS; sem a chave, o envio do .pfx responde 503.
+  cifraCertificados: process.env.KMS_CHAVE_CERTIFICADOS
+    ? new CifraKmsGcp(process.env.KMS_CHAVE_CERTIFICADOS)
+    : undefined,
+  // PDV do ERP: preço e cadastro fiscal do item vêm do catálogo gravado da empresa.
+  itemCatalogo: async (tenantId, empresaId, id) =>
+    catalogoErpFiscal.obter({ tenantId, empresaId, empresaNome: "", ator: "pdv-fiscal" }, id).catch(() => null),
+});
+// Gateway único do ERP pelo Asaas (boleto, Pix e cartão; 503 sem ASAAS_API_KEY), baixa no razão pelo webhook.
+const cobrancaErp = registrarCobrancaErp(app, {
+  repositorio: registros("dados"),
+  razao: razaoErp,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
+});
+// Conta digital: subconta Asaas por empresa (chave cifrada com o segredo do painel), saldo, extrato e transferências.
+registrarContaDigitalErp(app, {
+  repositorio: registros("dados"),
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  sessao: sessaoVigente,
+  asaas: () => new ClienteAsaas(),
+  cofre: criarCofre(process.env.PAINEL_SEGREDO, "asaas-subcontas"),
+});
 await registrarConstrutoraObraFinanceiro(app, {
   repositorio: registros("construtora"),
   sessao: sessaoVigente,
@@ -795,10 +870,13 @@ await registrarConstrutoraAppCampo(app, {
   empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
   obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
 });
+const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+  referenciaSinapi: (tenant, empresa, codigo, mes) => sinapiResolve.item(tenant, empresa, codigo, mes),
+  vincularCliente360: criarPonteResolveCliente360({ pessoas: pessoas.servico, eventos }),
   // Pagamento confirmado na ordem vira receita baixada no razão do ERP (mesma chave não duplica).
   aoConfirmarPagamento: async (tenant, empresa, o) => {
     const valor = (o.valorCombinadoCentavos ?? o.estimativaCentavos) / 100;
@@ -820,12 +898,17 @@ const servicoResolve = await registrarResolveServidor(app, {
     });
   },
 });
-await registrarOperacaoResolve(app, {
+const parametrosResolve = new ServicoParametrosResolve(registros("dados"));
+const operacaoResolve = await registrarOperacaoResolve(app, {
   repositorio: registros("dados"),
   servico: servicoResolve,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
   lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  parametros: (tenant, empresa) => parametrosResolve.obter(tenant, empresa),
+  transferencia: process.env.ASAAS_API_KEY
+    ? new ClienteAsaasTransferenciaHttp(process.env.ASAAS_API_KEY, Boolean(process.env.ASAAS_SANDBOX))
+    : undefined,
 });
 await registrarExclusivasImobiliaria(app, {
   sessao: sessaoVigente,
@@ -865,6 +948,23 @@ const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
   },
   urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
 });
+// Tour 360°, investimento, bairro e condomínio (exclusivas E3, E9, E10 e E11).
+await registrarExclusivasImobiliaria3(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  imobiliaria: imobiliaria.repositorio,
+  registros: registros("dados"),
+  armazenamento: armazenamentoDossieDoAmbiente(),
+  urlOverpass: process.env.OVERPASS_URL || undefined,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  // Edital do condomínio: Cérebro só com provedor de IA ligado; sem isso, texto por regra.
+  redigir: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
+});
 await registrarErpProtegido(app, sessaoVigente);
 await registrarErpCatalogo(app, {
   repositorio: registros("construtora"),
@@ -875,6 +975,41 @@ await registrarErpLojaOperacao(app, {
   repositorio: registros("construtora"),
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Checkout da loja online: pedido gravado, estoque reservado, frete e cupom do cadastro, pagamento pelo Asaas.
+const pedidosLoja = registrarPedidosLoja(app, {
+  repositorio: registros("dados"),
+  catalogo: registros("construtora"),
+  loja: new ServicoErpLojaOperacao(registros("construtora")),
+  razao: razaoErp,
+  cobranca: cobrancaErp,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+// Painel de gestão (BI) só com números do razão, das cobranças e dos pedidos gravados da empresa.
+registrarPainelErp(app, {
+  razao: razaoErp,
+  cobranca: cobrancaErp,
+  pedidos: pedidosLoja,
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+});
+await registrarErpOperacao(app, {
+  repositorio: registros("dados"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  eventos,
+  diarioEventos: registros("integracoes"),
+  lancarRazao: (tenant, empresa, l) => razaoErp.lancar(tenant, empresa, l),
+  lancamentosRazao: (tenant, empresa) => razaoErp.lancamentos(tenant, empresa),
+  // NFC-e do PDV pelo fiscal do ERP (Focus NFe), com o cadastro fiscal do catálogo da empresa.
+  nfce: fiscalErp.emissorNfcePdv,
+  executarIa: temIA
+    ? async (p) => {
+        const r = await cerebroIa.executar(p);
+        return { texto: r.texto, bloqueado: r.bloqueado };
+      }
+    : undefined,
 });
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
@@ -1004,6 +1139,7 @@ async function variacoesIndiceBcb(indice: "IGPM" | "IPCA", de: string, ate: stri
 
 const operacaoImobiliaria = await registrarOperacaoImobiliaria(app, {
   sessao: sessaoVigente,
+  clienteBiro: clienteBiroDoAmbiente(),
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   imobiliaria: imobiliaria.repositorio,
   usuarios: async (tenant, site) =>
@@ -1098,7 +1234,10 @@ await registrarEvolucaoPlataformaRotas(app, {
   sessaoEquipe: sessaoVigente,
   repositorio: registros("leiloes"),
   alertasEquipe: avisosEquipe,
-  situacaoCertificado: async (tenant) => (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
+  // Certificado A1 do cofre fiscal da empresa primeiro; sem ele, o certificado ICP do módulo de documentos.
+  situacaoCertificado: async (tenant, empresa) =>
+    (await fiscalErp.cofre.fonteAlerta(tenant, empresa).catch(() => null)) ??
+    (documentos.certificados ? documentos.certificados.situacao(tenant) : null),
   escopoPadrao: async () => {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
     return {
@@ -1351,7 +1490,39 @@ await registrarConstrutoraIndicesFiscal(app, {
   fiscal: construtora.fiscalMt,
 });
 await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
-await registrarOticaAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarOticaAvancadaRotas(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  eventos,
+  servicos,
+  // As óticas do grupo vêm do cadastro de empresas do Core (com CNPJ), não de lista fixa no código.
+  empresasDoCadastro: async (tenantId) => {
+    type Core = {
+      empresas: {
+        listar(): Promise<
+          { id: string; tipo: string; razaoSocial: string; nomeFantasia: string | null; cnpj: string }[]
+        >;
+      };
+    };
+    const core = moduloCore.router.createCaller({
+      tenantId,
+      usuarioId: "otica-lojas",
+      permissoes: new Set(),
+      db: banco,
+      eventos,
+      servicos,
+    });
+    return (core as unknown as Core).empresas.listar();
+  },
+});
+await registrarOticaLaboratorioEnvio(app, {
+  sessao: (req) => sessaoVigente(req.headers.authorization),
+  otica,
+  repositorio: registros("otica"),
+  segredo: process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  eventos,
+  servicos,
+});
 await registrarOticaIsolamentoRotas(app, async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) {
@@ -1391,16 +1562,90 @@ registrarRotasResolveIa(app, {
   sessao: sessaoVigente,
   site: (chave) => imobiliaria.repositorio.resolverSite(chave),
   ia: iaOnda33,
-  pix: process.env.RESOLVE_PIX_CHAVE
-    ? {
-        chave: process.env.RESOLVE_PIX_CHAVE,
-        nome: process.env.RESOLVE_PIX_NOME ?? "RESOLVE CASA NOVA",
-        cidade: process.env.RESOLVE_PIX_CIDADE ?? "TANGARA DA SERRA",
-      }
-    : undefined,
+});
+registrarResolveOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  repositorio: registros("dados"),
+  servico: servicoResolve,
+  operacao: operacaoResolve,
+  sinapi: sinapiResolve,
+  parametros: parametrosResolve,
+  cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
+  siteResolve: process.env.RESOLVE_SITE ?? "casanova",
+  ia: iaOnda33,
+  canal: canalResolveDe(
+    canalPosChaveDoAmbiente(process.env, () =>
+      imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova"),
+    ),
+  ),
+  diarioContatos: servicosGrupoPosChave(servicos).diarioContatos,
+  segredoWebhookWaha: process.env.WAHA_CONTROL_BRIDGE_SECRET || undefined,
+  nfse: ativos.has("fiscal") ? fiscal.notas : undefined,
 });
 // Ondas 33 a 36: só com sessão da equipe (antes, 50 rotas sem login).
-await registrarOndasComLogin(app, sessaoVigente);
+await registrarOndasComLogin(app, sessaoVigente, {
+  // NFC-e do balcão da ótica pelo fiscal do ERP (Focus NFe), na empresa da sessão de quem vende.
+  otica: {
+    emitirNfce: async (autorizacao, entrada) => {
+      const e = await fiscalErp.escopo(autorizacao, ["otica.vender", "fiscal.nfse.homologacao"]);
+      return fiscalErp.emitirNfce(e.tenantId, e.empresaId, e.usuarioId, { ...entrada, origem: { modulo: "otica" } });
+    },
+  },
+});
+// Plataforma e IA (onda 11): SDR pelo canal oficial com consentimento e limite do grupo, no lugar das respostas fixas.
+await registrarPlataformaIaOnda11(app, {
+  sessao: sessaoVigente,
+  site: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  registros: registros("dados"),
+  leads: imobiliaria.repositorio,
+  canalWhatsapp: canalPosChaveDoAmbiente(process.env, () =>
+    imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+  ),
+  ...servicosGrupoPosChave(servicos),
+  posVenda: depsPosVendaDoServidor({
+    statusOs: (tenant, protocolo) =>
+      otica.otica.statusPorProtocolo(tenant, process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant), protocolo),
+    ordensResolve: async (tenant) => {
+      const site = await imobiliaria.repositorio.resolverSite(process.env.RESOLVE_SITE ?? "casanova");
+      return site?.tenantId === tenant ? servicoResolve.ordens(tenant, site.empresaId, {}) : [];
+    },
+    cobrancas: portal.repositorio,
+    asaas: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
+  }),
+  cerebro: temIA ? (p) => cerebroIa.executar(p) : undefined,
+  modulos: () => catalogoModulos.filter((m) => ativos.has(m.nome)),
+  redes: redesEstudio,
+  rotinaMercado: { repositorio: registros("leiloes") },
+  metaLeads: {
+    entradas: registros("integracoes"),
+    pessoaDaFonte: (t, e, sistema, id) => pessoas.servico.pessoaDaFonte(t, e, sistema, id),
+    scores: (t, p) => pessoas.servico.scoresGravados(t, p),
+  },
+  modelosAbertos: {
+    catalogo: () =>
+      readFile(process.env.IA_CATALOGO_MODELOS ?? new URL("../../../vendor/modelos.tsv", import.meta.url), "utf8"),
+    endpoints: endpointsModelosDoAmbiente(process.env),
+  },
+  acervo: imobiliaria.repositorio,
+  leitorFotos: leitoresImobiliaria.fotos,
+  especialistas: {
+    otica: especialistaOticaDoModulo(
+      otica.otica,
+      (tenant) => process.env.OTICA_EMPRESA_ID ?? empresaOticaPadrao(tenant),
+      Number(process.env.OTICA_PRAZO_REPOSICAO_DIAS ?? 15),
+    ),
+    comite: especialistaComiteDoModulo(credito.servico, (tenant) =>
+      servicos.existe("documentos.situacao")
+        ? (pessoaId) =>
+            servicos
+              .obter<{ daPessoa(t: string, p: string): Promise<never[]> }>("documentos.situacao")
+              .daPessoa(tenant, pessoaId)
+        : null,
+    ),
+  },
+});
 
 app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   const dados = req.body as {

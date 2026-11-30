@@ -622,6 +622,38 @@ export function criarRouterPlataforma(d: DepsPlataforma) {
           return decidirSugestao(s, sug, input.decisao, input, ctx.usuarioId ?? "equipe");
         }),
 
+      /**
+       * Aprovar ou recusar várias sugestões de uma vez (sem edição de texto ou preço): cada uma passa pela mesma
+       * regra de `decidir` e ganha a própria linha de auditoria. A falha de uma não desfaz as outras.
+       */
+      decidirLote: procedimentoComPermissao("imobiliaria.imovel.gravar")
+        .input(
+          entradaSite.extend({
+            ids: z.array(z.string().uuid()).min(1).max(100),
+            decisao: z.enum(["aprovar", "recusar"]),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const s = await d.siteDoTenant(input.site, ctx.tenantId);
+          const resultados: { id: string; ok: boolean; status?: SugestaoAgente["status"]; erro?: string }[] = [];
+          for (const id of [...new Set(input.ids)]) {
+            try {
+              const sug = await d.repo.obterSugestao(s.tenantId, id);
+              if (!sug || sug.empresaId !== s.empresaId) throw new Error("Sugestão não encontrada.");
+              if (sug.status !== "pendente") throw new Error("Esta sugestão já foi decidida.");
+              const decidida = await decidirSugestao(s, sug, input.decisao, {}, ctx.usuarioId ?? "equipe");
+              resultados.push({ id, ok: true, status: decidida.status });
+            } catch (e) {
+              resultados.push({ id, ok: false, erro: e instanceof Error ? e.message : String(e) });
+            }
+          }
+          return {
+            decididas: resultados.filter((r) => r.ok).length,
+            falhas: resultados.filter((r) => !r.ok).length,
+            resultados,
+          };
+        }),
+
       /** Volta o texto anterior de uma descrição aprovada (inclusive as aplicadas sozinho). */
       desfazer: procedimentoComPermissao("imobiliaria.imovel.gravar")
         .input(entradaSite.extend({ id: z.string().uuid() }))
