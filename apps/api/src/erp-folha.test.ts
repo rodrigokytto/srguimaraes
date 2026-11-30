@@ -4,7 +4,7 @@ import { calcularDigitosCnpj } from "@plataforma/modulo-sdk";
 import Fastify from "fastify";
 import { describe, expect, it, vi } from "vitest";
 import { ServicoEventosErp } from "./erp-eventos.ts";
-import { calcularInss, calcularIrrf, conferirEstruturaEsocial, registrarFolhaErp } from "./erp-folha.ts";
+import { calcularInss, calcularIrrf, registrarFolhaErp } from "./erp-folha.ts";
 import { resolverSiteErp, sessoesErp, TENANT_ERP } from "./erp-operacao-teste.ts";
 import type { LancamentoErp } from "./erp-razao.ts";
 import { ServicoTrilhaErp } from "./erp-trilha.ts";
@@ -147,8 +147,6 @@ describe("folha gravada por competência", () => {
       liquidoCentavos: 225750,
     });
     expect(calc.json().folha.tabelas.inss.fonte).toContain("sintética");
-    const antes = await app.inject({ url: `${P}/competencias/2026-11/esocial`, headers: adm });
-    expect(antes.statusCode).toBe(409);
     // Razão fora do ar: a folha não fecha sem o lançamento (fica calculada para tentar de novo).
     lancarRazao.mockRejectedValueOnce(new Error("razão indisponível"));
     const semRazao = await app.inject({ method: "POST", url: `${P}/competencias/2026-11/fechar`, headers: adm });
@@ -173,16 +171,6 @@ describe("folha gravada por competência", () => {
     expect(
       (await app.inject({ method: "POST", url: `${P}/competencias`, headers: adm, payload: folha })).statusCode,
     ).toBe(409);
-    const es = (await app.inject({ url: `${P}/competencias/2026-11/esocial`, headers: adm })).json();
-    expect(es.eventos.map((e: { evento: string }) => e.evento)).toEqual(["S-1200", "S-1210"]);
-    expect(es.validacao).toMatchObject({ estruturaOk: true, erros: [] });
-    expect(es.transmissao).toEqual({ realizada: false, situacao: "depende do certificado A1 e da decisão de escopo" });
-    expect(es.eventos[0].xml).toContain("<vrRubr>2450.00</vrRubr>");
-    expect(es.eventos[1].xml).toContain("<vrLiq>2257.50</vrLiq>");
-    for (const e of es.eventos as { xml: string }[]) {
-      expect(e.xml).not.toContain("0001<A&B>");
-      expect(e.xml).toContain("<ideDmDev>2026110001&#60;A&#38;B&#62;</ideDmDev>");
-    }
     expect((await eventos.listar(TENANT_ERP, "emp-a")).map((e) => e.tipo)).toEqual(["erp.folha.fechada"]);
   });
 
@@ -228,14 +216,5 @@ describe("folha gravada por competência", () => {
     const outra = { authorization: "Bearer outra" };
     expect((await app.inject({ url: `${P}/colaboradores`, headers: outra })).json().colaboradores).toEqual([]);
     expect((await app.inject({ url: `${P}/competencias/2026-11`, headers: outra })).statusCode).toBe(404);
-  });
-
-  it("a conferência de estrutura aponta CPF e período inválidos", () => {
-    const xml =
-      '<eSocial><evtPgtos Id="ID1"><ideEvento><perApur>2026-13</perApur></ideEvento><ideEmpregador><nrInsc>123</nrInsc></ideEmpregador><ideBenef><cpfBenef>1</cpfBenef><infoPgto><dtPgto>2026-12-05</dtPgto><vrLiq>10</vrLiq></infoPgto></ideBenef></evtPgtos></eSocial>';
-    const erros = conferirEstruturaEsocial("S-1210", xml);
-    expect(erros.join(" ")).toMatch(/perApur/);
-    expect(erros.join(" ")).toMatch(/CPF/);
-    expect(erros.join(" ")).toMatch(/vrLiq/);
   });
 });

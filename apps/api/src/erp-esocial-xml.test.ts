@@ -1,6 +1,5 @@
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { carregarCertificado, gerarCertificadoTeste } from "@plataforma/mod-documentos";
-import { calcularDigitosCnpj } from "@plataforma/modulo-sdk";
 import { describe, expect, it } from "vitest";
 import { SignedXml } from "xml-crypto";
 import {
@@ -11,23 +10,7 @@ import {
   validarXsd,
   XSD_LOTE_ENVIO,
 } from "./erp-esocial-xml.ts";
-
-/** CPF sintético com dígitos verificadores corretos (nunca dado real). */
-export function cpfSintetico() {
-  const n = faker.string.numeric(9).split("").map(Number);
-  const dv = (base: number[]) => {
-    const s = base.reduce((acc, d, i) => acc + d * (base.length + 1 - i), 0);
-    const r = (s * 10) % 11;
-    return r === 10 ? 0 : r;
-  };
-  n.push(dv(n));
-  n.push(dv(n));
-  return n.join("");
-}
-export const cnpjSintetico = () => {
-  const b = faker.string.numeric(12);
-  return b + calcularDigitosCnpj(b);
-};
+import { cnpjSintetico, cpfSintetico } from "./erp-operacao-teste.ts";
 
 const AGORA = new Date("2026-11-30T12:00:00Z");
 
