@@ -34,7 +34,6 @@
     "@simplewebauthn/server": "14.1.0",
     "@trpc/server": "^11.4.0",
     "@types/web-push": "^3.6.4",
-    "@xmldom/xmldom": "0.8.15",
     "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.8",
     "google-auth-library": "11.3.4",

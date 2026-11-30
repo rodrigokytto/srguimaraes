@@ -124,9 +124,6 @@ importers:
       '@types/web-push':
         specifier: ^3.6.4
         version: 3.6.4
-      '@xmldom/xmldom':
-        specifier: 0.8.15
-        version: 0.8.15
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
