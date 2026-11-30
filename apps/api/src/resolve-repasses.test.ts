@@ -7,6 +7,7 @@ import {
   calcularRepasse,
   registrarParametrosResolve,
   ServicoParametrosResolve,
+  type TransferenciaPix,
   tipoChavePix,
 } from "./resolve-financeiro.ts";
 import { OperacaoResolve } from "./resolve-operacao.ts";
@@ -27,7 +28,7 @@ const sessao = async (cab?: string) =>
       ? { tenantId: OUTRO, usuarioId: "u-b", permissoes: ["portal.gerenciar"], site: "outra", expiraEm: 0 }
       : null;
 
-async function cenario(transferir?: ReturnType<typeof vi.fn>) {
+async function cenario(transferir?: TransferenciaPix["transferir"]) {
   const repositorio = new RegistrosMemoria();
   const parametros = new ServicoParametrosResolve(repositorio);
   const servico = new ServicoResolve({ repositorio, resolverSite: site, sessao });

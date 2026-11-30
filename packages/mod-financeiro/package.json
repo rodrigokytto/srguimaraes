@@ -13,7 +13,7 @@
     "@plataforma/db": "workspace:*",
     "@plataforma/mod-core": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
-    "drizzle-orm": "0.45.2",
+    "drizzle-orm": "0.45.4",
     "zod": "^4.1.0"
   }
 }
