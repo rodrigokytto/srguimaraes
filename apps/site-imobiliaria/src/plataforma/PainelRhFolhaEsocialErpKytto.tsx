@@ -15,7 +15,7 @@ interface PainelRhFolhaEsocialErpKyttoProps {
   exibirToast?: (msg: string) => void;
 }
 
-export interface CompetenciaFolha {
+interface CompetenciaFolha {
   competencia: string;
   status: "calculada" | "fechada";
   colaboradores: number;
@@ -72,7 +72,7 @@ const URL_FOLHA = "/api/admin/erp/folha/competencias";
 const URL_ESOCIAL = "/api/admin/erp/esocial";
 const brl = (c: number) => moeda(c / 100);
 
-export const ROTULO_ESTADO: Record<EnvioEsocialTela["estado"], string> = {
+const ROTULO_ESTADO: Record<EnvioEsocialTela["estado"], string> = {
   assinado: "Assinado, aguardando envio",
   falha_envio: "Sem resposta do eSocial (reenviar)",
   recusado: "Lote recusado pelo eSocial",

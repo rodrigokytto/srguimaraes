@@ -41,7 +41,7 @@ import type { ServicoTrilhaErp } from "./erp-trilha.ts";
 
 const T = { config: "erp_esocial_config", envio: "erp_esocial_envio" } as const;
 /** Transmitir em produção exige permissão própria, além da de folha. */
-export const PERMISSOES_ESOCIAL_PRODUCAO = ["*", "rh.esocial.producao"];
+const PERMISSOES_ESOCIAL_PRODUCAO = ["*", "rh.esocial.producao"];
 
 export interface CertificadoAberto {
   chavePem: string;

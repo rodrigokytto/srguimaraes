@@ -32,9 +32,8 @@ const XSD_EVENTO: Record<TipoEventoFolha, string> = {
 export const XSD_LOTE_ENVIO = "EnvioLoteEventos-v1_1_1.xsd";
 export const XSD_RETORNO_ENVIO = "RetornoEnvioLoteEventos-v1_1_0.xsd";
 export const XSD_RETORNO_PROCESSAMENTO = "RetornoProcessamentoLote-v1_3_0.xsd";
-export const XSD_CONSULTA = "ConsultaLoteEventos-v1_0_0.xsd";
-export const NS_LOTE_ENVIO = "http://www.esocial.gov.br/schema/lote/eventos/envio/v1_1_1";
-export const NS_CONSULTA = "http://www.esocial.gov.br/schema/lote/eventos/envio/consulta/retornoProcessamento/v1_0_0";
+const NS_LOTE_ENVIO = "http://www.esocial.gov.br/schema/lote/eventos/envio/v1_1_1";
+const NS_CONSULTA = "http://www.esocial.gov.br/schema/lote/eventos/envio/consulta/retornoProcessamento/v1_0_0";
 /** Arquivos que o XSD principal inclui ou importa. */
 const DEPENDENCIAS = ["tipos.xsd", "xmldsig-core-schema.xsd"];
 /** O webservice aceita no máximo 50 eventos por lote. */
@@ -48,7 +47,7 @@ const DSIG = {
 };
 
 /** Pasta dos XSD: variável ESOCIAL_XSD_DIR, a do código-fonte (`apps/api/esocial/xsd`) ou a do build (`dist/esocial-xsd`). */
-export function pastaXsd(): string {
+function pastaXsd(): string {
   const candidatas = [
     process.env.ESOCIAL_XSD_DIR,
     fileURLToPath(new URL("../esocial/xsd/", import.meta.url)),
