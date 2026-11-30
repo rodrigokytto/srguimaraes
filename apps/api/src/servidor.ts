@@ -127,6 +127,7 @@ import { videosGcs } from "./imoveis-midia-gcs.ts";
 import { politicaIndexacao } from "./indexacao.ts";
 import { destinoAposLogin, perfilPermitido, perfisDoUsuario, provisaoPorSegredo } from "./login-mestre.ts";
 import { ligarMarketplaces } from "./marketplaces-servidor.ts";
+import { catalogoFerramentas, mcpInternoEscrita, mcpInternoLigado, registrarMcpInterno } from "./mcp-interno.ts";
 import { registrarMercadoLivre } from "./mercadolivre-rotas.ts";
 import { criarEntradaLeadsMeta, lerRotasLeadsMeta } from "./meta-leads.ts";
 import { criarPonteLeadsMeta } from "./meta-leads-crm.ts";
@@ -373,14 +374,28 @@ app.get("/saude", async () => ({
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */
-app.get("/agentes/ferramentas", async () =>
-  plataforma.ferramentas.map((f) => ({
-    nome: f.nome,
-    descricao: f.descricao,
-    permissao: f.permissao,
-    efeitoColateral: f.efeitoColateral,
-  })),
-);
+app.get("/agentes/ferramentas", async () => catalogoFerramentas(plataforma.ferramentas));
+
+// Servidor MCP interno (POST /mcp): as mesmas ferramentas, com login, permissão, empresa, moderação e trilha.
+// Desligado por padrão (MCP_INTERNO=ligado). Guia: docs/MCP-INTERNO.md.
+if (mcpInternoLigado(process.env)) {
+  await registrarMcpInterno(app, {
+    ferramentas: plataforma.ferramentas,
+    sessao: sessaoVigente,
+    empresaDaSessao: async (s) => {
+      const site = await imobiliaria.repositorio.resolverSite(s.site);
+      return site && site.tenantId === s.tenantId ? site.empresaId : null;
+    },
+    db: banco,
+    eventos,
+    servicos,
+    ...(servicosIaLocal.disponiveis.guarda
+      ? { moderar: (papel, texto, cliente) => servicosIaLocal.moderar(papel, texto, cliente) }
+      : {}),
+    escrita: mcpInternoEscrita(process.env),
+    log: app.log,
+  });
+}
 
 // ---------- Atendimento WhatsApp: webhook da Cloud API e descadastro ----------
 
