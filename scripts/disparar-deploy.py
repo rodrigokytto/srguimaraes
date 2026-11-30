@@ -3,15 +3,13 @@ import time
 import json
 import sys
 
-with open("/tmp/gcp_sa_key_b64.txt", "r") as f:
-    key_b64 = f.read().strip()
-
-print("Disparando deploy-casanova-auto.yml com chave SA GCP override...")
+# A autenticação no GCP é feita pelo próprio workflow (Workload Identity; chave só como segredo do repositório).
+# Nunca passe chave ou token como input do workflow: o valor fica no payload do evento e no log da execução.
+print("Disparando deploy-casanova-auto.yml...")
 cmd = [
     "gh", "workflow", "run", "deploy-casanova-auto.yml",
     "-f", "confirmar_deploy_prd=SIM",
     "-f", "modo_rapido=SIM",
-    "-f", f"gcp_sa_key_override={key_b64}"
 ]
 res = subprocess.run(cmd, capture_output=True, text=True)
 print("STDOUT:", res.stdout)
