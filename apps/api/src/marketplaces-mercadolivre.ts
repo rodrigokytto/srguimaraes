@@ -64,7 +64,7 @@ export interface ItemEstoqueErp {
   status: string;
 }
 
-export interface OAuthVendedorMl {
+interface OAuthVendedorMl {
   configurado: boolean;
   estado(
     tenant: string,
@@ -117,7 +117,6 @@ const notificacaoSchema = z.object({
   sent: z.string().max(40).optional(),
   received: z.string().max(40).optional(),
 });
-export type NotificacaoMl = z.infer<typeof notificacaoSchema>;
 const TOPICOS = {
   orders_v2: /^\/orders\/(\d{1,20})$/,
   items: /^\/items\/(MLB\d{1,15})$/,
@@ -437,7 +436,10 @@ export function criarMarketplaceMercadoLivre(d: DepsMarketplaceMl) {
         .update(`${n.data._id ?? ""}|${topico}|${n.data.resource}|${n.data.sent ?? ""}`)
         .digest("hex");
       const nova = await d.repo.transacao(tenant, async (tx) => {
-        if (await tx.obter(TIPO.notificacao, chave, empresa)) return false;
+        const anterior = await tx.obter<{ recebidaEm: string; processada: boolean }>(TIPO.notificacao, chave, empresa);
+        // Em andamento há mais de 5 minutos (processo reiniciado no meio): a nova tentativa reprocessa.
+        if (anterior && (anterior.processada || agora().getTime() - Date.parse(anterior.recebidaEm) < 300_000))
+          return false;
         await tx.salvar(TIPO.notificacao, chave, empresa, { topico, recurso, recebidaEm: iso(), processada: false });
         return true;
       });

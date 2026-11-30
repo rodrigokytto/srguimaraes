@@ -24,7 +24,7 @@ import {
 import { registrarMarketplacesRotas } from "./marketplaces-rotas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 
-export const RETORNO_VENDEDOR_PADRAO = "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
+const RETORNO_VENDEDOR_PADRAO = "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
 
 export interface DepsMarketplacesServidor {
   env: Record<string, string | undefined>;

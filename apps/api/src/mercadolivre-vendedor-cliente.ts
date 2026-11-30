@@ -9,7 +9,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { requisitarHttpsPublico } from "./https-publico.ts";
 
-export const API_MERCADO_LIVRE = "https://api.mercadolibre.com";
+const API_MERCADO_LIVRE = "https://api.mercadolibre.com";
 
 export type MotivoApiMercadoLivre =
   | "token"
@@ -301,4 +301,3 @@ export function criarClienteVendedorMl(c: ConfigClienteVendedorMl) {
     },
   };
 }
-export type ClienteVendedorMl = ReturnType<typeof criarClienteVendedorMl>;

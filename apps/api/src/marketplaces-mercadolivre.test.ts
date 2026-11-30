@@ -229,6 +229,20 @@ describe("marketplaces: Mercado Livre como vendedor", () => {
     expect(ml.chamadas.filter((c) => c.caminho === "/orders/3000000009")).toHaveLength(2);
   });
 
+  it("notificação recebida e não processada (processo reiniciado) volta a ser aceita depois de 5 minutos", async () => {
+    const { servico, ml, conectar, notificacao, avancar } = montar();
+    await conectar(T1, E1, V1);
+    ml.pedidos.set(V1, [pedido(10)]);
+    const n = notificacao(V1, "orders_v2", "/orders/3000000010");
+    expect(await servico.receberNotificacao(n)).toMatchObject({ aceita: true, repetida: false });
+    expect(await servico.receberNotificacao(n)).toMatchObject({ aceita: true, repetida: true });
+    avancar(6 * 60_000);
+    const r = await servico.receberNotificacao(n);
+    expect(r).toMatchObject({ aceita: true, repetida: false });
+    if (r.aceita) await r.processar();
+    expect(await servico.vendas(T1, E1)).toHaveLength(1);
+  });
+
   it("isolamento: notificação de uma conta só grava na empresa dona; outra empresa não vê nada", async () => {
     const { servico, ml, conectar, notificacao } = montar();
     await conectar(T1, E1, V1);
