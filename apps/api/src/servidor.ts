@@ -78,6 +78,7 @@ import { registrarErpCatalogo } from "./erp-catalogo-rotas.ts";
 import { ServicoCatalogoErp } from "./erp-catalogo-servico.ts";
 import { registrarCobrancaErp } from "./erp-cobranca-asaas.ts";
 import { registrarContaDigitalErp } from "./erp-conta-digital.ts";
+import { registrarEsocialErp } from "./erp-esocial.ts";
 import { registrarErpLojaOperacao } from "./erp-loja-operacao-rotas.ts";
 import { ServicoErpLojaOperacao } from "./erp-loja-operacao-servico.ts";
 import { registrarPedidosLoja } from "./erp-loja-pedidos.ts";
@@ -994,7 +995,7 @@ registrarPainelErp(app, {
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
 });
-await registrarErpOperacao(app, {
+const erpOperacao = await registrarErpOperacao(app, {
   repositorio: registros("dados"),
   sessao: sessaoVigente,
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
@@ -1011,6 +1012,29 @@ await registrarErpOperacao(app, {
       }
     : undefined,
 });
+// eSocial da folha: XSD oficiais S-1.3, assinatura com o A1 do cofre (KMS) e webservice do ambiente de
+// ESOCIAL_AMBIENTE (restrita|producao). Sem ambiente ou sem certificado, 503 e nada é enviado.
+await registrarEsocialErp(
+  app,
+  {
+    repositorio: registros("dados"),
+    sessao: sessaoVigente,
+    resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+    folha: erpOperacao.folha,
+    ambiente: process.env.ESOCIAL_AMBIENTE,
+    caExtra: process.env.ESOCIAL_CA_PEM,
+    certificado: (tenant, empresa) => fiscalErp.cofre.carregar(tenant, empresa),
+    infoCertificado: async (tenant, empresa) => {
+      const s = await fiscalErp.cofre.situacao(tenant, empresa);
+      return {
+        situacao: s.situacao,
+        titular: s.certificado?.titular ?? null,
+        validoAte: s.certificado?.validoAte ?? null,
+      };
+    },
+  },
+  erpOperacao.trilha,
+);
 await registrarRotasWahaProtegido(app, sessaoVigente);
 await registrarRotasAuditoriaWebhooksEIA(app, sessaoVigente);
 await registrarRotasFiliacaoSegura(app, sessaoVigente);
