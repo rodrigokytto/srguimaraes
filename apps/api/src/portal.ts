@@ -45,6 +45,7 @@ import {
   processarRetornoCnab240,
   registrarEnvioBancoCorban,
   registrarRetornoBancoCorban,
+  registrarSegundoVotoColegiadoCorban,
   ServicoConectoresCorban,
   simularFinanciamentoCorban,
   taxaBcbDoBanco,
@@ -1502,10 +1503,42 @@ export async function registrarPortal(
         req,
       );
       const p = await corbanObter(e, d.propostaId);
+      if (p.aprovacaoCredito?.primeiroVoto)
+        throw new ErroPortal("A pré-análise (1º voto) desta proposta já foi registrada.", 409);
       try {
-        const { proposta, parecer } = aprovarCreditoCasaNovaCorban({ ...d, proposta: p });
+        // O 1º voto é de quem está logado: o nome digitado na tela não substitui a sessão.
+        const { proposta, parecer } = aprovarCreditoCasaNovaCorban({ ...d, analistaResponsavel: e.ator, proposta: p });
         await corbanSalvar(e, proposta);
         return { ok: true, proposta, parecer };
+      } catch (falha) {
+        return corbanErro(falha);
+      }
+    });
+
+    // 2º voto da mesa de crédito: gravado na proposta, de outra pessoa que não a do 1º voto (dupla conferência).
+    rotas.post("/api/gestao-portal/corban/segundo-voto", async (req) => {
+      const e = await escopoCredito(req);
+      const d = corpo(
+        z.object({
+          propostaId: z.string().min(2),
+          decisao: z.enum(["favoravel", "desfavoravel", "ressalvas"]),
+          parecer: z.string().trim().min(15).max(2000),
+        }),
+        req,
+      );
+      const p = await corbanObter(e, d.propostaId);
+      if (p.aprovacaoCredito?.segundoVoto) throw new ErroPortal("O 2º voto desta proposta já foi registrado.", 409);
+      if (p.aprovacaoCredito?.primeiroVoto?.responsavel === e.ator)
+        throw new ErroPortal("O 2º voto precisa ser de outra pessoa, não de quem deu o 1º voto.", 409);
+      try {
+        const r = registrarSegundoVotoColegiadoCorban({
+          proposta: p,
+          gestorResponsavel: e.ator,
+          decisao: d.decisao,
+          parecerColegiado: d.parecer,
+        });
+        await corbanSalvar(e, r.proposta);
+        return { ok: true, proposta: r.proposta, aprovadoDefinitivo: r.aprovadoDefinitivo };
       } catch (falha) {
         return corbanErro(falha);
       }

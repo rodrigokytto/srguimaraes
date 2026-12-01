@@ -88,13 +88,29 @@ export default function CorbanEsteira() {
 
   interface VotoMesaUI {
     decisor: string;
-    cargo: string;
-    decisao: "favoravel" | "desfavoravel";
+    decisao: "favoravel" | "desfavoravel" | "ressalvas";
     parecer: string;
     dataHora: string;
-    hashSha256: string;
   }
-  const [votosMesa] = useState<Record<string, { voto1?: VotoMesaUI; voto2?: VotoMesaUI }>>({});
+  // Votos da mesa vêm da proposta gravada (1º voto = pré-análise; 2º voto = outra pessoa da equipe).
+  function votosDaProposta(p: PropostaFinanciamentoCorban): { voto1?: VotoMesaUI; voto2?: VotoMesaUI } {
+    const paraUi = (v?: {
+      responsavel: string;
+      decisao: VotoMesaUI["decisao"];
+      parecer: string;
+      dataHoraUtc: string;
+    }) => (v ? { decisor: v.responsavel, decisao: v.decisao, parecer: v.parecer, dataHora: v.dataHoraUtc } : undefined);
+    return {
+      voto1: paraUi(p.aprovacaoCredito?.primeiroVoto),
+      voto2: paraUi(p.aprovacaoCredito?.segundoVoto),
+    };
+  }
+  const [formVoto, setFormVoto] = useState<{
+    tipo: 1 | 2;
+    decisao: VotoMesaUI["decisao"];
+    parecer: string;
+  } | null>(null);
+  const [enviandoVoto, setEnviandoVoto] = useState(false);
 
   // Estados dos Novos Conectores e Gateways Oficiais
   const [conexoesApis, setConexoesApis] = useState<any[]>([]);
@@ -169,13 +185,40 @@ export default function CorbanEsteira() {
   const [parecerAnalistaDoc, setParecerAnalistaDoc] = useState("");
   const [salvandoDoc, setSalvandoDoc] = useState(false);
 
-  // A votação da mesa ainda não grava no servidor. Antes, o botão criava na tela um voto em nome
-  // de duas pessoas fixas, com parecer favorável pronto e hash falso: agora só avisa.
   function registrarVoto(_propostaId: string, tipo: 1 | 2) {
-    setMensagemSucesso(
-      `O ${tipo}º voto ainda não é gravado por esta tela: registre a decisão da mesa no sistema de crédito do banco.`,
-    );
-    setTimeout(() => setMensagemSucesso(""), 6000);
+    setFormVoto({ tipo, decisao: "favoravel", parecer: "" });
+  }
+
+  // Grava o voto na proposta: quem vota é o usuário logado (o servidor não aceita outro nome).
+  async function enviarVoto(propostaId: string) {
+    if (!formVoto) return;
+    setEnviandoVoto(true);
+    setErro("");
+    try {
+      const res =
+        formVoto.tipo === 1
+          ? await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban }>(
+              "/corban/aprovar-credito",
+              { propostaId, parecerTecnico: formVoto.parecer.trim() },
+              true,
+            )
+          : await requisicao<{ ok: boolean; proposta: PropostaFinanciamentoCorban }>(
+              "/corban/segundo-voto",
+              { propostaId, decisao: formVoto.decisao, parecer: formVoto.parecer.trim() },
+              true,
+            );
+      if (res.ok && res.proposta) {
+        setPropostas((prev) => prev.map((p) => (p.id === res.proposta.id ? res.proposta : p)));
+        setPropostaSelecionada(res.proposta);
+        setFormVoto(null);
+        setMensagemSucesso(`${formVoto.tipo}º voto gravado na proposta.`);
+        setTimeout(() => setMensagemSucesso(""), 4000);
+      }
+    } catch (err: any) {
+      setErro(err.message || "Não foi possível gravar o voto.");
+    } finally {
+      setEnviandoVoto(false);
+    }
   }
 
   // Formulário de Nova Proposta
@@ -1912,7 +1955,7 @@ export default function CorbanEsteira() {
               {(() => {
                 const vFinanciado = propostaSelecionada.valorFinanciadoCentavos / 100;
                 const exigeAlcadaDupla = vFinanciado > 350000;
-                const votos = votosMesa[propostaSelecionada.id] || {};
+                const votos = votosDaProposta(propostaSelecionada);
                 const v1 = votos.voto1;
                 const v2 = votos.voto2;
                 const ambosVotados = v1 && v2;
@@ -1997,9 +2040,7 @@ export default function CorbanEsteira() {
                         </div>
                         {v1 ? (
                           <div style={{ fontSize: 12, color: "#334155" }}>
-                            <div style={{ fontWeight: 600 }}>
-                              {v1.decisor} ({v1.cargo})
-                            </div>
+                            <div style={{ fontWeight: 600 }}>{v1.decisor}</div>
                             <div style={{ color: "#64748b", fontSize: 11 }}>
                               {new Date(v1.dataHora).toLocaleString("pt-BR")}
                             </div>
@@ -2016,7 +2057,7 @@ export default function CorbanEsteira() {
                               style={{ fontSize: 12, padding: "4px 8px" }}
                               onClick={() => registrarVoto(propostaSelecionada.id, 1)}
                             >
-                              1º voto (não gravado por esta tela)
+                              Registrar 1º voto (pré-análise)
                             </button>
                           </div>
                         )}
@@ -2049,7 +2090,12 @@ export default function CorbanEsteira() {
                         {v2 ? (
                           <div style={{ fontSize: 12, color: "#334155" }}>
                             <div style={{ fontWeight: 600 }}>
-                              {v2.decisor} ({v2.cargo})
+                              {v2.decisor} ·{" "}
+                              {v2.decisao === "favoravel"
+                                ? "favorável"
+                                : v2.decisao === "ressalvas"
+                                  ? "com ressalvas"
+                                  : "desfavorável"}
                             </div>
                             <div style={{ color: "#64748b", fontSize: 11 }}>
                               {new Date(v2.dataHora).toLocaleString("pt-BR")}
@@ -2069,12 +2115,69 @@ export default function CorbanEsteira() {
                               onClick={() => registrarVoto(propostaSelecionada.id, 2)}
                               title={!v1 ? "Necessário 1º voto prévio do Analista" : "Registrar 2º Voto Colegiado"}
                             >
-                              {!v1 ? "Aguardando 1º Voto" : "2º voto (não gravado por esta tela)"}
+                              {!v1 ? "Aguardando 1º Voto" : "Registrar 2º voto"}
                             </button>
                           </div>
                         )}
                       </div>
                     </div>
+
+                    {formVoto && (
+                      <div
+                        style={{
+                          marginBottom: 12,
+                          padding: 12,
+                          border: "1px solid #bae6fd",
+                          borderRadius: 8,
+                          background: "#f0f9ff",
+                          display: "grid",
+                          gap: 8,
+                        }}
+                      >
+                        <strong style={{ fontSize: 12, color: "#0c4a6e" }}>
+                          {formVoto.tipo === 1
+                            ? "1º voto (pré-análise): fica no seu nome, pelo seu login"
+                            : "2º voto: fica no seu nome e precisa ser de outra pessoa que não a do 1º voto"}
+                        </strong>
+                        {formVoto.tipo === 2 && (
+                          <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
+                            Decisão
+                            <select
+                              value={formVoto.decisao}
+                              onChange={(e) =>
+                                setFormVoto({ ...formVoto, decisao: e.target.value as VotoMesaUI["decisao"] })
+                              }
+                            >
+                              <option value="favoravel">Favorável</option>
+                              <option value="ressalvas">Com ressalvas</option>
+                              <option value="desfavoravel">Desfavorável</option>
+                            </select>
+                          </label>
+                        )}
+                        <label style={{ fontSize: 12, display: "grid", gap: 4 }}>
+                          Parecer ({formVoto.tipo === 1 ? "mínimo 20" : "mínimo 15"} caracteres)
+                          <textarea
+                            rows={3}
+                            maxLength={2000}
+                            value={formVoto.parecer}
+                            onChange={(e) => setFormVoto({ ...formVoto, parecer: e.target.value })}
+                          />
+                        </label>
+                        <div style={{ display: "flex", gap: 8 }}>
+                          <button
+                            type="button"
+                            className="btn-corban-primario"
+                            disabled={enviandoVoto || formVoto.parecer.trim().length < (formVoto.tipo === 1 ? 20 : 15)}
+                            onClick={() => enviarVoto(propostaSelecionada.id)}
+                          >
+                            {enviandoVoto ? "Gravando…" : "Gravar voto"}
+                          </button>
+                          <button type="button" className="btn-corban-secundario" onClick={() => setFormVoto(null)}>
+                            Cancelar
+                          </button>
+                        </div>
+                      </div>
+                    )}
 
                     {ambosVotados && (
                       <div
@@ -2091,7 +2194,8 @@ export default function CorbanEsteira() {
                         }}
                       >
                         <span className="mono" style={{ fontSize: 11, color: "#166534" }}>
-                          Hash SHA-256 Homologação Colegiada: {v2.hashSha256.slice(0, 28)}...
+                          Hash SHA-256 do 2º voto:{" "}
+                          {(propostaSelecionada.aprovacaoCredito?.segundoVoto?.hashSha256Voto ?? "").slice(0, 28)}...
                         </span>
                         <span style={{ fontSize: 11, fontWeight: 600, color: "#166534" }}>
                           ✓ Conforme Art. 12 da Resolução CMN 4.966
