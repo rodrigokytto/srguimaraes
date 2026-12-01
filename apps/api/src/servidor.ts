@@ -108,6 +108,7 @@ import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
+import { registrarAppCampoImobiliaria } from "./imobiliaria-app-campo.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
 import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
@@ -917,6 +918,23 @@ await registrarConstrutoraAppCampo(app, {
   sessao: sessaoVigente,
   empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
   obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
+});
+await registrarAppCampoImobiliaria(app, {
+  repositorio: registros("crm"),
+  sessao: sessaoVigente,
+  empresa: async (s) => {
+    const site =
+      (await imobiliaria.repositorio.resolverSite(s.site)) ??
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+    return site && site.tenantId === s.tenantId ? { id: site.empresaId } : null;
+  },
+  visitas: (t, e) => imobiliaria.repositorio.listarLeads(t, e, { status: ["visita_agendada"] }),
+  imoveis: async (t, e) =>
+    (await imobiliaria.repositorio.listarImoveis(t, e)).map((i) => ({
+      codigo: i.codigo,
+      titulo: i.titulo,
+      bairro: i.bairro,
+    })),
 });
 const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {

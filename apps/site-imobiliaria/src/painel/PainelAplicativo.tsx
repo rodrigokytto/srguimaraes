@@ -1,5 +1,4 @@
 import {
-  ArrowDownToLine,
   CheckCircle2,
   Copy,
   Download,
@@ -10,10 +9,11 @@ import {
   Smartphone,
   Tablet,
   WifiOff,
-  Wrench,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { DownloadApk } from "../components/DownloadApk";
+import { DESCRICAO_APP } from "../lib/apps-android";
 
 export default function PainelAplicativo() {
   const [abaInstalacao, setAbaInstalacao] = useState<"apk" | "pwa" | "ios">("apk");
@@ -66,9 +66,6 @@ export default function PainelAplicativo() {
       setTimeout(() => setCopiado(false), 3000);
     });
   };
-
-  const linkApkCorretor = "/downloads/CasaNovaCorretorGestor_SamsungGalaxyTab_v4.0.apk";
-  const linkApkTecnico = "/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk";
 
   return (
     <div
@@ -214,84 +211,17 @@ export default function PainelAplicativo() {
             </div>
 
             <h2 style={{ fontSize: "20px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
-              App Nativo APK (v3.2)
+              App de campo para tablet Android
             </h2>
             <p style={{ fontSize: "13px", color: "rgba(255, 255, 255, 0.9)", margin: "0 0 16px 0", lineHeight: 1.4 }}>
-              Instalação direta para <strong>Samsung Galaxy Tab (A7/A8/A9/S6 Lite/S9)</strong> e smartphones Android
-              (10+). Suporte total à caneta S-Pen, câmera com GPS e sincronização em lote offline.
+              {DESCRICAO_APP["campo-tablet"].resumo} Android 8 ou mais novo. Desinstale os APKs antigos de corretor e
+              gestor antes de instalar.
             </p>
-
-            <div
-              style={{
-                background: "rgba(0, 0, 0, 0.2)",
-                padding: "10px 12px",
-                borderRadius: "8px",
-                fontSize: "12px",
-                marginBottom: "20px",
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                <span>Arquivo oficial:</span>
-                <strong>CasaNovaCorretorGestor_v4.0.apk</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                <span>Tamanho:</span>
-                <strong>21 MB</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span>Assinatura:</span>
-                <span style={{ color: "#7dd3fc" }}>Kytto Digital Cert MT</span>
-              </div>
-            </div>
           </div>
 
-          <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-            <a
-              href={linkApkCorretor}
-              download="CasaNovaCorretorGestor_SamsungGalaxyTab_v4.0.apk"
-              style={{
-                background: "#ffffff",
-                color: "#0369a1",
-                padding: "14px 20px",
-                borderRadius: "12px",
-                fontSize: "15px",
-                fontWeight: 800,
-                textAlign: "center",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-                transition: "all 0.2s ease",
-              }}
-            >
-              <ArrowDownToLine size={20} />
-              <span>Baixar APK Corretor & Gestor de Campo (v4.0)</span>
-            </a>
-
-            <a
-              href={linkApkTecnico}
-              download="ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-              style={{
-                background: "rgba(255, 255, 255, 0.15)",
-                color: "#ffffff",
-                padding: "10px 16px",
-                borderRadius: "10px",
-                fontSize: "12px",
-                fontWeight: 600,
-                textAlign: "center",
-                textDecoration: "none",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "6px",
-                border: "1px solid rgba(255, 255, 255, 0.3)",
-              }}
-            >
-              <Wrench size={14} />
-              <span>Baixar APK Técnico Resolve (v2.5)</span>
-            </a>
+          <div className="download-apk-painel" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <DownloadApk app="campo-tablet" />
+            <DownloadApk app="resolve-tecnico" />
           </div>
         </div>
 

@@ -286,18 +286,17 @@ export default function Central() {
             </span>
           </div>
           <h2 style={{ fontSize: "18px", fontWeight: 800, margin: "0 0 4px 0", color: "#ffffff" }}>
-            Aplicativo Casa Nova Corretor (APK v3.2 & PWA com 1 Toque)
+            App de campo do tablet (APK) e PWA
           </h2>
           <p style={{ fontSize: "13px", color: "rgba(255,255,255,0.9)", margin: 0, lineHeight: 1.4 }}>
-            Trabalhe 100% offline em campo: preencha checklists de visita, vistorias fotográficas com carimbo GPS
-            indelével e colete assinaturas touch na tela do Samsung Galaxy Tab ou celular.
+            Visitas, check-in com GPS, captação, cliente e vistoria com fotos, mesmo sem internet; tudo vai para a
+            plataforma na sincronização.
           </p>
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
-          <a
-            href="/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-            download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
+          <Link
+            to="/painel/aplicativo"
             style={{
               padding: "10px 16px",
               background: "#ffffff",
@@ -309,12 +308,11 @@ export default function Central() {
               display: "flex",
               alignItems: "center",
               gap: "6px",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
             }}
           >
             <Download size={16} />
-            <span>Baixar APK v3.2 (21 MB)</span>
-          </a>
+            <span>Baixar o app de campo</span>
+          </Link>
 
           <Link
             to="/painel/aplicativo"

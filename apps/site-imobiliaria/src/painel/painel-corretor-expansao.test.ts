@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 describe("Expansão do Painel do Corretor (casanova.kytto.com.br/painel)", () => {
-  it("deve conter os caminhos dos downloads dos APKs oficiais do corretor e técnico", () => {
-    const linkApkCorretor = "/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk";
-    const linkApkTecnico = "/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk";
-
-    expect(linkApkCorretor).toContain("CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk");
-    expect(linkApkTecnico).toContain("ResolveTecnico_SamsungGalaxyTab_v2.5.apk");
-  });
-
   it("deve validar as etapas obrigatórias do Checklist de Visita ao Imóvel", () => {
     const etapasChecklist = [
       "identificacao_imovel_e_cliente",
