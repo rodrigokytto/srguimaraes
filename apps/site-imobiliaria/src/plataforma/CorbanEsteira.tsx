@@ -4031,7 +4031,7 @@ export default function CorbanEsteira() {
         </div>
       )}
 
-      {/* Modal 3: Certificado de Aprovação Autônoma 360° */}
+      {/* Modal 3: Pré-análise interna (não é aprovação do banco) */}
       {modalAprovacaoAutonoma && (
         <div className="modal-formulario-overlay">
           <div
@@ -4156,7 +4156,7 @@ export default function CorbanEsteira() {
                 }}
               >
                 <strong style={{ fontSize: 12, color: "#166534", display: "block", marginBottom: 6 }}>
-                  Fundamentações da Aprovação Automática:
+                  Pontos fortes da pré-análise:
                 </strong>
                 {modalAprovacaoAutonoma.indicadores.pontosFortes?.map((pf: string) => (
                   <div key={pf} style={{ fontSize: 11, color: "#14532d", marginBottom: 2 }}>
@@ -4171,7 +4171,7 @@ export default function CorbanEsteira() {
                 <Printer size={15} /> Imprimir pré-análise
               </button>
               <button type="button" className="btn-corban-primario" onClick={() => setModalAprovacaoAutonoma(null)}>
-                Concluir e Salvar no CRM
+                Fechar (já está no histórico)
               </button>
             </footer>
           </div>

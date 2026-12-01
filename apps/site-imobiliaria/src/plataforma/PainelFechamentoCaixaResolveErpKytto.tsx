@@ -76,269 +76,32 @@ export default function PainelFechamentoCaixaResolveErpKytto({
   exibirToast,
 }: PainelFechamentoCaixaResolveErpKyttoProps) {
   // Estado de Navegação e Filtro
-  const [dataOperacao, _setDataOperacao] = useState("2026-11-16");
+  const [dataOperacao, _setDataOperacao] = useState(() => new Date().toISOString().slice(0, 10));
   const [_caixaId, _setCaixaId] = useState("cx-01");
   const [statusCaixa, setStatusCaixa] = useState<"fechado" | "aberto">("fechado");
 
   // Dados do Caixa Atual
+  // Sem caixa gravado no servidor para o Resolve: responsável e horários ficam em branco
+  // (antes vinham de um operador e de um dia inventados).
   const [responsavelCaixa, _setResponsavelCaixa] = useState({
-    nome: "Marcos Vinicius de Oliveira",
-    cargo: "Operador de Caixa & Supervisor Técnico",
-    email: "marcos.resolve@casanovaimoveis.com.br",
-    abertura: "16/11/2026 07:30:14",
-    fechamento: "16/11/2026 18:05:42",
-    ultimaModificacao: "16/11/2026 18:08:15 por Marcos Vinicius",
-    valorInicialDinheiro: 250.0,
-    valorInicialCheque: 0.0,
+    nome: "—",
+    cargo: "—",
+    email: "",
+    abertura: "—",
+    fechamento: "—",
+    ultimaModificacao: "—",
+    valorInicialDinheiro: 0,
+    valorInicialCheque: 0,
   });
 
   // Movimentações de Gaveta
-  const [movimentos, setMovimentos] = useState<MovimentoGaveta[]>([
-    {
-      id: "mov-1",
-      tipo: "suprimento",
-      valor: 100.0,
-      horario: "08:15",
-      motivo: "Fundo de troco adicional para notas pequenas de R$ 5 e R$ 10",
-      responsavel: "Marcos Vinicius",
-    },
-    {
-      id: "mov-2",
-      tipo: "sangria",
-      valor: 350.0,
-      horario: "14:30",
-      motivo: "Sangria de segurança para cofre blindado da loja",
-      responsavel: "Marcos Vinicius",
-    },
-  ]);
+  const [movimentos, setMovimentos] = useState<MovimentoGaveta[]>([]);
 
   // Lista de Ordens de Serviço / Atendimentos do Dia
-  const [ordensCaixa, setOrdensCaixa] = useState<OrdemCaixaDrilldown[]>([
-    {
-      id: "os-0842",
-      numero: "OS-2026-0842",
-      clienteNome: "Dr. Marcelo Arantes",
-      clienteTelefone: "(65) 99981-4433",
-      endereco: "Av. Brasil, 1420 - Sala 402",
-      bairro: "Centro Comercial",
-      valorPago: 670.0,
-      meio: "cartao_credito",
-      bandeira: "MasterCard",
-      tecnicoNome: "Marcos Vinicius de Oliveira",
-      horario: "09:45",
-      status: "pago",
-      itens: [
-        {
-          id: "it-1",
-          nome: "Substituição disjuntores gerais DIN",
-          tipo: "servico",
-          quantidade: 1,
-          precoUnitario: 450.0,
-          subtotal: 450.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-        {
-          id: "it-2",
-          nome: "Disjuntor Bipolar 32A Siemens",
-          tipo: "produto_peca",
-          quantidade: 2,
-          precoUnitario: 42.0,
-          subtotal: 84.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-        {
-          id: "it-3",
-          nome: "Cabo Flexível 6.0mm² Sil (20m)",
-          tipo: "produto_peca",
-          quantidade: 1,
-          precoUnitario: 136.0,
-          subtotal: 136.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-      ],
-    },
-    {
-      id: "os-0839",
-      numero: "OS-2026-0839",
-      clienteNome: "Carlos Eduardo Nogueira",
-      clienteTelefone: "(65) 99912-3344",
-      endereco: "Rua dos Ipês, 88",
-      bairro: "Parque do Bosque",
-      valorPago: 870.0,
-      meio: "pix",
-      tecnicoNome: "Rodrigo Gonçalves",
-      horario: "11:15",
-      status: "pago",
-      itens: [
-        {
-          id: "it-4",
-          nome: "Instalação bomba pressurizadora e registro Samae",
-          tipo: "servico",
-          quantidade: 1,
-          precoUnitario: 580.0,
-          subtotal: 580.0,
-          tecnicoNome: "Rodrigo Gonçalves",
-        },
-        {
-          id: "it-5",
-          nome: "Pressurizador Lorenzetti Maxi Ducha",
-          tipo: "produto_peca",
-          quantidade: 1,
-          precoUnitario: 290.0,
-          subtotal: 290.0,
-          tecnicoNome: "Rodrigo Gonçalves",
-        },
-      ],
-    },
-    {
-      id: "os-0850",
-      numero: "OS-2026-0850",
-      clienteNome: "Juliana Mendes Silva",
-      clienteTelefone: "(65) 99655-2211",
-      endereco: "Rua Bélgica, 310",
-      bairro: "Jardim Europa",
-      valorPago: 1160.0,
-      meio: "cartao_credito",
-      bandeira: "Visa",
-      tecnicoNome: "Marcos Vinicius de Oliveira",
-      horario: "14:20",
-      status: "pago",
-      itens: [
-        {
-          id: "it-6",
-          nome: "Instalação Ar-Condicionado Split 18.000 BTUs Inverter",
-          tipo: "servico",
-          quantidade: 1,
-          precoUnitario: 680.0,
-          subtotal: 680.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-        {
-          id: "it-7",
-          nome: "Kit Suporte Coxim + Tubulação Cobre 3m",
-          tipo: "produto_peca",
-          quantidade: 1,
-          precoUnitario: 480.0,
-          subtotal: 480.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-      ],
-    },
-    {
-      id: "os-0858",
-      numero: "OS-2026-0858",
-      clienteNome: "Fernanda Castilho",
-      clienteTelefone: "(65) 99933-7766",
-      endereco: "Av. Inácio Gomes, 432",
-      bairro: "Tarumã",
-      valorPago: 780.0,
-      meio: "cartao_debito",
-      bandeira: "MasterCard",
-      tecnicoNome: "Rodrigo Gonçalves",
-      horario: "16:00",
-      status: "pago",
-      itens: [
-        {
-          id: "it-8",
-          nome: "Instalação fechadura digital biométrica Intelbras",
-          tipo: "servico",
-          quantidade: 1,
-          precoUnitario: 390.0,
-          subtotal: 390.0,
-          tecnicoNome: "Rodrigo Gonçalves",
-        },
-        {
-          id: "it-9",
-          nome: "Fechadura Digital Biométrica Intelbras FR101",
-          tipo: "produto_peca",
-          quantidade: 1,
-          precoUnitario: 390.0,
-          subtotal: 390.0,
-          tecnicoNome: "Rodrigo Gonçalves",
-        },
-      ],
-    },
-    {
-      id: "os-0863",
-      numero: "OS-2026-0863",
-      clienteNome: "Roberto Nishimura",
-      clienteTelefone: "(65) 99877-3322",
-      endereco: "Rua 18, 540",
-      bairro: "Vila Alta",
-      valorPago: 380.0,
-      meio: "dinheiro",
-      tecnicoNome: "Marcos Vinicius de Oliveira",
-      horario: "16:45",
-      status: "pago",
-      itens: [
-        {
-          id: "it-10",
-          nome: "Higienização profunda bactericida em 2 splits",
-          tipo: "servico",
-          quantidade: 2,
-          precoUnitario: 190.0,
-          subtotal: 380.0,
-          tecnicoNome: "Marcos Vinicius de Oliveira",
-        },
-      ],
-    },
-    {
-      id: "os-0871",
-      numero: "OS-2026-0871",
-      clienteNome: "Comercial de Grãos Pioneiro",
-      clienteTelefone: "(65) 3325-0800",
-      endereco: "Av. Ismael José do Nascimento, 1920",
-      bairro: "Distrito Industrial",
-      valorPago: 1450.0,
-      meio: "pix",
-      tecnicoNome: "Rodrigo Gonçalves",
-      horario: "17:30",
-      status: "pago",
-      itens: [
-        {
-          id: "it-11",
-          nome: "Laudo elétrico SPDA e aterramento predial",
-          tipo: "servico",
-          quantidade: 1,
-          precoUnitario: 1450.0,
-          subtotal: 1450.0,
-          tecnicoNome: "Rodrigo Gonçalves",
-        },
-      ],
-    },
-  ]);
+  const [ordensCaixa, setOrdensCaixa] = useState<OrdemCaixaDrilldown[]>([]);
 
   // Técnicos e Rateio de Comissões
-  const [tecnicos, setTecnicos] = useState<TecnicoRateio[]>([
-    {
-      id: "tec-1",
-      nome: "Marcos Vinicius de Oliveira",
-      especialidade: "Climatização & Elétrica NR-10",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&q=80",
-      qtdServicos: 4,
-      totalServicos: 1510.0,
-      qtdPecas: 3,
-      totalPecas: 700.0,
-      taxaComissao: 85,
-      comissaoPagar: 1283.5,
-      statusPagamento: "pago_pix",
-      chavePix: "41982341000192",
-    },
-    {
-      id: "tec-2",
-      nome: "Rodrigo Gonçalves",
-      especialidade: "Hidráulica, SPDA & CFTV",
-      avatar: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=120&q=80",
-      qtdServicos: 3,
-      totalServicos: 2420.0,
-      qtdPecas: 2,
-      totalPecas: 680.0,
-      taxaComissao: 80,
-      comissaoPagar: 1936.0,
-      statusPagamento: "pendente",
-      chavePix: "65900000001",
-    },
-  ]);
+  const [tecnicos, setTecnicos] = useState<TecnicoRateio[]>([]);
 
   // Modais
   const [modalDrilldown, setModalDrilldown] = useState<string | null>(null); // Filtro ex: 'cartao_credito' ou 'pix'
@@ -444,7 +207,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
     }
     setStatusCaixa("aberto");
     setModalReabrir(false);
-    exibirToast?.(`Caixa reaberto com sucesso para correções! Motivo registrado: ${motivoReabertura}`);
+    exibirToast?.(`Caixa reaberto nesta tela para correções. Motivo: ${motivoReabertura}`);
   };
 
   // Função para Fechar Caixa
@@ -474,7 +237,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
     setValorMovInput("");
     setMotivoMovInput("");
     exibirToast?.(
-      `${modalMovimento === "sangria" ? "Sangria" : "Suprimento"} de ${reais(val)} registrada com sucesso!`,
+      `${modalMovimento === "sangria" ? "Sangria" : "Suprimento"} de ${reais(val)} registrada nesta tela (não gravada no servidor).`,
     );
   };
 
@@ -501,7 +264,10 @@ export default function PainelFechamentoCaixaResolveErpKytto({
   const handlePagarComissaoPix = (tecId: string) => {
     setTecnicos((prev) => prev.map((t) => (t.id === tecId ? { ...t, statusPagamento: "pago_pix" } : t)));
     const tec = tecnicos.find((t) => t.id === tecId);
-    exibirToast?.(`Repasse Pix de ${reais(tec?.comissaoPagar || 0)} emitido com sucesso para ${tec?.nome}!`);
+    // Nenhum Pix é enviado daqui: só marca nesta tela que o repasse foi feito por fora.
+    exibirToast?.(
+      `Repasse de ${reais(tec?.comissaoPagar || 0)} para ${tec?.nome} marcado como pago nesta tela (o Pix é feito no banco).`,
+    );
   };
 
   // Filtragem para o Drilldown
@@ -527,6 +293,21 @@ export default function PainelFechamentoCaixaResolveErpKytto({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+      <p
+        role="status"
+        style={{
+          margin: 0,
+          padding: "10px 14px",
+          borderRadius: 10,
+          border: "1px solid #fde68a",
+          background: "#fffbeb",
+          color: "#92400e",
+          fontSize: 13,
+        }}
+      >
+        O caixa do Resolve ainda não grava no servidor: o que for lançado aqui fica só nesta tela e some ao sair. Use o
+        financeiro do ERP para registrar recebimentos.
+      </p>
       {/* 1. TOPO: IDENTIFICAÇÃO E CONTROLE OPERACIONAL DO CAIXA */}
       <div
         style={{

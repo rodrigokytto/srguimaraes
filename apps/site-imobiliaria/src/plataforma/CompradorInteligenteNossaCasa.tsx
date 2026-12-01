@@ -755,7 +755,6 @@ export default function CompradorInteligenteCasaNova({
       setLiquidandoMedicaoId(medicaoId);
       await api.construtora.compras.liquidarMedicaoCampo.mutate({
         medicaoId,
-        aprovadorNome: "Rodrigo Gonçalves (Diretoria)",
       });
       const [resFin, medCamp] = await Promise.all([
         api.construtora.compras.resumoFinanceiroObras.query(),
@@ -763,7 +762,7 @@ export default function CompradorInteligenteCasaNova({
       ]);
       setResumoFinanceiro(resFin);
       setMedicoesCampo(medCamp);
-      setMensagemSucesso("Medição liquidada e paga com sucesso via PIX!");
+      setMensagemSucesso("Medição liquidada (registro de demonstração).");
       setTimeout(() => setMensagemSucesso(""), 4000);
     } catch (e) {
       setErro(mensagemErro(e));

@@ -42,7 +42,7 @@ export function AgendarVisita({ pedido, aoMudar }: { pedido: Pedido; aoMudar: ()
             endereco: "Tangará da Serra - MT",
             data: dataInicio,
             horario: horaInicio,
-            corretorNome: "Rodrigo Gonçalves (CRECI J 6949)",
+            corretorNome: "Equipe Casa Nova Imóveis (CRECI J 6949)",
             protocolo: pedido.protocolo,
           },
         }),

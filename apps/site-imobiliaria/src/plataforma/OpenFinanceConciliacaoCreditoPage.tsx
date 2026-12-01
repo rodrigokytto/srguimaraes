@@ -61,14 +61,14 @@ export const OpenFinanceConciliacaoCreditoPage: React.FC = () => {
   const [arquivoOfxInfo, setArquivoOfxInfo] = useState<string | null>(null);
 
   const [bancoSel, setBancoSel] = useState("Sicredi Ouro Verde MT (0810)");
-  const [inquilinoNome, setInquilinoNome] = useState("Agropecuária Vale do Sepotuba Ltda");
-  const [valorAluguel, setValorAluguel] = useState("5800");
+  const [inquilinoNome, setInquilinoNome] = useState("");
+  const [valorAluguel, setValorAluguel] = useState("");
   const [conciliando, setConciliando] = useState(false);
 
-  const [propNome, setPropNome] = useState("Rodrigo Ribeiro Gonçalves");
-  const [propCpf, setPropCpf] = useState("000.000.005-15");
-  const [rendaBruta, setRendaBruta] = useState("24500");
-  const [valorImovel, setValorImovel] = useState("780000");
+  const [propNome, setPropNome] = useState("");
+  const [propCpf, setPropCpf] = useState("");
+  const [rendaBruta, setRendaBruta] = useState("");
+  const [valorImovel, setValorImovel] = useState("");
   const [modalidade, setModalidade] = useState<"mcmv_faixa_1_2" | "mcmv_faixa_3" | "sbpe_balcao" | "locacao_fianca">(
     "sbpe_balcao",
   );
