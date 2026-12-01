@@ -12,8 +12,6 @@ export default defineConfig({
     trace: "retain-on-failure",
     ...devices["Galaxy Tab S9"],
     browserName: "chromium",
-    // Permite usar um Chromium já instalado (ex.: ambiente sem download de navegadores).
-    launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },
   webServer: {
     command: "pnpm --filter @plataforma/api build && node apps/api/dist/servidor.mjs",
