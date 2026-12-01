@@ -1,6 +1,7 @@
 import { MessageCircle } from "lucide-react";
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { AbrirAppCampo } from "./components/AbrirAppCampo";
 import { Assistente } from "./components/Assistente";
 import { AvisoLgpd } from "./components/AvisoLgpd";
 import { Cabecalho } from "./components/Cabecalho";
@@ -18,7 +19,6 @@ const LojaResolvePublica = lazy(() => import("./pages/LojaResolvePublica"));
 const LojaResolveAlternativa = lazy(() => import("./pages/LojaResolveAlternativa"));
 const LojaResolveModernaPage = lazy(() => import("./pages/LojaResolveModernaPage"));
 const AppTecnicoResolve = lazy(() => import("./pages/AppTecnicoResolve"));
-const AppCorretorGestorCampoTablet = lazy(() => import("./pages/AppCorretorGestorCampoTablet"));
 const SelecaoPrivada = lazy(() => import("./pages/SelecaoPrivada"));
 const CaptacaoCorretor = lazy(() => import("./plataforma/CaptacaoCorretor"));
 const Detalhe = lazy(() => import("./pages/Detalhe").then((m) => ({ default: m.Detalhe })));
@@ -445,14 +445,7 @@ export function App() {
           </Suspense>
         }
       />
-      <Route
-        path="/campo/tablet"
-        element={
-          <Suspense fallback={espera}>
-            <AppCorretorGestorCampoTablet />
-          </Suspense>
-        }
-      />
+      <Route path="/campo/tablet" element={<AbrirAppCampo />} />
       <Route path="/campo/corretor-gestor" element={<Navigate to="/campo/tablet" replace />} />
       <Route path="/corretor/tablet" element={<Navigate to="/campo/tablet" replace />} />
       <Route path="/corretor/campo" element={<Navigate to="/campo/tablet" replace />} />
@@ -475,14 +468,7 @@ export function App() {
           </Suspense>
         }
       />
-      <Route
-        path="/pwa/corretor"
-        element={
-          <Suspense fallback={espera}>
-            <AppCorretorGestorCampoTablet />
-          </Suspense>
-        }
-      />
+      <Route path="/pwa/corretor" element={<AbrirAppCampo />} />
       <Route
         path="/pwa/parceiro"
         element={
@@ -1253,14 +1239,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="campo-tablet"
-          element={
-            <Suspense fallback={espera}>
-              <AppCorretorGestorCampoTablet />
-            </Suspense>
-          }
-        />
+        <Route path="campo-tablet" element={<AbrirAppCampo />} />
         <Route
           path="resolve/tecnico"
           element={

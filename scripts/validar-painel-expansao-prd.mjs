@@ -163,16 +163,16 @@ async function validarPainelExpandido() {
 
     // 2. Validação da Central do Corretor (/painel)
     console.log("\n[ETAPA 2] Validando Central do Corretor e novos blocos operacionais...");
-    await page.waitForSelector("text=Aplicativo Casa Nova Corretor", { timeout: 10000 });
+    await page.waitForSelector("text=App de campo do tablet", { timeout: 10000 });
 
-    const bannerApp = await page.locator("text=Aplicativo Casa Nova Corretor (APK v3.2 & PWA com 1 Toque)").count();
-    const btnDownloadApk = await page.locator("a[href*='CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk']").count();
+    const bannerApp = await page.locator("text=App de campo do tablet (APK) e PWA").count();
+    const btnDownloadApk = await page.locator("a[href='/painel/aplicativo']").count();
     const cardChecklist = await page.locator("text=Checklist de Visita ao Imóvel").count();
     const cardVistoria = await page.locator("text=Vistorias (Entrada & Devolução)").count();
     const cardRoleta = await page.locator("text=Roleta de Leads 2.0 & SLA").count();
 
     console.log(`- Banner Aplicativo Móvel: ${bannerApp > 0 ? "ENCONTRADO" : "PENDENTE"}`);
-    console.log(`- Botão Download APK v3.2: ${btnDownloadApk > 0 ? "ENCONTRADO" : "PENDENTE"}`);
+    console.log(`- Botão do app de campo: ${btnDownloadApk > 0 ? "ENCONTRADO" : "PENDENTE"}`);
     console.log(`- Card Checklist de Visita: ${cardChecklist > 0 ? "ENCONTRADO" : "PENDENTE"}`);
     console.log(`- Card Vistorias de Locação: ${cardVistoria > 0 ? "ENCONTRADO" : "PENDENTE"}`);
     console.log(`- Card Roleta de Leads 2.0: ${cardRoleta > 0 ? "ENCONTRADO" : "PENDENTE"}`);

@@ -29,6 +29,8 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { DownloadApk } from "../components/DownloadApk";
+import { DESCRICAO_APP } from "../lib/apps-android";
 import { inscreverEventoInterno, publicarEventoInterno } from "../lib/barramentoEventosResolve";
 import { CATALOGO_PWAS_IPHONE } from "../portal/PainelVistoriasCliente";
 import "./aplicativos-samsung.css";
@@ -2629,108 +2631,36 @@ export default function PaginaAplicativosAndroid() {
             <div className="apk-download-card">
               <div>
                 <div className="apk-card-top">
-                  <div className="apk-app-icon tecnico">
-                    <Wrench size={24} />
-                  </div>
-                  <div className="apk-qr-container">
-                    <SvgQrCode
-                      value="https://casanova.kytto.com.br/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                      size={88}
-                    />
+                  <div className="apk-app-icon corretor">
+                    <Building size={24} />
                   </div>
                 </div>
-
                 <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  Resolve Técnico · Minimal & IA
+                  {DESCRICAO_APP["campo-tablet"].nome}
                 </h3>
-                <p style={{ fontSize: "12px", color: "#38bdf8", fontFamily: "monospace", margin: "0 0 12px 0" }}>
-                  br.com.kytto.resolve.tecnico
-                </p>
                 <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
-                  Aplicativo nativo com interface minimalista, operação integralmente funcional sem internet, Cérebro
-                  Casito IA para diagnóstico ABNT (Hidráulica, Elétrica, Decks de Madeira e Marcenaria) e assinatura
-                  S-Pen.
+                  {DESCRICAO_APP["campo-tablet"].resumo} Entra com o usuário da plataforma; o perfil vem do cadastro.
+                  Substitui os APKs antigos de corretor e gestor de campo: desinstale-os antes.
                 </p>
-
-                <table className="apk-meta-table">
-                  <tbody>
-                    <tr>
-                      <td className="key">Arquitetura</td>
-                      <td className="val">Offline-First + Casito IA Embarcada</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Target SDK</td>
-                      <td className="val">Android 14 (API 34) · Min API 26</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Assinatura</td>
-                      <td className="val">APK Signature Scheme v2 & v3</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
-
-              <a
-                href="/downloads/ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                download="ResolveTecnico_SamsungGalaxyTab_v2.5.apk"
-                className="btn-download-big tecnico"
-              >
-                <Download size={16} />
-                Baixar APK Resolve Técnico (.apk)
-              </a>
+              <DownloadApk app="campo-tablet" className="btn-download-big corretor" />
             </div>
 
             <div className="apk-download-card">
               <div>
                 <div className="apk-card-top">
-                  <div className="apk-app-icon corretor">
-                    <Building size={24} />
-                  </div>
-                  <div className="apk-qr-container">
-                    <SvgQrCode
-                      value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                      size={88}
-                    />
+                  <div className="apk-app-icon tecnico">
+                    <Wrench size={24} />
                   </div>
                 </div>
-
                 <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  Casa Nova Corretor · Minimal & IA
+                  {DESCRICAO_APP["resolve-tecnico"].nome}
                 </h3>
-                <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 12px 0" }}>
-                  br.com.kytto.casanova.corretor
-                </p>
                 <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
-                  Showroom minimalista de alto padrão, simulador Caixa SAC/PRICE, motor de regras de locação
-                  (Seguro-Fiança imediato ou 3 meses de caução) e Cérebro Casito IA com aprendizado no prontuário.
+                  {DESCRICAO_APP["resolve-tecnico"].resumo}
                 </p>
-
-                <table className="apk-meta-table">
-                  <tbody>
-                    <tr>
-                      <td className="key">Arquitetura</td>
-                      <td className="val">Offline-First + Casito IA Embarcada</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Target SDK</td>
-                      <td className="val">Android 14 (API 34) · Min API 26</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Assinatura</td>
-                      <td className="val">APK Signature Scheme v2 & v3</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
-
-              <a
-                href="/downloads/CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                download="CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk"
-                className="btn-download-big corretor"
-              >
-                <Download size={16} />
-                Baixar APK Casa Nova Corretor (.apk)
-              </a>
+              <DownloadApk app="resolve-tecnico" className="btn-download-big tecnico" />
             </div>
           </div>
         )}

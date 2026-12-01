@@ -1,0 +1,31 @@
+.download-apk,
+.download-apk-pendente {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: inherit;
+}
+.download-apk-pendente p,
+.download-apk-carregando {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  opacity: 0.9;
+}
+.download-apk-dados {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: 12px;
+}
+.download-apk-dados dt {
+  opacity: 0.75;
+}
+.download-apk-dados dd {
+  margin: 0;
+}
+.download-apk-dados code {
+  word-break: break-all;
+  font-size: 11px;
+}
