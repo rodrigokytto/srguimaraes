@@ -94,7 +94,7 @@ export default function CorbanEsteira() {
     dataHora: string;
     hashSha256: string;
   }
-  const [votosMesa, setVotosMesa] = useState<Record<string, { voto1?: VotoMesaUI; voto2?: VotoMesaUI }>>({});
+  const [votosMesa] = useState<Record<string, { voto1?: VotoMesaUI; voto2?: VotoMesaUI }>>({});
 
   // Estados dos Novos Conectores e Gateways Oficiais
   const [conexoesApis, setConexoesApis] = useState<any[]>([]);
@@ -169,33 +169,13 @@ export default function CorbanEsteira() {
   const [parecerAnalistaDoc, setParecerAnalistaDoc] = useState("");
   const [salvandoDoc, setSalvandoDoc] = useState(false);
 
-  function registrarVoto(propostaId: string, tipo: 1 | 2) {
-    const agora = new Date().toISOString();
-    const autor =
-      tipo === 1
-        ? { nome: "Eduardo Queiroz", cargo: "Analista de Crédito Imobiliário (Cert. ANEPS)" }
-        : { nome: "Rodrigo Gonçalves", cargo: "Supervisor de Mesa / Diretoria de Risco (Alçada Superior)" };
-    const parecer =
-      tipo === 1
-        ? "Enquadramento documental e capacidade de pagamento (DTI) validados. Proponente sem apontamentos no SCR Bacen."
-        : "Alçada de 2º voto colegiado ratificada. Garantia de colateral e margem orçamentária aprovadas.";
-    const novoVoto: VotoMesaUI = {
-      decisor: autor.nome,
-      cargo: autor.cargo,
-      decisao: "favoravel",
-      parecer,
-      dataHora: agora,
-      hashSha256: `sha256_${Date.now().toString(16)}8f41`,
-    };
-    setVotosMesa((prev) => ({
-      ...prev,
-      [propostaId]: {
-        ...prev[propostaId],
-        [tipo === 1 ? "voto1" : "voto2"]: novoVoto,
-      },
-    }));
-    setMensagemSucesso(`${tipo}º Voto registrado na mesa colegiada com sucesso!`);
-    setTimeout(() => setMensagemSucesso(""), 4000);
+  // A votação da mesa ainda não grava no servidor. Antes, o botão criava na tela um voto em nome
+  // de duas pessoas fixas, com parecer favorável pronto e hash falso: agora só avisa.
+  function registrarVoto(_propostaId: string, tipo: 1 | 2) {
+    setMensagemSucesso(
+      `O ${tipo}º voto ainda não é gravado por esta tela: registre a decisão da mesa no sistema de crédito do banco.`,
+    );
+    setTimeout(() => setMensagemSucesso(""), 6000);
   }
 
   // Formulário de Nova Proposta
@@ -2036,7 +2016,7 @@ export default function CorbanEsteira() {
                               style={{ fontSize: 12, padding: "4px 8px" }}
                               onClick={() => registrarVoto(propostaSelecionada.id, 1)}
                             >
-                              + Registrar 1º Voto (Eduardo Queiroz)
+                              1º voto (não gravado por esta tela)
                             </button>
                           </div>
                         )}
@@ -2089,7 +2069,7 @@ export default function CorbanEsteira() {
                               onClick={() => registrarVoto(propostaSelecionada.id, 2)}
                               title={!v1 ? "Necessário 1º voto prévio do Analista" : "Registrar 2º Voto Colegiado"}
                             >
-                              {!v1 ? "Aguardando 1º Voto" : "+ Registrar 2º Voto (Rodrigo Gonçalves)"}
+                              {!v1 ? "Aguardando 1º Voto" : "2º voto (não gravado por esta tela)"}
                             </button>
                           </div>
                         )}

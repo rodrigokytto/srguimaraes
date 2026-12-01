@@ -38,6 +38,8 @@ export const itemAprovacaoSchema = z.object({
   aprovadoPor: z
     .object({
       nome: z.string(),
+      /** Quem aprovou, pela sessão do servidor (o nome é só rótulo). */
+      usuarioId: z.string().optional(),
       cargo: z.string(),
       data: z.string(),
       metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]),
@@ -69,12 +71,34 @@ export type ItemAprovacao = z.infer<typeof itemAprovacaoSchema>;
 export class CentralAprovacoesService {
   private static repo: RepositorioRegistros = new RegistrosMemoria();
   private static barramento: BarramentoEventos | null = null;
+  /** Itens de exemplo só no modo demonstração (em produção a fila começa vazia). */
+  private static demonstracao = false;
 
-  static configurar(repo: RepositorioRegistros | null, barramento?: BarramentoEventos | null): void {
+  static configurar(
+    repo: RepositorioRegistros | null,
+    barramento?: BarramentoEventos | null,
+    opcoes: { demonstracao?: boolean } = {},
+  ): void {
     if (repo) {
       CentralAprovacoesService.repo = repo;
     }
     CentralAprovacoesService.barramento = barramento ?? null;
+    CentralAprovacoesService.demonstracao = opcoes.demonstracao === true;
+  }
+
+  /** IDs dos itens de exemplo antigos: gravados em produção antes desta correção, ficam ocultos (não apagados). */
+  static readonly IDS_DEMONSTRACAO = new Set<string>([
+    "APV-2026-0101",
+    "APV-2026-0102",
+    "APV-2026-0103",
+    "APV-2026-0104",
+    "APV-2026-0105",
+    "APV-2026-0106",
+    "APV-2026-0098",
+  ]);
+
+  private static ehDemonstracao(id: string) {
+    return !CentralAprovacoesService.demonstracao && CentralAprovacoesService.IDS_DEMONSTRACAO.has(id);
   }
 
   static async popularDemonstracao(tenantId: string): Promise<ItemAprovacao[]> {
@@ -82,6 +106,9 @@ export class CentralAprovacoesService {
     const existentes = await CentralAprovacoesService.repo.transacao(tUuid, async (tx) =>
       tx.listar<ItemAprovacao>("central_aprovacao_item"),
     );
+    if (!CentralAprovacoesService.demonstracao) {
+      return existentes.filter((i) => !CentralAprovacoesService.IDS_DEMONSTRACAO.has(i.id));
+    }
     if (existentes.length > 0) return existentes;
 
     const itensIniciais: ItemAprovacao[] = [
@@ -324,21 +351,30 @@ export class CentralAprovacoesService {
   static async aprovarIndividual(
     tenantId: string,
     id: string,
-    autor: { nome: string; cargo: string; metodo?: "individual" | "lote" | "facial_whatsapp" | "biometria_apple" },
+    autor: {
+      nome: string;
+      usuarioId?: string;
+      cargo: string;
+      metodo?: "individual" | "lote" | "facial_whatsapp" | "biometria_apple";
+    },
   ): Promise<ItemAprovacao> {
     await CentralAprovacoesService.popularDemonstracao(tenantId);
     const tUuid = normalizarTenantUuid(tenantId);
     const item = await CentralAprovacoesService.repo.transacao(tUuid, async (tx) =>
       tx.obter<ItemAprovacao>("central_aprovacao_item", id),
     );
-    if (!item) {
+    if (!item || CentralAprovacoesService.ehDemonstracao(id)) {
       throw new Error(`Item de aprovação ${id} não encontrado.`);
+    }
+    if (item.status !== "pendente") {
+      throw new Error(`Item de aprovação ${id} não está pendente.`);
     }
 
     const dataAprovacao = new Date().toISOString();
     item.status = "aprovado";
     item.aprovadoPor = {
       nome: autor.nome,
+      usuarioId: autor.usuarioId,
       cargo: autor.cargo,
       data: dataAprovacao,
       metodo: autor.metodo ?? "individual",
@@ -347,6 +383,7 @@ export class CentralAprovacoesService {
         id: item.id,
         valor: item.valor,
         autor: autor.nome,
+        usuarioId: autor.usuarioId ?? null,
         cargo: autor.cargo,
         metodo: autor.metodo ?? "individual",
         dataAprovacao,
@@ -373,7 +410,12 @@ export class CentralAprovacoesService {
   static async aprovarEmLote(
     tenantId: string,
     ids: string[],
-    autor: { nome: string; cargo: string; metodo?: "individual" | "lote" | "facial_whatsapp" | "biometria_apple" },
+    autor: {
+      nome: string;
+      usuarioId?: string;
+      cargo: string;
+      metodo?: "individual" | "lote" | "facial_whatsapp" | "biometria_apple";
+    },
   ): Promise<{ aprovados: ItemAprovacao[]; totalValor: number; quantidade: number }> {
     await CentralAprovacoesService.popularDemonstracao(tenantId);
     const tUuid = normalizarTenantUuid(tenantId);
@@ -383,11 +425,12 @@ export class CentralAprovacoesService {
     await CentralAprovacoesService.repo.transacao(tUuid, async (tx) => {
       for (const id of ids) {
         const item = await tx.obter<ItemAprovacao>("central_aprovacao_item", id);
-        if (item && item.status === "pendente") {
+        if (item && item.status === "pendente" && !CentralAprovacoesService.ehDemonstracao(id)) {
           const dataAprovacao = new Date().toISOString();
           item.status = "aprovado";
           item.aprovadoPor = {
             nome: autor.nome,
+            usuarioId: autor.usuarioId,
             cargo: autor.cargo,
             data: dataAprovacao,
             metodo: autor.metodo ?? "lote",
@@ -396,6 +439,7 @@ export class CentralAprovacoesService {
               id: item.id,
               valor: item.valor,
               autor: autor.nome,
+              usuarioId: autor.usuarioId ?? null,
               metodo: autor.metodo ?? "lote",
               dataAprovacao,
             }),
@@ -428,14 +472,14 @@ export class CentralAprovacoesService {
     tenantId: string,
     id: string,
     motivo: string,
-    autor: { nome: string; cargo: string },
+    autor: { nome: string; usuarioId?: string; cargo: string },
   ): Promise<ItemAprovacao> {
     await CentralAprovacoesService.popularDemonstracao(tenantId);
     const tUuid = normalizarTenantUuid(tenantId);
     const item = await CentralAprovacoesService.repo.transacao(tUuid, async (tx) =>
       tx.obter<ItemAprovacao>("central_aprovacao_item", id),
     );
-    if (!item) {
+    if (!item || CentralAprovacoesService.ehDemonstracao(id)) {
       throw new Error(`Item de aprovação ${id} não encontrado.`);
     }
 
@@ -462,13 +506,20 @@ export class CentralAprovacoesService {
     pendentesValorTotal: number;
     aprovadosHojeQtd: number;
     aprovadosHojeValorTotal: number;
-    tempoMedioMinutos: number;
+    tempoMedioMinutos: number | null;
     porBusiness: Record<BusinessAprovacao, { qtd: number; valor: number }>;
   }> {
     const itens = await CentralAprovacoesService.listar(tenantId);
 
     const pendentes = itens.filter((i) => i.status === "pendente");
-    const aprovados = itens.filter((i) => i.status === "aprovado");
+    const hoje = new Date().toISOString().slice(0, 10);
+    const aprovados = itens.filter((i) => i.status === "aprovado" && (i.aprovadoPor?.data ?? "").slice(0, 10) === hoje);
+    // Tempo médio real entre o pedido e a aprovação (antes: 4,2 minutos fixos).
+    const tempos = itens
+      .filter((i) => i.status === "aprovado" && i.aprovadoPor?.data)
+      .map((i) => (Date.parse(i.aprovadoPor?.data ?? "") - Date.parse(i.dataSolicitacao)) / 60000)
+      .filter((m) => Number.isFinite(m) && m >= 0);
+    const tempoMedio = tempos.length ? Math.round((tempos.reduce((a, b) => a + b, 0) / tempos.length) * 10) / 10 : null;
 
     const porBusiness: Record<BusinessAprovacao, { qtd: number; valor: number }> = {
       construtora: { qtd: 0, valor: 0 },
@@ -488,7 +539,7 @@ export class CentralAprovacoesService {
       pendentesValorTotal: pendentes.reduce((acc, curr) => acc + curr.valor, 0),
       aprovadosHojeQtd: aprovados.length,
       aprovadosHojeValorTotal: aprovados.reduce((acc, curr) => acc + curr.valor, 0),
-      tempoMedioMinutos: 4.2,
+      tempoMedioMinutos: tempoMedio,
       porBusiness,
     };
   }
