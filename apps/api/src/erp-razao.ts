@@ -402,7 +402,7 @@ export class ServicoRazao {
     empresa: string,
     id: string,
     autor: string,
-    fn: (l: LancamentoErp) => string | void,
+    fn: (l: LancamentoErp) => string | undefined,
   ) {
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const l = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);

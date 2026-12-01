@@ -100,10 +100,18 @@ describe("Referência SINAPI da Resolve no banco", () => {
   it("busca lê só o mês vigente no banco, acha por código direto e pagina", async () => {
     const { app, servico } = await montar();
     const put = (payload: Record<string, unknown>) =>
-      app.inject({ method: "PUT", url: "/api/resolve/equipe/sinapi/carga", headers: { authorization: "Bearer a" }, payload });
+      app.inject({
+        method: "PUT",
+        url: "/api/resolve/equipe/sinapi/carga",
+        headers: { authorization: "Bearer a" },
+        payload,
+      });
     expect((await put(carga)).statusCode).toBe(200);
     const novembro = CSV.replace("83,50", "85,00").replace("PINTURA LATEX ACRILICA", "PINTURA EPOXI");
-    expect((await put({ mes: "2026-11", fonte: "Caixa — SINAPI MT novembro/2026", csv: novembro, vigente: true })).statusCode).toBe(200);
+    expect(
+      (await put({ mes: "2026-11", fonte: "Caixa — SINAPI MT novembro/2026", csv: novembro, vigente: true }))
+        .statusCode,
+    ).toBe(200);
     leiturasInteiras = 0;
 
     const tudo = await servico.buscar(TENANT, "emp-a", {});

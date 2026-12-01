@@ -792,7 +792,10 @@ export function EnvioLaboratorio({ laboratorioId, podeEditar }: { laboratorioId:
     };
     const form = e.currentTarget;
     await acao.executar(async () => {
-      const r = await fetchPainel<{ configuracao: ConfigEnvio }>(caminho, { method: "PUT", body: JSON.stringify(corpo) });
+      const r = await fetchPainel<{ configuracao: ConfigEnvio }>(caminho, {
+        method: "PUT",
+        body: JSON.stringify(corpo),
+      });
       setConfig(r.configuracao);
       for (const campo of ["segredo", "chave"]) {
         const el = form.elements.namedItem(campo) as HTMLInputElement | HTMLTextAreaElement | null;
