@@ -30,7 +30,7 @@ fi
 
 umask 077
 mkdir -p "$PASTA"
-SENHA="$(openssl rand -base64 33 | tr -dc 'A-Za-z0-9' | head -c 32)"
+SENHA="$(openssl rand -hex 24)"
 keytool -genkeypair -keystore "$KS" -storetype PKCS12 -storepass "$SENHA" -keypass "$SENHA" -alias "$ALIAS" \
   -keyalg RSA -keysize 3072 -validity 10000 \
   -dname "CN=Casa Nova Imoveis, OU=Apps Android, O=Kytto Tecnologia, L=Tangara da Serra, ST=MT, C=BR" >/dev/null
