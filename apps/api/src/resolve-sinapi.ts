@@ -11,7 +11,7 @@
  * tabelas da Construtora nem altera o módulo dela.
  */
 
-import type { RepositorioRegistros } from "@plataforma/db";
+import { listarPorVinculo, type RepositorioRegistros } from "@plataforma/db";
 import { lerTabelaSinapi } from "@plataforma/mod-construtora";
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
@@ -159,12 +159,21 @@ export class ServicoSinapiResolve {
     const carga = await this.vigente(tenant, empresa);
     if (!carga) return { carga: null, total: 0, pagina: 1, itens: [] as ItemSinapiResolve[] };
     const termo = semAcento(filtro.busca ?? "");
-    const todos = (await this.repo.transacao(tenant, (tx) => tx.listar<ItemSinapiResolve>(TIPO.item, empresa))).filter(
-      (i) =>
-        i.mes === carga.mes &&
-        (!filtro.tipo || i.tipo === filtro.tipo) &&
-        (!termo || i.codigo === termo || semAcento(i.descricao).includes(termo)),
+    // Código SINAPI: leitura direta pela chave, sem varrer a tabela.
+    if (/^\d{3,10}$/.test(termo)) {
+      const achado = await this.item(tenant, empresa, termo, carga.mes);
+      const itens = achado && (!filtro.tipo || achado.tipo === filtro.tipo) ? [achado] : [];
+      return { carga, total: itens.length, pagina: 1, itens };
+    }
+    // Mês vigente (e tipo) filtrados no banco: os meses antigos da empresa não são carregados.
+    const doMes = await this.repo.transacao(tenant, (tx) =>
+      listarPorVinculo<ItemSinapiResolve>(tx, TIPO.item, empresa, {
+        vinculo: { campo: "mes", valor: carga.mes },
+        campoOrdem: "codigo",
+        ...(filtro.tipo ? { iguais: { tipo: filtro.tipo } } : {}),
+      }),
     );
+    const todos = termo ? doMes.filter((i) => semAcento(i.descricao).includes(termo)) : doMes;
     const porPagina = Math.min(Math.max(filtro.porPagina ?? 50, 1), 10_000);
     const pagina = Math.max(filtro.pagina ?? 1, 1);
     return {

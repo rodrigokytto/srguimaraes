@@ -3,6 +3,7 @@ import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import { registrarSinapiResolve, ServicoSinapiResolve } from "./resolve-sinapi.ts";
 
+let leiturasInteiras = 0;
 const TENANT = "11111111-1111-4111-8111-111111111111";
 const OUTRO_TENANT = "22222222-2222-4222-8222-222222222222";
 
@@ -16,6 +17,18 @@ const CSV = [
 async function montar() {
   const app = Fastify();
   const repo = new RegistrosMemoria();
+  // Conta leituras do tipo inteiro de itens: a busca não pode carregar todos os meses da empresa.
+  const listarOriginal = repo.transacao.bind(repo);
+  leiturasInteiras = 0;
+  repo.transacao = ((tenant: string, executar: (tx: never) => Promise<unknown>) =>
+    listarOriginal(tenant, (tx) => {
+      const listar = tx.listar.bind(tx);
+      tx.listar = (async (tipo: string, empresa?: string) => {
+        if (tipo === "resolve_sinapi_item") leiturasInteiras++;
+        return listar(tipo, empresa);
+      }) as typeof tx.listar;
+      return executar(tx as never);
+    })) as typeof repo.transacao;
   const servico = new ServicoSinapiResolve(repo, () => new Date("2026-11-20T10:00:00Z"));
   registrarSinapiResolve(app, {
     servico,
@@ -82,6 +95,29 @@ describe("Referência SINAPI da Resolve no banco", () => {
       expect.objectContaining({ codigo: "93112", precoCentavos: 8350, tipo: "composicao", mes: "2026-10" }),
     ]);
     expect(await servico.item(TENANT, "emp-a", "93112", "2026-10")).toMatchObject({ precoCentavos: 8350 });
+  });
+
+  it("busca lê só o mês vigente no banco, acha por código direto e pagina", async () => {
+    const { app, servico } = await montar();
+    const put = (payload: Record<string, unknown>) =>
+      app.inject({ method: "PUT", url: "/api/resolve/equipe/sinapi/carga", headers: { authorization: "Bearer a" }, payload });
+    expect((await put(carga)).statusCode).toBe(200);
+    const novembro = CSV.replace("83,50", "85,00").replace("PINTURA LATEX ACRILICA", "PINTURA EPOXI");
+    expect((await put({ mes: "2026-11", fonte: "Caixa — SINAPI MT novembro/2026", csv: novembro, vigente: true })).statusCode).toBe(200);
+    leiturasInteiras = 0;
+
+    const tudo = await servico.buscar(TENANT, "emp-a", {});
+    expect(tudo.total).toBe(3);
+    expect(tudo.itens.every((i) => i.mes === "2026-11")).toBe(true);
+    expect(tudo.itens.map((i) => i.descricao)).toContain("PINTURA EPOXI");
+
+    const porCodigo = await servico.buscar(TENANT, "emp-a", { busca: "93112" });
+    expect(porCodigo.itens).toEqual([expect.objectContaining({ codigo: "93112", precoCentavos: 8500 })]);
+
+    const pagina2 = await servico.buscar(TENANT, "emp-a", { porPagina: 2, pagina: 2 });
+    expect(pagina2.total).toBe(3);
+    expect(pagina2.itens).toHaveLength(1);
+    expect(leiturasInteiras).toBe(0);
   });
 
   it("isolamento: a carga de uma empresa não aparece para outra", async () => {

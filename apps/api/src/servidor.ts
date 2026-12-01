@@ -842,6 +842,19 @@ const razaoErp = await registrarRazaoErp(app, {
   repositorio: registros("dados"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessao: sessaoVigente,
+  // Contraparte intercompany conferida no cadastro de empresas do Core.
+  empresasDoGrupo: async (tenantId) => {
+    type Core = { empresas: { listar(): Promise<{ id: string }[]> } };
+    const core = moduloCore.router.createCaller({
+      tenantId,
+      usuarioId: "erp-razao",
+      permissoes: new Set(),
+      db: banco,
+      eventos,
+      servicos,
+    });
+    return (await (core as unknown as Core).empresas.listar()).map((e) => e.id);
+  },
 });
 const catalogoErpFiscal = new ServicoCatalogoErp(registros("construtora"));
 // Fiscal do ERP: NFS-e, NF-e e NFC-e pela Focus NFe (token no cofre; sem ele, 503), por empresa.
