@@ -419,34 +419,8 @@ export default function PortalCliente() {
           motivoExigencia: "Apresentar certidão de quitação do exercício 2026.",
         },
       ],
-      aprovacaoCredito: {
-        aprovado: true,
-        natureza: "pre_analise_interna",
-        protocoloCertificado: "PRE-104-DEMO-2026",
-        dataAprovacao: new Date().toISOString(),
-        validadeDias: 90,
-        dataValidade: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
-        valorAprovadoCentavos: 49600000,
-        valorEntradaMinimaCentavos: 12400000,
-        bancoAprovador: "Caixa Econômica Federal",
-        canalBancario: "Correspondente Caixa Aqui / SIOPI",
-        prazoMeses: 360,
-        taxaJurosNominalAa: 9.99,
-        taxaJurosEfetivaAa: 10.45,
-        sistemaAmortizacao: "SAC",
-        parcelaInicialCentavos: 524000,
-        comprometimentoRendaPct: 29.8,
-        analistaResponsavel: "Rodrigo Gonçalves · Correspondente Oficial",
-        registroCorban: "Resoluções CMN 3.954 e 4.935 / BACEN",
-        parecerTecnico: ehGama
-          ? "Crédito habitacional aprovado pelo Correspondente Oficial Gama Corban com enquadramento no SBPE Caixa e Bancos Autorizados BACEN."
-          : "Crédito habitacional aprovado pelo Correspondente Bancário com enquadramento no SBPE Caixa.",
-        condicoesEspeciais: [
-          "Apresentar comprovação de quitação do IPTU 2026 antes da assinatura.",
-          "Validade de 90 dias a contar da emissão deste certificado.",
-        ],
-        hashSha256Certificado: "8f7e6d5c4b3a2190fedcba98765432108f7e6d5c4b3a2190fedcba9876543210",
-      },
+      // Demonstração: sem parecer de aprovação. Um certificado de crédito "aprovado" fictício,
+      // com nome de pessoa, resolução do BACEN e hash, podia ser tomado por aprovação real.
       historicoEtapas: [
         {
           etapa: "1_simulacao_qualificacao",
@@ -463,9 +437,8 @@ export default function PortalCliente() {
         {
           etapa: "3_analise_risco_scr",
           dataHoraUtc: new Date().toISOString(),
-          responsavel: "Rodrigo Gonçalves",
-          observacao:
-            "CRÉDITO HABITACIONAL APROVADO: R$ 496.000,00 em 360 meses (SAC). Certificado de 90 dias emitido.",
+          responsavel: "Correspondente Bancário",
+          observacao: "Análise de crédito em andamento (exemplo fictício de demonstração).",
         },
       ],
     };
