@@ -6,23 +6,68 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Casa Nova" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#0080A9" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <script>
       (function () {
         var h = window.location.hostname.toLowerCase();
+        var p = window.location.pathname.toLowerCase();
+        var manifestLink = document.querySelector('link[rel="manifest"]');
+        var titleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+        var themeMeta = document.querySelector('meta[name="theme-color"]');
+
+        if (
+          p.indexOf("/cliente") === 0 ||
+          p.indexOf("/portal") === 0 ||
+          p.indexOf("/app-cliente") === 0 ||
+          p.indexOf("/pwa/cliente") === 0 ||
+          p.indexOf("/pwa/vistoria") === 0
+        ) {
+          if (manifestLink) manifestLink.setAttribute("href", "/manifest-cliente.webmanifest");
+          if (titleMeta) titleMeta.setAttribute("content", "Casa Nova Cliente");
+          if (themeMeta) themeMeta.setAttribute("content", "#065f46");
+          document.title = "Casa Nova · App do Cliente & Autovistoria IA";
+        } else if (
+          p.indexOf("/resolve/tecnico") === 0 ||
+          p.indexOf("/tecnico") === 0 ||
+          p.indexOf("/app-tecnico") === 0 ||
+          p.indexOf("/pwa/tecnico") === 0
+        ) {
+          if (manifestLink) manifestLink.setAttribute("href", "/manifest-tecnico.webmanifest");
+          if (titleMeta) titleMeta.setAttribute("content", "Resolve Técnico");
+          if (themeMeta) themeMeta.setAttribute("content", "#091e3a");
+          document.title = "Resolve Casa Nova · App do Técnico";
+        } else if (
+          p.indexOf("/campo/tablet") === 0 ||
+          p.indexOf("/corretor") === 0 ||
+          p.indexOf("/pwa/corretor") === 0
+        ) {
+          if (manifestLink) manifestLink.setAttribute("href", "/manifest-corretor.webmanifest");
+          if (titleMeta) titleMeta.setAttribute("content", "Casa Nova Campo");
+          if (themeMeta) themeMeta.setAttribute("content", "#047857");
+          document.title = "Casa Nova · App do Corretor & Campo";
+        } else if (
+          p.indexOf("/plataforma/vistorias") === 0 ||
+          p.indexOf("/vistorias") === 0 ||
+          p.indexOf("/vistoria") === 0
+        ) {
+          if (manifestLink) manifestLink.setAttribute("href", "/manifest-vistoria.webmanifest");
+          if (titleMeta) titleMeta.setAttribute("content", "Vistorias IA");
+          if (themeMeta) themeMeta.setAttribute("content", "#0080A9");
+          document.title = "Casa Nova · Vistorias Periciais IA";
+        }
+
         if (h.indexOf("gama") !== -1 || h.indexOf("domus") !== -1) {
           document.title = "Gama Patrimonial · Plataforma";
           var f = document.querySelector('link[rel="icon"]');
           if (f) f.setAttribute("href", "/marcas/gama/favicon.svg");
           var a = document.querySelector('link[rel="apple-touch-icon"]');
           if (a) a.setAttribute("href", "/marcas/gama/apple-touch-icon.png");
-          var m = document.querySelector('meta[name="apple-mobile-web-app-title"]');
-          if (m) m.setAttribute("content", "Gama Patrimonial");
-          var t = document.querySelector('meta[name="theme-color"]');
-          if (t) t.setAttribute("content", "#121212");
+          if (titleMeta) titleMeta.setAttribute("content", "Gama Patrimonial");
+          if (themeMeta) themeMeta.setAttribute("content", "#121212");
         }
       })();
     </script>

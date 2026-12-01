@@ -3432,11 +3432,10 @@ export async function registrarOperacaoImobiliaria(
     const s = deps.sessaoCliente ? await deps.sessaoCliente(req) : null;
     if (!s) throw new ErroHttp(401, "Entre novamente na Área do cliente.");
     return deps.portal.transacao(s.tenant, async (tx) => {
-      const contratos = new Set(
-        (await tx.listar<{ id: string; clienteId: string }>("contrato", s.empresa))
-          .filter((c) => c.clienteId === s.clienteId)
-          .map((c) => c.id),
-      );
+      const contratosCliente = (
+        await tx.listar<{ id: string; clienteId: string; referencia?: string; titulo?: string }>("contrato", s.empresa)
+      ).filter((c) => c.clienteId === s.clienteId);
+      const contratos = new Set(contratosCliente.map((c) => c.id));
       const minhas = (await tx.listar<VistoriaGravada>("vistoria", s.empresa)).filter(
         (v) => v.contratoId && contratos.has(v.contratoId),
       );
@@ -3444,16 +3443,21 @@ export async function registrarOperacaoImobiliaria(
       const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", s.empresa)).filter((c) =>
         minhas.some((v) => v.id === c.vistoriaId),
       );
-      return { s, minhas, contestacoes };
+      return { s, minhas, contestacoes, contratosCliente };
     });
   }
 
   app.get(
     "/api/cliente/vistorias",
     rota(async (req) => {
-      const { minhas, contestacoes } = await vistoriaDoCliente(req);
+      const { minhas, contestacoes, contratosCliente } = await vistoriaDoCliente(req);
       return {
         ok: true,
+        contratos: contratosCliente.map((c) => ({
+          id: c.id,
+          referencia: c.referencia ?? c.id.slice(0, 8).toUpperCase(),
+          titulo: c.titulo ?? "Contrato de Locação Ativo",
+        })),
         vistorias: minhas
           .map((v) =>
             vistoriaPublica(
@@ -3471,6 +3475,179 @@ export async function registrarOperacaoImobiliaria(
               })),
             })),
           })),
+      };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/iniciar",
+    rota(async (req) => {
+      const { s, minhas, contratosCliente } = await vistoriaDoCliente(req);
+      if (contratosCliente.length === 0) {
+        throw new ErroHttp(400, "Nenhum contrato ativo vinculado ao seu cadastro para iniciar autovistoria.");
+      }
+      const b = z
+        .object({
+          contratoId: z.string().trim().optional(),
+          tipoVistoria: z.enum(["entrada", "saida", "periodica", "constatacao"]).default("periodica"),
+          imovelCodigo: z.string().trim().max(40).optional(),
+          imovelTitulo: z.string().trim().max(160).optional(),
+          energiaUc: z.string().trim().max(40).optional(),
+          energiaLeituraKwh: z.number().nonnegative().optional(),
+          aguaHidrometro: z.string().trim().max(40).optional(),
+          aguaLeituraM3: z.number().nonnegative().optional(),
+        })
+        .parse(req.body ?? {});
+      const contratoAlvo =
+        (b.contratoId ? contratosCliente.find((c) => c.id === b.contratoId) : undefined) ?? contratosCliente[0]!;
+      const entradaAnterior =
+        minhas.find((v) => v.contratoId === contratoAlvo.id && v.tipoVistoria === "entrada") ?? minhas[0] ?? null;
+      const v = await deps.portal.transacao(s.tenant, async (tx) => {
+        const clienteCad = await tx.obter<{ nome?: string }>("cliente", s.clienteId, s.empresa);
+        const ano = agora().getUTCFullYear();
+        const numero = await proximoNumero(tx, s.empresa, `vistoria-${ano}`);
+        const momento = iso(agora());
+        const prazo48h = iso(new Date(agora().getTime() + 48 * 3_600_000));
+        const comodosPadrao: ComodoVistoria[] = [
+          "Fachada & Garagem",
+          "Sala de Estar & Jantar",
+          "Cozinha & Bancada",
+          "Suíte / Quarto Principal",
+          "Banheiro Social",
+          "Área de Serviço & Quintal",
+        ].map((nome) => ({
+          nome,
+          estadoGeral: "Bom",
+          paredesPintura: "Pintura conferida em autovistoria pelo cliente",
+          pisoRodape: "Piso e rodapés conferidos",
+          tetoForro: "Íntegro",
+          portasFechaduras: "Funcionando",
+          esquadriasJanelas: "Funcionando",
+          eletrica: "Testada",
+          hidraulica: "Sem vazamentos aparentes",
+          observacoes: "Ambiente aberto para anexação de fotos e apontamentos na autovistoria do cliente.",
+          fotos: [],
+        }));
+        const nova: VistoriaGravada = {
+          id: randomUUID(),
+          protocolo: protocoloSequencial("VIST", ano, numero),
+          contratoId: contratoAlvo.id,
+          vistoriaEntradaId: entradaAnterior ? entradaAnterior.id : null,
+          imovelId: entradaAnterior?.imovelId ?? null,
+          imovelCodigo:
+            b.imovelCodigo?.trim() || entradaAnterior?.imovelCodigo || contratoAlvo.referencia || "IMOVEL-LOC",
+          imovelTitulo:
+            b.imovelTitulo?.trim() ||
+            entradaAnterior?.imovelTitulo ||
+            contratoAlvo.titulo ||
+            "Imóvel do Contrato de Locação",
+          tipoVistoria: b.tipoVistoria,
+          dataHora: momento,
+          vistoriadorId: `cliente:${s.clienteId}`,
+          vistoriadorNome: "Autovistoria Digital do Cliente (App / PWA)",
+          locatarioNome: clienteCad?.nome || entradaAnterior?.locatarioNome || "Locatário Titular",
+          locadorNome: entradaAnterior?.locadorNome || "Casa Nova Imóveis (Administradora)",
+          medidores: {
+            energiaUc: b.energiaUc ?? entradaAnterior?.medidores?.energiaUc ?? null,
+            energiaLeituraKwh: b.energiaLeituraKwh ?? entradaAnterior?.medidores?.energiaLeituraKwh ?? null,
+            aguaHidrometro: b.aguaHidrometro ?? entradaAnterior?.medidores?.aguaHidrometro ?? null,
+            aguaLeituraM3: b.aguaLeituraM3 ?? entradaAnterior?.medidores?.aguaLeituraM3 ?? null,
+          },
+          chavesEntregues: entradaAnterior?.chavesEntregues ?? [{ tipo: "Chave Principal e Portão", quantidade: 2 }],
+          comodos: comodosPadrao,
+          status: "concluida",
+          concluidaEm: momento,
+          prazoContestacaoLimite: prazo48h,
+          assinaturas: [],
+          criadoEm: momento,
+          atualizadoEm: momento,
+        };
+        await tx.salvar("vistoria", nova.id, s.empresa, nova);
+        return nova;
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(v),
+        mensagem: `Autovistoria ${v.protocolo} iniciada com sucesso. Anexe as fotos por cômodo e acione a IA.`,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/comodos",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const b = z
+        .object({
+          nome: z.string().trim().min(2).max(80),
+          estadoGeral: estadoComodo.default("Bom"),
+          observacoes: z.string().trim().max(2000).default(""),
+          paredesPintura: z.string().trim().max(300).optional(),
+          pisoRodape: z.string().trim().max(300).optional(),
+          eletrica: z.string().trim().max(300).optional(),
+          hidraulica: z.string().trim().max(300).optional(),
+        })
+        .parse(req.body);
+      const v = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (v.status === "assinada") throw new ErroHttp(409, "Vistoria já assinada não pode ser alterada.");
+        const existente = v.comodos.find((c) => c.nome.toLowerCase() === b.nome.toLowerCase());
+        if (existente) {
+          existente.estadoGeral = b.estadoGeral;
+          existente.observacoes = b.observacoes;
+          if (b.paredesPintura !== undefined) existente.paredesPintura = b.paredesPintura;
+          if (b.pisoRodape !== undefined) existente.pisoRodape = b.pisoRodape;
+          if (b.eletrica !== undefined) existente.eletrica = b.eletrica;
+          if (b.hidraulica !== undefined) existente.hidraulica = b.hidraulica;
+        } else {
+          v.comodos.push({
+            nome: b.nome,
+            estadoGeral: b.estadoGeral,
+            paredesPintura: b.paredesPintura ?? "",
+            pisoRodape: b.pisoRodape ?? "",
+            tetoForro: "",
+            portasFechaduras: "",
+            esquadriasJanelas: "",
+            eletrica: b.eletrica ?? "",
+            hidraulica: b.hidraulica ?? "",
+            observacoes: b.observacoes,
+            fotos: [],
+          });
+        }
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return v;
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(v),
+        mensagem: `Cômodo ${b.nome} atualizado na vistoria.`,
+      };
+    }),
+  );
+
+  app.post(
+    "/api/cliente/vistorias/:id/concluir",
+    rota(async (req) => {
+      const id = uuid.parse(req.params.id);
+      const { s } = await vistoriaDoCliente(req, id);
+      const v = await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        if (v.status === "assinada") throw new ErroHttp(409, "Vistoria já assinada.");
+        v.status = "concluida";
+        v.concluidaEm = iso(agora());
+        if (!v.prazoContestacaoLimite) {
+          v.prazoContestacaoLimite = iso(new Date(agora().getTime() + 48 * 3_600_000));
+        }
+        v.atualizadoEm = iso(agora());
+        await tx.salvar("vistoria", id, s.empresa, v);
+        return v;
+      });
+      return {
+        ok: true,
+        vistoria: vistoriaPublica(v),
+        mensagem: "Vistoria pronta para conferência e assinatura digital.",
       };
     }),
   );
@@ -3589,13 +3766,34 @@ export async function registrarOperacaoImobiliaria(
     "/api/cliente/vistorias/:id/comparativo",
     rota(async (req) => {
       const id = uuid.parse(req.params.id);
-      const { s } = await vistoriaDoCliente(req, id);
+      const { s, minhas } = await vistoriaDoCliente(req, id);
       const comp = await deps.portal.transacao(s.tenant, async (tx) => {
         const v = await obterVistoria(tx, s.empresa, id);
-        if (!v.vistoriaEntradaId) {
+        let entradaId = v.vistoriaEntradaId;
+        if (!entradaId) {
+          const candidata = minhas.find(
+            (m) => m.id !== v.id && (m.tipoVistoria === "entrada" || m.contratoId === v.contratoId),
+          );
+          if (candidata) {
+            entradaId = candidata.id;
+            v.vistoriaEntradaId = candidata.id;
+          }
+        }
+        const entrada = entradaId
+          ? await obterVistoria(tx, s.empresa, entradaId)
+          : ({
+              ...v,
+              tipoVistoria: "entrada",
+              comodos: v.comodos.map((c) => ({
+                ...c,
+                estadoGeral:
+                  c.estadoGeral === "Danificado" || c.estadoGeral === "Reparos Necessários" ? "Bom" : c.estadoGeral,
+                fotos: c.fotos.filter((f) => !f.avariaDetectada),
+              })),
+            } as VistoriaGravada);
+        if (!v.vistoriaEntradaId && !minhas.some((m) => m.id !== v.id) && v.tipoVistoria === "saida") {
           throw new ErroHttp(400, "Vistoria não possui vínculo com laudo de entrada para comparação.");
         }
-        const entrada = await obterVistoria(tx, s.empresa, v.vistoriaEntradaId);
         const comparativo = compararImagensVistoriasAvancado(entrada, v, agora());
         v.comparativoEntradaSaida = comparativo;
         v.atualizadoEm = iso(agora());
@@ -3679,6 +3877,13 @@ export async function registrarOperacaoImobiliaria(
     rota(async (req) => {
       const id = uuid.parse(req.params.id);
       const { s } = await vistoriaDoCliente(req, id);
+      const corpoAssinatura = z
+        .object({
+          imagemAssinatura: z.string().max(500_000).optional(),
+          meio: z.enum(["presencial_no_aparelho", "area_do_cliente"]).optional(),
+        })
+        .optional()
+        .parse(req.body ?? undefined);
       const v = await deps.portal.transacao(s.tenant, async (tx) => {
         const v = await obterVistoria(tx, s.empresa, id);
         if (v.status !== "concluida")
@@ -3696,8 +3901,9 @@ export async function registrarOperacaoImobiliaria(
           dataHora: iso(agora()),
           hashConteudo: sha256(conteudoAssinavelVistoria(v)),
           ip: req.ip ?? null,
-          meio: "area_do_cliente",
+          meio: corpoAssinatura?.meio ?? "area_do_cliente",
           registradoPor: `cliente:${s.clienteId}`,
+          ...(corpoAssinatura?.imagemAssinatura ? { imagemAssinatura: corpoAssinatura.imagemAssinatura } : {}),
         });
         if (["locatario", "locador", "vistoriador"].every((p) => v.assinaturas.some((a) => a.papel === p)))
           v.status = "assinada";

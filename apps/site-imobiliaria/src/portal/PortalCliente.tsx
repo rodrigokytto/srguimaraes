@@ -30,7 +30,7 @@ import PainelDeclaracaoQuitacaoAnual from "./PainelDeclaracaoQuitacaoAnual";
 import PainelInformeRendimentosIrpf from "./PainelInformeRendimentosIrpf";
 import PainelOrdensServicoResolveCliente from "./PainelOrdensServicoResolveCliente";
 import PainelPendenciasEAcordoCliente from "./PainelPendenciasEAcordoCliente";
-import PainelVistoriasCliente from "./PainelVistoriasCliente";
+import PainelVistoriasCliente, { CATALOGO_PWAS_IPHONE } from "./PainelVistoriasCliente";
 import "./portal.css";
 
 const abas = [
@@ -56,7 +56,15 @@ type Cenario = {
   totalJuros: number;
   aviso: string;
 };
-export default function PortalCliente() {
+
+function lerAbaUrl(padrao: Aba = "cobrancas"): Aba {
+  if (typeof window === "undefined") return padrao;
+  const p = new URLSearchParams(window.location.search).get("aba");
+  const valida = abas.find(([id]) => id === p)?.[0];
+  return valida ?? padrao;
+}
+
+export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {}) {
   useSeo({ titulo: "Portal do cliente" });
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
@@ -67,9 +75,10 @@ export default function PortalCliente() {
   const [painel, setPainel] = useState<PainelCliente | null>(null),
     [carregando, setCarregando] = useState(true),
     [erro, setErro] = useState(""),
-    [aba, setAba] = useState<Aba>("cobrancas"),
+    [aba, setAba] = useState<Aba>(() => lerAbaUrl(abaInicial ?? "cobrancas")),
     [ativar, setAtivar] = useState(false),
-    [aviso, setAviso] = useState("");
+    [aviso, setAviso] = useState(""),
+    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false);
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -445,7 +454,7 @@ export default function PortalCliente() {
 
     setPropostasCorban([propDemo]);
     setPropostaCorbanAtiva(propDemo);
-    setAba("credito");
+    setAba(abaInicial ?? lerAbaUrl("vistorias"));
     setAviso(`Você está navegando na Área do Cliente da ${nomeMarca}!`);
   };
   async function carregar() {
@@ -527,19 +536,159 @@ export default function PortalCliente() {
             <span>Portal do cliente</span>
           </div>
         </Link>
-        {painel ? (
-          <div>
-            <span>Olá, {painel.cliente.nome}</span>
-            <button type="button" className="portal-link" onClick={sair} disabled={!!acao}>
-              Sair
-            </button>
-          </div>
-        ) : (
-          <Link to="/">Voltar ao site</Link>
-        )}
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            className="portal-botao secundario"
+            style={{ padding: "6px 12px", fontSize: "12px", fontWeight: 700 }}
+            onClick={() => setMostrarPwasIphone(!mostrarPwasIphone)}
+          >
+            🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
+          </button>
+          <a
+            href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+            download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+            className="portal-botao"
+            style={{
+              padding: "6px 12px",
+              fontSize: "12px",
+              fontWeight: 700,
+              backgroundColor: "#065f46",
+              color: "#ffffff",
+              textDecoration: "none",
+            }}
+          >
+            🤖 Baixar APK Cliente
+          </a>
+          {painel ? (
+            <div>
+              <span>Olá, {painel.cliente.nome}</span>
+              <button type="button" className="portal-link" onClick={sair} disabled={!!acao}>
+                Sair
+              </button>
+            </div>
+          ) : (
+            <Link to="/">Voltar ao site</Link>
+          )}
+        </div>
       </header>
       <main className="portal-conteudo">
         <Mensagem texto={aviso} />
+        {mostrarPwasIphone && (
+          <section
+            className="portal-card"
+            style={{
+              marginBottom: "20px",
+              border: "2px solid #065f46",
+              background: "linear-gradient(135deg, #f0fdf4 0%, #ecfeff 100%)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "8px",
+                marginBottom: "12px",
+              }}
+            >
+              <div>
+                <h2 style={{ margin: 0, color: "#065f46" }}>
+                  📱 Aplicativo do Cliente & Vistorias com IA (PWA para iPhone/iOS e APK Android)
+                </h2>
+                <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#334155" }}>
+                  No iPhone/iPad: abra o link desejado no <strong>Safari</strong>, toque em{" "}
+                  <strong>Compartilhar</strong> e selecione <strong>“Adicionar à Tela de Início”</strong>. No
+                  Android/Tablet Samsung: baixe e instale diretamente o arquivo <code>.apk</code>.
+                </p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <a
+                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  className="portal-botao"
+                  style={{
+                    backgroundColor: "#065f46",
+                    color: "#ffffff",
+                    textDecoration: "none",
+                    fontWeight: 700,
+                    fontSize: "13px",
+                  }}
+                >
+                  ⬇️ Baixar APK do Cliente (v3.5)
+                </a>
+                <Link
+                  to="/aplicativos"
+                  className="portal-botao secundario"
+                  style={{ textDecoration: "none", fontWeight: 700, fontSize: "13px" }}
+                >
+                  Central de APKs & Emulador (/aplicativos)
+                </Link>
+              </div>
+            </div>
+            <div className="portal-tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Aplicativo PWA para iPhone / iOS</th>
+                    <th>Link Direto (Safari iOS)</th>
+                    <th>Atalho Curto</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {CATALOGO_PWAS_IPHONE.map((item) => {
+                    const origem =
+                      typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+                    return (
+                      <tr key={item.urlRelativa}>
+                        <td>
+                          <strong style={{ color: item.cor }}>{item.nome}</strong>
+                          <div style={{ fontSize: "12px", color: "#475569" }}>{item.subtitulo}</div>
+                        </td>
+                        <td>
+                          <code style={{ fontSize: "12px" }}>
+                            {origem}
+                            {item.urlRelativa}
+                          </code>
+                        </td>
+                        <td>
+                          <code style={{ fontSize: "12px" }}>
+                            {origem}
+                            {item.atalhoCurto}
+                          </code>
+                        </td>
+                        <td>
+                          <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
+                            <a
+                              href={item.urlRelativa}
+                              className="portal-botao secundario"
+                              style={{ fontSize: "12px", padding: "4px 10px", textDecoration: "none" }}
+                            >
+                              Abrir PWA
+                            </a>
+                            <button
+                              type="button"
+                              className="portal-botao secundario"
+                              style={{ fontSize: "12px", padding: "4px 10px" }}
+                              onClick={() => {
+                                void navigator.clipboard?.writeText(`${origem}${item.urlRelativa}`);
+                                setAviso(`Link copiado: ${origem}${item.urlRelativa}`);
+                              }}
+                            >
+                              Copiar
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
         {erro && (
           <p role="alert" className="portal-erro">
             {erro}
@@ -593,7 +742,29 @@ export default function PortalCliente() {
                 <li>
                   <strong>Financeiro soberano:</strong> boletos Febraban e Pix Copia e Cola instantâneos
                 </li>
+                <li>
+                  <strong>Autovistoria Digital com IA (iPhone PWA & Android APK):</strong> fotografe cada cômodo,
+                  compare Entrada x Saída (Antes x Depois) com IA, conteste ou assine na tela touch do celular
+                </li>
               </ul>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+                <button
+                  type="button"
+                  className="portal-botao"
+                  style={{ backgroundColor: "#065f46", color: "#ffffff", fontWeight: 700 }}
+                  onClick={() => setMostrarPwasIphone(true)}
+                >
+                  🍏 Ver Todos os Links PWA para iPhone
+                </button>
+                <a
+                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  className="portal-botao secundario"
+                  style={{ textDecoration: "none", fontWeight: 700, color: "#065f46", borderColor: "#065f46" }}
+                >
+                  🤖 Baixar APK Android / Tablet (.apk)
+                </a>
+              </div>
             </div>
             <div className="portal-card">
               <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
@@ -689,16 +860,26 @@ export default function PortalCliente() {
               <div>
                 <span className="portal-sobrancelha">Seu relacionamento com a {site.marca.nome}</span>
                 <h1>Seu portal</h1>
-                <p>Contratos, financeiro e atendimento com clareza.</p>
+                <p>Contratos, vistorias com IA (PWA iPhone & APK Android), financeiro e atendimento com clareza.</p>
               </div>
-              <button
-                type="button"
-                className="portal-botao secundario"
-                disabled={!!acao}
-                onClick={() => agir("atualizar", carregar)}
-              >
-                Atualizar informações
-              </button>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="portal-botao"
+                  style={{ backgroundColor: "#065f46", color: "#ffffff", fontWeight: 700 }}
+                  onClick={() => setAba("vistorias")}
+                >
+                  📋 Abrir Vistorias & Autovistoria IA
+                </button>
+                <button
+                  type="button"
+                  className="portal-botao secundario"
+                  disabled={!!acao}
+                  onClick={() => agir("atualizar", carregar)}
+                >
+                  Atualizar informações
+                </button>
+              </div>
             </section>
             <div className="portal-indicadores">
               <article>

@@ -253,6 +253,46 @@ export function App() {
         }
       />
       <Route
+        path="/cliente/vistorias"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente abaInicial="vistorias" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/portal/vistorias"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente abaInicial="vistorias" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/app-cliente"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente abaInicial="vistorias" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/pwa/cliente"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente abaInicial="vistorias" />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/pwa/vistoria"
+        element={
+          <Suspense fallback={espera}>
+            <PortalCliente abaInicial="vistorias" />
+          </Suspense>
+        }
+      />
+      <Route
         path="/tour/:codigo"
         element={
           <Suspense fallback={espera}>
@@ -427,6 +467,30 @@ export function App() {
       />
       <Route path="/tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
       <Route path="/app-tecnico" element={<Navigate to="/resolve/tecnico" replace />} />
+      <Route
+        path="/pwa/tecnico"
+        element={
+          <Suspense fallback={espera}>
+            <AppTecnicoResolve />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/pwa/corretor"
+        element={
+          <Suspense fallback={espera}>
+            <AppCorretorGestorCampoTablet />
+          </Suspense>
+        }
+      />
+      <Route
+        path="/pwa/parceiro"
+        element={
+          <Suspense fallback={espera}>
+            <LojaResolvePublica />
+          </Suspense>
+        }
+      />
       <Route
         path="/open-finance-conciliacao"
         element={<Navigate to="/plataforma/open-finance-conciliacao" replace />}

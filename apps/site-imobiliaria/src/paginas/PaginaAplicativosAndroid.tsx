@@ -30,6 +30,7 @@ import {
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { inscreverEventoInterno, publicarEventoInterno } from "../lib/barramentoEventosResolve";
+import { CATALOGO_PWAS_IPHONE } from "../portal/PainelVistoriasCliente";
 import "./aplicativos-samsung.css";
 
 function SvgQrCode({ value, size = 104 }: { value: string; size?: number }) {
@@ -203,8 +204,10 @@ const IMOVEIS_PADRAO: ImovelMinimal[] = [
 ];
 
 export default function PaginaAplicativosAndroid() {
-  const [abaPrincipal, setAbaPrincipal] = useState<"emulador" | "downloads" | "arquitetura">("emulador");
-  const [appSelecionado, setAppSelecionado] = useState<"tecnico" | "corretor">("tecnico");
+  const [abaPrincipal, setAbaPrincipal] = useState<"emulador" | "downloads" | "pwas_iphone" | "arquitetura">(
+    "emulador",
+  );
+  const [appSelecionado, setAppSelecionado] = useState<"tecnico" | "corretor" | "cliente">("cliente");
   const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">("landscape");
   const [bateria] = useState(98);
   const [horaAtual, setHoraAtual] = useState("09:41");
@@ -440,7 +443,7 @@ export default function PaginaAplicativosAndroid() {
       mostrarToast("Informe o cliente e a descrição do serviço.");
       return;
     }
-    const novoId = `OS-2026-${Math.floor(100 + Math.random() * 899)}`;
+    const novoId = `OS-2026-${String(100 + ordens.length + 1).padStart(3, "0")}`;
     const nova: OrdemCampoMinimal = {
       id: novoId,
       cliente: novaOsCliente.trim(),
@@ -677,9 +680,9 @@ export default function PaginaAplicativosAndroid() {
           </h1>
           <p className="samsung-hero-desc">
             Experiência minimalista de leitura rápida e operação contínua em campo para o{" "}
-            <strong style={{ color: "#38bdf8" }}>Técnico Resolve</strong> e para o{" "}
-            <strong style={{ color: "#34d399" }}>Corretor Casa Nova</strong>, com inteligência artificial embarcada e
-            sincronização automática.
+            <strong style={{ color: "#10b981" }}>App do Cliente (Autovistoria IA)</strong>,{" "}
+            <strong style={{ color: "#38bdf8" }}>Técnico Resolve</strong> e{" "}
+            <strong style={{ color: "#34d399" }}>Corretor Casa Nova</strong>, via APK Android/Tablet e PWA iPhone/iOS.
           </p>
 
           <div className="samsung-nav-tabs">
@@ -701,6 +704,14 @@ export default function PaginaAplicativosAndroid() {
             </button>
             <button
               type="button"
+              className={`samsung-tab-btn ${abaPrincipal === "pwas_iphone" ? "active" : ""}`}
+              onClick={() => setAbaPrincipal("pwas_iphone")}
+            >
+              <ClipboardCheck size={16} />
+              PWAs para iPhone / iOS (Links)
+            </button>
+            <button
+              type="button"
               className={`samsung-tab-btn ${abaPrincipal === "arquitetura" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("arquitetura")}
             >
@@ -718,6 +729,14 @@ export default function PaginaAplicativosAndroid() {
             <div className="emulator-controls-bar">
               <div className="emulator-control-group">
                 <span className="control-label">App:</span>
+                <button
+                  type="button"
+                  className={`btn-app-selector corretor ${appSelecionado === "cliente" ? "selected" : ""}`}
+                  onClick={() => setAppSelecionado("cliente")}
+                >
+                  <ClipboardCheck size={15} />
+                  Cliente · Autovistoria IA
+                </button>
                 <button
                   type="button"
                   className={`btn-app-selector tecnico ${appSelecionado === "tecnico" ? "selected" : ""}`}
@@ -776,7 +795,11 @@ export default function PaginaAplicativosAndroid() {
                       <span>{horaAtual}</span>
                       <span>·</span>
                       <span style={{ color: appSelecionado === "tecnico" ? "#38bdf8" : "#34d399" }}>
-                        {appSelecionado === "tecnico" ? "Resolve Técnico IA" : "Casa Nova Corretor IA"}
+                        {appSelecionado === "tecnico"
+                          ? "Resolve Técnico IA"
+                          : appSelecionado === "cliente"
+                            ? "Casa Nova Cliente · Autovistoria IA (APK + PWA iPhone)"
+                            : "Casa Nova Corretor IA"}
                       </span>
                     </div>
                     <div className="status-bar-right">
@@ -786,6 +809,137 @@ export default function PaginaAplicativosAndroid() {
                       </span>
                     </div>
                   </div>
+
+                  {/* =========================================================
+                      APP 0: CASA NOVA CLIENTE & AUTOVISTORIA IA (APK + PWA IPHONE)
+                      ========================================================= */}
+                  {appSelecionado === "cliente" && (
+                    <>
+                      <div className="app-internal-header corretor">
+                        <div className="app-brand-info">
+                          <h2>
+                            <ClipboardCheck size={17} color="#34d399" />
+                            Casa Nova Cliente · Autovistoria Digital & Portal IA
+                          </h2>
+                          <p>
+                            Inicie sua autovistoria, fotografe cômodos com hash SHA-256, compare Entrada x Saída (Antes
+                            x Depois) com IA e assine na tela touch (iPhone PWA & Android APK)
+                          </p>
+                        </div>
+                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                          <a
+                            href="/cliente?aba=vistorias"
+                            className="emul-btn emul-btn-success"
+                            style={{ textDecoration: "none" }}
+                          >
+                            Abrir App do Cliente Real (/cliente?aba=vistorias)
+                          </a>
+                          <a
+                            href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                            download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                            className="emul-btn emul-btn-ai-emerald"
+                            style={{ textDecoration: "none" }}
+                          >
+                            <Download size={13} /> Baixar APK Cliente (.apk)
+                          </a>
+                        </div>
+                      </div>
+                      <div className="tablet-screen-body">
+                        <div className="emul-grid-3" style={{ marginBottom: "14px" }}>
+                          <div className="emul-card">
+                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Escore de Conservação IA</div>
+                            <div style={{ fontSize: "20px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                              9.4 / 10 (Excelente)
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                              6 cômodos auditados com fotos SHA-256 e GPS
+                            </div>
+                          </div>
+                          <div className="emul-card">
+                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Comparativo Antes x Depois</div>
+                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
+                              Lei 8.245/91 (Art. 23, III)
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                              Distingue desgaste natural de uso vs. avaria imputável
+                            </div>
+                          </div>
+                          <div className="emul-card">
+                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Assinatura Touch & PDF</div>
+                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#f8fafc", marginTop: "4px" }}>
+                              PAdES / ICP-Brasil A4
+                            </div>
+                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                              Assinatura desenhada na tela do iPhone ou Android
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="emul-card" style={{ marginBottom: "14px" }}>
+                          <div className="emul-card-header">
+                            <span className="emul-card-title" style={{ color: "#34d399" }}>
+                              ⚖️ Jornada Completa de Autovistoria do Cliente (APK Android & PWA iPhone)
+                            </span>
+                            <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                              100% Integrado em Produção
+                            </span>
+                          </div>
+                          <div className="emul-grid-2" style={{ marginTop: "10px" }}>
+                            <div
+                              style={{
+                                background: "rgba(255,255,255,0.03)",
+                                border: "1px solid rgba(255,255,255,0.08)",
+                                borderRadius: "8px",
+                                padding: "12px",
+                              }}
+                            >
+                              <strong style={{ color: "#34d399", fontSize: "13px" }}>
+                                1. Iniciar Autovistoria & Fotografar Cômodos
+                              </strong>
+                              <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 0", lineHeight: 1.55 }}>
+                                O próprio locatário abre sua autovistoria de Entrada, Periódica ou Pré-Saída, registra
+                                leituras Energisa (kWh) e SAMAE (m³) e tira fotos por cômodo com observação, GPS e hash
+                                criptográfico SHA-256.
+                              </p>
+                            </div>
+                            <div
+                              style={{
+                                background: "rgba(255,255,255,0.03)",
+                                border: "1px solid rgba(255,255,255,0.08)",
+                                borderRadius: "8px",
+                                padding: "12px",
+                              }}
+                            >
+                              <strong style={{ color: "#38bdf8", fontSize: "13px" }}>
+                                2. Comparar Antes x Depois com IA & Assinar Touch
+                              </strong>
+                              <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 0", lineHeight: 1.55 }}>
+                                A IA compara automaticamente o estado de Entrada (Antes) com o estado Atual/Saída
+                                (Depois), classifica desgaste natural vs. dano novo, permite contestar em 48h, assinar
+                                na tela touch e baixar o PDF A4.
+                              </p>
+                            </div>
+                          </div>
+                          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+                            <a
+                              href="/cliente?aba=vistorias"
+                              className="emul-btn emul-btn-success"
+                              style={{ textDecoration: "none" }}
+                            >
+                              📋 Acessar Minhas Vistorias no Portal do Cliente
+                            </a>
+                            <button
+                              type="button"
+                              className="emul-btn emul-btn-secondary"
+                              onClick={() => setAbaPrincipal("pwas_iphone")}
+                            >
+                              🍏 Ver Todos os Links de PWAs para iPhone
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </>
+                  )}
 
                   {/* =========================================================
                       APP 1: RESOLVE TÉCNICO (MINIMALISTA + CASITO IA)
@@ -2158,6 +2312,69 @@ export default function PaginaAplicativosAndroid() {
             <div className="apk-download-card">
               <div>
                 <div className="apk-card-top">
+                  <div className="apk-app-icon corretor">
+                    <ClipboardCheck size={24} />
+                  </div>
+                  <div className="apk-qr-container">
+                    <SvgQrCode
+                      value="https://casanova.kytto.com.br/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                      size={88}
+                    />
+                  </div>
+                </div>
+
+                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
+                  Casa Nova Cliente · Autovistoria & Portal IA
+                </h3>
+                <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 12px 0" }}>
+                  br.com.kytto.casanova.cliente
+                </p>
+                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
+                  Aplicativo oficial do Cliente para realizar Autovistoria com IA, fotografar cômodos com hash SHA-256 e
+                  GPS, comparar imagens de Entrada x Saída (Antes x Depois), assinar na tela touch, baixar laudo PDF A4
+                  e emitir 2ª via de boletos Pix.
+                </p>
+
+                <table className="apk-meta-table">
+                  <tbody>
+                    <tr>
+                      <td className="key">Arquitetura</td>
+                      <td className="val">Autovistoria IA + Comparativo Antes/Depois + Touch</td>
+                    </tr>
+                    <tr>
+                      <td className="key">Target SDK</td>
+                      <td className="val">Android 14 (API 34) + PWA iPhone Safari</td>
+                    </tr>
+                    <tr>
+                      <td className="key">Assinatura</td>
+                      <td className="val">APK Signature Scheme v2 & v3</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                <a
+                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  className="btn-download-big corretor"
+                >
+                  <Download size={16} />
+                  Baixar APK Casa Nova Cliente (.apk)
+                </a>
+                <a
+                  href="/cliente?aba=vistorias"
+                  className="btn-download-big tecnico"
+                  style={{ textDecoration: "none", textAlign: "center", justifyContent: "center" }}
+                >
+                  🍏 Abrir PWA do Cliente para iPhone (/cliente?aba=vistorias)
+                </a>
+              </div>
+            </div>
+
+            <div className="apk-download-card">
+              <div>
+                <div className="apk-card-top">
                   <div className="apk-app-icon tecnico">
                     <Wrench size={24} />
                   </div>
@@ -2260,6 +2477,116 @@ export default function PaginaAplicativosAndroid() {
                 <Download size={16} />
                 Baixar APK Casa Nova Corretor (.apk)
               </a>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            ABA 3: CATÁLOGO OFICIAL DE TODOS OS PWAs PARA IPHONE / IOS
+            =================================================================== */}
+        {abaPrincipal === "pwas_iphone" && (
+          <div style={{ marginTop: "16px" }}>
+            <div className="emul-card" style={{ marginBottom: "18px", borderColor: "rgba(52, 211, 153, 0.4)" }}>
+              <div className="emul-card-header">
+                <span className="emul-card-title" style={{ color: "#34d399", fontSize: "16px" }}>
+                  🍏 Guia Oficial de Instalação dos PWAs no iPhone e iPad (iOS / iPadOS)
+                </span>
+                <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>
+                  Web App Nativo Apple Safari · Sem App Store
+                </span>
+              </div>
+              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: "8px 0 12px" }}>
+                Todos os aplicativos móveis da <strong>Casa Nova Imóveis</strong> e da{" "}
+                <strong>Resolve Casa Nova</strong> possuem manifesto PWA dedicado (
+                <code>apple-mobile-web-app-capable</code>) para instalação nativa na Tela de Início do iPhone com acesso
+                à câmera traseira HD, geolocalização GPS e assinatura digital touch:
+              </p>
+              <div className="emul-grid-3">
+                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
+                  <strong style={{ color: "#34d399", fontSize: "13px" }}>Passo 1 · Abrir no Safari</strong>
+                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                    Toque em qualquer um dos links diretos abaixo usando o navegador <strong>Safari</strong> no seu
+                    iPhone ou iPad.
+                  </p>
+                </div>
+                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
+                  <strong style={{ color: "#38bdf8", fontSize: "13px" }}>Passo 2 · Botão Compartilhar</strong>
+                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                    Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior do
+                    Safari).
+                  </p>
+                </div>
+                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
+                  <strong style={{ color: "#f8fafc", fontSize: "13px" }}>Passo 3 · Adicionar à Tela de Início</strong>
+                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                    Escolha <strong>“Adicionar à Tela de Início”</strong> e confirme em <strong>Adicionar</strong>. O
+                    app abrirá em tela cheia!
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="downloads-section-grid">
+              {CATALOGO_PWAS_IPHONE.map((pwa) => {
+                const urlCompleta = `https://casanova.kytto.com.br${pwa.urlRelativa}`;
+                const atalhoCompleto = `https://casanova.kytto.com.br${pwa.atalhoCurto}`;
+                return (
+                  <div key={pwa.urlRelativa} className="apk-download-card">
+                    <div>
+                      <div className="apk-card-top">
+                        <div className="apk-app-icon corretor" style={{ background: pwa.cor }}>
+                          <ClipboardCheck size={24} />
+                        </div>
+                        <div className="apk-qr-container">
+                          <SvgQrCode value={urlCompleta} size={88} />
+                        </div>
+                      </div>
+                      <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
+                        {pwa.nome}
+                      </h3>
+                      <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 10px 0" }}>
+                        {urlCompleta}
+                      </p>
+                      <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>{pwa.subtitulo}</p>
+                      <table className="apk-meta-table">
+                        <tbody>
+                          <tr>
+                            <td className="key">Link Direto</td>
+                            <td className="val">{urlCompleta}</td>
+                          </tr>
+                          <tr>
+                            <td className="key">Atalho Curto</td>
+                            <td className="val">{atalhoCompleto}</td>
+                          </tr>
+                          <tr>
+                            <td className="key">Manifesto iOS</td>
+                            <td className="val">{pwa.manifesto}</td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                      <a
+                        href={pwa.urlRelativa}
+                        className="btn-download-big corretor"
+                        style={{ flex: 1, textDecoration: "none", justifyContent: "center" }}
+                      >
+                        🍏 Abrir PWA no iPhone
+                      </a>
+                      <button
+                        type="button"
+                        className="emul-btn emul-btn-secondary"
+                        onClick={() => {
+                          void navigator.clipboard?.writeText(urlCompleta);
+                          mostrarToast(`Link copiado: ${urlCompleta}`);
+                        }}
+                      >
+                        Copiar Link
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
         )}

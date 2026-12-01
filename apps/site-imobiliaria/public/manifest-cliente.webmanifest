@@ -1,0 +1,73 @@
+{
+  "id": "/cliente",
+  "name": "Casa Nova · App do Cliente & Autovistoria IA",
+  "short_name": "Casa Nova Cliente",
+  "description": "Aplicativo PWA para iPhone/iOS e Android do Cliente Casa Nova Imóveis. Autovistoria de locação com IA, fotos Antes x Depois, assinatura touch, boletos Pix, contratos e chamados Resolve 360.",
+  "lang": "pt-BR",
+  "start_url": "/cliente?aba=vistorias",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "background_color": "#f8fafc",
+  "theme_color": "#065f46",
+  "orientation": "any",
+  "categories": ["business", "lifestyle", "utilities"],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "Minhas Vistorias & Autovistoria IA",
+      "short_name": "Vistorias IA",
+      "description": "Anexar fotos por cômodo, rodar vistoria automática por IA, comparar Entrada x Saída e assinar na tela",
+      "url": "/cliente?aba=vistorias",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Boletos, Pix & Extrato",
+      "short_name": "Boletos & Pix",
+      "description": "Segunda via de aluguel, Pix Copia e Cola instantâneo e recibos autenticados",
+      "url": "/cliente?aba=cobrancas",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Contratos Assinados",
+      "short_name": "Contratos",
+      "description": "Visualizar instrumentos contratuais e documentos PDF",
+      "url": "/cliente?aba=contratos",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Resolve 360 (Ordens de Serviço)",
+      "short_name": "Resolve O.S.",
+      "description": "Abrir e acompanhar chamados de manutenção predial",
+      "url": "/cliente?aba=ordens_servico",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Financiamento Habitacional Corban",
+      "short_name": "Meu Crédito",
+      "description": "Acompanhar as 9 etapas do financiamento e enviar documentos pelo celular",
+      "url": "/cliente?aba=credito",
+      "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
+    }
+  ],
+  "icons": [
+    {
+      "src": "/pwa-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
   "id": "/plataforma/captacao",
   "name": "Casa Nova Imóveis & Construtora",
   "short_name": "Casanova",
-  "description": "Plataforma integrada de imobiliária, construtora, ótica e compras inteligentes com IA.",
+  "description": "Plataforma integrada de imobiliária, construtora, ótica, vistorias com IA e aplicativos móveis.",
   "lang": "pt-BR",
   "start_url": "/plataforma/captacao",
   "scope": "/",
@@ -12,24 +12,24 @@
   "orientation": "any",
   "shortcuts": [
     {
-      "name": "Central de Aprovações",
-      "short_name": "Aprovações",
-      "description": "Aprovações em lote e individuais com validação facial Apple",
-      "url": "/plataforma/aprovacoes",
+      "name": "App do Cliente & Autovistoria IA",
+      "short_name": "App Cliente",
+      "description": "Portal do cliente para autovistoria com IA, fotos Antes x Depois, assinatura touch e boletos Pix",
+      "url": "/cliente?aba=vistorias",
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Google Agenda do Grupo",
-      "short_name": "Agenda",
-      "description": "Agenda interativa por dia, mês e equipe multi-business",
-      "url": "/plataforma/captacao?painel=agenda",
+      "name": "Central de Vistorias Periciais IA",
+      "short_name": "Vistorias IA",
+      "description": "Laudos periciais Entrada x Saída, comparativo Antes e Depois e assinatura digital",
+      "url": "/plataforma/vistorias",
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     },
     {
-      "name": "Comprador Inteligente IA",
-      "short_name": "Compras IA",
-      "description": "Cotação autônoma, scoring e minutas contratuais",
-      "url": "/plataforma/construtora/comprador-inteligente",
+      "name": "App de Campo · Corretor & Gestor",
+      "short_name": "App Campo",
+      "description": "Agenda com GPS, captação móvel, vistorias e simulador Caixa SAC/PRICE",
+      "url": "/campo/tablet",
       "icons": [{ "src": "/pwa-192.png", "sizes": "192x192" }]
     },
     {
