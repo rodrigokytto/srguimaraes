@@ -11,7 +11,7 @@ import {
   Sparkles,
   Truck,
 } from "lucide-react";
-import { type FormEvent, lazy, type ReactNode, Suspense, useRef, useState } from "react";
+import { type FormEvent, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from "react";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, fetchPainel, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -687,6 +687,9 @@ export function Laboratorios({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: (
               <strong>{l.nome}</strong>
               {l.cidade ? ` · ${l.cidade}` : ""} · monofocal {l.prazoMonofocalDias} dias úteis · multifocal{" "}
               {l.prazoMultifocalDias} dias úteis {l.aceitaOma ? "· aceita arquivo OMA" : ""}
+              {l.aceitaOma && resumo.permissoes.os && (
+                <EnvioLaboratorio laboratorioId={l.id} podeEditar={resumo.permissoes.estoque} />
+              )}
             </li>
           ))}
         </ul>
@@ -728,6 +731,165 @@ export function Laboratorios({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: (
         </details>
       )}
     </div>
+  );
+}
+
+type ConfigEnvio = {
+  protocolo: "http" | "ftp" | "sftp";
+  endereco: string;
+  porta: number | null;
+  pasta: string | null;
+  usuario: string | null;
+  segredoGuardado: boolean;
+  chavePrivadaGuardada: boolean;
+  fingerprintHost: string | null;
+  aceitaSemCriptografia: boolean;
+  aviso: string | null;
+  ativo: boolean;
+  atualizadoEm: string;
+};
+
+/**
+ * Envio automático do pedido OMA a um laboratório (HTTPS, SFTP ou FTP). Senha, token e chave privada vão
+ * cifrados para o servidor e nunca voltam para a tela: só aparece se já existe um guardado.
+ */
+export function EnvioLaboratorio({ laboratorioId, podeEditar }: { laboratorioId: string; podeEditar: boolean }) {
+  const acao = useAcao();
+  const [config, setConfig] = useState<ConfigEnvio | null | undefined>(undefined);
+  const [protocolo, setProtocolo] = useState<ConfigEnvio["protocolo"]>("sftp");
+  const [erroCarga, setErroCarga] = useState("");
+  const caminho = `/api/otica/laboratorios/${laboratorioId}/envio`;
+  useEffect(() => {
+    let vivo = true;
+    fetchPainel<{ configuracao: ConfigEnvio | null }>(caminho)
+      .then((r) => {
+        if (!vivo) return;
+        setConfig(r.configuracao);
+        if (r.configuracao) setProtocolo(r.configuracao.protocolo);
+      })
+      .catch((e) => vivo && setErroCarga(e instanceof Error ? e.message : "Não foi possível ler a configuração."));
+    return () => {
+      vivo = false;
+    };
+  }, [caminho]);
+
+  const salvar = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const txt = (k: string) => String(f.get(k) ?? "").trim();
+    const porta = txt("porta");
+    const corpo = {
+      protocolo,
+      endereco: txt("endereco"),
+      ...(porta ? { porta: Number(porta) } : {}),
+      ...(txt("pasta") ? { pasta: txt("pasta") } : {}),
+      ...(txt("usuario") ? { usuario: txt("usuario") } : {}),
+      ...(txt("segredo") ? { segredo: txt("segredo") } : {}),
+      ...(protocolo === "sftp" && txt("chave") ? { chavePrivada: String(f.get("chave")) } : {}),
+      ...(protocolo === "sftp" ? { fingerprintHost: txt("fingerprint") } : {}),
+      ...(protocolo === "ftp" ? { aceitaSemCriptografia: f.get("semCripto") === "on" } : {}),
+      ativo: f.get("ativo") === "on",
+    };
+    const form = e.currentTarget;
+    await acao.executar(async () => {
+      const r = await fetchPainel<{ configuracao: ConfigEnvio }>(caminho, {
+        method: "PUT",
+        body: JSON.stringify(corpo),
+      });
+      setConfig(r.configuracao);
+      for (const campo of ["segredo", "chave"]) {
+        const el = form.elements.namedItem(campo) as HTMLInputElement | HTMLTextAreaElement | null;
+        if (el) el.value = "";
+      }
+    }, "Envio ao laboratório salvo.");
+  };
+
+  if (erroCarga) return <p className="grupo-erro">{erroCarga}</p>;
+  if (config === undefined) return <p className="otica-vazio">Lendo a configuração de envio…</p>;
+  return (
+    <details className="otica-envio-lab">
+      <summary>
+        Envio automático do pedido:{" "}
+        {config ? `${config.protocolo.toUpperCase()} ${config.ativo ? "ligado" : "desligado"}` : "não configurado"}
+      </summary>
+      {config?.aviso && <p className="grupo-erro">{config.aviso}</p>}
+      {!podeEditar ? (
+        <p className="otica-vazio">Só quem cuida do estoque da ótica altera o envio.</p>
+      ) : (
+        <form className="grupo-form" onSubmit={salvar}>
+          {acao.avisos}
+          <label>
+            Protocolo
+            <select value={protocolo} onChange={(e) => setProtocolo(e.target.value as ConfigEnvio["protocolo"])}>
+              <option value="sftp">SFTP (recomendado)</option>
+              <option value="http">HTTPS (API do laboratório)</option>
+              <option value="ftp">FTP (sem criptografia)</option>
+            </select>
+          </label>
+          <label>
+            {protocolo === "http" ? "Endereço HTTPS" : "Servidor (sem ftp://)"}
+            <input name="endereco" required minLength={3} maxLength={300} defaultValue={config?.endereco ?? ""} />
+          </label>
+          {protocolo !== "http" && (
+            <>
+              <label>
+                Porta
+                <input name="porta" type="number" min={1} max={65535} defaultValue={config?.porta ?? ""} />
+              </label>
+              <label>
+                Pasta no servidor
+                <input name="pasta" maxLength={200} pattern="[\w./-]*" defaultValue={config?.pasta ?? ""} />
+              </label>
+              <label>
+                Usuário
+                <input name="usuario" maxLength={120} autoComplete="off" defaultValue={config?.usuario ?? ""} />
+              </label>
+            </>
+          )}
+          <label>
+            {protocolo === "http" ? "Token" : "Senha"}
+            <input
+              name="segredo"
+              type="password"
+              maxLength={500}
+              autoComplete="new-password"
+              placeholder={config?.segredoGuardado ? "Guardado: deixe vazio para manter" : ""}
+            />
+          </label>
+          {protocolo === "sftp" && (
+            <>
+              <label className="inteiro">
+                Chave privada (sem frase-senha)
+                <textarea
+                  name="chave"
+                  rows={3}
+                  maxLength={16000}
+                  placeholder={config?.chavePrivadaGuardada ? "Guardada: deixe vazio para manter" : ""}
+                />
+              </label>
+              <label className="inteiro">
+                Impressão digital do servidor (ssh-keygen -lf, SHA256:…)
+                <input name="fingerprint" required maxLength={80} defaultValue={config?.fingerprintHost ?? ""} />
+              </label>
+            </>
+          )}
+          {protocolo === "ftp" && (
+            <label className="otica-marcar inteiro">
+              <input name="semCripto" type="checkbox" defaultChecked={config?.aceitaSemCriptografia ?? false} /> Estou
+              ciente de que no FTP a senha e o pedido trafegam sem criptografia
+            </label>
+          )}
+          <label className="otica-marcar">
+            <input name="ativo" type="checkbox" defaultChecked={config?.ativo ?? true} /> Envio ligado
+          </label>
+          <div className="inteiro">
+            <button type="submit" className="plat-botao" disabled={acao.ocupado}>
+              Salvar envio
+            </button>
+          </div>
+        </form>
+      )}
+    </details>
   );
 }
 

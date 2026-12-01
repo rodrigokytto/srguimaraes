@@ -6,11 +6,12 @@ import { registrarRazaoErp } from "./erp-razao.ts";
 
 const TENANT = "22222222-2222-4222-8222-222222222222";
 
-async function montar() {
+async function montar(opcoes: { empresasDoGrupo?: (tenant: string) => Promise<string[]> } = {}) {
   const app = Fastify();
   const repositorio = new RegistrosMemoria();
   const razao = await registrarRazaoErp(app, {
     repositorio,
+    empresasDoGrupo: opcoes.empresasDoGrupo,
     resolverSite: async (chave) =>
       chave === "casanova"
         ? { tenantId: TENANT, empresaId: "emp-a" }
@@ -400,6 +401,38 @@ describe("conciliação por retorno CNAB", () => {
     expect(pagos).toHaveLength(1);
     expect(pagos[0]).toMatchObject({ id: alvo.id, dataPagamento: "2026-11-18" });
     expect(pagos[0].autenticacaoBancaria).toMatch(/^CNAB /);
+  });
+});
+
+describe("contraparte do grupo validada no cadastro de empresas", () => {
+  it("recusa empresa que não é do grupo, aceita a que é e falha fechado se o cadastro cair", async () => {
+    let cadastroFora = false;
+    const { app, h } = await montar({
+      empresasDoGrupo: async (tenant) => {
+        if (cadastroFora) throw new Error("cadastro indisponível");
+        return tenant === TENANT ? ["emp-a", "emp-b"] : [];
+      },
+    });
+    const lancar = (contraparteGrupoEmpresaId: string) =>
+      app.inject({
+        method: "POST",
+        url: "/api/admin/razao/lancamentos",
+        headers: h,
+        payload: {
+          vencimento: "2026-11-10",
+          descricao: faker.commerce.productName(),
+          tipo: "receita",
+          categoria: "Serviços prestados",
+          valor: 10,
+          contraparteGrupoEmpresaId,
+        },
+      });
+    const fora = await lancar("emp-de-outro-grupo");
+    expect(fora.statusCode).toBe(400);
+    expect(fora.json().erro).toMatch(/não é do grupo/);
+    expect((await lancar("emp-b")).statusCode).toBe(201);
+    cadastroFora = true;
+    expect((await lancar("emp-b")).statusCode).toBe(503);
   });
 });
 

@@ -195,6 +195,8 @@ export interface DepsRazao {
   resolverSite: (chave: string) => Promise<{ tenantId: string; empresaId: string } | null>;
   sessao: (cabecalho?: string) => Promise<Sessao | null>;
   agora?: () => Date;
+  /** Empresas do grupo no cadastro do Core: a contraparte intercompany tem de estar aqui. */
+  empresasDoGrupo?: (tenant: string) => Promise<string[]>;
 }
 
 export interface LancamentoAutomatico {
@@ -270,8 +272,7 @@ export class ServicoRazao {
       if (Math.abs(soma - 100) > 0.01) throw new ErroRazao("O rateio precisa somar 100%.");
     }
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
-    if (d.contraparteGrupoEmpresaId === empresa)
-      throw new ErroRazao("A contraparte do grupo precisa ser outra empresa.");
+    await this.validarContraparte(tenant, empresa, d.contraparteGrupoEmpresaId);
     const parcelas = dividirEmParcelas(d.valor, d.meses, d.vencimento, d.parcelarTotal);
     const grupo = parcelas.length > 1 ? `grp-${randomUUID()}` : null;
     const agora = this.iso();
@@ -401,7 +402,7 @@ export class ServicoRazao {
     empresa: string,
     id: string,
     autor: string,
-    fn: (l: LancamentoErp) => string | void,
+    fn: (l: LancamentoErp) => string | undefined,
   ) {
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const l = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
@@ -470,8 +471,7 @@ export class ServicoRazao {
         tipo: z.enum(["receita", "despesa"]).optional(),
       })
       .parse(corpo ?? {});
-    if (d.contraparteGrupoEmpresaId === empresa)
-      throw new ErroRazao("A contraparte do grupo precisa ser outra empresa.");
+    await this.validarContraparte(tenant, empresa, d.contraparteGrupoEmpresaId);
     if (d.contaBancariaId) await this.contaExistente(tenant, empresa, d.contaBancariaId);
     return this.alterar(tenant, empresa, id, autor, (l) => {
       if (l.status === "pago" && (d.valor !== undefined || d.tipo !== undefined))
@@ -609,6 +609,21 @@ export class ServicoRazao {
   }
 
   // ----- cadastros -----
+  // Intercompany só contra empresa do mesmo grupo (cadastro do Core). Sem cadastro, não arrisca: 503.
+  private async validarContraparte(tenant: string, empresa: string, contraparte?: string | null) {
+    if (!contraparte) return;
+    if (contraparte === empresa) throw new ErroRazao("A contraparte do grupo precisa ser outra empresa.");
+    if (!this.d.empresasDoGrupo) return;
+    let empresas: string[];
+    try {
+      empresas = await this.d.empresasDoGrupo(tenant);
+    } catch {
+      throw new ErroRazao("Cadastro de empresas indisponível: tente de novo em instantes.", 503);
+    }
+    if (!empresas.includes(contraparte))
+      throw new ErroRazao("A empresa contraparte não é do grupo (confira o cadastro de empresas).");
+  }
+
   private async contaExistente(tenant: string, empresa: string, id: string) {
     const c = await this.d.repositorio.transacao(tenant, (tx) =>
       tx.obter<ContaBancariaErp>(TIPO.conta, `${empresa}:${id}`),
