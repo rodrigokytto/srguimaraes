@@ -44,7 +44,7 @@ export interface CertificadoAprovacaoAutonoma {
     prazoMeses: number;
     bancoRecomendado: string;
     sistemaAmortizacao: "SAC" | "PRICE";
-    taxaJurosEfetivaAa: number;
+    taxaJurosEfetivaAa: number | null;
     primeiraParcelaCentavos: number;
     ultimaParcelaCentavos: number;
     comprometimentoRendaPct: number;
@@ -180,17 +180,17 @@ export class MotorAprovacaoAutonomaCorban {
         rendaFamiliarBrutaCentavos: p.rendaBrutaMensalCentavos,
       },
       imovelGarantia: {
-        titulo: p.tituloImovel || "Imóvel Residencial Selecionado",
-        bairro: p.bairroImovel || "Residencial Manancial - Tangará da Serra/MT",
+        titulo: p.tituloImovel || "Imóvel não informado",
+        bairro: p.bairroImovel || "Bairro não informado",
         valorAvaliacaoCentavos: p.valorImovelCentavos,
       },
       condicoesAprovadas: {
         valorFinanciadoCentavos: p.valorFinanciadoCentavos,
         valorEntradaMinimaCentavos: p.valorEntradaCentavos,
-        prazoMeses: p.prazoMeses || 360,
+        prazoMeses: p.prazoMeses,
         bancoRecomendado: bancoNome,
         sistemaAmortizacao: p.sistemaAmortizacao || "SAC",
-        taxaJurosEfetivaAa: p.taxaJurosNominalAa || 9.99,
+        taxaJurosEfetivaAa: p.taxaJurosNominalAa ?? null,
         primeiraParcelaCentavos: p.parcelaInicialCentavos,
         ultimaParcelaCentavos: p.parcelaFinalCentavos,
         comprometimentoRendaPct: indicadores.dtiPercentual,

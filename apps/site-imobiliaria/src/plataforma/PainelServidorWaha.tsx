@@ -115,79 +115,14 @@ interface StatusWaha {
 
 export default function PainelServidorWaha() {
   const [carregando, setCarregando] = useState(false);
+  // Até a primeira consulta ao servidor, nada de "conectado": antes a tela abria com número, latência,
+  // pontuação anti-ban e contadores inventados.
   const [status, setStatus] = useState<StatusWaha>({
-    ok: true,
-    status: "WORKING",
-    conectadoComo: "556596604681@c.us",
-    telefoneConectado: "556596604681",
-    telefoneFormatado: "+55 (65) 99660-4681",
-    nomePerfil: "Rodrigo",
+    ok: false,
+    status: "STARTING",
     sessao: "casanova",
-    servidor: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
-    engine: "WEBJS",
-    detalhe: "Servidor Kytto conectado e operacional no número +55 (65) 99660-4681!",
-    latenciaMs: 16,
-    metricasAntiMeta: {
-      statusProtecao: "ativo",
-      scoreSegurancaAntiBan: 98,
-      delayHumanoMedioMs: 2450,
-      mensagensUltimoMinuto: 1,
-      limiteMensagensPorMinuto: 20,
-      cooldownEntreNumerosMs: 3800,
-      horarioSilenciosoAtivo: false,
-      totalSpamEvitado: 14,
-      totalOptOutsProcessados: 2,
-      variacoesGeradas: 86,
-    },
-    servidores: [
-      {
-        id: "waha_gcp",
-        nome: "Servidor Kytto (Nuvem Kytto)",
-        papel: "primario",
-        status: "aguardando_pareamento",
-        latenciaMs: 16,
-        tipoConexao: "WebJS Multi-Device",
-        endpoint: "https://casanova-waha-proxy-nedqnqyahq-uc.a.run.app",
-        totalEnvios: 142,
-        totalFalhas: 0,
-        uptimePercentual: 99.8,
-        ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Hospedado na Nuvem Kytto (Proxy Seguro com HTTPS e sessão ativa).",
-      },
-      {
-        id: "meta_cloud_api",
-        nome: "Meta Cloud API Oficial (Graph API)",
-        papel: "secundario",
-        status: "operacional",
-        latenciaMs: 84,
-        tipoConexao: "Cloud API Graph",
-        endpoint: "https://graph.facebook.com/v23.0",
-        totalEnvios: 58,
-        totalFalhas: 0,
-        uptimePercentual: 99.99,
-        ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Número Oficial +55 (65) 99660-4681 homologado na Meta Business Suite.",
-      },
-      {
-        id: "servidor_stb",
-        nome: "Servidor Standby Contingência (STB)",
-        papel: "standby",
-        status: "operacional",
-        latenciaMs: 22,
-        tipoConexao: "Contingencia STB",
-        endpoint: "https://stb-whats.casanova.kytto.com.br",
-        totalEnvios: 0,
-        totalFalhas: 0,
-        uptimePercentual: 100.0,
-        ultimoPingIso: new Date().toISOString(),
-        detalheOperacional: "Worker de contingência pronto para absorver fila em caso de indisponibilidade.",
-      },
-    ],
-    configOrquestrador: {
-      servidorPrimarioId: "waha_gcp",
-      autoFailoverAtivo: true,
-      modoProtecaoAntiBan: true,
-    },
+    servidor: "",
+    detalhe: "Consultando o Servidor Kytto…",
   });
 
   const [qrCodeImg, setQrCodeImg] = useState<string | null>(null);
@@ -204,21 +139,19 @@ export default function PainelServidorWaha() {
   const [assuntoCustom, setAssuntoCustom] = useState<string>("visita");
 
   // Form de Envio
-  const [numeroEnvio, setNumeroEnvio] = useState("065900000001");
-  const [textoEnvio, setTextoEnvio] = useState(
-    "Olá Rodrigo! Teste oficial da Casa Nova Imóveis via Servidor Kytto na Nuvem Kytto (+55 65 99660-4681) com Proteção Anti-Meta e IA Casito integrada!",
-  );
+  const [numeroEnvio, setNumeroEnvio] = useState("");
+  const [textoEnvio, setTextoEnvio] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [resultadoEnvio, setResultadoEnvio] = useState<{ ok: boolean; msg: string } | null>(null);
 
   // Estados para Confirmação Oficial de Agendamento de Visita
-  const [agNome, setAgNome] = useState("Rodrigo Ribeiro Gonçalves");
-  const [agTelefone, setAgTelefone] = useState("065900000001");
-  const [agImovel, setAgImovel] = useState("Casa Térrea de Alto Padrão no Jardim Tarumã (Cód: CS1042)");
-  const [agEndereco, setAgEndereco] = useState("Rua das Figueiras, nº 420 - Jardim Tarumã, Tangará da Serra - MT");
-  const [agData, setAgData] = useState("18/11/2026");
+  const [agNome, setAgNome] = useState("");
+  const [agTelefone, setAgTelefone] = useState("");
+  const [agImovel, setAgImovel] = useState("");
+  const [agEndereco, setAgEndereco] = useState("");
+  const [agData, setAgData] = useState("");
   const [agHorario, setAgHorario] = useState("10:00");
-  const [agCorretor, setAgCorretor] = useState("Rodrigo Gonçalves (CRECI J 6949)");
+  const [agCorretor, setAgCorretor] = useState("Equipe Casa Nova Imóveis (CRECI J 6949)");
   const [disparandoAgendamento, setDisparandoAgendamento] = useState(false);
   const [resultadoAgendamento, setResultadoAgendamento] = useState<{
     ok: boolean;

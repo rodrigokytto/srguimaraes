@@ -1,4 +1,12 @@
 export * from "./boletos-febraban.ts";
+
+function semPropostaDeExemplo() {
+  return new TRPCError({
+    code: "PRECONDITION_FAILED",
+    message: "Use a esteira do Corban: a mesa de crédito trabalha só com propostas gravadas da empresa.",
+  });
+}
+
 export * from "./cinco-cs-credito.ts";
 export * from "./conectores-oficiais-corban.ts";
 export * from "./corban-esteira.ts";
@@ -62,16 +70,7 @@ import { type AdaptadorBanco, bancosPadrao, type FonteConsulta, type SituacaoBan
 import { calcularIndicadores, OPERACOES, ROTULO_OPERACAO } from "./calculos.ts";
 import { CATALOGO_FONTES } from "./catalogo-fontes.ts";
 import { avaliarCincoCsCredito, type EntradaCincoCs } from "./cinco-cs-credito.ts";
-import {
-  aprovarCreditoCasaNovaCorban,
-  BANCOS_CORBAN,
-  criarPropostasPadraoTangara,
-  enquadrarMcmv,
-  FAIXAS_MCMV,
-  gerarDossieProbatorioCorban,
-  registrarSegundoVotoColegiadoCorban,
-  simularFinanciamentoCorban,
-} from "./corban-esteira.ts";
+import { BANCOS_CORBAN, enquadrarMcmv, FAIXAS_MCMV, simularFinanciamentoCorban } from "./corban-esteira.ts";
 import { carregarExemploCredito } from "./exemplo.ts";
 import { resumirExtratoOfx } from "./extrato-ofx.ts";
 import { montarFichaCredito360 } from "./ficha-credito-360.ts";
@@ -794,74 +793,19 @@ export function criarModuloCredito(config: ConfigCredito) {
           return ultimoDossie;
         }),
     }),
+    // A mesa de crédito de verdade fica na esteira do Corban (propostas gravadas da empresa, rotas
+    // /api/gestao-portal/corban/aprovar-credito e /segundo-voto). Estas rotas trabalhavam sobre propostas
+    // de exemplo e caíam na primeira delas para qualquer id: agora recusam.
     segundoVoto: router({
       obterAtaColegiada: procedimentoComPermissao("credito.ler")
         .input(z.object({ propostaId: z.string().optional() }))
-        .query(({ input }) => {
-          const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) ?? propostas[0]!;
-          return {
-            propostaId: p.id,
-            clienteNome: p.nomeProponente,
-            cpfProponente: p.cpfProponente,
-            banco: p.bancoEscolhido,
-            valorFinanciamentoCentavos: p.valorFinanciadoCentavos,
-            etapaAtual: p.etapaAtual,
-            votoColegiado: p.aprovacaoCredito?.segundoVoto,
-            alcadasDisponiveis: [
-              {
-                nivel: "OPERADOR_CORBAN",
-                limiteCentavos: 25000000,
-                descricao: "Alçada 1 - Operador Corban (Até R$ 250.000)",
-              },
-              {
-                nivel: "GERENTE_RISCO",
-                limiteCentavos: 50000000,
-                descricao: "Alçada 2 - Gerente de Risco (Até R$ 500.000)",
-              },
-              {
-                nivel: "COMITE_DIRETORIA",
-                limiteCentavos: 200000000,
-                descricao: "Alçada 3 - Comitê de Crédito & Diretoria (Acima de R$ 500.000)",
-              },
-            ],
-          };
+        .query(() => {
+          throw semPropostaDeExemplo();
         }),
-      registrarVotoColegiado: procedimentoComPermissao("credito.decidir")
-        .input(
-          z.object({
-            propostaId: z.string(),
-            segundoVotanteNome: z.string().min(2),
-            segundoVotanteCargo: z.string().min(2),
-            decisao: z.enum(["favoravel", "desfavoravel", "ressalvas"]),
-            parecerFundamentado: z.string().min(10),
-            condicionantes: z.array(z.string()).optional(),
-          }),
-        )
-        .mutation(({ input }) => {
-          const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) ?? propostas[0]!;
-          if (!p.aprovacaoCredito) {
-            aprovarCreditoCasaNovaCorban({
-              proposta: p,
-              analistaResponsavel: "Analista Sênior Mesa Casa Nova",
-              parecerTecnico: "Aprovado em análise técnica com base em margem DTI e documentação cadastral.",
-            });
-          }
-          const resultado = registrarSegundoVotoColegiadoCorban({
-            proposta: p,
-            gestorResponsavel: `${input.segundoVotanteNome} (${input.segundoVotanteCargo})`,
-            decisao: input.decisao,
-            parecerColegiado: input.parecerFundamentado,
-          });
-          return {
-            sucesso: true,
-            propostaId: p.id,
-            aprovadoDefinitivo: resultado.aprovadoDefinitivo,
-            hashSegundoVotoSha256: resultado.hashSegundoVotoSha256,
-            votoColegiado: p.aprovacaoCredito?.segundoVoto,
-            mensagem: "2º Voto Colegiado registrado com sucesso na esteira Corban Casa Nova.",
-          };
+      registrarVotoColegiado: procedimentoComPermissao("credito.analisar")
+        .input(z.object({ propostaId: z.string() }).passthrough())
+        .mutation(() => {
+          throw semPropostaDeExemplo();
         }),
     }),
     cincoCs: router({
@@ -977,10 +921,8 @@ export function criarModuloCredito(config: ConfigCredito) {
     dossieCorban: router({
       gerarDossieCompleto: procedimentoComPermissao("credito.analisar")
         .input(z.object({ propostaId: z.string().optional() }))
-        .mutation(({ input }) => {
-          const propostas = criarPropostasPadraoTangara();
-          const p = propostas.find((x) => x.id === input.propostaId) ?? propostas[0]!;
-          return gerarDossieProbatorioCorban(p);
+        .mutation(() => {
+          throw semPropostaDeExemplo();
         }),
     }),
   });

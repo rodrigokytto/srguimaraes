@@ -22,26 +22,12 @@ describe("Novas Rotas Competitivas da Mesa de Crédito e Corban Casa Nova", () =
 
   const caller = m.router.createCaller(ctx);
 
-  it("deve obter a ata colegiada e registrar 2º voto com alçadas deliberativas", async () => {
-    const ata = await caller.segundoVoto.obterAtaColegiada({});
-    expect(ata).toBeDefined();
-    expect(ata.alcadasDisponiveis.length).toBe(3);
-    expect(ata.clienteNome).toBeDefined();
-
-    const registro = await caller.segundoVoto.registrarVotoColegiado({
-      propostaId: ata.propostaId,
-      segundoVotanteNome: "Fabio Henrique de Oliveira",
-      segundoVotanteCargo: "Gerente Executivo de Risco & Crédito",
-      decisao: "favoravel",
-      parecerFundamentado:
-        "Proposta com DTI 24,1%, garantia em alienação fiduciária sólida e capacidade de pagamento verificada.",
-      condicionantes: ["Apresentar certidão negativa de débitos municipais de Tangará da Serra"],
-    });
-
-    expect(registro.sucesso).toBe(true);
-    expect(registro.aprovadoDefinitivo).toBe(true);
-    expect(registro.hashSegundoVotoSha256).toBeDefined();
-    expect(registro.hashSegundoVotoSha256.length).toBe(64);
+  it("ata e 2º voto sobre propostas de exemplo foram desligados (a mesa real fica na esteira do Corban)", async () => {
+    await expect(caller.segundoVoto.obterAtaColegiada({})).rejects.toThrow(/esteira do Corban/);
+    await expect(caller.segundoVoto.registrarVotoColegiado({ propostaId: "PRP-QUALQUER" } as never)).rejects.toThrow(
+      /esteira do Corban/,
+    );
+    await expect(caller.dossieCorban.gerarDossieCompleto({})).rejects.toThrow(/esteira do Corban/);
   });
 
   it("deve avaliar os 5 Cs do Crédito Imobiliário com pontuação explicável de 0 a 1000", async () => {
@@ -92,14 +78,5 @@ describe("Novas Rotas Competitivas da Mesa de Crédito e Corban Casa Nova", () =
     expect(simulacao).toBeDefined();
     expect(simulacao.valorFinanciadoCentavos).toBeGreaterThan(0);
     expect(simulacao.parcelaInicialCentavos).toBeGreaterThan(0);
-  });
-
-  it("deve gerar dossiê probatório estruturado para envio à Caixa e Corban", async () => {
-    const dossie = await caller.dossieCorban.gerarDossieCompleto({});
-    expect(dossie).toBeDefined();
-    expect(dossie.propostaId).toBeDefined();
-    expect(dossie.hashSha256Dossie).toBeDefined();
-    expect(dossie.hashSha256Dossie.length).toBe(64);
-    expect(Object.keys(dossie.checklistDocumentos).length).toBeGreaterThan(0);
   });
 });

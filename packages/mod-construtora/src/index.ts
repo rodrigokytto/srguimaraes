@@ -2174,9 +2174,13 @@ Gere um parecer executivo de alto nível profissional contendo:
         ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
       ),
       liquidarMedicaoCampo: procedimentoDemonstracao("construtora.orcar")
-        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().max(120).optional() }))
         .mutation(({ ctx, input }) =>
-          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(
+            input.medicaoId,
+            autorDaSessao(ctx, { nome: input.aprovadorNome }).nome,
+            ctx.eventos,
+          ),
         ),
       resumoFinanceiroObras: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         ServicoGestaoFinanceiraMedicoes.obterResumoFinanceiroObras(ctx.tenantId),
@@ -2454,9 +2458,13 @@ Gere um parecer executivo de alto nível profissional contendo:
       ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
     ),
     liquidarMedicaoCampo: procedimentoDemonstracao("construtora.orcar")
-      .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+      .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().max(120).optional() }))
       .mutation(({ ctx, input }) =>
-        ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+        ServicoGestaoFinanceiraMedicoes.liquidarMedicao(
+          input.medicaoId,
+          autorDaSessao(ctx, { nome: input.aprovadorNome }).nome,
+          ctx.eventos,
+        ),
       ),
     auditarCndsFornecedor: procedimentoDemonstracao("construtora.ler")
       .input(z.object({ cnpj: z.string() }))
@@ -2485,9 +2493,13 @@ Gere um parecer executivo de alto nível profissional contendo:
         ServicoGestaoFinanceiraMedicoes.listarMedicoes(ctx.tenantId),
       ),
       liquidarMedicao: procedimentoDemonstracao("construtora.orcar")
-        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().default("Rodrigo Gonçalves (Diretoria)") }))
+        .input(z.object({ medicaoId: z.string(), aprovadorNome: z.string().max(120).optional() }))
         .mutation(({ ctx, input }) =>
-          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(input.medicaoId, input.aprovadorNome, ctx.eventos),
+          ServicoGestaoFinanceiraMedicoes.liquidarMedicao(
+            input.medicaoId,
+            autorDaSessao(ctx, { nome: input.aprovadorNome }).nome,
+            ctx.eventos,
+          ),
         ),
       auditarCnds: procedimentoDemonstracao("construtora.ler")
         .input(z.object({ cnpj: z.string() }))
