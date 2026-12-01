@@ -338,7 +338,9 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
   ServicoAssinaturaAvancada.configurarRepositorio(config.repositorio);
   ServicoWebAuthnBiometria.configurarRepositorio(config.repositorio);
-  CentralAprovacoesService.configurar(config.repositorio, null);
+  CentralAprovacoesService.configurar(config.repositorio, null, {
+    demonstracao: !!config.exemplo && config.repositorio.modo === "memoria",
+  });
   AgendaGoogleGrupoService.configurar(config.repositorio, null);
 
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
@@ -363,6 +365,16 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
       }
       return next();
     });
+  // Quem aprova é o usuário da sessão; nome e cargo vindos da tela são só rótulo.
+  const autorDaSessao = (
+    ctx: { usuarioId: string | null },
+    a?: { nome?: string; cargo?: string; metodo?: "individual" | "lote" | "facial_whatsapp" | "biometria_apple" },
+  ) => ({
+    nome: a?.nome?.trim() || String(ctx.usuarioId ?? "usuário da sessão"),
+    usuarioId: String(ctx.usuarioId ?? ""),
+    cargo: a?.cargo?.trim() || "",
+    metodo: a?.metodo,
+  });
   const procedimentoEvidenciaDemonstrativa = (permissao: "construtora.ler" | "construtora.orcar") =>
     procedimentoComPermissao(permissao).use(({ next }) => {
       const permitirProducao =
@@ -2054,38 +2066,44 @@ Gere um parecer executivo de alto nível profissional contendo:
           z.object({
             id: z.string(),
             autor: z.object({
-              nome: z.string(),
-              cargo: z.string(),
+              nome: z.string().max(120).optional(),
+              cargo: z.string().max(120).optional(),
               metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
             }),
           }),
         )
-        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarIndividual(ctx.tenantId, input.id, input.autor)),
+        .mutation(({ ctx, input }) =>
+          CentralAprovacoesService.aprovarIndividual(ctx.tenantId, input.id, autorDaSessao(ctx, input.autor)),
+        ),
       aprovarEmLoteAprovacoes: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             ids: z.array(z.string()),
             autor: z.object({
-              nome: z.string(),
-              cargo: z.string(),
+              nome: z.string().max(120).optional(),
+              cargo: z.string().max(120).optional(),
               metodo: z.enum(["individual", "lote", "facial_whatsapp", "biometria_apple"]).optional(),
             }),
           }),
         )
-        .mutation(({ ctx, input }) => CentralAprovacoesService.aprovarEmLote(ctx.tenantId, input.ids, input.autor)),
+        .mutation(({ ctx, input }) =>
+          CentralAprovacoesService.aprovarEmLote(ctx.tenantId, input.ids, autorDaSessao(ctx, input.autor)),
+        ),
       rejeitarAprovacao: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
             id: z.string(),
             motivo: z.string().min(3),
-            autor: z.object({
-              nome: z.string(),
-              cargo: z.string(),
-            }),
+            autor: z
+              .object({
+                nome: z.string().max(120).optional(),
+                cargo: z.string().max(120).optional(),
+              })
+              .optional(),
           }),
         )
         .mutation(({ ctx, input }) =>
-          CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, input.autor),
+          CentralAprovacoesService.rejeitar(ctx.tenantId, input.id, input.motivo, autorDaSessao(ctx, input.autor)),
         ),
       // Rotas da Agenda Google do Grupo
       listarAgendaGoogle: procedimentoDemonstracao("construtora.ler")

@@ -1,10 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { RegistrosMemoria } from "@plataforma/db";
+import { beforeAll, describe, expect, it } from "vitest";
 import { AgendaGoogleGrupoService } from "./agenda-google-grupo.ts";
 import { CentralAprovacoesService, type ItemAprovacao } from "./central-aprovacoes.ts";
 
 const TENANT_ID = "a0000000-0000-0000-0000-000000000001";
 
 describe("Central de Aprovações Unificada Cross-Business", () => {
+  beforeAll(() => CentralAprovacoesService.configurar(new RegistrosMemoria(), null, { demonstracao: true }));
+
   it("deve listar pendências de múltiplos negócios com dados simulados e métricas", async () => {
     const itens = await CentralAprovacoesService.listar(TENANT_ID);
     expect(itens.length).toBeGreaterThanOrEqual(6);
@@ -21,13 +24,13 @@ describe("Central de Aprovações Unificada Cross-Business", () => {
     const primeiro = pendentes[0]!;
 
     const aprovado = await CentralAprovacoesService.aprovarIndividual(TENANT_ID, primeiro.id, {
-      nome: "Rodrigo Gonçalves",
+      nome: "Pessoa Aprovadora de Teste",
       cargo: "Diretor Geral",
       metodo: "biometria_apple",
     });
 
     expect(aprovado.status).toBe("aprovado");
-    expect(aprovado.aprovadoPor?.nome).toBe("Rodrigo Gonçalves");
+    expect(aprovado.aprovadoPor?.nome).toBe("Pessoa Aprovadora de Teste");
     expect(aprovado.aprovadoPor?.metodo).toBe("biometria_apple");
   });
 
@@ -36,7 +39,7 @@ describe("Central de Aprovações Unificada Cross-Business", () => {
     const ids = pendentes.slice(0, 2).map((p: ItemAprovacao) => p.id);
 
     const resultado = await CentralAprovacoesService.aprovarEmLote(TENANT_ID, ids, {
-      nome: "Rodrigo Gonçalves",
+      nome: "Pessoa Aprovadora de Teste",
       cargo: "Diretor Geral",
       metodo: "lote",
     });
@@ -51,7 +54,7 @@ describe("Central de Aprovações Unificada Cross-Business", () => {
     const item = pendentes[0]!;
 
     const rejeitado = await CentralAprovacoesService.rejeitar(TENANT_ID, item.id, "Preço acima da tabela de mercado", {
-      nome: "Rodrigo Gonçalves",
+      nome: "Pessoa Aprovadora de Teste",
       cargo: "Diretor Geral",
     });
 
@@ -108,5 +111,66 @@ describe("Nova Agenda do Grupo (Estilo Google Agenda & Barbearia Dino)", () => {
     expect(ics).toContain("BEGIN:VEVENT");
     expect(ics).toContain("SUMMARY:[");
     expect(ics).toContain("America/Cuiaba");
+  });
+});
+
+describe("Central de Aprovações em produção (sem demonstração)", () => {
+  const T = "a0000000-0000-0000-0000-000000000002";
+  it("começa vazia, esconde os exemplos antigos e grava quem aprovou pela sessão", async () => {
+    const repo = new RegistrosMemoria();
+    CentralAprovacoesService.configurar(repo, null, { demonstracao: false });
+    expect(await CentralAprovacoesService.listar(T)).toEqual([]);
+    const metricas = await CentralAprovacoesService.obterMetricas(T);
+    expect(metricas.pendentesQtd).toBe(0);
+    expect(metricas.tempoMedioMinutos).toBeNull();
+
+    // exemplo gravado antes desta correção: continua no banco, mas some da fila e não aprova
+    const tenantUuid = T;
+    await repo.transacao(tenantUuid, (tx) =>
+      tx.salvar("central_aprovacao_item", "APV-2026-0101", null, {
+        id: "APV-2026-0101",
+        business: "construtora",
+        tipo: "pedido_compra",
+        titulo: "Exemplo",
+        descricao: "Exemplo",
+        solicitante: { nome: "X", cargo: "Y", departamento: "Z" },
+        valor: 10,
+        urgencia: "alta",
+        dataSolicitacao: new Date().toISOString(),
+        prazoLimite: new Date().toISOString(),
+        status: "pendente",
+      }),
+    );
+    expect(await CentralAprovacoesService.listar(T)).toEqual([]);
+    await expect(
+      CentralAprovacoesService.aprovarIndividual(T, "APV-2026-0101", { nome: "A", cargo: "B", usuarioId: "u-1" }),
+    ).rejects.toThrow(/não encontrado/);
+
+    const real = {
+      id: "APV-REAL-1",
+      business: "construtora" as const,
+      tipo: "pedido_compra",
+      titulo: "Compra real",
+      descricao: "Pedido gravado pela operação",
+      solicitante: { nome: "Solicitante", cargo: "Eng.", departamento: "Obras" },
+      valor: 250,
+      urgencia: "media" as const,
+      dataSolicitacao: new Date(Date.now() - 30 * 60000).toISOString(),
+      prazoLimite: new Date(Date.now() + 3600000).toISOString(),
+      status: "pendente" as const,
+    };
+    await repo.transacao(tenantUuid, (tx) => tx.salvar("central_aprovacao_item", real.id, null, real));
+    const aprovado = await CentralAprovacoesService.aprovarIndividual(T, real.id, {
+      nome: "Rótulo",
+      cargo: "",
+      usuarioId: "u-sessao",
+    });
+    expect(aprovado.aprovadoPor?.usuarioId).toBe("u-sessao");
+    await expect(
+      CentralAprovacoesService.aprovarIndividual(T, real.id, { nome: "Outro", cargo: "", usuarioId: "u-2" }),
+    ).rejects.toThrow(/não está pendente/);
+    const m = await CentralAprovacoesService.obterMetricas(T);
+    expect(m.aprovadosHojeQtd).toBe(1);
+    expect(m.tempoMedioMinutos).toBeGreaterThanOrEqual(29);
   });
 });
