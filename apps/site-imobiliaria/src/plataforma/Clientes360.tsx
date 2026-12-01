@@ -310,6 +310,7 @@ function PerfilCliente({
   const [parametros, setParametros] = useSearchParams();
   const abaEscolhida = parametros.get("aba");
   const faixaAbas = useRef<HTMLDivElement>(null);
+  const site = useSite();
   // biome-ignore lint/correctness/useExhaustiveDependencies: aba e perfil determinam quando o controle selecionado está disponível.
   useEffect(() => {
     const faixa = faixaAbas.current;
@@ -330,6 +331,7 @@ function PerfilCliente({
   if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
   if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
   const p = perfil.dados;
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
@@ -351,7 +353,10 @@ function PerfilCliente({
       ["anexos", "Anexos"],
       ["revisoes", "Revisões cadastrais"],
     ] satisfies [Aba, string][]
-  ).filter(([v]) => resumo.podeConsultarCrm || !["ficha", "historico", "anexos"].includes(v));
+  ).filter(
+    ([v]) =>
+      (ehGama || v !== "consorcios") && (resumo.podeConsultarCrm || !["ficha", "historico", "anexos"].includes(v)),
+  );
   const aba =
     abas.find(([valor]) => valor === abaEscolhida)?.[0] ??
     (resumo.podeConsultarCrm && empresas.some((e) => ["imobiliaria", "construtora"].includes(e.empresaTipo))

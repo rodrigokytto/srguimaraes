@@ -59,8 +59,11 @@ const hora = (d: string | null | undefined) =>
   d
     ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
     : "—";
+let seqChaveAtendimento = 0;
 const novaChave = () =>
-  typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  typeof crypto !== "undefined" && "randomUUID" in crypto
+    ? crypto.randomUUID()
+    : `${Date.now()}-${++seqChaveAtendimento}`;
 
 function useAcao() {
   const [ocupado, setOcupado] = useState(false);

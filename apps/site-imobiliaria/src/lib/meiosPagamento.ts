@@ -312,7 +312,7 @@ export function registrarPagamentoRealizado(registro: Omit<RegistroPagamento, "i
     ...registro,
     id,
     pagoEm,
-    nsuAutorizacao: registro.nsuAutorizacao || `AUT-${Math.floor(100000 + Math.random() * 900000)}`,
+    nsuAutorizacao: registro.nsuAutorizacao || `AUT-${(Date.now() % 900000) + 100000}`,
   };
 
   // 1. Salva no storage de pagamentos

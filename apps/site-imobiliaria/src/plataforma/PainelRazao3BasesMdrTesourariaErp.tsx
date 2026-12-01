@@ -315,8 +315,8 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
     } catch {
       const novo: MaloteTesouraria = {
         id: `mal-${Date.now()}`,
-        numeroMalote: `MAL-${Math.floor(85000 + Math.random() * 14000)}`,
-        numeroLacre: `LAC-${Math.floor(100000 + Math.random() * 899999)}`,
+        numeroMalote: `MAL-${85000 + malotes.length + 1}`,
+        numeroLacre: `LAC-${100000 + malotes.length + 1}`,
         transportadora,
         unidadeOrigem: "Tesouraria Consolidada Grupo Casa Nova",
         bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",

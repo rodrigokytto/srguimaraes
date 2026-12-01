@@ -145,8 +145,9 @@ export const PainelCamerasVisionLprErpKytto: React.FC<PainelCamerasVisionLprProp
 
   const handleCapturarSnapshotLpr = (cam: CameraDevice) => {
     const placasTeste = ["BRA2E19", "QBW9J42", "NJK3307", "OBE4481", "RAA7719"];
-    const placaSorteada = placasTeste[Math.floor(Math.random() * placasTeste.length)] ?? "BRA2E19";
-    const hash = Array.from({ length: 64 }, () => Math.floor(Math.random() * 16).toString(16)).join("");
+    const placaSorteada = placasTeste[snapshots.length % placasTeste.length] ?? "BRA2E19";
+    const sementeHex = `${Date.now().toString(16)}${(snapshots.length + 1).toString(16).padStart(8, "0")}`;
+    const hash = sementeHex.repeat(4).slice(0, 64);
 
     const novoSnapshot: SnapshotSeguro = {
       id: `SNP-2026-0${snapshots.length + 82}`,

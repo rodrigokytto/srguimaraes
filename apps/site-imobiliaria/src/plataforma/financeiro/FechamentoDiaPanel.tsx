@@ -249,7 +249,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
   };
 
   const handleExecutarFechamento = () => {
-    const protocolo = `TF-${dataFechamento.replace(/-/g, "")}-${Math.floor(100 + Math.random() * 900)}`;
+    const protocolo = `TF-${dataFechamento.replace(/-/g, "")}-${100 + (Date.now() % 900)}`;
     setFechamentosSalvos((prev) => ({
       ...prev,
       [dataFechamento]: {

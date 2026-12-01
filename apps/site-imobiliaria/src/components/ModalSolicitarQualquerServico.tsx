@@ -66,8 +66,8 @@ export const ModalSolicitarQualquerServico: React.FC<ModalSolicitarQualquerServi
         body: JSON.stringify({
           telefone: telLimpo,
           clienteNome: clienteNome.trim() || "Cliente Resolve",
-          numeroOs: `OS-2026-${Math.floor(100 + Math.random() * 899)}`,
-          protocolo: `CN-1811-${Math.floor(1000 + Math.random() * 8999)}`,
+          numeroOs: `OS-2026-${(Date.now() % 899) + 100}`,
+          protocolo: `CN-1811-${(Date.now() % 8999) + 1000}`,
           dataAgendada: new Date().toLocaleDateString("pt-BR"),
           slotHorario: urgencia === "imediato_24h" ? "Imediato (em até 1 hora)" : "Horário Comercial",
           tecnicoNome: "Lucas Silveira (Frota Oficial)",

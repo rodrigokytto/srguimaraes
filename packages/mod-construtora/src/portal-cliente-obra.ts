@@ -110,7 +110,7 @@ export function abrirChamadoAssistenciaTecnica(params: {
   };
   const dentroDaGarantia = mesesDecorridos <= regraGarantia.meses;
 
-  const protocolo = `AST-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const protocolo = `AST-${new Date().getFullYear()}-${(Date.now() % 9000) + 1000}`;
 
   return {
     id: `ast-${Date.now()}`,

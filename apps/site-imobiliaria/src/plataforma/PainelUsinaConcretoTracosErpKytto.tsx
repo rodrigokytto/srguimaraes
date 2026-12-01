@@ -207,7 +207,7 @@ export default function PainelUsinaConcretoTracosErpKytto({
       setCarregandoDosagem(false);
       const novoRomaneio: CargaBetoneiraRomaneio = {
         id: `rom-${Date.now().toString().slice(-4)}`,
-        numeroRomaneio: `ROM-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        numeroRomaneio: `ROM-2026-${1000 + romaneios.length + 1}`,
         codigoTraco: tracoCodigo,
         fckMpa: tracoCodigo === "TR-FCK30" ? 30 : 25,
         volumeM3: volumeM3,

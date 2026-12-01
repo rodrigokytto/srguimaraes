@@ -384,9 +384,9 @@ async function _dispararAlertaAtivoWahaGestores(params: {
   const telefoneDestino = params.telefoneCustom || regra.telefoneWhatsApp;
   const digitos = telefoneDestino.replace(/\D/g, "") || "5565999871239";
   const chatIdWaha = digitos.includes("@") ? digitos : `${digitos}@c.us`;
-  const protocoloWaha = `WAHA-CASITO-2026-${Math.floor(1000 + Math.random() * 8999)}`;
+  const protocoloWaha = `WAHA-CASITO-2026-${1000 + STORE_HISTORICO_ALERTAS_WAHA.length + 1}`;
   const agora = new Date().toLocaleString("pt-BR");
-  const hashAuditoriaSha256 = `SHA256:${Math.random().toString(16).substring(2, 14)}${Date.now().toString(16)}`;
+  const hashAuditoriaSha256 = `SHA256:${Date.now().toString(16)}${(STORE_HISTORICO_ALERTAS_WAHA.length + 1).toString(16).padStart(8, "0")}`;
 
   const iconeCategoria =
     params.categoria === "CERTIFICADO_A1_VENCIMENTO"
@@ -895,7 +895,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     if (!(await verificarAutenticacao(req, reply))) return;
     const b = req.body as Partial<PedidoTitularLgpd>;
     const id = `lgpd-${Date.now()}`;
-    const protocolo = `LGPD-2026-${Math.floor(10000 + Math.random() * 90000)}`;
+    const protocolo = `LGPD-2026-${(Date.now() % 90000) + 10000}`;
 
     const novoPedido: PedidoLgpdGravado = {
       id,
@@ -910,7 +910,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       prazoLegalDias: 15,
       status: "em_analise_dpo",
       parecerDpo: "Recebido pelo Encarregado de Dados. Trâmite interno iniciado.",
-      hashCertificado: `SHA256:${Math.random().toString(16).substring(2, 10)}${Date.now().toString(16)}`,
+      hashCertificado: `SHA256:${Date.now().toString(16)}`,
     };
 
     STORE_PEDIDOS_LGPD.set(id, novoPedido);
@@ -2260,7 +2260,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     if (b.tecnico) os.tecnico = String(b.tecnico);
     if (b.viaturaPlaca) os.viaturaPlaca = String(b.viaturaPlaca);
     if (os.colunaDespacho === "concluido" && !os.nfseNumero) {
-      os.nfseNumero = `NFS-e 2026/00${Math.floor(4900 + Math.random() * 900)} (Prefeitura Tangará da Serra)`;
+      os.nfseNumero = `NFS-e 2026/00${4900 + STORE_OS_DESPACHO.length} (Prefeitura Tangará da Serra)`;
     }
     os.historicoDespacho.unshift({
       horario: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
@@ -2821,8 +2821,8 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       const moe = Math.max(0, Number(body.valorMoedas || 150));
       const novo = {
         id: `mal-${Date.now()}`,
-        numeroMalote: `MAL-${Math.floor(85000 + Math.random() * 14000)}`,
-        numeroLacre: `LAC-${Math.floor(100000 + Math.random() * 899999)}`,
+        numeroMalote: `MAL-${85000 + MALOTES_TESOURARIA_COFRE.length + 1}`,
+        numeroLacre: `LAC-${100000 + MALOTES_TESOURARIA_COFRE.length + 1}`,
         transportadora: body.transportadora || "BRINKS SEGURANÇA E TRANSPORTE DE VALORES",
         unidadeOrigem: body.unidadeOrigem || "Tesouraria Central Grupo Casa Nova",
         bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",
@@ -3226,7 +3226,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     const aditivoTotalLt = Number((t.aditivoLtM3 * vol).toFixed(1));
     const betoneiras = Math.ceil(vol / 8);
     const custoTotalSinapi = Number((t.precoSinapiM3 * vol).toFixed(2));
-    const protocoloBoletim = `BCT-TGA-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const protocoloBoletim = `BCT-TGA-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${(Date.now() % 9000) + 1000}`;
 
     return reply.send({
       ok: true,
@@ -3413,7 +3413,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
     const aprovado = primeiraParcela <= parcelaMaximaPermitida;
     // Referência da simulação (não é protocolo da Caixa). Até 26/11/2026 saía "CCX-TGA-..." como se fosse carta de crédito.
-    const protocoloCarta = `SIM-${new Date().getFullYear()}-${Math.floor(10000 + Math.random() * 89999)}`;
+    const protocoloCarta = `SIM-${new Date().getFullYear()}-${(Date.now() % 89999) + 10000}`;
 
     return reply.send({
       ok: true,
@@ -3519,7 +3519,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
     return reply.send({
       ok: true,
-      protocoloPasta: `DOC-CAIXA-${Math.floor(100000 + Math.random() * 899999)}`,
+      protocoloPasta: `DOC-CAIXA-${(Date.now() % 899999) + 100000}`,
       progressoPastaPct,
       totalDocumentosObrigatorios: 5,
       totalDocumentosValidados: totalAprovados,

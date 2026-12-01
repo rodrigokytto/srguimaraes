@@ -294,7 +294,7 @@ export function emitirOrdemServicoResolve(params: ParametrosOrdemServicoResolve)
 
   const descontoCombo = itens.length >= 2 ? Math.round(subtotalBruto * 0.1) : 0;
   const totalLiquido = Math.max(0, subtotalBruto - descontoCombo);
-  const numeroOS = `OS-RESOLVE-2026-${Math.floor(1000 + Math.random() * 9000)}`;
+  const numeroOS = `OS-RESOLVE-2026-${(Date.now() % 9000) + 1000}`;
   const dataEmissao = new Date().toISOString();
   const dataAgendamento =
     params.dataAgendamentoSugerida || new Date(Date.now() + 86400000 * 2).toLocaleDateString("pt-BR");

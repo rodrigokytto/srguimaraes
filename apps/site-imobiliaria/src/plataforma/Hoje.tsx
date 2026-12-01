@@ -132,11 +132,13 @@ export function Hoje() {
           <strong>{d.pedidos.ultimos30Dias}</strong>
           <small>{d.pedidos.ganhos30Dias} negócios fechados</small>
         </div>
-        <Link to="/plataforma/consorcios" className="plat-numero">
-          <span>Consórcios & Contempladas</span>
-          <strong>R$ 1,47 mi</strong>
-          <small>10 administradoras homologadas</small>
-        </Link>
+        {ehGama && (
+          <Link to="/plataforma/consorcios" className="plat-numero">
+            <span>Consórcios & Contempladas</span>
+            <strong>R$ 1,47 mi</strong>
+            <small>10 administradoras homologadas</small>
+          </Link>
+        )}
       </section>
 
       {/* DECISÕES PRIORITÁRIAS PARA HOJE */}

@@ -933,7 +933,7 @@ export function adicionarPecaNaOrdem(
 
   const novaPeca: PecaRetiradaAlmoxarifado = {
     ...peca,
-    id: `peca-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+    id: `peca-${Date.now()}-${todas[idx]!.pecasRetiradas.length + 1}`,
     retiradaEm: new Date().toLocaleString("pt-BR", {
       day: "2-digit",
       month: "2-digit",
@@ -943,7 +943,7 @@ export function adicionarPecaNaOrdem(
     }),
     almoxarifado: "Almoxarifado Central Casa Nova Tangará",
     statusCobranca: "a_pagar_pelo_parceiro",
-    notaFiscalOuRequisicao: `REQ-ALMOX-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+    notaFiscalOuRequisicao: `REQ-ALMOX-2026-${1000 + todas[idx]!.pecasRetiradas.length + 1}`,
   };
 
   todas[idx]!.pecasRetiradas = [...todas[idx]!.pecasRetiradas, novaPeca];

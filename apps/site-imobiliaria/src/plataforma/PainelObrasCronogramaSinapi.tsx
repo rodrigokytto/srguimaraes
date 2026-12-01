@@ -739,7 +739,7 @@ export default function PainelObrasCronogramaSinapi() {
       areaM2: 200,
       engenheiroResponsavel: "Eng. Paulo Henrique Zanin",
       creaRt: "CREA-MT 120489/D",
-      artNumero: `ART-MT-2026-${String(Math.floor(Math.random() * 8000) + 1000)}`,
+      artNumero: `ART-MT-2026-${String(1000 + (Date.now() % 8000))}`,
       dataInicio: new Date().toISOString().slice(0, 10),
       previsaoTermino: "2027-06-30",
       custoOrcadoSinapi: 650000,

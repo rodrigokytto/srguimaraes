@@ -58,8 +58,8 @@ export default function TesourariaCofrePanel({ toast }: Props) {
       setMalotes([
         {
           id: String(Date.now()),
-          numeroMalote: `MAL-${Math.floor(10000 + Math.random() * 90000)}`,
-          numeroLacre: `LAC-${Math.floor(100000 + Math.random() * 900000)}`,
+          numeroMalote: `MAL-${10000 + malotes.length + 1}`,
+          numeroLacre: `LAC-${100000 + malotes.length + 1}`,
           empresaTransporte,
           valorCedulas: ced,
           valorMoedas: moe,

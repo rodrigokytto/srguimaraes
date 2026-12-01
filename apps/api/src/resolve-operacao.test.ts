@@ -392,4 +392,15 @@ describe("operação da Resolve no servidor", () => {
     const c = classificarAbc([{ valor: 70 }, { valor: 20 }, { valor: 6 }, { valor: 4 }]);
     expect(c.map((x) => x.classe)).toEqual(["A", "B", "C", "C"]);
   });
+
+  it("equipe consulta ordens do dia em /api/resolve/tecnico/ordens mesmo sem informar tecnicoId", async () => {
+    const m = await montar();
+    const a = await ordemAgendada(m);
+    const res = await m.app.inject({
+      url: "/api/resolve/tecnico/ordens?data=2026-11-19",
+      headers: m.eq,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().ordens.map((o: { protocolo: string }) => o.protocolo)).toContain(a.protocolo);
+  });
 });

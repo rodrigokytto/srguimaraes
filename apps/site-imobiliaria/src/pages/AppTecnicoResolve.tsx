@@ -5,7 +5,13 @@
  */
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
-import { type OrdemResolve, ROTULO_FAIXA, ROTULO_STATUS_RESOLVE } from "../lib/resolveApi";
+import {
+  type OrdemResolve,
+  ROTULO_FAIXA,
+  ROTULO_STATUS_RESOLVE,
+  resolveEquipe,
+  type TecnicoResolve,
+} from "../lib/resolveApi";
 import { type ExecucaoResolve, type MaterialResolve, reduzirFoto, tecnicoApi } from "../lib/resolveOperacaoApi";
 import "../plataforma/operacao/operacao.css";
 
@@ -456,20 +462,31 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
 
 export default function AppTecnicoResolve() {
   const [dia, setDia] = useState(hojeLocal());
+  const [tecnicoId, setTecnicoId] = useState("");
+  const [tecnicos, setTecnicos] = useState<TecnicoResolve[]>([]);
   const [ordens, setOrdens] = useState<OrdemResolve[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
 
+  useEffect(() => {
+    resolveEquipe
+      .tecnicos()
+      .then((r) => {
+        setTecnicos(r.tecnicos.filter((t) => t.ativo));
+      })
+      .catch(() => {});
+  }, []);
+
   const carregar = useCallback(async () => {
     setErro(null);
-    const r = await tecnicoApi.ordens(dia);
+    const r = await tecnicoApi.ordens(dia, tecnicoId || undefined);
     if (!r.ok) {
       setOrdens(null);
       setErro(r.status === 401 ? "Entre na plataforma com o seu usuário de técnico." : r.erro);
       return;
     }
     setOrdens(r.dados.ordens);
-  }, [dia]);
+  }, [dia, tecnicoId]);
   useEffect(() => {
     if (!aberta) carregar();
   }, [carregar, aberta]);
@@ -483,6 +500,19 @@ export default function AppTecnicoResolve() {
           <p>Suas ordens agendadas. Tudo o que você registra aqui fica gravado na ordem.</p>
         </div>
         <div className="op-form">
+          {tecnicos.length > 0 && (
+            <label>
+              Técnico
+              <select value={tecnicoId} onChange={(e) => setTecnicoId(e.target.value)}>
+                <option value="">Todos os técnicos</option>
+                {tecnicos.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.nome}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           <label>
             Dia
             <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} />

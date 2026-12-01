@@ -152,7 +152,7 @@ export const PainelBalancaRomaneiosErpKytto: React.FC<PainelBalancaRomaneiosProp
     try {
       const novoTicket: TicketBalanca = {
         id: `tck-${Date.now().toString(36)}`,
-        numeroTicket: `TCK-${Math.floor(1000 + Math.random() * 9000)}`,
+        numeroTicket: `TCK-${1000 + tickets.length + 1}`,
         placa: formPlaca.toUpperCase(),
         motorista: formMotorista,
         produto: formProduto,

@@ -296,8 +296,8 @@ export class OperacaoResolve {
       throw new ErroResolve(`Ordem ${o.status}: não aceita mais alterações.`, 409);
   }
 
-  async ordensDoTecnico(tenant: string, empresa: string, tecnicoId: string, dia: string) {
-    const lista = await this.d.servico.ordens(tenant, empresa, { tecnicoId });
+  async ordensDoTecnico(tenant: string, empresa: string, tecnicoId: string | undefined, dia: string) {
+    const lista = await this.d.servico.ordens(tenant, empresa, tecnicoId ? { tecnicoId } : {});
     return lista
       .filter(
         (o) =>
@@ -1302,8 +1302,11 @@ export async function registrarOperacaoResolve(app: FastifyInstance, deps: DepsO
     `${T}/ordens`,
     rota(false, async (c, req) => {
       const q = req.query as { data?: string; tecnicoId?: string };
-      const tecnicoId = c.equipe ? q.tecnicoId : c.tecnicoId;
-      if (!tecnicoId) throw new ErroResolve("Informe o técnico.");
+      const proprio = c.equipe
+        ? (await deps.servico.tecnicos(c.tenant, c.empresa)).find((x) => x.usuarioId === c.s.usuarioId && x.ativo)?.id
+        : null;
+      const tecnicoId = c.equipe ? q.tecnicoId || proprio || undefined : (c.tecnicoId ?? undefined);
+      if (!c.equipe && !tecnicoId) throw new ErroResolve("Informe o técnico.");
       const dia = q.data && /^\d{4}-\d{2}-\d{2}$/.test(q.data) ? q.data : op.hoje();
       return { data: dia, ordens: await op.ordensDoTecnico(c.tenant, c.empresa, tecnicoId, dia) };
     }),

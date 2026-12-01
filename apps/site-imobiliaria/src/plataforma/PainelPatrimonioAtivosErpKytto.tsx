@@ -278,7 +278,7 @@ export default function PainelPatrimonioAtivosErpKytto({
               : "Máquinas & Equipamentos",
       marca: novaMarca,
       modelo: novoModelo,
-      numeroSerie: `SN-${Math.floor(100000 + Math.random() * 900000)}`,
+      numeroSerie: `SN-${100000 + bens.length + 1}`,
       dataAquisicao: new Date().toLocaleDateString("pt-BR"),
       valorAquisicao: val,
       taxaDepreciacaoAnual: taxa,

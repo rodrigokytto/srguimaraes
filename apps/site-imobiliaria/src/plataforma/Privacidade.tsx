@@ -230,7 +230,7 @@ function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
     if (!novoTipo.trim() || !novaDescricao.trim()) return;
     const inc: IncidenteSeguranca = {
       id: `inc-${Date.now()}`,
-      protocolo: `INC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${Math.floor(1000 + Math.random() * 9000)}`,
+      protocolo: `INC-${new Date().toISOString().slice(0, 10).replace(/-/g, "")}-${1000 + incidentes.length + 1}`,
       dataHora: new Date().toISOString(),
       tipo: novoTipo,
       descricao: novaDescricao,

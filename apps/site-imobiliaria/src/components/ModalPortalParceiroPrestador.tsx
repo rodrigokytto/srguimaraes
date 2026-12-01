@@ -508,7 +508,7 @@ export default function ModalPortalParceiroPrestador({
       alert("Informe a descrição do material.");
       return;
     }
-    const cod = pecaCodigo.trim() || `MAT-${Math.floor(1000 + Math.random() * 9000)}`;
+    const cod = pecaCodigo.trim() || `MAT-${(Date.now() % 9000) + 1000}`;
     const valorTot = pecaQuantidade * pecaValorUnitario;
 
     adicionarPecaNaOrdem(modalRequisitarPeca.id, {

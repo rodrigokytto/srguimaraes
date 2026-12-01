@@ -86,7 +86,7 @@ export const ModalValidarComprovanteIa: React.FC<ModalValidarComprovanteIaProps>
         nomeArquivo: arquivoComprovante?.name || nomeArquivoSimulado,
         bancoInformado:
           abaMeio === "pix" ? "Sicredi Tangará da Serra" : abaMeio === "ted" ? "Banco do Brasil" : "Cielo E-commerce",
-        autenticacaoInformada: `E7480810${Date.now().toString()}TGA${Math.floor(Math.random() * 899 + 100)}`,
+        autenticacaoInformada: `E7480810${Date.now().toString()}TGA${(Date.now() % 899) + 100}`,
       };
 
       const resp = await fetch("/api/erp/resolve/conciliacao/validar-comprovante-ia", {

@@ -444,8 +444,8 @@ export async function registrarErp(app: FastifyInstance) {
     };
     const novo = {
       id: `mal-${Date.now()}`,
-      numeroMalote: `MAL-${Math.floor(10000 + Math.random() * 90000)}`,
-      numeroLacre: `LAC-${Math.floor(100000 + Math.random() * 900000)}`,
+      numeroMalote: `MAL-${10000 + malotesTesourariaMemoria.length + 1}`,
+      numeroLacre: `LAC-${100000 + malotesTesourariaMemoria.length + 1}`,
       empresaTransporte: corpo.empresaTransporte,
       valorCedulas: corpo.valorCedulas,
       valorMoedas: corpo.valorMoedas,
@@ -2449,7 +2449,7 @@ export async function registrarErp(app: FastifyInstance) {
     return {
       sucesso: true,
       reciboReinf: `2.2.202611.${Date.now().toString().slice(-9)}`,
-      protocoloDctfWeb: `DCTFWEB-2026-11-${Math.floor(100000 + Math.random() * 900000)}`,
+      protocoloDctfWeb: `DCTFWEB-2026-11-${Date.now().toString().slice(-6)}`,
       mensagem: "Eventos R-2010/R-4020 transmitidos e DARF Previdenciário consolidado com QR Code Pix Bacen.",
     };
   });
@@ -2500,7 +2500,7 @@ export async function registrarErp(app: FastifyInstance) {
     const corpo = req.body as { tracoCodigo?: string; volumeM3?: number; clienteObra?: string };
     const novo = {
       id: `rom-${Date.now().toString().slice(-4)}`,
-      numeroRomaneio: `ROM-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+      numeroRomaneio: `ROM-2026-${String(890 + romaneiosConcretoMemoria.length + 1).padStart(4, "0")}`,
       tracoCodigo: corpo?.tracoCodigo || "TR-FCK25",
       fckMpa: corpo?.tracoCodigo === "TR-FCK30" ? 30 : 25,
       volumeM3: Number(corpo?.volumeM3) || 8.0,
@@ -2526,7 +2526,7 @@ export async function registrarErp(app: FastifyInstance) {
     const corpo = req.body as { competencia?: string; emailContador?: string };
     const comp = corpo?.competencia || "2026-11";
     const email = corpo?.emailContador || "fiscal@contabilidade-tga.com.br";
-    const protocolo = `CONT-${comp.replace("-", "")}-${Math.floor(100000 + Math.random() * 900000)}`;
+    const protocolo = `CONT-${comp.replace("-", "")}-${Date.now().toString().slice(-6)}`;
     return {
       sucesso: true,
       protocolo,
@@ -2962,7 +2962,7 @@ export async function registrarErp(app: FastifyInstance) {
 
     const novoTicket = {
       id: `tck-${Date.now().toString(36)}`,
-      numeroTicket: `TCK-${Math.floor(1000 + Math.random() * 9000)}`,
+      numeroTicket: `TCK-${1000 + ticketsBalancaMemoria.length + 1}`,
       placa,
       motorista: String(body.motorista || "Motorista Homologado"),
       produto: String(body.produto || "Areia Lavada Rio Paraguai"),
@@ -4170,7 +4170,7 @@ export async function registrarErp(app: FastifyInstance) {
     }
 
     const nSeqEvento = cartasCorrecaoMemoria.filter((c) => c.chaveAcessoNfe === chaveAcesso).length + 1;
-    const protocoloEvento = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
+    const protocoloEvento = `15126000${String(1000000 + cartasCorrecaoMemoria.length + 1)}`;
 
     const registroCce: CartaCorrecaoRegistro = {
       id: `cce-${Date.now()}`,
@@ -4235,7 +4235,7 @@ export async function registrarErp(app: FastifyInstance) {
       };
     }
 
-    const protocoloInut = `15126000${Math.floor(1000000 + Math.random() * 9000000)}`;
+    const protocoloInut = `15126000${String(2000000 + inutilizacoesMemoria.length + 1)}`;
     const registroInut: InutilizacaoRegistro = {
       id: `inut-${Date.now()}`,
       modelo,
@@ -5484,8 +5484,10 @@ export async function registrarErp(app: FastifyInstance) {
     try {
       const b = (req.body as any) || {};
       const id = b.id || `os-resolve-${Date.now()}`;
-      const numeroOs = b.numeroOs || `OS-2026-${Math.floor(Math.random() * 899 + 100)}`;
-      const protocolo = b.protocolo || `RES-2026-${Math.floor(Math.random() * 899999 + 100000)}`;
+      const seqOs = (Date.now() % 899) + 100;
+      const seqProt = (Date.now() % 899999) + 100000;
+      const numeroOs = b.numeroOs || `OS-2026-${seqOs}`;
+      const protocolo = b.protocolo || `RES-2026-${seqProt}`;
 
       const novaOs = {
         id,

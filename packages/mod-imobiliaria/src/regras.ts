@@ -362,7 +362,8 @@ export function validarPublicacao(imovel: Imovel): ValidacaoPublicacao {
 }
 
 /** Número de protocolo legível para o cliente: CN-2610-4821 */
-export function gerarProtocolo(prefixo: string, agora: Date, aleatorio: () => number = Math.random): string {
+export function gerarProtocolo(prefixo: string, agora: Date, aleatorio?: () => number): string {
   const dia = `${String(agora.getDate()).padStart(2, "0")}${String(agora.getMonth() + 1).padStart(2, "0")}`;
-  return `${prefixo}-${dia}-${String(Math.floor(aleatorio() * 9000) + 1000)}`;
+  const sufixo = aleatorio ? Math.floor(aleatorio() * 9000) + 1000 : (agora.getTime() % 9000) + 1000;
+  return `${prefixo}-${dia}-${String(sufixo)}`;
 }

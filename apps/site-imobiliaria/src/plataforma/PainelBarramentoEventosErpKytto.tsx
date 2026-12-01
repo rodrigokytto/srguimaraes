@@ -159,7 +159,7 @@ export const PainelBarramentoEventosErpKytto: React.FC<PainelBarramentoEventosPr
       estado: "entregue",
       sha256Payload: hash,
       criadoEm: new Date().toLocaleString("pt-BR"),
-      latenciaMs: Math.floor(8 + Math.random() * 10),
+      latenciaMs: 12,
     };
 
     setEventos([novo, ...eventos]);

@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { Link, useLocation } from "react-router-dom";
+import { useSite } from "../lib/marca";
 
 export const MODULOS_ESTRATEGICOS_360 = [
   {
@@ -201,6 +202,9 @@ export const MODULOS_ESTRATEGICOS_360 = [
 
 export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }> = ({ tituloModulo }) => {
   const local = useLocation();
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const modulosVisiveis = MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
 
   return (
     <div
@@ -291,7 +295,7 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
           paddingBottom: "4px",
         }}
       >
-        {MODULOS_ESTRATEGICOS_360.map((m) => {
+        {modulosVisiveis.map((m) => {
           const ativo = local.pathname === m.slug;
           return (
             <Link
@@ -319,6 +323,9 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
 };
 
 export const PainelAtalhosExecutivo360: React.FC = () => {
+  const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const modulosVisiveis = MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
   return (
     <section
       style={{
@@ -368,7 +375,7 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
             fontWeight: 800,
           }}
         >
-          14 Motores Operacionais Ativos em Produção
+          {modulosVisiveis.length} Motores Operacionais Ativos em Produção
         </span>
       </div>
       <div
@@ -378,7 +385,7 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
           gap: "12px",
         }}
       >
-        {MODULOS_ESTRATEGICOS_360.map((m) => {
+        {modulosVisiveis.map((m) => {
           const Icone = m.icone;
           return (
             <div

@@ -588,7 +588,7 @@ export function criarModuloCanais(config: ConfigCanais) {
             nomeCliente: conv.nomePerfil ?? "Cliente",
           });
 
-          const chave = `ia-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+          const chave = `ia-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`;
           const rEnvio = await servico.enfileirar(ctx.tenantId, {
             conversaId: conv.id,
             chave,

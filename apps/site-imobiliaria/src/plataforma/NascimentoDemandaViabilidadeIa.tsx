@@ -178,7 +178,7 @@ export default function NascimentoDemandaViabilidadeIa({ terrenos }: Props) {
       const vplEstimado = Math.round(lucroLiquidoCalc / (1 + 0.12) ** (prazoObraMeses / 12));
       const tirEstimada = Math.round((margemLiquidaEfetiva / (prazoObraMeses / 12)) * 10) / 10;
       const precoVendaM2 = Math.round(vgvSugeridoCalc / areaConstruidaM2);
-      const traceIdGcp = `projects/casanova-gcp/traces/${Math.random().toString(36).slice(2)}${Date.now()}`;
+      const traceIdGcp = `projects/casanova-gcp/traces/${Date.now().toString(36)}${areaConstruidaM2.toString(36)}`;
 
       const resSintese = {
         sucesso: true,

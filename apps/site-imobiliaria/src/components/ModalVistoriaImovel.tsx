@@ -1944,7 +1944,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                       </small>
                     </div>
                   ) : (
-                    <div style={{ display: "grid", gap: "16px" }}>
+                    <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: "16px" }}>
                       {/* CARD DE ENQUADRAMENTO JURÍDICO & MÉTRICAS FORENSES */}
                       <div
                         style={{
@@ -2170,7 +2170,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         >
                           Selecione o Cômodo para Inspeção Comparativa:
                         </div>
-                        <div style={{ display: "flex", gap: "6px", overflowX: "auto", paddingBottom: "4px" }}>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px", paddingBottom: "4px" }}>
                           {vistoriaAtiva.comparativoEntradaSaida.itens.map((it, idx) => {
                             const selecionado = idx === comodoComparadoIdx;
                             let corPonto = "#16a34a";

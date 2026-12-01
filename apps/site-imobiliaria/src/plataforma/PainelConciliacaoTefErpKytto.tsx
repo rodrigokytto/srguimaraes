@@ -178,8 +178,8 @@ export default function PainelConciliacaoTefErpKytto({
     const nova: TransacaoTef = {
       id: `tef-${Date.now()}`,
       dataHora: new Date().toLocaleString("pt-BR"),
-      nsu: Math.floor(10000000 + Math.random() * 90000000).toString(),
-      autorizacao: `AUTH-${Math.floor(100 + Math.random() * 900)}`,
+      nsu: String(10000000 + (Date.now() % 90000000)),
+      autorizacao: `AUTH-${100 + (Date.now() % 900)}`,
       adquirente: simAdquirente,
       adquirenteNome:
         simAdquirente === "vero_sicredi"
