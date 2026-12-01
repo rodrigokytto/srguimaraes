@@ -55,15 +55,12 @@ A casca fica em `apps/android/casca` e é a mesma para os dois apps.
 
 1. Suba a versão em `apps/android/<app>/app.conf` (`VERSAO_NOME` e `VERSAO_CODIGO`) e em
    `apps/android/package.json`.
-2. A chave de release fica só nos segredos do GitHub:
-   - `ANDROID_KEYSTORE_BASE64`
-   - `ANDROID_KEYSTORE_SENHA`
-   - `ANDROID_KEY_ALIAS`
-   - `ANDROID_KEY_SENHA`
-
-   Ela nunca fica no repositório. Gere uma vez com
-   `keytool -genkeypair -keystore casanova-release.jks -alias casanova -keyalg RSA -keysize 3072 -validity 10000`
-   e guarde uma cópia no cofre da empresa. Sem ela não é possível atualizar os apps instalados.
+2. A chave de release fica só com a empresa e nos segredos do GitHub; nunca no repositório. Para criar (uma vez só),
+   rode no seu computador, com `gh` logado como admin do repositório:
+   `bash apps/android/scripts/criar-chave-release.sh`.
+   O script gera a chave e senhas aleatórias em `~/CasaNova-chave-release`, cadastra os quatro segredos
+   (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_SENHA`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_SENHA`) e já dispara o
+   workflow do passo 3. Guarde essa pasta no cofre: sem ela não é possível atualizar os apps instalados.
 3. Rode o workflow **APKs Android** com `publicar = SIM`. Ele assina os dois apps com a mesma chave e confere que
    os certificados são iguais. Depois abre um PR com os APKs, os `.sha256` e o `manifesto-apks.json`.
 4. Uma pessoa revisa e aceita o PR, e então faz o deploy do site. A página de downloads passa a oferecer os
