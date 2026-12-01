@@ -6,6 +6,7 @@ import { Logo } from "./Logo";
 
 export function Rodape() {
   const site = useSite();
+  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const c = site.contatos;
   return (
     <footer className="rodape">
@@ -89,9 +90,11 @@ export function Rodape() {
             <li>
               <Link to="/financiamento">Simular financiamento</Link>
             </li>
-            <li>
-              <Link to="/consorcios">Consórcios & Soluções Financeiras</Link>
-            </li>
+            {ehGama && (
+              <li>
+                <Link to="/consorcios">Consórcios & Soluções Financeiras</Link>
+              </li>
+            )}
             <li>
               <Link to="/anunciar">Anunciar meu imóvel</Link>
             </li>
@@ -100,6 +103,12 @@ export function Rodape() {
             </li>
             <li>
               <Link to="/cliente">Área do cliente</Link>
+            </li>
+            <li>
+              <Link to="/cliente?aba=vistorias">Autovistoria Digital com IA (PWA/APK)</Link>
+            </li>
+            <li>
+              <Link to="/aplicativos">Aplicativos Android & PWAs iPhone</Link>
             </li>
             <li>
               <Link to="/privacidade">Privacidade e dados pessoais</Link>

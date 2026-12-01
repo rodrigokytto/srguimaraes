@@ -37,7 +37,10 @@ export function Cabecalho() {
     return local.pathname === caminho && (!busca || local.search.includes(busca));
   };
 
-  const linksVisiveis = LINKS.filter((l) => !(ehGama && (l.para.includes("resolve") || l.texto === "Serviços")));
+  const linksVisiveis = LINKS.filter(
+    (l) =>
+      !(ehGama && (l.para.includes("resolve") || l.texto === "Serviços")) && !(!ehGama && l.para.includes("consorcio")),
+  );
 
   return (
     <header className="cabecalho">

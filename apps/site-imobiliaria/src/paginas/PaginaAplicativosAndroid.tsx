@@ -219,6 +219,12 @@ export default function PaginaAplicativosAndroid() {
   const [subTabCorretor, setSubTabCorretor] = useState<
     "showroom" | "ia" | "roleta" | "simulador" | "comissoes" | "vistorias"
   >("showroom");
+  const [subTabCliente, setSubTabCliente] = useState<"vistoria_ia" | "comparador" | "assinatura" | "boletos">(
+    "vistoria_ia",
+  );
+  const [sliderClientePct, setSliderClientePct] = useState(50);
+  const [comodoClienteIdx, setComodoClienteIdx] = useState(0);
+  const [assinadoNoEmulador, setAssinadoNoEmulador] = useState(true);
 
   // Persistência Local 100% funcional sem depender de rede
   const [ordens, setOrdens] = useState<OrdemCampoMinimal[]>(() => {
@@ -815,10 +821,16 @@ export default function PaginaAplicativosAndroid() {
                       ========================================================= */}
                   {appSelecionado === "cliente" && (
                     <>
-                      <div className="app-internal-header corretor">
+                      <div
+                        className="app-internal-header corretor"
+                        style={{
+                          background: "linear-gradient(135deg, #0080A9 0%, #005f7d 60%, #183e4c 100%)",
+                          borderBottom: "1px solid rgba(56, 189, 248, 0.35)",
+                        }}
+                      >
                         <div className="app-brand-info">
                           <h2>
-                            <ClipboardCheck size={17} color="#34d399" />
+                            <ClipboardCheck size={17} color="#38bdf8" />
                             Casa Nova Cliente · Autovistoria Digital & Portal IA
                           </h2>
                           <p>
@@ -830,7 +842,7 @@ export default function PaginaAplicativosAndroid() {
                           <a
                             href="/cliente?aba=vistorias"
                             className="emul-btn emul-btn-success"
-                            style={{ textDecoration: "none" }}
+                            style={{ textDecoration: "none", background: "#0080A9", borderColor: "#38bdf8" }}
                           >
                             Abrir App do Cliente Real (/cliente?aba=vistorias)
                           </a>
@@ -844,15 +856,48 @@ export default function PaginaAplicativosAndroid() {
                           </a>
                         </div>
                       </div>
+
+                      {/* Sub-abas Interativas do App do Cliente Casa Nova */}
+                      <div className="app-nav-internal-tabs">
+                        <button
+                          type="button"
+                          className={`app-subtab-btn tecnico ${subTabCliente === "vistoria_ia" ? "active" : ""}`}
+                          onClick={() => setSubTabCliente("vistoria_ia")}
+                        >
+                          <ClipboardCheck size={13} /> 1. Checklist & Cômodos IA (4)
+                        </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn tecnico ${subTabCliente === "comparador" ? "active" : ""}`}
+                          onClick={() => setSubTabCliente("comparador")}
+                        >
+                          <Sparkles size={13} /> 2. Comparador Antes x Depois (Slider IA)
+                        </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn tecnico ${subTabCliente === "assinatura" ? "active" : ""}`}
+                          onClick={() => setSubTabCliente("assinatura")}
+                        >
+                          <PenTool size={13} /> 3. Assinatura Touch & Laudo PDF A4
+                        </button>
+                        <button
+                          type="button"
+                          className={`app-subtab-btn tecnico ${subTabCliente === "boletos" ? "active" : ""}`}
+                          onClick={() => setSubTabCliente("boletos")}
+                        >
+                          <DollarSign size={13} /> 4. Boletos Pix & Contratos
+                        </button>
+                      </div>
+
                       <div className="tablet-screen-body">
                         <div className="emul-grid-3" style={{ marginBottom: "14px" }}>
                           <div className="emul-card">
                             <div style={{ fontSize: "11px", color: "#94a3b8" }}>Escore de Conservação IA</div>
-                            <div style={{ fontSize: "20px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                            <div style={{ fontSize: "20px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
                               9.4 / 10 (Excelente)
                             </div>
                             <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
-                              6 cômodos auditados com fotos SHA-256 e GPS
+                              Imóvel CA2588 · Jardim Tarumã · Fotos SHA-256 e GPS
                             </div>
                           </div>
                           <div className="emul-card">
@@ -861,82 +906,291 @@ export default function PaginaAplicativosAndroid() {
                               Lei 8.245/91 (Art. 23, III)
                             </div>
                             <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
-                              Distingue desgaste natural de uso vs. avaria imputável
+                              3 Idênticos · 1 Desgaste Natural · 0 Avarias
                             </div>
                           </div>
                           <div className="emul-card">
                             <div style={{ fontSize: "11px", color: "#94a3b8" }}>Assinatura Touch & PDF</div>
-                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#f8fafc", marginTop: "4px" }}>
-                              PAdES / ICP-Brasil A4
+                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                              {assinadoNoEmulador ? "✓ Assinado & Selado" : "Pendente Touch"}
                             </div>
                             <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
-                              Assinatura desenhada na tela do iPhone ou Android
+                              Protocolo VIST-2026-CN-0142 · PAdES / ICP-Brasil A4
                             </div>
                           </div>
                         </div>
 
-                        <div className="emul-card" style={{ marginBottom: "14px" }}>
-                          <div className="emul-card-header">
-                            <span className="emul-card-title" style={{ color: "#34d399" }}>
-                              ⚖️ Jornada Completa de Autovistoria do Cliente (APK Android & PWA iPhone)
-                            </span>
-                            <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
-                              100% Integrado em Produção
-                            </span>
+                        {subTabCliente === "vistoria_ia" && (
+                          <div className="emul-card" style={{ marginBottom: "14px" }}>
+                            <div className="emul-card-header">
+                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                                📋 Checklist Fotográfico por Cômodo · Casa Alto Padrão Jardim Tarumã (CA2588)
+                              </span>
+                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                                Energisa: 14.850 kWh · SAMAE: 428 m³
+                              </span>
+                            </div>
+                            <div className="emul-grid-2" style={{ marginTop: "10px" }}>
+                              {[
+                                {
+                                  nome: "Sala de Estar & Jantar",
+                                  nota: "9.1/10",
+                                  status: "Desgaste Natural (Art. 23, III)",
+                                  desc: "Porcelanato 90x90cm íntegro; leve alteração tonal de pintura acrílica.",
+                                  hash: "e3b0c44298fc1c14…",
+                                },
+                                {
+                                  nome: "Cozinha & Espaço Gourmet",
+                                  nota: "9.8/10",
+                                  status: "100% Idêntico à Entrada",
+                                  desc: "Bancada Granito São Gabriel, torneira monocomando Docol e armários íntegros.",
+                                  hash: "8f434346648f6b96…",
+                                },
+                                {
+                                  nome: "Suíte Master & Closet",
+                                  nota: "9.3/10",
+                                  status: "100% Idêntico à Entrada",
+                                  desc: "Piso vinílico amadeirado, portas de correr e Split 12.000 BTUs operacionais.",
+                                  hash: "2c26b46b68ffc68f…",
+                                },
+                                {
+                                  nome: "Fachada, Garagem & Portão",
+                                  nota: "9.6/10",
+                                  status: "100% Idêntico à Entrada",
+                                  desc: "Textura hidrofugada, piso fulget e motor PPA JetFlex conferidos.",
+                                  hash: "4b227777d4dd1fc6…",
+                                },
+                              ].map((c, idx) => (
+                                <div
+                                  key={c.nome}
+                                  style={{
+                                    background: "rgba(0, 128, 169, 0.08)",
+                                    border: "1px solid rgba(56, 189, 248, 0.25)",
+                                    borderRadius: "8px",
+                                    padding: "12px",
+                                  }}
+                                >
+                                  <div
+                                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                                  >
+                                    <strong style={{ color: "#f8fafc", fontSize: "13px" }}>{c.nome}</strong>
+                                    <span style={{ color: "#38bdf8", fontSize: "12px", fontWeight: 800 }}>
+                                      IA {c.nota}
+                                    </span>
+                                  </div>
+                                  <div
+                                    style={{ fontSize: "11px", color: "#34d399", marginTop: "3px", fontWeight: 700 }}
+                                  >
+                                    ✓ {c.status}
+                                  </div>
+                                  <p style={{ fontSize: "11.5px", color: "#cbd5e1", margin: "5px 0" }}>{c.desc}</p>
+                                  <div
+                                    style={{
+                                      display: "flex",
+                                      justifyContent: "space-between",
+                                      alignItems: "center",
+                                      fontSize: "10.5px",
+                                      color: "#94a3b8",
+                                    }}
+                                  >
+                                    <span>🔒 SHA-256: {c.hash}</span>
+                                    <button
+                                      type="button"
+                                      className="emul-btn emul-btn-secondary"
+                                      style={{ padding: "3px 8px", fontSize: "10.5px" }}
+                                      onClick={() => {
+                                        setComodoClienteIdx(idx);
+                                        setSubTabCliente("comparador");
+                                      }}
+                                    >
+                                      Comparar Antes x Depois ▶
+                                    </button>
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+                              <a
+                                href="/cliente?aba=vistorias"
+                                className="emul-btn emul-btn-success"
+                                style={{ textDecoration: "none", background: "#0080A9" }}
+                              >
+                                📋 Abrir Autovistoria Completa no Portal (/cliente?aba=vistorias)
+                              </a>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-secondary"
+                                onClick={() => setSubTabCliente("comparador")}
+                              >
+                                ⚖️ Testar Slider Antes x Depois Aqui no Emulador
+                              </button>
+                            </div>
                           </div>
-                          <div className="emul-grid-2" style={{ marginTop: "10px" }}>
-                            <div
-                              style={{
-                                background: "rgba(255,255,255,0.03)",
-                                border: "1px solid rgba(255,255,255,0.08)",
-                                borderRadius: "8px",
-                                padding: "12px",
-                              }}
-                            >
-                              <strong style={{ color: "#34d399", fontSize: "13px" }}>
-                                1. Iniciar Autovistoria & Fotografar Cômodos
-                              </strong>
-                              <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 0", lineHeight: 1.55 }}>
-                                O próprio locatário abre sua autovistoria de Entrada, Periódica ou Pré-Saída, registra
-                                leituras Energisa (kWh) e SAMAE (m³) e tira fotos por cômodo com observação, GPS e hash
-                                criptográfico SHA-256.
-                              </p>
+                        )}
+
+                        {subTabCliente === "comparador" && (
+                          <div className="emul-card" style={{ marginBottom: "14px" }}>
+                            <div className="emul-card-header">
+                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                                ⚖️ Comparador Visual Antes (Entrada) x Depois (Saída) com Slider IA
+                              </span>
+                              <div style={{ display: "flex", gap: "6px" }}>
+                                {["Sala de Estar", "Cozinha Gourmet", "Suíte Master", "Fachada"].map((nome, idx) => (
+                                  <button
+                                    key={nome}
+                                    type="button"
+                                    className="emul-btn emul-btn-secondary"
+                                    style={{
+                                      padding: "3px 8px",
+                                      fontSize: "11px",
+                                      background: comodoClienteIdx === idx ? "#0080A9" : undefined,
+                                      color: comodoClienteIdx === idx ? "#fff" : undefined,
+                                    }}
+                                    onClick={() => setComodoClienteIdx(idx)}
+                                  >
+                                    {nome}
+                                  </button>
+                                ))}
+                              </div>
                             </div>
                             <div
                               style={{
-                                background: "rgba(255,255,255,0.03)",
-                                border: "1px solid rgba(255,255,255,0.08)",
-                                borderRadius: "8px",
-                                padding: "12px",
+                                position: "relative",
+                                height: "210px",
+                                borderRadius: "10px",
+                                overflow: "hidden",
+                                border: "1px solid rgba(56, 189, 248, 0.4)",
+                                marginTop: "8px",
                               }}
                             >
-                              <strong style={{ color: "#38bdf8", fontSize: "13px" }}>
-                                2. Comparar Antes x Depois com IA & Assinar Touch
-                              </strong>
-                              <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 0", lineHeight: 1.55 }}>
-                                A IA compara automaticamente o estado de Entrada (Antes) com o estado Atual/Saída
-                                (Depois), classifica desgaste natural vs. dano novo, permite contestar em 48h, assinar
-                                na tela touch e baixar o PDF A4.
-                              </p>
+                              <img
+                                src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80"
+                                alt="Depois - Vistoria Saída"
+                                style={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }}
+                              />
+                              <div
+                                style={{
+                                  position: "absolute",
+                                  top: 0,
+                                  left: 0,
+                                  bottom: 0,
+                                  width: `${sliderClientePct}%`,
+                                  overflow: "hidden",
+                                  borderRight: "3px solid #38bdf8",
+                                }}
+                              >
+                                <img
+                                  src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80"
+                                  alt="Antes - Vistoria Entrada"
+                                  style={{ width: "100%", height: "210px", objectFit: "cover", display: "block" }}
+                                />
+                              </div>
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  top: "8px",
+                                  left: "8px",
+                                  background: "rgba(24, 62, 76, 0.9)",
+                                  color: "#fff",
+                                  padding: "3px 8px",
+                                  borderRadius: "4px",
+                                  fontSize: "10.5px",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                ◀ ANTES (Entrada)
+                              </span>
+                              <span
+                                style={{
+                                  position: "absolute",
+                                  top: "8px",
+                                  right: "8px",
+                                  background: "rgba(0, 128, 169, 0.95)",
+                                  color: "#fff",
+                                  padding: "3px 8px",
+                                  borderRadius: "4px",
+                                  fontSize: "10.5px",
+                                  fontWeight: 700,
+                                }}
+                              >
+                                DEPOIS (Atual / Saída) ▶
+                              </span>
+                            </div>
+                            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}>
+                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>Antes</span>
+                              <input
+                                type="range"
+                                min={10}
+                                max={90}
+                                value={sliderClientePct}
+                                onChange={(e) => setSliderClientePct(Number(e.target.value))}
+                                style={{ flex: 1, cursor: "pointer" }}
+                              />
+                              <span style={{ fontSize: "11px", color: "#38bdf8", fontWeight: 700 }}>
+                                Depois ({sliderClientePct}%)
+                              </span>
                             </div>
                           </div>
-                          <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+                        )}
+
+                        {subTabCliente === "assinatura" && (
+                          <div className="emul-card" style={{ marginBottom: "14px" }}>
+                            <div className="emul-card-header">
+                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                                ✍️ Assinatura Digital Touch na Tela & Laudo Pericial A4 (PAdES / ICP-Brasil)
+                              </span>
+                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                                MP 2.200-2/2001 & Lei 14.063/2020
+                              </span>
+                            </div>
+                            <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 10px" }}>
+                              O locatário assina com o dedo na tela do iPhone (PWA) ou celular/tablet Android (APK) e
+                              baixa imediatamente o Laudo Pericial A4 da Casa Nova Imóveis com todas as fotos e hashes
+                              SHA-256.
+                            </p>
+                            <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                className="emul-btn emul-btn-success"
+                                style={{ background: "#0080A9" }}
+                                onClick={() => setAssinadoNoEmulador(!assinadoNoEmulador)}
+                              >
+                                ✍️ {assinadoNoEmulador ? "Assinatura Touch Confirmada ✓" : "Simular Assinatura Touch"}
+                              </button>
+                              <a
+                                href="/cliente?aba=vistorias"
+                                className="emul-btn emul-btn-secondary"
+                                style={{ textDecoration: "none" }}
+                              >
+                                📄 Abrir Laudo Pericial A4 Real (/cliente?aba=vistorias)
+                              </a>
+                            </div>
+                          </div>
+                        )}
+
+                        {subTabCliente === "boletos" && (
+                          <div className="emul-card" style={{ marginBottom: "14px" }}>
+                            <div className="emul-card-header">
+                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                                💳 Boletos Híbridos (Bolecode Pix), Recibos SHA-256 & Contratos
+                              </span>
+                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                                Compensação Instantânea
+                              </span>
+                            </div>
+                            <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 10px" }}>
+                              Além das vistorias com IA, o App do Cliente Casa Nova permite copiar o Pix Copia e Cola do
+                              aluguel, emitir recibos autenticados, baixar informe de IRPF e abrir chamados na Resolve.
+                            </p>
                             <a
-                              href="/cliente?aba=vistorias"
+                              href="/cliente"
                               className="emul-btn emul-btn-success"
-                              style={{ textDecoration: "none" }}
+                              style={{ textDecoration: "none", background: "#0080A9" }}
                             >
-                              📋 Acessar Minhas Vistorias no Portal do Cliente
+                              💳 Abrir Portal Financeiro do Cliente (/cliente)
                             </a>
-                            <button
-                              type="button"
-                              className="emul-btn emul-btn-secondary"
-                              onClick={() => setAbaPrincipal("pwas_iphone")}
-                            >
-                              🍏 Ver Todos os Links de PWAs para iPhone
-                            </button>
                           </div>
-                        </div>
+                        )}
                       </div>
                     </>
                   )}

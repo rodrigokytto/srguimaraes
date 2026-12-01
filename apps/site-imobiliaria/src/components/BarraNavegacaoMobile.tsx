@@ -1,4 +1,4 @@
-import { Map as MapIcon, MessageCircle, Search, Sparkles } from "lucide-react";
+import { ClipboardCheck, Map as MapIcon, MessageCircle, Search, Sparkles } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import { useSite } from "../lib/marca";
 
@@ -61,7 +61,7 @@ export function BarraNavegacaoMobile() {
           alignItems: "center",
           justifyContent: "center",
           gap: "3px",
-          color: isActive("/imoveis") ? "#059669" : "#64748b",
+          color: isActive("/imoveis") ? "#0080A9" : "#64748b",
           textDecoration: "none",
           fontSize: "11px",
           fontWeight: isActive("/imoveis") ? 700 : 500,
@@ -81,7 +81,7 @@ export function BarraNavegacaoMobile() {
           alignItems: "center",
           justifyContent: "center",
           gap: "3px",
-          color: isActive("modo=mapa") ? "#059669" : "#64748b",
+          color: isActive("modo=mapa") ? "#0080A9" : "#64748b",
           textDecoration: "none",
           fontSize: "11px",
           fontWeight: isActive("modo=mapa") ? 700 : 500,
@@ -101,7 +101,7 @@ export function BarraNavegacaoMobile() {
           alignItems: "center",
           justifyContent: "center",
           gap: "3px",
-          color: isActive("ordem=recentes") ? "#059669" : "#64748b",
+          color: isActive("ordem=recentes") ? "#0080A9" : "#64748b",
           textDecoration: "none",
           fontSize: "11px",
           fontWeight: isActive("ordem=recentes") ? 700 : 500,
@@ -111,6 +111,26 @@ export function BarraNavegacaoMobile() {
       >
         <Sparkles size={20} strokeWidth={isActive("ordem=recentes") ? 2.5 : 2} />
         <span>Novidades</span>
+      </Link>
+
+      <Link
+        to="/cliente?aba=vistorias"
+        style={{
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: "3px",
+          color: location.pathname.startsWith("/cliente") ? "#0080A9" : "#64748b",
+          textDecoration: "none",
+          fontSize: "11px",
+          fontWeight: location.pathname.startsWith("/cliente") ? 700 : 500,
+          flex: 1,
+          height: "100%",
+        }}
+      >
+        <ClipboardCheck size={20} strokeWidth={location.pathname.startsWith("/cliente") ? 2.5 : 2} />
+        <span>Vistorias IA</span>
       </Link>
 
       <a

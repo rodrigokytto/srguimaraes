@@ -68,7 +68,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   useSeo({ titulo: "Portal do cliente" });
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
-  const nomeMarca = site.marca?.nome || "Gama Patrimonial";
+  const nomeMarca = site.marca?.nome || "Casa Nova Imóveis";
+  const corPrimaria = ehGama ? "#065f46" : "#0080A9";
+  const corEscura = ehGama ? "#064e3b" : "#183e4c";
+  const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
   const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
   const abasDisponiveis = abas.filter(([id]) => !(ehGama && id === "ordens_servico"));
@@ -78,7 +81,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [aba, setAba] = useState<Aba>(() => lerAbaUrl(abaInicial ?? "cobrancas")),
     [ativar, setAtivar] = useState(false),
     [aviso, setAviso] = useState(""),
-    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false);
+    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
+    [abrirAutovistoriaDireta, setAbrirAutovistoriaDireta] = useState<boolean>(
+      () => abaInicial === "vistorias" || lerAbaUrl(abaInicial ?? "cobrancas") === "vistorias",
+    );
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -525,7 +531,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       setAviso("Você saiu do portal.");
     });
   return (
-    <div className="portal-cliente">
+    <div className="portal-cliente" style={{ paddingBottom: "76px" }}>
       <header className="portal-topo">
         <Link to="/" className="portal-marca" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           {site.marca.logoUrl && (
@@ -533,14 +539,37 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           )}
           <div>
             <div>{site.marca.nome}</div>
-            <span>Portal do cliente</span>
+            <span>Portal & App do Cliente · Vistorias IA</span>
           </div>
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
           <button
             type="button"
+            className="portal-botao"
+            style={{
+              padding: "6px 12px",
+              fontSize: "12px",
+              fontWeight: 700,
+              backgroundColor: corPrimaria,
+              color: "#ffffff",
+            }}
+            onClick={() => {
+              setAba("vistorias");
+              setAbrirAutovistoriaDireta(true);
+            }}
+          >
+            📋 Autovistoria & Comparador IA
+          </button>
+          <button
+            type="button"
             className="portal-botao secundario"
-            style={{ padding: "6px 12px", fontSize: "12px", fontWeight: 700 }}
+            style={{
+              padding: "6px 12px",
+              fontSize: "12px",
+              fontWeight: 700,
+              borderColor: corPrimaria,
+              color: corEscura,
+            }}
             onClick={() => setMostrarPwasIphone(!mostrarPwasIphone)}
           >
             🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
@@ -553,7 +582,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               padding: "6px 12px",
               fontSize: "12px",
               fontWeight: 700,
-              backgroundColor: "#065f46",
+              backgroundColor: corEscura,
               color: "#ffffff",
               textDecoration: "none",
             }}
@@ -579,8 +608,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             className="portal-card"
             style={{
               marginBottom: "20px",
-              border: "2px solid #065f46",
-              background: "linear-gradient(135deg, #f0fdf4 0%, #ecfeff 100%)",
+              border: `2px solid ${corPrimaria}`,
+              background: `linear-gradient(135deg, ${corFundoClaro} 0%, #ffffff 100%)`,
             }}
           >
             <div
@@ -594,7 +623,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               }}
             >
               <div>
-                <h2 style={{ margin: 0, color: "#065f46" }}>
+                <h2 style={{ margin: 0, color: corPrimaria }}>
                   📱 Aplicativo do Cliente & Vistorias com IA (PWA para iPhone/iOS e APK Android)
                 </h2>
                 <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#334155" }}>
@@ -609,7 +638,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   download="CasaNovaCliente_VistoriaIA_v3.5.apk"
                   className="portal-botao"
                   style={{
-                    backgroundColor: "#065f46",
+                    backgroundColor: corPrimaria,
                     color: "#ffffff",
                     textDecoration: "none",
                     fontWeight: 700,
@@ -697,134 +726,152 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         {carregando ? (
           <p role="status">Abrindo seu portal…</p>
         ) : !painel ? (
-          <section className="portal-login">
-            <div>
-              <div
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  backgroundColor: "#dcfce7",
-                  color: "#166534",
-                  padding: "4px 10px",
-                  borderRadius: "999px",
-                  fontSize: "11px",
-                  fontWeight: 700,
-                  textTransform: "uppercase",
-                  marginBottom: "12px",
-                }}
-              >
-                <ShieldCheck size={14} />
-                <span>Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}</span>
+          <>
+            {abrirAutovistoriaDireta && (
+              <div style={{ marginBottom: "28px" }}>
+                <PainelVistoriasCliente />
               </div>
-              <span className="portal-sobrancelha">
-                {ehGama ? "Gama Patrimonial · Gestão & Crédito" : "Seu imóvel, sua tranquilidade"}
-              </span>
-              <h1>
-                Área Exclusiva do Cliente,
-                <br />
-                em um só lugar.
-              </h1>
-              <p>
-                Acompanhe sua esteira de financiamento habitacional, consulte certidões e documentos, emita boletos com
-                Bolecode Pix e converse diretamente com seu correspondente bancário sem intermediários.
-              </p>
-              <ul>
-                <li>
-                  <strong>Acesso individual:</strong> entre com o login e a senha cadastrados pela equipe
-                </li>
-                <li>
-                  <strong>Esteira Corban:</strong> aprovação formal de crédito com certificado válido por 90 dias
-                </li>
-                <li>
-                  <strong>Documentos protegidos:</strong> checklist documental completo sem idas e vindas de despachante
-                </li>
-                <li>
-                  <strong>Financeiro soberano:</strong> boletos Febraban e Pix Copia e Cola instantâneos
-                </li>
-                <li>
-                  <strong>Autovistoria Digital com IA (iPhone PWA & Android APK):</strong> fotografe cada cômodo,
-                  compare Entrada x Saída (Antes x Depois) com IA, conteste ou assine na tela touch do celular
-                </li>
-              </ul>
-              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
-                <button
-                  type="button"
-                  className="portal-botao"
-                  style={{ backgroundColor: "#065f46", color: "#ffffff", fontWeight: 700 }}
-                  onClick={() => setMostrarPwasIphone(true)}
-                >
-                  🍏 Ver Todos os Links PWA para iPhone
-                </button>
-                <a
-                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  className="portal-botao secundario"
-                  style={{ textDecoration: "none", fontWeight: 700, color: "#065f46", borderColor: "#065f46" }}
-                >
-                  🤖 Baixar APK Android / Tablet (.apk)
-                </a>
-              </div>
-            </div>
-            <div className="portal-card">
-              <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
-              <p>
-                {ativar
-                  ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
-                  : "Informe o login cadastrado pela equipe."}
-              </p>
-              {MODO_ESTATICO ? (
-                <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
-              ) : (
-                <Formulario
-                  key={ativar ? "ativar" : "entrar"}
-                  campos={
-                    ativar
-                      ? [
-                          { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
-                          {
-                            nome: "senha",
-                            rotulo: "Crie sua senha",
-                            tipo: "password",
-                            min: 12,
-                            max: 200,
-                            autocompletar: "new-password",
-                            ajuda: "Pelo menos 12 caracteres.",
-                          },
-                        ]
-                      : [
-                          { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
-                          { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
-                        ]
-                  }
-                  botao={ativar ? "Ativar meu acesso" : "Entrar"}
-                  enviar={async (f) => {
-                    if (ativar) {
-                      await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
-                      setAtivar(false);
-                      setAviso("Acesso ativado. Entre com seu login e senha.");
-                    } else {
-                      const resEntrada = await requisicao<{ cliente: any; token?: string }>("/entrar", {
-                        site: SITE,
-                        login: f.get("login"),
-                        senha: f.get("senha"),
-                      });
-                      if (resEntrada?.token) {
-                        guardarTokenCliente(resEntrada.token);
-                      }
-                      await carregar();
-                      setAviso("");
-                    }
+            )}
+            <section className="portal-login">
+              <div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    backgroundColor: ehGama ? "#dcfce7" : "#e0f2fe",
+                    color: ehGama ? "#166534" : "#005f7d",
+                    padding: "4px 10px",
+                    borderRadius: "999px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    marginBottom: "12px",
                   }}
-                />
-              )}
-              <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
-                {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
-              </button>
-              <p className="portal-ajuda">
-                Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
-              </p>
-              {MODO_ESTATICO && (
+                >
+                  <ShieldCheck size={14} />
+                  <span>Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}</span>
+                </div>
+                <span className="portal-sobrancelha">
+                  {ehGama ? "Gama Patrimonial · Gestão & Crédito" : "Seu imóvel, sua tranquilidade"}
+                </span>
+                <h1>
+                  Área Exclusiva do Cliente,
+                  <br />
+                  em um só lugar.
+                </h1>
+                <p>
+                  Acompanhe sua esteira de financiamento habitacional, consulte certidões e documentos, emita boletos
+                  com Bolecode Pix e converse diretamente com seu correspondente bancário sem intermediários.
+                </p>
+                <ul>
+                  <li>
+                    <strong>Acesso individual:</strong> entre com o login e a senha cadastrados pela equipe
+                  </li>
+                  <li>
+                    <strong>Esteira Corban:</strong> aprovação formal de crédito com certificado válido por 90 dias
+                  </li>
+                  <li>
+                    <strong>Documentos protegidos:</strong> checklist documental completo sem idas e vindas de
+                    despachante
+                  </li>
+                  <li>
+                    <strong>Financeiro soberano:</strong> boletos Febraban e Pix Copia e Cola instantâneos
+                  </li>
+                  <li>
+                    <strong>Autovistoria Digital com IA (iPhone PWA & Android APK):</strong> fotografe cada cômodo,
+                    compare Entrada x Saída (Antes x Depois) com IA, conteste ou assine na tela touch do celular
+                  </li>
+                </ul>
+                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
+                  <button
+                    type="button"
+                    className="portal-botao"
+                    style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
+                    onClick={() => {
+                      setAba("vistorias");
+                      setAbrirAutovistoriaDireta(true);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    📋 Abrir Autovistoria & Comparador Antes x Depois IA
+                  </button>
+                  <button
+                    type="button"
+                    className="portal-botao secundario"
+                    style={{ borderColor: corPrimaria, color: corPrimaria, fontWeight: 700 }}
+                    onClick={() => setMostrarPwasIphone(true)}
+                  >
+                    🍏 Ver Todos os Links PWA para iPhone
+                  </button>
+                  <a
+                    href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
+                    download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                    className="portal-botao secundario"
+                    style={{ textDecoration: "none", fontWeight: 700, color: corEscura, borderColor: corEscura }}
+                  >
+                    🤖 Baixar APK Android / Tablet (.apk)
+                  </a>
+                </div>
+              </div>
+              <div className="portal-card">
+                <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
+                <p>
+                  {ativar
+                    ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
+                    : "Informe o login cadastrado pela equipe."}
+                </p>
+                {MODO_ESTATICO ? (
+                  <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
+                ) : (
+                  <Formulario
+                    key={ativar ? "ativar" : "entrar"}
+                    campos={
+                      ativar
+                        ? [
+                            { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
+                            {
+                              nome: "senha",
+                              rotulo: "Crie sua senha",
+                              tipo: "password",
+                              min: 12,
+                              max: 200,
+                              autocompletar: "new-password",
+                              ajuda: "Pelo menos 12 caracteres.",
+                            },
+                          ]
+                        : [
+                            { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
+                            { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
+                          ]
+                    }
+                    botao={ativar ? "Ativar meu acesso" : "Entrar"}
+                    enviar={async (f) => {
+                      if (ativar) {
+                        await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
+                        setAtivar(false);
+                        setAviso("Acesso ativado. Entre com seu login e senha.");
+                      } else {
+                        const resEntrada = await requisicao<{ cliente: any; token?: string }>("/entrar", {
+                          site: SITE,
+                          login: f.get("login"),
+                          senha: f.get("senha"),
+                        });
+                        if (resEntrada?.token) {
+                          guardarTokenCliente(resEntrada.token);
+                        }
+                        await carregar();
+                        setAviso("");
+                      }
+                    }}
+                  />
+                )}
+                <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
+                  {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
+                </button>
+                <p className="portal-ajuda">
+                  Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
+                </p>
                 <div
                   style={{
                     marginTop: "16px",
@@ -838,22 +885,22 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     className="portal-botao"
                     style={{
                       width: "100%",
-                      backgroundColor: "#065f46",
+                      backgroundColor: corPrimaria,
                       color: "#ffffff",
                       padding: "10px",
                       fontWeight: 700,
                     }}
                     onClick={carregarDemonstracao}
                   >
-                    Acessar Demonstração do Portal / Consulta Rápida
+                    Acessar Painel Interativo do Cliente & Autovistoria IA
                   </button>
                   <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
-                    Conheça a navegação com dados fictícios.
+                    Acesse boletos Pix, contratos ICP-Brasil, O.S. Resolve e Autovistoria com IA.
                   </small>
                 </div>
-              )}
-            </div>
-          </section>
+              </div>
+            </section>
+          </>
         ) : (
           <>
             <section className="portal-boas-vindas">
@@ -866,7 +913,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 <button
                   type="button"
                   className="portal-botao"
-                  style={{ backgroundColor: "#065f46", color: "#ffffff", fontWeight: 700 }}
+                  style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
                   onClick={() => setAba("vistorias")}
                 >
                   📋 Abrir Vistorias & Autovistoria IA
@@ -1038,7 +1085,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                                 <button
                                   type="button"
                                   className="portal-botao"
-                                  style={{ background: "#059669", color: "#ffffff", fontWeight: 800 }}
+                                  style={{ background: corPrimaria, color: "#ffffff", fontWeight: 800 }}
                                   onClick={() => abrirBoleto(c)}
                                 >
                                   Coletar Boleto & Pix
@@ -1256,7 +1303,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       <button
                         type="button"
                         className="portal-botao"
-                        style={{ background: "#059669", color: "#ffffff", fontWeight: 800 }}
+                        style={{ background: corPrimaria, color: "#ffffff", fontWeight: 800 }}
                         onClick={() => abrirContrato(c)}
                       >
                         Visualizar Instrumento Assinado ICP-Brasil
@@ -1985,6 +2032,145 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       <footer className="portal-rodape">
         {site.marca.nome} · <Link to="/privacidade">Privacidade</Link> · <Link to="/">Site da imobiliária</Link>
       </footer>
+      {/* Barra Inferior Mobile / PWA Nativo (iPhone & Android APK) no Padrão Casa Nova */}
+      <nav
+        aria-label="Navegação rápida do App do Cliente"
+        style={{
+          position: "fixed",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: "64px",
+          backgroundColor: "#ffffff",
+          borderTop: "2px solid #bae6fd",
+          display: "flex",
+          justifyContent: "space-around",
+          alignItems: "center",
+          zIndex: 990,
+          boxShadow: "0 -4px 16px rgba(0, 128, 169, 0.12)",
+          padding: "0 8px",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setAba("vistorias");
+            setAbrirAutovistoriaDireta(true);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          style={{
+            background: "none",
+            border: "none",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "2px",
+            color: aba === "vistorias" || abrirAutovistoriaDireta ? corPrimaria : "#64748b",
+            fontWeight: aba === "vistorias" || abrirAutovistoriaDireta ? 800 : 600,
+            fontSize: "11px",
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ fontSize: "18px" }}>📋</span>
+          <span>Vistorias IA</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!painel) carregarDemonstracao();
+            setAba("cobrancas");
+            setAbrirAutovistoriaDireta(false);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          style={{
+            background: "none",
+            border: "none",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "2px",
+            color: painel && aba === "cobrancas" ? corPrimaria : "#64748b",
+            fontWeight: painel && aba === "cobrancas" ? 800 : 600,
+            fontSize: "11px",
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ fontSize: "18px" }}>💳</span>
+          <span>Boletos Pix</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            if (!painel) carregarDemonstracao();
+            setAba("contratos");
+            setAbrirAutovistoriaDireta(false);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          style={{
+            background: "none",
+            border: "none",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "2px",
+            color: painel && aba === "contratos" ? corPrimaria : "#64748b",
+            fontWeight: painel && aba === "contratos" ? 800 : 600,
+            fontSize: "11px",
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ fontSize: "18px" }}>📄</span>
+          <span>Contratos</span>
+        </button>
+        {!ehGama && (
+          <button
+            type="button"
+            onClick={() => {
+              if (!painel) carregarDemonstracao();
+              setAba("ordens_servico");
+              setAbrirAutovistoriaDireta(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            style={{
+              background: "none",
+              border: "none",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "2px",
+              color: painel && aba === "ordens_servico" ? corPrimaria : "#64748b",
+              fontWeight: painel && aba === "ordens_servico" ? 800 : 600,
+              fontSize: "11px",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ fontSize: "18px" }}>🔧</span>
+            <span>Resolve O.S.</span>
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setMostrarPwasIphone(!mostrarPwasIphone);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }}
+          style={{
+            background: "none",
+            border: "none",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            gap: "2px",
+            color: mostrarPwasIphone ? corPrimaria : "#64748b",
+            fontWeight: mostrarPwasIphone ? 800 : 600,
+            fontSize: "11px",
+            cursor: "pointer",
+          }}
+        >
+          <span style={{ fontSize: "18px" }}>🍏</span>
+          <span>PWAs & APK</span>
+        </button>
+      </nav>
       {/* Modal Certificado de Crédito Aprovado */}
       {modalCertificado && (
         <CertificadoCreditoImpresso proposta={modalCertificado} aoFechar={() => setModalCertificado(null)} />
