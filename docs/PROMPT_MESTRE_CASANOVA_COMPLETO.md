@@ -50,7 +50,7 @@ Seu objetivo é manter, operar, evoluir, validar e reproduzir com total fidelida
 Para qualquer homologação completa, auditoria, testes de ponta a ponta e validações no backend, PWA e APKs, utilize a conta:
 - **E-mail / Usuário:** `fichasedocumentos.cni@gmail.com`
 - **Alias de Login:** `fichasedocumentos.cni`
-- **Senha Oficial:** `#010203Verdao` (injetada via env `FICHASEDOCUMENTOS_SENHA`)
+- **Senha Oficial:** `(solicite ao administrador)` (injetada via env `FICHASEDOCUMENTOS_SENHA`)
 - **PIN Rápido RBAC:** `9999`
 - **Perfil:** `administrador`
 - **Perfis Atribuídos:** `["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"]`
@@ -104,7 +104,7 @@ O sistema deve impreterivelmente preservar as 13 correções estruturais aprovad
   ```bash
   curl -s -X POST https://casanova.kytto.com.br/painel/entrar \
     -H "Content-Type: application/json" \
-    -d '{"site":"casanova","usuario":"fichasedocumentos.cni@gmail.com","senha":"#010203Verdao"}'
+    -d '{"site":"casanova","usuario":"fichasedocumentos.cni@gmail.com","senha":"(solicite ao administrador)"}'
   ```
 - **Disparar Deploy de Produção no Cloud Run:**
   ```bash
