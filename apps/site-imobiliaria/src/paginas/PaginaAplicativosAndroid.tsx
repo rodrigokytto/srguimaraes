@@ -210,7 +210,12 @@ export default function PaginaAplicativosAndroid() {
     "emulador",
   );
   const [appSelecionado, setAppSelecionado] = useState<"tecnico" | "corretor" | "cliente">("cliente");
-  const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">("landscape");
+  const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 850) {
+      return "clean";
+    }
+    return "landscape";
+  });
   const [bateria] = useState(98);
   const [horaAtual, setHoraAtual] = useState("09:41");
 
