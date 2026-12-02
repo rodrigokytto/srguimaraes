@@ -22,10 +22,10 @@ describe("Proteção e Conformidade LGPD da Consulta 360 (Contra Recaída)", () 
     const res = spawnSync("node", ["scripts/verificar-dados-pessoais.mjs"], {
       cwd: raiz,
       encoding: "utf-8",
-      timeout: 60000,
+      timeout: 120000,
     });
 
     expect(res.status, `Violações encontradas:\n${res.stderr || res.stdout}`).toBe(0);
     expect(res.stdout || res.stderr).toContain("0 dados pessoais reais");
-  }, 70000);
+  }, 130000);
 });

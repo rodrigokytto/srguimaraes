@@ -520,10 +520,19 @@ export default function AppTecnicoResolve() {
         </div>
       </div>
       {erro && (
-        <div className="op-aviso erro">
-          {erro}{" "}
+        <div
+          className="op-aviso erro"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "12px",
+            flexWrap: "wrap",
+          }}
+        >
+          <span>{erro}</span>
           {erro.startsWith("Entre") && (
-            <a href="/painel" className="op-botao sec">
+            <a href="/painel" className="op-botao sec" style={{ textDecoration: "none", display: "inline-block" }}>
               Entrar
             </a>
           )}

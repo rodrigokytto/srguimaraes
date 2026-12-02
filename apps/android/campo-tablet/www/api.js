@@ -1,0 +1,76 @@
+// Chamadas à plataforma. O app roda na mesma origem da plataforma (https://casanova.kytto.com.br), servido
+// de dentro do APK; por isso as rotas são relativas e não há CORS. Sem rede, as chamadas falham e o app avisa.
+
+const TEMPO_LIMITE = 20_000;
+
+class ErroApi extends Error {
+  constructor(mensagem, status = 0) {
+    super(mensagem);
+    this.status = status;
+  }
+}
+
+async function chamar(caminho, { metodo = "GET", corpo, token, tempo = TEMPO_LIMITE } = {}) {
+  const controle = new AbortController();
+  const timer = setTimeout(() => controle.abort(), tempo);
+  try {
+    const r = await fetch(caminho, {
+      method: metodo,
+      headers: {
+        ...(corpo ? { "content-type": "application/json" } : {}),
+        ...(token ? { authorization: `Bearer ${token}` } : {}),
+      },
+      body: corpo ? JSON.stringify(corpo) : undefined,
+      signal: controle.signal,
+      cache: "no-store",
+      credentials: "omit",
+    });
+    let dados = null;
+    try {
+      dados = await r.json();
+    } catch {
+      dados = null;
+    }
+    if (!r.ok) throw new ErroApi(dados?.erro ?? `A plataforma respondeu ${r.status}.`, r.status);
+    return dados;
+  } catch (e) {
+    if (e instanceof ErroApi) throw e;
+    throw new ErroApi(
+      controle.signal.aborted ? "A plataforma não respondeu a tempo." : "Sem conexão com a plataforma.",
+    );
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Confere se a plataforma responde de verdade (não basta o Wi-Fi estar ligado). */
+export async function plataformaNoAr() {
+  try {
+    await chamar("/saude", { tempo: 8000 });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const entrar = (usuario, senha, codigo) =>
+  chamar("/painel/entrar", {
+    metodo: "POST",
+    corpo: { site: "casanova", usuario, senha, ...(codigo ? { codigo } : {}) },
+    tempo: 8000,
+  });
+
+export const mudarPerfil = (token, perfil) =>
+  chamar("/painel/mudar-perfil", { metodo: "POST", token, corpo: { perfil } });
+
+export const agenda = (token) => chamar("/api/imobiliaria/app-campo/agenda", { token });
+
+export const resumoEquipe = (token, dias = 7) => chamar(`/api/imobiliaria/app-campo/resumo?dias=${dias}`, { token });
+
+export const sincronizar = (token, dispositivoId, registros) =>
+  chamar("/api/imobiliaria/app-campo/sincronizar", {
+    metodo: "POST",
+    token,
+    corpo: { dispositivoId, registros },
+    tempo: 60_000,
+  });
