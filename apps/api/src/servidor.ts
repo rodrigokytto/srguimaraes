@@ -669,6 +669,15 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "documentos.enviar",
       "pessoas.ler",
     ];
+  if (u.perfil === "vistoriador")
+    return [
+      "imobiliaria.ler",
+      "imobiliaria.imovel.gravar",
+      "imobiliaria.lead.ler",
+      "imobiliaria.lead.gravar",
+      "documentos.ler",
+      "documentos.enviar",
+    ];
   if (u.perfil === "vendedor") return ["imobiliaria.ler", "imobiliaria.imovel.gravar", "documentos.ler", "pessoas.ler"];
   if (u.perfil === "cliente") return ["imobiliaria.ler", "documentos.ler"];
   const leitura = [
@@ -1490,13 +1499,15 @@ app.post("/painel/entrar", async (req, reply) => {
         corpo.data.senha,
         corpo.data.codigo,
       )) ??
-      (await usuarios.autenticar(
-        site.tenantId,
-        "casanova",
-        corpo.data.usuario ?? "admin",
-        corpo.data.senha,
-        corpo.data.codigo,
-      )))
+      (site.chave !== "casanova"
+        ? await usuarios.autenticar(
+            site.tenantId,
+            "casanova",
+            corpo.data.usuario ?? "admin",
+            corpo.data.senha,
+            corpo.data.codigo,
+          )
+        : null))
     : null;
 
   // Primeiro acesso das contas mestres e do key user da Resolve: só com segredo do ambiente (Secret Manager).

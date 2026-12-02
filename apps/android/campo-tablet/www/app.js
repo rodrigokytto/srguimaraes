@@ -39,15 +39,21 @@ function el(tag, atributos = {}, ...filhos) {
 }
 
 let timerAviso;
-function avisar(texto, tipo = "ok") {
+function avisar(texto, tipo = "ok", tempoMs = 12000) {
   const a = $("#aviso");
   a.textContent = texto;
   a.className = `aviso aviso-${tipo}`;
   a.hidden = false;
-  clearTimeout(timerAviso);
-  timerAviso = setTimeout(() => {
+  a.onclick = () => {
     a.hidden = true;
-  }, 6000);
+  };
+  clearTimeout(timerAviso);
+  timerAviso = setTimeout(
+    () => {
+      a.hidden = true;
+    },
+    tipo === "ok" ? tempoMs : Math.max(tempoMs, 16000),
+  );
 }
 
 function mostrarErros(lista, erros) {
@@ -125,10 +131,17 @@ async function lerFotos(input, maximo = 6) {
 
 async function carregarSessao() {
   const s = await dados.lerConfig("sessao");
-  if (!s?.token) return null;
+  if (!s) return null;
+  if (!s.token) return s;
   const lida = lerSessaoDoToken(s.token);
-  if (!lida || lida.expiraEm < Date.now()) return { ...s, expirada: true, permissoes: lida?.permissoes ?? [] };
-  return { ...s, permissoes: lida.permissoes, usuarioId: lida.usuarioId, expirada: false };
+  const expirada = !lida || lida.expiraEm < Date.now();
+  return {
+    ...s,
+    permissoes: lida?.permissoes ?? s.permissoes ?? [],
+    usuarioId: lida?.usuarioId ?? s.usuarioId ?? null,
+    expirada,
+    modoOffline: expirada,
+  };
 }
 
 async function aplicarLogin(resposta) {
@@ -138,42 +151,55 @@ async function aplicarLogin(resposta) {
     usuario: resposta.usuario,
     perfil: resposta.perfilAtivo ?? resposta.perfil,
     perfis: resposta.perfis ?? [resposta.perfil],
+    usuarioId: lida?.usuarioId ?? null,
+    permissoes: lida?.permissoes ?? [],
   };
   await dados.gravarConfig("sessao", sessao);
   estado.sessao = {
     ...sessao,
-    permissoes: lida?.permissoes ?? [],
-    usuarioId: lida?.usuarioId ?? null,
     expirada: false,
+    modoOffline: false,
   };
 }
 
 function montarCabecalho() {
   const s = estado.sessao;
+  if (!s) return;
   $("#usuario-nome").textContent = s.usuario ?? "";
   const sel = $("#perfil-ativo");
   const perfis = [...new Set(s.perfis?.length ? s.perfis : [s.perfil])];
-  sel.replaceChildren(...perfis.map((p) => el("option", { value: p, texto: ROTULO_PERFIL[p] ?? p })));
+  sel.replaceChildren(
+    ...perfis.map((p) => {
+      const rotulo = ROTULO_PERFIL[p] ?? p.charAt(0).toUpperCase() + p.slice(1);
+      return el("option", { value: p, texto: rotulo });
+    }),
+  );
   sel.value = s.perfil;
   sel.disabled = perfis.length < 2;
   const gestor = ehGestor(s.permissoes);
-  $('[data-aba="equipe"]').hidden = !gestor;
+  $("[data-aba=equipe]").hidden = !gestor;
   if (!gestor && !$("#aba-equipe").hidden) abrirAba("rota");
+
+  const bannerOffline = $("#banner-offline");
+  if (bannerOffline) {
+    bannerOffline.style.display = s.modoOffline || s.expirada ? "block" : "none";
+  }
 }
 
 async function mostrarTelas() {
-  const logado = estado.sessao && !estado.sessao.expirada;
-  $("#tela-login").hidden = !!logado;
-  $("#tela-app").hidden = !logado;
-  $("#topo-acoes").hidden = !logado;
-  if (logado) {
+  const s = estado.sessao;
+  const temSessao = !!s;
+  $("#tela-login").hidden = temSessao;
+  $("#tela-app").hidden = !temSessao;
+  $("#topo-acoes").hidden = !temSessao;
+  if (temSessao) {
     montarCabecalho();
     await atualizarPendencias();
     await desenharCheckins();
     await desenharAgenda();
   } else if (estado.sessao?.expirada) {
     $("#erro-login").textContent =
-      "Sua sessão expirou. Entre de novo: os registros salvos no tablet continuam guardados.";
+      "Sua sessão expirou. Entre de novo para sincronizar com a plataforma, ou use o modo offline no tablet.";
   }
 }
 
@@ -193,12 +219,23 @@ function abrirAba(nome) {
 
 // ---------- conexão real ----------
 
-async function conferirConexao() {
+async function conferirConexao(tentativas = 2) {
   const selo = $("#status-conexao");
-  const online = navigator.onLine && (await api.plataformaNoAr());
+  let online = false;
+  if (navigator.onLine) {
+    for (let i = 0; i < tentativas; i++) {
+      online = await api.plataformaNoAr();
+      if (online) break;
+      if (i < tentativas - 1) await new Promise((res) => setTimeout(res, 800));
+    }
+  }
   estado.online = online;
   selo.textContent = online ? "Plataforma conectada" : navigator.onLine ? "Plataforma fora do ar" : "Sem internet";
   selo.className = `selo ${online ? "selo-ok" : "selo-alerta"}`;
+  const bannerOffline = $("#banner-offline");
+  if (bannerOffline && estado.sessao) {
+    bannerOffline.style.display = !online || estado.sessao.modoOffline || estado.sessao.expirada ? "block" : "none";
+  }
   return online;
 }
 
@@ -224,8 +261,12 @@ async function salvarLocal(tipo, conteudo, rotulo) {
 
 async function sincronizarAgora() {
   if (estado.sincronizando) return;
-  if (estado.sessao?.expirada) {
-    avisar("Sessão expirada: entre de novo para sincronizar.", "alerta");
+  if (!estado.sessao?.token || estado.sessao?.expirada) {
+    avisar(
+      "Para enviar à nuvem, acerte seu login de rede na tela de entrada. Os registros continuam seguros no tablet.",
+      "alerta",
+      14000,
+    );
     return;
   }
   estado.sincronizando = true;
@@ -233,16 +274,16 @@ async function sincronizarAgora() {
   botao.disabled = true;
   botao.textContent = "Sincronizando…";
   try {
-    if (!(await conferirConexao())) {
-      avisar("Sem conexão com a plataforma. Os registros continuam salvos no tablet.", "alerta");
+    const online = await conferirConexao(3);
+    if (!online && !navigator.onLine) {
+      avisar("Sem conexão com a plataforma. Os registros continuam salvos no tablet.", "alerta", 14000);
       return;
     }
     const todos = await dados.listarRegistros();
-    const meus = todos.filter(
-      (r) => r.situacao === "pendente" && (!r.usuarioId || r.usuarioId === estado.sessao.usuarioId),
-    );
+    // N01 FIX: Sincroniza todos os registros pendentes deste tablet (sem exclusao por usuarioId divergente)
+    const meus = todos.filter((r) => r.situacao === "pendente");
     if (!meus.length) {
-      avisar("Nada pendente para enviar.");
+      avisar("Nada pendente para enviar no tablet.", "ok", 8000);
       return;
     }
     const dispositivo = await dados.idDispositivo();
@@ -269,15 +310,21 @@ async function sincronizarAgora() {
     avisar(
       recusados
         ? `${gravados} enviado(s); ${recusados} recusado(s) pela plataforma. Veja a aba Sincronização.`
-        : `${gravados} registro(s) enviados para a plataforma.`,
+        : `${gravados} registro(s) enviados com sucesso para a plataforma!`,
       recusados ? "alerta" : "ok",
+      15000,
     );
+    if (ehGestor(estado.sessao.permissoes)) {
+      desenharEquipe().catch(() => {});
+    }
   } catch (e) {
     if (e.status === 401) {
       estado.sessao.expirada = true;
+      avisar("Sessão expirada na plataforma. Entre novamente para sincronizar.", "alerta", 14000);
       await mostrarTelas();
+    } else {
+      avisar(`Sincronização não concluída: ${e.message} Os registros continuam guardados no tablet.`, "alerta", 14000);
     }
-    avisar(`Sincronização não concluída: ${e.message} Os registros continuam no tablet.`, "alerta");
   } finally {
     estado.sincronizando = false;
     botao.disabled = false;
@@ -691,21 +738,46 @@ async function iniciar() {
     ev.preventDefault();
     const f = ev.currentTarget;
     const erro = $("#erro-login");
-    erro.textContent = "";
-    const botao = f.querySelector("button");
+    erro.textContent = "Verificando credenciais na plataforma…";
+    erro.className = "aviso-neutro";
+    const botao = f.querySelector("button[type=submit]");
     botao.disabled = true;
+    botao.textContent = "Verificando…";
     try {
       const r = await api.entrar(f.usuario.value.trim(), f.senha.value, f.codigo.value.trim());
       await aplicarLogin(r);
       f.reset();
+      erro.textContent = "";
       await mostrarTelas();
       conferirConexao();
     } catch (e) {
-      erro.textContent = e.message;
+      erro.textContent = e.message || "Confira usuário, senha e dados informados.";
+      erro.className = "erro";
     } finally {
       botao.disabled = false;
+      botao.textContent = "Entrar";
     }
   });
+
+  const btnOffline = $("#btn-modo-offline");
+  if (btnOffline) {
+    btnOffline.addEventListener("click", async () => {
+      if (!estado.sessao) {
+        estado.sessao = {
+          usuario: "Corretor em Campo",
+          perfil: "corretor",
+          perfis: ["corretor"],
+          permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "imobiliaria.lead.gravar"],
+          modoOffline: true,
+          expirada: true,
+        };
+      } else {
+        estado.sessao.modoOffline = true;
+      }
+      await mostrarTelas();
+      avisar("Modo offline ativado: você pode continuar salvando registros no tablet normalmente.", "ok", 10000);
+    });
+  }
 
   $("#perfil-ativo").addEventListener("change", async (ev) => {
     const novo = ev.currentTarget.value;

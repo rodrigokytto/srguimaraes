@@ -1,5 +1,5 @@
 {
-  "geradoEm": "2026-12-02T12:47:56Z",
+  "geradoEm": "2026-12-02T18:41:55Z",
   "apps": [
     {
       "app": "campo-tablet",
@@ -7,7 +7,7 @@
       "pacote": "br.com.kytto.casanova.campo",
       "versao": "5.4.0",
       "versaoCodigo": 50400,
-      "sha256": "177a301a30fe554e11d11095bfe8789fc114451cd473a412cf5237036f2d35eb",
+      "sha256": "bbc32aed391bbbdadc0f8578ddbf0b887f4eed55156563eb4b717a15c27620a5",
       "certificadoSha256": "e7a59e4c9db8e7be07b64f72453685cf73745e24af33d0f16e5b304e0c466f7d",
       "assinatura": "release"
     },

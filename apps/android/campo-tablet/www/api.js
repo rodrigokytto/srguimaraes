@@ -57,6 +57,7 @@ export const entrar = (usuario, senha, codigo) =>
   chamar("/painel/entrar", {
     metodo: "POST",
     corpo: { site: "casanova", usuario, senha, ...(codigo ? { codigo } : {}) },
+    tempo: 8000,
   });
 
 export const mudarPerfil = (token, perfil) =>
