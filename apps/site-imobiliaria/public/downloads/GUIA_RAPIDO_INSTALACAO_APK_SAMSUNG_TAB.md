@@ -54,13 +54,13 @@ Ao abrir o app **Casa Nova Campo** pela primeira vez:
 
 ## 3. CREDENCIAIS HOMOLOGADAS PARA TESTES E OPERAÇÃO (RBAC)
 
-O sistema conta com 3 perfis operacionais segregados com senha padrão corporativa **`#010203Verdao`**:
+O sistema conta com 3 perfis operacionais segregados com senha padrão corporativa **`(solicite ao administrador)`**:
 
 | Perfil de Acesso | Usuário / E-mail | Senha Padrão | Escopo de Acesso no Tablet |
 | :--- | :--- | :---: | :--- |
-| **👑 Administrador CNI (Total)** | `fichasedocumentos.cni@gmail.com`<br>*(ou alias `fichasedocumentos.cni`)* | `#010203Verdao` | Acesso total e irrestrito: Rota, Vistoria, Captação, Simulador, Clientes e painel gerencial de **Equipe / Auditoria**. |
-| **🏡 Corretor de Campo** | `corretor@casanova.com.br` | `#010203Verdao` | Rotas, visitas, formulário de captação, simulação habitacional Caixa e cadastro de clientes com LGPD. |
-| **📋 Vistoriador Pericial** | `vistoriador@casanova.com.br` | `#010203Verdao` | Focado em vistorias de entrada e saída, check-in GPS real e fotos periciais. Abas comerciais restritas. |
+| **👑 Administrador CNI (Total)** | `fichasedocumentos.cni@gmail.com`<br>*(ou alias `fichasedocumentos.cni`)* | `(solicite ao administrador)` | Acesso total e irrestrito: Rota, Vistoria, Captação, Simulador, Clientes e painel gerencial de **Equipe / Auditoria**. |
+| **🏡 Corretor de Campo** | `corretor@casanova.com.br` | `(solicite ao administrador)` | Rotas, visitas, formulário de captação, simulação habitacional Caixa e cadastro de clientes com LGPD. |
+| **📋 Vistoriador Pericial** | `vistoriador@casanova.com.br` | `(solicite ao administrador)` | Focado em vistorias de entrada e saída, check-in GPS real e fotos periciais. Abas comerciais restritas. |
 
 *Dica de Produtividade:* Na tela de login do aplicativo, há **botões de atalho rápido** que preenchem automaticamente o usuário e a senha de cada perfil para testes de homologação imediatos.
 
