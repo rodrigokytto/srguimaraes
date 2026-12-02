@@ -1096,6 +1096,20 @@ Gere um parecer executivo de alto nível profissional contendo:
             });
           return res.compra;
         }),
+      entregas: procedimentoComPermissao("construtora.ler")
+        .input(obraId)
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() => servico.entregasMateriais(ctx.tenantId, e.id, input.obraId));
+        }),
+      reprogramarEntrega: procedimentoComPermissao("construtora.orcar")
+        .input(id.extend({ entregaPrevista: data, motivo }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return regra(() =>
+            servico.reprogramarEntrega(ctx.tenantId, e.id, autor(ctx), input.id, input.entregaPrevista, input.motivo),
+          );
+        }),
       receber: procedimentoComPermissao("construtora.orcar")
         .input(id.extend({ documento: documentoEntrada, data: data.optional() }))
         .mutation(async ({ ctx, input }) => {

@@ -2143,6 +2143,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const etapa = aprovado?.etapas.find((e) => e.id === etapaId) ?? aprovado?.etapas[0];
   const nomeEtapa = (id: string) => aprovado?.etapas.find((e) => e.id === id)?.nome ?? "—";
   const recarregar = () => {
+    entregas.recarregar();
     compras.recarregar();
     ind.recarregar();
   };
@@ -2169,6 +2170,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             : null,
           recebida,
           justificativaEstouro: texto(f, "justificativaEstouro") || undefined,
+          entregaPrevista: recebida ? null : texto(f, "entregaPrevista") || null,
         });
       },
       recebida ? "Custo lançado na etapa." : "Pedido registrado; vira custo quando a nota chegar.",
@@ -2178,6 +2180,19 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       form.reset();
       recarregar();
     }
+  };
+  const entregas = useCarregar(async () => api.construtora.compras.entregas.query({ obraId: obra.id }), [obra.id]);
+  const reprogramar = (id: string, atual: string | null | undefined) => {
+    const nova = window.prompt("Nova previsão de entrega (AAAA-MM-DD)", atual ?? "");
+    if (!nova) return;
+    const porque = window.prompt("Motivo da mudança de data");
+    if (!porque) return;
+    void acao
+      .executar(
+        () => api.construtora.compras.reprogramarEntrega.mutate({ id, entregaPrevista: nova.trim(), motivo: porque }),
+        "Previsão de entrega atualizada.",
+      )
+      .then((ok) => ok && recarregar());
   };
   const receber = (id: string) => {
     const numeroDoc = window.prompt("Número da nota ou documento");
@@ -2302,6 +2317,12 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             />{" "}
             Já recebida (lançar como custo)
           </label>
+          {!recebida && (
+            <label>
+              Previsão de entrega do material
+              <input name="entregaPrevista" type="date" min={resumo.hoje} />
+            </label>
+          )}
           <label className="inteiro">
             Justificativa de estouro (só se a compra passar do orçado da etapa)
             <input
@@ -2318,6 +2339,91 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
           </div>
         </form>
       )}
+      <div className="grupo-cartao">
+        <h2>Entregas de material</h2>
+        {entregas.erro ? (
+          <Erro mensagem={entregas.erro} tentar={entregas.recarregar} />
+        ) : !entregas.dados ? (
+          <Carregando texto="Carregando entregas…" />
+        ) : (
+          <>
+            <p className="grupo-ajuda">
+              {entregas.dados.resumo.pendentes} pedido(s) aguardando entrega · {entregas.dados.resumo.atrasadas}{" "}
+              atrasado(s)
+              {entregas.dados.resumo.atrasadas > 0 && ` (${reais(entregas.dados.resumo.valorAtrasadoCentavos)})`} ·{" "}
+              {entregas.dados.resumo.venceHoje} para hoje · {entregas.dados.resumo.semPrevisao} sem previsão
+            </p>
+            {entregas.dados.pendentes.length === 0 ? (
+              <Vazio>Nenhum pedido aguardando entrega.</Vazio>
+            ) : (
+              <Tabela titulo="Pedidos aguardando entrega">
+                <thead>
+                  <tr>
+                    <th scope="col">Nº</th>
+                    <th scope="col">Material</th>
+                    <th scope="col">Fornecedor</th>
+                    <th scope="col">Previsão</th>
+                    <th scope="col">Situação</th>
+                    <th scope="col">Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entregas.dados.pendentes.map((p) => (
+                    <tr key={p.id} className={p.situacao === "atrasada" ? "otica-atrasada" : ""}>
+                      <td className="num">{p.numero}</td>
+                      <td>{p.descricao}</td>
+                      <td>{p.fornecedor.nome ?? "Cadastro"}</td>
+                      <td>{p.entregaPrevista ? p.entregaPrevista.split("-").reverse().join("/") : "—"}</td>
+                      <td>
+                        {p.situacao === "atrasada"
+                          ? `atrasada ${p.diasAtraso} dia(s)`
+                          : p.situacao === "vence_hoje"
+                            ? "chega hoje"
+                            : p.situacao === "sem_previsao"
+                              ? "sem previsão"
+                              : "no prazo"}
+                      </td>
+                      <td>
+                        {resumo.permissoes.orcar && (
+                          <button
+                            type="button"
+                            className="plat-botao sec peq"
+                            onClick={() => reprogramar(p.id, p.entregaPrevista)}
+                          >
+                            Mudar previsão
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            )}
+            {entregas.dados.pontualidade.length > 0 && (
+              <Tabela titulo="Pontualidade por fornecedor">
+                <thead>
+                  <tr>
+                    <th scope="col">Fornecedor</th>
+                    <th scope="col">Entregas com previsão</th>
+                    <th scope="col">No prazo</th>
+                    <th scope="col">Atraso médio</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entregas.dados.pontualidade.map((f) => (
+                    <tr key={f.fornecedor}>
+                      <td>{f.fornecedor}</td>
+                      <td className="num">{f.entregas}</td>
+                      <td className="num">{`${f.pontualidadePct.toLocaleString("pt-BR")}%`}</td>
+                      <td className="num">{`${f.atrasoMedioDias.toLocaleString("pt-BR")} dia(s)`}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Tabela>
+            )}
+          </>
+        )}
+      </div>
       <div className="grupo-cartao">
         <h2>Compras da obra</h2>
         {acao.avisos}

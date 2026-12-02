@@ -4,6 +4,7 @@ import type { z } from "zod";
 import { avaliarCompraNoOrcamento, CONTROLE_ORCAMENTO_PADRAO, controleOrcamentario } from "./controle-orcamentario.js";
 import { calcularCpm, ErroCronograma } from "./cpm.ts";
 import { diasEntre, hojeCuiaba, maiorData, mesDe, somarDias, somarMeses } from "./datas.ts";
+import { painelEntregas } from "./entrega-materiais.js";
 import { calcularEvm, curvaS, type IndicadoresEvm } from "./evm.ts";
 import {
   type ComponentesBdi,
@@ -24,6 +25,7 @@ import {
   compraEntrada,
   condicoesEntrada,
   type Diario,
+  data,
   diarioEntrada,
   documentoEntrada,
   ErroConstrutora,
@@ -36,6 +38,7 @@ import {
   type Medicao,
   type MudancaPrazo,
   medicaoEntrada,
+  motivo,
   type Obra,
   type Orcamento,
   obraEntrada,
@@ -896,6 +899,9 @@ export class ServicoConstrutora {
         recebidaEm: d.recebida ? agora : null,
         canceladaEm: null,
         motivoCancelamento: null,
+        entregaPrevista: d.recebida ? null : d.entregaPrevista,
+        recebidaNaData: d.recebida ? d.data : null,
+        reprogramacoesEntrega: [],
         orcamento: {
           situacao: avaliacao.situacao,
           consumoPct: avaliacao.consumoPct,
@@ -923,6 +929,7 @@ export class ServicoConstrutora {
       c.documento = doc;
       if (data) c.data = data;
       c.recebidaEm = this.instante();
+      c.recebidaNaData = this.hoje();
       await tx.salvar("compra", c.id, empresa, c);
       return { compra: c, mudou: true };
     });
@@ -936,6 +943,39 @@ export class ServicoConstrutora {
       c.motivoCancelamento = motivo;
       await tx.salvar("compra", c.id, empresa, c);
       return c;
+    });
+  }
+
+  /** Muda a previsão de entrega de um pedido, guardando de onde veio, para onde foi e o motivo. */
+  async reprogramarEntrega(
+    tenant: string,
+    empresa: string,
+    autor: string,
+    id: string,
+    novaData: string,
+    motivoTexto: string,
+  ) {
+    const nova = data.parse(novaData);
+    const m = motivo.parse(motivoTexto);
+    return this.repo.transacao(tenant, async (tx) => {
+      const c = await this.registroDaObra<Compra>(tx, "compra", empresa, id, "Compra");
+      if (c.status !== "pedido") throw new ErroConstrutora("Só pedido em aberto tem entrega a reprogramar.");
+      if ((c.entregaPrevista ?? null) === nova) return c;
+      c.reprogramacoesEntrega = [
+        ...(c.reprogramacoesEntrega ?? []),
+        { de: c.entregaPrevista ?? null, para: nova, motivo: m, autor, em: this.instante() },
+      ];
+      c.entregaPrevista = nova;
+      await tx.salvar("compra", c.id, empresa, c);
+      return c;
+    });
+  }
+  /** Painel de entregas de material da obra: pendentes, atrasadas e pontualidade por fornecedor. */
+  async entregasMateriais(tenant: string, empresa: string, obraId: string) {
+    return this.repo.transacao(tenant, async (tx) => {
+      await this.obra(tx, empresa, obraId);
+      const compras = await this.doObra<Compra>(tx, "compra", empresa, obraId);
+      return painelEntregas(compras, this.hoje());
     });
   }
 
