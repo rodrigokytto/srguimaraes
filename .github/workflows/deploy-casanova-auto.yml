@@ -118,7 +118,7 @@ jobs:
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_LEITOR_FOTOS=vertex:avd-uisa-sistema-vision/us-central1:gemini-1.5-flash,FICHASEDOCUMENTOS_SENHA=#010203Verdao" \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_LEITOR_FOTOS=vertex:avd-uisa-sistema-vision/us-central1:gemini-1.5-flash" \
             --no-traffic \
             --tag=candidata \
             --quiet

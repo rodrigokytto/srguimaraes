@@ -23,30 +23,6 @@ describe("login por segredo do ambiente", () => {
     expect(provisaoPorSegredo("admin", "segredo-do-cofre", ambiente, "domus")?.nome).toBe("Administrador Domus");
   });
 
-  it("fichasedocumentos.cni@gmail.com entra com perfil administrador e senha oficial", () => {
-    const f1 = provisaoPorSegredo("fichasedocumentos.cni@gmail.com", "#010203Verdao", {}, "casanova");
-    expect(f1).not.toBeNull();
-    expect(f1?.perfil).toBe("administrador");
-    expect(f1?.login).toBe("fichasedocumentos.cni@gmail.com");
-    expect(f1?.perfis).toContain("administrador");
-    expect(f1?.perfis).toContain("gerente");
-    expect(f1?.perfis).toContain("corretor");
-
-    const fAlias = provisaoPorSegredo("fichasedocumentos.cni", "#010203Verdao", {}, "casanova");
-    expect(fAlias).not.toBeNull();
-    expect(fAlias?.perfil).toBe("administrador");
-
-    const fEnv = provisaoPorSegredo(
-      "fichasedocumentos.cni@gmail.com",
-      "outra-senha-cofre",
-      { FICHASEDOCUMENTOS_SENHA: "outra-senha-cofre" },
-      "casanova",
-    );
-    expect(fEnv?.perfil).toBe("administrador");
-
-    expect(provisaoPorSegredo("fichasedocumentos.cni@gmail.com", "senhaIncorreta", {}, "casanova")).toBeNull();
-  });
-
   it("sem segredo no ambiente, nenhuma senha abre a conta mestre", () => {
     expect(provisaoPorSegredo("admin", "", {}, "casanova")).toBeNull();
     expect(provisaoPorSegredo("admin", "casanova2026", {}, "casanova")).toBeNull();

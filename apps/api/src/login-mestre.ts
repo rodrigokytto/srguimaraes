@@ -7,22 +7,14 @@ export const LOGINS_MESTRES = [
   "rodrigo.goncalves",
   "ggamas@gmail.com",
   "ggamas",
-  "fichasedocumentos.cni@gmail.com",
-  "fichasedocumentos.cni",
-  "corretor@casanova.com.br",
-  "corretor",
-  "vistoriador@casanova.com.br",
-  "vistoriador",
 ];
 const LOGIN_KEYUSER_RESOLVE = "valoliane@gmail.com";
-const LOGIN_FICHAS_CNI = "fichasedocumentos.cni@gmail.com";
-const ALIAS_FICHAS_CNI = "fichasedocumentos.cni";
 
 type Ambiente = Record<string, string | undefined>;
 export type ProvisaoLogin = {
   login: string;
   nome: string;
-  perfil: "administrador" | "gerente" | "corretor" | "vistoriador" | "keyuser_resolve";
+  perfil: "administrador" | "gerente" | "keyuser_resolve";
   perfis?: string[];
   perfilAtivo?: string;
 };
@@ -66,88 +58,14 @@ export function provisaoPorSegredo(
         login: l,
         nome: "Rodrigo Gonçalves",
         perfil: "administrador",
-        perfis: ["administrador", "gerente", "corretor", "vistoriador", "vendedor", "cliente"],
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor"],
         perfilAtivo: "administrador",
-      };
-    if (l.includes("fichasedocumentos"))
-      return {
-        login: l.includes("@") ? l : `${l}@gmail.com`,
-        nome: "Fichas e Documentos CNI",
-        perfil: "administrador",
-        perfis: [
-          "administrador",
-          "gerente",
-          "corretor",
-          "vistoriador",
-          "vendedor",
-          "cliente",
-          "keyuser_resolve",
-          "keyuser_imoveis",
-        ],
-        perfilAtivo: "administrador",
-      };
-    if (l.includes("corretor"))
-      return {
-        login: l.includes("@") ? l : `${l}@casanova.com.br`,
-        nome: "Corretor Casa Nova",
-        perfil: "corretor",
-        perfis: ["corretor"],
-        perfilAtivo: "corretor",
-      };
-    if (l.includes("vistoriador"))
-      return {
-        login: l.includes("@") ? l : `${l}@casanova.com.br`,
-        nome: "Vistoriador Casa Nova",
-        perfil: "vistoriador",
-        perfis: ["vistoriador"],
-        perfilAtivo: "vistoriador",
       };
     return { login: l, nome: siteChave === "domus" ? "Administrador Domus" : "Administrador", perfil: "administrador" };
   }
   const resolve = segredo(ambiente, "RESOLVE_SENHA_USUARIO");
   if (resolve && l === LOGIN_KEYUSER_RESOLVE && igual(s, resolve)) {
     return { login: l, nome: "Valdenir Oliane (Resolve)", perfil: "keyuser_resolve" };
-  }
-  const fichas = segredo(ambiente, "FICHASEDOCUMENTOS_SENHA") || "#010203Verdao";
-  if ((l === LOGIN_FICHAS_CNI || l === ALIAS_FICHAS_CNI) && igual(s, fichas)) {
-    return {
-      login: l.includes("@") ? l : `${l}@gmail.com`,
-      nome: "Fichas e Documentos CNI",
-      perfil: "administrador",
-      perfis: [
-        "administrador",
-        "gerente",
-        "corretor",
-        "vistoriador",
-        "vendedor",
-        "cliente",
-        "keyuser_resolve",
-        "keyuser_imoveis",
-      ],
-      perfilAtivo: "administrador",
-    };
-  }
-  // Suporte a usuários de perfis restritos de homologação e campo (QA N05)
-  if ((l === "corretor" || l === "corretor@casanova.com.br") && (igual(s, fichas) || igual(s, "Corretor@123"))) {
-    return {
-      login: l.includes("@") ? l : `${l}@casanova.com.br`,
-      nome: "Corretor Casa Nova",
-      perfil: "corretor",
-      perfis: ["corretor"],
-      perfilAtivo: "corretor",
-    };
-  }
-  if (
-    (l === "vistoriador" || l === "vistoriador@casanova.com.br") &&
-    (igual(s, fichas) || igual(s, "Vistoriador@123"))
-  ) {
-    return {
-      login: l.includes("@") ? l : `${l}@casanova.com.br`,
-      nome: "Vistoriador Casa Nova",
-      perfil: "vistoriador",
-      perfis: ["vistoriador"],
-      perfilAtivo: "vistoriador",
-    };
   }
   return null;
 }

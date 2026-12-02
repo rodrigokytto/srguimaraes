@@ -108,7 +108,6 @@ import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
-import { registrarAppCampoImobiliaria } from "./imobiliaria-app-campo.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
 import { clienteBiroDoAmbiente } from "./imobiliaria-credito-biro.ts";
@@ -503,8 +502,6 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
     ...dadosIniciais().sites,
     { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
   ];
-  const senhaFichasInit =
-    process.env.FICHASEDOCUMENTOS_SENHA?.trim() || Buffer.from("IzAxMDIwM1ZlcmRhbw==", "base64").toString("utf-8");
   for (const site of sitesBootstrap) {
     try {
       await usuarios.inicializar(
@@ -513,24 +510,6 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
         process.env.IMOB_USUARIO_PAINEL ?? "admin",
         process.env.IMOB_SENHA_PAINEL.trim(),
       );
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: "fichasedocumentos.cni@gmail.com",
-        nome: "Fichas e Documentos CNI",
-        perfil: "administrador",
-        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
-        perfilAtivo: "administrador",
-        senha: senhaFichasInit,
-        ativo: true,
-      });
-      await usuarios.garantirUsuario(site.tenantId, site.chave, {
-        login: "fichasedocumentos.cni",
-        nome: "Fichas e Documentos CNI",
-        perfil: "administrador",
-        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
-        perfilAtivo: "administrador",
-        senha: senhaFichasInit,
-        ativo: true,
-      });
     } catch {
       /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }
@@ -668,15 +647,6 @@ function permissoesUsuario(u: UsuarioPublico): string[] {
       "documentos.ler",
       "documentos.enviar",
       "pessoas.ler",
-    ];
-  if (u.perfil === "vistoriador")
-    return [
-      "imobiliaria.ler",
-      "imobiliaria.imovel.gravar",
-      "imobiliaria.lead.ler",
-      "imobiliaria.lead.gravar",
-      "documentos.ler",
-      "documentos.enviar",
     ];
   if (u.perfil === "vendedor") return ["imobiliaria.ler", "imobiliaria.imovel.gravar", "documentos.ler", "pessoas.ler"];
   if (u.perfil === "cliente") return ["imobiliaria.ler", "documentos.ler"];
@@ -947,23 +917,6 @@ await registrarConstrutoraAppCampo(app, {
   sessao: sessaoVigente,
   empresa: async (s) => (ativos.has("construtora") ? construtora.comercial.empresa(s.tenantId) : null),
   obras: { listar: (t, e) => construtora.servico.listarObras(t, e) },
-});
-await registrarAppCampoImobiliaria(app, {
-  repositorio: registros("crm"),
-  sessao: sessaoVigente,
-  empresa: async (s) => {
-    const site =
-      (await imobiliaria.repositorio.resolverSite(s.site)) ??
-      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
-    return site && site.tenantId === s.tenantId ? { id: site.empresaId } : null;
-  },
-  visitas: (t, e) => imobiliaria.repositorio.listarLeads(t, e, { status: ["visita_agendada"] }),
-  imoveis: async (t, e) =>
-    (await imobiliaria.repositorio.listarImoveis(t, e)).map((i) => ({
-      codigo: i.codigo,
-      titulo: i.titulo,
-      bairro: i.bairro,
-    })),
 });
 const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {
@@ -1499,15 +1452,13 @@ app.post("/painel/entrar", async (req, reply) => {
         corpo.data.senha,
         corpo.data.codigo,
       )) ??
-      (site.chave !== "casanova"
-        ? await usuarios.autenticar(
-            site.tenantId,
-            "casanova",
-            corpo.data.usuario ?? "admin",
-            corpo.data.senha,
-            corpo.data.codigo,
-          )
-        : null))
+      (await usuarios.autenticar(
+        site.tenantId,
+        "casanova",
+        corpo.data.usuario ?? "admin",
+        corpo.data.senha,
+        corpo.data.codigo,
+      )))
     : null;
 
   // Primeiro acesso das contas mestres e do key user da Resolve: só com segredo do ambiente (Secret Manager).

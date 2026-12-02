@@ -1,4 +1,5 @@
 import {
+  Apple,
   BatteryCharging,
   Building,
   Calculator,
@@ -29,8 +30,6 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { DownloadApk } from "../components/DownloadApk";
-import { DESCRICAO_APP } from "../lib/apps-android";
 import { inscreverEventoInterno, publicarEventoInterno } from "../lib/barramentoEventosResolve";
 import { CATALOGO_PWAS_IPHONE } from "../portal/PainelVistoriasCliente";
 import "./aplicativos-samsung.css";
@@ -206,16 +205,11 @@ const IMOVEIS_PADRAO: ImovelMinimal[] = [
 ];
 
 export default function PaginaAplicativosAndroid() {
-  const [abaPrincipal, setAbaPrincipal] = useState<"emulador" | "downloads" | "pwas_iphone" | "arquitetura">(
-    "emulador",
-  );
+  const [abaPrincipal, setAbaPrincipal] = useState<
+    "downloads" | "manuais" | "pwas_iphone" | "emulador" | "arquitetura"
+  >("downloads");
   const [appSelecionado, setAppSelecionado] = useState<"tecnico" | "corretor" | "cliente">("cliente");
-  const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 850) {
-      return "clean";
-    }
-    return "landscape";
-  });
+  const [orientacao, setOrientacao] = useState<"landscape" | "portrait" | "clean">("landscape");
   const [bateria] = useState(98);
   const [horaAtual, setHoraAtual] = useState("09:41");
 
@@ -663,12 +657,12 @@ export default function PaginaAplicativosAndroid() {
               position: "fixed",
               top: "20px",
               right: "20px",
-              background: "#0f172a",
-              color: "#f8fafc",
+              background: "#183e4c",
+              color: "#ffffff",
               padding: "12px 18px",
               borderRadius: "12px",
-              boxShadow: "0 12px 30px rgba(0,0,0,0.6)",
-              border: "1px solid rgba(56, 189, 248, 0.4)",
+              boxShadow: "0 12px 30px rgba(24, 62, 76, 0.25)",
+              border: "1px solid #0080a9",
               zIndex: 9999,
               display: "flex",
               alignItems: "center",
@@ -677,7 +671,7 @@ export default function PaginaAplicativosAndroid() {
               fontWeight: 600,
             }}
           >
-            <Sparkles size={16} color="#38bdf8" />
+            <Sparkles size={16} color="#ffffff" />
             {notificacaoAtiva}
           </div>
         )}
@@ -685,43 +679,52 @@ export default function PaginaAplicativosAndroid() {
         {/* Cabeçalho Minimalista */}
         <div className="samsung-hero">
           <div className="samsung-badge-pill">
-            <Sparkles size={14} color="#38bdf8" />
-            Design Minimalista · Persistência Local · Cérebro Casito IA
+            <Sparkles size={14} color="#0080a9" />
+            Tecnologia Móvel Oficial · Casa Nova Imóveis & Kytto
           </div>
           <h1>
-            Aplicativos Móveis & <span className="samsung-gradient-text">Casito IA</span>
+            Central de Aplicativos & <span className="samsung-gradient-text">Manuais Oficiais</span>
           </h1>
           <p className="samsung-hero-desc">
-            Experiência minimalista de leitura rápida e operação contínua em campo para o{" "}
-            <strong style={{ color: "#10b981" }}>App do Cliente (Autovistoria IA)</strong>,{" "}
-            <strong style={{ color: "#38bdf8" }}>Técnico Resolve</strong> e{" "}
-            <strong style={{ color: "#34d399" }}>Corretor Casa Nova</strong>, via APK Android/Tablet e PWA iPhone/iOS.
+            Soluções móveis homologadas para iPhone, iPad, Android e Tablets — Autovistoria com IA, Showroom Digital,
+            Simulador Caixa e Manuais Técnicos no Padrão ABNT A4 para o{" "}
+            <strong style={{ color: "#0080a9" }}>App do Cliente (Autovistoria IA)</strong>,{" "}
+            <strong style={{ color: "#005f7e" }}>Corretor Casa Nova</strong> e{" "}
+            <strong style={{ color: "#183e4c" }}>Técnico Resolve</strong>.
           </p>
 
           <div className="samsung-nav-tabs">
-            <button
-              type="button"
-              className={`samsung-tab-btn ${abaPrincipal === "emulador" ? "active" : ""}`}
-              onClick={() => setAbaPrincipal("emulador")}
-            >
-              <Tablet size={16} />
-              Experiência Interativa & IA
-            </button>
             <button
               type="button"
               className={`samsung-tab-btn ${abaPrincipal === "downloads" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("downloads")}
             >
               <Download size={16} />
-              Baixar APKs (.apk) & QR Code
+              Aplicativos & Downloads
+            </button>
+            <button
+              type="button"
+              className={`samsung-tab-btn ${abaPrincipal === "manuais" ? "active" : ""}`}
+              onClick={() => setAbaPrincipal("manuais")}
+            >
+              <FileText size={16} />
+              Manuais Oficiais ABNT (PDF)
             </button>
             <button
               type="button"
               className={`samsung-tab-btn ${abaPrincipal === "pwas_iphone" ? "active" : ""}`}
               onClick={() => setAbaPrincipal("pwas_iphone")}
             >
-              <ClipboardCheck size={16} />
-              PWAs para iPhone / iOS (Links)
+              <Apple size={16} />
+              Apple App Store & iPhone (iOS)
+            </button>
+            <button
+              type="button"
+              className={`samsung-tab-btn ${abaPrincipal === "emulador" ? "active" : ""}`}
+              onClick={() => setAbaPrincipal("emulador")}
+            >
+              <Tablet size={16} />
+              Simulador Web (Demonstração)
             </button>
             <button
               type="button"
@@ -729,7 +732,7 @@ export default function PaginaAplicativosAndroid() {
               onClick={() => setAbaPrincipal("arquitetura")}
             >
               <ShieldCheck size={16} />
-              Engenharia & Cérebro IA
+              Segurança & Tecnologia
             </button>
           </div>
         </div>
@@ -807,7 +810,7 @@ export default function PaginaAplicativosAndroid() {
                     <div className="status-bar-left">
                       <span>{horaAtual}</span>
                       <span>·</span>
-                      <span style={{ color: appSelecionado === "tecnico" ? "#38bdf8" : "#34d399" }}>
+                      <span style={{ color: appSelecionado === "tecnico" ? "#005f7e" : "#0080a9", fontWeight: 700 }}>
                         {appSelecionado === "tecnico"
                           ? "Resolve Técnico IA"
                           : appSelecionado === "cliente"
@@ -816,7 +819,7 @@ export default function PaginaAplicativosAndroid() {
                       </span>
                     </div>
                     <div className="status-bar-right">
-                      <Wifi size={12} color="#38bdf8" />
+                      <Wifi size={12} color="#0080a9" />
                       <span className="status-battery-icon">
                         <BatteryCharging size={13} /> {bateria}%
                       </span>
@@ -832,12 +835,12 @@ export default function PaginaAplicativosAndroid() {
                         className="app-internal-header corretor"
                         style={{
                           background: "linear-gradient(135deg, #0080A9 0%, #005f7d 60%, #183e4c 100%)",
-                          borderBottom: "1px solid rgba(56, 189, 248, 0.35)",
+                          borderBottom: "1px solid rgba(0, 128, 169, 0.25)",
                         }}
                       >
                         <div className="app-brand-info">
                           <h2>
-                            <ClipboardCheck size={17} color="#38bdf8" />
+                            <ClipboardCheck size={17} color="#ffffff" />
                             Casa Nova Cliente · Autovistoria Digital & Portal IA
                           </h2>
                           <p>
@@ -848,16 +851,21 @@ export default function PaginaAplicativosAndroid() {
                         <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                           <a
                             href="/cliente?aba=vistorias"
-                            className="emul-btn emul-btn-success"
-                            style={{ textDecoration: "none", background: "#0080A9", borderColor: "#38bdf8" }}
+                            className="emul-btn"
+                            style={{ textDecoration: "none", background: "#ffffff", color: "#0080A9", fontWeight: 700 }}
                           >
                             Abrir App do Cliente Real (/cliente?aba=vistorias)
                           </a>
                           <a
                             href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
                             download="CasaNovaCliente_VistoriaIA_v3.5.apk"
-                            className="emul-btn emul-btn-ai-emerald"
-                            style={{ textDecoration: "none" }}
+                            className="emul-btn"
+                            style={{
+                              textDecoration: "none",
+                              background: "rgba(255,255,255,0.2)",
+                              color: "#ffffff",
+                              border: "1px solid rgba(255,255,255,0.4)",
+                            }}
                           >
                             <Download size={13} /> Baixar APK Cliente (.apk)
                           </a>
@@ -899,29 +907,56 @@ export default function PaginaAplicativosAndroid() {
                       <div className="tablet-screen-body">
                         <div className="emul-grid-3" style={{ marginBottom: "14px" }}>
                           <div className="emul-card">
-                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Escore de Conservação IA</div>
-                            <div style={{ fontSize: "20px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: "#64748b",
+                                fontWeight: 600,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Escore de Conservação IA
+                            </div>
+                            <div style={{ fontSize: "20px", fontWeight: 800, color: "#0080a9", marginTop: "4px" }}>
                               9.4 / 10 (Excelente)
                             </div>
-                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
                               Imóvel CA2588 · Jardim Tarumã · Fotos SHA-256 e GPS
                             </div>
                           </div>
                           <div className="emul-card">
-                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Comparativo Antes x Depois</div>
-                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: "#64748b",
+                                fontWeight: 600,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Comparativo Antes x Depois
+                            </div>
+                            <div style={{ fontSize: "18px", fontWeight: 800, color: "#0080a9", marginTop: "4px" }}>
                               Lei 8.245/91 (Art. 23, III)
                             </div>
-                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
                               3 Idênticos · 1 Desgaste Natural · 0 Avarias
                             </div>
                           </div>
                           <div className="emul-card">
-                            <div style={{ fontSize: "11px", color: "#94a3b8" }}>Assinatura Touch & PDF</div>
-                            <div style={{ fontSize: "18px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                            <div
+                              style={{
+                                fontSize: "11px",
+                                color: "#64748b",
+                                fontWeight: 600,
+                                textTransform: "uppercase",
+                              }}
+                            >
+                              Assinatura Touch & PDF
+                            </div>
+                            <div style={{ fontSize: "18px", fontWeight: 800, color: "#15803d", marginTop: "4px" }}>
                               {assinadoNoEmulador ? "✓ Assinado & Selado" : "Pendente Touch"}
                             </div>
-                            <div style={{ fontSize: "11px", color: "#cbd5e1", marginTop: "4px" }}>
+                            <div style={{ fontSize: "11px", color: "#475569", marginTop: "4px" }}>
                               Protocolo VIST-2026-CN-0142 · PAdES / ICP-Brasil A4
                             </div>
                           </div>
@@ -930,10 +965,10 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCliente === "vistoria_ia" && (
                           <div className="emul-card" style={{ marginBottom: "14px" }}>
                             <div className="emul-card-header">
-                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                              <span className="emul-card-title" style={{ color: "#183e4c" }}>
                                 📋 Checklist Fotográfico por Cômodo · Casa Alto Padrão Jardim Tarumã (CA2588)
                               </span>
-                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                              <span style={{ fontSize: "11px", color: "#15803d", fontWeight: 700 }}>
                                 Energisa: 14.850 kWh · SAMAE: 428 m³
                               </span>
                             </div>
@@ -971,40 +1006,50 @@ export default function PaginaAplicativosAndroid() {
                                 <div
                                   key={c.nome}
                                   style={{
-                                    background: "rgba(0, 128, 169, 0.08)",
-                                    border: "1px solid rgba(56, 189, 248, 0.25)",
-                                    borderRadius: "8px",
-                                    padding: "12px",
+                                    background: "#f0f9ff",
+                                    border: "1px solid #bae6fd",
+                                    borderRadius: "10px",
+                                    padding: "14px",
                                   }}
                                 >
                                   <div
                                     style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}
                                   >
-                                    <strong style={{ color: "#f8fafc", fontSize: "13px" }}>{c.nome}</strong>
-                                    <span style={{ color: "#38bdf8", fontSize: "12px", fontWeight: 800 }}>
+                                    <strong style={{ color: "#183e4c", fontSize: "13px" }}>{c.nome}</strong>
+                                    <span style={{ color: "#0080a9", fontSize: "12px", fontWeight: 800 }}>
                                       IA {c.nota}
                                     </span>
                                   </div>
                                   <div
-                                    style={{ fontSize: "11px", color: "#34d399", marginTop: "3px", fontWeight: 700 }}
+                                    style={{ fontSize: "11px", color: "#15803d", marginTop: "3px", fontWeight: 700 }}
                                   >
                                     ✓ {c.status}
                                   </div>
-                                  <p style={{ fontSize: "11.5px", color: "#cbd5e1", margin: "5px 0" }}>{c.desc}</p>
+                                  <p
+                                    style={{ fontSize: "11.5px", color: "#475569", margin: "5px 0", lineHeight: 1.45 }}
+                                  >
+                                    {c.desc}
+                                  </p>
                                   <div
                                     style={{
                                       display: "flex",
                                       justifyContent: "space-between",
                                       alignItems: "center",
                                       fontSize: "10.5px",
-                                      color: "#94a3b8",
+                                      color: "#64748b",
                                     }}
                                   >
                                     <span>🔒 SHA-256: {c.hash}</span>
                                     <button
                                       type="button"
                                       className="emul-btn emul-btn-secondary"
-                                      style={{ padding: "3px 8px", fontSize: "10.5px" }}
+                                      style={{
+                                        padding: "4px 10px",
+                                        fontSize: "11px",
+                                        borderColor: "#0080a9",
+                                        color: "#0080a9",
+                                        fontWeight: 600,
+                                      }}
                                       onClick={() => {
                                         setComodoClienteIdx(idx);
                                         setSubTabCliente("comparador");
@@ -1019,8 +1064,8 @@ export default function PaginaAplicativosAndroid() {
                             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
                               <a
                                 href="/cliente?aba=vistorias"
-                                className="emul-btn emul-btn-success"
-                                style={{ textDecoration: "none", background: "#0080A9" }}
+                                className="emul-btn emul-btn-primary"
+                                style={{ textDecoration: "none" }}
                               >
                                 📋 Abrir Autovistoria Completa no Portal (/cliente?aba=vistorias)
                               </a>
@@ -1038,7 +1083,7 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCliente === "comparador" && (
                           <div className="emul-card" style={{ marginBottom: "14px" }}>
                             <div className="emul-card-header">
-                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                              <span className="emul-card-title" style={{ color: "#183e4c" }}>
                                 ⚖️ Comparador Visual Antes (Entrada) x Depois (Saída) com Slider IA
                               </span>
                               <div style={{ display: "flex", gap: "6px" }}>
@@ -1066,7 +1111,7 @@ export default function PaginaAplicativosAndroid() {
                                 height: "210px",
                                 borderRadius: "10px",
                                 overflow: "hidden",
-                                border: "1px solid rgba(56, 189, 248, 0.4)",
+                                border: "1px solid #0080a9",
                                 marginTop: "8px",
                               }}
                             >
@@ -1083,7 +1128,7 @@ export default function PaginaAplicativosAndroid() {
                                   bottom: 0,
                                   width: `${sliderClientePct}%`,
                                   overflow: "hidden",
-                                  borderRight: "3px solid #38bdf8",
+                                  borderRight: "3px solid #0080a9",
                                 }}
                               >
                                 <img
@@ -1124,16 +1169,16 @@ export default function PaginaAplicativosAndroid() {
                               </span>
                             </div>
                             <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "8px" }}>
-                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>Antes</span>
+                              <span style={{ fontSize: "11px", color: "#64748b" }}>Antes</span>
                               <input
                                 type="range"
                                 min={10}
                                 max={90}
                                 value={sliderClientePct}
                                 onChange={(e) => setSliderClientePct(Number(e.target.value))}
-                                style={{ flex: 1, cursor: "pointer" }}
+                                style={{ flex: 1, cursor: "pointer", accentColor: "#0080a9" }}
                               />
-                              <span style={{ fontSize: "11px", color: "#38bdf8", fontWeight: 700 }}>
+                              <span style={{ fontSize: "11px", color: "#0080a9", fontWeight: 700 }}>
                                 Depois ({sliderClientePct}%)
                               </span>
                             </div>
@@ -1143,14 +1188,14 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCliente === "assinatura" && (
                           <div className="emul-card" style={{ marginBottom: "14px" }}>
                             <div className="emul-card-header">
-                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                              <span className="emul-card-title" style={{ color: "#183e4c" }}>
                                 ✍️ Assinatura Digital Touch na Tela & Laudo Pericial A4 (PAdES / ICP-Brasil)
                               </span>
-                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                              <span style={{ fontSize: "11px", color: "#15803d", fontWeight: 700 }}>
                                 MP 2.200-2/2001 & Lei 14.063/2020
                               </span>
                             </div>
-                            <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 10px" }}>
+                            <p style={{ fontSize: "12px", color: "#475569", margin: "6px 0 10px", lineHeight: 1.5 }}>
                               O locatário assina com o dedo na tela do iPhone (PWA) ou celular/tablet Android (APK) e
                               baixa imediatamente o Laudo Pericial A4 da Casa Nova Imóveis com todas as fotos e hashes
                               SHA-256.
@@ -1158,8 +1203,7 @@ export default function PaginaAplicativosAndroid() {
                             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                               <button
                                 type="button"
-                                className="emul-btn emul-btn-success"
-                                style={{ background: "#0080A9" }}
+                                className="emul-btn emul-btn-primary"
                                 onClick={() => setAssinadoNoEmulador(!assinadoNoEmulador)}
                               >
                                 ✍️ {assinadoNoEmulador ? "Assinatura Touch Confirmada ✓" : "Simular Assinatura Touch"}
@@ -1178,22 +1222,18 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCliente === "boletos" && (
                           <div className="emul-card" style={{ marginBottom: "14px" }}>
                             <div className="emul-card-header">
-                              <span className="emul-card-title" style={{ color: "#38bdf8" }}>
+                              <span className="emul-card-title" style={{ color: "#183e4c" }}>
                                 💳 Boletos Híbridos (Bolecode Pix), Recibos SHA-256 & Contratos
                               </span>
-                              <span style={{ fontSize: "11px", color: "#34d399", fontWeight: 700 }}>
+                              <span style={{ fontSize: "11px", color: "#15803d", fontWeight: 700 }}>
                                 Compensação Instantânea
                               </span>
                             </div>
-                            <p style={{ fontSize: "12px", color: "#cbd5e1", margin: "6px 0 10px" }}>
+                            <p style={{ fontSize: "12px", color: "#475569", margin: "6px 0 10px", lineHeight: 1.5 }}>
                               Além das vistorias com IA, o App do Cliente Casa Nova permite copiar o Pix Copia e Cola do
                               aluguel, emitir recibos autenticados, baixar informe de IRPF e abrir chamados na Resolve.
                             </p>
-                            <a
-                              href="/cliente"
-                              className="emul-btn emul-btn-success"
-                              style={{ textDecoration: "none", background: "#0080A9" }}
-                            >
+                            <a href="/cliente" className="emul-btn emul-btn-primary" style={{ textDecoration: "none" }}>
                               💳 Abrir Portal Financeiro do Cliente (/cliente)
                             </a>
                           </div>
@@ -1210,12 +1250,17 @@ export default function PaginaAplicativosAndroid() {
                       <div className="app-internal-header tecnico">
                         <div className="app-brand-info">
                           <h2>
-                            <Wrench size={17} color="#38bdf8" />
+                            <Wrench size={17} color="#ffffff" />
                             Resolve Técnico · Viatura 01
                           </h2>
                           <p>Engenharia de Campo, Marcenaria/Decks, Elétrica & Hidráulica · Tangará da Serra</p>
                         </div>
-                        <button type="button" className="emul-btn emul-btn-ai" onClick={() => setSubTabTecnico("ia")}>
+                        <button
+                          type="button"
+                          className="emul-btn"
+                          style={{ background: "#ffffff", color: "#005f7e", fontWeight: 700 }}
+                          onClick={() => setSubTabTecnico("ia")}
+                        >
                           <Sparkles size={13} /> Copiloto Casito IA
                         </button>
                       </div>
@@ -1313,8 +1358,8 @@ export default function PaginaAplicativosAndroid() {
                             </div>
 
                             {mostrarFormNovaOs && (
-                              <div className="emul-card" style={{ borderColor: "rgba(56, 189, 248, 0.4)" }}>
-                                <div className="emul-card-title" style={{ marginBottom: "12px", color: "#38bdf8" }}>
+                              <div className="emul-card" style={{ borderColor: "#0080a9" }}>
+                                <div className="emul-card-title" style={{ marginBottom: "12px", color: "#0080a9" }}>
                                   Cadastrar Nova Ordem de Campo
                                 </div>
                                 <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
@@ -1370,7 +1415,7 @@ export default function PaginaAplicativosAndroid() {
                                   key={os.id}
                                   className="emul-card"
                                   style={{
-                                    borderLeft: `3px solid ${os.status === "Concluída" ? "#34d399" : "#38bdf8"}`,
+                                    borderLeft: `3px solid ${os.status === "Concluída" ? "#15803d" : "#0080a9"}`,
                                   }}
                                 >
                                   <div className="emul-card-header">
@@ -1379,11 +1424,8 @@ export default function PaginaAplicativosAndroid() {
                                     </span>
                                     <span
                                       style={{
-                                        background:
-                                          os.status === "Concluída"
-                                            ? "rgba(52, 211, 153, 0.14)"
-                                            : "rgba(56, 189, 248, 0.14)",
-                                        color: os.status === "Concluída" ? "#34d399" : "#38bdf8",
+                                        background: os.status === "Concluída" ? "#dcfce7" : "#e0f2fe",
+                                        color: os.status === "Concluída" ? "#15803d" : "#007094",
                                         padding: "3px 10px",
                                         borderRadius: "999px",
                                         fontSize: "11px",
@@ -1393,8 +1435,8 @@ export default function PaginaAplicativosAndroid() {
                                       {os.status}
                                     </span>
                                   </div>
-                                  <p style={{ fontSize: "12px", color: "#94a3b8", lineHeight: 1.5, margin: "8px 0" }}>
-                                    <strong style={{ color: "#e2e8f0" }}>{os.cliente}</strong> · {os.endereco}
+                                  <p style={{ fontSize: "12px", color: "#475569", lineHeight: 1.5, margin: "8px 0" }}>
+                                    <strong style={{ color: "#183e4c" }}>{os.cliente}</strong> · {os.endereco}
                                     <br />
                                     {os.servico}
                                   </p>
@@ -1482,23 +1524,21 @@ export default function PaginaAplicativosAndroid() {
                                       display: "flex",
                                       alignItems: "center",
                                       gap: "10px",
-                                      background: "#0b101c",
+                                      background: checklist[item.key] ? "#f0f9ff" : "#ffffff",
                                       padding: "10px 14px",
                                       borderRadius: "10px",
                                       cursor: "pointer",
                                       fontSize: "12px",
-                                      border: checklist[item.key]
-                                        ? "1px solid rgba(56, 189, 248, 0.35)"
-                                        : "1px solid rgba(255,255,255,0.05)",
+                                      border: checklist[item.key] ? "1px solid #0080a9" : "1px solid #e2e8f0",
                                     }}
                                   >
                                     <input
                                       type="checkbox"
                                       checked={checklist[item.key]}
                                       onChange={(e) => setChecklist({ ...checklist, [item.key]: e.target.checked })}
-                                      style={{ accentColor: "#38bdf8", width: "15px", height: "15px" }}
+                                      style={{ accentColor: "#0080a9", width: "15px", height: "15px" }}
                                     />
-                                    <span style={{ color: checklist[item.key] ? "#f8fafc" : "#94a3b8" }}>
+                                    <span style={{ color: checklist[item.key] ? "#183e4c" : "#64748b" }}>
                                       {item.label}
                                     </span>
                                   </label>
@@ -1506,7 +1546,7 @@ export default function PaginaAplicativosAndroid() {
                               </div>
 
                               <div style={{ marginTop: "12px" }}>
-                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "6px" }}>
+                                <div style={{ fontSize: "11px", color: "#64748b", marginBottom: "6px" }}>
                                   Parecer Técnico Pericial (Editável & Persistido Localmente):
                                 </div>
                                 <textarea
@@ -1542,14 +1582,15 @@ export default function PaginaAplicativosAndroid() {
                           <div>
                             <div className="casito-ai-box">
                               <div className="emul-card-header">
-                                <span className="emul-card-title" style={{ color: "#38bdf8" }}>
-                                  <Sparkles size={16} /> Casito IA · Cérebro de Engenharia, Normas ABNT & Resolve
+                                <span className="emul-card-title" style={{ color: "#0080a9" }}>
+                                  <Sparkles size={16} color="#0080a9" /> Casito IA · Cérebro de Engenharia, Normas ABNT
+                                  & Resolve
                                 </span>
-                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                <span style={{ fontSize: "11px", color: "#64748b" }}>
                                   +10.400 padrões técnicos embarcados
                                 </span>
                               </div>
-                              <p style={{ fontSize: "12px", color: "#cbd5e1", marginBottom: "12px", lineHeight: 1.5 }}>
+                              <p style={{ fontSize: "12px", color: "#475569", marginBottom: "12px", lineHeight: 1.5 }}>
                                 Consulte especificações normativas para reparos hidráulicos, elétricos, decks de madeira
                                 (Cumaru/Ipê), marcenaria e alvenaria. Funciona integralmente sem internet.
                               </p>
@@ -1609,7 +1650,7 @@ export default function PaginaAplicativosAndroid() {
                             {historicoIATec.map((item) => (
                               <div key={item.id} className="emul-card">
                                 <div className="emul-card-header">
-                                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#38bdf8" }}>
+                                  <span style={{ fontSize: "13px", fontWeight: 700, color: "#0080a9" }}>
                                     {item.pergunta}
                                   </span>
                                   <span style={{ fontSize: "10px", color: "#64748b" }}>{item.normaOuRegra}</span>
@@ -1617,7 +1658,7 @@ export default function PaginaAplicativosAndroid() {
                                 <p
                                   style={{
                                     fontSize: "12px",
-                                    color: "#e2e8f0",
+                                    color: "#183e4c",
                                     lineHeight: 1.6,
                                     whiteSpace: "pre-line",
                                     margin: "6px 0 10px 0",
@@ -1646,9 +1687,9 @@ export default function PaginaAplicativosAndroid() {
                           <div className="emul-card">
                             <div className="emul-card-header">
                               <span className="emul-card-title">
-                                <PenTool size={15} color="#38bdf8" /> Assinatura Digital S-Pen · {osAtivaObj.id}
+                                <PenTool size={15} color="#0080a9" /> Assinatura Digital S-Pen · {osAtivaObj.id}
                               </span>
-                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>Cliente: {osAtivaObj.cliente}</span>
+                              <span style={{ fontSize: "11px", color: "#64748b" }}>Cliente: {osAtivaObj.cliente}</span>
                             </div>
 
                             <div className="spen-canvas-box" style={{ marginTop: "10px" }}>
@@ -1687,11 +1728,12 @@ export default function PaginaAplicativosAndroid() {
                                 style={{
                                   marginTop: "12px",
                                   padding: "10px 14px",
-                                  background: "rgba(52, 211, 153, 0.1)",
-                                  border: "1px solid rgba(52, 211, 153, 0.3)",
+                                  background: "#dcfce7",
+                                  border: "1px solid #86efac",
                                   borderRadius: "10px",
                                   fontSize: "12px",
-                                  color: "#34d399",
+                                  color: "#15803d",
+                                  fontWeight: 600,
                                 }}
                               >
                                 ✓ Assinatura autenticada com hash SHA-256 e salva na {osAtivaObj.id}.
@@ -1705,9 +1747,9 @@ export default function PaginaAplicativosAndroid() {
                           <div className="emul-card">
                             <div className="emul-card-header" style={{ marginBottom: "12px" }}>
                               <span className="emul-card-title">
-                                <Package size={15} color="#38bdf8" /> Estoque Embarcado · Viatura 01
+                                <Package size={15} color="#0080a9" /> Estoque Embarcado · Viatura 01
                               </span>
-                              <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                              <span style={{ fontSize: "11px", color: "#64748b" }}>
                                 Sincronizado por evento interno
                               </span>
                             </div>
@@ -1720,14 +1762,14 @@ export default function PaginaAplicativosAndroid() {
                                     display: "flex",
                                     justifyContent: "space-between",
                                     alignItems: "center",
-                                    background: "#0b101c",
+                                    background: "#ffffff",
                                     padding: "10px 14px",
                                     borderRadius: "10px",
-                                    border: "1px solid rgba(255,255,255,0.05)",
+                                    border: "1px solid #e2e8f0",
                                   }}
                                 >
                                   <div>
-                                    <div style={{ fontSize: "13px", fontWeight: 600, color: "#f8fafc" }}>
+                                    <div style={{ fontSize: "13px", fontWeight: 700, color: "#183e4c" }}>
                                       {item.nome}
                                     </div>
                                     <div style={{ fontSize: "11px", color: "#64748b" }}>
@@ -1735,7 +1777,7 @@ export default function PaginaAplicativosAndroid() {
                                     </div>
                                   </div>
                                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                                    <span style={{ fontSize: "14px", fontWeight: 700, color: "#38bdf8" }}>
+                                    <span style={{ fontSize: "14px", fontWeight: 800, color: "#0080a9" }}>
                                       {item.qtd} {item.un}
                                     </span>
                                     <button
@@ -1761,7 +1803,7 @@ export default function PaginaAplicativosAndroid() {
 
                         {/* SUBTAB 6: GARANTIA 90 DIAS */}
                         {subTabTecnico === "garantia" && (
-                          <div className="emul-card" style={{ borderColor: "rgba(52, 211, 153, 0.35)" }}>
+                          <div className="emul-card" style={{ borderColor: "#86efac" }}>
                             <div
                               style={{
                                 display: "flex",
@@ -1774,18 +1816,18 @@ export default function PaginaAplicativosAndroid() {
                               <div>
                                 <span
                                   style={{
-                                    fontSize: "10px",
+                                    fontSize: "10.5px",
                                     fontWeight: 700,
-                                    color: "#34d399",
+                                    color: "#15803d",
                                     textTransform: "uppercase",
                                   }}
                                 >
                                   Certificado Oficial de Garantia · 90 Dias
                                 </span>
-                                <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#ffffff", margin: "4px 0" }}>
+                                <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#183e4c", margin: "4px 0" }}>
                                   Resolve Casa Nova · {osAtivaObj.id}
                                 </h3>
-                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: 0 }}>
+                                <p style={{ fontSize: "12px", color: "#475569", margin: 0 }}>
                                   Cliente: {osAtivaObj.cliente} · {osAtivaObj.endereco}
                                 </p>
                               </div>
@@ -1799,10 +1841,11 @@ export default function PaginaAplicativosAndroid() {
                             <p
                               style={{
                                 fontSize: "12px",
-                                color: "#cbd5e1",
+                                color: "#14532d",
                                 margin: "14px 0",
                                 padding: "12px",
-                                background: "#0b101c",
+                                background: "#f0fdf4",
+                                border: "1px solid #bbf7d0",
                                 borderRadius: "10px",
                                 lineHeight: 1.5,
                               }}
@@ -1830,14 +1873,15 @@ export default function PaginaAplicativosAndroid() {
                       <div className="app-internal-header corretor">
                         <div className="app-brand-info">
                           <h2>
-                            <Building size={17} color="#34d399" />
+                            <Building size={17} color="#ffffff" />
                             Casa Nova Imóveis · Showroom & Crédito
                           </h2>
                           <p>Plantão Tangará da Serra · CRECI J-6949 · Cérebro Casito IA Autônomo</p>
                         </div>
                         <button
                           type="button"
-                          className="emul-btn emul-btn-ai-emerald"
+                          className="emul-btn"
+                          style={{ background: "#ffffff", color: "#0080a9", fontWeight: 700 }}
                           onClick={() => setSubTabCorretor("ia")}
                         >
                           <Sparkles size={13} /> Cérebro Casito IA
@@ -1923,8 +1967,8 @@ export default function PaginaAplicativosAndroid() {
                             </div>
 
                             {mostrarFormImovel && (
-                              <div className="emul-card" style={{ borderColor: "rgba(52, 211, 153, 0.4)" }}>
-                                <div className="emul-card-title" style={{ marginBottom: "10px", color: "#34d399" }}>
+                              <div className="emul-card" style={{ borderColor: "#0080a9" }}>
+                                <div className="emul-card-title" style={{ marginBottom: "10px", color: "#0080a9" }}>
                                   Captação Rápida de Imóvel em Campo
                                 </div>
                                 <div className="emul-grid-2" style={{ marginBottom: "10px" }}>
@@ -1976,7 +2020,7 @@ export default function PaginaAplicativosAndroid() {
                                   style={{
                                     position: "absolute",
                                     inset: 0,
-                                    background: "linear-gradient(to top, rgba(9,13,22,0.95) 0%, transparent 65%)",
+                                    background: "linear-gradient(to top, rgba(24,62,76,0.92) 0%, transparent 65%)",
                                     display: "flex",
                                     alignItems: "flex-end",
                                     justifyContent: "space-between",
@@ -1987,12 +2031,21 @@ export default function PaginaAplicativosAndroid() {
                                     <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#fff", margin: 0 }}>
                                       {imovelAtual.titulo}
                                     </h3>
-                                    <p style={{ fontSize: "12px", color: "#94a3b8", margin: "2px 0 0 0" }}>
+                                    <p style={{ fontSize: "12px", color: "#e0f2fe", margin: "2px 0 0 0" }}>
                                       <MapPin size={11} style={{ display: "inline", marginRight: "4px" }} />
                                       {imovelAtual.bairro}
                                     </p>
                                   </div>
-                                  <div style={{ fontSize: "18px", fontWeight: 700, color: "#34d399" }}>
+                                  <div
+                                    style={{
+                                      fontSize: "16px",
+                                      fontWeight: 800,
+                                      color: "#ffffff",
+                                      background: "#0080a9",
+                                      padding: "4px 10px",
+                                      borderRadius: "8px",
+                                    }}
+                                  >
                                     {imovelAtual.preco}
                                   </div>
                                 </div>
@@ -2004,7 +2057,7 @@ export default function PaginaAplicativosAndroid() {
                                     display: "flex",
                                     gap: "16px",
                                     fontSize: "12px",
-                                    color: "#cbd5e1",
+                                    color: "#475569",
                                     marginBottom: "10px",
                                   }}
                                 >
@@ -2014,7 +2067,9 @@ export default function PaginaAplicativosAndroid() {
                                   <span>·</span>
                                   <span>{imovelAtual.vagas}</span>
                                 </div>
-                                <p style={{ fontSize: "12px", color: "#94a3b8", margin: "0 0 14px 0" }}>
+                                <p
+                                  style={{ fontSize: "12px", color: "#475569", margin: "0 0 14px 0", lineHeight: 1.5 }}
+                                >
                                   {imovelAtual.destaques}
                                 </p>
                                 <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
@@ -2052,12 +2107,13 @@ export default function PaginaAplicativosAndroid() {
                           <div>
                             <div className="casito-ai-box emerald">
                               <div className="emul-card-header">
-                                <span className="emul-card-title" style={{ color: "#34d399" }}>
-                                  <Sparkles size={16} /> Cérebro Casito IA · Crédito, Locação & Aprendizado Contínuo
+                                <span className="emul-card-title" style={{ color: "#0080a9" }}>
+                                  <Sparkles size={16} color="#0080a9" /> Cérebro Casito IA · Crédito, Locação &
+                                  Aprendizado Contínuo
                                 </span>
-                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>Salvo no Prontuário 360º</span>
+                                <span style={{ fontSize: "11px", color: "#64748b" }}>Salvo no Prontuário 360º</span>
                               </div>
-                              <p style={{ fontSize: "12px", color: "#cbd5e1", marginBottom: "12px", lineHeight: 1.5 }}>
+                              <p style={{ fontSize: "12px", color: "#475569", marginBottom: "12px", lineHeight: 1.5 }}>
                                 Aplica automaticamente as regras de negócio da Casa Nova: vigência imediata de{" "}
                                 <strong>Seguro-Fiança</strong> quando solicitado ou aprovação de crédito direta com{" "}
                                 <strong>3 meses de caução</strong>, além de match de imóveis por renda.
@@ -2120,7 +2176,7 @@ export default function PaginaAplicativosAndroid() {
                             {historicoIACor.map((item) => (
                               <div key={item.id} className="emul-card">
                                 <div className="emul-card-header">
-                                  <span style={{ fontSize: "13px", fontWeight: 600, color: "#34d399" }}>
+                                  <span style={{ fontSize: "13px", fontWeight: 700, color: "#0080a9" }}>
                                     {item.pergunta}
                                   </span>
                                   <span style={{ fontSize: "10px", color: "#64748b" }}>{item.normaOuRegra}</span>
@@ -2144,7 +2200,7 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCorretor === "simulador" && (
                           <div className="caixa-calc-box">
                             <div className="emul-card-header" style={{ marginBottom: "12px" }}>
-                              <span className="emul-card-title" style={{ color: "#34d399" }}>
+                              <span className="emul-card-title" style={{ color: "#183e4c" }}>
                                 Simulador Caixa (SAC/PRICE) & Análise de Locação Casa Nova
                               </span>
                             </div>
@@ -2187,7 +2243,9 @@ export default function PaginaAplicativosAndroid() {
 
                             <div className="emul-grid-2" style={{ marginBottom: "12px" }}>
                               <div>
-                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "4px" }}>
+                                <div
+                                  style={{ fontSize: "11px", color: "#64748b", marginBottom: "4px", fontWeight: 600 }}
+                                >
                                   Prazo & Amortização (Compra)
                                 </div>
                                 <div style={{ display: "flex", gap: "6px" }}>
@@ -2212,7 +2270,9 @@ export default function PaginaAplicativosAndroid() {
                               </div>
 
                               <div>
-                                <div style={{ fontSize: "11px", color: "#94a3b8", marginBottom: "4px" }}>
+                                <div
+                                  style={{ fontSize: "11px", color: "#64748b", marginBottom: "4px", fontWeight: 600 }}
+                                >
                                   Modalidade de Locação (Regra Casito IA)
                                 </div>
                                 <select
@@ -2268,15 +2328,15 @@ export default function PaginaAplicativosAndroid() {
                           <div className="emul-card">
                             <div className="emul-card-header">
                               <span className="emul-card-title">Lead Ativo na Roleta · Fernando Henrique Santos</span>
-                              <span style={{ fontSize: "12px", fontWeight: 700, color: "#34d399" }}>
+                              <span style={{ fontSize: "12px", fontWeight: 700, color: "#15803d" }}>
                                 SLA: {formatarTempoSla(slaSegundos)}
                               </span>
                             </div>
-                            <p style={{ fontSize: "12px", color: "#94a3b8", lineHeight: 1.6, margin: "8px 0 14px 0" }}>
+                            <p style={{ fontSize: "12px", color: "#475569", lineHeight: 1.6, margin: "8px 0 14px 0" }}>
                               Telefone: (65) 99901-2244 · Interesse: Residencial Tarumã / Locação Comercial
                               <br />
                               Renda Familiar Declarada: R$ 22.000,00 · Status:{" "}
-                              <strong style={{ color: "#34d399" }}>{leadStatus.toUpperCase()}</strong>
+                              <strong style={{ color: "#15803d" }}>{leadStatus.toUpperCase()}</strong>
                             </p>
                             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                               <button
@@ -2317,20 +2377,26 @@ export default function PaginaAplicativosAndroid() {
                         {subTabCorretor === "comissoes" && (
                           <div className="emul-grid-3">
                             <div className="emul-card">
-                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>VGV Vendido no Mês</div>
-                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#34d399", marginTop: "4px" }}>
+                              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
+                                VGV Vendido no Mês
+                              </div>
+                              <div style={{ fontSize: "20px", fontWeight: 800, color: "#15803d", marginTop: "4px" }}>
                                 R$ 2.100.000
                               </div>
                             </div>
                             <div className="emul-card">
-                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>Comissões Liberadas</div>
-                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#38bdf8", marginTop: "4px" }}>
+                              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
+                                Comissões Liberadas
+                              </div>
+                              <div style={{ fontSize: "20px", fontWeight: 800, color: "#0080a9", marginTop: "4px" }}>
                                 R$ 42.000
                               </div>
                             </div>
                             <div className="emul-card">
-                              <div style={{ fontSize: "11px", color: "#94a3b8" }}>Contratos Locação & Fiança</div>
-                              <div style={{ fontSize: "20px", fontWeight: 700, color: "#f8fafc", marginTop: "4px" }}>
+                              <div style={{ fontSize: "11px", color: "#64748b", fontWeight: 600 }}>
+                                Contratos Locação & Fiança
+                              </div>
+                              <div style={{ fontSize: "20px", fontWeight: 800, color: "#183e4c", marginTop: "4px" }}>
                                 14 Contratos
                               </div>
                             </div>
@@ -2339,25 +2405,25 @@ export default function PaginaAplicativosAndroid() {
 
                         {/* SUBTAB: VISTORIAS DE CAMPO MOBILE (OFFLINE-FIRST) */}
                         {subTabCorretor === "vistorias" && (
-                          <div style={{ padding: "16px", color: "#f8fafc" }}>
+                          <div style={{ padding: "16px", color: "#183e4c" }}>
                             <div
                               style={{
                                 display: "flex",
                                 justifyContent: "space-between",
                                 alignItems: "center",
                                 marginBottom: "14px",
-                                borderBottom: "1px solid rgba(255,255,255,0.1)",
+                                borderBottom: "1px solid #e2e8f0",
                                 paddingBottom: "10px",
                               }}
                             >
                               <div>
                                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                                  <ClipboardCheck size={18} style={{ color: "#34d399" }} />
+                                  <ClipboardCheck size={18} style={{ color: "#0080a9" }} />
                                   <span style={{ fontSize: "15px", fontWeight: "bold" }}>
                                     Vistorias de Locação em Campo
                                   </span>
                                 </div>
-                                <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                <span style={{ fontSize: "11px", color: "#64748b" }}>
                                   Modo 100% Offline-First · Carimbo GPS Tangará da Serra · S-Pen Touch
                                 </span>
                               </div>
@@ -2365,8 +2431,8 @@ export default function PaginaAplicativosAndroid() {
                                 style={{
                                   fontSize: "11px",
                                   padding: "3px 8px",
-                                  background: "rgba(52, 211, 153, 0.15)",
-                                  color: "#34d399",
+                                  background: "#dcfce7",
+                                  color: "#15803d",
                                   borderRadius: "12px",
                                   fontWeight: "bold",
                                 }}
@@ -2378,8 +2444,8 @@ export default function PaginaAplicativosAndroid() {
                             {/* Card do Imóvel Selecionado */}
                             <div
                               style={{
-                                background: "rgba(255,255,255,0.04)",
-                                border: "1px solid rgba(255,255,255,0.1)",
+                                background: "#f0f9ff",
+                                border: "1px solid #bae6fd",
                                 borderRadius: "10px",
                                 padding: "14px",
                                 marginBottom: "14px",
@@ -2398,7 +2464,7 @@ export default function PaginaAplicativosAndroid() {
                                     style={{
                                       fontSize: "10px",
                                       fontWeight: "bold",
-                                      background: "#0284c7",
+                                      background: "#0080a9",
                                       color: "#fff",
                                       padding: "2px 6px",
                                       borderRadius: "4px",
@@ -2407,15 +2473,15 @@ export default function PaginaAplicativosAndroid() {
                                     VISTORIA DE ENTRADA
                                   </span>
                                   <div
-                                    style={{ fontSize: "14px", fontWeight: "bold", marginTop: "4px", color: "#f8fafc" }}
+                                    style={{ fontSize: "14px", fontWeight: "bold", marginTop: "4px", color: "#183e4c" }}
                                   >
                                     Casa Térrea no Jardim Tarumã (CS1042)
                                   </div>
-                                  <div style={{ fontSize: "11px", color: "#94a3b8" }}>
+                                  <div style={{ fontSize: "11px", color: "#64748b" }}>
                                     Inquilino: Locatário Homologado · Vistoriador: Rodrigo Gonçalves (CRECI J 6949)
                                   </div>
                                 </div>
-                                <span style={{ fontSize: "11px", color: "#38bdf8", fontWeight: "bold" }}>
+                                <span style={{ fontSize: "11px", color: "#0080a9", fontWeight: "bold" }}>
                                   Protocolo: VIST-2026-TGA-0142
                                 </span>
                               </div>
@@ -2429,15 +2495,33 @@ export default function PaginaAplicativosAndroid() {
                                   fontSize: "11px",
                                 }}
                               >
-                                <div style={{ background: "rgba(0,0,0,0.3)", padding: "8px", borderRadius: "6px" }}>
+                                <div
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #e2e8f0",
+                                    padding: "8px",
+                                    borderRadius: "6px",
+                                  }}
+                                >
                                   ⚡ <strong>Energisa MT:</strong> UC 0827194-2
                                   <br />
-                                  <span style={{ color: "#34d399" }}>Leitura: 14.850 kWh (Foto Auditada)</span>
+                                  <span style={{ color: "#15803d", fontWeight: "bold" }}>
+                                    Leitura: 14.850 kWh (Foto Auditada)
+                                  </span>
                                 </div>
-                                <div style={{ background: "rgba(0,0,0,0.3)", padding: "8px", borderRadius: "6px" }}>
+                                <div
+                                  style={{
+                                    background: "#ffffff",
+                                    border: "1px solid #e2e8f0",
+                                    padding: "8px",
+                                    borderRadius: "6px",
+                                  }}
+                                >
                                   💧 <strong>SAMAE Tangará:</strong> Hidrômetro SAM-88319-TGA
                                   <br />
-                                  <span style={{ color: "#34d399" }}>Leitura: 428 m³ (Lacre OK)</span>
+                                  <span style={{ color: "#15803d", fontWeight: "bold" }}>
+                                    Leitura: 428 m³ (Lacre OK)
+                                  </span>
                                 </div>
                               </div>
                             </div>
@@ -2445,7 +2529,7 @@ export default function PaginaAplicativosAndroid() {
                             {/* Checklist Rápido de Campo */}
                             <div style={{ marginBottom: "14px" }}>
                               <div
-                                style={{ fontSize: "12px", fontWeight: "bold", color: "#cbd5e1", marginBottom: "8px" }}
+                                style={{ fontSize: "12px", fontWeight: "bold", color: "#183e4c", marginBottom: "8px" }}
                               >
                                 Ambientes Vistoriados (Com carimbo indelével):
                               </div>
@@ -2475,8 +2559,8 @@ export default function PaginaAplicativosAndroid() {
                                   <div
                                     key={amb.nome}
                                     style={{
-                                      background: "rgba(255,255,255,0.03)",
-                                      border: "1px solid rgba(255,255,255,0.08)",
+                                      background: "#ffffff",
+                                      border: "1px solid #e2e8f0",
                                       borderRadius: "6px",
                                       padding: "8px 12px",
                                       display: "flex",
@@ -2486,12 +2570,12 @@ export default function PaginaAplicativosAndroid() {
                                     }}
                                   >
                                     <div>
-                                      <strong>{amb.nome}</strong> — <span style={{ color: "#94a3b8" }}>{amb.obs}</span>
+                                      <strong>{amb.nome}</strong> — <span style={{ color: "#475569" }}>{amb.obs}</span>
                                     </div>
                                     <span
                                       style={{
-                                        background: "rgba(52,211,153,0.15)",
-                                        color: "#34d399",
+                                        background: "#dcfce7",
+                                        color: "#15803d",
                                         padding: "2px 6px",
                                         borderRadius: "4px",
                                         fontWeight: "bold",
@@ -2514,7 +2598,7 @@ export default function PaginaAplicativosAndroid() {
                                   )
                                 }
                                 style={{
-                                  background: "linear-gradient(135deg, #0284c7, #0369a1)",
+                                  background: "#0080a9",
                                   color: "#ffffff",
                                   border: "none",
                                   padding: "8px 14px",
@@ -2534,9 +2618,9 @@ export default function PaginaAplicativosAndroid() {
                                 type="button"
                                 onClick={() => window.open("/api/locacao/vistorias/vis-1/laudo-a4", "_blank")}
                                 style={{
-                                  background: "rgba(255,255,255,0.1)",
-                                  color: "#ffffff",
-                                  border: "1px solid rgba(255,255,255,0.2)",
+                                  background: "#ffffff",
+                                  color: "#0080a9",
+                                  border: "1px solid #0080a9",
                                   padding: "8px 14px",
                                   borderRadius: "6px",
                                   fontWeight: "bold",
@@ -2566,106 +2650,682 @@ export default function PaginaAplicativosAndroid() {
         )}
 
         {/* ===================================================================
-            ABA 2: CENTRAL DE DOWNLOADS DOS APKS NATIVOS (.APK)
+            ABA 1: CENTRAL DE DOWNLOADS DOS APLICATIVOS OFICIAIS
             =================================================================== */}
         {abaPrincipal === "downloads" && (
-          <div className="downloads-section-grid">
-            <div className="apk-download-card">
+          <div>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "16px",
+                padding: "20px 24px",
+                marginBottom: "24px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "14px",
+                boxShadow: "0 2px 10px rgba(0, 128, 169, 0.05)",
+              }}
+            >
               <div>
-                <div className="apk-card-top">
-                  <div className="apk-app-icon corretor">
-                    <ClipboardCheck size={24} />
-                  </div>
-                  <div className="apk-qr-container">
-                    <SvgQrCode
-                      value="https://casanova.kytto.com.br/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                      size={88}
-                    />
-                  </div>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#e0f2fe",
+                    color: "#007094",
+                    padding: "4px 12px",
+                    borderRadius: "999px",
+                    fontSize: "11.5px",
+                    fontWeight: 700,
+                    textTransform: "uppercase",
+                    marginBottom: "6px",
+                  }}
+                >
+                  <CheckCircle size={13} color="#0080a9" /> Homologação Oficial em Produção
                 </div>
-
-                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  Casa Nova Cliente · Autovistoria & Portal IA
-                </h3>
-                <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 12px 0" }}>
-                  br.com.kytto.casanova.cliente
+                <h2 style={{ fontSize: "19px", fontWeight: 700, color: "#183e4c", margin: 0 }}>
+                  Aplicativos Oficiais Casa Nova Imóveis
+                </h2>
+                <p style={{ fontSize: "13px", color: "#64748b", margin: "4px 0 0 0" }}>
+                  Disponíveis para Android (APK Universal), iPhone e iPad (Apple App Store / IPA) e acesso web
+                  instantâneo via PWA.
                 </p>
-                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
-                  Aplicativo oficial do Cliente para realizar Autovistoria com IA, fotografar cômodos com hash SHA-256 e
-                  GPS, comparar imagens de Entrada x Saída (Antes x Depois), assinar na tela touch, baixar laudo PDF A4
-                  e emitir 2ª via de boletos Pix.
-                </p>
-
-                <table className="apk-meta-table">
-                  <tbody>
-                    <tr>
-                      <td className="key">Arquitetura</td>
-                      <td className="val">Autovistoria IA + Comparativo Antes/Depois + Touch</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Target SDK</td>
-                      <td className="val">Android 14 (API 34) + PWA iPhone Safari</td>
-                    </tr>
-                    <tr>
-                      <td className="key">Assinatura</td>
-                      <td className="val">APK Signature Scheme v2 & v3</td>
-                    </tr>
-                  </tbody>
-                </table>
               </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                <a
-                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  className="btn-download-big corretor"
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => setAbaPrincipal("manuais")}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#f8fafc",
+                    border: "1px solid #cbd5e1",
+                    color: "#183e4c",
+                    padding: "9px 16px",
+                    borderRadius: "10px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
                 >
-                  <Download size={16} />
-                  Baixar APK Casa Nova Cliente (.apk)
-                </a>
-                <a
-                  href="/cliente?aba=vistorias"
-                  className="btn-download-big tecnico"
-                  style={{ textDecoration: "none", textAlign: "center", justifyContent: "center" }}
+                  <FileText size={15} color="#0080a9" /> Ver Manuais ABNT A4
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAbaPrincipal("pwas_iphone")}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#183e4c",
+                    border: "none",
+                    color: "#ffffff",
+                    padding: "9px 16px",
+                    borderRadius: "10px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
                 >
-                  🍏 Abrir PWA do Cliente para iPhone (/cliente?aba=vistorias)
-                </a>
+                  <Apple size={15} color="#ffffff" /> Status App Store
+                </button>
               </div>
             </div>
 
-            <div className="apk-download-card">
-              <div>
-                <div className="apk-card-top">
-                  <div className="apk-app-icon corretor">
-                    <Building size={24} />
+            <div className="downloads-section-grid">
+              <div className="apk-download-card">
+                <div>
+                  <div className="apk-card-top">
+                    <div className="apk-app-icon corretor">
+                      <ClipboardCheck size={24} />
+                    </div>
+                    <div className="apk-qr-container">
+                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCliente.apk" size={88} />
+                    </div>
                   </div>
+
+                  <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
+                    Casa Nova Cliente · Autovistoria & Portal IA
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#0080a9",
+                      fontFamily: "monospace",
+                      margin: "0 0 12px 0",
+                      background: "#e0f2fe",
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      display: "inline-block",
+                    }}
+                  >
+                    br.com.kytto.casanova.cliente
+                  </p>
+                  <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>
+                    Aplicativo oficial do Cliente para realizar Autovistoria com IA, fotografar cômodos com hash SHA-256
+                    e GPS, comparar imagens de Entrada x Saída (Antes x Depois), assinar na tela touch, baixar laudo PDF
+                    A4 e emitir 2ª via de boletos Pix.
+                  </p>
+
+                  <table className="apk-meta-table">
+                    <tbody>
+                      <tr>
+                        <td className="key">Apple App Store</td>
+                        <td className="val">ID 6842105168 · v1.0.0 (Aguardando Revisão)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Arquitetura</td>
+                        <td className="val">Autovistoria IA + Comparativo Antes/Depois + Touch</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Target SDK</td>
+                        <td className="val">Android 14 (API 34) + PWA iPhone Safari</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Assinatura</td>
+                        <td className="val">APK Signature Scheme v2 & v3</td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  {DESCRICAO_APP["campo-tablet"].nome}
-                </h3>
-                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
-                  {DESCRICAO_APP["campo-tablet"].resumo} Entra com o usuário da plataforma; o perfil vem do cadastro.
-                  Substitui os APKs antigos de corretor e gestor de campo: desinstale-os antes.
-                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/CasaNovaCliente.apk"
+                    download="CasaNovaCliente.apk"
+                    className="btn-download-big corretor"
+                  >
+                    <Download size={16} />
+                    Baixar APK Casa Nova Cliente (.apk)
+                  </a>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <a
+                      href="/downloads/CasaNovaCliente.ipa"
+                      download="CasaNovaCliente.ipa"
+                      className="emul-btn emul-btn-secondary"
+                      style={{
+                        flex: 1,
+                        textDecoration: "none",
+                        textAlign: "center",
+                        fontSize: "12px",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Apple size={14} /> Pacote iOS (.ipa)
+                    </a>
+                    <a
+                      href="/downloads/MANUAL_USUARIO_CASA_NOVA_CLIENTE_ABNT.pdf"
+                      download="MANUAL_USUARIO_CASA_NOVA_CLIENTE_ABNT.pdf"
+                      className="emul-btn emul-btn-secondary"
+                      style={{
+                        flex: 1,
+                        textDecoration: "none",
+                        textAlign: "center",
+                        fontSize: "12px",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <FileText size={14} /> Manual ABNT
+                    </a>
+                  </div>
+                  <a
+                    href="/cliente?aba=vistorias"
+                    className="btn-download-big"
+                    style={{
+                      textDecoration: "none",
+                      textAlign: "center",
+                      justifyContent: "center",
+                      background: "#ffffff",
+                      border: "1px solid #0080a9",
+                      color: "#0080a9",
+                      fontSize: "12.5px",
+                      padding: "10px",
+                    }}
+                  >
+                    🍏 Abrir PWA do Cliente para iPhone (/cliente?aba=vistorias)
+                  </a>
+                </div>
               </div>
-              <DownloadApk app="campo-tablet" className="btn-download-big corretor" />
+
+              <div className="apk-download-card">
+                <div>
+                  <div className="apk-card-top">
+                    <div className="apk-app-icon tecnico">
+                      <Wrench size={24} />
+                    </div>
+                    <div className="apk-qr-container">
+                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/ResolveTecnico.apk" size={88} />
+                    </div>
+                  </div>
+
+                  <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
+                    Resolve Técnico · Minimal & IA
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#005f7e",
+                      fontFamily: "monospace",
+                      margin: "0 0 12px 0",
+                      background: "#e0f2fe",
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      display: "inline-block",
+                    }}
+                  >
+                    br.com.kytto.resolve.tecnico
+                  </p>
+                  <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>
+                    Aplicativo nativo com interface oficial, operação integralmente funcional sem internet, Cérebro
+                    Casito IA para diagnóstico ABNT (Hidráulica, Elétrica, Decks de Madeira e Marcenaria) e assinatura
+                    S-Pen.
+                  </p>
+
+                  <table className="apk-meta-table">
+                    <tbody>
+                      <tr>
+                        <td className="key">Arquitetura</td>
+                        <td className="val">Offline-First + Casito IA Embarcada</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Target SDK</td>
+                        <td className="val">Android 14 (API 34) · Min API 26</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Assinatura</td>
+                        <td className="val">APK Signature Scheme v2 & v3</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/ResolveTecnico.apk"
+                    download="ResolveTecnico.apk"
+                    className="btn-download-big tecnico"
+                  >
+                    <Download size={16} />
+                    Baixar APK Resolve Técnico (.apk)
+                  </a>
+                  <a
+                    href="/resolve/tecnico"
+                    className="btn-download-big"
+                    style={{
+                      textDecoration: "none",
+                      textAlign: "center",
+                      justifyContent: "center",
+                      background: "#ffffff",
+                      border: "1px solid #005f7e",
+                      color: "#005f7e",
+                      fontSize: "12.5px",
+                      padding: "10px",
+                    }}
+                  >
+                    🛠️ Abrir PWA do Técnico em Campo (/resolve/tecnico)
+                  </a>
+                </div>
+              </div>
+
+              <div className="apk-download-card">
+                <div>
+                  <div className="apk-card-top">
+                    <div className="apk-app-icon corretor" style={{ background: "#005f7e" }}>
+                      <Building size={24} />
+                    </div>
+                    <div className="apk-qr-container">
+                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor.apk" size={88} />
+                    </div>
+                  </div>
+
+                  <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
+                    Casa Nova Corretor · Showroom & Leads
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#005f7e",
+                      fontFamily: "monospace",
+                      margin: "0 0 12px 0",
+                      background: "#e0f2fe",
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      display: "inline-block",
+                    }}
+                  >
+                    br.com.kytto.casanova.corretor
+                  </p>
+                  <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>
+                    Showroom de alto padrão, simulador Caixa MCMV (SAC/Price), roleta de leads em tempo real com alerta
+                    no WhatsApp, roteirizador turn-by-turn com mapas reais e Cérebro Casito IA integrado.
+                  </p>
+
+                  <table className="apk-meta-table">
+                    <tbody>
+                      <tr>
+                        <td className="key">Apple App Store</td>
+                        <td className="val">ID 6842108599 · v1.0.0 (Aguardando Revisão)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Arquitetura</td>
+                        <td className="val">Offline-First + Casito IA Embarcada</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Target SDK</td>
+                        <td className="val">Android 14 (API 34) · Min API 26</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Assinatura</td>
+                        <td className="val">APK Signature Scheme v2 & v3</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/CasaNovaCorretor.apk"
+                    download="CasaNovaCorretor.apk"
+                    className="btn-download-big corretor"
+                    style={{ background: "#005f7e" }}
+                  >
+                    <Download size={16} />
+                    Baixar APK Casa Nova Corretor (.apk)
+                  </a>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <a
+                      href="/downloads/CasaNovaCorretor.ipa"
+                      download="CasaNovaCorretor.ipa"
+                      className="emul-btn emul-btn-secondary"
+                      style={{
+                        flex: 1,
+                        textDecoration: "none",
+                        textAlign: "center",
+                        fontSize: "12px",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Apple size={14} /> Pacote iOS (.ipa)
+                    </a>
+                    <a
+                      href="/downloads/MANUAL_USUARIO_CASA_NOVA_CORRETOR_ABNT.pdf"
+                      download="MANUAL_USUARIO_CASA_NOVA_CORRETOR_ABNT.pdf"
+                      className="emul-btn emul-btn-secondary"
+                      style={{
+                        flex: 1,
+                        textDecoration: "none",
+                        textAlign: "center",
+                        fontSize: "12px",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <FileText size={14} /> Manual ABNT
+                    </a>
+                  </div>
+                  <a
+                    href="/corretor?aba=showroom"
+                    className="btn-download-big"
+                    style={{
+                      textDecoration: "none",
+                      textAlign: "center",
+                      justifyContent: "center",
+                      background: "#ffffff",
+                      border: "1px solid #005f7e",
+                      color: "#005f7e",
+                      fontSize: "12.5px",
+                      padding: "10px",
+                    }}
+                  >
+                    🏠 Abrir PWA do Corretor para iPhone (/corretor?aba=showroom)
+                  </a>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ===================================================================
+            NOVA ABA: MANUAIS OFICIAIS ABNT A4 (CASA NOVA & KYTTO)
+            =================================================================== */}
+        {abaPrincipal === "manuais" && (
+          <div style={{ marginTop: "16px" }}>
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "16px",
+                padding: "22px 26px",
+                marginBottom: "22px",
+                boxShadow: "0 2px 10px rgba(0, 128, 169, 0.05)",
+              }}
+            >
+              <div
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  background: "#e0f2fe",
+                  color: "#007094",
+                  padding: "4px 12px",
+                  borderRadius: "999px",
+                  fontSize: "11.5px",
+                  fontWeight: 700,
+                  textTransform: "uppercase",
+                  marginBottom: "8px",
+                }}
+              >
+                <FileText size={13} color="#0080a9" /> Normas ABNT NBR 10719, 14724 & 6027
+              </div>
+              <h2 style={{ fontSize: "20px", fontWeight: 700, color: "#183e4c", margin: "0 0 6px 0" }}>
+                Manuais Operacionais e Técnicos Oficiais (Padrão ABNT A4)
+              </h2>
+              <p style={{ fontSize: "13.5px", color: "#475569", lineHeight: 1.6, margin: 0, maxWidth: "860px" }}>
+                Documentação oficial diagramada no formato A4, com cabeçalho institucional unificando os logotipos da{" "}
+                <strong>Casa Nova Imóveis</strong> e da <strong>Kytto</strong> com margens seguras (sem cortes),
+                capturas em alta resolução de todas as telas em produção, detalhamento dos fluxos operacionais e
+                conformidade legal.
+              </p>
             </div>
 
-            <div className="apk-download-card">
-              <div>
-                <div className="apk-card-top">
-                  <div className="apk-app-icon tecnico">
-                    <Wrench size={24} />
+            <div className="manual-abnt-grid">
+              {/* MANUAL 1: CASA NOVA CLIENTE */}
+              <div className="manual-abnt-card">
+                <div>
+                  <div className="manual-abnt-header">
+                    <div className="manual-abnt-icon">
+                      <FileText size={24} />
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#0080a9",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        Documento Técnico ABNT
+                      </span>
+                      <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#183e4c", margin: "2px 0 0 0" }}>
+                        Manual do Usuário — Casa Nova Cliente
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: "12.5px", color: "#64748b", lineHeight: 1.55, margin: "0 0 14px 0" }}>
+                    Guia completo da solução móvel do cliente: autovistoria com inteligência artificial, detecção de
+                    cômodos, comparativo dinâmico Antes x Depois (Lei 8.245/91), laudo pericial com hash SHA-256 e
+                    assinatura touch.
+                  </p>
+
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      marginBottom: "16px",
+                      fontSize: "12px",
+                      color: "#475569",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Padrão Gráfico:</span>
+                      <strong style={{ color: "#183e4c" }}>ABNT NBR 10719 (A4)</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Extensão & Tamanho:</span>
+                      <strong style={{ color: "#183e4c" }}>PDF · 4.1 MB</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span>Identidade Visual:</span>
+                      <strong style={{ color: "#0080a9" }}>Logos Kytto & Casa Nova</strong>
+                    </div>
                   </div>
                 </div>
-                <h3 style={{ fontSize: "20px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
-                  {DESCRICAO_APP["resolve-tecnico"].nome}
-                </h3>
-                <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>
-                  {DESCRICAO_APP["resolve-tecnico"].resumo}
-                </p>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/MANUAL_USUARIO_CASA_NOVA_CLIENTE_ABNT.pdf"
+                    download="MANUAL_USUARIO_CASA_NOVA_CLIENTE_ABNT.pdf"
+                    className="btn-download-big corretor"
+                  >
+                    <Download size={16} />
+                    Baixar Manual Cliente ABNT (PDF)
+                  </a>
+                  <a
+                    href="https://files.manuscdn.com/user_upload_by_module/session_file/310519663220350968/EsngRutfJwGXNlFv.pdf"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="emul-btn emul-btn-secondary"
+                    style={{ textDecoration: "none", textAlign: "center", justifyContent: "center", fontSize: "12px" }}
+                  >
+                    Visualizar na CDN Rápida
+                  </a>
+                </div>
               </div>
-              <DownloadApk app="resolve-tecnico" className="btn-download-big tecnico" />
+
+              {/* MANUAL 2: CASA NOVA CORRETOR */}
+              <div className="manual-abnt-card">
+                <div>
+                  <div className="manual-abnt-header">
+                    <div className="manual-abnt-icon corretor">
+                      <FileText size={24} />
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#005f7e",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        Documento Técnico ABNT
+                      </span>
+                      <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#183e4c", margin: "2px 0 0 0" }}>
+                        Manual do Usuário — Casa Nova Corretor
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: "12.5px", color: "#64748b", lineHeight: 1.55, margin: "0 0 14px 0" }}>
+                    Guia completo da solução móvel do corretor: showroom de lançamentos e terrenos em Tangará da Serra,
+                    simulador Caixa MCMV SAC/Price, roleta ponderada de leads com alerta WhatsApp e roteirizador
+                    turn-by-turn.
+                  </p>
+
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      marginBottom: "16px",
+                      fontSize: "12px",
+                      color: "#475569",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Padrão Gráfico:</span>
+                      <strong style={{ color: "#183e4c" }}>ABNT NBR 10719 (A4)</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Extensão & Tamanho:</span>
+                      <strong style={{ color: "#183e4c" }}>PDF · 3.9 MB</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span>Identidade Visual:</span>
+                      <strong style={{ color: "#005f7e" }}>Logos Kytto & Casa Nova</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/MANUAL_USUARIO_CASA_NOVA_CORRETOR_ABNT.pdf"
+                    download="MANUAL_USUARIO_CASA_NOVA_CORRETOR_ABNT.pdf"
+                    className="btn-download-big corretor"
+                    style={{ background: "#005f7e" }}
+                  >
+                    <Download size={16} />
+                    Baixar Manual Corretor ABNT (PDF)
+                  </a>
+                  <a
+                    href="https://files.manuscdn.com/user_upload_by_module/session_file/310519663220350968/QhQsDKBFAtZPMmcN.pdf"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="emul-btn emul-btn-secondary"
+                    style={{ textDecoration: "none", textAlign: "center", justifyContent: "center", fontSize: "12px" }}
+                  >
+                    Visualizar na CDN Rápida
+                  </a>
+                </div>
+              </div>
+
+              {/* MANUAL 3: PUBLICACAO APPLE APP STORE */}
+              <div className="manual-abnt-card">
+                <div>
+                  <div className="manual-abnt-header">
+                    <div className="manual-abnt-icon" style={{ background: "#f1f5f9", color: "#0f172a" }}>
+                      <Apple size={24} />
+                    </div>
+                    <div>
+                      <span
+                        style={{
+                          fontSize: "11px",
+                          fontWeight: 700,
+                          color: "#64748b",
+                          textTransform: "uppercase",
+                          letterSpacing: "0.04em",
+                        }}
+                      >
+                        Engenharia & Apple Review
+                      </span>
+                      <h3 style={{ fontSize: "17px", fontWeight: 700, color: "#183e4c", margin: "2px 0 0 0" }}>
+                        Manual de Publicação Apple App Store
+                      </h3>
+                    </div>
+                  </div>
+
+                  <p style={{ fontSize: "12.5px", color: "#64748b", lineHeight: 1.55, margin: "0 0 14px 0" }}>
+                    Registro técnico de auditoria e submissão na Apple Store: compilação no Xcode, validação dos pacotes
+                    IPA, PrivacyInfo.xcprivacy (Maio/2024), metadados no App Store Connect e notas de revisão.
+                  </p>
+
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "10px 14px",
+                      marginBottom: "16px",
+                      fontSize: "12px",
+                      color: "#475569",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Padrão Gráfico:</span>
+                      <strong style={{ color: "#183e4c" }}>Relatório Técnico A4</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span>Extensão & Tamanho:</span>
+                      <strong style={{ color: "#183e4c" }}>PDF · 143 KB</strong>
+                    </div>
+                    <div style={{ display: "flex", justifyContent: "space-between" }}>
+                      <span>Status Apple:</span>
+                      <strong style={{ color: "#15803d" }}>Aguardando Revisão</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                  <a
+                    href="/downloads/Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
+                    download="Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
+                    className="btn-download-big"
+                    style={{ background: "#183e4c" }}
+                  >
+                    <Download size={16} />
+                    Baixar Manual Apple Store (PDF)
+                  </a>
+                  <a
+                    href="/downloads/CasaNova_Projetos_Xcode_iOS.zip"
+                    download="CasaNova_Projetos_Xcode_iOS.zip"
+                    className="emul-btn emul-btn-secondary"
+                    style={{ textDecoration: "none", textAlign: "center", justifyContent: "center", fontSize: "12px" }}
+                  >
+                    <Package size={14} /> Baixar Projetos Xcode (.zip)
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
         )}
@@ -2675,39 +3335,379 @@ export default function PaginaAplicativosAndroid() {
             =================================================================== */}
         {abaPrincipal === "pwas_iphone" && (
           <div style={{ marginTop: "16px" }}>
-            <div className="emul-card" style={{ marginBottom: "18px", borderColor: "rgba(52, 211, 153, 0.4)" }}>
+            {/* Banner Oficial Apple App Store */}
+            <div className="emul-card" style={{ marginBottom: "18px", borderColor: "#bae6fd", background: "#f0f9ff" }}>
               <div className="emul-card-header">
-                <span className="emul-card-title" style={{ color: "#34d399", fontSize: "16px" }}>
-                  🍏 Guia Oficial de Instalação dos PWAs no iPhone e iPad (iOS / iPadOS)
-                </span>
-                <span style={{ fontSize: "12px", color: "#38bdf8", fontWeight: 700 }}>
-                  Web App Nativo Apple Safari · Sem App Store
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <Apple size={22} color="#0080a9" />
+                  <span className="emul-card-title" style={{ color: "#0080a9", fontSize: "17px", fontWeight: 700 }}>
+                    Apple App Store · Ecossistema Oficial iOS & iPadOS
+                  </span>
+                </div>
+                <span
+                  style={{
+                    fontSize: "12px",
+                    color: "#15803d",
+                    fontWeight: 700,
+                    background: "#dcfce7",
+                    padding: "4px 10px",
+                    borderRadius: "12px",
+                  }}
+                >
+                  iOS 16.0+ · iPhone, iPad & Mac (Apple Silicon)
                 </span>
               </div>
-              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: "8px 0 12px" }}>
-                Todos os aplicativos móveis da <strong>Casa Nova Imóveis</strong> e da{" "}
-                <strong>Resolve Casa Nova</strong> possuem manifesto PWA dedicado (
-                <code>apple-mobile-web-app-capable</code>) para instalação nativa na Tela de Início do iPhone com acesso
-                à câmera traseira HD, geolocalização GPS e assinatura digital touch:
+              <p style={{ fontSize: "13px", color: "#334155", lineHeight: 1.6, margin: "8px 0 14px" }}>
+                Aplicativos nativos completos da <strong>Casa Nova Imóveis</strong> para a plataforma Apple, com pacotes
+                de distribuição instaláveis (<code>.ipa</code>), projetos Xcode completos (Swift 5 + WKWebView),
+                manifesto de privacidade obrigatório (<code>PrivacyInfo.xcprivacy</code>), suporte a Face ID / Touch ID,
+                câmera HD com hash SHA-256 e configuração pronta para submissão no <strong>App Store Connect</strong> e{" "}
+                <strong>TestFlight</strong>.
+              </p>
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <a
+                  href="/downloads/MANUAL_USUARIO_CASA_NOVA_CLIENTE.pdf"
+                  download="MANUAL_USUARIO_CASA_NOVA_CLIENTE.pdf"
+                  className="emul-btn emul-btn-primary"
+                  style={{
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "13px",
+                    padding: "8px 14px",
+                    background: "#0080a9",
+                    color: "#ffffff",
+                  }}
+                >
+                  <Download size={15} />
+                  Manual Casa Nova Cliente (PDF A4)
+                </a>
+                <a
+                  href="/downloads/MANUAL_USUARIO_CASA_NOVA_CORRETOR.pdf"
+                  download="MANUAL_USUARIO_CASA_NOVA_CORRETOR.pdf"
+                  className="emul-btn emul-btn-primary"
+                  style={{
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "13px",
+                    padding: "8px 14px",
+                    background: "#005f7e",
+                    color: "#ffffff",
+                  }}
+                >
+                  <Download size={15} />
+                  Manual Casa Nova Corretor (PDF A4)
+                </a>
+                <a
+                  href="/downloads/Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
+                  download="Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
+                  className="emul-btn emul-btn-primary"
+                  style={{
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "13px",
+                    padding: "8px 14px",
+                  }}
+                >
+                  <Download size={15} />
+                  Baixar Manual Oficial Apple App Store (PDF A4)
+                </a>
+                <a
+                  href="/downloads/CasaNova_Projetos_Xcode_iOS.zip"
+                  download="CasaNova_Projetos_Xcode_iOS.zip"
+                  className="emul-btn emul-btn-secondary"
+                  style={{
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    fontSize: "13px",
+                    padding: "8px 14px",
+                  }}
+                >
+                  <Package size={15} />
+                  Baixar Projetos Xcode Completos (.zip)
+                </a>
+              </div>
+            </div>
+
+            {/* Grid dos 2 Aplicativos Nativos da Apple Store */}
+            <div className="downloads-section-grid" style={{ marginBottom: "24px" }}>
+              {/* APP 1: CASA NOVA CLIENTE */}
+              <div className="apk-download-card">
+                <div>
+                  <div className="apk-card-top">
+                    <div className="apk-app-icon cliente" style={{ background: "#0080a9" }}>
+                      <Apple size={26} color="#ffffff" />
+                    </div>
+                    <div className="apk-qr-container">
+                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCliente.ipa" size={88} />
+                    </div>
+                  </div>
+                  <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
+                    Casa Nova Cliente · Apple App Store
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#0080a9",
+                      fontFamily: "monospace",
+                      margin: "0 0 10px 0",
+                      background: "#e0f2fe",
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      display: "inline-block",
+                    }}
+                  >
+                    br.com.kytto.casanova.cliente
+                  </p>
+                  <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>
+                    Aplicativo oficial para iPhone e iPad: Autovistoria Digital com inteligência artificial, comparativo
+                    Antes x Depois (Lei 8.245/91), assinatura touch com selo ICP-Brasil, 2ª via de boletos Pix e
+                    atendimento com Casito IA.
+                  </p>
+                  <table className="apk-meta-table">
+                    <tbody>
+                      <tr>
+                        <td className="key">Pacote iOS</td>
+                        <td className="val">
+                          <strong>CasaNovaCliente.ipa</strong> (Universal arm64)
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="key">Target & Versão</td>
+                        <td className="val">iOS 16.0+ / iPadOS 16.0+ · v1.0.0 (Build 1)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Hardware & Biometria</td>
+                        <td className="val">Face ID, Touch ID, Câmera SHA-256 e GPS</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Privacidade Apple</td>
+                        <td className="val">PrivacyInfo.xcprivacy homologado (Maio/2024)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">App Store Connect</td>
+                        <td className="val">Pronto para TestFlight e Produção Mundial</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "14px" }}>
+                  <a
+                    href="/downloads/CasaNovaCliente.ipa"
+                    download="CasaNovaCliente.ipa"
+                    className="btn-download-big cliente"
+                    style={{ textDecoration: "none", justifyContent: "center" }}
+                  >
+                    <Download size={16} />
+                    Baixar Pacote Casa Nova Cliente (.ipa)
+                  </a>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <a
+                      href="/cliente?aba=vistorias"
+                      className="emul-btn emul-btn-secondary"
+                      style={{ flex: 1, textDecoration: "none", textAlign: "center", fontSize: "12px" }}
+                    >
+                      Abrir no Safari (PWA)
+                    </a>
+                    <button
+                      type="button"
+                      className="emul-btn emul-btn-secondary"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(
+                          "https://casanova.kytto.com.br/downloads/CasaNovaCliente.ipa",
+                        );
+                        mostrarToast("Link do pacote IPA do Cliente copiado!");
+                      }}
+                      style={{ fontSize: "12px" }}
+                    >
+                      Copiar Link IPA
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* APP 2: CASA NOVA CORRETOR */}
+              <div className="apk-download-card">
+                <div>
+                  <div className="apk-card-top">
+                    <div className="apk-app-icon corretor" style={{ background: "#005f7e" }}>
+                      <Apple size={26} color="#ffffff" />
+                    </div>
+                    <div className="apk-qr-container">
+                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor.ipa" size={88} />
+                    </div>
+                  </div>
+                  <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
+                    Casa Nova Corretor · Apple App Store
+                  </h3>
+                  <p
+                    style={{
+                      fontSize: "12px",
+                      color: "#005f7e",
+                      fontFamily: "monospace",
+                      margin: "0 0 10px 0",
+                      background: "#e0f2fe",
+                      padding: "2px 8px",
+                      borderRadius: "6px",
+                      display: "inline-block",
+                    }}
+                  >
+                    br.com.kytto.casanova.corretor
+                  </p>
+                  <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>
+                    Showroom imobiliário de alta definição em Tangará da Serra, simulador Caixa SAC/PRICE, motor de
+                    regras de locação (seguro-fiança ou caução), roleta de leads em tempo real (Meta Ads / WAHA) e
+                    controle de comissões.
+                  </p>
+                  <table className="apk-meta-table">
+                    <tbody>
+                      <tr>
+                        <td className="key">Pacote iOS</td>
+                        <td className="val">
+                          <strong>CasaNovaCorretor.ipa</strong> (Universal arm64)
+                        </td>
+                      </tr>
+                      <tr>
+                        <td className="key">Target & Versão</td>
+                        <td className="val">iOS 16.0+ / iPadOS 16.0+ · v1.0.0 (Build 1)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Notificações</td>
+                        <td className="val">APNs Push Leads (SLA em minutos)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">Privacidade Apple</td>
+                        <td className="val">PrivacyInfo.xcprivacy homologado (Maio/2024)</td>
+                      </tr>
+                      <tr>
+                        <td className="key">App Store Connect</td>
+                        <td className="val">Pronto para TestFlight e Produção Mundial</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "14px" }}>
+                  <a
+                    href="/downloads/CasaNovaCorretor.ipa"
+                    download="CasaNovaCorretor.ipa"
+                    className="btn-download-big corretor"
+                    style={{ textDecoration: "none", justifyContent: "center" }}
+                  >
+                    <Download size={16} />
+                    Baixar Pacote Casa Nova Corretor (.ipa)
+                  </a>
+                  <div style={{ display: "flex", gap: "8px" }}>
+                    <a
+                      href="/plataforma/imoveis"
+                      className="emul-btn emul-btn-secondary"
+                      style={{ flex: 1, textDecoration: "none", textAlign: "center", fontSize: "12px" }}
+                    >
+                      Abrir no Safari (PWA)
+                    </a>
+                    <button
+                      type="button"
+                      className="emul-btn emul-btn-secondary"
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(
+                          "https://casanova.kytto.com.br/downloads/CasaNovaCorretor.ipa",
+                        );
+                        mostrarToast("Link do pacote IPA do Corretor copiado!");
+                      }}
+                      style={{ fontSize: "12px" }}
+                    >
+                      Copiar Link IPA
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Card com Metadados Fastlane e Auditoria Apple */}
+            <div className="emul-card" style={{ marginBottom: "20px" }}>
+              <div className="emul-card-header">
+                <span className="emul-card-title" style={{ color: "#183e4c", fontSize: "15px" }}>
+                  🛡️ Conformidade e Metadados para Submissão no App Store Connect
+                </span>
+                <span style={{ fontSize: "12px", color: "#0080a9", fontWeight: 600 }}>
+                  Fastlane Match / Gym / Deliver Integrados
+                </span>
+              </div>
+              <div className="emul-grid-3" style={{ marginTop: "10px" }}>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#183e4c", fontSize: "13px" }}>Screenshots Homologados</strong>
+                  <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+                    Imagens promocionais de alta resolução para iPhone 16 Pro Max 6.9" (1290x2796) e iPad Pro 13"
+                    (2048x2732) salvas em <code>fastlane/screenshots/</code>.
+                  </p>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#183e4c", fontSize: "13px" }}>Notas para Equipe da Apple</strong>
+                  <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+                    Usuários e senhas de demonstração homologados para inquilino e corretor registrados em{" "}
+                    <code>fastlane/review_information/notes.txt</code>.
+                  </p>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#183e4c", fontSize: "13px" }}>TestFlight Pré-Lançamento</strong>
+                  <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0" }}>
+                    Permite distribuição imediata para até 100 membros da equipe interna e até 10.000 corretores
+                    externos antes da publicação final.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            {/* Alternativa PWA Safari (Sem App Store) */}
+            <div className="emul-card" style={{ marginBottom: "18px", borderColor: "#e2e8f0", background: "#ffffff" }}>
+              <div className="emul-card-header">
+                <span className="emul-card-title" style={{ color: "#0080a9", fontSize: "15px" }}>
+                  📱 Alternativa Web Clip: Instalação Rápida via Safari (Sem App Store)
+                </span>
+                <span style={{ fontSize: "12px", color: "#15803d", fontWeight: 700 }}>
+                  Acesso Instantâneo via Web App
+                </span>
+              </div>
+              <p style={{ fontSize: "13px", color: "#334155", lineHeight: 1.6, margin: "8px 0 12px" }}>
+                Caso prefira instalar diretamente no iPhone sem passar pelo App Store Connect, todos os aplicativos
+                possuem manifesto PWA nativo:
               </p>
               <div className="emul-grid-3">
-                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
-                  <strong style={{ color: "#34d399", fontSize: "13px" }}>Passo 1 · Abrir no Safari</strong>
-                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#0080a9", fontSize: "13px" }}>Passo 1 · Abrir no Safari</strong>
+                  <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0" }}>
                     Toque em qualquer um dos links diretos abaixo usando o navegador <strong>Safari</strong> no seu
                     iPhone ou iPad.
                   </p>
                 </div>
-                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
-                  <strong style={{ color: "#38bdf8", fontSize: "13px" }}>Passo 2 · Botão Compartilhar</strong>
-                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#005f7e", fontSize: "13px" }}>Passo 2 · Botão Compartilhar</strong>
+                  <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0" }}>
                     Toque no ícone <strong>Compartilhar</strong> (quadrado com seta para cima na barra inferior do
                     Safari).
                   </p>
                 </div>
-                <div style={{ background: "rgba(255,255,255,0.03)", padding: "12px", borderRadius: "8px" }}>
-                  <strong style={{ color: "#f8fafc", fontSize: "13px" }}>Passo 3 · Adicionar à Tela de Início</strong>
-                  <p style={{ fontSize: "12px", color: "#94a3b8", margin: "4px 0 0" }}>
+                <div
+                  style={{ background: "#f8fafc", border: "1px solid #e2e8f0", padding: "12px", borderRadius: "8px" }}
+                >
+                  <strong style={{ color: "#15803d", fontSize: "13px" }}>Passo 3 · Adicionar à Tela de Início</strong>
+                  <p style={{ fontSize: "12px", color: "#475569", margin: "4px 0 0" }}>
                     Escolha <strong>“Adicionar à Tela de Início”</strong> e confirme em <strong>Adicionar</strong>. O
                     app abrirá em tela cheia!
                   </p>
@@ -2715,6 +3715,7 @@ export default function PaginaAplicativosAndroid() {
               </div>
             </div>
 
+            {/* Grid dos PWAs */}
             <div className="downloads-section-grid">
               {CATALOGO_PWAS_IPHONE.map((pwa) => {
                 const urlCompleta = `https://casanova.kytto.com.br${pwa.urlRelativa}`;
@@ -2730,13 +3731,24 @@ export default function PaginaAplicativosAndroid() {
                           <SvgQrCode value={urlCompleta} size={88} />
                         </div>
                       </div>
-                      <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#ffffff", margin: "0 0 4px 0" }}>
+                      <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#183e4c", margin: "0 0 4px 0" }}>
                         {pwa.nome}
                       </h3>
-                      <p style={{ fontSize: "12px", color: "#34d399", fontFamily: "monospace", margin: "0 0 10px 0" }}>
+                      <p
+                        style={{
+                          fontSize: "12px",
+                          color: "#0080a9",
+                          fontFamily: "monospace",
+                          margin: "0 0 10px 0",
+                          background: "#e0f2fe",
+                          padding: "2px 8px",
+                          borderRadius: "6px",
+                          display: "inline-block",
+                        }}
+                      >
                         {urlCompleta}
                       </p>
-                      <p style={{ fontSize: "13px", color: "#94a3b8", lineHeight: 1.55 }}>{pwa.subtitulo}</p>
+                      <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.55 }}>{pwa.subtitulo}</p>
                       <table className="apk-meta-table">
                         <tbody>
                           <tr>
@@ -2779,18 +3791,16 @@ export default function PaginaAplicativosAndroid() {
             </div>
           </div>
         )}
-
-        {/* ===================================================================
-            ABA 3: ENGENHARIA MINIMALISTA, PERSISTÊNCIA LOCAL & CÉREBRO IA
-            =================================================================== */}
         {abaPrincipal === "arquitetura" && (
           <div className="emul-grid-3" style={{ marginTop: "16px" }}>
             <div className="emul-card">
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#38bdf8", marginBottom: "8px" }}>
-                <Sparkles size={18} />
-                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Cérebro Casito IA Embarcado</h3>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#0080a9", marginBottom: "8px" }}>
+                <Sparkles size={18} color="#0080a9" />
+                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#183e4c", margin: 0 }}>
+                  Cérebro Casito IA Embarcado
+                </h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.6, margin: 0 }}>
                 Ambos os aplicativos contam com motor neural embarcado que opera mesmo sem cobertura de rede, redigindo
                 laudos ABNT para o técnico e aplicando as diretrizes de Seguro-Fiança e 3 meses de caução para o
                 corretor.
@@ -2798,22 +3808,26 @@ export default function PaginaAplicativosAndroid() {
             </div>
 
             <div className="emul-card">
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#34d399", marginBottom: "8px" }}>
-                <UserCheck size={18} />
-                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Operação Contínua Transparente</h3>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#15803d", marginBottom: "8px" }}>
+                <UserCheck size={18} color="#15803d" />
+                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#183e4c", margin: 0 }}>
+                  Operação Contínua Transparente
+                </h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.6, margin: 0 }}>
                 Todas as criações de OS, checklists, fotos periciais, assinaturas S-Pen e simulações são persistidas
                 instantaneamente no dispositivo e sincronizadas por eventos internos sem poluir a tela com alertas.
               </p>
             </div>
 
             <div className="emul-card">
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#818cf8", marginBottom: "8px" }}>
-                <Tv size={18} />
-                <h3 style={{ fontSize: "15px", fontWeight: 600, margin: 0 }}>Samsung DeX, S-Pen & Leitura Limpa</h3>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", color: "#005f7e", marginBottom: "8px" }}>
+                <Tv size={18} color="#005f7e" />
+                <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#183e4c", margin: 0 }}>
+                  Samsung DeX, S-Pen & Leitura Limpa
+                </h3>
               </div>
-              <p style={{ fontSize: "13px", color: "#cbd5e1", lineHeight: 1.6, margin: 0 }}>
+              <p style={{ fontSize: "13px", color: "#475569", lineHeight: 1.6, margin: 0 }}>
                 Interface minimalista com foco tipográfico para leitura ágil tanto em iPhone e celulares quanto em
                 tablets Samsung Galaxy Tab S/A e monitores 4K via Samsung DeX.
               </p>

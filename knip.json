@@ -11,8 +11,7 @@
         "playwright.catalogo.config.ts",
         "playwright.corban.config.ts",
         "playwright.evidencias.config.ts",
-        "testar_casito_regras.mjs",
-        "playwright.app-campo.config.ts"
+        "testar_casito_regras.mjs"
       ],
       "ignoreDependencies": ["license-checker-rseidelsohn", "playwright", "pg"],
       "ignoreBinaries": ["pg_config", "gcloud"]
@@ -66,9 +65,6 @@
     },
     "packages/mod-financeiro": {
       "ignoreDependencies": ["@plataforma/db", "@plataforma/mod-core"]
-    },
-    "apps/android": {
-      "entry": ["campo-tablet/www/app.js", "test/**/*.test.js"]
     }
   },
   "ignoreBinaries": ["openssl", "ffprobe"]

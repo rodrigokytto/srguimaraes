@@ -18,7 +18,6 @@ export const perfilUsuario = z.enum([
   "keyuser_resolve",
   "gerente",
   "corretor",
-  "vistoriador",
   "vendedor",
   "cliente",
 ]);

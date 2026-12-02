@@ -42,6 +42,3 @@ storage/
 .local/
 scripts/*chave*
 scripts/*token*
-apps/site-imobiliaria/public/app-campo/
-apps/android/dist/
-test-results-app-campo/
