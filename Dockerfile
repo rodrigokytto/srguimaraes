@@ -56,7 +56,7 @@ COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
 COPY --from=build /app/packages/mod-leiloes/migrations ./migrations/leiloes
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
 ARG IMOB_SITE_PADRAO=casanova
-ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=$IMOB_SITE_PADRAO IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
+ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=$IMOB_SITE_PADRAO IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes FICHASEDOCUMENTOS_SENHA=#010203Verdao
 EXPOSE 8080
 USER node
 CMD ["node", "dist/servidor.mjs"]

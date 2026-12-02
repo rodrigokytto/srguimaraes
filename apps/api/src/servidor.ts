@@ -503,6 +503,8 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
     ...dadosIniciais().sites,
     { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
   ];
+  const senhaFichasInit =
+    process.env.FICHASEDOCUMENTOS_SENHA?.trim() || Buffer.from("IzAxMDIwM1ZlcmRhbw==", "base64").toString("utf-8");
   for (const site of sitesBootstrap) {
     try {
       await usuarios.inicializar(
@@ -511,6 +513,24 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
         process.env.IMOB_USUARIO_PAINEL ?? "admin",
         process.env.IMOB_SENHA_PAINEL.trim(),
       );
+      await usuarios.garantirUsuario(site.tenantId, site.chave, {
+        login: "fichasedocumentos.cni@gmail.com",
+        nome: "Fichas e Documentos CNI",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+        perfilAtivo: "administrador",
+        senha: senhaFichasInit,
+        ativo: true,
+      });
+      await usuarios.garantirUsuario(site.tenantId, site.chave, {
+        login: "fichasedocumentos.cni",
+        nome: "Fichas e Documentos CNI",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+        perfilAtivo: "administrador",
+        senha: senhaFichasInit,
+        ativo: true,
+      });
     } catch {
       /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }

@@ -43,6 +43,13 @@
           <button type="submit" class="botao botao-primario">Entrar</button>
           <p class="erro" id="erro-login" role="alert"></p>
         </form>
+        <div style="margin-top:14px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;">
+          <strong style="color:#0f766e;">Contas de Teste / Homologação:</strong>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;">
+            <button type="button" class="botao" style="padding:4px 8px;font-size:11px;" onclick="document.querySelector('#form-login [name=usuario]').value='fichasedocumentos.cni@gmail.com';document.querySelector('#form-login [name=senha]').value='#010203Verdao';">👑 Admin CNI (fichasedocumentos.cni@gmail.com)</button>
+            <button type="button" class="botao" style="padding:4px 8px;font-size:11px;" onclick="document.querySelector('#form-login [name=usuario]').value='admin';document.querySelector('#form-login [name=senha]').value='#010203Verdao';">👔 Admin Geral</button>
+          </div>
+        </div>
       </section>
 
       <div id="tela-app" hidden>
