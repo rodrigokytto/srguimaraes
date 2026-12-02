@@ -366,6 +366,69 @@ describe("medições", () => {
 });
 
 describe("compras, custos e indicadores", () => {
+  it("controle orçamentário: comprometido nos indicadores, alerta e bloqueio de estouro com justificativa", async () => {
+    const { s, obra } = await montar();
+    const { fund } = await orcamentoAprovado(s, obra.id);
+    // liga o controle na obra: alerta a partir de 80% e bloqueio de estouro
+    await s.salvarObra(T, E, ENG, {
+      id: obra.id,
+      codigo: obra.codigo,
+      nome: obra.nome,
+      tipo: obra.tipo,
+      endereco: obra.endereco,
+      clientePessoaId: obra.clientePessoaId,
+      inicioPrevisto: obra.inicioPrevisto,
+      fimPrevisto: obra.fimPrevisto,
+      responsavelTecnico: obra.responsavelTecnico,
+      controleOrcamento: { alertaPct: 80, bloquearEstouro: true },
+    });
+    const orcado =
+      (await s.indicadores(T, E, obra.id, "2026-09-15")).porEtapa.find((l) => l.etapaId === fund.id)?.orcadoCentavos ??
+      0;
+    expect(orcado).toBeGreaterThan(0);
+    const base = {
+      obraId: obra.id,
+      etapaId: fund.id,
+      fornecedor: { nome: "Fornecedor Teste" },
+      descricao: "Aço CA-50",
+      data: "2026-09-05",
+    };
+
+    const pedido = await s.registrarCompra(T, E, ENG, {
+      ...base,
+      chave: "ctrl-orc-0001",
+      valorCentavos: Math.round(orcado * 0.85),
+    });
+    expect(pedido.compra.orcamento).toMatchObject({ situacao: "alerta", consumoPct: 85, excedenteCentavos: 0 });
+    let linha = (await s.indicadores(T, E, obra.id, "2026-09-15")).porEtapa.find((l) => l.etapaId === fund.id);
+    expect(linha).toMatchObject({
+      comprometidoCentavos: Math.round(orcado * 0.85),
+      custoCentavos: 0,
+      situacao: "alerta",
+    });
+
+    const estouro = { ...base, chave: "ctrl-orc-0002", valorCentavos: Math.round(orcado * 0.2) };
+    await expect(s.registrarCompra(T, E, ENG, estouro)).rejects.toThrow("justificativa do estouro");
+    const comJust = await s.registrarCompra(T, E, ENG, {
+      ...estouro,
+      justificativaEstouro: "Reforço estrutural pedido pelo calculista",
+    });
+    expect(comJust.compra.orcamento).toMatchObject({
+      situacao: "estourado",
+      justificativaEstouro: "Reforço estrutural pedido pelo calculista",
+    });
+    const ind = await s.indicadores(T, E, obra.id, "2026-09-15");
+    linha = ind.porEtapa.find((l) => l.etapaId === fund.id);
+    expect(linha?.situacao).toBe("estourado");
+    expect(linha?.saldoCentavos).toBeLessThan(0);
+    expect(ind.avisos.some((a) => a.includes("acima do orçado"))).toBe(true);
+
+    // cancelar o pedido devolve o saldo
+    await s.cancelarCompra(T, E, pedido.compra.id, "Pedido duplicado");
+    linha = (await s.indicadores(T, E, obra.id, "2026-09-15")).porEtapa.find((l) => l.etapaId === fund.id);
+    expect(linha).toMatchObject({ comprometidoCentavos: Math.round(orcado * 0.2), situacao: "ok" });
+  });
+
   it("custo sempre tem obra, etapa e documento; chave evita duplicidade; EVM usa medições aprovadas e custos", async () => {
     const { s, obra } = await montar();
     const { fund, estr, itemFund, itemEstr } = await orcamentoAprovado(s, obra.id);

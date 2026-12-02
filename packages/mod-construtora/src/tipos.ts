@@ -92,6 +92,11 @@ export const obraEntrada = z
     fimPrevisto: data,
     responsavelTecnico: z.object({ nome: textoCurto(2, 120), registro: textoCurto(3, 40) }).strict(),
     areaConstruidaM2: z.number().positive().max(1_000_000).nullable().default(null),
+    /** Controle orçamentário: alerta a partir de alertaPct do orçado; bloqueio de estouro é opcional. */
+    controleOrcamento: z
+      .object({ alertaPct: z.number().int().min(50).max(100), bloquearEstouro: z.boolean() })
+      .strict()
+      .optional(),
     /** Obrigatório ao mudar datas previstas de uma obra já cadastrada. */
     motivoPrazo: motivo.optional(),
   })
@@ -403,6 +408,8 @@ export const compraEntrada = z
     /** Sem documento a compra fica como pedido e não conta como custo. */
     documento: documentoEntrada.nullable().default(null),
     recebida: z.boolean().default(false),
+    /** Exigida quando a compra estoura a etapa numa obra com bloqueio de estouro ligado. */
+    justificativaEstouro: textoCurto(10, 300).optional(),
   })
   .strict()
   .refine((c) => !c.recebida || !!c.documento, "Custo lançado precisa de documento (nota, recibo ou contrato).");
@@ -425,6 +432,13 @@ export interface Compra {
   recebidaEm: string | null;
   canceladaEm: string | null;
   motivoCancelamento: string | null;
+  /** Como a etapa ficou com esta compra (registrado no lançamento). Ausente em compras antigas. */
+  orcamento?: {
+    situacao: "ok" | "alerta" | "estourado";
+    consumoPct: number | null;
+    excedenteCentavos: number;
+    justificativaEstouro: string | null;
+  };
 }
 
 // ---------- Vendas na planta ----------

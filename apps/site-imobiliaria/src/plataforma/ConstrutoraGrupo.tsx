@@ -354,6 +354,10 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
           fimPrevisto: texto(f, "fim"),
           responsavelTecnico: { nome: texto(f, "responsavel"), registro: texto(f, "registro") },
           areaConstruidaM2: texto(f, "area") ? numero(f, "area") : null,
+          controleOrcamento: {
+            alertaPct: texto(f, "alertaPct") ? numero(f, "alertaPct") : 90,
+            bloquearEstouro: f.get("bloquearEstouro") === "on",
+          },
         }),
       "Obra cadastrada.",
     );
@@ -411,6 +415,13 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
         <label>
           Área construída (m²)
           <input name="area" inputMode="decimal" />
+        </label>
+        <label>
+          Alerta de orçamento a partir de (% do orçado da etapa)
+          <input name="alertaPct" type="number" min={50} max={100} step={1} defaultValue={90} />
+        </label>
+        <label className="obra-check">
+          <input name="bloquearEstouro" type="checkbox" /> Bloquear compra que estoure a etapa (exige justificativa)
         </label>
         <label>
           Início previsto
@@ -2157,6 +2168,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
             ? { tipo: texto(f, "docTipo") as "nf", numero: numeroDoc, url: texto(f, "docUrl") || null }
             : null,
           recebida,
+          justificativaEstouro: texto(f, "justificativaEstouro") || undefined,
         });
       },
       recebida ? "Custo lançado na etapa." : "Pedido registrado; vira custo quando a nota chegar.",
@@ -2180,7 +2192,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   return (
     <div className="otica-grade">
       <div className="grupo-cartao">
-        <h2>Orçado × medido × custo por etapa</h2>
+        <h2>Orçado × comprometido × realizado por etapa</h2>
         {!ind.dados ? (
           <Carregando />
         ) : ind.dados.porEtapa.length === 0 ? (
@@ -2191,25 +2203,27 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
               <tr>
                 <th scope="col">Etapa</th>
                 <th scope="col">Orçado</th>
-                <th scope="col">Medido (aprovado)</th>
+                <th scope="col">Comprometido (pedidos)</th>
                 <th scope="col">Custo real</th>
+                <th scope="col">Saldo</th>
+                <th scope="col">Consumo</th>
+                <th scope="col">Medido (aprovado)</th>
               </tr>
             </thead>
             <tbody>
               {ind.dados.porEtapa.map((l) => (
-                <tr
-                  key={l.etapaId}
-                  className={l.custoCentavos > l.orcadoCentavos && l.orcadoCentavos > 0 ? "otica-atrasada" : ""}
-                >
+                <tr key={l.etapaId} className={l.situacao === "estourado" ? "otica-atrasada" : ""}>
                   <td>{l.nome}</td>
                   <td className="num">{reais(l.orcadoCentavos)}</td>
-                  <td className="num">{reais(l.medidoCentavos)}</td>
+                  <td className="num">{reais(l.comprometidoCentavos)}</td>
+                  <td className="num">{reais(l.custoCentavos)}</td>
+                  <td className="num">{reais(l.saldoCentavos)}</td>
                   <td className="num">
-                    {reais(l.custoCentavos)}
-                    {l.custoCentavos > l.orcadoCentavos && l.orcadoCentavos > 0 && (
-                      <div className="otica-selo-atraso">acima do orçado</div>
-                    )}
+                    {l.consumoPct === null ? "—" : `${l.consumoPct.toLocaleString("pt-BR")}%`}
+                    {l.situacao === "alerta" && <div className="otica-selo-atraso">perto do limite</div>}
+                    {l.situacao === "estourado" && <div className="otica-selo-atraso">acima do orçado</div>}
                   </td>
+                  <td className="num">{reais(l.medidoCentavos)}</td>
                 </tr>
               ))}
             </tbody>
@@ -2287,6 +2301,15 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
               onChange={(e: ChangeEvent<HTMLInputElement>) => setRecebida(e.target.checked)}
             />{" "}
             Já recebida (lançar como custo)
+          </label>
+          <label className="inteiro">
+            Justificativa de estouro (só se a compra passar do orçado da etapa)
+            <input
+              name="justificativaEstouro"
+              minLength={10}
+              maxLength={300}
+              placeholder="Ex.: reforço pedido pelo calculista"
+            />
           </label>
           <div className="inteiro grupo-acoes">
             <button type="submit" className="plat-botao" disabled={acao.ocupado}>

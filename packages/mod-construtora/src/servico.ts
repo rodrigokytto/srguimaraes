@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { z } from "zod";
+import { avaliarCompraNoOrcamento, CONTROLE_ORCAMENTO_PADRAO, controleOrcamentario } from "./controle-orcamentario.js";
 import { calcularCpm, ErroCronograma } from "./cpm.ts";
 import { diasEntre, hojeCuiaba, maiorData, mesDe, somarDias, somarMeses } from "./datas.ts";
 import { calcularEvm, curvaS, type IndicadoresEvm } from "./evm.ts";
@@ -297,6 +298,8 @@ export class ServicoConstrutora {
         throw new ErroConstrutora("A obra já tem unidades à venda: o tipo não pode mudar.");
       const obra: Obra = {
         ...d,
+        // Edição sem o bloco de controle mantém a configuração atual (não volta ao padrão).
+        controleOrcamento: d.controleOrcamento ?? atual?.controleOrcamento,
         id: d.id ?? randomUUID(),
         empresaId: empresa,
         status: atual?.status ?? "planejada",
@@ -868,6 +871,12 @@ export class ServicoConstrutora {
       if (!etapa) throw new ErroConstrutora("Etapa não está no orçamento aprovado.");
       if (d.itemId && !etapa.itens.some((i) => i.id === d.itemId))
         throw new ErroConstrutora("Item não pertence a esta etapa.");
+      const config = obra.controleOrcamento ?? CONTROLE_ORCAMENTO_PADRAO;
+      const avaliacao = avaliarCompraNoOrcamento(orc.etapas, todas, etapa.id, d.valorCentavos, config);
+      if (avaliacao.bloqueia && !d.justificativaEstouro)
+        throw new ErroConstrutora(
+          `Esta compra estoura o orçamento da etapa ${etapa.nome} em R$ ${(avaliacao.excedenteCentavos / 100).toFixed(2).replace(".", ",")}. Informe a justificativa do estouro.`,
+        );
       const agora = this.instante();
       const compra: Compra = {
         id: randomUUID(),
@@ -887,6 +896,12 @@ export class ServicoConstrutora {
         recebidaEm: d.recebida ? agora : null,
         canceladaEm: null,
         motivoCancelamento: null,
+        orcamento: {
+          situacao: avaliacao.situacao,
+          consumoPct: avaliacao.consumoPct,
+          excedenteCentavos: avaliacao.excedenteCentavos,
+          justificativaEstouro: avaliacao.situacao === "estourado" ? (d.justificativaEstouro ?? null) : null,
+        },
       };
       await tx.salvar("compra", compra.id, empresa, compra);
       return { compra, nova: true };
@@ -931,7 +946,8 @@ export class ServicoConstrutora {
     const medicoes = (await this.doObra<Medicao>(tx, "medicao", empresa, obra.id)).filter(
       (m) => m.status === "aprovada" || m.status === "paga",
     );
-    const custos = (await this.doObra<Compra>(tx, "compra", empresa, obra.id)).filter((x) => x.status === "recebido");
+    const todasCompras = await this.doObra<Compra>(tx, "compra", empresa, obra.id);
+    const custos = todasCompras.filter((x) => x.status === "recebido");
     const visao = visaoCronograma(obra, c, this.hoje());
     const avisos: string[] = [];
     if (!orc) avisos.push("Sem orçamento aprovado: não há valor planejado.");
@@ -968,7 +984,25 @@ export class ServicoConstrutora {
       ),
       custoCentavos: custos.filter((x) => x.etapaId === e.id).reduce((s, x) => s + x.valorCentavos, 0),
     }));
-    return { evm, curva: curvaS(entrada), porEtapa, avisos, visao, temLinhaBase: !!c.linhaBase };
+    // Orçado × comprometido × realizado, com a situação da etapa pela configuração da obra.
+    const controle = controleOrcamentario(
+      orc?.etapas ?? [],
+      todasCompras,
+      obra.controleOrcamento ?? CONTROLE_ORCAMENTO_PADRAO,
+    );
+    const porEtapaComControle = porEtapa.map((l) => {
+      const c = controle.find((x) => x.etapaId === l.etapaId);
+      return {
+        ...l,
+        comprometidoCentavos: c?.comprometidoCentavos ?? 0,
+        saldoCentavos: c?.saldoCentavos ?? l.orcadoCentavos,
+        consumoPct: c?.consumoPct ?? null,
+        situacao: c?.situacao ?? "ok",
+      };
+    });
+    const estouradas = porEtapaComControle.filter((l) => l.situacao === "estourado").length;
+    if (estouradas) avisos.push(`${estouradas} etapa(s) com comprometido + realizado acima do orçado.`);
+    return { evm, curva: curvaS(entrada), porEtapa: porEtapaComControle, avisos, visao, temLinhaBase: !!c.linhaBase };
   }
   async indicadores(tenant: string, empresa: string, obraId: string, dataStatus?: string) {
     return this.repo.transacao(tenant, async (tx) => {
