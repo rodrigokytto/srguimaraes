@@ -91,12 +91,19 @@
             <button type="button" class="botao botao-pequeno" id="botao-atualizar-agenda">Atualizar</button>
           </div>
           <p class="sub" id="agenda-origem">Agenda da plataforma.</p>
-          <ul class="lista lista-cartoes" id="lista-visitas"></ul>
+          <div class="agenda-layout">
+            <ul class="lista lista-cartoes" id="lista-visitas"></ul>
+            <!-- Em tela larga deitada: detalhe da visita escolhida ao lado da lista. -->
+            <aside class="cartao detalhe-visita" id="detalhe-visita" aria-live="polite" hidden></aside>
+          </div>
 
           <details class="cartao mais" id="bloco-checkin-livre">
             <summary>Check-in em outro imóvel (sem visita agendada)</summary>
             <form id="form-checkin-livre" novalidate>
-              <label>Referência (código do imóvel ou endereço) <input name="referencia" required maxlength="160" /></label>
+              <label>Referência (código do imóvel ou endereço)
+                <input name="referencia" required maxlength="160" autocomplete="off" data-busca-imovel="sug-checkin" />
+              </label>
+              <ul class="sugestoes" id="sug-checkin" hidden></ul>
               <label>Observação (opcional) <textarea name="observacao" maxlength="500" rows="2"></textarea></label>
               <button type="submit" class="botao botao-primario botao-largo">Fazer check-in com GPS</button>
             </form>
@@ -110,7 +117,13 @@
         <section id="aba-vistoria" class="painel" role="tabpanel" aria-labelledby="nav-vistoria" hidden>
           <form id="form-vistoria" class="cartao" novalidate>
             <h2>Vistoria</h2>
-            <label>Imóvel (código ou endereço) <input name="imovelReferencia" required maxlength="160" /></label>
+            <label>Imóvel (código ou endereço)
+              <input name="imovelReferencia" required maxlength="160" autocomplete="off" data-busca-imovel="sug-vistoria" />
+            </label>
+            <ul class="sugestoes" id="sug-vistoria" hidden></ul>
+            <input type="hidden" name="imovelCodigo" />
+            <input type="hidden" name="visitaId" />
+            <p class="sub" id="vinculo-vistoria" hidden></p>
             <label>Tipo
               <select name="tipo">
                 <option value="entrada">Entrada (locação)</option>
@@ -161,6 +174,7 @@
             <label>Telefone do proprietário (com DDD) <input name="proprietarioTelefone" inputmode="tel" required autocomplete="off" /></label>
             <label>Endereço do imóvel <input name="endereco" required maxlength="200" /></label>
             <label>Bairro <input name="bairro" required maxlength="80" /></label>
+            <p class="aviso-faixa" id="aviso-duplicidade-captacao" role="status" hidden></p>
             <div class="grade-2 grade-compacta">
               <label>Tipo
                 <select name="tipo" required>
@@ -186,6 +200,12 @@
               <span class="botao-arquivo-texto" data-padrao="📷 Fotos do imóvel (até 6)">📷 Fotos do imóvel (até 6)</span>
               <input name="fotos" type="file" accept="image/*" capture="environment" multiple />
             </label>
+            <div class="previas" data-previas="fotos"></div>
+            <label class="botao-arquivo botao-arquivo-doc">
+              <span class="botao-arquivo-texto" data-padrao="📄 Documentos: matrícula, IPTU… (páginas, até 10)">📄 Documentos: matrícula, IPTU… (páginas, até 10)</span>
+              <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
+            </label>
+            <div class="previas" data-previas="documentos"></div>
             <details class="mais">
               <summary>Mais detalhes (opcional)</summary>
               <div class="grade-2 grade-compacta">
@@ -205,7 +225,13 @@
             <h2>Novo cliente</h2>
             <label>Nome <input name="nome" required maxlength="120" autocomplete="off" /></label>
             <label>Telefone (com DDD) <input name="telefone" inputmode="tel" required autocomplete="off" /></label>
+            <p class="aviso-faixa" id="aviso-duplicidade-cliente" role="status" hidden></p>
             <label>O que procura (opcional) <textarea name="interesse" maxlength="500" rows="3"></textarea></label>
+            <label class="botao-arquivo botao-arquivo-doc">
+              <span class="botao-arquivo-texto" data-padrao="📄 Documentos do cliente (páginas, até 10, opcional)">📄 Documentos do cliente (páginas, até 10, opcional)</span>
+              <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
+            </label>
+            <div class="previas" data-previas="documentos"></div>
             <label class="caixa"><input type="checkbox" name="consentimentoContato" /> O cliente autorizou ser contatado pela Casa Nova sobre este pedido</label>
             <label class="caixa"><input type="checkbox" name="consentimentoGrupo" /> O cliente aceita receber ofertas das outras empresas do grupo (opcional)</label>
             <button type="submit" class="botao botao-primario botao-largo">Salvar cliente</button>
@@ -263,6 +289,9 @@
             </div>
             <p class="sub">Registros recebidos pela plataforma, por tipo. Só para gestores.</p>
             <div id="equipe-conteudo"></div>
+            <h3>Aparelhos com registros parados</h3>
+            <p class="sub">O que ainda não chegou à plataforma em cada aparelho (só a contagem).</p>
+            <ul class="lista" id="lista-aparelhos"></ul>
           </div>
         </section>
       </div>
@@ -297,6 +326,33 @@
         <button type="button" class="botao" id="botao-fechar-conta">Fechar</button>
         <button type="button" class="botao botao-perigo" id="botao-sair">Sair</button>
       </div>
+    </dialog>
+
+    <dialog id="dialogo-desfecho" class="dialogo" aria-labelledby="desfecho-titulo">
+      <form id="form-desfecho" novalidate>
+        <h2 id="desfecho-titulo">Como foi a visita?</h2>
+        <p class="sub" id="desfecho-imovel"></p>
+        <input type="hidden" name="visitaId" />
+        <input type="hidden" name="referencia" />
+        <label>O que aconteceu
+          <select name="resultado" required>
+            <option value="">Escolha</option>
+            <option value="realizada">Visita realizada</option>
+            <option value="proposta">Cliente vai fazer proposta</option>
+            <option value="reagendar">Reagendar</option>
+            <option value="cliente_faltou">Cliente não compareceu</option>
+            <option value="sem_interesse">Cliente sem interesse</option>
+          </select>
+        </label>
+        <label id="bloco-nova-data" hidden>Nova data da visita <input name="novaData" type="date" /></label>
+        <label>Próximo passo (opcional) <input name="proximoPasso" maxlength="500" placeholder="Ex.: enviar simulação na sexta" /></label>
+        <label>Observação (opcional) <textarea name="observacao" maxlength="1000" rows="2"></textarea></label>
+        <ul class="erro" id="erros-desfecho" role="alert"></ul>
+        <div class="dialogo-acoes">
+          <button type="button" class="botao" id="botao-fechar-desfecho">Fechar</button>
+          <button type="submit" class="botao botao-primario">Salvar desfecho</button>
+        </div>
+      </form>
     </dialog>
 
     <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>

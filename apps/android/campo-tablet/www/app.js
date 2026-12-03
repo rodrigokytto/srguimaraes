@@ -2,20 +2,25 @@ import * as api from "./api.js";
 import * as dados from "./dados.js";
 import {
   avaliarPosicao,
+  buscarImoveis,
   conferirPin,
   doUsuario,
   ehGestor,
+  etapasVisita,
   formatarMoeda,
   gerarHashPin,
   lerResultadoSincronizacao,
   lerSessaoDoToken,
+  linkRota,
   mensagemErroGps,
   minutosBloqueado,
   montarLotes,
+  normalizarEndereco,
   normalizarTelefone,
   novoRegistro,
   paraNumero,
   problemaPin,
+  RESULTADOS_DESFECHO,
   ROTULO_PERFIL,
   ROTULO_TIPO,
   referenciasAnexo,
@@ -27,10 +32,11 @@ import {
   TIPOS_REGISTRO,
   validarCaptacao,
   validarCliente,
+  validarDesfecho,
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.6.0";
+export const VERSAO = "5.7.0";
 const $ = (sel) => document.querySelector(sel);
 const estado = {
   sessao: null,
@@ -302,7 +308,10 @@ async function mostrarTelas() {
   montarCabecalho();
   await atualizarPendencias();
   await desenharCheckins();
+  await carregarBase();
   await desenharAgenda();
+  await restaurarRascunhos();
+  atualizarBase().then(() => informarAparelho());
 }
 
 // ---------- abas (um ouvinte por botão, sem onclick em HTML) ----------
@@ -355,13 +364,310 @@ function ligarBotaoFotos(input) {
   if (!texto) return;
   const atualizar = () => {
     const n = input.files?.length ?? 0;
+    const guardadas = input.dataset.fotos ? JSON.parse(input.dataset.fotos).length : 0;
     texto.textContent = n
       ? `📷 ${n} foto${n === 1 ? "" : "s"} escolhida${n === 1 ? "" : "s"} (toque para trocar)`
-      : texto.dataset.padrao;
-    input.closest(".botao-arquivo").classList.toggle("com-arquivo", n > 0);
+      : guardadas
+        ? `📷 ${guardadas} foto(s) guardada(s) (toque para trocar)`
+        : texto.dataset.padrao;
+    input.closest(".botao-arquivo").classList.toggle("com-arquivo", n > 0 || guardadas > 0);
+    desenharPrevias(input);
   };
   input.addEventListener("change", atualizar);
   input.form?.addEventListener("reset", () => setTimeout(atualizar, 0));
+  input._atualizar = atualizar;
+}
+
+/** Revisão antes de salvar: miniaturas do que foi escolhido (ou já guardado), cada uma com Remover. */
+async function desenharPrevias(input) {
+  const caixa = input.closest(".botao-arquivo")?.nextElementSibling;
+  if (!caixa?.classList.contains("previas")) return;
+  for (const u of caixa._urls ?? []) URL.revokeObjectURL(u);
+  caixa._urls = [];
+  const itens = [];
+  const novas = [...(input.files ?? [])];
+  if (novas.length) {
+    for (const [i, a] of novas.entries()) {
+      const url = URL.createObjectURL(a);
+      caixa._urls.push(url);
+      itens.push({ src: url, remover: () => removerArquivo(input, i) });
+    }
+  } else if (input.dataset.fotos) {
+    const refs = JSON.parse(input.dataset.fotos);
+    for (const [i, ref] of refs.entries()) {
+      const sha = /^anexo:([0-9a-f]{64})$/.exec(ref)?.[1];
+      const a = sha ? await dados.lerAnexo(sha) : null;
+      itens.push({
+        src: a?.dados ?? "",
+        remover: () => {
+          refs.splice(i, 1);
+          input.dataset.fotos = JSON.stringify(refs);
+          input._atualizar?.();
+        },
+      });
+    }
+  }
+  caixa.replaceChildren(
+    ...itens.map((it, i) =>
+      el(
+        "figure",
+        { class: "previa" },
+        it.src ? el("img", { src: it.src, alt: `Foto ${i + 1}` }) : el("span", { class: "sub", texto: "foto enviada" }),
+        el("button", {
+          type: "button",
+          class: "previa-remover",
+          "aria-label": `Remover foto ${i + 1}`,
+          texto: "✕",
+          onclick: it.remover,
+        }),
+      ),
+    ),
+  );
+}
+
+function removerArquivo(input, indice) {
+  const dt = new DataTransfer();
+  for (const [k, f] of [...input.files].entries()) if (k !== indice) dt.items.add(f);
+  input.files = dt.files;
+  input.dispatchEvent(new Event("change"));
+}
+
+// ---------- base da imobiliária: busca de imóvel (funciona sem internet) ----------
+
+async function carregarBase() {
+  estado.base = (await dados.lerConfig("baseImoveis"))?.imoveis ?? [];
+}
+
+async function atualizarBase() {
+  if (!estado.sessao?.token) return;
+  try {
+    const r = await api.base(estado.sessao.token);
+    if (Array.isArray(r.imoveis)) {
+      estado.base = r.imoveis;
+      await dados.gravarConfig("baseImoveis", { em: r.atualizadoEm, imoveis: r.imoveis });
+    }
+  } catch {
+    /* sem rede: fica a base guardada */
+  }
+}
+
+function ligarBuscaImovel(input) {
+  const lista = $(`#${input.dataset.buscaImovel}`);
+  const form = input.form;
+  const fechar = () => {
+    lista.hidden = true;
+  };
+  input.addEventListener("input", () => {
+    if (form.imovelCodigo) form.imovelCodigo.value = "";
+    const achados = buscarImoveis(estado.base, input.value);
+    lista.replaceChildren(
+      ...achados.map((i) =>
+        el(
+          "li",
+          {},
+          el(
+            "button",
+            {
+              type: "button",
+              class: "sugestao",
+              onclick: () => {
+                input.value = `${i.codigo} · ${i.titulo}`;
+                if (form.imovelCodigo) form.imovelCodigo.value = i.codigo;
+                fechar();
+                input.dispatchEvent(new Event("change", { bubbles: true }));
+              },
+            },
+            el("strong", { texto: i.codigo }),
+            el("span", { texto: ` ${i.titulo} · ${i.bairro}` }),
+          ),
+        ),
+      ),
+    );
+    lista.hidden = !achados.length;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") fechar();
+  });
+  input.addEventListener("blur", () => setTimeout(fechar, 250));
+}
+
+// ---------- duplicidade: aviso antes de criar outro registro igual ----------
+
+async function conferirDuplicidade(tipo) {
+  const aviso = $(`#aviso-duplicidade-${tipo}`);
+  const f = $(tipo === "captacao" ? "#form-captacao" : "#form-cliente");
+  let corpo;
+  let iguaisLocais;
+  const meus = (await meusRegistros()).filter((r) => r.tipo === tipo && r.id !== estado.editando?.id);
+  if (tipo === "captacao") {
+    const endereco = f.endereco.value.trim();
+    const bairro = f.bairro.value.trim();
+    if (!endereco || !bairro) {
+      aviso.hidden = true;
+      return;
+    }
+    corpo = { tipo, endereco, bairro };
+    iguaisLocais = meus.filter(
+      (r) =>
+        normalizarEndereco(r.conteudo.endereco) === normalizarEndereco(endereco) &&
+        normalizarEndereco(r.conteudo.bairro) === normalizarEndereco(bairro),
+    );
+  } else {
+    const telefone = normalizarTelefone(f.telefone.value);
+    if (!telefone) {
+      aviso.hidden = true;
+      return;
+    }
+    corpo = { tipo, telefone };
+    iguaisLocais = meus.filter((r) => r.conteudo.telefone === telefone);
+  }
+  let naPlataforma = 0;
+  let ultimoEm = null;
+  if (estado.sessao?.token && estado.online) {
+    try {
+      const r = await api.duplicidade(estado.sessao.token, corpo);
+      naPlataforma = r.iguais ?? 0;
+      ultimoEm = r.ultimoEm ?? null;
+    } catch {
+      /* sem rede: vale só o que está no aparelho */
+    }
+  }
+  const total = Math.max(naPlataforma, 0) + iguaisLocais.filter((r) => r.situacao !== "sincronizado").length;
+  if (!total) {
+    aviso.hidden = true;
+    return;
+  }
+  const oque = tipo === "captacao" ? "captação neste endereço" : "cliente com este telefone";
+  aviso.textContent = `Atenção: já existe ${total} ${oque}${ultimoEm ? ` (última em ${dataHora(ultimoEm)})` : ""}. Confira antes de salvar outro.`;
+  aviso.hidden = false;
+}
+
+// ---------- rascunho automático (sem fotos) ----------
+
+const CAMPOS_RASCUNHO = {
+  "form-captacao": [
+    "proprietarioNome",
+    "proprietarioTelefone",
+    "endereco",
+    "bairro",
+    "tipo",
+    "finalidade",
+    "valorPretendido",
+    "quartos",
+    "areaM2",
+    "observacoes",
+  ],
+  "form-cliente": ["nome", "telefone", "interesse"],
+  "form-vistoria": ["tipo", "imovelReferencia", "imovelCodigo", "visitaId", "acompanhanteNome"],
+};
+const TEXTO_RASCUNHO = {
+  "form-captacao": ["proprietarioNome", "proprietarioTelefone", "endereco", "bairro", "observacoes"],
+  "form-cliente": ["nome", "telefone", "interesse"],
+  "form-vistoria": ["imovelReferencia", "acompanhanteNome"],
+};
+const chaveRascunho = (id) => chaveDoUsuario(`rascunho:${id}`);
+
+function lerFormularioRascunho(f) {
+  const d = {};
+  for (const n of CAMPOS_RASCUNHO[f.id]) d[n] = f.elements[n]?.value ?? "";
+  if (f.id === "form-vistoria")
+    d.ambientes = [...f.querySelectorAll("fieldset.ambiente")].map((fs) => ({
+      nome: fs.querySelector('[name="amb-nome"]').value,
+      estado: fs.querySelector('[name="amb-estado"]').value,
+      observacao: fs.querySelector('[name="amb-obs"]').value,
+    }));
+  const temTexto =
+    TEXTO_RASCUNHO[f.id].some((n) => (d[n] ?? "").trim()) || (d.ambientes ?? []).some((a) => a.observacao.trim());
+  return temTexto ? d : null;
+}
+
+let timerRascunho;
+function agendarRascunho(f) {
+  if (!meuId() || estado.editando) return;
+  clearTimeout(timerRascunho);
+  timerRascunho = setTimeout(async () => {
+    const d = lerFormularioRascunho(f);
+    if (d) await dados.gravarConfig(chaveRascunho(f.id), { em: new Date().toISOString(), d });
+    else await dados.apagarConfig(chaveRascunho(f.id));
+  }, 500);
+}
+
+async function apagarRascunho(f) {
+  clearTimeout(timerRascunho);
+  await dados.apagarConfig(chaveRascunho(f.id));
+  f.querySelector(".aviso-rascunho")?.remove();
+}
+
+/** Ao entrar: devolve ao formulário o que ficou digitado (fotos e assinatura precisam ser refeitas). */
+async function restaurarRascunhos() {
+  for (const id of Object.keys(CAMPOS_RASCUNHO)) {
+    const f = $(`#${id}`);
+    f.querySelector(".aviso-rascunho")?.remove();
+    const r = await dados.lerConfig(chaveRascunho(id));
+    if (!r?.d || lerFormularioRascunho(f)) continue;
+    for (const n of CAMPOS_RASCUNHO[id]) if (f.elements[n] && r.d[n] !== undefined) f.elements[n].value = r.d[n];
+    if (id === "form-vistoria" && r.d.ambientes?.length) {
+      $("#ambientes").replaceChildren();
+      for (const a of r.d.ambientes) {
+        const b = adicionarAmbiente(a.nome, { focar: false });
+        b.querySelector('[name="amb-estado"]').value = a.estado;
+        b.querySelector('[name="amb-obs"]').value = a.observacao;
+      }
+    }
+    const aviso = el(
+      "p",
+      { class: "aviso-faixa aviso-rascunho", role: "status" },
+      `Rascunho de ${dataHora(r.em)} recuperado. Fotos e assinatura precisam ser feitas de novo. `,
+      el("button", {
+        type: "button",
+        class: "botao botao-pequeno",
+        texto: "Descartar rascunho",
+        onclick: async () => {
+          await apagarRascunho(f);
+          f.reset();
+          if (id === "form-vistoria") {
+            $("#ambientes").replaceChildren();
+            adicionarAmbiente("Sala", { focar: false });
+            $("#vinculo-vistoria").hidden = true;
+          }
+        },
+      }),
+    );
+    f.querySelector("h2").after(aviso);
+  }
+}
+
+// ---------- ficha em PDF e situação do aparelho ----------
+
+async function abrirFicha(x) {
+  if (!estado.sessao?.token) {
+    avisar("Para abrir a ficha, entre com usuário e senha (a ficha vem da plataforma).", "alerta");
+    return;
+  }
+  try {
+    const r = await api.pedirFicha(estado.sessao.token, x.id);
+    // O link vale 10 minutos e não leva dado pessoal. No app instalado, o PDF abre fora (leitor do aparelho).
+    window.open(r.url, "_blank", "noopener");
+  } catch (e) {
+    avisar(`Não foi possível abrir a ficha: ${e.message}`, "erro");
+  }
+}
+
+/** Conta ao gestor quantos registros estão parados neste aparelho (só números). */
+async function informarAparelho() {
+  if (!estado.sessao?.token || estado.sessao.expirada || !estado.online) return;
+  try {
+    const r = resumoFila(await meusRegistros());
+    await api.informarAparelho(estado.sessao.token, {
+      dispositivoId: await dados.idDispositivo(),
+      versao: VERSAO,
+      pendentes: r.pendentes,
+      recusados: r.rejeitados,
+      ultimoEnvio: estado.ultimaSinc ?? (await dados.lerConfig(chaveDoUsuario("ultimaSinc"))) ?? null,
+    });
+  } catch {
+    /* informativo: falha não atrapalha o trabalho */
+  }
 }
 
 // ---------- conexão real ----------
@@ -623,6 +929,7 @@ async function sincronizarAgora({ automatico = false } = {}) {
     botao.disabled = false;
     botao.textContent = "Enviar agora";
     await atualizarPendencias();
+    informarAparelho();
     if (!$("#aba-sincronizacao").hidden) await desenharSincronizacao();
   }
 }
@@ -725,6 +1032,14 @@ async function desenharSincronizacao() {
               class: "sub",
               texto: ` Confirmado em ${dataHora(x.sincronizadoEm)} · nº ${x.id.slice(0, 8).toUpperCase()}`,
             }),
+            x.tipo === "vistoria" || x.tipo === "captacao"
+              ? el("button", {
+                  type: "button",
+                  class: "botao botao-pequeno",
+                  texto: "Ficha (PDF)",
+                  onclick: () => abrirFicha(x),
+                })
+              : null,
           ),
         )
       : [el("li", { class: "sub", texto: "Nenhum ainda." })]),
@@ -762,8 +1077,7 @@ async function corrigir(x) {
   const c = x.conteudo;
   const fotosGuardadas = (input, refs) => {
     input.dataset.fotos = JSON.stringify(refs ?? []);
-    const texto = input.closest(".botao-arquivo")?.querySelector(".botao-arquivo-texto");
-    if (texto && refs?.length) texto.textContent = `📷 ${refs.length} foto(s) guardada(s) (toque para trocar)`;
+    input._atualizar?.();
   };
   if (x.tipo === "captacao") {
     abrirAba("cadastro");
@@ -778,6 +1092,7 @@ async function corrigir(x) {
     estado.editando.posicao = c.posicao ?? null;
     f.querySelector("details.mais").open = true;
     fotosGuardadas(f.fotos, c.fotos);
+    fotosGuardadas(f.documentos, c.documentos);
   } else if (x.tipo === "cliente") {
     abrirAba("cadastro");
     abrirCadastro("cliente");
@@ -787,12 +1102,15 @@ async function corrigir(x) {
     f.interesse.value = c.interesse ?? "";
     f.consentimentoContato.checked = !!c.consentimentoContato;
     f.consentimentoGrupo.checked = !!c.consentimentoGrupo;
+    fotosGuardadas(f.documentos, c.documentos);
   } else if (x.tipo === "vistoria") {
     abrirAba("vistoria");
     const f = $("#form-vistoria");
     f.tipo.value = c.tipo;
     f.imovelReferencia.value = c.imovelReferencia ?? "";
     f.acompanhanteNome.value = c.acompanhanteNome ?? "";
+    f.imovelCodigo.value = c.imovelCodigo ?? "";
+    f.visitaId.value = c.visitaId ?? "";
     f.registrarPosicao.checked = !!c.posicao;
     estado.editando.posicao = c.posicao ?? null;
     $("#ambientes").replaceChildren();
@@ -811,7 +1129,10 @@ function encerrarCorrecao() {
   estado.editando = null;
   $("#faixa-correcao").hidden = true;
   $("#aviso-assinatura-guardada").hidden = true;
-  for (const i of document.querySelectorAll("input[type=file][data-fotos]")) delete i.dataset.fotos;
+  for (const i of document.querySelectorAll("input[type=file][data-fotos]")) {
+    delete i.dataset.fotos;
+    i._atualizar?.();
+  }
 }
 
 /** Fotos do campo: as escolhidas agora ou, na correção, as que já estavam guardadas. */
@@ -872,7 +1193,6 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
 }
 
 async function desenharAgenda() {
-  const lista = $("#lista-visitas");
   // Agenda guardada por usuário: no aparelho compartilhado, ninguém vê a agenda do outro.
   let visitas = (await dados.lerConfig(chaveDoUsuario("agenda"))) ?? null;
   let origem = "Agenda guardada no aparelho.";
@@ -890,35 +1210,197 @@ async function desenharAgenda() {
       : `Agenda indisponível: ${e.message}`;
   }
   $("#agenda-origem").textContent = origem;
-  if (!visitas?.length) {
+  estado.visitas = visitas ?? [];
+  await desenharVisitas();
+}
+
+const quandoVisita = (v) =>
+  v.inicio ? dataHora(v.inicio) : `${v.data ?? ""} ${v.periodo ? `(${v.periodo})` : ""}`.trim() || "Sem horário";
+const referenciaVisita = (v) => [v.imovelCodigo ?? v.protocolo, v.imovelTitulo].filter(Boolean).join(" · ");
+
+/** Ações da visita, na ordem do trabalho: rota → check-in → vistoria → desfecho. */
+function acoesVisita(v) {
+  const rota = linkRota(v);
+  return el(
+    "div",
+    { class: "acoes-visita" },
+    rota
+      ? el("a", { class: "botao botao-pequeno", href: rota, target: "_blank", rel: "noopener", texto: "🧭 Rota" })
+      : null,
+    el("button", {
+      type: "button",
+      class: "botao botao-pequeno botao-primario",
+      texto: "Check-in",
+      onclick: async () => {
+        if (await fazerCheckin({ visitaId: v.id, referencia: v.imovelCodigo ?? v.protocolo })) await desenharVisitas();
+      },
+    }),
+    el("button", {
+      type: "button",
+      class: "botao botao-pequeno",
+      texto: "Vistoria",
+      onclick: () => vistoriaDaVisita(v),
+    }),
+    el("button", { type: "button", class: "botao botao-pequeno", texto: "Desfecho", onclick: () => abrirDesfecho(v) }),
+  );
+}
+
+function etapasTexto(etapas) {
+  const partes = [];
+  if (etapas.checkin) partes.push(`✓ Check-in ${dataHora(etapas.checkin.criadoEm)}`);
+  if (etapas.vistoria) partes.push("✓ Vistoria");
+  if (etapas.desfecho) partes.push(`✓ ${RESULTADOS_DESFECHO[etapas.desfecho.conteudo.resultado] ?? "Desfecho"}`);
+  return partes.join(" · ");
+}
+
+async function desenharVisitas() {
+  const lista = $("#lista-visitas");
+  const visitas = estado.visitas ?? [];
+  if (!visitas.length) {
     lista.replaceChildren(el("li", { class: "sub", texto: "Nenhuma visita agendada para você." }));
+    $("#detalhe-visita").hidden = true;
     return;
   }
+  const meus = await meusRegistros();
   lista.replaceChildren(
     ...visitas.map((v) => {
-      const quando = v.inicio
-        ? dataHora(v.inicio)
-        : `${v.data ?? ""} ${v.periodo ? `(${v.periodo})` : ""}`.trim() || "Sem horário";
-      const ref = v.imovelCodigo ?? v.protocolo;
+      const etapas = etapasVisita(v.id, meus);
+      const feito = etapasTexto(etapas);
       return el(
         "li",
-        {},
-        el("strong", { texto: `${quando} · ${v.imovelTitulo ?? ref}` }),
+        {
+          class: `cartao-visita${estado.visitaSel === v.id ? " selecionada" : ""}`,
+          "data-visita": v.id,
+          onclick: (ev) => {
+            if (ev.target.closest("button, a")) return;
+            estado.visitaSel = v.id;
+            desenharVisitas();
+          },
+        },
+        el("strong", { texto: `${quandoVisita(v)} · ${v.imovelTitulo ?? referenciaVisita(v)}` }),
         el("span", {
           class: "sub",
-          texto: ` ${[v.bairro, v.imovelCodigo, v.clientePrimeiroNome && `Cliente: ${v.clientePrimeiroNome}`]
+          texto: [v.bairro, v.imovelCodigo, v.clientePrimeiroNome && `Cliente: ${v.clientePrimeiroNome}`]
             .filter(Boolean)
-            .join(" · ")}`,
+            .join(" · "),
         }),
-        el("button", {
-          type: "button",
-          class: "botao botao-pequeno botao-primario",
-          texto: "Check-in",
-          onclick: () => fazerCheckin({ visitaId: v.id, referencia: ref }),
-        }),
+        feito ? el("span", { class: "etapas", texto: feito }) : null,
+        acoesVisita(v),
       );
     }),
   );
+  desenharDetalheVisita(visitas.find((v) => v.id === estado.visitaSel) ?? visitas[0], meus);
+}
+
+/** Tela larga deitada: a visita escolhida fica aberta ao lado, com o histórico e o próximo passo. */
+function desenharDetalheVisita(v, meus) {
+  const caixa = $("#detalhe-visita");
+  if (!v) {
+    caixa.hidden = true;
+    return;
+  }
+  caixa.hidden = false;
+  const historico = meus
+    .filter((r) => r.conteudo?.visitaId === v.id)
+    .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+  const ultimoDesfecho = historico.find((r) => r.tipo === "desfecho");
+  // Filtra os itens vazios (null viraria o texto "null" na tela).
+  const partes = [
+    el("h3", { texto: v.imovelTitulo ?? referenciaVisita(v) }),
+    el("p", { class: "sub", texto: `${quandoVisita(v)} · ${[v.bairro, v.imovelCodigo].filter(Boolean).join(" · ")}` }),
+    v.clientePrimeiroNome ? el("p", { texto: `Cliente: ${v.clientePrimeiroNome}` }) : null,
+    ultimoDesfecho?.conteudo.proximoPasso
+      ? el("p", { class: "aviso-faixa", texto: `Próximo passo: ${ultimoDesfecho.conteudo.proximoPasso}` })
+      : null,
+    acoesVisita(v),
+    el("h4", { texto: "Nesta visita" }),
+    el(
+      "ul",
+      { class: "lista" },
+      ...(historico.length
+        ? historico.map((r) =>
+            el(
+              "li",
+              {},
+              el("strong", {
+                texto: `${dataHora(r.criadoEm)} · ${
+                  r.tipo === "desfecho"
+                    ? (RESULTADOS_DESFECHO[r.conteudo.resultado] ?? "Desfecho")
+                    : ROTULO_TIPO[r.tipo].replace(/s$/, "")
+                }`,
+              }),
+              el("span", {
+                class: "sub",
+                texto: ` ${r.situacao === "sincronizado" ? "enviado" : r.situacao === "rejeitado" ? "recusado" : "na fila"}`,
+              }),
+            ),
+          )
+        : [el("li", { class: "sub", texto: "Nada registrado ainda." })]),
+    ),
+  ];
+  caixa.replaceChildren(...partes.filter(Boolean));
+}
+
+/** Vistoria a partir da visita: já vinculada ao imóvel e à visita. */
+function vistoriaDaVisita(v) {
+  abrirAba("vistoria");
+  const f = $("#form-vistoria");
+  f.imovelReferencia.value = referenciaVisita(v);
+  f.imovelCodigo.value = v.imovelCodigo ?? "";
+  f.visitaId.value = v.id;
+  const vinc = $("#vinculo-vistoria");
+  vinc.textContent = `Vinculada à visita de ${quandoVisita(v)}.`;
+  vinc.hidden = false;
+}
+
+// ---------- desfecho da visita ----------
+
+function abrirDesfecho(v) {
+  const d = $("#dialogo-desfecho");
+  const f = $("#form-desfecho");
+  f.reset();
+  f.visitaId.value = v.id;
+  f.referencia.value = v.imovelCodigo ?? v.protocolo;
+  $("#desfecho-imovel").textContent = `${quandoVisita(v)} · ${v.imovelTitulo ?? referenciaVisita(v)}`;
+  $("#bloco-nova-data").hidden = true;
+  mostrarErros($("#erros-desfecho"), []);
+  if (typeof d.showModal === "function") d.showModal();
+  else d.setAttribute("open", "");
+}
+
+function fecharDesfecho() {
+  const d = $("#dialogo-desfecho");
+  if (typeof d.close === "function") d.close();
+  else d.removeAttribute("open");
+}
+
+async function salvarDesfecho(ev) {
+  ev.preventDefault();
+  const f = ev.currentTarget;
+  const erros = $("#erros-desfecho");
+  await comTrava(f, erros, async () => {
+    const conteudo = {
+      visitaId: f.visitaId.value || null,
+      referencia: f.referencia.value.trim(),
+      resultado: f.resultado.value,
+      proximoPasso: f.proximoPasso.value.trim(),
+      novaData: f.resultado.value === "reagendar" ? f.novaData.value || null : null,
+      observacao: f.observacao.value.trim(),
+    };
+    const problemas = validarDesfecho(conteudo);
+    if (problemas.length) {
+      mostrarErros(erros, ["Falta preencher:", ...problemas]);
+      return;
+    }
+    await salvarLocal("desfecho", conteudo, `${RESULTADOS_DESFECHO[conteudo.resultado]} · ${conteudo.referencia}`);
+    fecharDesfecho();
+    avisar(
+      conteudo.resultado === "reagendar"
+        ? "Desfecho salvo. O pedido de reagendamento vai para a plataforma no próximo envio."
+        : "Desfecho salvo. Ele vai para a plataforma no próximo envio.",
+    );
+    await desenharVisitas();
+  });
 }
 
 async function desenharCheckins() {
@@ -1000,6 +1482,7 @@ function adicionarAmbiente(nome = "", { focar = true } = {}) {
       }),
       fotos,
     ),
+    el("div", { class: "previas" }),
     el("button", {
       type: "button",
       class: "botao botao-pequeno botao-texto",
@@ -1074,6 +1557,9 @@ async function salvarVistoria(ev) {
     const conteudo = {
       tipo: f.tipo.value,
       imovelReferencia: f.imovelReferencia.value.trim(),
+      // v5.7: imóvel escolhido na base e visita de origem (vazios = null).
+      imovelCodigo: f.imovelCodigo.value || null,
+      visitaId: f.visitaId.value || null,
       ambientes,
       acompanhanteNome: f.acompanhanteNome.value.trim(),
       assinaturaAcompanhante: assinaturaNova ?? estado.editando?.assinatura ?? null,
@@ -1092,7 +1578,11 @@ async function salvarVistoria(ev) {
     }
     const { corrigido } = await salvarLocal("vistoria", conteudo, conteudo.imovelReferencia);
     mostrarErros(erros, []);
+    await apagarRascunho(f);
     f.reset();
+    f.imovelCodigo.value = "";
+    f.visitaId.value = "";
+    $("#vinculo-vistoria").hidden = true;
     $("#ambientes").replaceChildren();
     adicionarAmbiente("Sala", { focar: false });
     $("#botao-limpar-assinatura").click();
@@ -1147,6 +1637,8 @@ async function salvarCaptacao(ev) {
     }
     try {
       conteudo.fotos = await fotosDoCampo(f.fotos);
+      const documentos = await fotosDoCampo(f.documentos, 10);
+      if (documentos.length) conteudo.documentos = documentos;
       conteudo.posicao = await posicaoDoFormulario(f);
     } catch (e) {
       mostrarErros(erros, [`${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
@@ -1154,7 +1646,9 @@ async function salvarCaptacao(ev) {
     }
     const { corrigido } = await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
     mostrarErros(erros, []);
+    await apagarRascunho(f);
     f.reset();
+    $("#aviso-duplicidade-captacao").hidden = true;
     avisar(
       corrigido
         ? "Correção salva. A captação voltou para a fila de envio com as mesmas fotos."
@@ -1180,9 +1674,18 @@ async function salvarCliente(ev) {
       mostrarErros(erros, ["Falta preencher:", ...problemas]);
       return;
     }
+    try {
+      const documentos = await fotosDoCampo(f.documentos, 10);
+      if (documentos.length) conteudo.documentos = documentos;
+    } catch (e) {
+      mostrarErros(erros, [e.message]);
+      return;
+    }
     const { corrigido } = await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
     mostrarErros(erros, []);
+    await apagarRascunho(f);
     f.reset();
+    $("#aviso-duplicidade-cliente").hidden = true;
     avisar(
       corrigido
         ? "Correção salva. O cliente voltou para a fila de envio."
@@ -1249,7 +1752,28 @@ async function desenharEquipe() {
     const autores = Object.keys(r.porAutor ?? {}).length;
     alvo.replaceChildren(
       tabela,
-      el("p", { class: "sub", texto: `${autores} pessoa(s) da equipe registraram no período.` }),
+      el("p", {
+        class: "sub",
+        texto: `${autores} pessoa(s) da equipe registraram no período. Fotos recebidas: ${r.fotos ?? 0}.`,
+      }),
+    );
+    const aparelhos = r.aparelhos ?? [];
+    $("#lista-aparelhos").replaceChildren(
+      ...(aparelhos.length
+        ? aparelhos.map((a) =>
+            el(
+              "li",
+              {},
+              el("strong", {
+                texto: `${a.autorNome ?? "Usuário"} · ${a.pendentes} na fila · ${a.recusados} recusado(s)`,
+              }),
+              el("span", {
+                class: "sub",
+                texto: ` Último contato ${dataHora(a.contatoEm)} · último envio ${dataHora(a.ultimoEnvio)} · app ${a.versao}`,
+              }),
+            ),
+          )
+        : [el("li", { class: "sub", texto: "Nenhum aparelho com registro parado." })]),
     );
   } catch (e) {
     alvo.replaceChildren(el("p", { class: "erro", texto: `Não foi possível carregar: ${e.message}` }));
@@ -1366,12 +1890,46 @@ async function iniciar() {
       return;
     await dados.apagarConfig("sessao");
     await dados.apagarConfig("agenda");
+    // Aparelho compartilhado: o que estava na tela (formulários, agenda, prévias) não fica para o próximo.
+    clearTimeout(timerRascunho);
+    for (const f of document.querySelectorAll("#form-captacao, #form-cliente, #form-vistoria, #form-checkin-livre"))
+      f.reset();
+    for (const n of document.querySelectorAll(".aviso-rascunho")) n.remove();
+    for (const id of ["#aviso-duplicidade-captacao", "#aviso-duplicidade-cliente", "#vinculo-vistoria"])
+      $(id).hidden = true;
+    $("#form-vistoria").imovelCodigo.value = "";
+    $("#form-vistoria").visitaId.value = "";
+    $("#ambientes").replaceChildren();
+    adicionarAmbiente("Sala", { focar: false });
+    $("#botao-limpar-assinatura").click();
+    $("#lista-visitas").replaceChildren();
+    $("#detalhe-visita").hidden = true;
+    estado.visitas = [];
+    estado.visitaSel = null;
     estado.sessao = null;
     abrirAba("rota");
     await mostrarTelas();
   });
 
   $("#botao-sincronizar").addEventListener("click", () => sincronizarAgora());
+  // v5.7: busca na base, rascunho, duplicidade e desfecho.
+  for (const i of document.querySelectorAll("[data-busca-imovel]")) ligarBuscaImovel(i);
+  for (const id of Object.keys(CAMPOS_RASCUNHO)) {
+    const f = $(`#${id}`);
+    f.addEventListener("input", () => agendarRascunho(f));
+    f.addEventListener("change", () => agendarRascunho(f));
+  }
+  for (const n of ["endereco", "bairro"])
+    $("#form-captacao")[n].addEventListener("change", () => conferirDuplicidade("captacao"));
+  $("#form-cliente").telefone.addEventListener("change", () => conferirDuplicidade("cliente"));
+  $("#form-desfecho").addEventListener("submit", salvarDesfecho);
+  $("#form-desfecho").resultado.addEventListener("change", (ev) => {
+    $("#bloco-nova-data").hidden = ev.currentTarget.value !== "reagendar";
+  });
+  $("#botao-fechar-desfecho").addEventListener("click", fecharDesfecho);
+  $("#dialogo-desfecho").addEventListener("click", (ev) => {
+    if (ev.target === ev.currentTarget) fecharDesfecho();
+  });
   $("#botao-cancelar-correcao").addEventListener("click", () => {
     encerrarCorrecao();
     for (const f of document.querySelectorAll("#form-captacao, #form-cliente, #form-vistoria")) f.reset();

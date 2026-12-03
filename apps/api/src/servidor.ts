@@ -943,7 +943,19 @@ await registrarAppCampoImobiliaria(app, {
       codigo: i.codigo,
       titulo: i.titulo,
       bairro: i.bairro,
+      cidade: i.cidade,
+      status: i.status,
     })),
+  // Ficha em PDF: marca da imobiliária, nome de quem registrou e o segredo do link temporário.
+  marca: async (s) => {
+    const site =
+      (s.site ? await imobiliaria.repositorio.resolverSite(s.site) : null) ??
+      (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+    return site ? { nome: site.marca.nome, creci: (site.marca as { creci?: string }).creci ?? null } : null;
+  },
+  nomeUsuario: async (t, id) =>
+    (await usuarios.listar(t, process.env.IMOB_SITE_PADRAO ?? "casanova")).find((u) => u.id === id)?.nome ?? null,
+  segredoFicha: () => process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
 });
 const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {

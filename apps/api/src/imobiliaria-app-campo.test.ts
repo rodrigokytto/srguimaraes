@@ -66,7 +66,13 @@ async function montar() {
         visita: null,
       },
     ],
-    imoveis: async () => [{ codigo: "CN-5120", titulo: "Sobrado", bairro: "Jardim Europa" }],
+    imoveis: async () => [
+      { codigo: "CN-5120", titulo: "Sobrado", bairro: "Jardim Europa", status: "publicado" },
+      { codigo: "CN-0001", titulo: "Antigo", bairro: "Centro", status: "arquivado" },
+    ],
+    marca: async () => ({ nome: "Imobiliária Fictícia", creci: "J 0000" }),
+    nomeUsuario: async () => "Corretor Fictício",
+    segredoFicha: () => "segredo-de-teste-ficticio",
     agora: () => new Date("2026-12-01T12:00:00Z"),
   });
   return app;
@@ -232,6 +238,140 @@ describe("app de campo da imobiliária", () => {
       payload: { dispositivoId: "tablet-01", registros: [{ ...base, sha256: hashRegistroCampoImobiliaria(base) }] },
     });
     expect(r.json().resultados[0]).toMatchObject({ situacao: "rejeitado" });
+  });
+
+  it("base de imóveis para busca no app (sem arquivados)", async () => {
+    const app = await montar();
+    const r = await app.inject({
+      method: "GET",
+      url: "/api/imobiliaria/app-campo/base",
+      headers: { authorization: "Bearer corretor" },
+    });
+    expect(r.json().imoveis).toEqual([{ codigo: "CN-5120", titulo: "Sobrado", bairro: "Jardim Europa", cidade: null }]);
+  });
+
+  it("desfecho da visita: reagendar exige a nova data", async () => {
+    const app = await montar();
+    const base = { visitaId: "lead-1", referencia: "CN-5120", proximoPasso: "", observacao: "" };
+    const envio = (registros: unknown[]) =>
+      app.inject({
+        method: "POST",
+        url: "/api/imobiliaria/app-campo/sincronizar",
+        headers: { authorization: "Bearer corretor" },
+        payload: { dispositivoId: "tablet-01", registros },
+      });
+    const r = (
+      await envio([
+        registro("desfecho", { ...base, resultado: "reagendar", novaData: null }),
+        registro("desfecho", { ...base, resultado: "reagendar", novaData: "2026-12-10" }),
+        registro("desfecho", { ...base, resultado: "proposta", novaData: null, proximoPasso: "Enviar proposta" }),
+      ])
+    ).json();
+    expect(r.resultados.map((x: { situacao: string }) => x.situacao)).toEqual(["rejeitado", "gravado", "gravado"]);
+    expect(r.resultados[0].motivo).toContain("novaData");
+  });
+
+  it("aparelho informa a fila e o gestor vê o que está preso em campo", async () => {
+    const app = await montar();
+    const informar = (pendentes: number, recusados: number) =>
+      app.inject({
+        method: "POST",
+        url: "/api/imobiliaria/app-campo/aparelho",
+        headers: { authorization: "Bearer corretor" },
+        payload: { dispositivoId: "tablet-01", versao: "5.7.0", pendentes, recusados, ultimoEnvio: null },
+      });
+    expect((await informar(3, 1)).statusCode).toBe(200);
+    const resumo = async () =>
+      (
+        await app.inject({
+          method: "GET",
+          url: "/api/imobiliaria/app-campo/resumo",
+          headers: { authorization: "Bearer gestor" },
+        })
+      ).json();
+    expect((await resumo()).aparelhos).toMatchObject([
+      { dispositivoId: "tablet-01", pendentes: 3, recusados: 1, autorNome: "Corretor Fictício" },
+    ]);
+    await informar(0, 0);
+    expect((await resumo()).aparelhos).toEqual([]);
+  });
+
+  it("ficha em PDF: só de vistoria/captação confirmada, por link que vence e sem dado pessoal na URL", async () => {
+    const app = await montar();
+    const foto = `data:image/png;base64,${Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEklEQVR4nGP4z8CAFWEXHbQSACj/P8Fu7N9hAAAAAElFTkSuQmCC",
+      "base64",
+    ).toString("base64")}`;
+    const sha = createHash("sha256").update(foto).digest("hex");
+    await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/app-campo/anexos",
+      headers: { authorization: "Bearer corretor" },
+      payload: { sha256: sha, dados: foto },
+    });
+    const vist = registro("vistoria", {
+      tipo: "entrada",
+      imovelReferencia: "CN-5120 · Sobrado",
+      imovelCodigo: "CN-5120",
+      visitaId: "lead-1",
+      ambientes: [{ nome: "Sala", estado: "bom", observacao: "Pintura nova.", fotos: [`anexo:${sha}`] }],
+      acompanhanteNome: "",
+      assinaturaAcompanhante: null,
+      posicao: null,
+    });
+    await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/app-campo/sincronizar",
+      headers: { authorization: "Bearer corretor" },
+      payload: { dispositivoId: "tablet-01", registros: [vist] },
+    });
+    const pedir = (auth: string, id = vist.id) =>
+      app.inject({ method: "POST", url: `/api/imobiliaria/app-campo/ficha/${id}`, headers: { authorization: auth } });
+    expect((await pedir("Bearer outro")).statusCode).toBe(403);
+    expect((await pedir("Bearer corretor", randomUUID())).statusCode).toBe(404);
+    const ok = (await pedir("Bearer corretor")).json();
+    expect(ok.url).toMatch(new RegExp(`^/api/imobiliaria/app-campo/ficha/${vist.id}\\.pdf\\?t=`));
+    expect(ok.url).not.toMatch(/CN-5120|Sala|Corretor/);
+    const pdf = await app.inject({ method: "GET", url: ok.url });
+    expect(pdf.statusCode).toBe(200);
+    expect(pdf.headers["content-type"]).toContain("application/pdf");
+    expect(pdf.rawPayload.subarray(0, 5).toString()).toBe("%PDF-");
+    // Assinatura adulterada não abre.
+    const ruim = await app.inject({ method: "GET", url: ok.url.replace(/.$/, (c: string) => (c === "a" ? "b" : "a")) });
+    expect(ruim.statusCode).toBe(403);
+    // O gestor também pode pedir.
+    expect((await pedir("Bearer gestor")).statusCode).toBe(200);
+  });
+
+  it("duplicidade: mesma captação (endereço escrito diferente) e mesmo telefone de cliente", async () => {
+    const app = await montar();
+    const cap = captacao(true);
+    const conteudo = {
+      ...(cap.conteudo as Record<string, unknown>),
+      endereco: "Rua das Flores, 120",
+      bairro: "Centro",
+    };
+    const base = { ...cap, conteudo };
+    await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/app-campo/sincronizar",
+      headers: { authorization: "Bearer corretor" },
+      payload: { dispositivoId: "tablet-01", registros: [{ ...base, sha256: hashRegistroCampoImobiliaria(base) }] },
+    });
+    const consulta = (payload: Record<string, unknown>) =>
+      app.inject({
+        method: "POST",
+        url: "/api/imobiliaria/app-campo/duplicidade",
+        headers: { authorization: "Bearer outro" },
+        payload,
+      });
+    const r = (await consulta({ tipo: "captacao", endereco: "R. das Flores nº 120", bairro: "centro" })).json();
+    expect(r).toMatchObject({ iguais: 1 });
+    expect(JSON.stringify(r)).not.toMatch(/proprietario|telefone|Flores/);
+    expect(
+      (await consulta({ tipo: "captacao", endereco: "Rua das Flores, 121", bairro: "Centro" })).json().iguais,
+    ).toBe(0);
+    expect((await consulta({ tipo: "cliente", telefone: "65999990000" })).json().iguais).toBe(0);
   });
 
   it("JSON canônico independe da ordem das chaves", () => {

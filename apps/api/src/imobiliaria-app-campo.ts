@@ -9,11 +9,12 @@
  * - Fotos vão uma a uma em /anexos (endereçadas pelo SHA-256, reenvio não duplica). O registro só aponta para elas
  *   ("anexo:<sha256>"); se faltar foto, o registro fica "aguardando_fotos" e o app tenta de novo, sem perder nada.
  */
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
+import { gerarFichaCampo } from "./imobiliaria-app-campo-ficha.ts";
 
 interface LeadAgenda {
   id: string;
@@ -36,7 +37,16 @@ export interface DepsAppCampoImobiliaria {
   /** Leads com visita agendada da empresa. */
   visitas: (tenant: string, empresa: string) => Promise<LeadAgenda[]>;
   /** Imóveis da empresa, só o que a rota precisa mostrar (sem endereço privado). */
-  imoveis: (tenant: string, empresa: string) => Promise<{ codigo: string; titulo: string; bairro: string }[]>;
+  imoveis: (
+    tenant: string,
+    empresa: string,
+  ) => Promise<{ codigo: string; titulo: string; bairro: string; cidade?: string; status?: string }[]>;
+  /** Nome e CRECI da imobiliária da sessão, para o cabeçalho da ficha em PDF. */
+  marca?: (s: Sessao) => Promise<{ nome: string; creci?: string | null } | null>;
+  /** Nome de quem registrou, para a ficha. */
+  nomeUsuario?: (tenant: string, usuarioId: string) => Promise<string | null>;
+  /** Segredo para o link temporário da ficha (sem ele, a ficha fica indisponível). */
+  segredoFicha?: () => string | undefined;
   agora?: () => Date;
 }
 
@@ -89,6 +99,9 @@ const conteudos = {
       observacoes: texto(2000),
       posicao: posicao.nullable(),
       fotos: z.array(foto).max(6),
+      /** v5.7: páginas de documentos fotografadas (matrícula, IPTU…), sem OCR. */
+      documentos: z.array(foto).max(10).optional(),
+      imovelCodigoSemelhante: texto(40).nullable().optional(),
     })
     .strict(),
   cliente: z
@@ -98,12 +111,34 @@ const conteudos = {
       interesse: texto(500),
       consentimentoContato: z.literal(true),
       consentimentoGrupo: z.boolean(),
+      documentos: z.array(foto).max(10).optional(),
     })
     .strict(),
+  /** v5.7: desfecho da visita (o que aconteceu e o próximo passo). */
+  desfecho: z
+    .object({
+      visitaId: texto(80).nullable(),
+      referencia: obrigatorio(160),
+      resultado: z.enum(["realizada", "cliente_faltou", "reagendar", "proposta", "sem_interesse"]),
+      proximoPasso: texto(500),
+      novaData: z
+        .string()
+        .regex(/^\d{4}-\d{2}-\d{2}$/)
+        .nullable(),
+      observacao: texto(1000),
+    })
+    .strict()
+    .refine((d) => d.resultado !== "reagendar" || !!d.novaData, {
+      message: "Informe a nova data.",
+      path: ["novaData"],
+    }),
   vistoria: z
     .object({
       tipo: z.enum(["entrada", "saida", "periodica", "captacao"]),
       imovelReferencia: obrigatorio(160),
+      /** v5.7: código do imóvel escolhido na base e visita de origem (fluxo da visita). */
+      imovelCodigo: texto(40).nullable().optional(),
+      visitaId: texto(80).nullable().optional(),
       ambientes: z
         .array(
           z
@@ -161,6 +196,33 @@ export function referenciasAnexo(conteudo: unknown): string[] {
   return [...achadas];
 }
 
+const pedidoDuplicidade = z.discriminatedUnion("tipo", [
+  z.object({ tipo: z.literal("captacao"), endereco: obrigatorio(200), bairro: obrigatorio(80) }).strict(),
+  z.object({ tipo: z.literal("cliente"), telefone: z.string().regex(/^\d{10,13}$/) }).strict(),
+]);
+
+/** Endereço comparável: sem acento, caixa, pontuação e abreviações comuns. */
+export function normalizarEndereco(t: string): string {
+  return t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(rua|r|avenida|av|travessa|tv|alameda|al|estrada|rodovia|rod)\b\.?/g, "")
+    .replace(/\b(n|no|numero|nº)\b\.?/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+const situacaoAparelho = z
+  .object({
+    dispositivoId: z.string().trim().min(4).max(80),
+    versao: z.string().trim().max(20),
+    pendentes: z.number().int().min(0).max(100_000),
+    recusados: z.number().int().min(0).max(100_000),
+    ultimoEnvio: iso.nullable(),
+  })
+  .strict();
+
 const pacote = z.object({
   dispositivoId: z.string().trim().min(4).max(80),
   registros: z.array(z.unknown()).min(1).max(50),
@@ -202,6 +264,19 @@ type Gravado = {
 
 const tipoRegistro = (t: TipoRegistroCampo) => `campo_imob_${t}`;
 const TIPO_ANEXO = "campo_imob_anexo";
+type Aparelho = {
+  dispositivoId: string;
+  autorId: string;
+  versao: string;
+  pendentes: number;
+  recusados: number;
+  ultimoEnvio: string | null;
+  contatoEm: string;
+};
+const TIPO_APARELHO = "campo_imob_aparelho";
+/** Prazo do link da ficha em PDF. */
+const FICHA_VALIDADE_MS = 10 * 60_000;
+
 type AnexoGravado = { sha256: string; dados: string; empresaId: string; autorId: string; recebidoEm: string };
 
 export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: DepsAppCampoImobiliaria) {
@@ -252,6 +327,7 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
           imovelCodigo: l.imovelCodigo,
           imovelTitulo: im?.titulo ?? null,
           bairro: im?.bairro ?? null,
+          cidade: im?.cidade ?? null,
           inicio: l.visita?.agendamento?.inicio ?? null,
           fim: l.visita?.agendamento?.fim ?? null,
           data: l.visita?.agendamento?.inicio?.slice(0, 10) ?? l.visita?.data ?? null,
@@ -363,6 +439,151 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     };
   });
 
+  /** Base para o app trabalhar sem digitar referência solta: imóveis da empresa (código, título, bairro). */
+  app.get("/api/imobiliaria/app-campo/base", async (req, reply) => {
+    const c = await contexto(req, reply, LER);
+    if (!c) return;
+    const imoveis = (await deps.imoveis(c.tenant, c.empresa))
+      .filter((i) => !i.status || !["arquivado", "excluido", "inativo"].includes(i.status))
+      .map((i) => ({ codigo: i.codigo, titulo: i.titulo, bairro: i.bairro, cidade: i.cidade ?? null }))
+      .slice(0, 5000);
+    return { ok: true, atualizadoEm: agora().toISOString(), imoveis };
+  });
+
+  /**
+   * Antes de criar, o app pergunta se já existe captação no mesmo endereço (e bairro) ou cliente com o mesmo
+   * telefone vindos do app de campo. Devolve só a contagem e a data mais recente: nenhum dado da outra ficha.
+   */
+  app.post("/api/imobiliaria/app-campo/duplicidade", async (req, reply) => {
+    const c = await contexto(req, reply, LER);
+    if (!c) return;
+    const p = pedidoDuplicidade.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ ok: false, erro: "Consulta inválida." });
+    const pedido = p.data;
+    const lista = await deps.repositorio.transacao(c.tenant, (tx) =>
+      tx.listar<Gravado>(tipoRegistro(pedido.tipo), c.empresa),
+    );
+    const iguais = lista.filter((g) => {
+      const x = g.conteudo as Record<string, string>;
+      if (pedido.tipo === "cliente") return x.telefone === pedido.telefone;
+      return (
+        normalizarEndereco(x.endereco ?? "") === normalizarEndereco(pedido.endereco) &&
+        normalizarEndereco(x.bairro ?? "") === normalizarEndereco(pedido.bairro)
+      );
+    });
+    const ultimoEm =
+      iguais
+        .map((g) => g.recebidoEm)
+        .sort()
+        .at(-1) ?? null;
+    return { ok: true, iguais: iguais.length, ultimoEm };
+  });
+
+  /** O aparelho conta quantos registros tem na fila (sem conteúdo): o gestor vê o que está preso em campo. */
+  app.post("/api/imobiliaria/app-campo/aparelho", async (req, reply) => {
+    const c = await contexto(req, reply, LER);
+    if (!c) return;
+    const p = situacaoAparelho.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ ok: false, erro: "Situação do aparelho inválida." });
+    const registro: Aparelho = { ...p.data, autorId: c.autor, contatoEm: agora().toISOString() };
+    await deps.repositorio.transacao(c.tenant, (tx) =>
+      tx.salvar(TIPO_APARELHO, `${c.empresa}:${c.autor}:${p.data.dispositivoId}`, c.empresa, registro),
+    );
+    return { ok: true };
+  });
+
+  const assinarFicha = (segredo: string, empresa: string, id: string, expira: number) =>
+    createHmac("sha256", segredo).update(`ficha:${empresa}:${id}:${expira}`).digest("hex");
+
+  /** Pede o link da ficha em PDF de um registro confirmado (quem registrou ou o gestor). */
+  app.post("/api/imobiliaria/app-campo/ficha/:id", async (req, reply) => {
+    const c = await contexto(req, reply, LER);
+    if (!c) return;
+    const segredo = deps.segredoFicha?.();
+    if (!segredo) return reply.code(503).send({ ok: false, erro: "Ficha em PDF não configurada." });
+    const { id } = req.params as { id: string };
+    if (!/^[0-9a-f-]{36}$/.test(id)) return reply.code(400).send({ ok: false, erro: "Registro inválido." });
+    const achado = await deps.repositorio.transacao(c.tenant, async (tx) => {
+      for (const t of ["vistoria", "captacao"] as const) {
+        const r = await tx.obterRegistro<Gravado>(tipoRegistro(t), `${c.empresa}:${id}`);
+        if (r) return r.valor;
+      }
+      return null;
+    });
+    if (!achado)
+      return reply.code(404).send({ ok: false, erro: "Ficha disponível só para vistoria e captação já confirmadas." });
+    if (achado.autorId !== c.autor && !c.gestor)
+      return reply.code(403).send({ ok: false, erro: "Sem acesso a esta ficha." });
+    const expira = agora().getTime() + FICHA_VALIDADE_MS;
+    const t = `${c.tenant}.${c.empresa}.${expira}.${assinarFicha(segredo, c.empresa, id, expira)}`;
+    // O link não leva dado pessoal: só o id do registro e uma assinatura que vence em 10 minutos.
+    return {
+      ok: true,
+      url: `/api/imobiliaria/app-campo/ficha/${id}.pdf?t=${encodeURIComponent(t)}`,
+      expiraEm: new Date(expira).toISOString(),
+    };
+  });
+
+  app.get("/api/imobiliaria/app-campo/ficha/:arquivo", async (req, reply) => {
+    const segredo = deps.segredoFicha?.();
+    const { arquivo } = req.params as { arquivo: string };
+    const id = /^([0-9a-f-]{36})\.pdf$/.exec(arquivo)?.[1];
+    const [tenant, empresa, expiraTxt, assinatura] = String((req.query as { t?: string }).t ?? "").split(".");
+    const expira = Number(expiraTxt);
+    const esperado = segredo && id && empresa ? assinarFicha(segredo, empresa, id, expira) : "";
+    const valido =
+      !!esperado &&
+      !!assinatura &&
+      assinatura.length === esperado.length &&
+      timingSafeEqual(Buffer.from(assinatura), Buffer.from(esperado)) &&
+      expira > agora().getTime();
+    if (!valido || !tenant || !empresa || !id)
+      return reply
+        .code(403)
+        .type("text/plain; charset=utf-8")
+        .send("Link da ficha vencido ou inválido. Peça a ficha de novo no app.");
+    const dados = await deps.repositorio.transacao(tenant, async (tx) => {
+      let g: Gravado | null = null;
+      for (const t of ["vistoria", "captacao"] as const) {
+        const r = await tx.obterRegistro<Gravado>(tipoRegistro(t), `${empresa}:${id}`);
+        if (r) g = r.valor;
+      }
+      if (!g) return null;
+      const fotos = new Map<string, string>();
+      for (const sha of referenciasAnexo(g.conteudo)) {
+        const a = await tx.obterRegistro<AnexoGravado>(TIPO_ANEXO, `${empresa}:${sha}`);
+        if (a) fotos.set(sha, a.valor.dados);
+      }
+      return { g, fotos };
+    });
+    if (!dados) return reply.code(404).type("text/plain; charset=utf-8").send("Registro não encontrado.");
+    const sessaoFicticia = {
+      tenantId: tenant,
+      usuarioId: dados.g.autorId,
+      permissoes: [],
+      site: "",
+      expiraEm: 0,
+    } as unknown as Sessao;
+    const marca = (await deps.marca?.(sessaoFicticia)) ?? { nome: "Imobiliária" };
+    const responsavel = (await deps.nomeUsuario?.(tenant, dados.g.autorId)) ?? `usuário ${dados.g.autorId.slice(0, 8)}`;
+    const pdf = await gerarFichaCampo({
+      marca,
+      id: dados.g.id,
+      tipo: dados.g.tipo as "vistoria" | "captacao",
+      criadoEm: dados.g.criadoEm,
+      recebidoEm: dados.g.recebidoEm,
+      responsavel,
+      sha256: dados.g.sha256,
+      conteudo: dados.g.conteudo as Record<string, unknown>,
+      fotos: dados.fotos,
+    });
+    return reply
+      .type("application/pdf")
+      .header("content-disposition", `inline; filename="ficha-${id.slice(0, 8)}.pdf"`)
+      .header("cache-control", "no-store")
+      .send(Buffer.from(pdf));
+  });
+
   /** Painel do gestor: contagem por tipo e por autor nos últimos dias, sem dado pessoal. */
   app.get("/api/imobiliaria/app-campo/resumo", async (req, reply) => {
     const c = await contexto(req, reply, GESTAO);
@@ -372,8 +593,12 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     const porTipo: Record<string, number> = {};
     const porAutor: Record<string, Record<string, number>> = {};
     let fotos = 0;
+    let aparelhos: Aparelho[] = [];
     await deps.repositorio.transacao(c.tenant, async (tx) => {
       fotos = (await tx.listar<AnexoGravado>(TIPO_ANEXO, c.empresa)).filter((a) => a.recebidoEm >= desde).length;
+      aparelhos = (await tx.listar<Aparelho>(TIPO_APARELHO, c.empresa))
+        .filter((a) => a.pendentes > 0 || a.recusados > 0)
+        .sort((a, b) => b.pendentes + b.recusados - (a.pendentes + a.recusados));
       for (const t of TIPOS) {
         const lista = (await tx.listar<Gravado>(tipoRegistro(t), c.empresa)).filter((g) => g.recebidoEm >= desde);
         porTipo[t] = lista.length;
@@ -383,6 +608,17 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
         }
       }
     });
-    return { ok: true, dias, porTipo, porAutor, fotos };
+    const nomes: Record<string, string> = {};
+    for (const a of aparelhos)
+      nomes[a.autorId] ??= (await deps.nomeUsuario?.(c.tenant, a.autorId)) ?? a.autorId.slice(0, 8);
+    return {
+      ok: true,
+      dias,
+      porTipo,
+      porAutor,
+      fotos,
+      // Aparelhos com registros parados na fila ou recusados (contagem enviada pelo próprio app).
+      aparelhos: aparelhos.map((a) => ({ ...a, autorNome: nomes[a.autorId] })),
+    };
   });
 }
