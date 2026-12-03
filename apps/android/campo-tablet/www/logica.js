@@ -91,6 +91,15 @@ export function validarCaptacao(d) {
   if (!d.tipo) erros.push("Tipo do imóvel.");
   if (!d.finalidade) erros.push("Finalidade (venda ou aluguel).");
   if (d.autorizacaoProprietario !== true) erros.push("Autorização do proprietário para o cadastro e o contato.");
+  for (const [valor, limite, nome] of [
+    [d.valorPretendido, 1_000_000_000, "Valor pretendido"],
+    [d.quartos, 50, "Quartos"],
+    [d.areaM2, 10_000_000, "Área"],
+  ]) {
+    if (valor != null && (!Number.isFinite(valor) || valor < 0 || valor > limite))
+      erros.push(`${nome}: informe um valor entre 0 e ${limite}.`);
+  }
+  if (d.quartos != null && !Number.isInteger(d.quartos)) erros.push("Quartos deve ser número inteiro.");
   return erros;
 }
 
@@ -142,13 +151,16 @@ export function resumoFila(registros) {
   return { porTipo, pendentes, rejeitados, total: registros.length };
 }
 
+export const LIMITE_REGISTRO_BYTES = 5_900_000;
+export const tamanhoRegistro = (registro) => new TextEncoder().encode(JSON.stringify(registro)).byteLength;
+
 /** Agrupa pendências em lotes que cabem no limite do servidor (bytes e quantidade). */
 export function montarLotes(registros, limiteBytes = 6_000_000, limiteQtd = 50) {
   const lotes = [];
   let atual = [];
   let tamanho = 0;
   for (const r of registros) {
-    const t = JSON.stringify(r).length;
+    const t = tamanhoRegistro(r) + 1;
     if (atual.length && (tamanho + t > limiteBytes || atual.length >= limiteQtd)) {
       lotes.push(atual);
       atual = [];
@@ -159,6 +171,15 @@ export function montarLotes(registros, limiteBytes = 6_000_000, limiteQtd = 50) 
   }
   if (atual.length) lotes.push(atual);
   return lotes;
+}
+
+/** Só aceita uma resposta inequívoca por registro enviado. */
+export function resultadoSincronizacao(resultados, id) {
+  if (!Array.isArray(resultados)) return null;
+  const respostas = resultados.filter((resultado) => resultado?.id === id);
+  if (respostas.length !== 1) return null;
+  const resposta = respostas[0];
+  return ["gravado", "ja_sincronizado", "rejeitado"].includes(resposta.situacao) ? resposta : null;
 }
 
 /** JSON com chaves em ordem, igual ao do servidor (apps/api/src/imobiliaria-app-campo.ts). */
