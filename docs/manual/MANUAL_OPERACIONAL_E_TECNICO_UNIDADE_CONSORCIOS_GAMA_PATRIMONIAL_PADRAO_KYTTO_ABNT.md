@@ -52,7 +52,8 @@
    * 5.9 **Operação Exaustiva: Vinculação de Imóvel, Faturamento e Alienação Fiduciária**
    * 5.10 Operação: Ficha de Detalhes 360°, Histórico Contratual e Auditoria
    * 5.11 Operação: Exclusão Segura e Cancelamento Conforme Lei Federal 11.795/2008
-   * 5.12 Operação: Exportação de Relatórios Gerenciais e Planilhas (CSV/Excel)
+   * 5.12 Operação: Exportação de Relatórios Gerenciais e Impressão Pericial A4
+   * 5.13 Operação: Calendário Integrado de Assembleias das 26 Administradoras BACEN
 6. **GUIA OPERACIONAL PASSO A PASSO: VITRINE PÚBLICA & CONVERSÃO (`/consorcios`)**
    * 6.1 Hero Noir Institucional e Posicionamento de Alto Padrão
    * 6.2 Operação do Simulador Multi-Marcas Interativo pelo Cliente
@@ -60,6 +61,8 @@
    * 6.4 Painel Informativo e Filtros Segmentados das 26 Administradoras BACEN
    * 6.5 Comparador Matemático de Economia Financeira vs Bancos
    * 6.6 Roteamento Comercial Automatizado e Encaminhamento via WhatsApp
+   * 6.7 Inteligência Estratégica de Lances e Termômetro de Probabilidade BACEN
+   * 6.8 Emissão Pericial da Proposta Executiva Oficial A4 em PDF
 7. **CASOS DE USO PRÁTICOS DETALHADOS (ROTINAS DA VIDA REAL)**
    * 7.1 Caso 1: Produtor Rural de Tangará da Serra Adquirindo R$ 1,2 milhão via Lance Embutido
    * 7.2 Caso 2: Investidor Patrimonial Adquirindo Carta Contemplada de R$ 650.000,00 para Locação
@@ -779,6 +782,15 @@ Para testar a recepção assíncrona de eventos sem depender do ciclo mensal de 
 5. Clique no botão de ação: **"Disparar Webhook Simulado"**.
 6. **Resultado no Sistema:** O sistema valida a assinatura HMAC-SHA256, retorna `200 OK`, exibe um toast de sucesso e insere instantaneamente a transmissão no topo da tabela de logs de auditoria.
 
+### 5.13 Operação: Calendário Integrado de Assembleias das 26 Administradoras BACEN (`tab=assembleias`)
+O painel corporativo dispõe de um módulo dedicado e centralizado para controle cronológico rigoroso das sessões mensais de apuração de todas as 26 administradoras autorizadas pelo Banco Central:
+
+1. **Visão Consolidada de 26 Ciclos Mensais:** Cada administradora possui data fixa de assembleia no mês (do dia 10 ao dia 23), com indicação clara do horário oficial da sessão.
+2. **Corte Operacional para Cadastro de Lances (D-1):** O sistema alerta o gestor sobre o prazo fatal de encerramento do protocolo de lances livres e embutidos (normalmente às 18h00 do dia anterior à assembleia).
+3. **Modalidade de Apuração Auditada:** O gestor visualiza se a apuração da administradora utiliza a Extração Oficial da Loteria Federal da Caixa Econômica Federal (1º Prêmio) ou sistema de globo esférico mecânico com auditoria independente.
+4. **Canais Oficiais de Transmissão:** Links diretos e integrados para acompanhamento ao vivo via YouTube corporativo, Portal do Consorciado ou aplicação mobile.
+5. **Vinculação em Tempo Real com a Carteira:** Cada card exibe a quantidade exata de cotas da carteira Gama sob aquela administradora, permitindo ao gestor cadastrar novas cotas ou direcionar lances com apenas um clique.
+
 ---
 
 ## 6. GUIA OPERACIONAL PASSO A PASSO: VITRINE PÚBLICA & CONVERSÃO (`/consorcios`)
@@ -902,6 +914,30 @@ Por favor, gostaria de agendar uma consultoria com a equipe da Gama Patrimonial.
 ```
 
 O atendimento da Gama recebe a mensagem já qualificada com o perfil exato do cliente, encurtando o ciclo de venda para menos de 24 horas.
+
+---
+
+### 6.7 Inteligência Estratégica de Lances e Termômetro de Probabilidade BACEN
+A vitrine pública disponibiliza um painel matemático interativo para o cotista planejar a sua estratégia de contemplação acelerada:
+* **Simulação de Lance Livre (Recursos Próprios):** Ajuste em tempo real do montante que o cliente dispõe em dinheiro ou FGTS.
+* **Aproveitamento de Lance Embutido (até 30%):** O cotista pode abater até 30% do próprio crédito contratado para compor o lance sem desembolso financeiro imediato.
+* **Cálculo Transparente de Crédito Líquido:** O sistema deduz o lance embutido e exibe exatamente o valor do crédito líquido que entrará na conta bancária para aquisição do patrimônio.
+* **Recálculo Automático das Parcelas:** Demonstração do valor da nova parcela reduzida após o abatimento proporcional do saldo devedor.
+* **Termômetro de Probabilidade BACEN:** Algoritmo estatístico pericial categorizado em:
+  - *Moderada (até 20%):* Probabilidade de contemplação em assembleias de menor concorrência;
+  - *Competitiva (21% a 35%):* Faixa média histórica de lances vencedores nas administradoras independentes;
+  - *Alta Probabilidade (36% a 49%):* Elevadíssima chance de contemplação nas assembleias gerais;
+  - *Muito Alta / Imbatível (50% ou mais):* Percentual de lance no topo histórico de corte da administradora.
+
+---
+
+### 6.8 Emissão Pericial da Proposta Executiva Oficial A4 em PDF
+O cotista e o consultor corporativo podem gerar instantaneamente uma **Proposta Executiva Oficial A4** homologada pela Gama Patrimonial:
+* **Identidade Visual Nobre:** Aplicação estrita da paleta institucional Gama (Preto Nobre `#0e1217`, Dourado Champagne `#c6a15b` e Fundo Marfim `#fbfaf8`), com erradicação total de cores verdes ou genéricas.
+* **Cabeçalho com Chancelas Oficiais:** Timbre corporativo com CNPJ, registro CRECI/BACEN e protocolo de autenticidade criptográfica.
+* **Resumo Pericial Completo:** Apresentação clara do crédito bruto, administradora, prazo, parcelas, composição de lances e economia calculada frente ao financiamento SAC bancário.
+* **QR Code de Validação Instantânea:** Código bidimensional para verificação da autenticidade da proposta diretamente no endereço oficial `gamapatrimonial.com.br/consorcios`.
+* **Exportação Multicanal:** Botões integrados para visualização pericial, acionamento direto de impressão (`window.print()`) formatado para folha A4 e compartilhamento estruturado via WhatsApp.
 
 ---
 

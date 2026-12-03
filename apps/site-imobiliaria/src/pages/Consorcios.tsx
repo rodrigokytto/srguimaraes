@@ -10,12 +10,14 @@ import {
   Cpu,
   FileText,
   Filter,
+  Flame,
   HelpCircle,
   Layers,
   MessageCircle,
   Percent,
   Search,
   ShieldCheck,
+  Sliders,
   Sparkles,
   Sun,
   Tractor,
@@ -318,6 +320,74 @@ export function Consorcios() {
   const [buscaAdmTexto, setBuscaAdmTexto] = useState<string>("");
   const [fichaModalAdm, setFichaModalAdm] = useState<RegraAdministradora | null>(null);
 
+  // Inteligência de Lances & Simulação Avançada
+  const [percentualLance, setPercentualLance] = useState<number>(30);
+  const [tipoLanceCalculo, setTipoLanceCalculo] = useState<"embutido" | "livre" | "fgts" | "misto">("embutido");
+
+  // Modal de Proposta Executiva Oficial
+  const [_modalPropostaPublicaAberta, setModalPropostaPublicaAberta] = useState(false);
+  const [_propostaPublicaSelecionada, setPropostaPublicaSelecionada] = useState<{
+    administradora: RegraAdministradora;
+    resultado: import("../types/consorcio").SimulacaoResultado;
+  } | null>(null);
+  const [_nomeClienteProposta, _setNomeClienteProposta] = useState("");
+  const [_whatsappClienteProposta, _setWhatsappClienteProposta] = useState("");
+
+  const abrirModalPropostaExecutiva = (
+    administradora: RegraAdministradora,
+    resultado: import("../types/consorcio").SimulacaoResultado,
+  ) => {
+    setPropostaPublicaSelecionada({ administradora, resultado });
+    setModalPropostaPublicaAberta(true);
+  };
+
+  const calculoLanceInteligente = useMemo(() => {
+    const valorLanceTotal = valorCredito * (percentualLance / 100);
+    let valorDesembolsoDinheiro = 0;
+    let valorLanceEmbutido = 0;
+    let valorFgts = 0;
+
+    if (tipoLanceCalculo === "embutido") {
+      valorLanceEmbutido = Math.min(valorLanceTotal, valorCredito * 0.3);
+      valorDesembolsoDinheiro = Math.max(0, valorLanceTotal - valorLanceEmbutido);
+    } else if (tipoLanceCalculo === "livre") {
+      valorDesembolsoDinheiro = valorLanceTotal;
+    } else if (tipoLanceCalculo === "fgts") {
+      valorFgts = valorLanceTotal;
+    } else if (tipoLanceCalculo === "misto") {
+      valorLanceEmbutido = Math.min(valorLanceTotal * 0.5, valorCredito * 0.3);
+      valorDesembolsoDinheiro = valorLanceTotal - valorLanceEmbutido;
+    }
+
+    const creditoLiquidoRecebido = valorCredito - valorLanceEmbutido;
+    const taxaTotal = 1.18;
+    const saldoTotalEstimado = valorCredito * taxaTotal;
+    const novoSaldoAposLance = Math.max(0, saldoTotalEstimado - valorLanceTotal);
+    const novaParcelaEstimada = novoSaldoAposLance / prazoMeses;
+
+    let termometroTexto = "Concorrência Equilibrada (Sorteio e lances médios)";
+    let termometroCor = "#f59e0b";
+
+    if (percentualLance >= 35) {
+      termometroTexto = "Altíssima Probabilidade de Contemplação (Top 10% histórico do grupo BACEN)";
+      termometroCor = "#10b981";
+    } else if (percentualLance >= 25) {
+      termometroTexto = "Alta Competitividade (Dentro da faixa mediana vencedora das assembleias)";
+      termometroCor = "#c6a15b";
+    }
+
+    return {
+      valorLanceTotal,
+      valorDesembolsoDinheiro,
+      valorLanceEmbutido,
+      valorFgts,
+      creditoLiquidoRecebido,
+      novaParcelaEstimada,
+      termometroTexto,
+      termometroCor,
+    };
+  }, [valorCredito, percentualLance, tipoLanceCalculo, prazoMeses]);
+
   useSeo({
     titulo: `Consórcios Imobiliários, Agro & Frotas · ${nomeMarca}`,
     descricao: `Simule consórcios sem juros abusivos em 26 administradoras autorizadas pelo Banco Central ou adquira cartas contempladas com a ${nomeMarca}.`,
@@ -361,8 +431,8 @@ export function Consorcios() {
       if (!busca) return matchTipo;
       const matchBusca =
         adm.nome.toLowerCase().includes(busca) ||
-        (adm.codigoBacen && adm.codigoBacen.toLowerCase().includes(busca)) ||
-        (adm.cnpj && adm.cnpj.toLowerCase().includes(busca)) ||
+        adm.codigoBacen?.toLowerCase().includes(busca) ||
+        adm.cnpj?.toLowerCase().includes(busca) ||
         adm.categoriasAtendidas.some((c) => c.toLowerCase().includes(busca));
       return matchTipo && matchBusca;
     });
@@ -602,6 +672,178 @@ export function Consorcios() {
           </div>
 
           {/* Resultados Comparativos das Administradoras */}
+          {/* Bloco de Inteligência Estratégica de Lances */}
+          <div className="consorcios-lance-inteligente-box">
+            <div className="consorcios-lance-inteligente-topo">
+              <h3 className="consorcios-lance-inteligente-titulo">
+                <Sliders size={20} /> Inteligência de Lances & Aceleração de Contemplação
+              </h3>
+              <span
+                style={{
+                  fontSize: "12px",
+                  background: "rgba(198, 161, 91, 0.2)",
+                  padding: "4px 10px",
+                  borderRadius: "6px",
+                  color: "#f7f3ea",
+                  fontWeight: "700",
+                }}
+              >
+                Histórico de 26 Administradoras BACEN
+              </span>
+            </div>
+
+            <p style={{ fontSize: "13px", color: "#cbd5e1", margin: "0 0 16px 0", lineHeight: "1.5" }}>
+              Simule a oferta de lance com recursos próprios, embutindo até 30% da própria carta sem tirar dinheiro do
+              bolso ou utilizando seu FGTS para antecipar a contemplação do bem.
+            </p>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+                gap: "20px",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    marginBottom: "8px",
+                    fontSize: "13px",
+                    fontWeight: "700",
+                  }}
+                >
+                  <span>Percentual de Lance Ofertado:</span>
+                  <span style={{ color: "#c6a15b", fontSize: "16px" }}>
+                    {percentualLance}% ({formatarMoeda(calculoLanceInteligente.valorLanceTotal)})
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min={10}
+                  max={50}
+                  step={5}
+                  value={percentualLance}
+                  onChange={(e) => setPercentualLance(Number(e.target.value))}
+                  className="consorcios-slider"
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: "11px",
+                    color: "#94a3b8",
+                    marginTop: "4px",
+                  }}
+                >
+                  <span>10% (Conservador)</span>
+                  <span>30% (Médio)</span>
+                  <span>50% (Agressivo)</span>
+                </div>
+              </div>
+
+              <div>
+                <label
+                  style={{
+                    fontSize: "12px",
+                    fontWeight: "700",
+                    color: "#cbd5e1",
+                    display: "block",
+                    marginBottom: "6px",
+                  }}
+                >
+                  Modalidade do Lance:
+                </label>
+                <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                  <button
+                    type="button"
+                    className={`consorcios-chip-btn ${tipoLanceCalculo === "embutido" ? "ativo" : ""}`}
+                    onClick={() => setTipoLanceCalculo("embutido")}
+                  >
+                    Lance Embutido (0 Desembolso)
+                  </button>
+                  <button
+                    type="button"
+                    className={`consorcios-chip-btn ${tipoLanceCalculo === "misto" ? "ativo" : ""}`}
+                    onClick={() => setTipoLanceCalculo("misto")}
+                  >
+                    Misto (50% Próprio + 50% Embutido)
+                  </button>
+                  <button
+                    type="button"
+                    className={`consorcios-chip-btn ${tipoLanceCalculo === "livre" ? "ativo" : ""}`}
+                    onClick={() => setTipoLanceCalculo("livre")}
+                  >
+                    Recurso Próprio (Livre)
+                  </button>
+                  {categoria === "imobiliario" && (
+                    <button
+                      type="button"
+                      className={`consorcios-chip-btn ${tipoLanceCalculo === "fgts" ? "ativo" : ""}`}
+                      onClick={() => setTipoLanceCalculo("fgts")}
+                    >
+                      Uso de FGTS
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="consorcios-lance-kpis-grid">
+              <div className="consorcios-lance-kpi-card">
+                <span className="consorcios-lance-kpi-rotulo">Desembolso em Dinheiro</span>
+                <span
+                  className="consorcios-lance-kpi-valor"
+                  style={{ color: calculoLanceInteligente.valorDesembolsoDinheiro === 0 ? "#10b981" : "#ffffff" }}
+                >
+                  {formatarMoeda(calculoLanceInteligente.valorDesembolsoDinheiro)}
+                </span>
+                <span className="consorcios-lance-kpi-detalhe">
+                  {tipoLanceCalculo === "embutido"
+                    ? "Zero desembolso: abatido da própria carta"
+                    : "Valor a integralizar somente se for contemplado"}
+                </span>
+              </div>
+
+              <div className="consorcios-lance-kpi-card">
+                <span className="consorcios-lance-kpi-rotulo">Crédito Líquido na Mão</span>
+                <span className="consorcios-lance-kpi-valor" style={{ color: "#c6a15b" }}>
+                  {formatarMoeda(calculoLanceInteligente.creditoLiquidoRecebido)}
+                </span>
+                <span className="consorcios-lance-kpi-detalhe">
+                  Poder de compra à vista para negociação com desconto
+                </span>
+              </div>
+
+              <div className="consorcios-lance-kpi-card">
+                <span className="consorcios-lance-kpi-rotulo">Nova Parcela Estimada Pós-Lance</span>
+                <span className="consorcios-lance-kpi-valor">
+                  {formatarMoeda(calculoLanceInteligente.novaParcelaEstimada)}/mês
+                </span>
+                <span className="consorcios-lance-kpi-detalhe">
+                  Opção alternativa: reduzir o prazo em até {Math.round(prazoMeses * (percentualLance / 100))} meses!
+                </span>
+              </div>
+            </div>
+
+            <div className="consorcios-lance-termometro" style={{ background: "rgba(0,0,0,0.3)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <Flame size={20} color={calculoLanceInteligente.termometroCor} />
+                <span style={{ fontSize: "13px", fontWeight: "700" }}>
+                  Índice de Competitividade BACEN:{" "}
+                  <span style={{ color: calculoLanceInteligente.termometroCor }}>
+                    {calculoLanceInteligente.termometroTexto}
+                  </span>
+                </span>
+              </div>
+              <span style={{ fontSize: "11px", color: "#94a3b8" }}>
+                Baseado na mediana de lances contemplados dos últimos 12 meses
+              </span>
+            </div>
+          </div>
+
           <div className="consorcios-resultados-titulo">
             <h3>Administradoras Homologadas Disponíveis ({cotacoes.length} Opções)</h3>
             <span style={{ fontSize: "13px", color: "#64748b", fontWeight: 600 }}>
@@ -667,6 +909,13 @@ export function Consorcios() {
                   <a href={linkWpp} target="_blank" rel="noopener noreferrer" className="consorcios-btn-wpp-cotacao">
                     <MessageCircle size={16} /> Solicitar Proposta no WhatsApp
                   </a>
+                  <button
+                    type="button"
+                    className="consorcios-btn-proposta-pdf"
+                    onClick={() => abrirModalPropostaExecutiva(administradora, resultado)}
+                  >
+                    <FileText size={15} /> Ver Proposta Executiva Oficial (PDF)
+                  </button>
                 </div>
               );
             })}

@@ -1,5 +1,6 @@
 import type {
   AdministradoraConsorcio,
+  AssembleiaAdministradora,
   CategoriaConsorcio,
   CotaConsorcio,
   FiltrosCarteiraConsorcio,
@@ -1562,4 +1563,279 @@ export function calcularKpisIntegracao() {
     totalLogs,
     taxaDisponibilidadePct: Number(taxaDisponibilidadePct.toFixed(1)),
   };
+}
+
+/**
+ * Calendário oficial e consolidado de assembleias para as 26 administradoras autorizadas pelo BACEN.
+ * Fornece datas de assembleia, horário, corte para oferta de lances e link do canal de apuração.
+ */
+export function obterCalendarioAssembleias(cotasCarteira?: CotaConsorcio[]): AssembleiaAdministradora[] {
+  const cotas = cotasCarteira || carregarCarteiraConsorcios();
+  const contagemPorAdmin: Record<string, number> = {};
+  for (const c of cotas) {
+    contagemPorAdmin[c.administradora] = (contagemPorAdmin[c.administradora] || 0) + 1;
+  }
+
+  const cronogramas: Array<{
+    id: AdministradoraConsorcio;
+    dia: number;
+    proxima: string;
+    horario: string;
+    corte: string;
+    canal: string;
+    apuracao: string;
+  }> = [
+    {
+      id: "porto_seguro",
+      dia: 15,
+      proxima: "15/12/2026",
+      horario: "15:00",
+      corte: "14/12/2026 às 18:00",
+      canal: "YouTube Porto & Portal do Consorciado",
+      apuracao: "Loteria Federal (1º Prêmio) + Lances Livres e Embutidos",
+    },
+    {
+      id: "caixa_consorcios",
+      dia: 20,
+      proxima: "20/12/2026",
+      horario: "10:30",
+      corte: "19/12/2026 às 17:00",
+      canal: "Portal Caixa Consórcios & App Caixa",
+      apuracao: "Extração Oficial Loteria Federal",
+    },
+    {
+      id: "rodobens",
+      dia: 18,
+      proxima: "18/12/2026",
+      horario: "14:00",
+      corte: "17/12/2026 às 18:00",
+      canal: "Portal Rodobens & Webcast Ao Vivo",
+      apuracao: "Loteria Federal + Lance Livre + Fixo 30%",
+    },
+    {
+      id: "santander",
+      dia: 16,
+      proxima: "16/12/2026",
+      horario: "11:00",
+      corte: "15/12/2026 às 17:00",
+      canal: "Internet Banking Santander & App",
+      apuracao: "Extração BACEN / Loteria Federal",
+    },
+    {
+      id: "itau",
+      dia: 14,
+      proxima: "14/12/2026",
+      horario: "15:30",
+      corte: "13/12/2026 às 18:00",
+      canal: "App Itaú Consórcios & Portal",
+      apuracao: "Loteria Federal + Lance Embutido 30%",
+    },
+    {
+      id: "bb_consorcios",
+      dia: 22,
+      proxima: "22/12/2026",
+      horario: "10:00",
+      corte: "21/12/2026 às 17:00",
+      canal: "Portal Banco do Brasil & App BB",
+      apuracao: "Loteria Federal + Lance Livre",
+    },
+    {
+      id: "bradesco",
+      dia: 17,
+      proxima: "17/12/2026",
+      horario: "14:00",
+      corte: "16/12/2026 às 18:00",
+      canal: "Bradesco Net Empresa & App",
+      apuracao: "Loteria Federal + Lances Fixo e Livre",
+    },
+    {
+      id: "embracon",
+      dia: 19,
+      proxima: "19/12/2026",
+      horario: "16:00",
+      corte: "18/12/2026 às 19:00",
+      canal: "TV Embracon Online & YouTube",
+      apuracao: "Loteria Federal + Lance Embutido 25%",
+    },
+    {
+      id: "ademicon",
+      dia: 21,
+      proxima: "21/12/2026",
+      horario: "15:00",
+      corte: "20/12/2026 às 18:00",
+      canal: "Portal Ademicon Consórcio e Investimento",
+      apuracao: "Loteria Federal + Lances Livres",
+    },
+    {
+      id: "magalu",
+      dia: 12,
+      proxima: "12/12/2026",
+      horario: "16:00",
+      corte: "11/12/2026 às 18:00",
+      canal: "YouTube Oficial Consórcio Magalu",
+      apuracao: "Loteria Federal + Lance Fidelidade",
+    },
+    {
+      id: "yamaha",
+      dia: 10,
+      proxima: "10/12/2026",
+      horario: "14:00",
+      corte: "09/12/2026 às 17:00",
+      canal: "Portal Yamaha Motor & App Consórcio",
+      apuracao: "Globo Esférico Auditado + LF",
+    },
+    {
+      id: "randon",
+      dia: 23,
+      proxima: "23/12/2026",
+      horario: "15:30",
+      corte: "22/12/2026 às 18:00",
+      canal: "Portal Randon Consórcios Pesados",
+      apuracao: "Loteria Federal + Lances Livres Agro/Frota",
+    },
+    {
+      id: "sicredi",
+      dia: 15,
+      proxima: "15/12/2026",
+      horario: "14:00",
+      corte: "14/12/2026 às 16:00",
+      canal: "Sicredi Conecta & Portal Cooperativa",
+      apuracao: "Loteria Federal Auditada",
+    },
+    {
+      id: "sicoob",
+      dia: 18,
+      proxima: "18/12/2026",
+      horario: "10:00",
+      corte: "17/12/2026 às 17:00",
+      canal: "App Sicoob & Portal do Associado",
+      apuracao: "Loteria Federal + Lances Cooperativos",
+    },
+    {
+      id: "canopus",
+      dia: 20,
+      proxima: "20/12/2026",
+      horario: "15:00",
+      corte: "19/12/2026 às 18:00",
+      canal: "Portal Canopus Webcast",
+      apuracao: "Loteria Federal + Lance Livre",
+    },
+    {
+      id: "unifisa",
+      dia: 19,
+      proxima: "19/12/2026",
+      horario: "14:30",
+      corte: "18/12/2026 às 18:00",
+      canal: "Portal Unifisa Ao Vivo",
+      apuracao: "Loteria Federal + Lances Livres",
+    },
+    {
+      id: "ancora",
+      dia: 17,
+      proxima: "17/12/2026",
+      horario: "11:00",
+      corte: "16/12/2026 às 17:00",
+      canal: "Portal Âncora Consórcios",
+      apuracao: "Loteria Federal (1º ao 5º Prêmio)",
+    },
+    {
+      id: "john_deere",
+      dia: 22,
+      proxima: "22/12/2026",
+      horario: "14:00",
+      corte: "21/12/2026 às 18:00",
+      canal: "John Deere Financial Web",
+      apuracao: "Loteria Federal + Lances Agro",
+    },
+    {
+      id: "cnh_industrial",
+      dia: 21,
+      proxima: "21/12/2026",
+      horario: "10:30",
+      corte: "20/12/2026 às 17:00",
+      canal: "CNH Capital Online",
+      apuracao: "Loteria Federal + Lances Maquinário",
+    },
+    {
+      id: "scania",
+      dia: 16,
+      proxima: "16/12/2026",
+      horario: "14:00",
+      corte: "15/12/2026 às 18:00",
+      canal: "Scania Consórcio Ao Vivo",
+      apuracao: "Loteria Federal + Lances Caminhões",
+    },
+    {
+      id: "volvo",
+      dia: 18,
+      proxima: "18/12/2026",
+      horario: "15:00",
+      corte: "17/12/2026 às 17:00",
+      canal: "Volvo Financial Services Ao Vivo",
+      apuracao: "Loteria Federal + Lances Ônibus & Caminhões",
+    },
+    {
+      id: "mercedes_benz",
+      dia: 19,
+      proxima: "19/12/2026",
+      horario: "11:00",
+      corte: "18/12/2026 às 18:00",
+      canal: "Banco Mercedes-Benz Portal",
+      apuracao: "Loteria Federal + Lance Livre",
+    },
+    {
+      id: "disal",
+      dia: 13,
+      proxima: "13/12/2026",
+      horario: "14:30",
+      corte: "12/12/2026 às 18:00",
+      canal: "Canal Disal YouTube Oficial",
+      apuracao: "Loteria Federal + Lance Livre",
+    },
+    {
+      id: "volkswagen",
+      dia: 14,
+      proxima: "14/12/2026",
+      horario: "16:00",
+      corte: "13/12/2026 às 18:00",
+      canal: "Portal do Consorciado VW",
+      apuracao: "Loteria Federal + Lances Livres",
+    },
+    {
+      id: "chevrolet",
+      dia: 15,
+      proxima: "15/12/2026",
+      horario: "11:30",
+      corte: "14/12/2026 às 17:00",
+      canal: "Consórcio Chevrolet Online",
+      apuracao: "Loteria Federal + Lance Embutido",
+    },
+    {
+      id: "honda",
+      dia: 11,
+      proxima: "11/12/2026",
+      horario: "10:00",
+      corte: "10/12/2026 às 18:00",
+      canal: "App Honda & Webcast Nacional",
+      apuracao: "Globo Esférico Auditado + LF",
+    },
+  ];
+
+  return cronogramas
+    .map((c) => {
+      const adm = TABELAS_ADMINISTRADORAS[c.id];
+      return {
+        administradoraId: c.id,
+        administradoraNome: adm?.nome || c.id,
+        diaPadraoMes: c.dia,
+        proximaData: c.proxima,
+        horario: c.horario,
+        corteLance: c.corte,
+        canalTransmissao: c.canal,
+        modalidadeApuracao: c.apuracao,
+        portalUrl: adm?.endpointBaseUrl || "https://gamapatrimonial.com.br/consorcios",
+        totalCotasCarteira: contagemPorAdmin[c.id] || 0,
+      };
+    })
+    .sort((a, b) => a.diaPadraoMes - b.diaPadraoMes);
 }

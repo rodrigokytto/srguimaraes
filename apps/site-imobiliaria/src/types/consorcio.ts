@@ -251,3 +251,16 @@ export interface KpisCarteiraConsorcio {
   arrecadacaoMensalParcelas: number;
   totalLancesAtivos: number;
 }
+
+export interface AssembleiaAdministradora {
+  administradoraId: AdministradoraConsorcio;
+  administradoraNome: string;
+  diaPadraoMes: number;
+  proximaData: string;
+  horario: string;
+  corteLance: string;
+  canalTransmissao: string;
+  modalidadeApuracao: string;
+  portalUrl: string;
+  totalCotasCarteira?: number;
+}

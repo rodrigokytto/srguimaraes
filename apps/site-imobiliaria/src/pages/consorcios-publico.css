@@ -1027,3 +1027,188 @@
   color: #ffffff !important;
   transform: translateY(-1px);
 }
+
+/* === INTELIGÊNCIA DE LANCES & PROPOSTA EXECUTIVA === */
+.consorcios-lance-inteligente-box {
+  background: linear-gradient(135deg, #1c1a17 0%, #121212 100%);
+  border: 1px solid rgba(198, 161, 91, 0.4);
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+  color: #f7f3ea;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+}
+
+.consorcios-lance-inteligente-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.consorcios-lance-inteligente-titulo {
+  font-size: 18px;
+  font-weight: 800;
+  color: #c6a15b;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+
+.consorcios-lance-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.consorcios-lance-kpi-card {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(198, 161, 91, 0.25);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.consorcios-lance-kpi-rotulo {
+  font-size: 11px;
+  text-transform: uppercase;
+  color: #a88440;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.consorcios-lance-kpi-valor {
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.consorcios-lance-kpi-detalhe {
+  font-size: 12px;
+  color: #cbd5e1;
+  line-height: 1.4;
+}
+
+.consorcios-lance-termometro {
+  margin-top: 16px;
+  padding: 14px 18px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  border: 1px solid rgba(198, 161, 91, 0.35);
+}
+
+.consorcios-btn-proposta-pdf {
+  background: #ffffff;
+  color: #121212;
+  border: 1px solid #c6a15b;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.2s ease;
+  margin-top: 8px;
+  text-decoration: none;
+  justify-content: center;
+}
+
+.consorcios-btn-proposta-pdf:hover {
+  background: #faf6ee;
+  border-color: #a88440;
+  color: #a88440;
+  transform: translateY(-1px);
+}
+
+/* Modal de Proposta Executiva Oficial */
+.consorcios-modal-proposta-a4 {
+  background: #ffffff;
+  color: #121212;
+  border-radius: 16px;
+  width: 95%;
+  max-width: 820px;
+  max-height: 90vh;
+  overflow-y: auto;
+  box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+  border: 2px solid #c6a15b;
+  display: flex;
+  flex-direction: column;
+}
+
+.consorcios-modal-proposta-cabecalho {
+  background: #121212;
+  color: #ffffff;
+  padding: 22px 28px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 2px solid #c6a15b;
+}
+
+.consorcios-modal-proposta-corpo {
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.consorcios-tabela-proposta {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.consorcios-tabela-proposta th {
+  background: #1c1a17;
+  color: #c6a15b;
+  text-align: left;
+  padding: 10px 14px;
+  font-weight: 700;
+  border: 1px solid #334155;
+}
+
+.consorcios-tabela-proposta td {
+  padding: 10px 14px;
+  border: 1px solid #e2e8f0;
+  color: #1e293b;
+}
+
+.consorcios-tabela-proposta tr:nth-child(even) {
+  background: #faf6ee;
+}
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .consorcios-modal-proposta-a4,
+  .consorcios-modal-proposta-a4 * {
+    visibility: visible;
+  }
+  .consorcios-modal-proposta-a4 {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    max-width: 100%;
+    border: none;
+    box-shadow: none;
+  }
+  .consorcios-modal-proposta-cabecalho button,
+  .consorcios-modal-proposta-rodape {
+    display: none !important;
+  }
+}

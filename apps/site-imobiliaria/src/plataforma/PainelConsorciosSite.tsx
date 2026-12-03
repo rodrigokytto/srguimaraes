@@ -2,6 +2,7 @@ import {
   Award,
   Building2,
   Calculator,
+  Calendar,
   CheckCircle2,
   Clock,
   Cpu,
@@ -10,12 +11,14 @@ import {
   Edit,
   ExternalLink,
   Eye,
+  FileCheck,
   FileText,
   Gavel,
   Landmark,
   MessageCircle,
   Network,
   PlusCircle,
+  Printer,
   RefreshCw,
   Search,
   Sparkles,
@@ -42,6 +45,7 @@ import {
   filtrarCarteira,
   formatarMoeda,
   gerarTextoPropostaWhatsApp,
+  obterCalendarioAssembleias,
   obterTodasAdministradoras,
   simularMultiplasAdministradoras,
   TABELAS_ADMINISTRADORAS,
@@ -197,6 +201,34 @@ export const PainelConsorciosSite: React.FC = () => {
     setCotaTermo(cota);
     setModalTermoAberto(true);
     setTermoCopiado(false);
+  };
+
+  // Calendário de Assembleias das 26 Administradoras BACEN
+  const assembleias = useMemo(() => obterCalendarioAssembleias(cotas), [cotas]);
+  const [buscaAssembleia, setBuscaAssembleia] = useState("");
+  const assembleiasFiltradas = useMemo(() => {
+    if (!buscaAssembleia) return assembleias;
+    const termo = buscaAssembleia.toLowerCase();
+    return assembleias.filter(
+      (a) =>
+        a.administradoraNome.toLowerCase().includes(termo) ||
+        a.proximaData.includes(termo) ||
+        a.modalidadeApuracao.toLowerCase().includes(termo),
+    );
+  }, [assembleias, buscaAssembleia]);
+
+  const alterarStatusCotaRapido = (cotaId: string, novoStatus: StatusCota) => {
+    const cotaAtual = cotas.find((c) => c.id === cotaId);
+    const atualizadas = atualizarCotaCarteira(cotaId, {
+      status: novoStatus,
+      dataContemplacao:
+        novoStatus === "contemplada_lance" || novoStatus === "contemplada_sorteio"
+          ? new Date().toISOString().slice(0, 10)
+          : cotaAtual?.dataContemplacao,
+      atualizadoEm: new Date().toISOString(),
+    });
+    setCotas(atualizadas);
+    dispararToast(`Status da cota atualizado para "${novoStatus.replace("_", " ").toUpperCase()}" com sucesso!`);
   };
 
   // Simulador de Webhooks BACEN
@@ -595,6 +627,15 @@ export const PainelConsorciosSite: React.FC = () => {
             <Download size={18} />
             Exportar CSV
           </button>
+          <button
+            type="button"
+            className="consorcios-btn-secundario"
+            onClick={() => window.print()}
+            title="Imprimir relatório executivo oficial em padrão A4"
+          >
+            <Printer size={18} />
+            Imprimir Relatório A4
+          </button>
           <a
             href="/consorcios"
             target="_blank"
@@ -723,6 +764,21 @@ export const PainelConsorciosSite: React.FC = () => {
         >
           <Building2 size={18} />
           26 Administradoras BACEN
+        </button>
+
+        <button
+          type="button"
+          className={`consorcios-aba-btn ${abaAtiva === "assembleias" ? "ativa" : ""}`}
+          onClick={() => mudarAba("assembleias")}
+        >
+          <Calendar size={18} />
+          Calendário de Assembleias
+          <span
+            className="consorcios-contador-pilula"
+            style={{ background: "#faf6ee", color: "#a88440", fontWeight: "800" }}
+          >
+            26 ADMs
+          </span>
         </button>
 
         <button
@@ -1020,6 +1076,62 @@ export const PainelConsorciosSite: React.FC = () => {
                                 </button>
                               </>
                             )}
+
+                            {(cota.status === "contemplada_lance" || cota.status === "contemplada_sorteio") && (
+                              <button
+                                type="button"
+                                title="Marcar como Faturada (Crédito Pago / Bem Retirado)"
+                                onClick={() => alterarStatusCotaRapido(cota.id, "faturada")}
+                                style={{
+                                  background: "#f0fdf4",
+                                  border: "1px solid #bbf7d0",
+                                  padding: "6px 8px",
+                                  borderRadius: "6px",
+                                  cursor: "pointer",
+                                  color: "#166534",
+                                  fontWeight: "700",
+                                  fontSize: "11px",
+                                }}
+                              >
+                                Faturar
+                              </button>
+                            )}
+
+                            {cota.status === "faturada" && (
+                              <button
+                                type="button"
+                                title="Marcar como Cota Totalmente Quitada"
+                                onClick={() => alterarStatusCotaRapido(cota.id, "quitada")}
+                                style={{
+                                  background: "#f8fafc",
+                                  border: "1px solid #cbd5e1",
+                                  padding: "6px 8px",
+                                  borderRadius: "6px",
+                                  cursor: "pointer",
+                                  color: "#334155",
+                                  fontWeight: "700",
+                                  fontSize: "11px",
+                                }}
+                              >
+                                Quitar
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              title="Termo Oficial de Homologação (Anexo B ABNT)"
+                              onClick={() => abrirTermoHomologacao(cota)}
+                              style={{
+                                background: "#faf6ee",
+                                border: "1px solid #c6a15b",
+                                padding: "6px 8px",
+                                borderRadius: "6px",
+                                cursor: "pointer",
+                                color: "#8a6d2b",
+                              }}
+                            >
+                              <FileCheck size={15} />
+                            </button>
 
                             <button
                               type="button"
@@ -1601,6 +1713,355 @@ export const PainelConsorciosSite: React.FC = () => {
                 </div>
               </div>
             ))}
+          </div>
+        </section>
+      )}
+
+      {/* CONTEÚDO DA ABA 8: CALENDÁRIO DE ASSEMBLEIAS DAS 26 ADMINISTRADORAS BACEN */}
+      {abaAtiva === "assembleias" && (
+        <section>
+          {/* Banner Institucional de Assembleias */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "14px",
+              padding: "26px",
+              marginBottom: "24px",
+              boxShadow: "0 2px 8px rgba(0,0,0,0.03)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: "16px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
+                  <span
+                    style={{
+                      background: "#0e1217",
+                      color: "#dfbe7a",
+                      fontSize: "11px",
+                      fontWeight: "800",
+                      padding: "4px 10px",
+                      borderRadius: "6px",
+                      letterSpacing: "0.08em",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Cronograma Oficial BACEN · Ciclo Mensal
+                  </span>
+                  <span
+                    style={{
+                      background: "#faf6ee",
+                      color: "#8a6d2b",
+                      fontSize: "11px",
+                      fontWeight: "700",
+                      padding: "4px 10px",
+                      borderRadius: "6px",
+                    }}
+                  >
+                    26 Sessões de Apuração
+                  </span>
+                </div>
+                <h3 style={{ fontSize: "20px", fontWeight: "800", color: "#0e1217", margin: "0 0 8px 0" }}>
+                  Calendário Integrado de Assembleias · 26 Administradoras
+                </h3>
+                <p style={{ fontSize: "14px", color: "#64748b", margin: 0, maxWidth: "780px", lineHeight: "1.6" }}>
+                  Controle unificado das datas de assembleia mensal, limites estritos de horário para cadastro de lances
+                  (corte operacional), canais oficiais de transmissão ao vivo auditada e vinculação imediata com as
+                  cotas ativas da carteira Gama Patrimonial.
+                </p>
+              </div>
+
+              <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                <button type="button" className="consorcios-btn-principal" onClick={() => mudarAba("lances")}>
+                  <Gavel size={16} />
+                  Painel de Lances Ativos
+                </button>
+                <button type="button" className="consorcios-btn-secundario" onClick={() => window.print()}>
+                  <Printer size={16} />
+                  Imprimir Cronograma
+                </button>
+              </div>
+            </div>
+
+            {/* 4 Cards de Resumo Operacional */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                gap: "16px",
+                marginTop: "24px",
+                paddingTop: "20px",
+                borderTop: "1px solid #f1f5f9",
+              }}
+            >
+              <div
+                style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Abertura do Ciclo
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: "900", color: "#0e1217", marginTop: "4px" }}>
+                  Dia 10 · 14h00
+                </div>
+                <div style={{ fontSize: "12px", color: "#a88440", marginTop: "4px", fontWeight: "600" }}>
+                  Yamaha Consórcios (1ª do Mês)
+                </div>
+              </div>
+
+              <div
+                style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Prazo Crítico de Corte
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: "900", color: "#b45309", marginTop: "4px" }}>
+                  D-1 até 18:00h
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+                  Véspera da apuração para lances livres/embutidos
+                </div>
+              </div>
+
+              <div
+                style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Critério de Homologação
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: "900", color: "#0e1217", marginTop: "4px" }}>
+                  Loteria Federal CEF
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+                  1º Prêmio Oficial Caixa Econômica Federal
+                </div>
+              </div>
+
+              <div
+                style={{ background: "#f8fafc", padding: "16px", borderRadius: "10px", border: "1px solid #e2e8f0" }}
+              >
+                <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700", textTransform: "uppercase" }}>
+                  Cotas Sob Gestão
+                </div>
+                <div style={{ fontSize: "20px", fontWeight: "900", color: "#a88440", marginTop: "4px" }}>
+                  {cotas.length} Cotas Ativas
+                </div>
+                <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+                  R$ 9,45M distribuídos nas 26 bandeiras
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Filtro de Busca de Assembleia */}
+          <div className="consorcios-filtros-bar" style={{ marginBottom: "20px" }}>
+            <div className="consorcios-campo-busca" style={{ maxWidth: "480px" }}>
+              <Search size={18} className="consorcios-icone-lupa" />
+              <input
+                type="text"
+                placeholder="Buscar por administradora, modalidade de apuração ou data..."
+                value={buscaAssembleia}
+                onChange={(e) => setBuscaAssembleia(e.target.value)}
+              />
+            </div>
+            <div style={{ fontSize: "13px", color: "#64748b", display: "flex", alignItems: "center", gap: "6px" }}>
+              Mostrando <strong>{assembleiasFiltradas.length}</strong> de 26 assembleias programadas
+            </div>
+          </div>
+
+          {/* Grid de Cards de Assembleias */}
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))",
+              gap: "20px",
+            }}
+          >
+            {assembleiasFiltradas.map((assemb) => {
+              const adm = TABELAS_ADMINISTRADORAS[assemb.administradoraId];
+              return (
+                <div
+                  key={assemb.administradoraId}
+                  style={{
+                    background: "#ffffff",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: "14px",
+                    padding: "22px",
+                    boxShadow: "0 2px 6px rgba(0,0,0,0.02)",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    transition: "transform 0.2s, box-shadow 0.2s",
+                  }}
+                >
+                  <div>
+                    {/* Cabeçalho do Card */}
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        marginBottom: "14px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <div
+                          style={{
+                            background: "#0e1217",
+                            color: "#dfbe7a",
+                            fontWeight: "900",
+                            fontSize: "14px",
+                            padding: "6px 12px",
+                            borderRadius: "8px",
+                            border: "1px solid #334155",
+                          }}
+                        >
+                          Dia {assemb.diaPadraoMes}
+                        </div>
+                        <div>
+                          <h4 style={{ fontSize: "16px", fontWeight: "800", color: "#0e1217", margin: 0 }}>
+                            {assemb.administradoraNome}
+                          </h4>
+                          <span style={{ fontSize: "11px", color: "#64748b" }}>
+                            BACEN {adm?.codigoBacen || "Autorizada"} · CNPJ {adm?.cnpj || "Institucional"}
+                          </span>
+                        </div>
+                      </div>
+
+                      {assemb.totalCotasCarteira && assemb.totalCotasCarteira > 0 ? (
+                        <span
+                          style={{
+                            background: "#faf6ee",
+                            color: "#8a6d2b",
+                            border: "1px solid #dfbe7a",
+                            fontSize: "11px",
+                            fontWeight: "800",
+                            padding: "4px 8px",
+                            borderRadius: "6px",
+                          }}
+                        >
+                          {assemb.totalCotasCarteira} cota(s)
+                        </span>
+                      ) : (
+                        <span
+                          style={{
+                            background: "#f8fafc",
+                            color: "#94a3b8",
+                            fontSize: "11px",
+                            fontWeight: "600",
+                            padding: "4px 8px",
+                            borderRadius: "6px",
+                          }}
+                        >
+                          Sem cotas
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Dados da Assembleia */}
+                    <div
+                      style={{
+                        background: "#fafaf9",
+                        border: "1px solid #f0eeea",
+                        borderRadius: "10px",
+                        padding: "14px",
+                        fontSize: "13px",
+                        lineHeight: "1.7",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: "6px",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Data da Sessão:</span>
+                        <strong style={{ color: "#0e1217" }}>
+                          {assemb.proximaData} às {assemb.horario}h
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Corte para Lances:</span>
+                        <strong style={{ color: "#b45309" }}>{assemb.corteLance}</strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Critério de Apuração:</span>
+                        <strong style={{ color: "#334155", textAlign: "right", maxWidth: "60%" }}>
+                          {assemb.modalidadeApuracao}
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Transmissão Oficial:</span>
+                        <strong style={{ color: "#a88440", textAlign: "right", maxWidth: "60%" }}>
+                          {assemb.canalTransmissao}
+                        </strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Ações Rápidas do Card */}
+                  <div
+                    style={{
+                      display: "flex",
+                      gap: "8px",
+                      marginTop: "16px",
+                      paddingTop: "14px",
+                      borderTop: "1px solid #f1f5f9",
+                    }}
+                  >
+                    <button
+                      type="button"
+                      className="consorcios-btn-principal"
+                      style={{ flex: 1, padding: "8px 10px", fontSize: "12px", justifyContent: "center" }}
+                      onClick={() => {
+                        abrirNovaCota({
+                          administradora: assemb.administradoraId,
+                        });
+                      }}
+                    >
+                      <PlusCircle size={14} />
+                      Nova Cota
+                    </button>
+
+                    <button
+                      type="button"
+                      className="consorcios-btn-secundario"
+                      style={{ padding: "8px 12px", fontSize: "12px" }}
+                      onClick={() => mudarAba("lances")}
+                      title="Ver lances desta assembleia"
+                    >
+                      <Gavel size={14} />
+                      Lances
+                    </button>
+
+                    <a
+                      href={assemb.portalUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="consorcios-btn-secundario"
+                      style={{
+                        padding: "8px 10px",
+                        fontSize: "12px",
+                        textDecoration: "none",
+                        display: "inline-flex",
+                        alignItems: "center",
+                      }}
+                      title="Acessar portal da administradora"
+                    >
+                      <ExternalLink size={14} />
+                    </a>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
