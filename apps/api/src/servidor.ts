@@ -159,6 +159,7 @@ import { registrarOperacaoResolve } from "./resolve-operacao.ts";
 import { registrarResolveServidor } from "./resolve-servidor.ts";
 import { ServicoSinapiResolve } from "./resolve-sinapi.ts";
 import { canalResolveDe } from "./resolve-whatsapp.ts";
+import { resumirErroInterno } from "./resumo-erro.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
@@ -2259,7 +2260,10 @@ await app.register(fastifyTRPCPlugin, {
       return { tenantId, usuarioId: null, permissoes, db: banco, eventos, servicos };
     },
     onError({ path, error }) {
-      app.log.error({ path, codigo: error.code });
+      // Erro esperado (400, 403, 404, 409) não precisa de pilha; o interno precisa, sem a mensagem.
+      if (error.code === "INTERNAL_SERVER_ERROR")
+        app.log.error({ path, codigo: error.code, ...resumirErroInterno(error) });
+      else app.log.error({ path, codigo: error.code });
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });
