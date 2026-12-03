@@ -28,6 +28,8 @@ export default defineConfig({
       IMOB_SENHA_PAINEL: "Senha-equipe-ficticia-E2E",
       AUTOMACAO_AGENDADA: "0",
       LEILOES_CARGA_INICIAL: "0",
+      // Segredo fictício só para o link temporário da ficha em PDF no teste.
+      AVISOS_SEGREDO: "segredo-ficticio-e2e-app-campo",
     },
   },
 });

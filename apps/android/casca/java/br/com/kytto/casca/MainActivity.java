@@ -79,6 +79,10 @@ public class MainActivity extends Activity {
 
         webView.setWebViewClient(new ClienteSeguro());
         webView.setWebChromeClient(new ClienteChrome());
+        // O WebView não exibe PDF nem baixa arquivo: a ficha (link temporário, sem dado pessoal) abre fora do app.
+        webView.setDownloadListener((url, agente, disposicao, mime, tamanho) -> {
+            if (url != null && url.startsWith("https://")) abrirFora(url);
+        });
         setContentView(webView);
 
         pedirPermissoesFaltando();
@@ -190,6 +194,10 @@ public class MainActivity extends Activity {
     private class ClienteSeguro extends WebViewClient {
         @Override
         public boolean shouldOverrideUrlLoading(WebView v, String url) {
+            if (ehPdf(url)) {
+                abrirFora(url);
+                return true;
+            }
             if (daOrigem(url) || url.startsWith("blob:" + origem + "/")) return false;
             if (url.startsWith("tel:") || url.startsWith("mailto:") || url.startsWith("geo:")
                 || url.startsWith("whatsapp:") || url.startsWith("https://")) {
@@ -231,6 +239,13 @@ public class MainActivity extends Activity {
                 + "<p><a href='" + origem + inicio + "' style='font-size:20px'>Tentar de novo</a></p></body>";
             v.loadDataWithBaseURL(origem + "/", pagina, "text/html", "utf-8", origem + inicio);
         }
+    }
+
+    /** Ficha em PDF da plataforma: abre no leitor do aparelho. */
+    private boolean ehPdf(String url) {
+        if (!daOrigem(url)) return false;
+        String caminho = Uri.parse(url).getPath();
+        return caminho != null && caminho.endsWith(".pdf");
     }
 
     private static WebResourceResponse naoEncontrado() {

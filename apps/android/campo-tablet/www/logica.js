@@ -1,12 +1,87 @@
 // Regras puras do app de campo (sem DOM, sem rede): testadas em test/logica.test.js.
 
-export const TIPOS_REGISTRO = ["checkin", "captacao", "cliente", "vistoria"];
+export const TIPOS_REGISTRO = ["checkin", "captacao", "cliente", "vistoria", "desfecho"];
 export const ROTULO_TIPO = {
   checkin: "Check-ins",
   captacao: "Captações",
   cliente: "Clientes",
   vistoria: "Vistorias",
+  desfecho: "Desfechos",
 };
+
+// ---------- busca na base da imobiliária (v5.7) ----------
+
+/** Texto comparável: sem acento, minúsculo, só letras e números. */
+export const normalizarBusca = (t) =>
+  String(t ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+
+/** Imóveis da base que batem com o termo (código, título ou bairro). Código exato vem primeiro. */
+export function buscarImoveis(lista, termo, maximo = 8) {
+  const t = normalizarBusca(termo);
+  if (t.length < 2) return [];
+  const partes = t.split(" ");
+  const pontuados = [];
+  for (const i of lista ?? []) {
+    const codigo = normalizarBusca(i.codigo);
+    const texto = `${codigo} ${normalizarBusca(i.titulo)} ${normalizarBusca(i.bairro)}`;
+    if (!partes.every((p) => texto.includes(p))) continue;
+    const nota = codigo === t ? 0 : codigo.startsWith(t) ? 1 : 2;
+    pontuados.push({ i, nota });
+  }
+  return pontuados
+    .sort((a, b) => a.nota - b.nota || a.i.codigo.localeCompare(b.i.codigo))
+    .slice(0, maximo)
+    .map((x) => x.i);
+}
+
+/** Endereço comparável (igual ao da API): "R. das Flores nº 120" = "Rua das Flores, 120". */
+export function normalizarEndereco(t) {
+  return String(t ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\b(rua|r|avenida|av|travessa|tv|alameda|al|estrada|rodovia|rod)\b\.?/g, "")
+    .replace(/\b(n|no|numero|nº)\b\.?/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+// ---------- fluxo da visita (v5.7) ----------
+
+export const RESULTADOS_DESFECHO = {
+  realizada: "Visita realizada",
+  proposta: "Cliente vai fazer proposta",
+  reagendar: "Reagendar",
+  cliente_faltou: "Cliente não compareceu",
+  sem_interesse: "Cliente sem interesse",
+};
+
+export function validarDesfecho(d) {
+  const erros = [];
+  if (!RESULTADOS_DESFECHO[d.resultado]) erros.push("Escolha o que aconteceu na visita.");
+  if (d.resultado === "reagendar" && !/^\d{4}-\d{2}-\d{2}$/.test(d.novaData ?? "")) erros.push("Nova data da visita.");
+  if (!d.referencia?.trim()) erros.push("Imóvel da visita.");
+  return erros;
+}
+
+/** Link de rota no mapa pelo imóvel (título, bairro e cidade; nunca dado do cliente). */
+export function linkRota(v) {
+  const alvo = [v.imovelTitulo, v.bairro, v.cidade].filter(Boolean).join(", ") || v.imovelCodigo || "";
+  return alvo ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(alvo)}` : null;
+}
+
+/** Em que pé está a visita, pelos registros do próprio aparelho. */
+export function etapasVisita(visitaId, registros) {
+  const daVisita = (registros ?? []).filter((r) => r.conteudo?.visitaId === visitaId);
+  const ultimo = (tipo) =>
+    daVisita.filter((r) => r.tipo === tipo).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))[0] ?? null;
+  return { checkin: ultimo("checkin"), vistoria: ultimo("vistoria"), desfecho: ultimo("desfecho") };
+}
 
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 export const formatarMoeda = (v) => moeda.format(Number.isFinite(v) ? v : 0);

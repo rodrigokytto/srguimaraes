@@ -93,3 +93,20 @@ export const sincronizar = (token, dispositivoId, registros) =>
     corpo: { dispositivoId, registros },
     tempo: 60_000,
   });
+
+// ---------- v5.7 ----------
+
+/** Imóveis da empresa (código, título, bairro), guardados no aparelho para buscar sem internet. */
+export const base = (token) => chamar("/api/imobiliaria/app-campo/base", { token, tempo: 30_000 });
+
+/** Já existe captação no endereço ou cliente com o telefone (só a contagem)? Vai no corpo, nunca na URL. */
+export const duplicidade = (token, corpo) =>
+  chamar("/api/imobiliaria/app-campo/duplicidade", { metodo: "POST", token, corpo, tempo: 10_000 });
+
+/** Conta ao gestor quantos registros estão parados neste aparelho (sem conteúdo). */
+export const informarAparelho = (token, situacao) =>
+  chamar("/api/imobiliaria/app-campo/aparelho", { metodo: "POST", token, corpo: situacao, tempo: 10_000 });
+
+/** Link temporário (10 min) da ficha em PDF de um registro confirmado. */
+export const pedirFicha = (token, id) =>
+  chamar(`/api/imobiliaria/app-campo/ficha/${encodeURIComponent(id)}`, { metodo: "POST", token });

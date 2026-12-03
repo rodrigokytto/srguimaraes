@@ -492,7 +492,8 @@ test("P0 · recusado: Corrigir preserva as fotos e reenvia o mesmo registro", as
   await page.locator("#sinc-recusados").getByRole("button", { name: "Corrigir" }).click();
   await expect(page.locator("#faixa-correcao")).toBeVisible();
   await expect(f.getByLabel("Bairro")).toHaveValue("Bairro errado");
-  await expect(f.locator(".botao-arquivo-texto")).toContainText("1 foto(s) guardada(s)");
+  await expect(f.locator(".botao-arquivo-texto").first()).toContainText("1 foto(s) guardada(s)");
+  await expect(f.locator('[data-previas="fotos"] .previa')).toHaveCount(1);
   await f.getByLabel("Bairro").fill("Centro");
   await page.getByRole("button", { name: "Salvar captação" }).click();
   await expect(page.locator("#aviso")).toContainText("Correção salva");
@@ -571,5 +572,208 @@ test("P1 · captação recusa número negativo no campo e não grava duas vezes"
   await page.getByRole("button", { name: "Salvar captação" }).dblclick();
   await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
   await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await context.close();
+});
+
+// ---------- v5.7: busca na base, fluxo da visita, rascunho, duplicidade, documentos, ficha e aparelhos ----------
+
+/** Visita fictícia (sem dado real) que a agenda devolve para o teste do fluxo. */
+const VISITA_FICTICIA = {
+  id: "visita-ficticia-01",
+  protocolo: "CN-TESTE-VISITA",
+  clientePrimeiroNome: "Fulano",
+  imovelCodigo: "CN-FICT-01",
+  imovelTitulo: "Casa fictícia de teste",
+  bairro: "Centro",
+  cidade: "Cidade Fictícia",
+  inicio: "2026-12-10T13:00:00.000Z",
+  fim: "2026-12-10T14:00:00.000Z",
+  data: "2026-12-10",
+  periodo: "tarde",
+};
+
+test("v5.7 · busca o imóvel na base e a vistoria sai vinculada ao código", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const base = await (
+    await request.get(`${API}/api/imobiliaria/app-campo/base`, { headers: { authorization: `Bearer ${adminToken}` } })
+  ).json();
+  const imovel = base.imoveis[0];
+  expect(imovel?.codigo).toBeTruthy();
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+
+  await page.getByRole("tab", { name: "Vistoria" }).click();
+  const f = page.locator("#form-vistoria");
+  await f.getByLabel("Imóvel (código ou endereço)").pressSequentially(imovel.codigo, { delay: 20 });
+  const sugestao = page.locator("#sug-vistoria .sugestao").first();
+  await expect(sugestao).toContainText(imovel.codigo);
+  await sugestao.click();
+  await expect(f.getByLabel("Imóvel (código ou endereço)")).toHaveValue(new RegExp(`^${imovel.codigo} · `));
+  await expect(f.locator('[name="imovelCodigo"]')).toHaveValue(imovel.codigo);
+  // Digitar de novo desfaz o vínculo (referência solta).
+  await f.getByLabel("Imóvel (código ou endereço)").press("End");
+  await f.getByLabel("Imóvel (código ou endereço)").pressSequentially(" x");
+  await expect(f.locator('[name="imovelCodigo"]')).toHaveValue("");
+  await context.close();
+});
+
+test("v5.7 · fluxo da visita: rota, check-in, vistoria vinculada e desfecho com reagendamento", async ({
+  browser,
+  request,
+}) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const antes = await resumoAdmin(request, adminToken);
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await page.route(`${ORIGEM}/api/imobiliaria/app-campo/agenda`, (route) =>
+    route.fulfill({ json: { ok: true, visitas: [VISITA_FICTICIA] } }),
+  );
+  await entrar(page, login, senha);
+
+  const cartao = page.locator('#lista-visitas li[data-visita="visita-ficticia-01"]');
+  await expect(cartao).toContainText("Casa fictícia de teste");
+  await expect(cartao.getByRole("link", { name: "🧭 Rota" })).toHaveAttribute(
+    "href",
+    /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=Casa%20fict/,
+  );
+  await cartao.getByRole("button", { name: "Check-in" }).click();
+  await expect(page.locator("#aviso")).toContainText("Check-in salvo");
+  await expect(cartao.locator(".etapas")).toContainText("✓ Check-in");
+
+  await cartao.getByRole("button", { name: "Vistoria" }).click();
+  const f = page.locator("#form-vistoria");
+  await expect(f.getByLabel("Imóvel (código ou endereço)")).toHaveValue("CN-FICT-01 · Casa fictícia de teste");
+  await expect(page.locator("#vinculo-vistoria")).toContainText("Vinculada à visita");
+  await f.locator('[name="registrarPosicao"]').uncheck();
+  await page.getByRole("button", { name: "Salvar vistoria" }).click();
+  await expect(page.locator("#aviso")).toContainText("Vistoria salva");
+
+  await page.getByRole("tab", { name: "Agenda" }).click();
+  await cartao.getByRole("button", { name: "Desfecho" }).click();
+  const d = page.locator("#form-desfecho");
+  await d.getByLabel("O que aconteceu").selectOption("reagendar");
+  await page.getByRole("button", { name: "Salvar desfecho" }).click();
+  await expect(page.locator("#erros-desfecho")).toContainText("Nova data");
+  await d.getByLabel("Nova data da visita").fill("2026-12-12");
+  await d.getByLabel("Próximo passo (opcional)").fill("Confirmar horário com o cliente");
+  await page.getByRole("button", { name: "Salvar desfecho" }).click();
+  await expect(page.locator("#aviso")).toContainText("pedido de reagendamento");
+  await expect(cartao.locator(".etapas")).toContainText("✓ Vistoria");
+  await expect(cartao.locator(".etapas")).toContainText("✓ Reagendar");
+
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("3 registro(s) enviados com sucesso");
+  const depois = await resumoAdmin(request, adminToken);
+  expect((depois.porTipo.desfecho ?? 0) - (antes.porTipo.desfecho ?? 0)).toBe(1);
+  await context.close();
+});
+
+test("v5.7 · rascunho volta depois de fechar o app; Sair limpa a tela para o próximo usuário", async ({
+  browser,
+  request,
+}) => {
+  const a = await criarCorretor(request);
+  const b = await criarCorretor(request);
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, a.login, a.senha);
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  const f = page.locator("#form-captacao");
+  await f.getByLabel("Endereço do imóvel").fill("Rua Fictícia do Rascunho, 7");
+  await f.getByLabel("Bairro").fill("Centro");
+  await page.waitForTimeout(900);
+
+  // Fecha e abre o app: a sessão continua e o rascunho volta.
+  await page.reload();
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  await expect(f.locator(".aviso-rascunho")).toContainText("Rascunho");
+  await expect(f.getByLabel("Endereço do imóvel")).toHaveValue("Rua Fictícia do Rascunho, 7");
+
+  // Sair: o próximo usuário não vê nada do anterior (nem o rascunho).
+  await sair(page);
+  await entrar(page, b.login, b.senha);
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  await expect(f.getByLabel("Endereço do imóvel")).toHaveValue("");
+  await expect(f.locator(".aviso-rascunho")).toHaveCount(0);
+  await context.close();
+});
+
+test("v5.7 · revisão das fotos, documentos, duplicidade e ficha em PDF", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const antes = await resumoAdmin(request, adminToken);
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  const f = page.locator("#form-captacao");
+  const endereco = `Rua Fictícia ${randomUUID().slice(0, 6)}, 45`;
+  const preencher = async () => {
+    await f.getByLabel("Nome do proprietário").fill(nomeFicticio());
+    await f.getByLabel("Telefone do proprietário (com DDD)").fill("(65) 99999-0000");
+    await f.getByLabel("Endereço do imóvel").fill(endereco);
+    await f.getByLabel("Bairro").fill("Centro");
+    await f.getByLabel("Tipo").selectOption("casa");
+    await f.getByLabel("Finalidade").selectOption("venda");
+    await f.locator('[name="registrarPosicao"]').uncheck();
+    await f.getByLabel("O proprietário autorizou").check();
+  };
+  await preencher();
+  // Revisão: 2 fotos escolhidas, uma removida antes de salvar.
+  await f.locator('[name="fotos"]').setInputFiles(await fotosRuido(page, 2, 320, 240));
+  await expect(f.locator('[data-previas="fotos"] .previa')).toHaveCount(2);
+  await f.locator('[data-previas="fotos"] .previa-remover').first().click();
+  await expect(f.locator('[data-previas="fotos"] .previa')).toHaveCount(1);
+  await expect(f.locator(".botao-arquivo-texto").first()).toContainText("1 foto escolhida");
+  // Documentos: 2 páginas.
+  await f.locator('[name="documentos"]').setInputFiles(await fotosRuido(page, 2, 300, 420));
+  await page.getByRole("button", { name: "Salvar captação" }).click();
+  await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("1 registro(s) enviados com sucesso");
+  const depois = await resumoAdmin(request, adminToken);
+  expect(depois.fotos - antes.fotos).toBe(3);
+
+  // Ficha em PDF do registro confirmado: abre por link temporário.
+  const [popup] = await Promise.all([
+    page.waitForEvent("popup"),
+    page.locator("#sinc-enviados").getByRole("button", { name: "Ficha (PDF)" }).click(),
+  ]);
+  expect(popup.url()).toMatch(/\/api\/imobiliaria\/app-campo\/ficha\/[0-9a-f-]{36}\.pdf\?t=/);
+  expect(popup.url()).not.toContain("Fict");
+  const pdf = await request.get(`${API}${new URL(popup.url()).pathname}${new URL(popup.url()).search}`);
+  expect(pdf.headers()["content-type"]).toContain("application/pdf");
+  await popup.close();
+
+  // Mesma captação de novo (endereço escrito diferente): aviso de duplicidade antes de salvar.
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  await f.getByLabel("Endereço do imóvel").fill(endereco.replace("Rua", "R.").replace(", 45", " nº 45"));
+  await f.getByLabel("Bairro").fill("centro");
+  await f.getByLabel("Bairro").blur();
+  await expect(page.locator("#aviso-duplicidade-captacao")).toContainText("já existe 1 captação neste endereço");
+  await context.close();
+});
+
+test("v5.7 · o gestor vê o aparelho com registro parado", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+  await checkinLivre(page, "CN-PRESO-01");
+  // A plataforma não confirma: o registro fica na fila e o aparelho informa a contagem.
+  await page.route(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`, (route) => route.fulfill({ json: { ok: true } }));
+  const informou = page.waitForRequest((r) => r.url().endsWith("/api/imobiliaria/app-campo/aparelho"));
+  await enviar(page);
+  await informou;
+  await page.waitForTimeout(300);
+  const resumo = await resumoAdmin(request, adminToken);
+  expect(
+    resumo.aparelhos.some((a: { pendentes: number; versao: string }) => a.pendentes === 1 && a.versao === "5.7.0"),
+  ).toBe(true);
   await context.close();
 });

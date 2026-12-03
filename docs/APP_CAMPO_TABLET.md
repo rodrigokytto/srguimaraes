@@ -1,4 +1,4 @@
-# Apps Android Casa Nova: Campo v5.6.0, Resolve Técnico 3.0.2 e Cliente 4.0.1
+# Apps Android Casa Nova: Campo v5.7.0, Resolve Técnico 3.0.3 e Cliente 4.0.2
 
 Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
 (02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
@@ -52,6 +52,22 @@ Feita primeiro para o celular (o app do corretor no iPhone abre a mesma tela) e 
 | P0 Recusados | **Corrigir** abre o formulário preenchido, com as fotos e a assinatura guardadas, e salva o mesmo registro (mesmo id). Check-in recusado tem **Enviar de novo**. Quando a internet volta, a fila é enviada sozinha. Falha temporária é tentada de novo a cada 3 min. Enviar mostra a fila, os recusados e os confirmados (data e nº). | Recusa simulada, Corrigir, reenvio com o mesmo id e a foto preservada |
 | P1 Respostas | `/saude` só vale com o JSON da plataforma (HTML com 200 = "Plataforma fora do ar"). Só sai da fila o registro confirmado um a um; resposta sem resultados deixa tudo pendente. | HTML no `/saude` e resposta `{ok:true}` sem resultados |
 | P1 Captação | Valor, quartos e área: sem negativos, quartos inteiros, texto que não é número dá erro no campo (app e API). Salvar trava o botão contra toque duplo; erro de gravação mantém o formulário. | -100, 2,5 e "abc" recusados; toque duplo grava uma vez |
+
+### Fluxo de campo completo (v5.7.0)
+
+| Recurso | Como funciona |
+| --- | --- |
+| Busca na base | `GET /api/imobiliaria/app-campo/base` traz os imóveis da empresa (código, título, bairro, cidade). A lista fica guardada no aparelho e a busca funciona sem internet. Na vistoria e no check-in, escolher um imóvel grava o `imovelCodigo`; digitar de novo desfaz o vínculo. |
+| Duplicidade | Ao preencher endereço e bairro da captação, ou o telefone do cliente, o app confere a fila do próprio usuário e `POST /api/imobiliaria/app-campo/duplicidade`. A consulta vai no corpo, nunca na URL, e a resposta só traz a contagem e a data. Aparece um aviso antes de salvar outro registro igual, sem bloquear. |
+| Fluxo da visita | Cada visita tem **Rota** (mapa pelo título, bairro e cidade do imóvel, nunca pelo cliente), **Check-in**, **Vistoria** (já vinculada ao imóvel e à visita) e **Desfecho**. O desfecho pode ser: realizada, proposta, reagendar (com nova data), cliente faltou ou sem interesse; leva um próximo passo opcional. O cartão mostra as etapas já feitas. |
+| Tela larga deitada | Lista de visitas à esquerda e detalhe à direita (ações, próximo passo e o que foi registrado na visita). |
+| Rascunho | Captação, cliente e vistoria são guardados por usuário enquanto se digita (sem fotos e sem assinatura). Voltam ao abrir o app, com a opção **Descartar rascunho**. Sair limpa a tela para o próximo usuário do aparelho. |
+| Revisão das fotos | As miniaturas aparecem antes de salvar, cada uma com remover; na correção de um recusado, também as fotos guardadas. |
+| Documentos | Captação e cliente aceitam até 10 páginas fotografadas (matrícula, IPTU…), enviadas como as fotos. Ainda sem OCR. |
+| Ficha em PDF | Em Enviar › Confirmados, **Ficha (PDF)** para vistoria e captação. `POST /ficha/:id` devolve um link que vence em 10 minutos, sem dado pessoal na URL. O PDF parte da versão confirmada: marca e CRECI, data, responsável, ambientes, fotos com SHA-256, assinatura e o SHA-256 da ficha. Telefone mascarado. No app Android, o PDF abre no leitor do aparelho. |
+| Painel de aparelhos | O app informa em `POST /aparelho` só as contagens da fila (pendentes, recusados, último envio, versão). Em Enviar › Equipe, o gestor vê os aparelhos com registros parados. |
+
+Fica para depois: OCR dos documentos (depende do serviço de IA no ar) e assinatura com token por WhatsApp ou e-mail (depende do texto jurídico e do canal Kytto/WAHA).
 
 ### Regra do modo offline
 
@@ -144,7 +160,7 @@ SHA-256 do arquivo, mas o **conteúdo** precisa ser idêntico. O `manifesto-apks
 SHA-256 de todos os arquivos do pacote, sem a assinatura. Antes de distribuir:
 
 ```bash
-python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.6.0_TESTE.apk CasaNovaCampoTablet_v5.6.0.apk
+python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.7.0_TESTE.apk CasaNovaCampoTablet_v5.7.0.apk
 # IGUAIS: mesmo conteúdo (...); só a assinatura difere.
 ```
 
