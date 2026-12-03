@@ -1,4 +1,4 @@
-# Apps Android Casa Nova: Campo v5.4.2, Resolve Técnico 3.0.2 e Cliente 4.0.1
+# Apps Android Casa Nova: Campo v5.5.0, Resolve Técnico 3.0.2 e Cliente 4.0.1
 
 Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
 (02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
@@ -24,6 +24,24 @@ dois lugares:
 - na web, em `https://casanova.kytto.com.br/app-campo/`.
 
 O código fica em `apps/android/campo-tablet/www`.
+
+### Tela (v5.5.0)
+
+Feita primeiro para o celular (o app do corretor no iPhone abre a mesma tela) e vale também para o tablet:
+
+- **Topo de uma linha:** marca, selo do que falta enviar (toque leva para Enviar) e o botão da conta (iniciais).
+  "Minha conta" mostra nome, perfil (só quem tem mais de um), conexão, versão e **Sair**.
+- **Faixa de conexão:** só aparece quando há problema ("Sem internet" ou "Plataforma fora do ar").
+- **Menu inferior fixo, com 5 itens:**
+  - **Agenda:** visitas em cartões com Check-in; o check-in sem visita fica recolhido em "Check-in em outro imóvel".
+  - **Vistoria:** atalhos + Sala, + Cozinha, + Quarto, + Banheiro, + Área externa, + Outro.
+  - **Cadastrar:** Imóvel (captação) ou Cliente, no mesmo lugar.
+  - **Simulador.**
+  - **Enviar:** contador do que falta enviar; para o gestor, a Equipe dos últimos 7 dias.
+- **Formulários curtos:** o opcional fica recolhido ("Mais detalhes", "Quem acompanhou e assinatura").
+- **Botão de fotos em português,** com a contagem das fotos escolhidas.
+- **Descartar** um registro recusado pede confirmação.
+- **Teste de botões:** `apps/android/test/botoes.test.js` falha se algum botão da tela ficar sem ação.
 
 ### Regra do modo offline
 
@@ -116,7 +134,7 @@ SHA-256 do arquivo, mas o **conteúdo** precisa ser idêntico. O `manifesto-apks
 SHA-256 de todos os arquivos do pacote, sem a assinatura. Antes de distribuir:
 
 ```bash
-python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.4.2_TESTE.apk CasaNovaCampoTablet_v5.4.2.apk
+python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.5.0_TESTE.apk CasaNovaCampoTablet_v5.5.0.apk
 # IGUAIS: mesmo conteúdo (...); só a assinatura difere.
 ```
 

@@ -26,7 +26,7 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.4.2";
+export const VERSAO = "5.5.0";
 const $ = (sel) => document.querySelector(sel);
 const estado = { sessao: null, online: false, sincronizando: false, ultimaSinc: null };
 
@@ -153,7 +153,7 @@ async function carregarSessao() {
   };
 }
 
-// ---------- modo offline com PIN: só quem já entrou neste tablet, e sempre identificado ----------
+// ---------- modo offline com PIN: só quem já entrou neste aparelho, e sempre identificado ----------
 
 async function identidadesOffline() {
   return (await dados.lerConfig("identidadesOffline")) ?? {};
@@ -172,7 +172,7 @@ async function prepararBlocoOffline() {
 async function entrarOffline(usuarioId, pin) {
   const todas = await identidadesOffline();
   const ident = todas[usuarioId];
-  if (!ident) throw new Error("Este usuário não tem PIN neste tablet. Entre com usuário e senha.");
+  if (!ident) throw new Error("Este usuário não tem PIN neste aparelho. Entre com usuário e senha.");
   const minutos = minutosBloqueado(ident);
   if (minutos) throw new Error(`PIN bloqueado por tentativas erradas. Tente de novo em ${minutos} min.`);
   if (!(await conferirPin(pin, ident.pin))) {
@@ -229,10 +229,22 @@ async function aplicarLogin(resposta) {
   };
 }
 
+function iniciais(nome) {
+  const partes = String(nome ?? "")
+    .trim()
+    .split(/[\s._-]+/)
+    .filter(Boolean);
+  if (!partes.length) return "?";
+  const a = partes[0].charAt(0);
+  const b = partes.length > 1 ? partes[partes.length - 1].charAt(0) : partes[0].charAt(1);
+  return `${a}${b}`.toUpperCase();
+}
+
 function montarCabecalho() {
   const s = estado.sessao;
   if (!s) return;
   $("#usuario-nome").textContent = s.usuario ?? "";
+  $("#conta-iniciais").textContent = iniciais(s.usuario);
   const sel = $("#perfil-ativo");
   const perfis = [...new Set(s.perfis?.length ? s.perfis : [s.perfil])];
   sel.replaceChildren(
@@ -243,13 +255,13 @@ function montarCabecalho() {
   );
   sel.value = s.perfil;
   sel.disabled = perfis.length < 2;
-  const gestor = ehGestor(s.permissoes);
-  $("[data-aba=equipe]").hidden = !gestor;
-  if (!gestor && !$("#aba-equipe").hidden) abrirAba("rota");
+  $("#bloco-perfil").hidden = perfis.length < 2;
+  // Equipe (só gestor) fica dentro de "Enviar", sem aba própria.
+  $("#aba-equipe").hidden = !ehGestor(s.permissoes);
 
   $("#banner-offline").hidden = !s.modoOffline;
   $("#banner-offline-nome").textContent = s.usuario ?? "";
-  $("#botao-sincronizar").disabled = !s.token;
+  // No modo sem internet o botão continua ativo: ao tocar, ele explica que é preciso entrar com usuário e senha.
 }
 
 async function mostrarTelas() {
@@ -264,7 +276,10 @@ async function mostrarTelas() {
   $("#tela-pin").hidden = !precisaPin;
   $("#tela-app").hidden = !s || precisaPin;
   $("#topo-acoes").hidden = !s || precisaPin;
+  $("#abas").hidden = !s || precisaPin;
+  document.body.classList.toggle("com-menu", !!s && !precisaPin);
   if (!s) {
+    fecharConta();
     await prepararBlocoOffline();
     if (estado.avisoLogin) {
       $("#erro-login").textContent = estado.avisoLogin;
@@ -288,9 +303,54 @@ function abrirAba(nome) {
     b.setAttribute("aria-selected", String(ativa));
   }
   for (const p of document.querySelectorAll(".painel")) p.hidden = p.id !== `aba-${nome}`;
-  if (nome === "sincronizacao") desenharSincronizacao();
-  if (nome === "equipe") desenharEquipe();
+  window.scrollTo({ top: 0 });
+  if (nome === "sincronizacao") {
+    desenharSincronizacao();
+    if (ehGestor(estado.sessao?.permissoes)) desenharEquipe();
+  }
   if (nome === "rota") desenharCheckins();
+}
+
+function abrirCadastro(qual) {
+  for (const b of document.querySelectorAll("[data-cadastro]")) {
+    const ativo = b.dataset.cadastro === qual;
+    b.classList.toggle("ativo", ativo);
+    b.setAttribute("aria-pressed", String(ativo));
+  }
+  $("#form-captacao").hidden = qual !== "captacao";
+  $("#form-cliente").hidden = qual !== "cliente";
+}
+
+// ---------- conta (nome, perfil, versão e sair) ----------
+
+function abrirConta() {
+  const d = $("#dialogo-conta");
+  $("#conta-conexao").textContent = $("#status-conexao").textContent;
+  if (typeof d.showModal === "function") d.showModal();
+  else d.setAttribute("open", "");
+}
+
+function fecharConta() {
+  const d = $("#dialogo-conta");
+  if (!d.open) return;
+  if (typeof d.close === "function") d.close();
+  else d.removeAttribute("open");
+}
+
+// ---------- botão de fotos: mostra quantas foram escolhidas ----------
+
+function ligarBotaoFotos(input) {
+  const texto = input.closest(".botao-arquivo")?.querySelector(".botao-arquivo-texto");
+  if (!texto) return;
+  const atualizar = () => {
+    const n = input.files?.length ?? 0;
+    texto.textContent = n
+      ? `📷 ${n} foto${n === 1 ? "" : "s"} escolhida${n === 1 ? "" : "s"} (toque para trocar)`
+      : texto.dataset.padrao;
+    input.closest(".botao-arquivo").classList.toggle("com-arquivo", n > 0);
+  };
+  input.addEventListener("change", atualizar);
+  input.form?.addEventListener("reset", () => setTimeout(atualizar, 0));
 }
 
 // ---------- conexão real ----------
@@ -307,7 +367,9 @@ async function conferirConexao(tentativas = 2) {
   }
   estado.online = online;
   selo.textContent = online ? "Plataforma conectada" : navigator.onLine ? "Plataforma fora do ar" : "Sem internet";
-  selo.className = `selo ${online ? "selo-ok" : "selo-alerta"}`;
+  // A faixa só aparece quando há problema: conectado, o topo fica limpo.
+  $("#faixa-conexao").hidden = online || !estado.sessao;
+  $("#conta-conexao").textContent = selo.textContent;
   return online;
 }
 
@@ -315,8 +377,11 @@ async function atualizarPendencias() {
   const todos = await dados.listarRegistros();
   const r = resumoFila(todos);
   const selo = $("#status-pendencias");
-  selo.textContent = r.pendentes === 0 ? "Tudo sincronizado" : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
+  selo.textContent = r.pendentes === 0 ? "Tudo enviado" : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
   selo.className = `selo ${r.pendentes === 0 ? "selo-ok" : "selo-alerta"}`;
+  const contador = $("#contador-pendentes");
+  contador.textContent = String(r.pendentes);
+  contador.hidden = r.pendentes === 0;
   return r;
 }
 
@@ -336,7 +401,7 @@ async function sincronizarAgora() {
   if (estado.sincronizando) return;
   if (!estado.sessao?.token || estado.sessao?.expirada) {
     avisar(
-      "Para enviar à nuvem, acerte seu login de rede na tela de entrada. Os registros continuam seguros no tablet.",
+      "Para enviar à nuvem, entre de novo com usuário e senha. Os registros continuam seguros no aparelho.",
       "alerta",
       14000,
     );
@@ -345,11 +410,11 @@ async function sincronizarAgora() {
   estado.sincronizando = true;
   const botao = $("#botao-sincronizar");
   botao.disabled = true;
-  botao.textContent = "Sincronizando…";
+  botao.textContent = "Enviando…";
   try {
     const online = await conferirConexao(3);
     if (!online && !navigator.onLine) {
-      avisar("Sem conexão com a plataforma. Os registros continuam salvos no tablet.", "alerta", 14000);
+      avisar("Sem conexão com a plataforma. Os registros continuam salvos no aparelho.", "alerta", 14000);
       return;
     }
     const todos = await dados.listarRegistros();
@@ -359,7 +424,7 @@ async function sincronizarAgora() {
     if (
       semAutor.length &&
       confirm(
-        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o tablet. Foram feitos por você? Se sim, eles vão em seu nome.`,
+        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o aparelho. Foram feitos por você? Se sim, eles vão em seu nome.`,
       )
     ) {
       for (const r of semAutor) {
@@ -370,7 +435,7 @@ async function sincronizarAgora() {
     }
     if (deOutros.length)
       avisar(
-        `${deOutros.length} registro(s) de outra pessoa ficam no tablet até ela entrar e sincronizar.`,
+        `${deOutros.length} registro(s) de outra pessoa ficam neste aparelho até ela entrar e sincronizar.`,
         "alerta",
         10000,
       );
@@ -401,7 +466,7 @@ async function sincronizarAgora() {
     await dados.gravarConfig("ultimaSinc", estado.ultimaSinc);
     avisar(
       recusados
-        ? `${gravados} enviado(s); ${recusados} recusado(s) pela plataforma. Veja a aba Sincronização.`
+        ? `${gravados} enviado(s); ${recusados} recusado(s) pela plataforma. Veja em Enviar.`
         : `${gravados} registro(s) enviados com sucesso para a plataforma!`,
       recusados ? "alerta" : "ok",
       15000,
@@ -415,12 +480,16 @@ async function sincronizarAgora() {
       avisar("Sessão expirada na plataforma. Entre novamente para sincronizar.", "alerta", 14000);
       await mostrarTelas();
     } else {
-      avisar(`Sincronização não concluída: ${e.message} Os registros continuam guardados no tablet.`, "alerta", 14000);
+      avisar(
+        `Sincronização não concluída: ${e.message} Os registros continuam guardados no aparelho.`,
+        "alerta",
+        14000,
+      );
     }
   } finally {
     estado.sincronizando = false;
     botao.disabled = false;
-    botao.textContent = "Sincronizar";
+    botao.textContent = "Enviar agora";
     await atualizarPendencias();
     if (!$("#aba-sincronizacao").hidden) await desenharSincronizacao();
   }
@@ -442,9 +511,10 @@ async function desenharSincronizacao() {
     ),
   );
   const ultima = estado.ultimaSinc ?? (await dados.lerConfig("ultimaSinc"));
-  $("#sinc-situacao").textContent = `${r.total} registro(s) neste tablet. Última sincronização: ${dataHora(ultima)}. ${
-    estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
-  }`;
+  $("#sinc-situacao").textContent =
+    `${r.pendentes} para enviar · ${r.total} registro(s) neste aparelho. Último envio: ${dataHora(ultima)}. ${
+      estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
+    }`;
   const recusados = todos.filter((x) => x.situacao === "rejeitado");
   $("#sinc-recusados").replaceChildren(
     ...(recusados.length
@@ -459,6 +529,7 @@ async function desenharSincronizacao() {
               class: "botao botao-pequeno",
               texto: "Descartar",
               onclick: async () => {
+                if (!confirm("Descartar este registro recusado? Ele será apagado deste aparelho.")) return;
                 await dados.removerRegistro(x.id);
                 await desenharSincronizacao();
                 await atualizarPendencias();
@@ -473,18 +544,18 @@ async function desenharSincronizacao() {
 // ---------- rota e check-in ----------
 
 async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
-  avisar("Lendo o GPS do tablet…");
+  avisar("Lendo o GPS…");
   let posicao;
   try {
     posicao = await lerGps();
   } catch (e) {
     avisar(`Check-in não registrado: ${e.message}`, "erro");
-    return;
+    return false;
   }
   const av = avaliarPosicao(posicao);
   if (!av.valida) {
     avisar(`Check-in não registrado: ${av.aviso}`, "erro");
-    return;
+    return false;
   }
   await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
   avisar(
@@ -494,12 +565,13 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
     av.aviso ? "alerta" : "ok",
   );
   await desenharCheckins();
+  return true;
 }
 
 async function desenharAgenda() {
   const lista = $("#lista-visitas");
   let visitas = (await dados.lerConfig("agenda")) ?? null;
-  let origem = "Agenda guardada no tablet.";
+  let origem = "Agenda guardada no aparelho.";
   try {
     const r = await api.agenda(estado.sessao.token);
     visitas = r.visitas;
@@ -570,42 +642,69 @@ async function desenharCheckins() {
 
 // ---------- vistoria ----------
 
-let contadorAmbiente = 0;
+function nomeLivre(base) {
+  if (!base) return "";
+  const usados = [...document.querySelectorAll('#ambientes [name="amb-nome"]')].map((i) => i.value.trim());
+  if (!usados.includes(base)) return base;
+  let n = 2;
+  while (usados.includes(`${base} ${n}`)) n++;
+  return `${base} ${n}`;
+}
+
 function adicionarAmbiente(nome = "") {
-  contadorAmbiente++;
-  const n = contadorAmbiente;
+  const fotos = el("input", {
+    name: "amb-fotos",
+    type: "file",
+    accept: "image/*",
+    capture: "environment",
+    multiple: true,
+  });
   const bloco = el(
     "fieldset",
     { class: "ambiente" },
-    el("legend", { texto: `Ambiente ${n}` }),
-    el("label", {}, "Nome ", el("input", { name: "amb-nome", maxlength: 80, value: nome })),
     el(
-      "label",
-      {},
-      "Estado ",
+      "div",
+      { class: "grade-2 grade-compacta" },
       el(
-        "select",
-        { name: "amb-estado" },
-        el("option", { value: "bom", texto: "Bom" }),
-        el("option", { value: "regular", texto: "Regular" }),
-        el("option", { value: "ruim", texto: "Ruim" }),
+        "label",
+        {},
+        "Ambiente ",
+        el("input", { name: "amb-nome", maxlength: 80, value: nomeLivre(nome), placeholder: "Ex.: Quarto 1" }),
+      ),
+      el(
+        "label",
+        {},
+        "Estado ",
+        el(
+          "select",
+          { name: "amb-estado" },
+          el("option", { value: "bom", texto: "Bom" }),
+          el("option", { value: "regular", texto: "Regular" }),
+          el("option", { value: "ruim", texto: "Ruim" }),
+        ),
       ),
     ),
     el("label", {}, "Observação ", el("textarea", { name: "amb-obs", maxlength: 1000, rows: 2 })),
     el(
       "label",
-      {},
-      "Fotos (até 6) ",
-      el("input", { name: "amb-fotos", type: "file", accept: "image/*", capture: "environment", multiple: true }),
+      { class: "botao-arquivo" },
+      el("span", {
+        class: "botao-arquivo-texto",
+        "data-padrao": "📷 Fotos do ambiente (até 6)",
+        texto: "📷 Fotos do ambiente (até 6)",
+      }),
+      fotos,
     ),
     el("button", {
       type: "button",
-      class: "botao botao-pequeno",
+      class: "botao botao-pequeno botao-texto",
       texto: "Remover ambiente",
       onclick: (ev) => ev.currentTarget.closest("fieldset").remove(),
     }),
   );
   $("#ambientes").append(bloco);
+  ligarBotaoFotos(fotos);
+  if (!nome) bloco.querySelector('[name="amb-nome"]').focus();
 }
 
 function prepararAssinatura() {
@@ -683,10 +782,9 @@ async function salvarVistoria(ev) {
     mostrarErros(erros, []);
     f.reset();
     $("#ambientes").replaceChildren();
-    contadorAmbiente = 0;
     adicionarAmbiente("Sala");
     $("#botao-limpar-assinatura").click();
-    avisar("Vistoria salva no tablet. Ela vai para a plataforma na próxima sincronização.");
+    avisar("Vistoria salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
   } catch (e) {
     mostrarErros(erros, [e.message]);
   }
@@ -730,7 +828,7 @@ async function salvarCaptacao(ev) {
   await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
   mostrarErros(erros, []);
   f.reset();
-  avisar("Captação salva no tablet. Ela vai para a plataforma na próxima sincronização.");
+  avisar("Captação salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
 }
 
 async function salvarCliente(ev) {
@@ -752,7 +850,7 @@ async function salvarCliente(ev) {
   await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
   mostrarErros(erros, []);
   f.reset();
-  avisar("Cliente salvo no tablet. Ele vai para a plataforma na próxima sincronização.");
+  avisar("Cliente salvo no aparelho. Ele vai para a plataforma na próxima sincronização.");
 }
 
 // ---------- simulador ----------
@@ -823,8 +921,20 @@ async function desenharEquipe() {
 // ---------- início ----------
 
 async function iniciar() {
-  $("#versao-app").textContent = ` v${VERSAO}`;
+  $("#versao-app").textContent = VERSAO;
   for (const b of document.querySelectorAll("#abas .aba")) b.addEventListener("click", () => abrirAba(b.dataset.aba));
+  for (const b of document.querySelectorAll("[data-cadastro]"))
+    b.addEventListener("click", () => abrirCadastro(b.dataset.cadastro));
+  for (const b of document.querySelectorAll("#chips-ambiente [data-ambiente]"))
+    b.addEventListener("click", () => adicionarAmbiente(b.dataset.ambiente));
+  for (const i of document.querySelectorAll('.botao-arquivo input[type="file"]')) ligarBotaoFotos(i);
+  $("#status-pendencias").addEventListener("click", () => abrirAba("sincronizacao"));
+  $("#botao-conta").addEventListener("click", abrirConta);
+  $("#botao-fechar-conta").addEventListener("click", fecharConta);
+  $("#dialogo-conta").addEventListener("click", (ev) => {
+    // Toque fora do quadro fecha.
+    if (ev.target === ev.currentTarget) fecharConta();
+  });
 
   $("#form-login").addEventListener("submit", async (ev) => {
     ev.preventDefault();
@@ -885,7 +995,7 @@ async function iniciar() {
     f.reset();
     erro.textContent = "";
     await mostrarTelas();
-    avisar("PIN salvo. Sem internet, use-o para continuar trabalhando neste tablet.");
+    avisar("PIN salvo. Sem internet, use-o para continuar trabalhando neste aparelho.");
   });
   $("#botao-pular-pin").addEventListener("click", async () => {
     await dados.gravarConfig(`pinDispensado:${estado.sessao.usuarioId}`, true);
@@ -906,17 +1016,19 @@ async function iniciar() {
   });
 
   $("#botao-sair").addEventListener("click", async () => {
+    fecharConta();
     const r = await atualizarPendencias();
     if (
       r.pendentes &&
       !confirm(
-        `Há ${r.pendentes} registro(s) pendentes. Eles ficam no tablet e serão enviados quando você entrar de novo. Sair?`,
+        `Há ${r.pendentes} registro(s) pendentes. Eles ficam no aparelho e serão enviados quando você entrar de novo. Sair?`,
       )
     )
       return;
     await dados.apagarConfig("sessao");
     await dados.apagarConfig("agenda");
     estado.sessao = null;
+    abrirAba("rota");
     await mostrarTelas();
   });
 
@@ -931,11 +1043,13 @@ async function iniciar() {
       avisar("Informe o código do imóvel ou o endereço.", "erro");
       return;
     }
-    await fazerCheckin({ referencia, observacao: f.observacao.value.trim() });
-    f.reset();
+    // Só limpa o formulário se o check-in foi gravado; senão a pessoa tenta de novo sem redigitar.
+    if (await fazerCheckin({ referencia, observacao: f.observacao.value.trim() })) {
+      f.reset();
+      $("#bloco-checkin-livre").open = false;
+    }
   });
   $("#form-vistoria").addEventListener("submit", salvarVistoria);
-  $("#botao-novo-ambiente").addEventListener("click", () => adicionarAmbiente());
   $("#form-captacao").addEventListener("submit", salvarCaptacao);
   $("#form-cliente").addEventListener("submit", salvarCliente);
   $("#form-simulador").addEventListener("submit", simularNaTela);
