@@ -4,7 +4,7 @@ import {
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { Award, CheckCircle2, Landmark, MessageCircle, ShieldCheck, UploadCloud } from "lucide-react";
+import { Award, CheckCircle2, Landmark, MessageCircle, UploadCloud } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
@@ -233,237 +233,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     }
   }
 
-  const carregarDemonstracao = () => {
-    setPainel({
-      cliente: {
-        id: "cli-demo-01",
-        empresa: "casanova",
-        nome: "Carlos Eduardo Silveira",
-        login: "carlos.silveira@exemplo.com",
-        papel: "locatario",
-        ativo: true,
-        versao: 1,
-        criadoEm: "2026-01-10T08:00:00Z",
-      },
-      persistente: true,
-      contratos: [
-        {
-          id: "con-loc-01",
-          empresa: "casanova",
-          clienteId: "cli-demo-01",
-          referencia: "CON-2026-LOC-0142",
-          titulo: "Locação Residencial · Casa 3 Quartos no Jardim Tarumã (CA2588)",
-          inicio: "2026-01-01",
-          fim: "2027-12-31",
-          texto: "Contrato padrão de locação residencial na Comarca de Tangará da Serra - MT.",
-          criadoEm: "2026-01-01T10:00:00Z",
-          confirmacao: { data: "2026-01-02", evidencia: "Assinatura Digital", autor: "equipe" },
-        },
-      ],
-      cobrancas: [
-        {
-          id: "cob-demo-01",
-          empresa: "casanova",
-          clienteId: "cli-demo-01",
-          contratoId: "con-loc-01",
-          descricao: "Aluguel & Taxa Condominial · Competência 2026-11",
-          valorCentavos: 245000,
-          liquidadoCentavos: 0,
-          saldoCentavos: 245000,
-          vencimento: "2026-11-20",
-          natureza: "receber",
-          situacao: "aberta",
-          cancelada: false,
-          criadoEm: "2026-11-01T08:00:00Z",
-        },
-        {
-          id: "cob-demo-02",
-          empresa: "casanova",
-          clienteId: "cli-demo-01",
-          contratoId: "con-loc-01",
-          descricao: "Parcela IPTU 2026 (08/10) · Tangará da Serra",
-          valorCentavos: 18500,
-          liquidadoCentavos: 0,
-          saldoCentavos: 18500,
-          vencimento: "2026-11-10",
-          natureza: "receber",
-          situacao: "vencida",
-          cancelada: false,
-          criadoEm: "2026-11-01T08:00:00Z",
-        },
-        {
-          id: "cob-demo-03",
-          empresa: "casanova",
-          clienteId: "cli-demo-01",
-          contratoId: "con-loc-01",
-          descricao: "Aluguel & Taxa Condominial · Competência 2026-10",
-          valorCentavos: 245000,
-          liquidadoCentavos: 245000,
-          saldoCentavos: 0,
-          vencimento: "2026-10-20",
-          natureza: "receber",
-          situacao: "paga",
-          cancelada: false,
-          criadoEm: "2026-10-01T08:00:00Z",
-        },
-      ],
-      movimentos: [
-        {
-          id: "mov-01",
-          empresa: "casanova",
-          clienteId: "cli-demo-01",
-          cobrancaId: "cob-demo-03",
-          tipo: "liquidacao",
-          valorCentavos: 245000,
-          data: "2026-10-19",
-          evidencia: "Compensação via Pix Instantâneo",
-          referencia: "AUT-PIX-20261019-9812",
-          origem: "provedor",
-          criadoEm: "2026-10-19T14:22:00Z",
-        },
-      ],
-      chamados: [],
-      propostas: [],
-      creditos: [],
-      documentos: [],
-      totais: {
-        aPagarCentavos: 263500,
-        repassesPendentesCentavos: 0,
-      },
-    });
-
-    // Proposta Corban demonstrativa com aprovação formal
-    const propDemo: PropostaFinanciamentoCorban = {
-      id: "PRP-DEMO-01",
-      protocoloCorban: "CORBAN-104-2026-X89K2",
-      nomeProponente: "Carlos Eduardo Silveira",
-      cpfProponente: "456.789.012-34",
-      dataNascimento: "1988-06-15",
-      telefoneWhatsApp: "65999887766",
-      email: "carlos.silveira@exemplo.com",
-      rendaBrutaMensalCentavos: 1450000,
-      fgtsDisponivelCentavos: 3500000,
-      codigoImovel: "CA2623",
-      tituloImovel: "Casa Moderna 3 Suítes Jardim Europa",
-      bairroImovel: "Jardim Europa",
-      valorImovelCentavos: 62000000,
-      valorEntradaCentavos: 12400000,
-      valorFinanciadoCentavos: 49600000,
-      prazoMeses: 360,
-      bancoEscolhido: "caixa",
-      sistemaAmortizacao: "SAC",
-      enquadramento: "SBPE",
-      parcelaInicialCentavos: 524000,
-      parcelaFinalCentavos: 142000,
-      taxaJurosNominalAa: 9.99,
-      comprometimentoRendaPct: 29.8,
-      etapaAtual: "3_analise_risco_scr",
-      comissaoCorbanCentavos: 744000,
-      dataCriacao: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-      dataUltimaAtualizacao: new Date().toISOString(),
-      documentosChecklist: {
-        documento_identidade_cnh: true,
-        certidao_estado_civil: true,
-        comprovante_residencia: true,
-        holerites_contracheques: true,
-        declaracao_irpf_recibo: true,
-        matricula_imovel: true,
-      },
-      documentosDetalhados: [
-        {
-          id: "rg_cnh_proponente",
-          categoria: "pessoal",
-          titulo: "Documento de Identidade (RG/CNH)",
-          descricao: "Documento oficial recente com CPF.",
-          obrigatorio: true,
-          status: "aprovado",
-          dataConferencia: new Date().toISOString(),
-          parecerAnalista: "Documento oficial homologado e sem divergências.",
-        },
-        {
-          id: "certidao_estado_civil",
-          categoria: "pessoal",
-          titulo: "Certidão de Estado Civil",
-          descricao: "Certidão de casamento com averbações recentes.",
-          obrigatorio: true,
-          status: "aprovado",
-          dataConferencia: new Date().toISOString(),
-          parecerAnalista: "Conferido sem restrições.",
-        },
-        {
-          id: "comprovante_residencia",
-          categoria: "residencia",
-          titulo: "Comprovante de Endereço (< 60 dias)",
-          descricao: "Conta de água ou energia elétrica.",
-          obrigatorio: true,
-          status: "aprovado",
-          dataConferencia: new Date().toISOString(),
-        },
-        {
-          id: "holerites_contracheques",
-          categoria: "renda",
-          titulo: "3 Últimos Holerites",
-          descricao: "Comprovação de renda formal.",
-          obrigatorio: true,
-          status: "aprovado",
-          dataConferencia: new Date().toISOString(),
-          parecerAnalista: "Margem de 29,8% dentro do limite do Bacen.",
-        },
-        {
-          id: "declaracao_irpf_recibo",
-          categoria: "renda",
-          titulo: "Declaração de IRPF + Recibo",
-          descricao: "Exercício atual com recibo.",
-          obrigatorio: true,
-          status: "aprovado",
-        },
-        {
-          id: "matricula_imovel",
-          categoria: "imovel",
-          titulo: "Certidão de Matrícula de Inteiro Teor",
-          descricao: "Matrícula recente do 1º Ofício RI.",
-          obrigatorio: true,
-          status: "em_analise",
-        },
-        {
-          id: "certidao_negativa_iptu",
-          categoria: "imovel",
-          titulo: "Certidão Negativa de IPTU",
-          descricao: "Certidão da Prefeitura de Tangará da Serra.",
-          obrigatorio: true,
-          status: "exigencia",
-          motivoExigencia: "Apresentar certidão de quitação do exercício 2026.",
-        },
-      ],
-      // Demonstração: sem parecer de aprovação. Um certificado de crédito "aprovado" fictício,
-      // com nome de pessoa, resolução do BACEN e hash, podia ser tomado por aprovação real.
-      historicoEtapas: [
-        {
-          etapa: "1_simulacao_qualificacao",
-          dataHoraUtc: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-          responsavel: ehGama ? "Gama Corban BACEN" : "Correspondente Bancário",
-          observacao: "Simulação inicial realizada e enquadrada no programa habitacional.",
-        },
-        {
-          etapa: "2_cadastro_renda",
-          dataHoraUtc: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString(),
-          responsavel: "Correspondente Bancário",
-          observacao: "Documentos pessoais e holerites recebidos e conferidos.",
-        },
-        {
-          etapa: "3_analise_risco_scr",
-          dataHoraUtc: new Date().toISOString(),
-          responsavel: "Correspondente Bancário",
-          observacao: "Análise de crédito em andamento (exemplo fictício de demonstração).",
-        },
-      ],
-    };
-
-    setPropostasCorban([propDemo]);
-    setPropostaCorbanAtiva(propDemo);
-    setAba(abaInicial ?? lerAbaUrl("vistorias"));
-    setAviso(`Você está navegando na Área do Cliente da ${nomeMarca}!`);
-  };
   async function carregar() {
     setErro("");
     const p = await requisicao<PainelCliente>("/resumo");
@@ -534,7 +303,11 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   return (
     <div className="portal-cliente" style={{ paddingBottom: "76px" }}>
       <header className="portal-topo">
-        <Link to="/" className="portal-marca" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+        <Link
+          to={emAppNativo() ? "/cliente" : "/"}
+          className="portal-marca"
+          style={{ display: "flex", alignItems: "center", gap: 12 }}
+        >
           {site.marca.logoUrl && (
             <img src={site.marca.logoUrl} alt={site.marca.nome} style={{ height: 42, width: "auto" }} />
           )}
@@ -544,23 +317,25 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           </div>
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            className="portal-botao"
-            style={{
-              padding: "6px 12px",
-              fontSize: "12px",
-              fontWeight: 700,
-              backgroundColor: corPrimaria,
-              color: "#ffffff",
-            }}
-            onClick={() => {
-              setAba("vistorias");
-              setAbrirAutovistoriaDireta(true);
-            }}
-          >
-            📋 Autovistoria & Comparador
-          </button>
+          {painel && (
+            <button
+              type="button"
+              className="portal-botao"
+              style={{
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: 700,
+                backgroundColor: corPrimaria,
+                color: "#ffffff",
+              }}
+              onClick={() => {
+                setAba("vistorias");
+                setAbrirAutovistoriaDireta(true);
+              }}
+            >
+              📋 Autovistoria & Comparador
+            </button>
+          )}
           {!emAppNativo() && (
             <>
               <button
@@ -602,13 +377,13 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               </button>
             </div>
           ) : (
-            <Link to="/">Voltar ao site</Link>
+            !emAppNativo() && <Link to="/">Voltar ao site</Link>
           )}
         </div>
       </header>
       <main className="portal-conteudo">
         <Mensagem texto={aviso} />
-        {mostrarPwasIphone && (
+        {mostrarPwasIphone && !emAppNativo() && (
           <section
             className="portal-card"
             style={{
@@ -731,190 +506,74 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         {carregando ? (
           <p role="status">Abrindo seu portal…</p>
         ) : !painel ? (
-          <>
-            {abrirAutovistoriaDireta && (
-              <div style={{ marginBottom: "28px" }}>
-                <PainelVistoriasCliente />
-              </div>
-            )}
-            <section className="portal-login">
-              <div>
-                <div
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    backgroundColor: ehGama ? "#dcfce7" : "#e0f2fe",
-                    color: ehGama ? "#166534" : "#005f7d",
-                    padding: "4px 10px",
-                    borderRadius: "999px",
-                    fontSize: "11px",
-                    fontWeight: 700,
-                    textTransform: "uppercase",
-                    marginBottom: "12px",
-                  }}
-                >
-                  <ShieldCheck size={14} />
-                  <span>Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}</span>
-                </div>
-                <span className="portal-sobrancelha">
-                  {ehGama ? "Gama Patrimonial · Gestão & Crédito" : "Seu imóvel, sua tranquilidade"}
-                </span>
-                <h1>
-                  Área Exclusiva do Cliente,
-                  <br />
-                  em um só lugar.
-                </h1>
-                <p>
-                  Acompanhe sua esteira de financiamento habitacional, consulte certidões e documentos, emita boletos
-                  com Bolecode Pix e converse diretamente com seu correspondente bancário sem intermediários.
-                </p>
-                <ul>
-                  <li>
-                    <strong>Acesso individual:</strong> entre com o login e a senha cadastrados pela equipe
-                  </li>
-                  <li>
-                    <strong>Esteira Corban:</strong> aprovação formal de crédito com certificado válido por 90 dias
-                  </li>
-                  <li>
-                    <strong>Documentos protegidos:</strong> checklist documental completo sem idas e vindas de
-                    despachante
-                  </li>
-                  <li>
-                    <strong>Financeiro soberano:</strong> boletos Febraban e Pix Copia e Cola instantâneos
-                  </li>
-                  <li>
-                    <strong>Autovistoria Digital (iPhone PWA & Android APK):</strong> fotografe cada cômodo, compare
-                    Entrada x Saída (Antes x Depois), conteste ou assine na tela touch do celular
-                  </li>
-                </ul>
-                <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
-                  <button
-                    type="button"
-                    className="portal-botao"
-                    style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
-                    onClick={() => {
-                      setAba("vistorias");
-                      setAbrirAutovistoriaDireta(true);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                  >
-                    📋 Abrir Autovistoria & Comparador Antes x Depois
-                  </button>
-                  <button
-                    type="button"
-                    className="portal-botao secundario"
-                    style={{ borderColor: corPrimaria, color: corPrimaria, fontWeight: 700 }}
-                    onClick={() => setMostrarPwasIphone(true)}
-                  >
-                    🍏 Ver Todos os Links PWA para iPhone
-                  </button>
-                  {!emAppNativo() && (
-                    <a
-                      href="/downloads/CasaNovaCliente.apk"
-                      download="CasaNovaCliente.apk"
-                      className="portal-botao secundario"
-                      style={{ textDecoration: "none", fontWeight: 700, color: corEscura, borderColor: corEscura }}
-                    >
-                      🤖 Baixar APK Android / Tablet (.apk)
-                    </a>
-                  )}
-                </div>
-              </div>
-              <div className="portal-card">
-                <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
-                <p>
-                  {ativar
-                    ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
-                    : "Informe o login cadastrado pela equipe."}
-                </p>
-                {MODO_ESTATICO ? (
-                  <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
-                ) : (
-                  <Formulario
-                    key={ativar ? "ativar" : "entrar"}
-                    campos={
-                      ativar
-                        ? [
-                            { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
-                            {
-                              nome: "senha",
-                              rotulo: "Crie sua senha",
-                              tipo: "password",
-                              min: 12,
-                              max: 200,
-                              autocompletar: "new-password",
-                              ajuda: "Pelo menos 12 caracteres.",
-                            },
-                          ]
-                        : [
-                            { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
-                            { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
-                          ]
-                    }
-                    botao={ativar ? "Ativar meu acesso" : "Entrar"}
-                    enviar={async (f) => {
-                      if (ativar) {
-                        await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
-                        setAtivar(false);
-                        setAviso("Acesso ativado. Entre com seu login e senha.");
-                      } else {
-                        const resEntrada = await requisicao<{ cliente: any; token?: string }>("/entrar", {
-                          site: SITE,
-                          login: f.get("login"),
-                          senha: f.get("senha"),
-                        });
-                        if (resEntrada?.token) {
-                          guardarTokenCliente(resEntrada.token);
-                        }
-                        await carregar();
-                        setAviso("");
+          <section className="portal-login portal-login-simples">
+            <div className="portal-card">
+              <h2>{ativar ? "Ative seu acesso" : "Acesse sua conta"}</h2>
+              <p>
+                {ativar
+                  ? "Use o código entregue pela equipe. Ele é pessoal e tem validade de 24 horas."
+                  : "Informe o login cadastrado pela equipe."}
+              </p>
+              {MODO_ESTATICO ? (
+                <Mensagem texto="O portal individual funciona no ambiente com servidor. Este endereço é um protótipo estático." />
+              ) : (
+                <Formulario
+                  key={ativar ? "ativar" : "entrar"}
+                  campos={
+                    ativar
+                      ? [
+                          { nome: "codigo", rotulo: "Código de ativação", min: 20, max: 100 },
+                          {
+                            nome: "senha",
+                            rotulo: "Crie sua senha",
+                            tipo: "password",
+                            min: 12,
+                            max: 200,
+                            autocompletar: "new-password",
+                            ajuda: "Pelo menos 12 caracteres.",
+                          },
+                        ]
+                      : [
+                          { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
+                          { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
+                        ]
+                  }
+                  botao={ativar ? "Ativar meu acesso" : "Entrar"}
+                  enviar={async (f) => {
+                    if (ativar) {
+                      await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
+                      setAtivar(false);
+                      setAviso("Acesso ativado. Entre com seu login e senha.");
+                    } else {
+                      const resEntrada = await requisicao<{ cliente: any; token?: string }>("/entrar", {
+                        site: SITE,
+                        login: f.get("login"),
+                        senha: f.get("senha"),
+                      });
+                      if (resEntrada?.token) {
+                        guardarTokenCliente(resEntrada.token);
                       }
-                    }}
-                  />
-                )}
-                <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
-                  {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
-                </button>
-                <p className="portal-ajuda">
-                  Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
-                </p>
-                <div
-                  style={{
-                    marginTop: "16px",
-                    paddingTop: "14px",
-                    borderTop: "1px dashed #cbd5e1",
-                    textAlign: "center",
+                      await carregar();
+                      setAviso("");
+                    }
                   }}
-                >
-                  <button
-                    type="button"
-                    className="portal-botao"
-                    style={{
-                      width: "100%",
-                      backgroundColor: corPrimaria,
-                      color: "#ffffff",
-                      padding: "10px",
-                      fontWeight: 700,
-                    }}
-                    onClick={carregarDemonstracao}
-                  >
-                    Acessar Painel Interativo do Cliente & Autovistoria
-                  </button>
-                  <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
-                    Acesse boletos Pix, contratos, O.S. Resolve e autovistoria.
-                  </small>
-                </div>
-              </div>
-            </section>
-          </>
+                />
+              )}
+              <button type="button" className="portal-link" onClick={() => setAtivar(!ativar)}>
+                {ativar ? "Já tenho senha" : "Primeiro acesso ou código de recuperação"}
+              </button>
+              <p className="portal-ajuda">
+                Esqueceu sua senha? Solicite um novo código à equipe pelo atendimento oficial da imobiliária.
+              </p>
+            </div>
+          </section>
         ) : (
           <>
             <section className="portal-boas-vindas">
               <div>
                 <span className="portal-sobrancelha">Seu relacionamento com a {site.marca.nome}</span>
                 <h1>Seu portal</h1>
-                <p>Contratos, vistorias (PWA iPhone & APK Android), financeiro e atendimento com clareza.</p>
+                <p>Contratos, vistorias, financeiro e atendimento em um só lugar.</p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <button
@@ -2067,104 +1726,61 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       </main>
       <footer className="portal-rodape">
         {site.marca.nome} · <Link to="/privacidade">Privacidade</Link> ·{" "}
-        <Link to="/privacidade#excluir-conta">Excluir Conta (LGPD)</Link> · <Link to="/">Site da imobiliária</Link>
+        <Link to="/privacidade#excluir-conta">Excluir Conta (LGPD)</Link>
+        {!emAppNativo() && (
+          <>
+            {" "}
+            · <Link to="/">Site da imobiliária</Link>
+          </>
+        )}
       </footer>
-      {/* Barra Inferior Mobile / PWA Nativo (iPhone & Android APK) no Padrão Casa Nova */}
-      <nav
-        aria-label="Navegação rápida do App do Cliente"
-        style={{
-          position: "fixed",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: "64px",
-          backgroundColor: "#ffffff",
-          borderTop: "2px solid #bae6fd",
-          display: "flex",
-          justifyContent: "space-around",
-          alignItems: "center",
-          zIndex: 990,
-          boxShadow: "0 -4px 16px rgba(0, 128, 169, 0.12)",
-          padding: "0 8px",
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => {
-            setAba("vistorias");
-            setAbrirAutovistoriaDireta(true);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
+      {/* Barra inferior: só aparece com a sessão aberta (antes do login, a tela mostra só o acesso). */}
+      {painel && (
+        <nav
+          aria-label="Navegação rápida do App do Cliente"
           style={{
-            background: "none",
-            border: "none",
+            position: "fixed",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: "64px",
+            backgroundColor: "#ffffff",
+            borderTop: "2px solid #bae6fd",
             display: "flex",
-            flexDirection: "column",
+            justifyContent: "space-around",
             alignItems: "center",
-            gap: "2px",
-            color: aba === "vistorias" || abrirAutovistoriaDireta ? corPrimaria : "#64748b",
-            fontWeight: aba === "vistorias" || abrirAutovistoriaDireta ? 800 : 600,
-            fontSize: "11px",
-            cursor: "pointer",
+            zIndex: 990,
+            boxShadow: "0 -4px 16px rgba(0, 128, 169, 0.12)",
+            padding: "0 8px",
           }}
         >
-          <span style={{ fontSize: "18px" }}>📋</span>
-          <span>Vistorias</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!painel) carregarDemonstracao();
-            setAba("cobrancas");
-            setAbrirAutovistoriaDireta(false);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          style={{
-            background: "none",
-            border: "none",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "2px",
-            color: painel && aba === "cobrancas" ? corPrimaria : "#64748b",
-            fontWeight: painel && aba === "cobrancas" ? 800 : 600,
-            fontSize: "11px",
-            cursor: "pointer",
-          }}
-        >
-          <span style={{ fontSize: "18px" }}>💳</span>
-          <span>Boletos Pix</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => {
-            if (!painel) carregarDemonstracao();
-            setAba("contratos");
-            setAbrirAutovistoriaDireta(false);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          style={{
-            background: "none",
-            border: "none",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "2px",
-            color: painel && aba === "contratos" ? corPrimaria : "#64748b",
-            fontWeight: painel && aba === "contratos" ? 800 : 600,
-            fontSize: "11px",
-            cursor: "pointer",
-          }}
-        >
-          <span style={{ fontSize: "18px" }}>📄</span>
-          <span>Contratos</span>
-        </button>
-        {!ehGama && (
           <button
             type="button"
             onClick={() => {
-              if (!painel) carregarDemonstracao();
-              setAba("ordens_servico");
+              setAba("vistorias");
+              setAbrirAutovistoriaDireta(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            style={{
+              background: "none",
+              border: "none",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "2px",
+              color: aba === "vistorias" || abrirAutovistoriaDireta ? corPrimaria : "#64748b",
+              fontWeight: aba === "vistorias" || abrirAutovistoriaDireta ? 800 : 600,
+              fontSize: "11px",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ fontSize: "18px" }}>📋</span>
+            <span>Vistorias</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setAba("cobrancas");
               setAbrirAutovistoriaDireta(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
@@ -2175,39 +1791,89 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               flexDirection: "column",
               alignItems: "center",
               gap: "2px",
-              color: painel && aba === "ordens_servico" ? corPrimaria : "#64748b",
-              fontWeight: painel && aba === "ordens_servico" ? 800 : 600,
+              color: painel && aba === "cobrancas" ? corPrimaria : "#64748b",
+              fontWeight: painel && aba === "cobrancas" ? 800 : 600,
               fontSize: "11px",
               cursor: "pointer",
             }}
           >
-            <span style={{ fontSize: "18px" }}>🔧</span>
-            <span>Resolve O.S.</span>
+            <span style={{ fontSize: "18px" }}>💳</span>
+            <span>Boletos Pix</span>
           </button>
-        )}
-        <button
-          type="button"
-          onClick={() => {
-            setMostrarPwasIphone(!mostrarPwasIphone);
-            window.scrollTo({ top: 0, behavior: "smooth" });
-          }}
-          style={{
-            background: "none",
-            border: "none",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
-            gap: "2px",
-            color: mostrarPwasIphone ? corPrimaria : "#64748b",
-            fontWeight: mostrarPwasIphone ? 800 : 600,
-            fontSize: "11px",
-            cursor: "pointer",
-          }}
-        >
-          <span style={{ fontSize: "18px" }}>🍏</span>
-          <span>PWAs & APK</span>
-        </button>
-      </nav>
+          <button
+            type="button"
+            onClick={() => {
+              setAba("contratos");
+              setAbrirAutovistoriaDireta(false);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            style={{
+              background: "none",
+              border: "none",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "2px",
+              color: painel && aba === "contratos" ? corPrimaria : "#64748b",
+              fontWeight: painel && aba === "contratos" ? 800 : 600,
+              fontSize: "11px",
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ fontSize: "18px" }}>📄</span>
+            <span>Contratos</span>
+          </button>
+          {!ehGama && (
+            <button
+              type="button"
+              onClick={() => {
+                setAba("ordens_servico");
+                setAbrirAutovistoriaDireta(false);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "2px",
+                color: painel && aba === "ordens_servico" ? corPrimaria : "#64748b",
+                fontWeight: painel && aba === "ordens_servico" ? 800 : 600,
+                fontSize: "11px",
+                cursor: "pointer",
+              }}
+            >
+              <span style={{ fontSize: "18px" }}>🔧</span>
+              <span>Resolve O.S.</span>
+            </button>
+          )}
+          {!emAppNativo() && (
+            <button
+              type="button"
+              onClick={() => {
+                setMostrarPwasIphone(!mostrarPwasIphone);
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+              style={{
+                background: "none",
+                border: "none",
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "2px",
+                color: mostrarPwasIphone ? corPrimaria : "#64748b",
+                fontWeight: mostrarPwasIphone ? 800 : 600,
+                fontSize: "11px",
+                cursor: "pointer",
+              }}
+            >
+              <span style={{ fontSize: "18px" }}>🍏</span>
+              <span>PWAs & APK</span>
+            </button>
+          )}
+        </nav>
+      )}
       {/* Modal Certificado de Crédito Aprovado */}
       {modalCertificado && (
         <CertificadoCreditoImpresso proposta={modalCertificado} aoFechar={() => setModalCertificado(null)} />

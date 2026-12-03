@@ -632,3 +632,10 @@
   font-size: 0.9rem;
   color: #374151;
 }
+
+/* Entrada sem sessão: só o cartão de acesso, centralizado (site e apps). */
+.portal-login.portal-login-simples {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 440px;
+  margin: 24px auto 0;
+}
