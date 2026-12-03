@@ -1636,6 +1636,12 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
     }),
   ];
 
+  /**
+   * O CRM só aceita responsável com id de usuário (UUID). Pedidos antigos guardam apelidos como "c2";
+   * esses viram "sem responsável" na ação comercial, em vez de derrubar a sincronização da empresa toda.
+   */
+  const responsavelDaAcao = (id: string | null): string | null =>
+    id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null;
   const comercial = {
     async diagnosticoNegocios(tenant: string, empresa: string) {
       const [pedidos, estoque] = await Promise.all([
@@ -1738,7 +1744,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
         const base = {
           origem: "imobiliaria" as const,
           referenciaId: lead.id,
-          responsavelId: lead.responsavelId,
+          responsavelId: responsavelDaAcao(lead.responsavelId),
           pessoaId: null,
           criadaEm: new Date(lead.criadoEm).toISOString(),
           versaoOrigem: new Date(lead.atualizadoEm).toISOString(),
