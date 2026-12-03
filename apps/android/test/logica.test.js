@@ -14,11 +14,11 @@ import {
   paraNumero,
   problemaPin,
   registrarFalhaPin,
-  resumoFila,
   resultadoSincronizacao,
-  tamanhoRegistro,
+  resumoFila,
   separarPorAutor,
   simular,
+  tamanhoRegistro,
   validarCaptacao,
   validarCliente,
 } from "../campo-tablet/www/logica.js";
