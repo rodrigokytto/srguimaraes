@@ -4274,7 +4274,8 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 { id: "esteira_credito" as const, nome: "Esteira Caixa (SFH)" },
                 { id: "zoneamento_tga" as const, nome: "Zoneamento LC 317" },
                 { id: "precificacao_avm" as const, nome: "Valuation AVM" },
-                { id: "vistoria_ia" as const, nome: "Vistoria IA (Visão)" },
+                // Sem aba de "vistoria por IA": o laudo inventava o resultado sem fotos. A vistoria real fica em
+                // /plataforma/vistorias, com fotos e vistoriador.
               ].map((aba) => {
                 const ativa = abaCalculadoraRfb === aba.id;
                 return (

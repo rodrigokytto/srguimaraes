@@ -138,7 +138,7 @@ const REGISTROS_HOMOLOGADOS: RegistroValidador[] = [
   },
   {
     tipo: "vistoria",
-    titulo: "Laudo Pericial Forense de Vistoria de Imóvel com Carimbo Digital e Câmera WebRTC",
+    titulo: "Laudo de Vistoria de Imóvel com carimbo de data e hora",
     protocolo: "LAUDO-2026-TGA-001",
     numeroContrato: "VIST-2026-00891",
     hashSha256: "a7f920bc48d91a457002eecb93014f17729ba90123ef450912cb849182374ef0",
@@ -312,7 +312,7 @@ export function ValidadorCriptograficoModal({ hashInicial, onClose }: Props) {
                   ? "📄 Locação (Rodrigo & Guilherme)"
                   : reg.tipo === "venda"
                     ? "🏡 Venda (Rodrigo & Guilherme)"
-                    : "🔍 Laudo Pericial Vistoria"}
+                    : "🔍 Laudo de Vistoria"}
               </button>
             ))}
           </div>

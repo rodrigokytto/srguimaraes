@@ -36,7 +36,7 @@ describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial",
     expect(info.temVideo).toBe(false);
   });
 
-  it("obterColunasImoveis para Casa Nova (!ehGama) não inclui botão de consórcio e mantém QR Code, Vídeo IA e Vistoria IA", () => {
+  it("obterColunasImoveis para Casa Nova (!ehGama) não inclui botão de consórcio e mantém QR Code, Vídeo IA e Vistoria", () => {
     const colunas = obterColunasImoveis(
       () => {},
       () => {},
@@ -55,7 +55,8 @@ describe("Imoveis - Diferenciação Multi-tenant Casa Nova vs Gama Patrimonial",
     expect(str).not.toContain("Consórcio");
     expect(str).toContain("QR Code");
     expect(str).toContain("Vídeo IA");
-    expect(str).toContain("Vistoria IA");
+    expect(str).toContain("Vistoria");
+    expect(str).not.toContain("Vistoria IA");
   });
 
   it("obterColunasImoveis para Gama (ehGama) inclui botão de consórcio e não inclui QR Code/Vídeo IA", () => {

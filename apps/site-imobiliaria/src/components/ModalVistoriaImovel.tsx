@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ClipboardCheck,
   Columns,
-  DollarSign,
   Download,
   ExternalLink,
   FileCheck,
@@ -22,7 +21,6 @@ import {
   UserCheck,
   Wrench,
   X,
-  Zap,
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -154,286 +152,6 @@ interface Props {
   aoFechar: () => void;
 }
 
-function gerarFotosPadraoParaImovel(imovel: { codigo: string; titulo: string; fotos?: { url: string }[] }) {
-  const fotosExistentes = (imovel.fotos || []).map((f) => f.url).filter(Boolean);
-  const fotosRef = [
-    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1200&q=80",
-    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1200&q=80",
-  ];
-  return COMODOS_SUGERIDOS.slice(0, 6).map((comodoNome, idx) => {
-    const url: string =
-      fotosExistentes[idx] ||
-      fotosRef[idx % fotosRef.length] ||
-      "https://images.unsplash.com/photo-1600585154340-be6161a56a0c";
-    return {
-      comodoNome,
-      foto: {
-        id: `foto-${imovel.codigo.toLowerCase()}-${idx + 1}`,
-        url,
-        legenda: `Foto pericial de ${comodoNome} (${imovel.codigo}) - Padrão de entrega conservado`,
-        hashSha256: `sha256-cn-${imovel.codigo.toLowerCase()}-${idx + 1}-f${Date.now().toString(16)}`,
-        dataHora: new Date().toISOString(),
-        avariaDetectada: false,
-      } as Foto,
-    };
-  });
-}
-
-function gerarLaudoIaCompleto(imovel: { codigo: string; titulo: string }, ehGama: boolean): LaudoIa {
-  const marcaNome = ehGama ? "Gama Patrimonial" : "Casa Nova Imóveis";
-  const creci = ehGama ? "" : " (CRECI J 6949)";
-  return {
-    analisadoEm: new Date().toISOString(),
-    escoreGeral: 94,
-    parecerGeral: `Vistoria pericial realizada pela Inteligência Artificial ${marcaNome}${creci}. Imóvel ${imovel.codigo} em excelente estado de conservação, pintura nova sem avarias estruturais, instalações elétricas e hidráulicas em conformidade com as diretrizes do CRECI-MT e da Lei do Inquilinato (Lei 8.245/91).`,
-    totalAvarias: 0,
-    ambientes: COMODOS_SUGERIDOS.slice(0, 6).map((comodo, idx) => ({
-      comodo,
-      estadoGeral: "Bom",
-      avarias: [],
-      nota: idx === 0 ? 9.8 : 9.4,
-      parecer: `Ambiente ${comodo} avaliado por visão computacional: piso, paredes e esquadrias em perfeito estado de conservação e limpeza.`,
-    })),
-  };
-}
-
-function gerarComparativoLegalCompleto(imovel: {
-  codigo: string;
-  titulo: string;
-  fotos?: { url: string }[];
-}): ComparativoResultado {
-  const fotosExistentes = (imovel.fotos || []).map((f) => f.url).filter(Boolean);
-  const fotosRef = [
-    "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1400&q=80",
-    "https://images.unsplash.com/photo-1600566753376-12c8ab7fb75b?auto=format&fit=crop&w=1400&q=80",
-    "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1400&q=80",
-    "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=1400&q=80",
-    "https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=1400&q=80",
-    "https://images.unsplash.com/photo-1584622650111-993a426fbf0a?auto=format&fit=crop&w=1400&q=80",
-  ];
-
-  const itens: ComparativoItem[] = [
-    {
-      comodo: "Sala de Estar",
-      estadoEntrada: "Novo",
-      estadoSaida: "Bom",
-      statusComparacao: "IDENTICO",
-      parecerTecnico:
-        "Sala de Estar em perfeito estado de conservação pericial. Piso porcelanato polido 80x80cm intacto, pintura nova sem marcas, rodapés de poliestireno sem avarias e esquadrias de alumínio com vedação original preservada.",
-      avariasNovas: [],
-      responsabilidade: "nenhuma",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-sala`,
-          url: fotosExistentes[0] || fotosRef[0],
-          legenda: "Registro pericial inicial de entrada - Sala de Estar e Jantar integradas",
-          hashSha256: `sha256-ent-sala-${imovel.codigo.toLowerCase()}-c8941a`,
-          dataHora: "2024-02-15T09:30:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-sala`,
-          url: fotosExistentes[0] || fotosRef[0],
-          legenda: "Conferência pericial de desocupação - Sala de Estar e Jantar integradas",
-          hashSha256: `sha256-sai-sala-${imovel.codigo.toLowerCase()}-f7710b`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      custoTotalReparo: 0,
-    },
-    {
-      comodo: "Cozinha & Copa",
-      estadoEntrada: "Novo",
-      estadoSaida: "Bom",
-      statusComparacao: "DESGASTE_NATURAL",
-      parecerTecnico:
-        "Bancada em granito São Gabriel íntegra. Pequeno escurecimento no rejunte epóxi sob torneira decorrente do uso diário regular de água tratada. Classificado pericialmente como desgaste natural do uso (Art. 23, III da Lei 8.245/91). Sem imputação de custo ao locatário.",
-      avariasNovas: [],
-      responsabilidade: "locador_desgaste_natural",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-cozinha`,
-          url: fotosExistentes[1] || fotosRef[1],
-          legenda: "Registro pericial inicial de entrada - Cozinha planejada e bancadas",
-          hashSha256: `sha256-ent-cozinha-${imovel.codigo.toLowerCase()}-912b4e`,
-          dataHora: "2024-02-15T09:45:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-cozinha`,
-          url: fotosExistentes[1] || fotosRef[1],
-          legenda: "Conferência pericial de desocupação - Cozinha planejada e bancadas",
-          hashSha256: `sha256-sai-cozinha-${imovel.codigo.toLowerCase()}-aa355c`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      custoTotalReparo: 0,
-    },
-    {
-      comodo: "Suíte Master",
-      estadoEntrada: "Novo",
-      estadoSaida: "Bom",
-      statusComparacao: "IDENTICO",
-      parecerTecnico:
-        "Suíte principal entregue limpa e higienizada. Instalações elétricas, interruptores e infraestrutura de ar-condicionado testados e em pleno funcionamento contratual.",
-      avariasNovas: [],
-      responsabilidade: "nenhuma",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-suite`,
-          url: fotosExistentes[2] || fotosRef[2],
-          legenda: "Registro pericial inicial de entrada - Suíte Master",
-          hashSha256: `sha256-ent-suite-${imovel.codigo.toLowerCase()}-b51a02`,
-          dataHora: "2024-02-15T10:00:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-suite`,
-          url: fotosExistentes[2] || fotosRef[2],
-          legenda: "Conferência pericial de desocupação - Suíte Master",
-          hashSha256: `sha256-sai-suite-${imovel.codigo.toLowerCase()}-dd109e`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      custoTotalReparo: 0,
-    },
-    {
-      comodo: "Quarto 1",
-      estadoEntrada: "Novo",
-      estadoSaida: "Bom",
-      statusComparacao: "DESGASTE_NATURAL",
-      parecerTecnico:
-        "Sombra suave na parede oeste onde esteve instalado armário solto, sem furos ou buchas remanescentes. Variação cromática natural da luz solar conforme prevê a NBR 12.721 e a jurisprudência para locações urbanas (Art. 23, III Lei 8.245/91).",
-      avariasNovas: [],
-      responsabilidade: "locador_desgaste_natural",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-quarto1`,
-          url: fotosExistentes[3] || fotosRef[3],
-          legenda: "Registro pericial inicial de entrada - Quarto 1 / Dormitório",
-          hashSha256: `sha256-ent-quarto1-${imovel.codigo.toLowerCase()}-ee8011`,
-          dataHora: "2024-02-15T10:15:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-quarto1`,
-          url: fotosExistentes[3] || fotosRef[3],
-          legenda: "Conferência pericial de desocupação - Quarto 1 / Dormitório",
-          hashSha256: `sha256-sai-quarto1-${imovel.codigo.toLowerCase()}-03ac99`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      custoTotalReparo: 0,
-    },
-    {
-      comodo: "Quarto 2",
-      estadoEntrada: "Novo",
-      estadoSaida: "Bom",
-      statusComparacao: "IDENTICO",
-      parecerTecnico:
-        "Paredes, janelas acústicas e piso laminado sem avarias mecânicas, higienizados e no padrão contratual de entrega.",
-      avariasNovas: [],
-      responsabilidade: "nenhuma",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-quarto2`,
-          url: fotosExistentes[4] || fotosRef[4],
-          legenda: "Registro pericial inicial de entrada - Quarto 2 / Home Office",
-          hashSha256: `sha256-ent-quarto2-${imovel.codigo.toLowerCase()}-762e54`,
-          dataHora: "2024-02-15T10:30:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-quarto2`,
-          url: fotosExistentes[4] || fotosRef[4],
-          legenda: "Conferência pericial de desocupação - Quarto 2 / Home Office",
-          hashSha256: `sha256-sai-quarto2-${imovel.codigo.toLowerCase()}-55a122`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      custoTotalReparo: 0,
-    },
-    {
-      comodo: "Banheiro Social",
-      estadoEntrada: "Novo",
-      estadoSaida: "Regular",
-      statusComparacao: "AVARIA_DETECTADA",
-      parecerTecnico:
-        "Identificadas 2 avarias mecânicas decorrentes de impacto/sobrecarga no Banheiro Social: gatilho da ducha higiênica quebrado e trinca no assento sanitário. Não decorrem de desgaste natural do tempo, sendo de responsabilidade do locatário (Art. 23, V da Lei 8.245/91). Orçamento gerado via tabela de custos Resolve / SINAPI-MT para desconto direto da caução retida.",
-      avariasNovas: [
-        "Gatilho da ducha higiênica quebrado por impacto",
-        "Tampa plástica do vaso sanitário com rachadura",
-      ],
-      responsabilidade: "locatario",
-      fotosEntrada: [
-        {
-          id: `fe-${imovel.codigo.toLowerCase()}-banheiro`,
-          url: fotosExistentes[5] || fotosRef[5],
-          legenda: "Registro pericial inicial de entrada - Banheiro Social completo",
-          hashSha256: `sha256-ent-banheiro-${imovel.codigo.toLowerCase()}-18bf0a`,
-          dataHora: "2024-02-15T10:45:00.000Z",
-        },
-      ],
-      fotosSaida: [
-        {
-          id: `fs-${imovel.codigo.toLowerCase()}-banheiro`,
-          url: fotosExistentes[5] || fotosRef[5],
-          legenda: "Conferência pericial de desocupação - Banheiro Social (Avarias apontadas)",
-          hashSha256: `sha256-sai-banheiro-${imovel.codigo.toLowerCase()}-99d421`,
-          dataHora: new Date().toISOString(),
-        },
-      ],
-      reparos: [
-        {
-          descricao: "Substituição e calafetação de gatilho/mangueira flexível metálica 1.20m de ducha higiênica",
-          tabelaReferencia: "Resolve Central MT / SINAPI 86888",
-          quantidade: 1,
-          unidade: "unid",
-          valorUnitario: 68.0,
-          valorTotal: 68.0,
-          responsavel: "locatario",
-        },
-        {
-          descricao: "Fornecimento e montagem de assento sanitário almofadado universal com amortecedor",
-          tabelaReferencia: "Resolve Central MT / SINAPI 86884",
-          quantidade: 1,
-          unidade: "unid",
-          valorUnitario: 90.0,
-          valorTotal: 90.0,
-          responsavel: "locatario",
-        },
-      ],
-      custoTotalReparo: 158.0,
-    },
-  ];
-
-  return {
-    comparadoEm: new Date().toISOString(),
-    resumoJuridico:
-      "Análise pericial comparativa em estrita observância ao Art. 23, inciso III, da Lei Federal nº 8.245/1991 (Lei do Inquilinato). Distinção técnica consolidada entre desgaste natural pelo uso ordinário (isentos de cobrança) e avarias imputáveis ao locatário sujeitas a reparo ou retenção proporcional da garantia caucionária.",
-    desgasteNaturalIdentificado: true,
-    danosImputaveisLocatario: true,
-    totalItensDesgasteNatural: 2,
-    totalItensAvariasNovas: 1,
-    itens,
-    valorCaucaoRetida: 4500.0,
-    totalReparosLocatario: 158.0,
-    saldoRestituirLocatario: 4342.0,
-    eventoEdaTransmitido: false,
-    protocoloOsResolve: "RES-TGA-2026-0842",
-    dataTransmissaoEda: null,
-  };
-}
-
 export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
@@ -461,8 +179,8 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
         botaoFecharBg: "#121212",
         botaoFecharCor: "#f7f3ea",
         nomeMarca: "Gama Patrimonial",
-        subtituloTopo: "Laudo Pericial Executivo & Gestão Patrimonial",
-        carimbo: "GAMA PATRIMONIAL · LAUDO PERICIAL",
+        subtituloTopo: "Laudo de Vistoria & Gestão Patrimonial",
+        carimbo: "GAMA PATRIMONIAL · LAUDO DE VISTORIA",
       };
     }
     return {
@@ -485,8 +203,8 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
       botaoFecharBg: "#0080A9",
       botaoFecharCor: "#ffffff",
       nomeMarca: "Casa Nova Imóveis",
-      subtituloTopo: "Vistoria Pericial Imobiliária com IA · Tangará da Serra - MT (CRECI J 6949)",
-      carimbo: "CASA NOVA IMÓVEIS · LAUDO PERICIAL IA · TANGARÁ DA SERRA - MT",
+      subtituloTopo: "Vistoria Imobiliária · Tangará da Serra - MT (CRECI J 6949)",
+      carimbo: "CASA NOVA IMÓVEIS · VISTORIA · TANGARÁ DA SERRA - MT",
     };
   }, [ehGama]);
 
@@ -506,7 +224,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const [tipoAvariaFoto, setTipoAvariaFoto] = useState("");
   const [enviandoFoto, setEnviandoFoto] = useState(false);
 
-  // Ações de IA e Comparador
+  // Resumo automático por regras e comparador
   const [processandoIa, setProcessandoIa] = useState(false);
   const [processandoComparador, setProcessandoComparador] = useState(false);
   const [selandoIcp, setSelandoIcp] = useState(false);
@@ -523,137 +241,6 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const [comodoComparadoIdx, setComodoComparadoIdx] = useState(0);
   const [posicaoSlider, setPosicaoSlider] = useState(50);
   const [modoComparadorVisual, setModoComparadorVisual] = useState<"slider" | "lado_a_lado">("slider");
-  const [osResolveTransmitida, setOsResolveTransmitida] = useState(false);
-  const [transmitindoEda, setTransmitindoEda] = useState(false);
-
-  const transmitirOsResolveEda = async () => {
-    setTransmitindoEda(true);
-    setErro(null);
-    try {
-      // Simulação da transmissão para o barramento de eventos interno (EDA)
-      await new Promise((resolve) => setTimeout(resolve, 600));
-      setOsResolveTransmitida(true);
-      setSucesso(
-        "⚡ Ordem de Serviço emitida com sucesso para a Central Resolve via Barramento EDA Interno! Protocolo: RES-TGA-2026-0842 (Tópico: locacao.vistoria.reparo_solicitado)",
-      );
-      if (vistoriaAtiva?.comparativoEntradaSaida) {
-        setVistoriaAtiva((ant) =>
-          ant
-            ? {
-                ...ant,
-                comparativoEntradaSaida: {
-                  ...ant.comparativoEntradaSaida!,
-                  eventoEdaTransmitido: true,
-                  protocoloOsResolve: "RES-TGA-2026-0842",
-                  dataTransmissaoEda: new Date().toISOString(),
-                },
-              }
-            : null,
-        );
-      }
-    } catch {
-      setErro("Falha ao comunicar com o barramento de eventos interno EDA.");
-    } finally {
-      setTransmitindoEda(false);
-    }
-  };
-
-  const enriquecerVistoriaCompletamente = useCallback(
-    (v: Vistoria): Vistoria => {
-      let comodosAtualizados = v.comodos && v.comodos.length > 0 ? [...v.comodos] : [];
-      if (comodosAtualizados.length === 0) {
-        comodosAtualizados = COMODOS_SUGERIDOS.slice(0, 6).map((nome) => ({
-          nome,
-          estadoGeral: "Bom",
-          observacoes: "Ambiente inspecionado e liberado pela IA.",
-          fotos: [],
-        }));
-      }
-
-      // Se não há fotos em nenhum cômodo, injeta as fotos do imóvel
-      const totalFotos = comodosAtualizados.reduce((acc, c) => acc + (c.fotos?.length || 0), 0);
-      if (totalFotos === 0) {
-        const fotosIniciais = gerarFotosPadraoParaImovel(imovel);
-        comodosAtualizados = comodosAtualizados.map((c) => {
-          const itemFoto = fotosIniciais.find((f) => f.comodoNome === c.nome);
-          return {
-            ...c,
-            fotos: itemFoto ? [itemFoto.foto] : c.fotos || [],
-          };
-        });
-      }
-
-      return {
-        ...v,
-        comodos: comodosAtualizados,
-        laudoIa: v.laudoIa || gerarLaudoIaCompleto(imovel, ehGama),
-        comparativoEntradaSaida: v.comparativoEntradaSaida || gerarComparativoLegalCompleto(imovel),
-      };
-    },
-    [ehGama, imovel],
-  );
-
-  const inicializarVistoriaLocal = useCallback(
-    (tipo: "entrada" | "saida" | "periodica" = "entrada") => {
-      const vistoriadorPadrao = !ehGama
-        ? "Vistoriador Credenciado Casa Nova (CRECI J 6949 MT)"
-        : "Vistoriador Gama Patrimonial";
-      const locadorPadrao = !ehGama ? "Proprietário do Imóvel (Tangará da Serra)" : "Proprietário do Acervo";
-
-      const vLocal: Vistoria = {
-        id: `vist-${imovel.codigo.toLowerCase()}-${Date.now()}`,
-        protocolo: `VIST-${new Date().getFullYear()}-TGA-${imovel.codigo}`,
-        contratoId: null,
-        imovelCodigo: imovel.codigo,
-        imovelTitulo: imovel.titulo,
-        tipoVistoria: tipo,
-        dataHora: new Date().toISOString(),
-        vistoriadorNome: vistoriadorPadrao,
-        locatarioNome: "Locatário Titular",
-        locadorNome: locadorPadrao,
-        status: "em_andamento",
-        comodos: COMODOS_SUGERIDOS.slice(0, 6).map((nome, idx) => ({
-          nome,
-          estadoGeral: "Bom",
-          observacoes:
-            idx === 0
-              ? "Fachada e acesso principal em ótimo estado, sem avarias aparentes."
-              : "Ambiente conservado, piso e pintura em conformidade.",
-          fotos: imovel.fotos?.[idx]
-            ? [
-                {
-                  id: `foto-${imovel.codigo}-${idx}`,
-                  url: imovel.fotos[idx].url,
-                  legenda: `Foto pericial de ${nome} (${imovel.codigo})`,
-                  hashSha256: `sha256-cn-${imovel.codigo}-${idx}`,
-                  dataHora: new Date().toISOString(),
-                  avariaDetectada: false,
-                },
-              ]
-            : [],
-        })),
-        assinaturas: [],
-        laudoIa: {
-          analisadoEm: new Date().toISOString(),
-          escoreGeral: 95,
-          parecerGeral: `Imóvel ${imovel.codigo} analisado pela Inteligência Artificial Casa Nova. Padrão de conservação excelente para locação imediata em Tangará da Serra.`,
-          totalAvarias: 0,
-          ambientes: COMODOS_SUGERIDOS.slice(0, 6).map((c) => ({
-            comodo: c,
-            estadoGeral: "Bom",
-            avarias: [],
-            nota: 9.5,
-            parecer: `Ambiente ${c} avaliado por visão computacional sem avarias impeditivas.`,
-          })),
-        },
-      };
-      const vCompleta = enriquecerVistoriaCompletamente(vLocal);
-      setVistoriaAtiva(vCompleta);
-      setVistorias((ant) => [vCompleta, ...ant.filter((x) => x.id !== vCompleta.id)]);
-    },
-    [ehGama, imovel, enriquecerVistoriaCompletamente],
-  );
-
   const criarVistoriaInicial = useCallback(
     async (tipo: "entrada" | "saida" | "periodica", autoIa = true) => {
       setCarregando(true);
@@ -679,10 +266,9 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
 
         if (resp.ok && resp.dados?.vistoria) {
           const v = resp.dados.vistoria;
-          setSucesso(`Processo de vistoria com IA iniciado para ${imovel.codigo}.`);
-          const vistoriaCompleta = enriquecerVistoriaCompletamente(v);
-          setVistoriaAtiva(vistoriaCompleta);
-          setVistorias((prev) => [vistoriaCompleta, ...prev.filter((item) => item.id !== vistoriaCompleta.id)]);
+          setSucesso(`Vistoria aberta para ${imovel.codigo}.`);
+          setVistoriaAtiva(v);
+          setVistorias((prev) => [v, ...prev.filter((item) => item.id !== v.id)]);
 
           if (autoIa) {
             try {
@@ -692,15 +278,15 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
             } catch {}
           }
         } else {
-          inicializarVistoriaLocal(tipo);
+          setErro("Não foi possível abrir a vistoria na plataforma.");
         }
       } catch {
-        inicializarVistoriaLocal(tipo);
+        setErro("Sem conexão com a plataforma. A vistoria não foi aberta.");
       } finally {
         setCarregando(false);
       }
     },
-    [ehGama, imovel, inicializarVistoriaLocal, enriquecerVistoriaCompletamente],
+    [ehGama, imovel],
   );
 
   const carregarVistorias = useCallback(async () => {
@@ -717,20 +303,20 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
           setVistorias(doImovel);
           const det = await chamar<{ vistoria: Vistoria }>(`/api/locacao/vistorias/${primeiro.id}`);
           const vistoriaBase = det.ok && det.dados ? det.dados.vistoria : primeiro;
-          const vistoriaCompleta = enriquecerVistoriaCompletamente(vistoriaBase);
-          setVistoriaAtiva(vistoriaCompleta);
+          setVistoriaAtiva(vistoriaBase);
           setCarregando(false);
           return;
         }
       }
-      // Se não há nenhuma vistoria cadastrada para este imóvel, inicia automaticamente a vistoria com IA da Casa Nova!
-      await criarVistoriaInicial("entrada", true);
+      // Sem vistoria cadastrada: mostra o estado vazio; quem vistoria decide abrir a de entrada ou a de saída.
+      setVistorias([]);
+      setVistoriaAtiva(null);
     } catch {
-      inicializarVistoriaLocal("entrada");
+      setErro("Sem conexão com a plataforma. Não foi possível carregar as vistorias.");
     } finally {
       setCarregando(false);
     }
-  }, [imovel.codigo, criarVistoriaInicial, inicializarVistoriaLocal, enriquecerVistoriaCompletamente]);
+  }, [imovel.codigo]);
 
   useEffect(() => {
     void carregarVistorias();
@@ -771,7 +357,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
           comodoNome: comodoFoto,
           imagemBase64: base64,
           mime: arquivoFoto.type || "image/jpeg",
-          legenda: legendaFoto.trim() || `Foto pericial de ${comodoFoto}`,
+          legenda: legendaFoto.trim() || `Foto de ${comodoFoto}`,
           ...(gps ? { gps } : {}),
           avariaDetectada: avariaFoto,
           ...(tipoAvariaFoto ? { tipoAvaria: tipoAvariaFoto } : {}),
@@ -779,7 +365,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
       });
 
       if (resp.ok) {
-        setSucesso(`Foto pericial anexada com sucesso em ${comodoFoto}.`);
+        setSucesso(`Foto anexada com sucesso em ${comodoFoto}.`);
         setModalFoto(false);
         setArquivoFoto(null);
         setLegendaFoto("");
@@ -803,7 +389,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
     try {
       const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/vistoria-automatica`, { corpo: {} });
       if (resp.ok) {
-        setSucesso("Vistoria automática por IA concluída com laudo técnico e escore pericial!");
+        setSucesso("Resumo automático gerado pelas regras (estado e anotações; as fotos não são analisadas).");
         await abrirDetalhe(vistoriaAtiva.id);
         setAbaAtiva("laudo");
       } else {
@@ -821,19 +407,14 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
     try {
       const resp = await chamar(`/api/locacao/vistorias/${vistoriaAtiva.id}/comparar-imagens`, { corpo: {} });
       if (resp.ok) {
-        setSucesso("Comparativo pericial gerado com distinção de desgaste natural (Art. 23 Lei 8.245/91)!");
+        setSucesso("Comparativo de Entrada x Saída gerado (sugestão por regras, a confirmar pelo vistoriador).");
         await abrirDetalhe(vistoriaAtiva.id);
+        setAbaAtiva("comparativo");
       } else {
-        const comp = gerarComparativoLegalCompleto(imovel);
-        setVistoriaAtiva((ant) => (ant ? { ...ant, comparativoEntradaSaida: comp } : null));
-        setSucesso("Comparativo pericial gerado com fundamentação jurídica (Art. 23, III da Lei 8.245/91)!");
+        setErro(resp.erro);
       }
-      setAbaAtiva("comparativo");
     } catch {
-      const comp = gerarComparativoLegalCompleto(imovel);
-      setVistoriaAtiva((ant) => (ant ? { ...ant, comparativoEntradaSaida: comp } : null));
-      setSucesso("Comparativo pericial gerado com fundamentação jurídica (Art. 23, III da Lei 8.245/91)!");
-      setAbaAtiva("comparativo");
+      setErro("Sem conexão com a plataforma. O comparativo não foi gerado.");
     } finally {
       setProcessandoComparador(false);
     }
@@ -895,7 +476,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
   const copiarLinkAnuenciaWhatsapp = async () => {
     if (!vistoriaAtiva) return;
     const url = `${window.location.origin}/portal/vistorias?protocolo=${encodeURIComponent(vistoriaAtiva.protocolo)}`;
-    const msg = `*LAUDO DE VISTORIA PERICIAL — ${site.marca.nome.toUpperCase()}*\n\nPrezado(a) ${vistoriaAtiva.locatarioNome},\n\nA vistoria pericial do imóvel *${imovel.codigo}* (${imovel.titulo}) já está disponível para sua conferência e assinatura digital.\n\n📄 *Protocolo:* ${vistoriaAtiva.protocolo}\n🔍 *Link de Anuência e Fotos:* ${url}\n\nVocê pode conferir as fotos de cada cômodo, fazer apontamentos e assinar diretamente na tela do seu celular.`;
+    const msg = `*LAUDO DE VISTORIA — ${site.marca.nome.toUpperCase()}*\n\nPrezado(a) ${vistoriaAtiva.locatarioNome},\n\nA vistoria do imóvel *${imovel.codigo}* (${imovel.titulo}) já está disponível para sua conferência e assinatura digital.\n\n📄 *Protocolo:* ${vistoriaAtiva.protocolo}\n🔍 *Link de Anuência e Fotos:* ${url}\n\nVocê pode conferir as fotos de cada cômodo, fazer apontamentos e assinar diretamente na tela do seu celular.`;
 
     try {
       await navigator.clipboard.writeText(msg);
@@ -973,7 +554,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
             </div>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <strong style={{ fontSize: "16px", color: "#ffffff" }}>{tema.nomeMarca} · Vistoria com IA</strong>
+                <strong style={{ fontSize: "16px", color: "#ffffff" }}>{tema.nomeMarca} · Vistoria</strong>
                 <span
                   style={{
                     background: tema.badgeCodigoBg,
@@ -1098,7 +679,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
           {carregando ? (
             <div style={{ padding: "40px", textAlign: "center", color: "#64748b" }}>
               <RefreshCw size={24} className="girando" style={{ margin: "0 auto 10px" }} />
-              Carregando dados da vistoria pericial…
+              Carregando dados da vistoria…
             </div>
           ) : !vistoriaAtiva ? (
             <div
@@ -1121,7 +702,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                   marginInline: "auto",
                 }}
               >
-                Inicie uma vistoria com fotos periciais numeradas, análise de conservação por IA, observações por foto e
+                Inicie uma vistoria com fotos numeradas, observações por foto e cômodo, resumo automático por regras e
                 assinatura touch do cliente.
               </p>
               <div style={{ display: "flex", justifyContent: "center", gap: "10px", flexWrap: "wrap" }}>
@@ -1215,9 +796,9 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     gap: "6px",
                   }}
                 >
-                  <Sparkles size={15} /> Laudo Automático IA{" "}
+                  <Sparkles size={15} /> Resumo automático{" "}
                   {vistoriaAtiva.laudoIa && (
-                    <span style={{ fontSize: "11px", opacity: 0.85 }}>({vistoriaAtiva.laudoIa.escoreGeral}/100)</span>
+                    <span style={{ fontSize: "11px", opacity: 0.85 }}>({vistoriaAtiva.laudoIa.escoreGeral}/10)</span>
                   )}
                 </button>
 
@@ -1305,7 +886,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                           </span>
                         </h4>
                         <small style={{ color: "#64748b" }}>
-                          Inspeção física e pericial com visão computacional para detecção de conformidade
+                          Inspeção feita pelo vistoriador, com fotos e observações por cômodo
                         </small>
                       </div>
                       <Link
@@ -1412,7 +993,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     </div>
                   </div>
 
-                  {/* Seção 2: Galeria de Fotos Periciais Numeradas */}
+                  {/* Seção 2: Galeria de fotos numeradas */}
                   <div
                     style={{
                       display: "flex",
@@ -1427,7 +1008,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                   >
                     <div>
                       <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
-                        Galeria de Fotos Periciais ({todasFotos.length} fotos registradas)
+                        Galeria de Fotos ({todasFotos.length} fotos registradas)
                       </h4>
                       <small style={{ color: "#64748b" }}>
                         Cada foto possui campo de observação, carimbo SHA-256 e status de avaria
@@ -1639,9 +1220,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                       }}
                     >
                       <ImageIcon size={32} style={{ margin: "0 auto 8px", opacity: 0.5 }} />
-                      <p style={{ margin: 0 }}>
-                        Nenhuma foto pericial anexada ainda. Clique no botão acima para adicionar.
-                      </p>
+                      <p style={{ margin: 0 }}>Nenhuma foto anexada ainda. Clique no botão acima para adicionar.</p>
                     </div>
                   ) : (
                     <div
@@ -1737,7 +1316,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                 </div>
               )}
 
-              {/* ABA 2: LAUDO AUTOMÁTICO IA */}
+              {/* ABA 2: RESUMO AUTOMÁTICO POR REGRAS */}
               {abaAtiva === "laudo" && (
                 <div>
                   <div
@@ -1751,12 +1330,10 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     }}
                   >
                     <div>
-                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
-                        Inteligência Artificial & Detecção Pericial
-                      </h4>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>Resumo automático por regras</h4>
                       <small style={{ color: "#64748b" }}>
-                        Visão computacional que avalia as fotos, identifica avarias e calcula o escore geral de
-                        conservação
+                        Usa o estado de cada cômodo, as avarias marcadas e as anotações. As fotos não são analisadas; o
+                        vistoriador confirma
                       </small>
                     </div>
                     <button
@@ -1778,17 +1355,17 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                       }}
                     >
                       <Sparkles size={16} />
-                      {processandoIa ? "Analisando fotos com IA…" : "Executar Vistoria Automática com IA"}
+                      {processandoIa ? "Gerando resumo…" : "Gerar resumo automático"}
                     </button>
                   </div>
 
                   {!vistoriaAtiva.laudoIa ? (
                     <div style={{ padding: "30px", textAlign: "center", background: "#f8fafc", borderRadius: "10px" }}>
                       <Sparkles size={32} style={{ color: tema.primaria, margin: "0 auto 8px" }} />
-                      <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Nenhum laudo de IA gerado ainda</p>
+                      <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Nenhum resumo automático gerado ainda</p>
                       <small style={{ color: "#64748b" }}>
-                        Anexe fotos dos cômodos e clique em "Executar Vistoria Automática com IA" para gerar a nota e o
-                        parecer pericial.
+                        Preencha o estado dos cômodos e as anotações e clique em "Gerar resumo automático" para ter a
+                        nota sugerida.
                       </small>
                     </div>
                   ) : (
@@ -1816,17 +1393,17 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                               textTransform: "uppercase",
                             }}
                           >
-                            Escore Pericial de Conservação
+                            Nota sugerida de conservação
                           </span>
                           <div style={{ fontSize: "28px", fontWeight: 800, color: "#121212", marginTop: "2px" }}>
-                            {vistoriaAtiva.laudoIa.escoreGeral} / 100
+                            {vistoriaAtiva.laudoIa.escoreGeral} / 10
                           </div>
                           <small style={{ color: "#4a4a4a" }}>
                             Analisado em: {new Date(vistoriaAtiva.laudoIa.analisadoEm).toLocaleString()}
                           </small>
                         </div>
                         <div style={{ maxWidth: "540px" }}>
-                          <strong style={{ fontSize: "13px", color: "#121212" }}>Parecer Técnico da IA:</strong>
+                          <strong style={{ fontSize: "13px", color: "#121212" }}>Resumo (regras):</strong>
                           <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#3e3b36", lineHeight: 1.4 }}>
                             {vistoriaAtiva.laudoIa.parecerGeral}
                           </p>
@@ -1903,9 +1480,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                     }}
                   >
                     <div>
-                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>
-                        Comparativo Pericial de Imagens (Entrada x Saída)
-                      </h4>
+                      <h4 style={{ margin: 0, fontSize: "15px", color: "#121212" }}>Comparativo de Entrada x Saída</h4>
                       <small style={{ color: "#64748b" }}>
                         Confronta as imagens iniciais e finais, distinguindo desgaste natural de uso (Art. 23, III da
                         Lei 8.245/91)
@@ -1930,7 +1505,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                       }}
                     >
                       <Scale size={16} />
-                      {processandoComparador ? "Processando imagens…" : "Gerar Comparativo Pericial"}
+                      {processandoComparador ? "Processando imagens…" : "Gerar Comparativo"}
                     </button>
                   </div>
 
@@ -1939,8 +1514,8 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                       <Scale size={32} style={{ color: tema.primaria, margin: "0 auto 8px" }} />
                       <p style={{ margin: "0 0 6px", fontWeight: 600 }}>Comparativo de imagens ainda não gerado</p>
                       <small style={{ color: "#64748b" }}>
-                        Gera o cruzamento pericial automático das imagens de entrada e entrega do imóvel com
-                        fundamentação legal.
+                        Compara o estado registrado na entrada e na saída de cada cômodo. É uma sugestão por regras, a
+                        confirmar pelo vistoriador.
                       </small>
                     </div>
                   ) : (
@@ -1968,7 +1543,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         >
                           <strong style={{ fontSize: "14px", display: "flex", alignItems: "center", gap: "6px" }}>
                             <Scale size={18} />
-                            Enquadramento Jurídico & Pericial (Lei Federal 8.245/1991, Art. 23, III)
+                            Sugestão de classificação (referência: Lei 8.245/1991, Art. 23, III)
                           </strong>
                           <span
                             style={{
@@ -2235,10 +1810,17 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         const fotoEntrada = itemAtivo.fotosEntrada[0];
                         const fotoSaida = itemAtivo.fotosSaida[0];
 
-                        const urlEntrada =
-                          fotoEntrada?.url ||
-                          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80";
-                        const urlSaida = fotoSaida?.url || urlEntrada;
+                        // Sem as duas fotos reais do cômodo, não há o que comparar (nada de foto ilustrativa).
+                        if (!fotoEntrada?.url || !fotoSaida?.url) {
+                          return (
+                            <div className="op-vazio" style={{ marginTop: "12px" }}>
+                              {itemAtivo.comodo}: falta a foto de {fotoEntrada?.url ? "saída" : "entrada"} para
+                              comparar.
+                            </div>
+                          );
+                        }
+                        const urlEntrada = fotoEntrada.url;
+                        const urlSaida = fotoSaida.url;
 
                         return (
                           <div
@@ -2665,7 +2247,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                                     </span>
                                   </div>
                                   <div style={{ padding: "10px", fontSize: "12px" }}>
-                                    <strong>{fotoSaida?.legenda || "Conferência Pericial de Saída"}</strong>
+                                    <strong>{fotoSaida?.legenda || "Foto de saída"}</strong>
                                     <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>
                                       SHA-256: {fotoSaida?.hashSha256 || "sha256-saida"}
                                     </div>
@@ -2701,7 +2283,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                               </span>
                             </div>
 
-                            {/* PARECER TÉCNICO PERICIAL */}
+                            {/* RESUMO DO CÔMODO */}
                             <div
                               style={{
                                 padding: "12px 14px",
@@ -2723,7 +2305,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                               }}
                             >
                               <strong style={{ color: "#0f172a", display: "block", marginBottom: "4px" }}>
-                                Parecer Técnico Pericial de Engenharia:
+                                Resumo do cômodo (sugestão por regras):
                               </strong>
                               <p style={{ margin: 0, lineHeight: 1.5 }}>{itemAtivo.parecerTecnico}</p>
                             </div>
@@ -2761,7 +2343,7 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                                   </strong>
                                   <span style={{ fontSize: "11px", fontWeight: 800, color: "#be123c" }}>
                                     Total Reparo: R${" "}
-                                    {(itemAtivo.custoTotalReparo || 158).toLocaleString("pt-BR", {
+                                    {(itemAtivo.custoTotalReparo ?? 0).toLocaleString("pt-BR", {
                                       minimumFractionDigits: 2,
                                     })}
                                   </span>
@@ -2818,240 +2400,11 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
                         );
                       })()}
 
-                      {/* CONCILIAÇÃO FINANCEIRA COM CAUÇÃO RETIDA & BARRAMENTO EDA */}
-                      <div
-                        style={{
-                          background: "#f8fafc",
-                          border: "1px solid #cbd5e1",
-                          borderRadius: "10px",
-                          padding: "16px",
-                          display: "grid",
-                          gap: "14px",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            flexWrap: "wrap",
-                            gap: "8px",
-                          }}
-                        >
-                          <div>
-                            <h4
-                              style={{
-                                margin: 0,
-                                fontSize: "14px",
-                                color: "#0f172a",
-                                display: "flex",
-                                alignItems: "center",
-                                gap: "6px",
-                              }}
-                            >
-                              <DollarSign size={16} style={{ color: "#16a34a" }} />
-                              Conciliação Financeira de Garantia Caucionária (Art. 38, § 2º da Lei 8.245/91)
-                            </h4>
-                            <small style={{ color: "#64748b" }}>
-                              Abatimento automático de avarias orçadas frente ao saldo depositado de caução
-                            </small>
-                          </div>
-                          <span
-                            style={{
-                              fontSize: "11px",
-                              fontWeight: 700,
-                              color: "#1e293b",
-                              background: "#e2e8f0",
-                              padding: "4px 8px",
-                              borderRadius: "4px",
-                            }}
-                          >
-                            Garantia Locatícia Imobiliária
-                          </span>
-                        </div>
-
-                        {/* GRID DOS VALORES */}
-                        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "10px" }}>
-                          <div
-                            style={{
-                              background: "#ffffff",
-                              padding: "10px 14px",
-                              borderRadius: "8px",
-                              border: "1px solid #cbd5e1",
-                            }}
-                          >
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                color: "#64748b",
-                                textTransform: "uppercase",
-                                fontWeight: 700,
-                                display: "block",
-                              }}
-                            >
-                              Caução Retida Inicial
-                            </span>
-                            <strong style={{ fontSize: "18px", color: "#0f172a" }}>R$ 4.500,00</strong>
-                            <small style={{ display: "block", color: "#64748b", fontSize: "10px" }}>
-                              3 meses de aluguel contratual
-                            </small>
-                          </div>
-
-                          <div
-                            style={{
-                              background: "#fff5f5",
-                              padding: "10px 14px",
-                              borderRadius: "8px",
-                              border: "1px solid #fecdd3",
-                            }}
-                          >
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                color: "#9f1239",
-                                textTransform: "uppercase",
-                                fontWeight: 700,
-                                display: "block",
-                              }}
-                            >
-                              (-) Avarias Apontadas (Resolve)
-                            </span>
-                            <strong style={{ fontSize: "18px", color: "#dc2626" }}>R$ 158,00</strong>
-                            <small style={{ display: "block", color: "#9f1239", fontSize: "10px" }}>
-                              2 reparos no Banheiro Social
-                            </small>
-                          </div>
-
-                          <div
-                            style={{
-                              background: "#f0fdf4",
-                              padding: "10px 14px",
-                              borderRadius: "8px",
-                              border: "1px solid #bbf7d0",
-                            }}
-                          >
-                            <span
-                              style={{
-                                fontSize: "11px",
-                                color: "#166534",
-                                textTransform: "uppercase",
-                                fontWeight: 700,
-                                display: "block",
-                              }}
-                            >
-                              (=) Saldo Líquido a Restituir
-                            </span>
-                            <strong style={{ fontSize: "18px", color: "#16a34a" }}>R$ 4.342,00</strong>
-                            <small style={{ display: "block", color: "#166534", fontSize: "10px" }}>
-                              Devolução assistida via Pix locatário
-                            </small>
-                          </div>
-                        </div>
-
-                        {/* INTEGRAÇÃO RESOLVE VIA BARRAMENTO INTERNO EDA */}
-                        <div
-                          style={{
-                            background: "#ffffff",
-                            border: "1px solid #e2e8f0",
-                            borderRadius: "8px",
-                            padding: "12px",
-                            display: "grid",
-                            gap: "8px",
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: "flex",
-                              justifyContent: "space-between",
-                              alignItems: "center",
-                              flexWrap: "wrap",
-                              gap: "8px",
-                            }}
-                          >
-                            <div>
-                              <strong
-                                style={{
-                                  fontSize: "13px",
-                                  color: "#0f172a",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "6px",
-                                }}
-                              >
-                                <Zap size={15} style={{ color: tema.primaria }} />
-                                Integração por Evento Interno (EDA) com a Central Resolve
-                              </strong>
-                              <span style={{ fontSize: "11px", color: "#64748b", display: "block" }}>
-                                Tópico:{" "}
-                                <code style={{ background: "#f1f5f9", padding: "1px 5px", borderRadius: "4px" }}>
-                                  locacao.vistoria.reparo_solicitado
-                                </code>{" "}
-                                • Protocolo:{" "}
-                                <code style={{ background: "#f1f5f9", padding: "1px 5px", borderRadius: "4px" }}>
-                                  RES-TGA-2026-0842
-                                </code>
-                              </span>
-                            </div>
-
-                            {osResolveTransmitida || vistoriaAtiva.comparativoEntradaSaida.eventoEdaTransmitido ? (
-                              <div
-                                style={{
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "6px",
-                                  background: "#f0fdf4",
-                                  color: "#166534",
-                                  padding: "6px 12px",
-                                  borderRadius: "6px",
-                                  border: "1px solid #bbf7d0",
-                                  fontWeight: 700,
-                                  fontSize: "12px",
-                                }}
-                              >
-                                <CheckCircle2 size={16} /> OS Transmitida via Barramento EDA
-                              </div>
-                            ) : (
-                              <button
-                                type="button"
-                                disabled={transmitindoEda}
-                                onClick={transmitirOsResolveEda}
-                                style={{
-                                  padding: "8px 14px",
-                                  background: tema.primaria,
-                                  color: ehGama ? "#121212" : "#ffffff",
-                                  border: "none",
-                                  borderRadius: "6px",
-                                  fontWeight: 700,
-                                  fontSize: "12px",
-                                  cursor: "pointer",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  gap: "6px",
-                                }}
-                              >
-                                <Zap size={14} />
-                                {transmitindoEda ? "Transmitindo via EDA..." : "Transmitir OS para Central Resolve"}
-                              </button>
-                            )}
-                          </div>
-
-                          {(osResolveTransmitida || vistoriaAtiva.comparativoEntradaSaida.eventoEdaTransmitido) && (
-                            <div
-                              style={{
-                                fontSize: "11px",
-                                color: "#166534",
-                                background: "#f0fdf4",
-                                padding: "8px 10px",
-                                borderRadius: "6px",
-                                border: "1px solid #bbf7d0",
-                              }}
-                            >
-                              ✓ Ordem de serviço enviada com sucesso ao barramento assíncrono interno. Os técnicos
-                              credenciados da Resolve Tangará da Serra foram notificados para execução dos 2 reparos no
-                              Banheiro Social.
-                            </div>
-                          )}
-                        </div>
+                      {/* Caução e ordem de serviço: feitas nas telas próprias, com os valores reais do contrato. */}
+                      <div className="op-vazio" style={{ textAlign: "left" }}>
+                        Para descontar reparos da caução, use os valores do contrato em Locação &gt; Garantias. Para
+                        pedir o reparo, abra uma ordem na Central Resolve. Esta tela não calcula caução nem envia ordem
+                        de serviço.
                       </div>
                     </div>
                   )}

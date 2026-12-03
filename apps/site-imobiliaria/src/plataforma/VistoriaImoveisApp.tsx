@@ -16,8 +16,9 @@ import "./operacao/operacao.css";
  * Vistoria por aplicativo e Área de Gestão Imobiliária:
  * 1. Upload de fotos com campo de observação para cada foto e cômodo.
  * 2. Visualização das fotos com hash SHA-256 e status de avaria.
- * 3. Vistoria automática com IA (visão computacional, detecção de avarias e escore de conservação).
- * 4. Comparativo automático de imagens Entrada x Saída (distinção entre desgaste natural do Art. 23, III da Lei 8.245/91 e avarias).
+ * 3. Resumo automático por regras (estado do cômodo, avarias marcadas e anotações; não analisa a imagem).
+ * 4. Comparativo Entrada x Saída pelo estado registrado (sugestão de desgaste natural x avaria, Art. 23, III da
+ *    Lei 8.245/91, a confirmar pelo vistoriador).
  * 5. Assinatura eletrônica na tela do celular (touch) e link de anuência via WhatsApp.
  * 6. Assinatura do laudo: PAdES com o certificado da empresa quando configurado (ICP-Brasil só se o emissor for),
  *    senão assinatura eletrônica simples; carimbo do tempo RFC 3161 ainda não ligado. Download do laudo.
@@ -211,12 +212,12 @@ export function VistoriaImoveisApp() {
     if (!ctx) return;
     ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
-    // Carimbo pericial visual na foto
+    // Carimbo visual na foto (marca, cômodo e hora)
     ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
     ctx.fillRect(0, canvas.height - 44, canvas.width, 44);
     ctx.fillStyle = corPrimaria;
     ctx.font = "bold 15px sans-serif";
-    const carimbo = `${nomeMarca} · LAUDO PERICIAL IA · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
+    const carimbo = `${nomeMarca} · VISTORIA · ${modalFoto.comodoNome.toUpperCase()} · ${new Date().toLocaleString("pt-BR")}`;
     ctx.fillText(carimbo, 16, canvas.height - 16);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
@@ -255,7 +256,7 @@ export function VistoriaImoveisApp() {
   const [searchParams] = useSearchParams();
   const imovelFiltro = searchParams.get("imovel") || searchParams.get("imovelCodigo");
 
-  // Estados de IA e Comparador
+  // Estados do resumo automático e do comparador
   const [processandoIa, setProcessandoIa] = useState(false);
   const [processandoComparador, setProcessandoComparador] = useState(false);
   const [selandoIcp, setSelandoIcp] = useState(false);
@@ -343,13 +344,13 @@ export function VistoriaImoveisApp() {
             comodoNome: modalFoto.comodoNome,
             imagemBase64: await arquivoParaBase64(modalFoto.arquivo),
             mime: modalFoto.arquivo.type || "image/jpeg",
-            legenda: modalFoto.legenda.trim() || `Foto pericial de ${modalFoto.comodoNome}`,
+            legenda: modalFoto.legenda.trim() || `Foto de ${modalFoto.comodoNome}`,
             ...(gps ? { gps } : {}),
             avariaDetectada: modalFoto.avariaDetectada,
             ...(modalFoto.tipoAvaria ? { tipoAvaria: modalFoto.tipoAvaria } : {}),
           },
         }),
-        `Foto pericial anexada em ${modalFoto.comodoNome}.`,
+        `Foto anexada em ${modalFoto.comodoNome}.`,
       );
       if (ok) setModalFoto(null);
     } catch {
@@ -366,7 +367,7 @@ export function VistoriaImoveisApp() {
     try {
       const ok = await acao(
         chamar(`/api/locacao/vistorias/${aberta.id}/vistoria-automatica`, { corpo: {} }),
-        "Vistoria automática por IA concluída com laudo técnico e escore pericial!",
+        "Resumo automático gerado pelas regras (estado e anotações; as fotos não são analisadas).",
       );
       if (ok && aberta) await abrir(aberta.id);
     } finally {
@@ -381,7 +382,7 @@ export function VistoriaImoveisApp() {
     try {
       const ok = await acao(
         chamar(`/api/locacao/vistorias/${aberta.id}/comparar-imagens`, { corpo: {} }),
-        "Comparativo pericial de Entrada x Saída gerado com distinção de desgaste natural (Lei 8.245/91)!",
+        "Comparativo de Entrada x Saída gerado (sugestão por regras, a confirmar pelo vistoriador).",
       );
       if (ok && aberta) await abrir(aberta.id);
     } finally {
@@ -445,8 +446,8 @@ export function VistoriaImoveisApp() {
         <div>
           <h1>Gestão de Vistorias de Imóveis</h1>
           <p>
-            Vistoria inteligente com fotos periciais e observações, análise técnica e escore por IA, comparador de
-            desgaste natural (Lei 8.245/91), assinatura touch no celular e assinatura do laudo (PAdES quando há
+            Vistoria com fotos e observações por cômodo, resumo automático por regras, comparativo de entrada e saída
+            (sugestão a confirmar pelo vistoriador), assinatura touch no celular e assinatura do laudo (PAdES quando há
             certificado da empresa).
           </p>
         </div>
@@ -724,7 +725,7 @@ export function VistoriaImoveisApp() {
             </div>
           )}
 
-          {/* Botões Operacionais de Perícia IA e Comparativo */}
+          {/* Resumo automático e comparativo */}
           <div className="op-acoes" style={{ marginTop: "4px" }}>
             <button
               type="button"
@@ -732,7 +733,7 @@ export function VistoriaImoveisApp() {
               disabled={processandoIa}
               onClick={() => void executarVistoriaAutomaticaIa()}
             >
-              {processandoIa ? "Processando IA…" : "🤖 Executar Vistoria Automática com IA"}
+              {processandoIa ? "Gerando resumo…" : "Gerar resumo automático"}
             </button>
 
             {aberta.tipoVistoria === "saida" && (
@@ -771,12 +772,12 @@ export function VistoriaImoveisApp() {
             </button>
           </div>
 
-          {/* Box de Vistoria Automática por IA */}
+          {/* Resumo automático por regras */}
           {aberta.laudoIa && (
             <div className="op-box-ia">
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <strong style={{ color: "#166534", fontSize: "1.05rem" }}>
-                  🤖 Laudo Pericial de Visão Computacional (IA)
+                  Resumo automático por regras (as fotos não são analisadas)
                 </strong>
                 <span
                   style={{
@@ -788,7 +789,7 @@ export function VistoriaImoveisApp() {
                     fontSize: "0.95rem",
                   }}
                 >
-                  Escore Geral de Conservação: {aberta.laudoIa.escoreGeral.toFixed(1)} / 10
+                  Nota sugerida: {aberta.laudoIa.escoreGeral.toFixed(1)} / 10
                 </span>
               </div>
               <p style={{ margin: "6px 0 8px", fontSize: "0.9rem", color: "#334155" }}>{aberta.laudoIa.parecerGeral}</p>
@@ -818,7 +819,7 @@ export function VistoriaImoveisApp() {
             </div>
           )}
 
-          {/* Box de Comparativo Pericial Entrada vs Saída */}
+          {/* Comparativo Entrada vs Saída */}
           {aberta.comparativoEntradaSaida && (
             <div
               style={{
@@ -830,7 +831,7 @@ export function VistoriaImoveisApp() {
               }}
             >
               <strong style={{ color: "#0f766e", fontSize: "1rem" }}>
-                ⚖️ Parecer Pericial de Confronto Entrada vs. Saída (Lei 8.245/1991, Art. 23, III)
+                Comparativo Entrada x Saída: sugestão por regras (referência: Lei 8.245/1991, Art. 23, III)
               </strong>
               <p style={{ margin: "6px 0 10px", fontSize: "0.88rem", color: "#334155" }}>
                 {aberta.comparativoEntradaSaida.resumoJuridico}
@@ -842,7 +843,7 @@ export function VistoriaImoveisApp() {
                       <th>Cômodo</th>
                       <th>Estado Entrada</th>
                       <th>Estado Saída</th>
-                      <th>Diagnóstico Pericial</th>
+                      <th>Sugestão</th>
                       <th>Classificação Legal</th>
                     </tr>
                   </thead>
@@ -900,7 +901,7 @@ export function VistoriaImoveisApp() {
                 <tr>
                   <th>Cômodo</th>
                   <th>Estado Geral</th>
-                  <th>Fotos Periciais</th>
+                  <th>Fotos</th>
                   <th />
                 </tr>
               </thead>
@@ -987,7 +988,7 @@ export function VistoriaImoveisApp() {
           {aberta.comodos.some((c) => c.fotos.length > 0) && (
             <div style={{ marginTop: "14px" }}>
               <strong style={{ fontSize: "0.95rem", color: "#334155" }}>
-                📸 Acervo Fotográfico Pericial (com Observação por Foto e Cômodo):
+                📸 Fotos da vistoria (com observação por foto e cômodo):
               </strong>
               <div className="op-galeria-fotos">
                 {aberta.comodos.flatMap((c) =>
@@ -1245,7 +1246,7 @@ export function VistoriaImoveisApp() {
                     gap: "8px",
                   }}
                 >
-                  <span>📸</span> Registro Fotográfico Pericial
+                  <span>📸</span> Registro fotográfico
                 </h2>
                 <p style={{ margin: "4px 0 0", fontSize: "0.82rem", color: "#64748b" }}>
                   Cômodo: <strong style={{ color: "#C6A15B" }}>{modalFoto.comodoNome}</strong> · Imóvel{" "}
@@ -1286,7 +1287,7 @@ export function VistoriaImoveisApp() {
                     color: "#1e293b",
                   }}
                 >
-                  Captura de Imagem Pericial:
+                  Captura da foto:
                 </span>
 
                 {/* Se câmera ativa: Stream de Vídeo */}
@@ -1403,7 +1404,7 @@ export function VistoriaImoveisApp() {
                     >
                       <img
                         src={previewFotoBase64}
-                        alt="Preview Pericial"
+                        alt="Prévia da foto"
                         style={{ width: "100%", maxHeight: "220px", objectFit: "contain", background: "#000" }}
                       />
                       <span
