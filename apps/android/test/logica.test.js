@@ -15,6 +15,8 @@ import {
   problemaPin,
   registrarFalhaPin,
   resumoFila,
+  resultadoSincronizacao,
+  tamanhoRegistro,
   separarPorAutor,
   simular,
   validarCaptacao,
@@ -171,5 +173,21 @@ describe("modo offline com PIN (C05)", () => {
     expect(r.meus.map((x) => x.id)).toEqual([1]);
     expect(r.deOutros.map((x) => x.id)).toEqual([2]);
     expect(r.semAutor.map((x) => x.id)).toEqual([3]);
+  });
+});
+
+describe("fila de campo", () => {
+  it("conta bytes inclusive em texto acentuado", () => {
+    const registro = { observacao: "cômodo" };
+    expect(tamanhoRegistro(registro)).toBe(Buffer.byteLength(JSON.stringify(registro)));
+  });
+
+  it("só confirma uma resposta reconhecida para o próprio registro", () => {
+    const gravado = { id: "a", situacao: "gravado" };
+    expect(resultadoSincronizacao([gravado], "a")).toEqual(gravado);
+    expect(resultadoSincronizacao([gravado], "b")).toBeNull();
+    expect(resultadoSincronizacao([gravado, gravado], "a")).toBeNull();
+    expect(resultadoSincronizacao([{ id: "a", situacao: "inesperada" }], "a")).toBeNull();
+    expect(resultadoSincronizacao(undefined, "a")).toBeNull();
   });
 });
