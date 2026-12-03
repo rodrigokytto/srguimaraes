@@ -275,9 +275,11 @@ export default function Usuarios() {
   }
 
   function getIniciais(nome: string): string {
-    const partes = nome.trim().split(" ");
-    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+    const partes = nome.trim().split(/\s+/).filter(Boolean);
+    const primeira = partes[0] ?? "";
+    if (partes.length <= 1) return primeira.slice(0, 2).toUpperCase();
+    const ultima = partes[partes.length - 1] ?? "";
+    return ((primeira[0] ?? "") + (ultima[0] ?? "")).toUpperCase();
   }
 
   return (
