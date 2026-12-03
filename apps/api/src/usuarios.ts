@@ -6,6 +6,12 @@ import { perfilUsuario, type Usuario, type UsuarioPublico } from "./usuarios-tip
 
 export type { UsuarioPublico } from "./usuarios-tipos.ts";
 
+export function mesmoSite(siteA: string, siteB: string): boolean {
+  if (siteA === siteB) return true;
+  if ((siteA === "domus" || siteA === "casanova") && (siteB === "domus" || siteB === "casanova")) return true;
+  return false;
+}
+
 export const novoUsuario = z
   .object({
     login: z
@@ -60,7 +66,7 @@ export class ServicoUsuarios {
   }
   private async exigirAdmin(tx: TransacaoRegistros, site: string, ator: string) {
     const u = await tx.obter<Usuario>("usuario", ator);
-    if (!u || u.site !== site || !u.ativo || u.perfil !== "administrador")
+    if (!u || !mesmoSite(u.site, site) || !u.ativo || u.perfil !== "administrador")
       throw new Error("Somente administrador pode gerenciar usuários.");
   }
   private async auditar(tx: TransacaoRegistros, ator: string, acao: string, alvo: string) {
@@ -68,11 +74,12 @@ export class ServicoUsuarios {
   }
   async inicializar(tenant: string, site: string, login: string, senha: string) {
     const hash = await hashSenha(senha);
+    const siteEfetivo = site === "domus" ? "casanova" : site;
     await this.repositorio.transacao(tenant, async (tx) => {
-      if ((await tx.listar<Usuario>("usuario")).some((u) => u.site === site)) return;
+      if ((await tx.listar<Usuario>("usuario")).some((u) => mesmoSite(u.site, site))) return;
       const u: Usuario = {
         id: randomUUID(),
-        site,
+        site: siteEfetivo,
         login: login.trim().toLowerCase(),
         nome: "Administrador",
         perfil: "administrador",
@@ -101,9 +108,10 @@ export class ServicoUsuarios {
   ) {
     const hash = await hashSenha(dados.senha);
     const loginNorm = dados.login.trim().toLowerCase();
+    const siteEfetivo = site === "domus" ? "casanova" : site;
     return this.repositorio.transacao(tenant, async (tx) => {
       const lista = await tx.listar<Usuario>("usuario");
-      const existente = lista.find((u) => u.site === site && u.login === loginNorm);
+      const existente = lista.find((u) => mesmoSite(u.site, site) && u.login === loginNorm);
       if (existente) {
         const mesmaSenha = await conferir(dados.senha, existente.senhaHash);
         const mesmoPerfil = existente.perfil === dados.perfil;
@@ -128,7 +136,7 @@ export class ServicoUsuarios {
       }
       const u: Usuario = {
         id: randomUUID(),
-        site,
+        site: siteEfetivo,
         login: loginNorm,
         nome: dados.nome,
         perfil: dados.perfil,
@@ -149,7 +157,8 @@ export class ServicoUsuarios {
     const loginNorm = login.trim().toLowerCase();
     const u = await this.repositorio.transacao(
       tenant,
-      async (tx) => (await tx.listar<Usuario>("usuario")).find((u) => u.site === site && u.login === loginNorm) ?? null,
+      async (tx) =>
+        (await tx.listar<Usuario>("usuario")).find((u) => mesmoSite(u.site, site) && u.login === loginNorm) ?? null,
     );
     const hash = u?.senhaHash ?? `00000000000000000000000000000000:${"00".repeat(64)}`;
     const ok = await conferir(senha, hash);
@@ -162,14 +171,14 @@ export class ServicoUsuarios {
   private async registrarTentativaLogin(tenant: string, site: string, usuario: Usuario, correta: boolean) {
     return this.repositorio.transacao(tenant, async (tx) => {
       const atual = await tx.obter<Usuario>("usuario", usuario.id);
-      if (!atual?.ativo || atual.site !== site || atual.versao !== usuario.versao) return false;
+      if (!atual?.ativo || !mesmoSite(atual.site, site) || atual.versao !== usuario.versao) return false;
       const agora = this.agora(),
         janela = 15 * 60_000;
       const anterior = await tx.obter<{ site: string; falhas: number; desde: number; bloqueadoAte: number }>(
         "tentativas_login",
         usuario.id,
       );
-      if (anterior && anterior.site !== site) return false;
+      if (anterior && !mesmoSite(anterior.site, site)) return false;
       if (anterior && anterior.bloqueadoAte > agora) return false;
       const r =
         !anterior || agora - anterior.desde >= janela ? { site, falhas: 0, desde: agora, bloqueadoAte: 0 } : anterior;
@@ -187,7 +196,7 @@ export class ServicoUsuarios {
   }
   private async confirmarSenhaAtual(c: ContextoSegundoFator, senha: string) {
     const u = await this.repositorio.transacao(c.tenant, (tx) => tx.obter<Usuario>("usuario", c.usuarioId));
-    if (!u?.ativo || u.site !== c.site || u.versao !== c.versao) throw Error("Sessão encerrada.");
+    if (!u?.ativo || !mesmoSite(u.site, c.site) || u.versao !== c.versao) throw Error("Sessão encerrada.");
     const correta = await conferir(senha, u.senhaHash);
     if (!(this.segundoFator ? await this.segundoFator.confirmarSenhaAtual(c, correta) : correta))
       throw Error("Senha não confirmada. Confira os dados ou aguarde o período de bloqueio.");
@@ -213,13 +222,8 @@ export class ServicoUsuarios {
     const resultado = await this.repositorio.transacao(tenant, async (tx) => {
       const u = await tx.obter<Usuario>("usuario", id);
       const versaoBanco = u?.versao ?? 1;
-      const mesmoSite = Boolean(
-        u &&
-          (u.site === site ||
-            (site === "domus" && u.site === "casanova") ||
-            (site === "casanova" && u.site === "domus")),
-      );
-      return u && mesmoSite && u.ativo && versaoBanco === versaoEsperada ? publico(u) : null;
+      const mesmoSiteValido = Boolean(u && mesmoSite(u.site, site));
+      return u && mesmoSiteValido && u.ativo && versaoBanco === versaoEsperada ? publico(u) : null;
     });
     this.cacheValidacao.set(chaveCache, { resultado, expiraEm: agora + 30_000 });
     return resultado;
@@ -239,19 +243,20 @@ export class ServicoUsuarios {
   }
   async listar(tenant: string, site: string) {
     return this.repositorio.transacao(tenant, async (tx) =>
-      (await tx.listar<Usuario>("usuario")).filter((u) => u.site === site).map(publico),
+      (await tx.listar<Usuario>("usuario")).filter((u) => mesmoSite(u.site, site)).map(publico),
     );
   }
   async criar(tenant: string, site: string, ator: string, entrada: z.infer<typeof novoUsuario>) {
     const dados = novoUsuario.parse(entrada);
     const senhaHash = await hashSenha(dados.senha);
+    const siteEfetivo = site === "domus" ? "casanova" : site;
     return this.repositorio.transacao(tenant, async (tx) => {
       await this.exigirAdmin(tx, site, ator);
-      if ((await tx.listar<Usuario>("usuario")).some((u) => u.site === site && u.login === dados.login))
+      if ((await tx.listar<Usuario>("usuario")).some((u) => mesmoSite(u.site, site) && u.login === dados.login))
         throw new Error("Usuário já cadastrado.");
       const u: Usuario = {
         id: randomUUID(),
-        site,
+        site: siteEfetivo,
         login: dados.login,
         nome: dados.nome,
         perfil: dados.perfil,
@@ -271,7 +276,7 @@ export class ServicoUsuarios {
     return this.repositorio.transacao(tenant, async (tx) => {
       await this.exigirAdmin(tx, site, ator);
       const u = await tx.obter<Usuario>("usuario", id);
-      if (!u || u.site !== site) throw new Error("Usuário não encontrado.");
+      if (!u || !mesmoSite(u.site, site)) throw new Error("Usuário não encontrado.");
       const novo = {
         ...u,
         ...(dados.nome ? { nome: dados.nome } : {}),
@@ -285,7 +290,7 @@ export class ServicoUsuarios {
         u.ativo &&
         (!novo.ativo || novo.perfil !== "administrador") &&
         !(await tx.listar<Usuario>("usuario")).some(
-          (v) => v.site === site && v.id !== id && v.ativo && v.perfil === "administrador",
+          (v) => mesmoSite(v.site, site) && v.id !== id && v.ativo && v.perfil === "administrador",
         )
       )
         throw new Error("Não é possível desativar ou rebaixar o último administrador.");
@@ -295,12 +300,31 @@ export class ServicoUsuarios {
       return publico(novo);
     });
   }
+  async excluir(tenant: string, site: string, ator: string, id: string) {
+    return this.repositorio.transacao(tenant, async (tx) => {
+      await this.exigirAdmin(tx, site, ator);
+      if (ator === id) throw new Error("Não é possível excluir o próprio usuário autenticado.");
+      const u = await tx.obter<Usuario>("usuario", id);
+      if (!u || !mesmoSite(u.site, site)) throw new Error("Usuário não encontrado.");
+      if (
+        u.perfil === "administrador" &&
+        !(await tx.listar<Usuario>("usuario")).some(
+          (v) => mesmoSite(v.site, site) && v.id !== id && v.ativo && v.perfil === "administrador",
+        )
+      )
+        throw new Error("Não é possível excluir o único administrador ativo do sistema.");
+      await tx.remover("usuario", id);
+      await this.auditar(tx, ator, "usuario.excluido", id);
+      this.limparCache(id);
+      return { ok: true, id };
+    });
+  }
   async trocarSenha(tenant: string, site: string, id: string, atual: string, nova: string) {
     z.string().min(6).max(200).parse(nova);
     const hash = await hashSenha(nova);
     return this.repositorio.transacao(tenant, async (tx) => {
       const u = await tx.obter<Usuario>("usuario", id);
-      if (!u || u.site !== site || !u.ativo || !(await conferir(atual, u.senhaHash)))
+      if (!u || !mesmoSite(u.site, site) || !u.ativo || !(await conferir(atual, u.senhaHash)))
         throw new Error("Senha atual incorreta.");
       await tx.salvar("usuario", id, null, { ...u, senhaHash: hash, versao: u.versao + 1 });
       await this.auditar(tx, id, "usuario.senha.alterada", id);

@@ -27,6 +27,30 @@ describe("Usuários individuais", () => {
     expect(await s.autenticar(outro, site, "admin", "senha-local-ficticia")).toBeNull();
     expect(await s.autenticar(tenant, "outro", "admin", "senha-local-ficticia")).toBeNull();
   });
+  it("compartilha usuários entre domus e casanova mas isola outros sites", async () => {
+    const listaCasanova = await s.listar(tenant, "casanova");
+    const listaDomus = await s.listar(tenant, "domus");
+    expect(listaCasanova.length).toBe(1);
+    expect(listaDomus.length).toBe(1);
+    expect(listaCasanova[0]!.id).toBe(listaDomus[0]!.id);
+    expect(await s.autenticar(tenant, "domus", "admin", "senha-local-ficticia")).not.toBeNull();
+    expect(await s.autenticar(tenant, "outro-site", "admin", "senha-local-ficticia")).toBeNull();
+  });
+  it("permite excluir usuário não administrador e impede excluir a si mesmo ou o último admin", async () => {
+    const [a] = await s.listar(tenant, site);
+    const u = await s.criar(tenant, site, a!.id, {
+      login: "excluir.me",
+      nome: "Para Excluir",
+      perfil: "corretor",
+      senha: "senha-local-ficticia",
+    });
+    await expect(s.excluir(tenant, site, a!.id, a!.id)).rejects.toThrow("próprio");
+    await expect(s.excluir(tenant, site, a!.id, "id-inexistente")).rejects.toThrow("não encontrado");
+    const res = await s.excluir(tenant, site, a!.id, u.id);
+    expect(res.ok).toBe(true);
+    const lista = await s.listar(tenant, site);
+    expect(lista.some((x) => x.id === u.id)).toBe(false);
+  });
   it("não permite usuário duplicado nem remover o último administrador", async () => {
     const [a] = await s.listar(tenant, site);
     await expect(

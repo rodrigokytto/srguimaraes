@@ -1900,6 +1900,16 @@ app.patch<{ Params: { id: string } }>("/painel/usuarios/:id", async (req, reply)
     return reply.code(400).send({ erro: (e as Error).message });
   }
 });
+app.delete<{ Params: { id: string } }>("/painel/usuarios/:id", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  if (!s.permissoes.includes("acesso.gerenciar")) return reply.code(403).send({ erro: "Somente administrador." });
+  try {
+    return await usuarios.excluir(s.tenantId, s.site, s.usuarioId, req.params.id);
+  } catch (e) {
+    return reply.code(400).send({ erro: (e as Error).message });
+  }
+});
 app.post("/painel/minha-senha", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
   if (!s) return reply.code(401).send({ erro: "Entre novamente." });
