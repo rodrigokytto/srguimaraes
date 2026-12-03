@@ -81,7 +81,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [aba, setAba] = useState<Aba>(() => lerAbaUrl(abaInicial ?? "cobrancas")),
     [ativar, setAtivar] = useState(false),
     [aviso, setAviso] = useState(""),
-    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false);
+    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
+    [menuLateralAberto, setMenuLateralAberto] = useState(false);
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -314,15 +315,37 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         </Link>
         <div className="portal-topo-usuario">
           {painel ? (
-            <div className="portal-chip-usuario">
-              <span className="portal-avatar-letra">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</span>
-              <span className="portal-nome-usuario" title={painel.cliente.nome}>
-                {painel.cliente.nome.split(" ")[0]}
-              </span>
-              <button type="button" className="portal-btn-sair" onClick={sair} disabled={!!acao} title="Sair do portal">
-                Sair
+            <>
+              <button
+                type="button"
+                className="portal-btn-menu-hamburguer"
+                onClick={() => setMenuLateralAberto(true)}
+                title="Abrir menu de navegação lateral"
+                aria-label="Abrir menu de navegação lateral"
+              >
+                <span className="portal-hamburguer-linhas">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span className="portal-hamburguer-label">Menu</span>
               </button>
-            </div>
+              <div className="portal-chip-usuario">
+                <span className="portal-avatar-letra">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</span>
+                <span className="portal-nome-usuario" title={painel.cliente.nome}>
+                  {painel.cliente.nome.split(" ")[0]}
+                </span>
+                <button
+                  type="button"
+                  className="portal-btn-sair"
+                  onClick={sair}
+                  disabled={!!acao}
+                  title="Sair do portal"
+                >
+                  Sair
+                </button>
+              </div>
+            </>
           ) : (
             !emAppNativo() && (
               <Link to="/" className="portal-link-voltar">
@@ -332,6 +355,275 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           )}
         </div>
       </header>
+      {/* Menu Lateral Deslizante (Drawer Off-Canvas) */}
+      <div
+        className={`portal-drawer-container ${menuLateralAberto ? "aberto" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Menu Lateral do Cliente"
+      >
+        <div className="portal-drawer-backdrop" onClick={() => setMenuLateralAberto(false)} aria-hidden="true" />
+        <aside className="portal-drawer-painel">
+          <div className="portal-drawer-cabecalho">
+            <div className="portal-drawer-marca">
+              {site.marca.logoUrl ? (
+                <img src={site.marca.logoUrl} alt={site.marca.nome} style={{ height: 32, width: "auto" }} />
+              ) : (
+                <span style={{ fontSize: 20 }}>🏠</span>
+              )}
+              <div>
+                <strong>{site.marca.nome}</strong>
+                <span>Menu do Cliente</span>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="portal-drawer-fechar"
+              onClick={() => setMenuLateralAberto(false)}
+              aria-label="Fechar menu"
+            >
+              ✕
+            </button>
+          </div>
+
+          {painel && (
+            <div className="portal-drawer-usuario-card">
+              <div className="portal-drawer-avatar">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</div>
+              <div className="portal-drawer-usuario-info">
+                <strong>{painel.cliente.nome}</strong>
+                <span>{nomes[painel.cliente.papel] || "Cliente"} · Casa Nova</span>
+              </div>
+            </div>
+          )}
+
+          <nav className="portal-drawer-secoes" aria-label="Navegação Geral do Portal">
+            <div className="portal-drawer-grupo">
+              <span className="portal-drawer-grupo-titulo">Operação & Imóvel</span>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "vistorias" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("vistorias");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">📋</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Vistorias de Locação</strong>
+                  <small>Autovistoria, fotos e comparador</small>
+                </div>
+                {aba === "vistorias" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "contratos" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("contratos");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">📄</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Contratos Assinados</strong>
+                  <small>Instrumentos e termos digitais</small>
+                </div>
+                {aba === "contratos" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+            </div>
+
+            <div className="portal-drawer-grupo">
+              <span className="portal-drawer-grupo-titulo">Financeiro & Pagamentos</span>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "cobrancas" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("cobrancas");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">💳</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Boletos e Pagamentos</strong>
+                  <small>Pix Copia e Cola e 2ª via Sicredi</small>
+                </div>
+                {aba === "cobrancas" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "extrato" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("extrato");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">📊</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Extrato & Recibos</strong>
+                  <small>Histórico e recibos assinados</small>
+                </div>
+                {aba === "extrato" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "pendencias" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("pendencias");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">⚖️</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Pendências & Acordos</strong>
+                  <small>Negociação com desconto e parcelas</small>
+                </div>
+                {aba === "pendencias" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "declaracao" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("declaracao");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">📜</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Declaração de Quitação</strong>
+                  <small>Declaração anual (Lei 12.007/09)</small>
+                </div>
+                {aba === "declaracao" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "irpf" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("irpf");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">📑</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Informe IRPF</strong>
+                  <small>Rendimentos e retenções para Receita</small>
+                </div>
+                {aba === "irpf" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+            </div>
+
+            <div className="portal-drawer-grupo">
+              <span className="portal-drawer-grupo-titulo">Serviços & Relacionamento</span>
+              {!ehGama && (
+                <button
+                  type="button"
+                  className={`portal-drawer-item ${aba === "ordens_servico" ? "ativo" : ""}`}
+                  onClick={() => {
+                    setAba("ordens_servico");
+                    setMenuLateralAberto(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <span className="portal-drawer-item-icone">🔧</span>
+                  <div className="portal-drawer-item-conteudo">
+                    <strong>Resolve 360 (O.S.)</strong>
+                    <small>Manutenção técnica e reparos</small>
+                  </div>
+                  {aba === "ordens_servico" && <span className="portal-drawer-item-badge">Ativo</span>}
+                </button>
+              )}
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "credito" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("credito");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">🏦</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Financiamento Corban</strong>
+                  <small>Simulação Caixa e carta de crédito</small>
+                </div>
+                {aba === "credito" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "atendimento" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("atendimento");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">💬</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Atendimento & Protocolos</strong>
+                  <small>Suporte direto e chamados abertos</small>
+                </div>
+                {aba === "atendimento" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+            </div>
+
+            <div className="portal-drawer-grupo">
+              <span className="portal-drawer-grupo-titulo">Conta & Aplicativos</span>
+              <button
+                type="button"
+                className={`portal-drawer-item ${aba === "acesso" ? "ativo" : ""}`}
+                onClick={() => {
+                  setAba("acesso");
+                  setMenuLateralAberto(false);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              >
+                <span className="portal-drawer-item-icone">👤</span>
+                <div className="portal-drawer-item-conteudo">
+                  <strong>Meu Acesso & Senha</strong>
+                  <small>Segurança, senha e dados da conta</small>
+                </div>
+                {aba === "acesso" && <span className="portal-drawer-item-badge">Ativo</span>}
+              </button>
+              {!emAppNativo() && (
+                <button
+                  type="button"
+                  className="portal-drawer-item"
+                  onClick={() => {
+                    setMostrarPwasIphone(true);
+                    setMenuLateralAberto(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  <span className="portal-drawer-item-icone">📱</span>
+                  <div className="portal-drawer-item-conteudo">
+                    <strong>Aplicativos (iPhone & Android)</strong>
+                    <small>Instalação PWA e download APK</small>
+                  </div>
+                </button>
+              )}
+            </div>
+          </nav>
+
+          <div className="portal-drawer-rodape">
+            <button
+              type="button"
+              className="portal-drawer-btn-sair"
+              onClick={() => {
+                setMenuLateralAberto(false);
+                sair();
+              }}
+            >
+              Sair da Conta
+            </button>
+            <small>© {site.marca.nome} · Plataforma Kytto</small>
+          </div>
+        </aside>
+      </div>
       <main className="portal-conteudo">
         <Mensagem texto={aviso} />
         {mostrarPwasIphone && !emAppNativo() && (
@@ -569,23 +861,63 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 </div>
               </>
             )}
-            <nav className="portal-abas" aria-label="Seções do portal">
-              {abasDisponiveis.map(([id, nome]) => (
+            <div className="portal-barra-secoes">
+              <div className="portal-seletor-dropdown-mobile">
                 <button
-                  key={id}
                   type="button"
-                  aria-current={aba === id ? "page" : undefined}
-                  onClick={() => {
-                    setAba(id);
-                    setInstrumento(null);
-                    setErro("");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
+                  className="portal-btn-seletor-menu"
+                  onClick={() => setMenuLateralAberto(true)}
+                  aria-label="Abrir todas as seções no menu lateral"
                 >
-                  {nome}
+                  <span className="portal-btn-seletor-icone">☰</span>
+                  <div className="portal-btn-seletor-rotulo">
+                    <span className="portal-btn-seletor-mini">Menu Lateral & Seções</span>
+                    <strong className="portal-btn-seletor-nome">
+                      {abasDisponiveis.find(([id]) => id === aba)?.[1] || "Menu do Portal"}
+                    </strong>
+                  </div>
+                  <span className="portal-btn-seletor-seta">▾</span>
                 </button>
-              ))}
-            </nav>
+              </div>
+
+              <nav className="portal-abas-scroll" aria-label="Seções do portal">
+                {abasDisponiveis.map(([id, nome]) => {
+                  const iconesAba: Record<string, string> = {
+                    vistorias: "📋",
+                    cobrancas: "💳",
+                    extrato: "📊",
+                    contratos: "📄",
+                    ordens_servico: "🔧",
+                    pendencias: "⚖️",
+                    declaracao: "📜",
+                    irpf: "📑",
+                    atendimento: "💬",
+                    credito: "🏦",
+                    acesso: "👤",
+                  };
+                  const icone = iconesAba[id] || "📌";
+                  const tituloLimpo = nome.replace(/^[^\w\s]+\s*/, "");
+                  const ehAtivo = aba === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`portal-chip-aba ${ehAtivo ? "ativo" : ""}`}
+                      aria-current={ehAtivo ? "page" : undefined}
+                      onClick={() => {
+                        setAba(id);
+                        setInstrumento(null);
+                        setErro("");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      <span className="portal-chip-icone">{icone}</span>
+                      <span className="portal-chip-texto">{tituloLimpo}</span>
+                    </button>
+                  );
+                })}
+              </nav>
+            </div>
             {aba === "cobrancas" && (
               <section className="portal-card">
                 <div className="portal-titulo">
@@ -1827,6 +2159,26 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               <span>PWAs & APK</span>
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setMenuLateralAberto(true)}
+            style={{
+              background: "none",
+              border: "none",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "2px",
+              color: menuLateralAberto ? corPrimaria : "#64748b",
+              fontWeight: menuLateralAberto ? 800 : 600,
+              fontSize: "11px",
+              cursor: "pointer",
+            }}
+            title="Abrir menu lateral completo"
+          >
+            <span style={{ fontSize: "18px" }}>☰</span>
+            <span>Menu</span>
+          </button>
         </nav>
       )}
       {/* Modal Certificado de Crédito Aprovado */}
