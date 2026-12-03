@@ -15,6 +15,7 @@ import {
   Layers,
   MessageCircle,
   Percent,
+  Printer,
   Search,
   ShieldCheck,
   Sliders,
@@ -325,8 +326,8 @@ export function Consorcios() {
   const [tipoLanceCalculo, setTipoLanceCalculo] = useState<"embutido" | "livre" | "fgts" | "misto">("embutido");
 
   // Modal de Proposta Executiva Oficial
-  const [_modalPropostaPublicaAberta, setModalPropostaPublicaAberta] = useState(false);
-  const [_propostaPublicaSelecionada, setPropostaPublicaSelecionada] = useState<{
+  const [modalPropostaPublicaAberta, setModalPropostaPublicaAberta] = useState(false);
+  const [propostaPublicaSelecionada, setPropostaPublicaSelecionada] = useState<{
     administradora: RegraAdministradora;
     resultado: import("../types/consorcio").SimulacaoResultado;
   } | null>(null);
@@ -1455,6 +1456,288 @@ export function Consorcios() {
                 className="consorcios-btn-modal-wpp"
               >
                 <MessageCircle size={16} /> Solicitar Proposta Oficial via WhatsApp
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL OFICIAL DE PROPOSTA EXECUTIVA A4 */}
+      {modalPropostaPublicaAberta && propostaPublicaSelecionada && (
+        <div className="consorcios-modal-backdrop" onClick={() => setModalPropostaPublicaAberta(false)}>
+          <div className="consorcios-modal-proposta-a4" onClick={(e) => e.stopPropagation()}>
+            <div className="consorcios-modal-proposta-cabecalho">
+              <div>
+                <span
+                  style={{
+                    background: "#0e1217",
+                    color: "#dfbe7a",
+                    fontSize: "11px",
+                    fontWeight: "800",
+                    padding: "4px 8px",
+                    borderRadius: "4px",
+                    letterSpacing: "0.05em",
+                    textTransform: "uppercase",
+                  }}
+                >
+                  Proposta Executiva Oficial · A4
+                </span>
+                <h3 style={{ margin: "6px 0 0 0", fontSize: "18px", color: "#ffffff", fontWeight: "800" }}>
+                  Gama Patrimonial · Mesa de Consórcios
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="consorcios-modal-close-btn"
+                onClick={() => setModalPropostaPublicaAberta(false)}
+                title="Fechar Proposta"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="consorcios-modal-proposta-corpo">
+              {/* Cabeçalho Pericial */}
+              <div
+                style={{
+                  borderBottom: "2px solid #c6a15b",
+                  paddingBottom: "16px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                }}
+              >
+                <div>
+                  <h4 style={{ margin: 0, fontSize: "16px", fontWeight: "800", color: "#0e1217" }}>
+                    PROPOSTA OFICIAL DE CONSÓRCIO ESTRUTURADO
+                  </h4>
+                  <div style={{ fontSize: "12px", color: "#64748b", marginTop: "4px" }}>
+                    Chancela: <strong>GAMA PATRIMONIAL NEGÓCIOS IMOBILIÁRIOS</strong> · CRECI 12.345-J
+                  </div>
+                  <div style={{ fontSize: "12px", color: "#64748b" }}>
+                    Emissão: <strong>{new Date().toLocaleDateString("pt-BR")}</strong> · Validade:{" "}
+                    <strong>10 dias corridos</strong>
+                  </div>
+                </div>
+
+                <div
+                  style={{
+                    background: "#faf6ee",
+                    border: "1px solid #dfbe7a",
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    textAlign: "right",
+                  }}
+                >
+                  <div style={{ fontSize: "11px", color: "#8a6d2b", fontWeight: "700" }}>ADMINISTRADORA</div>
+                  <div style={{ fontSize: "14px", fontWeight: "800", color: "#0e1217" }}>
+                    {propostaPublicaSelecionada.administradora.nome}
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#64748b" }}>
+                    BACEN {propostaPublicaSelecionada.administradora.codigoBacen || "Autorizada"}
+                  </div>
+                </div>
+              </div>
+
+              {/* Tabela de Dados Contratuais da Proposta */}
+              <div>
+                <h5 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: "800", color: "#0e1217" }}>
+                  1. PARÂMETROS FINANCEIROS DA COTA
+                </h5>
+                <table className="consorcios-tabela-proposta">
+                  <tbody>
+                    <tr>
+                      <td>
+                        <strong>Crédito Contratado:</strong>
+                      </td>
+                      <td>
+                        <strong>{formatarMoeda(valorCredito)}</strong>
+                      </td>
+                      <td>
+                        <strong>Segmento:</strong>
+                      </td>
+                      <td>{categoria.replace("_", " ").toUpperCase()}</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Prazo Total:</strong>
+                      </td>
+                      <td>
+                        {prazoMeses} meses ({(prazoMeses / 12).toFixed(1)} anos)
+                      </td>
+                      <td>
+                        <strong>Taxa Adm Total:</strong>
+                      </td>
+                      <td>{propostaPublicaSelecionada.administradora.taxaAdmMediaPct.toFixed(2)}%</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Fundo de Reserva:</strong>
+                      </td>
+                      <td>{propostaPublicaSelecionada.administradora.fundoReservaPct.toFixed(2)}%</td>
+                      <td>
+                        <strong>Modalidade:</strong>
+                      </td>
+                      <td>
+                        {modalidade === "integral"
+                          ? "Parcela Integral"
+                          : modalidade === "reduzida_70"
+                            ? "Reduzida 70%"
+                            : "Meia Parcela 50%"}
+                      </td>
+                    </tr>
+                    <tr style={{ background: "#faf6ee" }}>
+                      <td>
+                        <strong>Parcela Mensal Atual:</strong>
+                      </td>
+                      <td colSpan={3} style={{ fontSize: "16px", color: "#a88440", fontWeight: "900" }}>
+                        {formatarMoeda(
+                          modalidade === "integral"
+                            ? propostaPublicaSelecionada.resultado.parcelaIntegralMensal
+                            : propostaPublicaSelecionada.resultado.parcelaReduzidaMensal ||
+                                propostaPublicaSelecionada.resultado.parcelaIntegralMensal,
+                        )}
+                        /mês
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              {/* Inteligência de Lances */}
+              <div>
+                <h5 style={{ margin: "0 0 8px 0", fontSize: "14px", fontWeight: "800", color: "#0e1217" }}>
+                  2. ESTRATÉGIA DE LANCES & ANTECIPAÇÃO DE CONTEMPLAÇÃO
+                </h5>
+                <div
+                  style={{
+                    background: "#0e1217",
+                    color: "#ffffff",
+                    borderRadius: "10px",
+                    padding: "16px",
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                    gap: "12px",
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>LANCE SIMULADO ({percentualLance}%):</div>
+                    <div style={{ fontSize: "15px", fontWeight: "800", color: "#dfbe7a" }}>
+                      {formatarMoeda(calculoLanceInteligente.valorLanceTotal)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>DESEMBOLSO DO BOLSO:</div>
+                    <div style={{ fontSize: "15px", fontWeight: "800", color: "#ffffff" }}>
+                      {formatarMoeda(calculoLanceInteligente.valorDesembolsoDinheiro)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>CRÉDITO LÍQUIDO NA MÃO:</div>
+                    <div style={{ fontSize: "15px", fontWeight: "800", color: "#dfbe7a" }}>
+                      {formatarMoeda(calculoLanceInteligente.creditoLiquidoRecebido)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: "11px", color: "#94a3b8" }}>NOVA PARCELA PÓS-LANCE:</div>
+                    <div style={{ fontSize: "15px", fontWeight: "800", color: "#ffffff" }}>
+                      {formatarMoeda(calculoLanceInteligente.novaParcelaEstimada)}/mês
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Comparativo de Economia */}
+              <div
+                style={{
+                  background: "#fafaf9",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "10px",
+                  padding: "14px 18px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "12px", color: "#64748b", fontWeight: "700" }}>
+                    ECONOMIA ESTIMADA VS BANCOS
+                  </div>
+                  <div style={{ fontSize: "18px", fontWeight: "900", color: "#0e1217", marginTop: "2px" }}>
+                    +
+                    {formatarMoeda(
+                      propostaPublicaSelecionada.resultado.comparativoFinanciamento.economiaConsorcioValor,
+                    )}
+                  </div>
+                </div>
+                <div style={{ textAlign: "right", fontSize: "12px", color: "#64748b", maxWidth: "340px" }}>
+                  Você economiza{" "}
+                  <strong>
+                    {propostaPublicaSelecionada.resultado.comparativoFinanciamento.economiaConsorcioPercentual.toFixed(
+                      1,
+                    )}
+                    %
+                  </strong>{" "}
+                  do custo total se comparado ao financiamento bancário com juros compostos.
+                </div>
+              </div>
+
+              {/* Validação Institucional */}
+              <div
+                style={{
+                  borderTop: "1px solid #f1f5f9",
+                  paddingTop: "14px",
+                  fontSize: "11px",
+                  color: "#94a3b8",
+                  lineHeight: "1.6",
+                }}
+              >
+                * Documento emitido para fins de simulação e planejamento patrimonial. A contemplação ocorre
+                exclusivamente por sorteio pela Loteria Federal ou lance vencedor nas assembleias mensais da
+                administradora homologada pelo Banco Central do Brasil.
+              </div>
+            </div>
+
+            <div
+              className="consorcios-modal-proposta-rodape"
+              style={{
+                padding: "18px 28px",
+                background: "#f8fafc",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                gap: "10px",
+                justifyContent: "flex-end",
+              }}
+            >
+              <button
+                type="button"
+                className="consorcios-btn-secundario"
+                onClick={() => setModalPropostaPublicaAberta(false)}
+              >
+                Fechar
+              </button>
+              <button type="button" className="consorcios-btn-principal" onClick={() => window.print()}>
+                <Printer size={16} />
+                Imprimir Proposta A4 (PDF)
+              </button>
+              <a
+                href={`https://wa.me/${wppNumero.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `Olá! Recebi a Proposta Oficial de Consórcio da Gama Patrimonial para o crédito de ${formatarMoeda(valorCredito)} na administradora ${propostaPublicaSelecionada.administradora.nome} com parcela de ${formatarMoeda(propostaPublicaSelecionada.resultado.parcelaIntegralMensal)}/mês e gostaria de dar andamento.`,
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="consorcios-btn-principal"
+                style={{
+                  background: "#0e1217",
+                  color: "#dfbe7a",
+                  textDecoration: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <MessageCircle size={16} />
+                Confirmar via WhatsApp
               </a>
             </div>
           </div>
