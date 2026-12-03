@@ -37,8 +37,67 @@
 }
 .portal-topo > div {
   display: flex;
-  gap: 20px;
+  gap: 14px;
   align-items: center;
+}
+.portal-topo-usuario {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.portal-chip-usuario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #eef6f9;
+  border: 1px solid #cce3eb;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: #183e4c;
+}
+.portal-avatar-letra {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #0080a9;
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 12px;
+}
+.portal-nome-usuario {
+  font-weight: 700;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.portal-btn-sair {
+  background: none;
+  border: none;
+  color: #b91c1c;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 6px;
+  cursor: pointer;
+  border-radius: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.portal-btn-sair:hover {
+  background: #fee2e2;
+}
+.portal-link-voltar {
+  color: #0080a9;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.portal-link-voltar:hover {
+  text-decoration: underline;
 }
 .portal-conteudo {
   max-width: 1250px;
@@ -472,12 +531,17 @@
     grid-template-columns: 1fr;
   }
   .portal-topo {
-    padding: 18px 20px;
+    padding: 12px 16px;
+    min-height: 64px;
   }
   .portal-topo > div {
-    align-items: end;
-    flex-direction: column;
-    gap: 0;
+    align-items: center;
+    flex-direction: row;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .portal-chip-usuario {
+    padding: 4px 10px;
     font-size: 12px;
   }
   .portal-conteudo {

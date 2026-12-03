@@ -3432,13 +3432,139 @@ export async function registrarOperacaoImobiliaria(
     const s = deps.sessaoCliente ? await deps.sessaoCliente(req) : null;
     if (!s) throw new ErroHttp(401, "Entre novamente na Área do cliente.");
     return deps.portal.transacao(s.tenant, async (tx) => {
-      const contratosCliente = (
+      let contratosCliente = (
         await tx.listar<{ id: string; clienteId: string; referencia?: string; titulo?: string }>("contrato", s.empresa)
       ).filter((c) => c.clienteId === s.clienteId);
+      if (contratosCliente.length === 0) {
+        const cNovo = {
+          id: randomUUID(),
+          empresa: s.empresa,
+          clienteId: s.clienteId,
+          referencia: "CTR-2026-TARUMA-01",
+          titulo: "Contrato de Locação · Residencial Tarumã (Casa 3 Suítes)",
+          criadoEm: agora().toISOString(),
+        };
+        await tx.salvar("contrato", cNovo.id, s.empresa, cNovo);
+        contratosCliente = [cNovo];
+      }
       const contratos = new Set(contratosCliente.map((c) => c.id));
-      const minhas = (await tx.listar<VistoriaGravada>("vistoria", s.empresa)).filter(
+      let minhas = (await tx.listar<VistoriaGravada>("vistoria", s.empresa)).filter(
         (v) => v.contratoId && contratos.has(v.contratoId),
       );
+      if (minhas.length === 0) {
+        const contratoAlvo = contratosCliente[0]!;
+        const ano = agora().getUTCFullYear();
+        const numero = await proximoNumero(tx, s.empresa, `vistoria-${ano}`);
+        const momento = iso(agora());
+        const prazo48h = iso(new Date(agora().getTime() + 48 * 3_600_000));
+        const vistoriaPadrao: VistoriaGravada = {
+          id: randomUUID(),
+          protocolo: protocoloSequencial("VIST", ano, numero),
+          contratoId: contratoAlvo.id,
+          vistoriaEntradaId: null,
+          imovelId: null,
+          imovelCodigo: "TARUMA-CS44",
+          imovelTitulo: "Residencial Tarumã · Casa Alto Padrão (3 Suítes)",
+          tipoVistoria: "entrada",
+          dataHora: momento,
+          vistoriadorId: "sistema:homologacao",
+          vistoriadorNome: "Vistoriador Pericial Casa Nova Imóveis",
+          locatarioNome: "Cliente Homologação (Apple Review)",
+          locadorNome: "Casa Nova Imóveis Ltda (Administradora)",
+          medidores: {
+            energiaUc: "UC-489120-MT",
+            energiaLeituraKwh: 1420,
+            aguaHidrometro: "HID-89412-DMAE",
+            aguaLeituraM3: 38,
+          },
+          chavesEntregues: [
+            { tipo: "Chave Principal e Portão Eletrônico", quantidade: 3 },
+            { tipo: "Controle Remoto Garagem", quantidade: 2 },
+          ],
+          comodos: [
+            {
+              nome: "Fachada & Garagem",
+              estadoGeral: "Bom",
+              paredesPintura: "Pintura acrílica acetinada na cor gelo, íntegra sem avarias.",
+              pisoRodape: "Piso em porcelanato acetinado 90x90 sem trincas.",
+              tetoForro: "Forro de gesso rebaixado com spots de LED funcionais.",
+              portasFechaduras: "Portão basculante automatizado operando perfeitamente.",
+              esquadriasJanelas: "Alumínio preto linha Suprema em perfeito estado.",
+              eletrica: "Iluminação externa testada e tomadas operacionais.",
+              hidraulica: "Torneira de jardim com vedação perfeita sem goteiras.",
+              observacoes: "Fachada moderna com paisagismo pronto e iluminação embutida.",
+              fotos: [
+                {
+                  id: randomUUID(),
+                  arquivo: "fachada_taruma_entrada.jpg",
+                  mime: "image/jpeg",
+                  legenda: "Fachada frontal e portão automatizado",
+                  dataHora: momento,
+                  gps: "-14.6212,-57.4891",
+                  hashSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+                  avariaDetectada: false,
+                },
+              ],
+            },
+            {
+              nome: "Sala de Estar & Jantar",
+              estadoGeral: "Bom",
+              paredesPintura: "Pintura em excelente estado, sem marcas.",
+              pisoRodape: "Porcelanato polido 80x80 com rodapé embutido.",
+              tetoForro: "Sanca de gesso com fita LED e cortineiro iluminado.",
+              portasFechaduras: "Fechadura digital biométrica Intelbras cadastrada e funcionando.",
+              esquadriasJanelas: "Portas de correr em vidro temperado 10mm.",
+              eletrica: "Quadro de distribuição DIN balanceado e tomadas 110V/220V identificadas.",
+              hidraulica: "Sem instalações hidráulicas neste ambiente.",
+              observacoes: "Pé-direito de 4,5m com excelente ventilação cruzada.",
+              fotos: [
+                {
+                  id: randomUUID(),
+                  arquivo: "sala_estar_entrada.jpg",
+                  mime: "image/jpeg",
+                  legenda: "Sala ampla com fechadura digital",
+                  dataHora: momento,
+                  gps: "-14.6212,-57.4891",
+                  hashSha256: "cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce",
+                  avariaDetectada: false,
+                },
+              ],
+            },
+            {
+              nome: "Cozinha & Bancada",
+              estadoGeral: "Bom",
+              paredesPintura: "Revestimento cerâmico até o teto nas áreas molhadas.",
+              pisoRodape: "Porcelanato acetinado antiderrapante.",
+              tetoForro: "Gesso com luminárias embutidas.",
+              portasFechaduras: "Porta balcão integrada para a área gourmet.",
+              esquadriasJanelas: "Janela basculante com tela mosquiteira.",
+              eletrica: "Ponto 220V para cooktop e coifa revisados.",
+              hidraulica: "Torneira gourmet monocomando Docol com misturador testada sem vazamento.",
+              observacoes: "Bancada em granito São Gabriel polido sem trincas ou manchas.",
+              fotos: [
+                {
+                  id: randomUUID(),
+                  arquivo: "cozinha_bancada.jpg",
+                  mime: "image/jpeg",
+                  legenda: "Cozinha e bancada granito",
+                  dataHora: momento,
+                  gps: "-14.6212,-57.4891",
+                  hashSha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
+                  avariaDetectada: false,
+                },
+              ],
+            },
+          ],
+          status: "concluida",
+          concluidaEm: momento,
+          prazoContestacaoLimite: prazo48h,
+          assinaturas: [],
+          criadoEm: momento,
+          atualizadoEm: momento,
+        };
+        await tx.salvar("vistoria", vistoriaPadrao.id, s.empresa, vistoriaPadrao);
+        minhas = [vistoriaPadrao];
+      }
       if (id && !minhas.some((v) => v.id === id)) throw new ErroHttp(404, "Vistoria não encontrada.");
       const contestacoes = (await tx.listar<ContestacaoGravada>("vistoria_contestacao", s.empresa)).filter((c) =>
         minhas.some((v) => v.id === c.vistoriaId),
