@@ -12,13 +12,26 @@ export function Privacidade() {
   const [protocoloExclusao, setProtocoloExclusao] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(false);
 
-  const handleExcluirConta = (e: React.FormEvent) => {
+  const [erroExclusao, setErroExclusao] = useState<string | null>(null);
+
+  /** O pedido vai para o Encarregado de Dados (DPO) na plataforma; o protocolo é o que a plataforma devolve. */
+  const handleExcluirConta = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!identificador.trim() || !confirmado) return;
-
     setCarregando(true);
-    setTimeout(() => {
-      // Limpeza imediata de tokens e credenciais locais do dispositivo
+    setErroExclusao(null);
+    try {
+      const r = await fetch("/api/publico/privacidade/pedido-exclusao", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ identificador: identificador.trim(), confirmado: true }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { ok?: boolean; protocolo?: string; erro?: string };
+      if (!r.ok || !j.ok || !j.protocolo) {
+        setErroExclusao(j.erro ?? `Não foi possível registrar o pedido (erro ${r.status}). Tente de novo.`);
+        return;
+      }
+      // Encerra a sessão neste aparelho; a exclusão dos dados é feita pelo Encarregado.
       try {
         sessionStorage.clear();
         localStorage.removeItem("painel-token");
@@ -27,11 +40,12 @@ export function Privacidade() {
       } catch {
         /* ignora falha de storage */
       }
-
-      const numProtocolo = `LGPD-EXC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
-      setProtocoloExclusao(numProtocolo);
+      setProtocoloExclusao(j.protocolo);
+    } catch {
+      setErroExclusao("Sem conexão com a plataforma. O pedido não foi enviado; tente de novo.");
+    } finally {
       setCarregando(false);
-    }, 600);
+    }
   };
 
   return (
@@ -111,12 +125,12 @@ export function Privacidade() {
                 marginBottom: "6px",
               }}
             >
-              <CheckCircle2 size={20} color="#16a34a" /> Solicitação de Exclusão Registrada com Sucesso
+              <CheckCircle2 size={20} color="#16a34a" /> Pedido de exclusão registrado
             </div>
             <p style={{ fontSize: "13px", margin: "0 0 8px 0", lineHeight: 1.5 }}>
-              Sua conta e dados associados ao identificador <strong>{identificador}</strong> foram marcados para
-              eliminação definitiva. Todas as sessões ativas e tokens neste aparelho foram desconectados e removidos
-              imediatamente.
+              O pedido para o contato <strong>{identificador}</strong> foi enviado ao Encarregado de Dados. Vamos
+              confirmar a sua identidade por esse contato e responder em até 15 dias. Dados que a lei manda guardar
+              (contratos, notas fiscais) ficam pelo prazo legal. A sessão neste aparelho foi encerrada.
             </p>
             <div
               style={{
@@ -128,11 +142,19 @@ export function Privacidade() {
                 fontWeight: "bold",
               }}
             >
-              Protocolo Oficial DPO: {protocoloExclusao}
+              Protocolo: {protocoloExclusao}
             </div>
           </div>
         ) : (
-          <form onSubmit={handleExcluirConta} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+          <form
+            onSubmit={(e) => void handleExcluirConta(e)}
+            style={{ display: "flex", flexDirection: "column", gap: "14px" }}
+          >
+            {erroExclusao && (
+              <p role="alert" style={{ color: "#b91c1c", fontWeight: 600, margin: 0 }}>
+                {erroExclusao}
+              </p>
+            )}
             <div>
               <label
                 htmlFor="identificador-exclusao"
