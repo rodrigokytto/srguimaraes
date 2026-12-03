@@ -53,12 +53,25 @@ export async function plataformaNoAr() {
   }
 }
 
-export const entrar = (usuario, senha, codigo) =>
-  chamar("/painel/entrar", {
-    metodo: "POST",
-    corpo: { site: "casanova", usuario, senha, ...(codigo ? { codigo } : {}) },
-    tempo: 8000,
-  });
+/**
+ * Login com até 30 s de espera e uma nova tentativa automática quando a falha é de rede ou de tempo
+ * (instância da plataforma acordando, sinal fraco). Senha errada (401) não é repetida.
+ */
+export async function entrar(usuario, senha, codigo) {
+  const pedido = () =>
+    chamar("/painel/entrar", {
+      metodo: "POST",
+      corpo: { site: "casanova", usuario, senha, ...(codigo ? { codigo } : {}) },
+      tempo: 30_000,
+    });
+  try {
+    return await pedido();
+  } catch (e) {
+    if (e.status) throw e;
+    await new Promise((r) => setTimeout(r, 1500));
+    return pedido();
+  }
+}
 
 export const mudarPerfil = (token, perfil) =>
   chamar("/painel/mudar-perfil", { metodo: "POST", token, corpo: { perfil } });

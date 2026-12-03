@@ -43,16 +43,33 @@
           <button type="submit" class="botao botao-primario">Entrar</button>
           <p class="erro" id="erro-login" role="alert"></p>
         </form>
-        <div style="margin-top:14px;padding:10px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;font-size:11px;">
-          <div style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px;">
-            <button type="button" class="botao" id="btn-modo-offline" style="width:100%;padding:6px;font-size:12px;background:#f1f5f9;color:#334155;border:1px solid #94a3b8;">📱 Continuar trabalhando offline no tablet</button>
-          </div>
+        <div id="bloco-offline" class="bloco-offline" hidden>
+          <p class="sub">Sem internet? Quem já entrou neste tablet pode continuar com o PIN. Os registros ficam com o seu nome e vão para a plataforma quando você entrar de novo com usuário e senha.</p>
+          <button type="button" class="botao" id="btn-modo-offline">Trabalhar sem internet (com PIN)</button>
+          <form id="form-offline" novalidate hidden>
+            <label>Quem está usando <select name="usuarioId" id="offline-usuario"></select></label>
+            <label>PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+            <button type="submit" class="botao botao-primario">Continuar sem internet</button>
+            <p class="erro" id="erro-offline" role="alert"></p>
+          </form>
         </div>
       </section>
 
+      <section id="tela-pin" class="cartao cartao-login" hidden>
+        <h1>PIN para trabalhar sem internet</h1>
+        <p class="sub">Crie um PIN de 4 a 8 números. Ele vale só neste tablet e só para você: sem internet, o app pede o PIN para saber quem fez cada check-in, vistoria e captação.</p>
+        <form id="form-pin" novalidate>
+          <label>Novo PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+          <label>Repita o PIN <input name="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
+          <button type="submit" class="botao botao-primario">Salvar PIN</button>
+          <button type="button" class="botao" id="botao-pular-pin">Agora não (sem modo offline)</button>
+          <p class="erro" id="erro-pin" role="alert"></p>
+        </form>
+      </section>
+
       <div id="tela-app" hidden>
-        <div id="banner-offline" class="aviso aviso-alerta" style="margin:8px 0;display:none;" role="status">
-          📱 <strong>Modo Offline Ativo:</strong> você pode continuar trabalhando no tablet (check-ins, vistorias e captações ficam salvos localmente). A sincronização com a nuvem será liberada assim que houver conexão.
+        <div id="banner-offline" class="aviso-faixa" role="status" hidden>
+          <strong>Sem internet:</strong> você está como <span id="banner-offline-nome"></span>. Os registros ficam no tablet com o seu nome e vão para a plataforma quando você entrar com usuário e senha.
         </div>
         <div class="abas" id="abas" role="tablist" aria-label="Seções do app">
           <button type="button" role="tab" data-aba="rota" class="aba ativa" aria-selected="true">Rota e visitas</button>

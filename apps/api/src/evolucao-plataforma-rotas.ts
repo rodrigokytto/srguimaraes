@@ -941,6 +941,53 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
   });
 
+  /**
+   * Pedido de exclusão de conta e de dados (LGPD art. 18, VI) feito na página pública /privacidade, também usada
+   * pelos apps (exigência das lojas). Grava o pedido para o Encarregado (DPO) e avisa a equipe sem dado pessoal.
+   * Não apaga nada sozinho: a eliminação depende da análise do DPO (há dados que a lei manda guardar).
+   */
+  app.post("/api/publico/privacidade/pedido-exclusao", async (req: FastifyRequest, reply: FastifyReply) => {
+    const b = (req.body ?? {}) as { identificador?: unknown; confirmado?: unknown };
+    const identificador = typeof b.identificador === "string" ? b.identificador.trim() : "";
+    const ehEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identificador);
+    const ehTelefone = /^\d{10,13}$/.test(identificador.replace(/\D/g, "")) && !/[a-z]/i.test(identificador);
+    if (b.confirmado !== true || identificador.length > 160 || !(ehEmail || ehTelefone)) {
+      return reply
+        .code(400)
+        .send({ ok: false, erro: "Informe o e-mail ou o telefone com DDD usado no cadastro e confirme o pedido." });
+    }
+    const agoraPedido = new Date();
+    const id = `lgpd-${crypto.randomUUID()}`;
+    const protocolo = `LGPD-EXC-${agoraPedido.getFullYear()}-${id.slice(5, 13).toUpperCase()}`;
+    const pedido: PedidoLgpdGravado = {
+      id,
+      protocolo,
+      titularNome: "Titular (pedido pela página de privacidade)",
+      titularCpf: "",
+      titularEmail: ehEmail ? identificador.toLowerCase() : `telefone:${identificador.replace(/\D/g, "")}`,
+      tipoDireito: "Eliminacao",
+      artigoLgpd: "Art. 18, VI da Lei 13.709/2018",
+      justificativa: "Pedido de exclusão da conta e dos dados feito pela página de privacidade.",
+      dataSolicitacao: agoraPedido.toLocaleString("pt-BR", { timeZone: "America/Cuiaba" }),
+      prazoLegalDias: 15,
+      status: "em_analise_dpo",
+      parecerDpo: "Recebido. Aguardando confirmação de identidade e análise do Encarregado.",
+      hashCertificado: crypto
+        .createHash("sha256")
+        .update(`${id}:${identificador}:${agoraPedido.toISOString()}`)
+        .digest("hex"),
+    };
+    const escopo = await resolverEscopo();
+    await alertasEquipe.alertas.registrarPedidoLgpd(escopo.tenantId, escopo.empresaId, pedido);
+    return reply.send({
+      ok: true,
+      protocolo,
+      prazoLegalDias: 15,
+      mensagem:
+        "Pedido registrado para o Encarregado de Dados. Vamos confirmar a sua identidade pelo contato informado antes de excluir.",
+    });
+  });
+
   app.post("/api/compliance/lgpd/pedidos/:id/deliberar", async (req: FastifyRequest, reply: FastifyReply) => {
     if (!(await verificarAutenticacao(req, reply))) return;
     const { id } = req.params as { id: string };

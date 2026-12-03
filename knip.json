@@ -71,5 +71,5 @@
       "entry": ["campo-tablet/www/app.js", "test/**/*.test.js"]
     }
   },
-  "ignoreBinaries": ["openssl", "ffprobe"]
+  "ignoreBinaries": ["openssl", "ffprobe", "ffmpeg"]
 }

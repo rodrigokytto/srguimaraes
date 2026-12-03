@@ -165,7 +165,7 @@ O módulo de Roleta de Distribuição de Leads da Casa Nova Imóveis (`/platafor
   - `https://casanova.kytto.com.br/painel/vistoria-locacao` — Vistoria Digital de Locação (Entrada & Devolução de Chaves) e Laudos A4
 - **Funcionalidades e Recursos Integrados:**
   1. *Instalação Direta do Aplicativo Móvel (APK & PWA):*
-     - Download direto do arquivo APK oficial `CasaNovaCorretor_SamsungGalaxyTab_v3.2.apk` (21 MB, build otimizada para tablets Samsung Galaxy Tab A7/A8/A9/S6 Lite/S9 com S-Pen e smartphones Android 10+).
+     - Download do app oficial Casa Nova Campo (`CasaNovaCampoTablet.apk`) na página de aplicativos; versão e SHA-256 em `/downloads/manifesto-apks.json`.
      - Instalação nativa PWA com 1 toque através do evento `beforeinstallprompt`, sem dependência de lojas de aplicativos.
      - QR Code vetorial para leitura imediata pela câmera do dispositivo móvel.
      - Operação 100% Offline-First para cadastro e perícia em campo em áreas sem sinal de celular (subsolos, fazendas e condomínios).

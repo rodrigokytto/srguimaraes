@@ -54,11 +54,20 @@ async function criarCorretor(request: import("@playwright/test").APIRequestConte
   return { login, senha, adminToken: admin.token as string };
 }
 
-async function entrar(page: Page, usuario: string, senha: string) {
+async function entrar(page: Page, usuario: string, senha: string, pin?: string) {
   await page.goto(`${ORIGEM}/app-campo/index.html`);
   await page.getByLabel("Usuário").fill(usuario);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar" }).click();
+  // Depois do primeiro login no tablet, o app oferece criar o PIN do modo offline.
+  await expect(page.getByRole("heading", { name: "PIN para trabalhar sem internet" })).toBeVisible();
+  if (pin) {
+    await page.getByLabel("Novo PIN").fill(pin);
+    await page.getByLabel("Repita o PIN").fill(pin);
+    await page.getByRole("button", { name: "Salvar PIN" }).click();
+  } else {
+    await page.getByRole("button", { name: "Agora não (sem modo offline)" }).click();
+  }
   await expect(page.getByRole("tab", { name: "Rota e visitas" })).toBeVisible();
 }
 
@@ -141,7 +150,7 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
   // Volta a internet: sincroniza de verdade com a API.
   await context.setOffline(false);
   await page.getByRole("button", { name: "Sincronizar" }).click();
-  await expect(page.locator("#aviso")).toContainText("3 registro(s) enviados para a plataforma");
+  await expect(page.locator("#aviso")).toContainText("3 registro(s) enviados com sucesso para a plataforma");
   await expect(page.locator("#status-pendencias")).toHaveText("Tudo sincronizado");
 
   // O gestor vê na plataforma o que chegou.
@@ -213,11 +222,71 @@ test("vistoria com foto e assinatura e cliente com consentimento chegam à plata
   await expect(page.locator("#aviso")).toContainText("Cliente salvo no tablet");
 
   await page.getByRole("button", { name: "Sincronizar" }).click();
-  await expect(page.locator("#aviso")).toContainText("2 registro(s) enviados para a plataforma");
+  await expect(page.locator("#aviso")).toContainText("2 registro(s) enviados com sucesso para a plataforma");
   const resumo = await (
     await request.get(`${API}/api/imobiliaria/app-campo/resumo`, { headers: { authorization: `Bearer ${adminToken}` } })
   ).json();
   expect(resumo.porTipo.vistoria).toBeGreaterThanOrEqual(1);
   expect(resumo.porTipo.cliente).toBeGreaterThanOrEqual(1);
+  await context.close();
+});
+
+test("C05 · sem internet, só quem já entrou e tem PIN usa o app, e cada registro guarda o autor", async ({
+  browser,
+  request,
+}) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+
+  // Tablet novo: não há modo offline sem login.
+  await page.goto(`${ORIGEM}/app-campo/index.html`);
+  await expect(page.getByRole("button", { name: "Trabalhar sem internet (com PIN)" })).toBeHidden();
+
+  // PIN fraco é recusado; depois cria um válido e sai.
+  await page.getByLabel("Usuário").fill(login);
+  await page.getByLabel("Senha", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await page.getByLabel("Novo PIN").fill("1234");
+  await page.getByLabel("Repita o PIN").fill("1234");
+  await page.getByRole("button", { name: "Salvar PIN" }).click();
+  await expect(page.locator("#erro-pin")).toContainText("sequência");
+  await page.getByLabel("Novo PIN").fill("7351");
+  await page.getByLabel("Repita o PIN").fill("7351");
+  await page.getByRole("button", { name: "Salvar PIN" }).click();
+  await expect(page.getByRole("tab", { name: "Rota e visitas" })).toBeVisible();
+  await page.getByRole("button", { name: "Sair" }).click();
+
+  // Sem internet: PIN errado não entra; o certo entra identificado.
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Trabalhar sem internet (com PIN)" }).click();
+  await page.getByLabel("PIN", { exact: true }).fill("0000");
+  await page.getByRole("button", { name: "Continuar sem internet" }).click();
+  await expect(page.locator("#erro-offline")).toContainText("PIN errado");
+  await page.getByLabel("PIN", { exact: true }).fill("7351");
+  await page.getByRole("button", { name: "Continuar sem internet" }).click();
+  await expect(page.locator("#banner-offline")).toBeVisible();
+  await expect(page.locator("#banner-offline-nome")).not.toBeEmpty();
+  await expect(page.getByRole("button", { name: "Sincronizar" })).toBeDisabled();
+  await page.getByLabel("Referência (código do imóvel ou endereço)").fill("CN-OFFLINE-01");
+  await page.getByRole("button", { name: "Fazer check-in com GPS" }).click();
+  await expect(page.locator("#aviso")).toContainText("Check-in salvo");
+
+  // Volta a internet: entra com senha e o registro vai em nome dele.
+  await context.setOffline(false);
+  page.once("dialog", (d) => d.accept());
+  await page.getByRole("button", { name: "Sair" }).click();
+  await page.getByLabel("Usuário").fill(login);
+  await page.getByLabel("Senha", { exact: true }).fill(senha);
+  await page.getByRole("button", { name: "Entrar" }).click();
+  await expect(page.getByRole("tab", { name: "Rota e visitas" })).toBeVisible();
+  await page.getByRole("button", { name: "Sincronizar" }).click();
+  await expect(page.locator("#aviso")).toContainText("1 registro(s) enviados com sucesso");
+  const resumo = await (
+    await request.get(`${API}/api/imobiliaria/app-campo/resumo`, { headers: { authorization: `Bearer ${adminToken}` } })
+  ).json();
+  expect(Object.values(resumo.porAutor).some((t) => (t as Record<string, number>).checkin >= 1)).toBe(true);
   await context.close();
 });

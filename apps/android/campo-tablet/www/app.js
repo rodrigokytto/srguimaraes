@@ -2,17 +2,23 @@ import * as api from "./api.js";
 import * as dados from "./dados.js";
 import {
   avaliarPosicao,
+  conferirPin,
   ehGestor,
   formatarMoeda,
+  gerarHashPin,
   lerSessaoDoToken,
   mensagemErroGps,
+  minutosBloqueado,
   montarLotes,
   normalizarTelefone,
   novoRegistro,
   paraNumero,
+  problemaPin,
   ROTULO_PERFIL,
   ROTULO_TIPO,
+  registrarFalhaPin,
   resumoFila,
+  separarPorAutor,
   simular,
   TIPOS_REGISTRO,
   validarCaptacao,
@@ -20,7 +26,7 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.4.0";
+export const VERSAO = "5.4.1";
 const $ = (sel) => document.querySelector(sel);
 const estado = { sessao: null, online: false, sincronizando: false, ultimaSinc: null };
 
@@ -131,17 +137,78 @@ async function lerFotos(input, maximo = 6) {
 
 async function carregarSessao() {
   const s = await dados.lerConfig("sessao");
-  if (!s) return null;
-  if (!s.token) return s;
+  if (!s?.token) return null;
   const lida = lerSessaoDoToken(s.token);
-  const expirada = !lida || lida.expiraEm < Date.now();
+  if (!lida || lida.expiraEm < Date.now()) {
+    // Sessão vencida não abre o app: entra de novo, ou usa o modo offline com PIN (quem é fica registrado).
+    estado.avisoLogin = "Sua sessão expirou. Entre de novo ou continue sem internet com o seu PIN.";
+    return null;
+  }
   return {
     ...s,
-    permissoes: lida?.permissoes ?? s.permissoes ?? [],
-    usuarioId: lida?.usuarioId ?? s.usuarioId ?? null,
-    expirada,
-    modoOffline: expirada,
+    permissoes: lida.permissoes ?? s.permissoes ?? [],
+    usuarioId: lida.usuarioId ?? s.usuarioId ?? null,
+    expirada: false,
+    modoOffline: false,
   };
+}
+
+// ---------- modo offline com PIN: só quem já entrou neste tablet, e sempre identificado ----------
+
+async function identidadesOffline() {
+  return (await dados.lerConfig("identidadesOffline")) ?? {};
+}
+
+async function prepararBlocoOffline() {
+  const ids = Object.values(await identidadesOffline());
+  $("#bloco-offline").hidden = ids.length === 0;
+  $("#offline-usuario").replaceChildren(
+    ...ids.map((i) =>
+      el("option", { value: i.usuarioId, texto: `${i.usuario} (${ROTULO_PERFIL[i.perfil] ?? i.perfil})` }),
+    ),
+  );
+}
+
+async function entrarOffline(usuarioId, pin) {
+  const todas = await identidadesOffline();
+  const ident = todas[usuarioId];
+  if (!ident) throw new Error("Este usuário não tem PIN neste tablet. Entre com usuário e senha.");
+  const minutos = minutosBloqueado(ident);
+  if (minutos) throw new Error(`PIN bloqueado por tentativas erradas. Tente de novo em ${minutos} min.`);
+  if (!(await conferirPin(pin, ident.pin))) {
+    todas[usuarioId] = registrarFalhaPin(ident);
+    await dados.gravarConfig("identidadesOffline", todas);
+    const bloq = minutosBloqueado(todas[usuarioId]);
+    throw new Error(bloq ? `PIN errado. Bloqueado por ${bloq} min.` : "PIN errado.");
+  }
+  todas[usuarioId] = { ...ident, falhas: 0, bloqueadoAte: 0 };
+  await dados.gravarConfig("identidadesOffline", todas);
+  estado.sessao = {
+    token: null,
+    usuario: ident.usuario,
+    usuarioId: ident.usuarioId,
+    perfil: ident.perfil,
+    perfis: [ident.perfil],
+    permissoes: ident.permissoes,
+    expirada: false,
+    modoOffline: true,
+  };
+}
+
+async function salvarPin(pin) {
+  const s = estado.sessao;
+  const todas = await identidadesOffline();
+  todas[s.usuarioId] = {
+    usuarioId: s.usuarioId,
+    usuario: s.usuario,
+    perfil: s.perfil,
+    permissoes: s.permissoes,
+    pin: await gerarHashPin(pin),
+    falhas: 0,
+    bloqueadoAte: 0,
+    criadoEm: new Date().toISOString(),
+  };
+  await dados.gravarConfig("identidadesOffline", todas);
 }
 
 async function aplicarLogin(resposta) {
@@ -180,27 +247,36 @@ function montarCabecalho() {
   $("[data-aba=equipe]").hidden = !gestor;
   if (!gestor && !$("#aba-equipe").hidden) abrirAba("rota");
 
-  const bannerOffline = $("#banner-offline");
-  if (bannerOffline) {
-    bannerOffline.style.display = s.modoOffline || s.expirada ? "block" : "none";
-  }
+  $("#banner-offline").hidden = !s.modoOffline;
+  $("#banner-offline-nome").textContent = s.usuario ?? "";
+  $("#botao-sincronizar").disabled = !s.token;
 }
 
 async function mostrarTelas() {
   const s = estado.sessao;
-  const temSessao = !!s;
-  $("#tela-login").hidden = temSessao;
-  $("#tela-app").hidden = !temSessao;
-  $("#topo-acoes").hidden = !temSessao;
-  if (temSessao) {
-    montarCabecalho();
-    await atualizarPendencias();
-    await desenharCheckins();
-    await desenharAgenda();
-  } else if (estado.sessao?.expirada) {
-    $("#erro-login").textContent =
-      "Sua sessão expirou. Entre de novo para sincronizar com a plataforma, ou use o modo offline no tablet.";
+  const precisaPin = !!(
+    s?.token &&
+    s.usuarioId &&
+    !(await dados.lerConfig(`pinDispensado:${s.usuarioId}`)) &&
+    !(await identidadesOffline())[s.usuarioId]
+  );
+  $("#tela-login").hidden = !!s;
+  $("#tela-pin").hidden = !precisaPin;
+  $("#tela-app").hidden = !s || precisaPin;
+  $("#topo-acoes").hidden = !s || precisaPin;
+  if (!s) {
+    await prepararBlocoOffline();
+    if (estado.avisoLogin) {
+      $("#erro-login").textContent = estado.avisoLogin;
+      estado.avisoLogin = null;
+    }
+    return;
   }
+  if (precisaPin) return;
+  montarCabecalho();
+  await atualizarPendencias();
+  await desenharCheckins();
+  if (s.token) await desenharAgenda();
 }
 
 // ---------- abas (um ouvinte por botão, sem onclick em HTML) ----------
@@ -232,10 +308,6 @@ async function conferirConexao(tentativas = 2) {
   estado.online = online;
   selo.textContent = online ? "Plataforma conectada" : navigator.onLine ? "Plataforma fora do ar" : "Sem internet";
   selo.className = `selo ${online ? "selo-ok" : "selo-alerta"}`;
-  const bannerOffline = $("#banner-offline");
-  if (bannerOffline && estado.sessao) {
-    bannerOffline.style.display = !online || estado.sessao.modoOffline || estado.sessao.expirada ? "block" : "none";
-  }
   return online;
 }
 
@@ -251,6 +323,7 @@ async function atualizarPendencias() {
 // ---------- gravação local ----------
 
 async function salvarLocal(tipo, conteudo, rotulo) {
+  if (!estado.sessao?.usuarioId) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
   const registro = await novoRegistro(tipo, conteudo);
   await dados.guardarRegistro({ ...registro, rotulo, usuarioId: estado.sessao.usuarioId });
   await atualizarPendencias();
@@ -280,10 +353,29 @@ async function sincronizarAgora() {
       return;
     }
     const todos = await dados.listarRegistros();
-    // N01 FIX: Sincroniza todos os registros pendentes deste tablet (sem exclusao por usuarioId divergente)
-    const meus = todos.filter((r) => r.situacao === "pendente");
+    // Cada registro vai com o login de quem o fez: os de outro usuário esperam o login dele.
+    const pendentes = todos.filter((r) => r.situacao === "pendente");
+    const { meus, semAutor, deOutros } = separarPorAutor(pendentes, estado.sessao.usuarioId);
+    if (
+      semAutor.length &&
+      confirm(
+        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o tablet. Foram feitos por você? Se sim, eles vão em seu nome.`,
+      )
+    ) {
+      for (const r of semAutor) {
+        const assumido = { ...r, usuarioId: estado.sessao.usuarioId };
+        await dados.atualizarRegistro(assumido);
+        meus.push(assumido);
+      }
+    }
+    if (deOutros.length)
+      avisar(
+        `${deOutros.length} registro(s) de outra pessoa ficam no tablet até ela entrar e sincronizar.`,
+        "alerta",
+        10000,
+      );
     if (!meus.length) {
-      avisar("Nada pendente para enviar no tablet.", "ok", 8000);
+      if (!deOutros.length) avisar("Nada pendente seu para enviar.", "ok", 8000);
       return;
     }
     const dispositivo = await dados.idDispositivo();
@@ -759,25 +851,46 @@ async function iniciar() {
     }
   });
 
-  const btnOffline = $("#btn-modo-offline");
-  if (btnOffline) {
-    btnOffline.addEventListener("click", async () => {
-      if (!estado.sessao) {
-        estado.sessao = {
-          usuario: "Corretor em Campo",
-          perfil: "corretor",
-          perfis: ["corretor"],
-          permissoes: ["imobiliaria.ler", "imobiliaria.imovel.gravar", "imobiliaria.lead.gravar"],
-          modoOffline: true,
-          expirada: true,
-        };
-      } else {
-        estado.sessao.modoOffline = true;
-      }
+  $("#btn-modo-offline").addEventListener("click", () => {
+    $("#form-offline").hidden = false;
+    $("#form-offline").pin.focus();
+  });
+  $("#form-offline").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const erro = $("#erro-offline");
+    erro.textContent = "";
+    try {
+      await entrarOffline(f.usuarioId.value, f.pin.value);
+      f.reset();
+      f.hidden = true;
       await mostrarTelas();
-      avisar("Modo offline ativado: você pode continuar salvando registros no tablet normalmente.", "ok", 10000);
-    });
-  }
+      avisar(`Sem internet, como ${estado.sessao.usuario}. Para enviar, entre com usuário e senha.`, "alerta", 10000);
+    } catch (e) {
+      erro.textContent = e.message;
+      f.pin.value = "";
+    }
+  });
+
+  $("#form-pin").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const erro = $("#erro-pin");
+    const problema = problemaPin(f.pin.value) ?? (f.pin.value === f.pin2.value ? null : "Os dois PINs não são iguais.");
+    if (problema) {
+      erro.textContent = problema;
+      return;
+    }
+    await salvarPin(f.pin.value);
+    f.reset();
+    erro.textContent = "";
+    await mostrarTelas();
+    avisar("PIN salvo. Sem internet, use-o para continuar trabalhando neste tablet.");
+  });
+  $("#botao-pular-pin").addEventListener("click", async () => {
+    await dados.gravarConfig(`pinDispensado:${estado.sessao.usuarioId}`, true);
+    await mostrarTelas();
+  });
 
   $("#perfil-ativo").addEventListener("change", async (ev) => {
     const novo = ev.currentTarget.value;

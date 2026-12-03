@@ -30,6 +30,8 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { DownloadApk } from "../components/DownloadApk";
+import { DESCRICAO_APP } from "../lib/apps-android";
 import { inscreverEventoInterno, publicarEventoInterno } from "../lib/barramentoEventosResolve";
 import { CATALOGO_PWAS_IPHONE } from "../portal/PainelVistoriasCliente";
 import "./aplicativos-samsung.css";
@@ -686,9 +688,8 @@ export default function PaginaAplicativosAndroid() {
             Central de Aplicativos & <span className="samsung-gradient-text">Manuais Oficiais</span>
           </h1>
           <p className="samsung-hero-desc">
-            Soluções móveis homologadas para iPhone, iPad, Android e Tablets — Autovistoria com IA, Showroom Digital,
-            Simulador Caixa e Manuais Técnicos no Padrão ABNT A4 para o{" "}
-            <strong style={{ color: "#0080a9" }}>App do Cliente (Autovistoria IA)</strong>,{" "}
+            Apps para iPhone, iPad, Android e tablets, ligados à plataforma Casa Nova, e manuais no padrão ABNT A4 para
+            o <strong style={{ color: "#0080a9" }}>App do Cliente</strong>,{" "}
             <strong style={{ color: "#005f7e" }}>Corretor Casa Nova</strong> e{" "}
             <strong style={{ color: "#183e4c" }}>Técnico Resolve</strong>.
           </p>
@@ -742,6 +743,11 @@ export default function PaginaAplicativosAndroid() {
             =================================================================== */}
         {abaPrincipal === "emulador" && (
           <div>
+            <p className="aviso-demonstracao" role="note">
+              Demonstração com dados fictícios. Nada do que é feito aqui é gravado na plataforma, e as respostas "Casito
+              IA" desta simulação são textos prontos, não análise por inteligência artificial. Para usar de verdade,
+              baixe os apps na aba Aplicativos &amp; Downloads.
+            </p>
             <div className="emulator-controls-bar">
               <div className="emulator-control-group">
                 <span className="control-label">App:</span>
@@ -857,8 +863,8 @@ export default function PaginaAplicativosAndroid() {
                             Abrir App do Cliente Real (/cliente?aba=vistorias)
                           </a>
                           <a
-                            href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                            download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                            href="/downloads/CasaNovaCliente.apk"
+                            download="CasaNovaCliente.apk"
                             className="emul-btn"
                             style={{
                               textDecoration: "none",
@@ -2654,6 +2660,26 @@ export default function PaginaAplicativosAndroid() {
             =================================================================== */}
         {abaPrincipal === "downloads" && (
           <div>
+            <section className="apps-oficiais" aria-labelledby="apps-oficiais-titulo">
+              <h2 id="apps-oficiais-titulo">Apps Android oficiais</h2>
+              <p>
+                São três, todos ligados à plataforma e assinados com o mesmo certificado. Desinstale qualquer outro APK
+                antigo da Casa Nova (Campo Lite, Gestor &amp; Equipe, Resolve 2.6, Cliente 3.5, v5.3 Elite): eram
+                demonstrações e não enviavam nada para a plataforma.
+              </p>
+              <div className="apps-oficiais-grade">
+                {(Object.keys(DESCRICAO_APP) as (keyof typeof DESCRICAO_APP)[]).map((app) => (
+                  <article key={app} className="apps-oficiais-cartao">
+                    <h3>{DESCRICAO_APP[app].nome}</h3>
+                    <p>
+                      <strong>Quem usa:</strong> {DESCRICAO_APP[app].publico}
+                    </p>
+                    <p>{DESCRICAO_APP[app].resumo}</p>
+                    <DownloadApk app={app} className="btn-download-big" />
+                  </article>
+                ))}
+              </div>
+            </section>
             <div
               style={{
                 background: "#ffffff",

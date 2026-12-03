@@ -218,3 +218,77 @@ export const ROTULO_PERFIL = {
   financeiro: "Financeiro",
   consulta: "Consulta",
 };
+
+// ---------- modo offline com PIN (só para quem já entrou neste tablet) ----------
+
+const PIN_ITERACOES = 150_000;
+const PIN_MAX_FALHAS = 5;
+const PIN_BLOQUEIO_MS = 15 * 60_000;
+
+const paraHex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
+const deHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
+
+/** PIN de 4 a 8 dígitos, sem todos os dígitos iguais nem sequência simples (1234, 4321). */
+export function problemaPin(pin) {
+  const p = String(pin ?? "");
+  if (!/^\d{4,8}$/.test(p)) return "O PIN precisa ter de 4 a 8 números.";
+  if (/^(\d)\1+$/.test(p)) return "O PIN não pode ter todos os números iguais.";
+  const sobe = "0123456789012345";
+  const desce = "9876543210987654";
+  if (sobe.includes(p) || desce.includes(p)) return "O PIN não pode ser uma sequência (como 1234).";
+  return null;
+}
+
+/** Guarda só o hash PBKDF2-SHA256 do PIN, com sal aleatório. O PIN em si nunca é gravado. */
+export async function gerarHashPin(
+  pin,
+  sal = globalThis.crypto.getRandomValues(new Uint8Array(16)),
+  iteracoes = PIN_ITERACOES,
+) {
+  const sutil = globalThis.crypto.subtle;
+  const chave = await sutil.importKey("raw", new TextEncoder().encode(String(pin)), "PBKDF2", false, ["deriveBits"]);
+  const bits = await sutil.deriveBits(
+    { name: "PBKDF2", hash: "SHA-256", salt: sal, iterations: iteracoes },
+    chave,
+    256,
+  );
+  return { sal: paraHex(sal), iteracoes, hash: paraHex(bits) };
+}
+
+export async function conferirPin(pin, registro) {
+  if (!registro?.sal || !registro?.hash) return false;
+  const calculado = await gerarHashPin(pin, deHex(registro.sal), registro.iteracoes);
+  let diferenca = 0;
+  for (let i = 0; i < registro.hash.length; i++)
+    diferenca |= registro.hash.charCodeAt(i) ^ calculado.hash.charCodeAt(i);
+  return diferenca === 0 && registro.hash.length === calculado.hash.length;
+}
+
+/** Bloqueio após tentativas erradas seguidas. Devolve quantos minutos faltam (0 = liberado). */
+export function minutosBloqueado(identidade, agora = Date.now()) {
+  const ate = identidade?.bloqueadoAte ?? 0;
+  return ate > agora ? Math.ceil((ate - agora) / 60_000) : 0;
+}
+
+export function registrarFalhaPin(identidade, agora = Date.now()) {
+  const falhas = (identidade.falhas ?? 0) + 1;
+  return falhas >= PIN_MAX_FALHAS
+    ? { ...identidade, falhas: 0, bloqueadoAte: agora + PIN_BLOQUEIO_MS }
+    : { ...identidade, falhas, bloqueadoAte: identidade.bloqueadoAte ?? 0 };
+}
+
+/**
+ * Separa os pendentes por autor para a sincronização: só vão os do usuário logado; os sem autor (versões
+ * antigas) só vão se ele assumir; os de outro usuário esperam o login dele.
+ */
+export function separarPorAutor(pendentes, usuarioId) {
+  const meus = [];
+  const semAutor = [];
+  const deOutros = [];
+  for (const r of pendentes) {
+    if (!r.usuarioId) semAutor.push(r);
+    else if (r.usuarioId === usuarioId) meus.push(r);
+    else deOutros.push(r);
+  }
+  return { meus, semAutor, deOutros };
+}

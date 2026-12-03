@@ -222,6 +222,7 @@ export default function PainelAplicativo() {
           <div className="download-apk-painel" style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
             <DownloadApk app="campo-tablet" />
             <DownloadApk app="resolve-tecnico" />
+            <DownloadApk app="cliente" />
           </div>
         </div>
 
