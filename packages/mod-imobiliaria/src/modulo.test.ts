@@ -381,6 +381,23 @@ it("reconcilia pedidos anteriores para os consumidores novos sem contatos ou dup
   expect(recebidos.filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)).toHaveLength(2);
 });
 
+it("reconciliação não quebra quando o pedido muda sem mudar a data de atualização", async () => {
+  const { imob, repo, visitante, recebidos } = montar();
+  await visitante.publico.enviarPedido({ ...pedidoBase, nome: "Cliente fictício", tipo: "contato" });
+  const site = (await repo.resolverSite("casanova"))!;
+  await imob.http.reconciliarLeads(site.tenantId, site.empresaId);
+  const lead = [...repo.leads.values()][0]!;
+  repo.leads.set(lead.id, { ...lead, nome: "Cliente fictício corrigido" });
+  expect(await imob.http.reconciliarLeads(site.tenantId, site.empresaId)).toEqual({
+    recebidos: 1,
+    contatosEnviados: 0,
+  });
+  const nomes = recebidos
+    .filter((e) => e.tipo === EVENTOS_IMOBILIARIA.leadRecebido)
+    .map((e) => (e.dados as { nome: string }).nome);
+  expect(nomes).toContain("Cliente fictício corrigido");
+});
+
 it("eventos de busca distinguem acessos iguais e reenvio é idempotente", async () => {
   const { visitante, repo } = montar();
   const entrada = { site: "casanova", filtros: { tipos: ["casa" as const] } };
