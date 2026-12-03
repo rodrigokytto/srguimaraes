@@ -545,7 +545,7 @@ const TERMOS_AVARIA = [
   "danificad",
 ];
 
-/** Analisa fotos e anotações para gerar laudo pericial automático por IA. */
+/** Resumo automático por regras: estado geral, marcação de avaria e termos nas anotações. Não analisa a imagem das fotos. */
 export function gerarLaudoVistoriaIa(
   vistoria: { comodos: ComodoVistoriaRegra[] },
   agora = new Date(),

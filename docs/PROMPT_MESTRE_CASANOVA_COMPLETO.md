@@ -76,9 +76,19 @@ O sistema deve impreterivelmente preservar as 13 correções estruturais aprovad
 
 ---
 
-### 5. MATRIZ DE APKS HOMOLOGADOS
-| Arquivo APK | Pacote (applicationId) | Versão | Tamanho | Perfil de Uso |
-| :--- | :--- | :---: | :---: | :--- |
+### 5. APPS ANDROID OFICIAIS (três, todos ligados à plataforma)
+
+Fonte única: `apps/android` (casca segura em `casca/`, um `app.conf` por app). Build e assinatura: `apps/android/scripts/construir-apk.sh` (workflow "APKs Android"); todos com o mesmo certificado de release. Versões, SHA-256 e certificado: `/downloads/manifesto-apks.json`.
+
+| App | Pacote | Quem usa | O que faz | Internet |
+| :--- | :--- | :--- | :--- | :--- |
+| Casa Nova Campo (`CasaNovaCampoTablet_v5.4.x.apk`; nomes fixos `CasaNovaCampoTablet.apk` e `CasaNovaCorretor.apk`) | `br.com.kytto.casanova.campo` | Corretor, gestor e vistoriador, com o usuário da plataforma | Agenda de visitas, check-in com GPS, captação, cliente, vistoria com fotos e assinatura, simulador SAC/PRICE; gestor vê a equipe pelo login. Grava no tablet e envia na sincronização (`/api/imobiliaria/app-campo/*`) | Funciona sem internet só com o PIN de quem já entrou naquele tablet; cada registro guarda o autor |
+| Resolve Técnico (`ResolveTecnico_v3.0.x.apk`; `ResolveTecnico.apk`) | `br.com.kytto.resolve.tecnico` | Técnicos do Resolve (manutenção) | Abre a tela real `/resolve/tecnico` (ordens de serviço) | Precisa de internet |
+| Casa Nova Cliente (`CasaNovaCliente_v4.0.x.apk`; `CasaNovaCliente.apk`) | `br.com.kytto.casanova.clientes` | Clientes (locatários, proprietários, compradores) | Abre a Área do Cliente real `/cliente`: contratos, boletos, vistorias, assinatura eletrônica simples | Precisa de internet |
+
+Retirados em 02/12/2026 (relatório de testes v5.4 Master): "v5.3 Elite", 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6 e 05 Cliente 3.5. Eram demonstrações sem conexão com a plataforma (sincronização simulada, assinatura e IA fictícias). Não redistribuir.
+
+--- | :--- | :---: | :---: | :--- |
 | `01_CasaNovaTablet_Completo_v5.3_Elite.apk` | `br.com.kytto.casanova.corretor.campo` | 5.3.0 | ~1.9 MB | Pacote completo com 7 abas e alternância RBAC |
 | `02_CasaNovaCampoTablet.apk` | `br.com.kytto.casanova.campo.lite` | 5.4.0 | ~49 KB | App otimizado e leve para operação diária de campo |
 | `03_CasaNovaCorretorGestor_SamsungGalaxyTab_v4.0.apk` | `br.com.kytto.casanova.gestor.tablet` | 4.0.0 | ~49 KB | Foco em corretor sênior e gestão comercial |

@@ -328,3 +328,17 @@ ul.erro {
 [hidden] {
   display: none !important;
 }
+.bloco-offline {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--borda);
+}
+.aviso-faixa {
+  margin: 8px 0 12px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: #fffbeb;
+  border: 1px solid var(--alerta);
+  color: #78350f;
+  font-size: 14px;
+}

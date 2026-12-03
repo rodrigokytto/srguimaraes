@@ -3757,7 +3757,8 @@ export async function registrarOperacaoImobiliaria(
         ok: true,
         laudoIa: resultado.laudoIa,
         vistoria: vistoriaPublica(resultado.v),
-        mensagem: "Vistoria automática por IA concluída com laudo pericial gerado.",
+        mensagem:
+          "Resumo automático gerado pelas regras (estado e anotações de cada cômodo; as fotos não são analisadas).",
       };
     }),
   );
@@ -3939,7 +3940,8 @@ export async function registrarOperacaoImobiliaria(
         ok: true,
         laudoIa: resultado.laudoIa,
         vistoria: vistoriaPublica(resultado.v),
-        mensagem: "Vistoria automática por IA concluída com laudo pericial gerado.",
+        mensagem:
+          "Resumo automático gerado pelas regras (estado e anotações de cada cômodo; as fotos não são analisadas).",
       };
     }),
   );
@@ -4181,10 +4183,10 @@ ${contestacoes.map((c) => `<p style="margin:4px 0;"><strong>${esc(c.comodoNome)}
 
 <div class="box-assinaturas p">
   <h2 style="margin-top:0;border-bottom:none;color:#99793D;font-size:10pt;text-transform:uppercase;">
-    ✍️ Termo de Anuência e Assinaturas Eletrônicas Avançadas (Lei Federal nº 14.063/2020)
+    Termo de Anuência e Assinaturas (assinatura eletrônica simples, Lei 14.063/2020, art. 4º, I)
   </h2>
   <p style="font-size:8pt;color:#52525b;margin-bottom:8px;">
-    As partes declaram concordar com as constatações periciais acima descritas para fins do Art. 23, III da Lei 8.245/1991, com integridade garantida por hash criptográfico.
+    As partes que assinaram declaram concordar com as constatações acima, para fins do art. 23, III da Lei 8.245/1991. Cada assinatura registra nome, data, hora, canal e o SHA-256 do conteúdo da vistoria.
   </p>
 ${
   v.assinaturas.length
@@ -4192,7 +4194,7 @@ ${
         .map(
           (a) => `  <div class="assinatura-item">
     <strong>${esc(a.papel)}:</strong> ${esc(a.nome)} · Data/Hora: ${esc(a.dataHora)} · Canal: <em>${esc(a.meio)}</em><br>
-    <span style="font-size:7.5pt;color:#71717a;">Hash da Assinatura: <code>${esc(a.hashConteudo || "SHA256-REGISTRADO-PLATAFORMA")}</code></span>
+    <span style="font-size:7.5pt;color:#71717a;">Hash da Assinatura: <code>${esc(a.hashConteudo || "não registrado")}</code></span>
   </div>`,
         )
         .join("\n")
@@ -4201,11 +4203,10 @@ ${
 </div>
 
 <div class="box-forense p">
-  <strong>CERTIFICAÇÃO DIGITAL & AUDITORIA CRIPTOGRÁFICA FORENSE:</strong><br>
-  Este laudo pericial é selado eletronicamente pela <strong>Gama Patrimonial</strong> em conformidade com o 
-  <strong>Art. 5º, § 1º da Lei Federal nº 14.063/2020</strong> (Assinatura Eletrônica Avançada) e Medida Provisória nº 2.200-2/2001 (ICP-Brasil).
-  Metadados fotográficos georreferenciados sob fuso horário UTC-4 (Mato Grosso) e algoritmo SHA-256 (FIPS 180-4).
-  A autenticidade deste instrumento pode ser confirmada em <strong>https://gamapatrimonial.com.br/plataforma/vistorias</strong> ou através de qualquer validador criptográfico público.
+  <strong>Integridade e validade:</strong><br>
+  As assinaturas deste laudo são eletrônicas simples (Lei 14.063/2020, art. 4º, I), registradas na plataforma Casa Nova
+  com nome, data e hora (UTC-4, Mato Grosso), canal e SHA-256 do conteúdo. Não há certificado ICP-Brasil nem carimbo de
+  tempo de terceiro neste documento. Fotos com SHA-256 do arquivo e, quando informado, GPS do aparelho.
 </div>
 
 </body></html>`;

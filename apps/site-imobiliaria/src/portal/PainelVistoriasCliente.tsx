@@ -9,7 +9,7 @@ import "../plataforma/operacao/operacao.css";
 import { lerTokenCliente } from "./api";
 
 /**
- * Central de Autovistoria Digital & Laudos Periciais com IA — Casa Nova Imóveis
+ * Central de Autovistoria Digital — Casa Nova Imóveis (dados e assinaturas gravados na plataforma)
  * Compatível com Aplicativo APK (Android / Tablet Samsung) e PWA nativo para iPhone / iOS.
  */
 
@@ -113,8 +113,8 @@ const STATUS: Record<string, string> = {
 
 export const CATALOGO_PWAS_IPHONE = [
   {
-    nome: "Casa Nova Cliente · Autovistoria com IA (PWA iPhone)",
-    subtitulo: "Portal do Cliente direto na aba de Vistorias com IA, Comparador Antes x Depois e Assinatura Touch",
+    nome: "Casa Nova Cliente · Autovistoria (PWA iPhone)",
+    subtitulo: "Portal do Cliente direto na aba de Vistorias, Comparador Antes x Depois e Assinatura na tela",
     urlRelativa: "/cliente?aba=vistorias",
     atalhoCurto: "/pwa/cliente",
     manifesto: "/manifest-cliente.webmanifest",
@@ -122,7 +122,7 @@ export const CATALOGO_PWAS_IPHONE = [
   },
   {
     nome: "Autovistoria Direta Casa Nova (Atalho Rápido iPhone)",
-    subtitulo: "Abertura imediata do checklist fotográfico, comparação Antes x Depois com IA e laudo PDF A4",
+    subtitulo: "Abertura imediata do checklist fotográfico, comparação Antes x Depois e laudo PDF A4",
     urlRelativa: "/cliente/vistorias",
     atalhoCurto: "/pwa/vistoria",
     manifesto: "/manifest-cliente.webmanifest",
@@ -130,14 +130,14 @@ export const CATALOGO_PWAS_IPHONE = [
   },
   {
     nome: "Portal do Cliente Casa Nova (Boletos Pix, Contratos & Corban)",
-    subtitulo: "Acesso geral a 2ª via de boletos, Pix Copia e Cola, contratos ICP-Brasil e esteira de financiamento",
+    subtitulo: "Acesso geral a 2ª via de boletos, Pix Copia e Cola, contratos e esteira de financiamento",
     urlRelativa: "/cliente",
     atalhoCurto: "/portal",
     manifesto: "/manifest-cliente.webmanifest",
     cor: "#183e4c",
   },
   {
-    nome: "Central de Vistorias Periciais IA (Vistoriador & Backoffice)",
+    nome: "Central de Vistorias (Vistoriador & Backoffice)",
     subtitulo: "Laudos periciais Entrada x Saída, comparativo Antes e Depois com slider e PDF A4",
     urlRelativa: "/plataforma/vistorias",
     atalhoCurto: "/vistorias",
@@ -154,7 +154,7 @@ export const CATALOGO_PWAS_IPHONE = [
   },
   {
     nome: "Resolve Casa Nova · App do Técnico de Campo (iPhone & Tablet)",
-    subtitulo: "Ordens de serviço, diagnóstico ABNT com Casito IA, fotos periciais e assinatura digital",
+    subtitulo: "Ordens de serviço, checklist técnico, fotos e assinatura digital",
     urlRelativa: "/resolve/tecnico",
     atalhoCurto: "/pwa/tecnico",
     manifesto: "/manifest-tecnico.webmanifest",
@@ -169,261 +169,6 @@ export const CATALOGO_PWAS_IPHONE = [
     cor: "#1e40af",
   },
 ] as const;
-
-const VISTORIA_BASE_CASANOVA: Vistoria = {
-  id: "vis-casanova-01",
-  protocolo: "VIST-2026-CN-0142",
-  imovelCodigo: "CA2588",
-  imovelTitulo: "Casa Alto Padrão 3 Suítes · Residencial Jardim Tarumã · Tangará da Serra/MT",
-  tipoVistoria: "saida",
-  dataHora: "2026-11-30T14:30:00.000Z",
-  status: "concluida",
-  prazoContestacaoLimite: new Date(Date.now() + 48 * 3600 * 1000).toISOString(),
-  energiaUc: "0827194-2 (Energisa MT)",
-  energiaLeituraKwh: 14850,
-  aguaHidrometro: "SAM-88319-TGA (SAMAE)",
-  aguaLeituraM3: 428,
-  comodos: [
-    {
-      nome: "Sala de Estar & Jantar",
-      estadoGeral: "Bom",
-      paredesPintura: "Pintura acrílica fosca branco neve com desgaste natural leve próximo ao sofá",
-      pisoRodape: "Porcelanato retificado 90x90cm íntegro, sem trincas ou manchas",
-      eletrica: "Lustre central LED, 6 tomadas e interruptores testados e operacionais",
-      hidraulica: "Não aplicável",
-      observacoes:
-        "Ambiente bem conservado. Pequeno sombreamento natural na parede sul classificado pela IA como desgaste natural de uso (Art. 23, III da Lei 8.245/91).",
-      fotoAntesUrl: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-      fotoDepoisUrl: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-      fotos: [
-        {
-          id: "ft-sala-01",
-          url: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-          legenda: "Vista ampla da Sala de Estar & Jantar — porcelanato e iluminação LED conferidos",
-          hashSha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          gps: "-14.622810, -57.491240",
-          avariaDetectada: false,
-        },
-      ],
-    },
-    {
-      nome: "Cozinha & Espaço Gourmet",
-      estadoGeral: "Novo",
-      paredesPintura: "Revestimento cerâmico retificado e pintura epóxi sem marcas",
-      pisoRodape: "Porcelanato acetinado sem riscos",
-      eletrica: "Pontos 220V para forno/cooktop e iluminação em perfeito estado",
-      hidraulica: "Torneira gourmet monocomando Docol estanque, pressão 18 m.c.a.",
-      observacoes: "Bancada em Granito São Gabriel e armários planejados 100% idênticos à vistoria de entrada.",
-      fotoAntesUrl: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80",
-      fotoDepoisUrl: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=900&q=80",
-      fotos: [
-        {
-          id: "ft-coz-01",
-          url: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=900&q=80",
-          legenda: "Bancada em Granito São Gabriel e marcenaria planejada sem avarias",
-          hashSha256: "8f434346648f6b96df89dda901c5176b10a6d83961dd3c1ac88b59b2dc327aa4",
-          gps: "-14.622814, -57.491245",
-          avariaDetectada: false,
-        },
-      ],
-    },
-    {
-      nome: "Suíte Master & Closet",
-      estadoGeral: "Bom",
-      paredesPintura: "Pintura íntegra, cabeceira sem perfurações",
-      pisoRodape: "Vinílico amadeirado em ótimo estado",
-      eletrica: "Ar-condicionado Split Inverter 12.000 BTUs gelando normalmente",
-      hidraulica: "Chuveiro e misturador do banheiro da suíte sem gotejamento",
-      observacoes: "Portas de correr do closet alinhadas e fechadura funcionando perfeitamente.",
-      fotoAntesUrl: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=80",
-      fotoDepoisUrl: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=80",
-      fotos: [
-        {
-          id: "ft-suite-01",
-          url: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=80",
-          legenda: "Suíte Master com piso vinílico e climatização testada",
-          hashSha256: "2c26b46b68ffc68ff99b453c1d30413413422d706483bfa0f98a5e886266e7ae",
-          gps: "-14.622819, -57.491252",
-          avariaDetectada: false,
-        },
-      ],
-    },
-    {
-      nome: "Fachada, Garagem & Portão Eletrônico",
-      estadoGeral: "Novo",
-      paredesPintura: "Textura projetada hidrofugada em perfeito estado",
-      pisoRodape: "Fulget antiderrapante limpo e sem fissuras",
-      eletrica: "Motor PPA JetFlex do portão basculante e refletores LED funcionando",
-      hidraulica: "Torneira de jardim testada",
-      observacoes: "Fachada e garagem para 2 veículos em estado impecável.",
-      fotoAntesUrl: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80",
-      fotoDepoisUrl: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=900&q=80",
-      fotos: [
-        {
-          id: "ft-fach-01",
-          url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=900&q=80",
-          legenda: "Fachada contemporânea e garagem coberta",
-          hashSha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
-          gps: "-14.622802, -57.491230",
-          avariaDetectada: false,
-        },
-      ],
-    },
-  ],
-  assinaturas: [],
-  contestacoes: [],
-  laudoIa: {
-    analisadoEm: new Date().toISOString(),
-    escoreGeral: 9.4,
-    parecerGeral:
-      "Análise computacional Casito IA concluída: Imóvel CA2588 apresenta índice de conservação de 9.4/10 (Excelente). Não foram identificadas avarias estruturais ou danos imputáveis ao locatário; apenas desgaste natural de pintura na Sala de Estar amparado pelo Art. 23, III da Lei 8.245/91.",
-    totalAvarias: 0,
-    ambientes: [
-      {
-        comodo: "Sala de Estar & Jantar",
-        estadoGeral: "Bom",
-        avarias: [],
-        nota: 9.1,
-        parecer: "Desgaste natural leve de pintura; piso porcelanato e elétrica 100% íntegros.",
-      },
-      {
-        comodo: "Cozinha & Espaço Gourmet",
-        estadoGeral: "Novo",
-        avarias: [],
-        nota: 9.8,
-        parecer: "Bancada de granito, metais Docol e marcenaria idênticos ao laudo de entrada.",
-      },
-      {
-        comodo: "Suíte Master & Closet",
-        estadoGeral: "Bom",
-        avarias: [],
-        nota: 9.3,
-        parecer: "Piso vinílico, portas do closet e ar-condicionado sem ressalvas.",
-      },
-      {
-        comodo: "Fachada, Garagem & Portão Eletrônico",
-        estadoGeral: "Novo",
-        avarias: [],
-        nota: 9.6,
-        parecer: "Textura externa, portão motorizado e iluminação externa em estado de novo.",
-      },
-    ],
-  },
-  comparativoEntradaSaida: {
-    comparadoEm: new Date().toISOString(),
-    resumoJuridico:
-      "Parecer Pericial Comparativo (Entrada x Saída — Lei 8.245/91): 3 ambientes classificados como IDÊNTICOS ao estado de entrada e 1 ambiente com DESGASTE NATURAL DE USO (isento de cobrança ao locatário conforme Art. 23, inciso III da Lei do Inquilinato). 0 danos imputáveis.",
-    desgasteNaturalIdentificado: true,
-    danosImputaveisLocatario: false,
-    totalItensDesgasteNatural: 1,
-    totalItensAvariasNovas: 0,
-    itens: [
-      {
-        comodo: "Sala de Estar & Jantar",
-        estadoEntrada: "Novo",
-        estadoSaida: "Bom",
-        statusComparacao: "DESGASTE_NATURAL",
-        parecerTecnico:
-          "Leve alteração tonal na pintura acrílica decorrente de uso regular residencial, sem furos ou danos.",
-        avariasNovas: [],
-        responsabilidade: "locador_desgaste_natural",
-        fotosEntrada: [
-          {
-            id: "fe-1",
-            legenda: "Entrada: Sala recém-pintada",
-            hashSha256: "a1b2c3d4e5f60718293a4b5c6d7e8f90",
-            url: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-        fotosSaida: [
-          {
-            id: "fs-1",
-            legenda: "Saída: Sala conservada sem danos",
-            hashSha256: "e3b0c44298fc1c149afbf4c8996fb924",
-            url: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-      },
-      {
-        comodo: "Cozinha & Espaço Gourmet",
-        estadoEntrada: "Novo",
-        estadoSaida: "Novo",
-        statusComparacao: "IDENTICO",
-        parecerTecnico: "Bancada em granito, torneira monocomando e armários planejados 100% preservados.",
-        avariasNovas: [],
-        responsabilidade: "nenhuma",
-        fotosEntrada: [
-          {
-            id: "fe-2",
-            legenda: "Entrada: Cozinha planejada",
-            hashSha256: "f1e2d3c4b5a69788796a5b4c3d2e1f00",
-            url: "https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-        fotosSaida: [
-          {
-            id: "fs-2",
-            legenda: "Saída: Cozinha planejada íntegra",
-            hashSha256: "8f434346648f6b96df89dda901c5176b",
-            url: "https://images.unsplash.com/photo-1556909114-f6e7ad7d3136?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-      },
-      {
-        comodo: "Suíte Master & Closet",
-        estadoEntrada: "Bom",
-        estadoSaida: "Bom",
-        statusComparacao: "IDENTICO",
-        parecerTecnico: "Piso vinílico, marcenaria do closet e ar-condicionado em idêntica condição operacional.",
-        avariasNovas: [],
-        responsabilidade: "nenhuma",
-        fotosEntrada: [
-          {
-            id: "fe-3",
-            legenda: "Entrada: Suíte Master",
-            hashSha256: "99887766554433221100aabbccddeeff",
-            url: "https://images.unsplash.com/photo-1616594039964-ae9021a400a0?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-        fotosSaida: [
-          {
-            id: "fs-3",
-            legenda: "Saída: Suíte Master",
-            hashSha256: "2c26b46b68ffc68ff99b453c1d304134",
-            url: "https://images.unsplash.com/photo-1595526114035-0d45ed16cfbf?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-      },
-      {
-        comodo: "Fachada, Garagem & Portão Eletrônico",
-        estadoEntrada: "Novo",
-        estadoSaida: "Novo",
-        statusComparacao: "IDENTICO",
-        parecerTecnico: "Pintura externa, piso fulget e automatizador do portão sem alterações.",
-        avariasNovas: [],
-        responsabilidade: "nenhuma",
-        fotosEntrada: [
-          {
-            id: "fe-4",
-            legenda: "Entrada: Fachada principal",
-            hashSha256: "11223344556677889900ffeeddccbbaa",
-            url: "https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-        fotosSaida: [
-          {
-            id: "fs-4",
-            legenda: "Saída: Fachada principal",
-            hashSha256: "4b227777d4dd1fc61c6f884f48641d02",
-            url: "https://images.unsplash.com/photo-1600585154526-990dced4db0d?auto=format&fit=crop&w=900&q=80",
-          },
-        ],
-      },
-    ],
-  },
-};
-
-const STORAGE_VISTORIAS_CLIENTE_KEY = "casanova_cliente_vistorias_ia_v35";
 
 async function chamarPortal<T>(
   url: string,
@@ -458,38 +203,17 @@ function arquivoParaBase64(arquivo: File): Promise<string> {
   });
 }
 
-async function calcularSha256Texto(texto: string): Promise<string> {
-  try {
-    const enc = new TextEncoder().encode(texto);
-    const buf = await crypto.subtle.digest("SHA-256", enc);
-    return Array.from(new Uint8Array(buf))
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
-  } catch {
-    return "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-  }
-}
+/** Sem foto real registrada, o comparador mostra isto (nunca uma foto de banco de imagens). */
+const SEM_FOTO =
+  "data:image/svg+xml;charset=utf-8," +
+  encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="420"><rect width="100%" height="100%" fill="#f1f5f9"/><text x="50%" y="50%" text-anchor="middle" font-family="sans-serif" font-size="28" fill="#64748b">Sem foto registrada</text></svg>',
+  );
 
 export function PainelVistoriasCliente() {
-  const [vistorias, setVistorias] = useState<Vistoria[]>(() => {
-    try {
-      const salvo = localStorage.getItem(STORAGE_VISTORIAS_CLIENTE_KEY);
-      if (salvo) {
-        const parsed = JSON.parse(salvo) as Vistoria[];
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
-      }
-    } catch {
-      // ignora
-    }
-    return [VISTORIA_BASE_CASANOVA];
-  });
-  const [contratos, setContratos] = useState<ContratoResumo[]>([
-    {
-      id: "con-loc-01",
-      referencia: "CON-2026-LOC-0142",
-      titulo: "Locação Residencial · Casa 3 Suítes no Jardim Tarumã (CA2588)",
-    },
-  ]);
+  // Só o que vem da plataforma: sem vistoria ou contrato de exemplo, sem cópia no navegador.
+  const [vistorias, setVistorias] = useState<Vistoria[]>([]);
+  const [contratos, setContratos] = useState<ContratoResumo[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [contestar, setContestar] = useState<{ vistoriaId: string; comodoNome: string; relato: string } | null>(null);
@@ -546,7 +270,7 @@ export function PainelVistoriasCliente() {
   } | null>(null);
   const [enviandoFoto, setEnviandoFoto] = useState(false);
 
-  // Vistoria Automática IA e Comparativo
+  // Resumo automático (regras) e Comparativo
   const [processandoIa, setProcessandoIa] = useState<string | null>(null);
   const [comparativoAberto, setComparativoAberto] = useState<Record<string, ComparativoResultado>>({});
   const [filtroComparativo, setFiltroComparativo] = useState<
@@ -556,33 +280,20 @@ export function PainelVistoriasCliente() {
   // Assinatura touch
   const [modalAssinatura, setModalAssinatura] = useState<Vistoria | null>(null);
 
-  const salvarLocal = useCallback((lista: Vistoria[]) => {
-    setVistorias(lista);
-    try {
-      localStorage.setItem(STORAGE_VISTORIAS_CLIENTE_KEY, JSON.stringify(lista));
-    } catch {
-      // ignora
-    }
-  }, []);
-
   const carregar = useCallback(async () => {
     const r = await chamarPortal<{ vistorias: Vistoria[]; contratos?: ContratoResumo[] }>("/api/cliente/vistorias");
     if (r.ok) {
       setErro(null);
-      if (r.dados.vistorias.length > 0) {
-        salvarLocal(r.dados.vistorias);
-      }
-      if (r.dados.contratos && r.dados.contratos.length > 0) {
-        setContratos(r.dados.contratos);
-      }
+      setVistorias(r.dados.vistorias);
+      setContratos(r.dados.contratos ?? []);
       return;
     }
-    // Se estiver sem sessão de backend (401), mantém a autovistoria interativa Casa Nova operacional sem erro bloqueante
-    if (r.status === 401) {
-      setErro(null);
-      return;
-    }
-  }, [salvarLocal]);
+    setErro(
+      r.status === 401
+        ? "Entre na Área do Cliente com o seu acesso para ver e fazer as suas vistorias."
+        : `Não foi possível carregar as vistorias: ${r.erro}`,
+    );
+  }, []);
 
   useEffect(() => {
     void carregar();
@@ -617,29 +328,7 @@ export function PainelVistoriasCliente() {
         setModalNovaAutovistoria(null);
         await carregar();
       } else {
-        // Fallback local imediato para funcionamento offline/PWA
-        const contratoSel = contratos.find((c) => c.id === modalNovaAutovistoria.contratoId);
-        const novaLocal: Vistoria = {
-          ...VISTORIA_BASE_CASANOVA,
-          id: `vis-cn-${Date.now()}`,
-          protocolo: `VIST-2026-CN-${String(150 + vistorias.length)}`,
-          imovelCodigo: modalNovaAutovistoria.imovelCodigo.trim() || "CA2588",
-          imovelTitulo:
-            modalNovaAutovistoria.imovelTitulo.trim() ||
-            contratoSel?.titulo ||
-            "Casa Alto Padrão 3 Suítes · Residencial Jardim Tarumã",
-          tipoVistoria: modalNovaAutovistoria.tipoVistoria,
-          dataHora: new Date().toISOString(),
-          status: "em_andamento",
-          energiaLeituraKwh: modalNovaAutovistoria.energiaLeituraKwh
-            ? Number(modalNovaAutovistoria.energiaLeituraKwh)
-            : 14850,
-          aguaLeituraM3: modalNovaAutovistoria.aguaLeituraM3 ? Number(modalNovaAutovistoria.aguaLeituraM3) : 428,
-          assinaturas: [],
-        };
-        salvarLocal([novaLocal, ...vistorias]);
-        setModalNovaAutovistoria(null);
-        setAviso(`Autovistoria ${novaLocal.protocolo} criada e pronta para captura de fotos com IA!`);
+        setErro(`Autovistoria não iniciada: ${r.erro}`);
       }
     } finally {
       setCriandoAutovistoria(false);
@@ -663,40 +352,11 @@ export function PainelVistoriasCliente() {
       });
       if (r.ok) {
         await carregar();
+        setAviso(`Cômodo "${modalComodo.nome}" gravado na vistoria.`);
+        setModalComodo(null);
       } else {
-        const atualizadas = vistorias.map((v) => {
-          if (v.id !== modalComodo.vistoriaId) return v;
-          const idx = v.comodos.findIndex((c) => c.nome.toLowerCase() === modalComodo.nome.trim().toLowerCase());
-          const novosComodos = [...v.comodos];
-          if (idx >= 0) {
-            novosComodos[idx] = {
-              ...novosComodos[idx]!,
-              nome: modalComodo.nome.trim(),
-              estadoGeral: modalComodo.estadoGeral,
-              paredesPintura: modalComodo.paredesPintura,
-              pisoRodape: modalComodo.pisoRodape,
-              eletrica: modalComodo.eletrica,
-              hidraulica: modalComodo.hidraulica,
-              observacoes: modalComodo.observacoes,
-            };
-          } else {
-            novosComodos.push({
-              nome: modalComodo.nome.trim(),
-              estadoGeral: modalComodo.estadoGeral,
-              paredesPintura: modalComodo.paredesPintura,
-              pisoRodape: modalComodo.pisoRodape,
-              eletrica: modalComodo.eletrica,
-              hidraulica: modalComodo.hidraulica,
-              observacoes: modalComodo.observacoes,
-              fotos: [],
-            });
-          }
-          return { ...v, comodos: novosComodos };
-        });
-        salvarLocal(atualizadas);
+        setErro(`Cômodo não gravado: ${r.erro}`);
       }
-      setAviso(`Cômodo "${modalComodo.nome}" atualizado com sucesso na vistoria.`);
-      setModalComodo(null);
     } finally {
       setSalvandoComodo(false);
     }
@@ -713,10 +373,10 @@ export function PainelVistoriasCliente() {
         navigator.geolocation
           ? navigator.geolocation.getCurrentPosition(
               (p) => resolve(`${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`),
-              () => resolve("-14.622810, -57.491240"),
-              { timeout: 4000 },
+              () => resolve(undefined),
+              { timeout: 15000, enableHighAccuracy: true },
             )
-          : resolve("-14.622810, -57.491240"),
+          : resolve(undefined),
       );
 
       const r = await chamarPortal(`/api/cliente/vistorias/${modalFoto.vistoriaId}/fotos`, {
@@ -731,44 +391,13 @@ export function PainelVistoriasCliente() {
 
       if (r.ok) {
         await carregar();
+        setAviso(
+          `Foto enviada para a plataforma no cômodo "${modalFoto.comodoNome}" (SHA-256 do arquivo registrado${gps ? ", com GPS" : ", sem GPS"}).`,
+        );
+        setModalFoto(null);
       } else {
-        const hash = await calcularSha256Texto(base64.slice(0, 2048) + Date.now());
-        const dataUrl = `data:${modalFoto.arquivo.type || "image/jpeg"};base64,${base64}`;
-        const novaFoto: Foto = {
-          id: `ft-${Date.now()}`,
-          url: dataUrl,
-          legenda: modalFoto.legenda.trim() || `Foto pericial registrada em ${modalFoto.comodoNome}`,
-          hashSha256: hash,
-          dataHora: new Date().toISOString(),
-          gps: gps ?? "-14.622810, -57.491240",
-          avariaDetectada: modalFoto.avariaDetectada,
-          ...(modalFoto.tipoAvaria ? { tipoAvaria: modalFoto.tipoAvaria } : {}),
-        };
-        const atualizadas = vistorias.map((v) => {
-          if (v.id !== modalFoto.vistoriaId) return v;
-          const idx = v.comodos.findIndex((c) => c.nome.toLowerCase() === modalFoto.comodoNome.trim().toLowerCase());
-          const novosComodos = [...v.comodos];
-          if (idx >= 0) {
-            novosComodos[idx] = {
-              ...novosComodos[idx]!,
-              fotoDepoisUrl: dataUrl,
-              fotos: [...novosComodos[idx]!.fotos, novaFoto],
-            };
-          } else {
-            novosComodos.push({
-              nome: modalFoto.comodoNome.trim(),
-              estadoGeral: modalFoto.avariaDetectada ? "Reparos Necessários" : "Bom",
-              observacoes: modalFoto.legenda.trim(),
-              fotoDepoisUrl: dataUrl,
-              fotos: [novaFoto],
-            });
-          }
-          return { ...v, comodos: novosComodos };
-        });
-        salvarLocal(atualizadas);
+        setErro(`Foto não enviada: ${r.erro}`);
       }
-      setAviso(`Foto adicionada com sucesso no cômodo "${modalFoto.comodoNome}" com carimbo SHA-256 e GPS.`);
-      setModalFoto(null);
     } catch {
       setErro("Falha ao processar arquivo da foto.");
     } finally {
@@ -785,40 +414,12 @@ export function PainelVistoriasCliente() {
         {},
       );
       if (r.ok) {
-        setAviso("Vistoria automática por IA concluída! Escore pericial calculado.");
+        setAviso(
+          "Resumo automático gerado a partir do estado e das anotações de cada cômodo. As fotos não são analisadas por máquina.",
+        );
         await carregar();
       } else {
-        const atualizadas = vistorias.map((v) => {
-          if (v.id !== vistoriaId) return v;
-          const ambientes: LaudoIaAmbiente[] = v.comodos.map((c) => {
-            const avs = c.fotos.filter((f) => f.avariaDetectada).map((f) => f.tipoAvaria || f.legenda);
-            const nota = avs.length > 0 ? 7.4 : c.estadoGeral === "Novo" ? 9.7 : 9.2;
-            return {
-              comodo: c.nome,
-              estadoGeral: c.estadoGeral,
-              avarias: avs,
-              nota,
-              parecer:
-                avs.length > 0
-                  ? `Identificada(s) ${avs.length} ressalva(s) para revisão.`
-                  : "Ambiente em conformidade pericial com o padrão Casa Nova.",
-            };
-          });
-          const media = ambientes.reduce((acc, a) => acc + a.nota, 0) / Math.max(1, ambientes.length);
-          const totalAv = ambientes.reduce((acc, a) => acc + a.avarias.length, 0);
-          return {
-            ...v,
-            laudoIa: {
-              analisadoEm: new Date().toISOString(),
-              escoreGeral: Number(media.toFixed(1)),
-              parecerGeral: `Vistoria Computacional Casito IA concluída em ${ambientes.length} ambientes. Escore global: ${media.toFixed(1)}/10 (${totalAv} avaria(s) imputável(is) detectada(s)).`,
-              totalAvarias: totalAv,
-              ambientes,
-            },
-          };
-        });
-        salvarLocal(atualizadas);
-        setAviso("Diagnóstico Pericial Casito IA atualizado com sucesso!");
+        setErro(`Resumo não gerado: ${r.erro}`);
       }
     } finally {
       setProcessandoIa(null);
@@ -848,42 +449,15 @@ export function PainelVistoriasCliente() {
       imagemAssinatura: imagemBase64,
       meio: "presencial_no_aparelho",
     });
-    if (r.ok) {
-      await carregar();
-    } else {
-      const hashAssinatura = await calcularSha256Texto(imagemBase64.slice(0, 1024) + vistoria.protocolo);
-      const agora = new Date().toISOString();
-      const atualizadas = vistorias.map((v) => {
-        if (v.id !== vistoria.id) return v;
-        return {
-          ...v,
-          status: "assinada",
-          assinaturas: [
-            ...v.assinaturas.filter((a) => a.papel !== "locatario"),
-            {
-              papel: "locatario",
-              nome: "Locatário Titular (Assinatura Touch Mobile)",
-              dataHora: agora,
-              imagemAssinatura: imagemBase64,
-            },
-          ],
-          assinaturaIcp: {
-            seladoEm: agora,
-            assinatura: "eletronica_simples" as const,
-            icpBrasil: false,
-            titular: "CASA NOVA IMOVEIS LTDA · CRECI J 6949",
-            emissor: "Casa Nova Imóveis · Auditoria Pericial Digital",
-            numeroSerie: `CN-TOUCH-${Date.now()}`,
-            padrao: "Assinatura Eletrônica Touch + SHA-256 (Lei 14.063/2020)",
-            hashPdf: hashAssinatura,
-            carimboTempoRfc3161: false,
-          },
-        };
-      });
-      salvarLocal(atualizadas);
-    }
     setModalAssinatura(null);
-    setAviso("Assinatura desenhada na tela touch registrada e selada com hash SHA-256!");
+    if (!r.ok) {
+      setErro(`Assinatura não registrada: ${r.erro}`);
+      return;
+    }
+    await carregar();
+    setAviso(
+      "Assinatura registrada na plataforma: assinatura eletrônica simples, com seu nome, data, hora e o SHA-256 do conteúdo da vistoria.",
+    );
   };
 
   const origemUrl = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
@@ -926,10 +500,10 @@ export function PainelVistoriasCliente() {
                 marginBottom: "10px",
               }}
             >
-              <span>🏠 Casa Nova Imóveis · CRECI J 6949 · Vistoria Pericial com IA</span>
+              <span>🏠 Casa Nova Imóveis · CRECI J 6949 · Vistoria Digital</span>
             </div>
             <h1 style={{ color: "#ffffff", margin: "0 0 8px 0", fontSize: "clamp(22px, 3vw, 30px)" }}>
-              Autovistoria Digital & Comparativo Antes x Depois com IA
+              Autovistoria Digital & Comparativo Antes x Depois
             </h1>
             <p style={{ color: "#e0f2fe", margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
               Fotografe cada cômodo pelo <strong>PWA no iPhone/iOS</strong> ou pelo{" "}
@@ -954,16 +528,16 @@ export function PainelVistoriasCliente() {
                 setModalNovaAutovistoria({
                   contratoId: contratos[0]?.id ?? "",
                   tipoVistoria: "periodica",
-                  imovelCodigo: "CA2588",
-                  imovelTitulo: "Casa Alto Padrão 3 Suítes · Residencial Jardim Tarumã",
-                  energiaUc: "0827194-2",
-                  energiaLeituraKwh: "14850",
-                  aguaHidrometro: "SAM-88319-TGA",
-                  aguaLeituraM3: "428",
+                  imovelCodigo: "",
+                  imovelTitulo: "",
+                  energiaUc: "",
+                  energiaLeituraKwh: "",
+                  aguaHidrometro: "",
+                  aguaLeituraM3: "",
                 })
               }
             >
-              + Iniciar Nova Autovistoria IA
+              + Iniciar Nova Autovistoria
             </button>
             <button
               type="button"
@@ -979,8 +553,8 @@ export function PainelVistoriasCliente() {
               🍏 {mostrarGuiaApps ? "Ocultar Links PWA iPhone" : "PWAs iPhone & APK"}
             </button>
             <a
-              href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-              download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+              href="/downloads/CasaNovaCliente.apk"
+              download="CasaNovaCliente.apk"
               className="op-botao"
               style={{
                 background: "#0284c7",
@@ -1010,8 +584,8 @@ export function PainelVistoriasCliente() {
             [
               ["tudo", "1. Visão Completa da Vistoria"],
               ["comodos", "2. Checklist & Fotos por Cômodo (SHA-256)"],
-              ["comparativo", "3. Comparador Antes x Depois (Slider IA)"],
-              ["ia", "4. Parecer Pericial Casito IA"],
+              ["comparativo", "3. Comparador Antes x Depois"],
+              ["ia", "4. Resumo automático (regras)"],
               ["assinatura", "5. Assinatura Touch & Laudo PDF A4"],
             ] as const
           ).map(([id, rotulo]) => (
@@ -1054,7 +628,7 @@ export function PainelVistoriasCliente() {
               className="op-selo"
               style={{ background: "#0080A9", color: "#ffffff", fontWeight: 700, padding: "4px 10px" }}
             >
-              Safari iOS & Android 14 Homologados
+              Safari iOS e Android
             </span>
           </div>
 
@@ -1106,17 +680,17 @@ export function PainelVistoriasCliente() {
                 🤖 Como instalar o APK no Celular Android ou Tablet Samsung Galaxy
               </strong>
               <p style={{ margin: "8px 0 10px", fontSize: "0.85rem", color: "#334155", lineHeight: 1.55 }}>
-                Baixe diretamente o instalador assinado <code>CasaNovaCliente_VistoriaIA_v3.5.apk</code> com suporte a
-                câmera HD, assinatura S-Pen/Touch e modo offline:
+                Baixe diretamente o instalador assinado <code>CasaNovaCliente.apk</code> com suporte a câmera HD,
+                assinatura S-Pen/Touch e modo offline:
               </p>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <a
-                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  href="/downloads/CasaNovaCliente.apk"
+                  download="CasaNovaCliente.apk"
                   className="op-botao"
                   style={{ background: "#0080A9", borderColor: "#0080A9", textDecoration: "none", fontSize: "0.82rem" }}
                 >
-                  ⬇️ Baixar APK do Cliente (v3.5)
+                  ⬇️ Baixar app do Cliente (Android)
                 </a>
                 <a
                   href="/aplicativos"
@@ -1204,13 +778,8 @@ export function PainelVistoriasCliente() {
         const itensCompFiltrados =
           comp?.itens.filter((it) => filtroComparativo === "TODOS" || it.statusComparacao === filtroComparativo) ?? [];
         const comodoSlider = v.comodos[comodoSliderIndex] || v.comodos[0];
-        const fotoAntesSlider =
-          comodoSlider?.fotoAntesUrl ||
-          "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=80";
-        const fotoDepoisSlider =
-          comodoSlider?.fotoDepoisUrl ||
-          comodoSlider?.fotos[0]?.url ||
-          "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=900&q=80";
+        const fotoAntesSlider = comodoSlider?.fotoAntesUrl || SEM_FOTO;
+        const fotoDepoisSlider = comodoSlider?.fotoDepoisUrl || comodoSlider?.fotos[0]?.url || SEM_FOTO;
 
         return (
           <section
@@ -1260,7 +829,8 @@ export function PainelVistoriasCliente() {
                 </h2>
                 <div style={{ color: "#475569", fontSize: "0.86rem" }}>
                   Realizada em {new Date(v.dataHora).toLocaleString("pt-BR")} · Medidores: <strong>Energisa:</strong>{" "}
-                  {v.energiaLeituraKwh ?? 14850} kWh · <strong>SAMAE:</strong> {v.aguaLeituraM3 ?? 428} m³
+                  {v.energiaLeituraKwh ?? "não informada"} kWh · <strong>SAMAE:</strong>{" "}
+                  {v.aguaLeituraM3 ?? "não informada"} m³
                 </div>
               </div>
 
@@ -1280,7 +850,7 @@ export function PainelVistoriasCliente() {
                     })
                   }
                 >
-                  📷 Tirar / Anexar Foto com IA
+                  📷 Tirar / Anexar Foto
                 </button>
                 <button
                   type="button"
@@ -1307,7 +877,7 @@ export function PainelVistoriasCliente() {
                   disabled={processandoIa === v.id}
                   onClick={() => void dispararVistoriaIa(v.id)}
                 >
-                  {processandoIa === v.id ? "Analisando com IA…" : "🤖 Vistoria Automática IA"}
+                  {processandoIa === v.id ? "Gerando resumo…" : "Gerar resumo automático"}
                 </button>
                 <button type="button" className="op-botao sec" onClick={() => void carregarComparativo(v.id)}>
                   ⚖️ Comparar Entrada x Saída
@@ -1360,12 +930,14 @@ export function PainelVistoriasCliente() {
                 }}
               >
                 <span style={{ fontSize: "11px", color: "#15803d", fontWeight: 700, textTransform: "uppercase" }}>
-                  Escore Pericial Casito IA
+                  Escore do resumo automático
                 </span>
                 <div style={{ fontSize: "22px", fontWeight: 800, color: "#166534", marginTop: "2px" }}>
-                  {v.laudoIa ? `${v.laudoIa.escoreGeral.toFixed(1)} / 10` : "9.4 / 10"}
+                  {v.laudoIa ? `${v.laudoIa.escoreGeral.toFixed(1)} / 10` : "não gerado"}
                 </div>
-                <small style={{ color: "#15803d", fontSize: "11px" }}>Conservação auditada por visão IA</small>
+                <small style={{ color: "#15803d", fontSize: "11px" }}>
+                  Calculado por regras a partir do estado e das anotações de cada cômodo; as fotos não são analisadas.
+                </small>
               </div>
 
               <div
@@ -1451,8 +1023,7 @@ export function PainelVistoriasCliente() {
                       ⚖️ Comparador Visual Pericial: Foto de Entrada (Antes) vs. Foto Atual / Saída (Depois)
                     </strong>
                     <span style={{ fontSize: "0.83rem", color: "#475569" }}>
-                      Arraste o controle deslizante ou alterne para visão lado a lado para inspecionar cada ambiente com
-                      IA.
+                      Arraste o controle deslizante ou alterne para visão lado a lado para inspecionar cada ambiente.
                     </span>
                   </div>
                   <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
@@ -1647,7 +1218,7 @@ export function PainelVistoriasCliente() {
                         style={{ width: "100%", height: "210px", objectFit: "cover", display: "block" }}
                       />
                       <div style={{ padding: "8px 12px", fontSize: "11px", color: "#475569" }}>
-                        🔒 Hash SHA-256 Entrada: <code>a1b2c3d4e5f60718…</code>
+                        Foto da vistoria de entrada
                       </div>
                     </div>
                     <div
@@ -1675,8 +1246,13 @@ export function PainelVistoriasCliente() {
                         style={{ width: "100%", height: "210px", objectFit: "cover", display: "block" }}
                       />
                       <div style={{ padding: "8px 12px", fontSize: "11px", color: "#475569" }}>
-                        🔒 Hash SHA-256 Atual:{" "}
-                        <code>{comodoSlider?.fotos[0]?.hashSha256.slice(0, 16) || "e3b0c44298fc1c14"}…</code>
+                        {comodoSlider?.fotos[0]?.hashSha256 ? (
+                          <>
+                            SHA-256 da foto: <code>{comodoSlider.fotos[0].hashSha256.slice(0, 16)}…</code>
+                          </>
+                        ) : (
+                          "Sem foto registrada nesta vistoria"
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1736,7 +1312,7 @@ export function PainelVistoriasCliente() {
                             <th>Cômodo</th>
                             <th>Antes (Entrada)</th>
                             <th>Depois (Saída/Atual)</th>
-                            <th>Classificação Pericial IA</th>
+                            <th>Classificação (regras)</th>
                             <th>Responsabilidade Legal (Lei 8.245/91)</th>
                           </tr>
                         </thead>
@@ -1790,7 +1366,7 @@ export function PainelVistoriasCliente() {
             )}
 
             {/* =================================================================
-                SEÇÃO 2: PARECER TÉCNICO DA VISTORIA AUTOMÁTICA POR IA
+                SEÇÃO 2: RESUMO AUTOMÁTICO (REGRAS)
                ================================================================= */}
             {(abaInternaVistoria === "tudo" || abaInternaVistoria === "ia") && v.laudoIa && (
               <div
@@ -1807,7 +1383,7 @@ export function PainelVistoriasCliente() {
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}
                 >
                   <strong style={{ color: "#006f8e", fontSize: "1rem" }}>
-                    🤖 Parecer Técnico da Vistoria Automática com IA (Visão Computacional Casa Nova)
+                    Resumo automático por regras (estado e anotações de cada cômodo; as fotos não são analisadas)
                   </strong>
                   <span
                     style={{
@@ -2025,28 +1601,11 @@ export function PainelVistoriasCliente() {
                   });
                   if (r.ok) {
                     await carregar();
+                    setContestar(null);
+                    setAviso("Ressalva / contestação protocolada na Casa Nova Imóveis.");
                   } else {
-                    const atualizadas = vistorias.map((vis) =>
-                      vis.id === v.id
-                        ? {
-                            ...vis,
-                            status: "contestada",
-                            contestacoes: [
-                              ...vis.contestacoes,
-                              {
-                                id: `cont-${Date.now()}`,
-                                comodoNome: contestar.comodoNome,
-                                relato: contestar.relato,
-                                status: "em_analise",
-                              },
-                            ],
-                          }
-                        : vis,
-                    );
-                    salvarLocal(atualizadas);
+                    setErro(`Contestação não enviada: ${r.erro}`);
                   }
-                  setContestar(null);
-                  setAviso("Ressalva / contestação protocolada com sucesso na Casa Nova Imóveis.");
                 }}
               >
                 <label className="op-inteiro">
@@ -2222,7 +1781,7 @@ export function PainelVistoriasCliente() {
                   CASA NOVA IMÓVEIS LTDA · CRECI J 6949 · TANGARÁ DA SERRA - MT
                 </div>
                 <h2 style={{ margin: "4px 0 0", color: "#183e4c", fontSize: "20px" }}>
-                  LAUDO PERICIAL DE VISTORIA IMOBILIÁRIA COM IA · {modalLaudoA4.protocolo}
+                  LAUDO DE VISTORIA IMOBILIÁRIA · {modalLaudoA4.protocolo}
                 </h2>
               </div>
               <div style={{ display: "flex", gap: "8px" }}>
@@ -2260,11 +1819,12 @@ export function PainelVistoriasCliente() {
                 <strong>Modalidade:</strong> Vistoria de {modalLaudoA4.tipoVistoria.toUpperCase()}
               </div>
               <div>
-                <strong>Medidores:</strong> Energisa {modalLaudoA4.energiaLeituraKwh ?? 14850} kWh · SAMAE{" "}
-                {modalLaudoA4.aguaLeituraM3 ?? 428} m³
+                <strong>Medidores:</strong> Energisa {modalLaudoA4.energiaLeituraKwh ?? "não informada"} kWh · SAMAE{" "}
+                {modalLaudoA4.aguaLeituraM3 ?? "não informada"} m³
               </div>
               <div>
-                <strong>Escore Casito IA:</strong> {modalLaudoA4.laudoIa?.escoreGeral.toFixed(1) ?? "9.4"} / 10
+                <strong>Escore do resumo automático:</strong>{" "}
+                {modalLaudoA4.laudoIa ? `${modalLaudoA4.laudoIa.escoreGeral.toFixed(1)} / 10` : "não gerado"}
               </div>
             </div>
 
@@ -2287,7 +1847,7 @@ export function PainelVistoriasCliente() {
                     <td>{c.observacoes}</td>
                     <td>
                       <code style={{ fontSize: "11px" }}>
-                        {c.fotos[0]?.hashSha256.slice(0, 20) || "e3b0c44298fc1c149afb"}…
+                        {c.fotos[0]?.hashSha256 ? `${c.fotos[0].hashSha256.slice(0, 20)}…` : "sem foto"}
                       </code>
                     </td>
                   </tr>
@@ -2339,11 +1899,13 @@ export function PainelVistoriasCliente() {
               </div>
               <div>
                 <div style={{ height: "48px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ color: "#0080A9", fontWeight: 800 }}>SELO DIGITAL ICP-BRASIL / SHA-256</span>
+                  <span style={{ color: "#0080A9", fontWeight: 800 }}>ASSINATURA ELETRÔNICA SIMPLES · SHA-256</span>
                 </div>
                 <div style={{ borderTop: "1px solid #334155", paddingTop: "6px" }}>
                   <strong>Casa Nova Imóveis · CRECI J 6949</strong>
-                  <div style={{ color: "#64748b", fontSize: "11px" }}>Vistoria Pericial Homologada com IA</div>
+                  <div style={{ color: "#64748b", fontSize: "11px" }}>
+                    Integridade pelo SHA-256 do conteúdo; sem certificado ICP-Brasil
+                  </div>
                 </div>
               </div>
             </div>
@@ -2370,7 +1932,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "520px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#0080A9" }}>Iniciar Nova Autovistoria Casa Nova com IA</h2>
+              <h2 style={{ color: "#0080A9" }}>Iniciar Nova Autovistoria Casa Nova</h2>
               <button
                 type="button"
                 onClick={() => setModalNovaAutovistoria(null)}
@@ -2381,7 +1943,7 @@ export function PainelVistoriasCliente() {
             </div>
             <p style={{ margin: "0 0 10px", fontSize: "0.85rem", color: "#64748b" }}>
               Abra sua autovistoria digital com ambientes pré-estruturados, anexe fotos pela câmera do iPhone ou Android
-              e execute a análise pericial com IA.
+              e gere o resumo automático.
             </p>
             <form className="op-form" onSubmit={(e) => void iniciarAutovistoria(e)}>
               {contratos.length > 0 && (

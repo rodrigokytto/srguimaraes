@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Constrói e assina os APKs da Casa Nova a partir do código deste diretório.
 #
-#   bash scripts/construir-apk.sh campo-tablet resolve-tecnico
+#   bash scripts/construir-apk.sh campo-tablet resolve-tecnico cliente
 #
 # Requisitos: JDK 17+, Android SDK com build-tools 35.0.0 e platforms/android-34 em $ANDROID_HOME.
 # Assinatura: TODOS os apps usam a MESMA chave de release, que nunca fica no repositório. Informe por ambiente:
@@ -19,7 +19,7 @@ JAR_ANDROID="$ANDROID_HOME/platforms/android-34/android.jar"
 for f in "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$JAR_ANDROID"; do
   [[ -e "$f" ]] || { echo "Ferramenta ausente: $f" >&2; exit 1; }
 done
-[[ $# -gt 0 ]] || { echo "Uso: $0 <app> [app...]  (apps: campo-tablet, resolve-tecnico)" >&2; exit 1; }
+[[ $# -gt 0 ]] || { echo "Uso: $0 <app> [app...]  (apps: campo-tablet, resolve-tecnico, cliente)" >&2; exit 1; }
 
 TRABALHO="$(mktemp -d)"
 trap 'rm -rf "$TRABALHO"' EXIT
@@ -79,6 +79,10 @@ for APP in "$@"; do
     CERT="$("$BT/apksigner" verify --print-certs "$SAIDA" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
     printf '{"app":"%s","arquivo":"%s","pacote":"%s","versao":"%s","versaoCodigo":%s,"sha256":"%s","certificadoSha256":"%s","assinatura":"%s"}\n' \
       "$APP" "$(basename "$SAIDA")" "$PACOTE" "$VERSAO_NOME" "$VERSAO_CODIGO" "$SHA" "$CERT" "$MODO" > "$T/item.json"
+    # Nomes fixos (links antigos do site): cópia idêntica do APK versionado, só na assinatura de release.
+    if [[ "$MODO" == "release" ]]; then
+      for ALIAS in ${ALIASES:-}; do cp "$SAIDA" "$DIST/$ALIAS"; done
+    fi
     echo "OK $APP -> $(basename "$SAIDA") sha256=$SHA"
   )
   json_itens+=("$(cat "$TRABALHO/$APP/item.json")")

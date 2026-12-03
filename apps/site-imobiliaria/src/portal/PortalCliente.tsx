@@ -539,7 +539,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           )}
           <div>
             <div>{site.marca.nome}</div>
-            <span>Portal & App do Cliente · Vistorias IA</span>
+            <span>Portal & App do Cliente · Vistorias</span>
           </div>
         </Link>
         <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
@@ -558,7 +558,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               setAbrirAutovistoriaDireta(true);
             }}
           >
-            📋 Autovistoria & Comparador IA
+            📋 Autovistoria & Comparador
           </button>
           <button
             type="button"
@@ -575,8 +575,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
           </button>
           <a
-            href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-            download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+            href="/downloads/CasaNovaCliente.apk"
+            download="CasaNovaCliente.apk"
             className="portal-botao"
             style={{
               padding: "6px 12px",
@@ -624,7 +624,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             >
               <div>
                 <h2 style={{ margin: 0, color: corPrimaria }}>
-                  📱 Aplicativo do Cliente & Vistorias com IA (PWA para iPhone/iOS e APK Android)
+                  📱 Aplicativo do Cliente & Vistorias (PWA para iPhone/iOS e APK Android)
                 </h2>
                 <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#334155" }}>
                   No iPhone/iPad: abra o link desejado no <strong>Safari</strong>, toque em{" "}
@@ -634,8 +634,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <a
-                  href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                  download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                  href="/downloads/CasaNovaCliente.apk"
+                  download="CasaNovaCliente.apk"
                   className="portal-botao"
                   style={{
                     backgroundColor: corPrimaria,
@@ -645,7 +645,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     fontSize: "13px",
                   }}
                 >
-                  ⬇️ Baixar APK do Cliente (v3.5)
+                  ⬇️ Baixar app do Cliente (Android)
                 </a>
                 <Link
                   to="/aplicativos"
@@ -779,8 +779,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     <strong>Financeiro soberano:</strong> boletos Febraban e Pix Copia e Cola instantâneos
                   </li>
                   <li>
-                    <strong>Autovistoria Digital com IA (iPhone PWA & Android APK):</strong> fotografe cada cômodo,
-                    compare Entrada x Saída (Antes x Depois) com IA, conteste ou assine na tela touch do celular
+                    <strong>Autovistoria Digital (iPhone PWA & Android APK):</strong> fotografe cada cômodo, compare
+                    Entrada x Saída (Antes x Depois), conteste ou assine na tela touch do celular
                   </li>
                 </ul>
                 <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", marginTop: "14px" }}>
@@ -794,7 +794,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
-                    📋 Abrir Autovistoria & Comparador Antes x Depois IA
+                    📋 Abrir Autovistoria & Comparador Antes x Depois
                   </button>
                   <button
                     type="button"
@@ -805,8 +805,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     🍏 Ver Todos os Links PWA para iPhone
                   </button>
                   <a
-                    href="/downloads/CasaNovaCliente_VistoriaIA_v3.5.apk"
-                    download="CasaNovaCliente_VistoriaIA_v3.5.apk"
+                    href="/downloads/CasaNovaCliente.apk"
+                    download="CasaNovaCliente.apk"
                     className="portal-botao secundario"
                     style={{ textDecoration: "none", fontWeight: 700, color: corEscura, borderColor: corEscura }}
                   >
@@ -892,10 +892,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     }}
                     onClick={carregarDemonstracao}
                   >
-                    Acessar Painel Interativo do Cliente & Autovistoria IA
+                    Acessar Painel Interativo do Cliente & Autovistoria
                   </button>
                   <small style={{ display: "block", color: "#64748b", marginTop: "6px", fontSize: "11px" }}>
-                    Acesse boletos Pix, contratos ICP-Brasil, O.S. Resolve e Autovistoria com IA.
+                    Acesse boletos Pix, contratos, O.S. Resolve e autovistoria.
                   </small>
                 </div>
               </div>
@@ -907,7 +907,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               <div>
                 <span className="portal-sobrancelha">Seu relacionamento com a {site.marca.nome}</span>
                 <h1>Seu portal</h1>
-                <p>Contratos, vistorias com IA (PWA iPhone & APK Android), financeiro e atendimento com clareza.</p>
+                <p>Contratos, vistorias (PWA iPhone & APK Android), financeiro e atendimento com clareza.</p>
               </div>
               <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
                 <button
@@ -916,7 +916,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
                   onClick={() => setAba("vistorias")}
                 >
-                  📋 Abrir Vistorias & Autovistoria IA
+                  📋 Abrir Vistorias & Autovistoria
                 </button>
                 <button
                   type="button"
@@ -2073,7 +2073,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           }}
         >
           <span style={{ fontSize: "18px" }}>📋</span>
-          <span>Vistorias IA</span>
+          <span>Vistorias</span>
         </button>
         <button
           type="button"
