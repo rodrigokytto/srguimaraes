@@ -7,21 +7,21 @@ import {
   formatarMoeda,
   gerarHashPin,
   lerSessaoDoToken,
+  LIMITE_REGISTRO_BYTES,
   mensagemErroGps,
   minutosBloqueado,
   montarLotes,
-  LIMITE_REGISTRO_BYTES,
-  tamanhoRegistro,
   normalizarTelefone,
   novoRegistro,
   paraNumero,
   problemaPin,
+  registrarFalhaPin,
+  resultadoSincronizacao,
+  resumoFila,
   ROTULO_PERFIL,
   ROTULO_TIPO,
-  registrarFalhaPin,
-  resumoFila,
-  resultadoSincronizacao,
   simular,
+  tamanhoRegistro,
   TIPOS_REGISTRO,
   validarCaptacao,
   validarCliente,
@@ -324,7 +324,8 @@ async function atualizarPendencias() {
   const r = resumoFila(todos);
   if (estado.sessao !== sessao) return r;
   const selo = $("#status-pendencias");
-  selo.textContent = r.pendentes === 0 ? (r.rejeitados ? `${r.rejeitados} recusado(s)` : "Sem pendências") : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
+  if (r.pendentes) selo.textContent = `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
+  else selo.textContent = r.rejeitados ? `${r.rejeitados} recusado(s)` : "Sem pendências";
   selo.className = `selo ${r.pendentes === 0 && !r.rejeitados ? "selo-ok" : "selo-alerta"}`;
   return r;
 }
@@ -569,17 +570,18 @@ async function desenharAgenda() {
             .filter(Boolean)
             .join(" · ")}`,
         }),
-        v.imovelCodigo && el("button", {
-          type: "button",
-          class: "botao botao-pequeno",
-          texto: "Abrir vistoria",
-          onclick: async () => {
-            await abrirAba("vistoria");
-            const campo = $("#form-vistoria").imovelReferencia;
-            if (!campo.value.trim()) campo.value = v.imovelCodigo;
-            campo.focus();
-          },
-        }),
+        v.imovelCodigo &&
+          el("button", {
+            type: "button",
+            class: "botao botao-pequeno",
+            texto: "Abrir vistoria",
+            onclick: async () => {
+              await abrirAba("vistoria");
+              const campo = $("#form-vistoria").imovelReferencia;
+              if (!campo.value.trim()) campo.value = v.imovelCodigo;
+              campo.focus();
+            },
+          }),
         el("button", {
           type: "button",
           class: "botao botao-pequeno botao-primario",
