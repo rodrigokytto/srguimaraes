@@ -119,6 +119,47 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
   };
 }
 describe("HTTP do portal", () => {
+  it("cliente exclui a própria conta pelo app: exige senha e EXCLUIR, apaga o cookie e não entra mais", async () => {
+    const { app, cookie } = await preparar();
+    try {
+      const h = { ...cabecalhos, cookie };
+      const semConfirmacao = await app.inject({
+        method: "POST",
+        url: "/api/cliente/excluir-conta",
+        headers: h,
+        payload: { senha },
+      });
+      expect(semConfirmacao.statusCode).toBe(400);
+      const senhaErrada = await app.inject({
+        method: "POST",
+        url: "/api/cliente/excluir-conta",
+        headers: h,
+        payload: { senha: "senha-errada-ficticia", confirmacao: "EXCLUIR" },
+      });
+      expect(senhaErrada.statusCode).toBe(400);
+      const ok = await app.inject({
+        method: "POST",
+        url: "/api/cliente/excluir-conta",
+        headers: h,
+        payload: { senha, confirmacao: "EXCLUIR" },
+      });
+      expect(ok.statusCode).toBe(200);
+      expect(ok.json()).toMatchObject({ ok: true });
+      expect(String(ok.headers["set-cookie"])).toContain("Max-Age=0");
+      const depois = await app.inject({ method: "GET", url: "/api/cliente/resumo", headers: h });
+      expect(depois.statusCode).toBe(401);
+      const entrar = await app.inject({
+        method: "POST",
+        url: "/api/cliente/entrar",
+        headers: cabecalhos,
+        payload: { site: "casanova", login: "cliente-http", senha },
+      });
+      expect(entrar.statusCode).toBe(401);
+    } finally {
+      await app.close();
+    }
+  });
+
   it("agenda somente cobranças vinculadas de produção e evita consulta concorrente", async () => {
     const { app, portal, c, pagamento, rotinaBancaria } = await preparar();
     try {

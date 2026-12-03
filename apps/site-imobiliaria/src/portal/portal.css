@@ -617,3 +617,18 @@
 .portal-filtros-manutencao > button {
   flex: 0 0 auto;
 }
+
+/* Exclusão da conta pelo cliente (App Store 5.1.1(v)) */
+.portal-exclusao {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid #fecaca;
+}
+.portal-exclusao h3 {
+  color: #b91c1c;
+  margin: 0 0 0.5rem;
+}
+.portal-exclusao p {
+  font-size: 0.9rem;
+  color: #374151;
+}

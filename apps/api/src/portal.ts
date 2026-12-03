@@ -822,6 +822,17 @@ export async function registrarPortal(
       ]);
       return { ok: true };
     });
+    /** Exclusão da conta pelo próprio cliente (exigência da App Store, diretriz 5.1.1(v)). */
+    rotas.post("/api/cliente/excluir-conta", async (req, reply) => {
+      const s = await sessao(req);
+      const d = corpo(z.object({ senha: z.string().min(1).max(200), confirmacao: z.literal("EXCLUIR") }), req);
+      const r = await portal.excluirConta(s, d.senha);
+      reply.header("set-cookie", [
+        tokenCookie("", config.producao, 0),
+        `casanova_cliente=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${config.producao ? "; Secure" : ""}`,
+      ]);
+      return r;
+    });
     rotas.get("/api/cliente/documentos/:id", async (req, reply) => {
       const doc = await portal.baixarDocumento(await sessao(req), id(req));
       return reply

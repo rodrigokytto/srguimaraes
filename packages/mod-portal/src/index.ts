@@ -170,6 +170,8 @@ type Cliente = z.infer<typeof entradaCliente> & {
   senhaHash?: string;
   conviteHash?: string;
   conviteAte?: number;
+  /** Conta excluída pelo próprio cliente no app (diretriz 5.1.1(v) da App Store e LGPD art. 18, VI). */
+  contaExcluidaEm?: string;
 };
 export type ClientePublico = Omit<Cliente, "senhaHash" | "conviteHash" | "conviteAte">;
 export type SessaoCliente = {
@@ -367,6 +369,8 @@ export class ServicoPortal {
     return this.repositorio.transacao(e.tenant, async (tx) => {
       const c = await tx.obter<Cliente>("cliente", id, e.empresa);
       if (!c || c.empresa !== e.empresa) throw new ErroPortal("Cliente não disponível.", 404);
+      if (c.contaExcluidaEm)
+        throw new ErroPortal("O cliente excluiu a própria conta. Para voltar, envie um novo convite.", 409);
       if (c.ativo) throw new ErroPortal("O acesso já está ativo. Atualize a lista.", 409);
       const codigo = randomBytes(24).toString("base64url");
       c.ativo = true;
@@ -459,6 +463,36 @@ export class ServicoPortal {
       await tx.salvar("cliente", c.id, s.empresa, c);
       await this.auditar(tx, { tenant: s.tenant, empresa: s.empresa, ator: c.id }, "cliente.senha.alterada", c.id);
       return { ok: true };
+    });
+  }
+  /**
+   * Exclusão da conta pelo próprio cliente, dentro do app. Confirma a senha, encerra todas as sessões (versão nova)
+   * e apaga senha, código de ativação e login; o login fica livre para um novo convite. O nome continua só como
+   * vínculo de contratos, recibos e cobranças que a imobiliária precisa guardar por obrigação legal (LGPD art. 16,
+   * I; Lei 8.245/1991; prazos fiscais). A equipe vê o pedido na auditoria ("cliente.conta.excluida").
+   */
+  async excluirConta(s: SessaoCliente, senha: string) {
+    this.gravavel();
+    return this.repositorio.transacao(s.tenant, async (tx) => {
+      const c = await this.sessao(tx, s);
+      if (!(await conferir(senha, c.senhaHash))) throw new ErroPortal("Senha incorreta.");
+      const em = this.agora().toISOString();
+      c.ativo = false;
+      c.versao++;
+      c.contaExcluidaEm = em;
+      c.login = `excluido-${c.id}`;
+      delete c.senhaHash;
+      delete c.conviteHash;
+      delete c.conviteAte;
+      await tx.salvar("cliente", c.id, s.empresa, c);
+      await tx.salvar("sessao", s.sessaoId, s.empresa, { ...s, expiraEm: 0 });
+      await this.auditar(tx, { tenant: s.tenant, empresa: s.empresa, ator: c.id }, "cliente.conta.excluida", c.id);
+      return {
+        ok: true,
+        excluidaEm: em,
+        mantidos:
+          "Contratos, recibos e cobranças continuam guardados pela imobiliária pelo prazo legal, só para cumprir obrigações legais.",
+      };
     });
   }
   async contrato(e: EscopoPortal, entrada: z.input<typeof entradaContrato>) {

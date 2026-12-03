@@ -2024,6 +2024,35 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     setAviso("Senha alterada. Entre novamente.");
                   }}
                 />
+                <section className="portal-exclusao" aria-labelledby="portal-exclusao-titulo">
+                  <h3 id="portal-exclusao-titulo">Excluir minha conta</h3>
+                  <p>
+                    Seu acesso ao app termina na hora e não pode ser desfeito. Login, senha e sessões são apagados.
+                    Contratos, recibos e cobranças continuam guardados pela imobiliária pelo prazo da lei, só para
+                    cumprir obrigações legais. Para voltar a usar o app, peça um novo convite à equipe.
+                  </p>
+                  <Formulario
+                    campos={[
+                      { nome: "senha", rotulo: "Senha atual", tipo: "password", autocompletar: "current-password" },
+                      { nome: "confirmacao", rotulo: "Digite EXCLUIR para confirmar", min: 7, max: 7 },
+                    ]}
+                    botao="Excluir minha conta"
+                    enviar={async (f) => {
+                      if (
+                        String(f.get("confirmacao") ?? "")
+                          .trim()
+                          .toUpperCase() !== "EXCLUIR"
+                      )
+                        throw new Error("Digite EXCLUIR para confirmar.");
+                      await requisicao("/excluir-conta", { senha: f.get("senha"), confirmacao: "EXCLUIR" });
+                      guardarTokenCliente(null);
+                      setPainel(null);
+                      setInstrumento(null);
+                      setCenarios([]);
+                      setAviso("Sua conta foi excluída. Obrigado por usar o app.");
+                    }}
+                  />
+                </section>
               </section>
             )}
           </>
