@@ -2059,7 +2059,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         )}
       </main>
       <footer className="portal-rodape">
-        {site.marca.nome} · <Link to="/privacidade">Privacidade</Link> · <Link to="/">Site da imobiliária</Link>
+        {site.marca.nome} · <Link to="/privacidade">Privacidade</Link> ·{" "}
+        <Link to="/privacidade#excluir-conta">Excluir Conta (LGPD)</Link> · <Link to="/">Site da imobiliária</Link>
       </footer>
       {/* Barra Inferior Mobile / PWA Nativo (iPhone & Android APK) no Padrão Casa Nova */}
       <nav

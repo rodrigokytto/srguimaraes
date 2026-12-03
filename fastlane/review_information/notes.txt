@@ -1,0 +1,39 @@
+RESPONSE TO GUIDELINE 2.1 (INFORMATION NEEDED) - CASA NOVA IMÓVEIS (CRECI-MT J-6949)
+
+1. SCREEN RECORDING (PHYSICAL DEVICE & KEY FLOWS):
+- Direct Video Link: https://files.manuscdn.com/user_upload_by_module/session_file/310519663220350968/XSOtxTyeJvIIboMx.mp4
+- Alternate Mirror: https://casanova.kytto.com.br/downloads/Demonstracao_App_CasaNova_AppleReview.mp4
+The video captures launching on iOS (iPhone 15 Pro, iOS 17.4+), tenant autovistoria with photo checklists, side-by-side move-in vs move-out comparison, touch signature, full Account Deletion (Guideline 5.1.1(v) & LGPD), and the broker showroom with Caixa mortgage calculator. There are no paywalls, in-app purchases, or unmoderated public UGC.
+
+2. PURPOSE AND TARGET AUDIENCE:
+Casa Nova Imóveis is the enterprise proptech application for Casa Nova Negócios Imobiliários Ltda (CRECI-MT J-6949), operating in Tangará da Serra - MT, Brazil. It eliminates move-in/move-out rental disputes via audit-grade digital inspections and equips licensed brokers with real-time property catalogs and Caixa credit simulations. Target audience: tenants, property owners, buyers, and licensed brokers affiliated with Casa Nova Imóveis.
+
+3. SETUP INSTRUCTIONS & DEMO CREDENTIALS:
+- Client / Tenant Demo Account:
+  Email: locatario.homologado@casanova.com.br
+  Password: CasaNova2026!Cliente
+  (Reviewers can also tap "Entrar como Cliente Homologado" for instant 1-tap authenticated access).
+- Licensed Broker Demo Account:
+  Email: corretor.plantao@casanova.com.br
+  Password: CasaNova2026!Corretor
+
+4. EXTERNAL SERVICES, TOOLS, AND AI:
+- Google Cloud Platform (Cloud Run, PostgreSQL Cloud SQL) with TLS 1.3 encryption.
+- Caixa Econômica Federal Open Banking / Housing Credit calculation engine (MCMV and SBPE modalities).
+- Server-side Google Vertex AI (Gemini Multimodal) strictly for inspection photo clarity and room verification. No user personal or biometric data is shared with third parties.
+
+5. REGIONAL DIFFERENCES:
+The application operates consistently worldwide across all regions. Inspection tools, loan calculators, and account deletion functions are globally accessible without geo-blocking.
+
+6. REGULATORY COMPLIANCE & DOCUMENTATION (CRECI-MT):
+- Entity: Casa Nova Negócios Imobiliários Ltda
+- Regulatory Board: Conselho Regional de Corretores de Imóveis (CRECI-MT 19ª Região)
+- Corporate License: CRECI J-6949
+- Technical Manager: Rodrigo Ribeiro Gonçalves (Licensed Broker)
+- Laws: Brazilian Federal Real Estate Law 6.530/1978 and LGPD Law 13.709/2018.
+- Documentation:
+  Client Manual: https://files.manuscdn.com/user_upload_by_module/session_file/310519663220350968/RVFUJgYtlrfYwHRq.pdf
+  Broker Manual: https://files.manuscdn.com/user_upload_by_module/session_file/310519663220350968/sNVSPEJnuoHvCPAf.pdf
+  Privacy & Deletion Portal: https://casanova.kytto.com.br/privacidade#excluir-conta
+
+Contact: Rodrigo Ribeiro Gonçalves (rodrigo.goncalves@kytto.com.br | +55 65 99660-4681)
