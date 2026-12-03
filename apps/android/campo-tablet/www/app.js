@@ -3,9 +3,11 @@ import * as dados from "./dados.js";
 import {
   avaliarPosicao,
   conferirPin,
+  doUsuario,
   ehGestor,
   formatarMoeda,
   gerarHashPin,
+  lerResultadoSincronizacao,
   lerSessaoDoToken,
   mensagemErroGps,
   minutosBloqueado,
@@ -16,8 +18,10 @@ import {
   problemaPin,
   ROTULO_PERFIL,
   ROTULO_TIPO,
+  referenciasAnexo,
   registrarFalhaPin,
   resumoFila,
+  separarFotos,
   separarPorAutor,
   simular,
   TIPOS_REGISTRO,
@@ -26,9 +30,16 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.5.0";
+export const VERSAO = "5.6.0";
 const $ = (sel) => document.querySelector(sel);
-const estado = { sessao: null, online: false, sincronizando: false, ultimaSinc: null };
+const estado = {
+  sessao: null,
+  online: false,
+  sincronizando: false,
+  ultimaSinc: null,
+  precisaRetentar: false,
+  editando: null,
+};
 
 // ---------- utilidades de tela (sempre textContent: nada digitado vira HTML) ----------
 
@@ -291,7 +302,7 @@ async function mostrarTelas() {
   montarCabecalho();
   await atualizarPendencias();
   await desenharCheckins();
-  if (s.token) await desenharAgenda();
+  await desenharAgenda();
 }
 
 // ---------- abas (um ouvinte por botão, sem onclick em HTML) ----------
@@ -373,9 +384,16 @@ async function conferirConexao(tentativas = 2) {
   return online;
 }
 
+// ---------- registros de quem está usando (P0: aparelho compartilhado) ----------
+
+const meuId = () => estado.sessao?.usuarioId ?? null;
+const chaveDoUsuario = (base) => `${base}:${meuId()}`;
+async function meusRegistros() {
+  return doUsuario(await dados.listarRegistros(), meuId());
+}
+
 async function atualizarPendencias() {
-  const todos = await dados.listarRegistros();
-  const r = resumoFila(todos);
+  const r = resumoFila(await meusRegistros());
   const selo = $("#status-pendencias");
   selo.textContent = r.pendentes === 0 ? "Tudo enviado" : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
   selo.className = `selo ${r.pendentes === 0 ? "selo-ok" : "selo-alerta"}`;
@@ -387,104 +405,218 @@ async function atualizarPendencias() {
 
 // ---------- gravação local ----------
 
-async function salvarLocal(tipo, conteudo, rotulo) {
-  if (!estado.sessao?.usuarioId) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
-  const registro = await novoRegistro(tipo, conteudo);
-  await dados.guardarRegistro({ ...registro, rotulo, usuarioId: estado.sessao.usuarioId });
+/** Grava no aparelho com as fotos à parte. Na correção de um recusado, o registro mantém o mesmo id. */
+async function salvarLocal(tipo, conteudoBruto, rotulo) {
+  if (!meuId()) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
+  const { conteudo, anexos } = await separarFotos(conteudoBruto);
+  for (const a of anexos) await dados.guardarAnexo({ ...a, usuarioId: meuId() });
+  const ed = estado.editando?.tipo === tipo ? estado.editando : null;
+  const registro = ed
+    ? await novoRegistro(tipo, conteudo, new Date(ed.criadoEm), ed.mesmoId ? ed.id : undefined)
+    : await novoRegistro(tipo, conteudo);
+  if (ed && !ed.mesmoId) await dados.removerRegistro(ed.id);
+  await dados.guardarRegistro({
+    ...registro,
+    rotulo,
+    usuarioId: meuId(),
+    corrigidoEm: ed ? new Date().toISOString() : null,
+  });
+  if (ed) encerrarCorrecao();
   await atualizarPendencias();
-  return registro;
+  return { registro, corrigido: !!ed };
+}
+
+/** Versões até 5.4 guardavam as fotos dentro do registro: separa antes de enviar, sem trocar o id. */
+async function migrarFotosAntigas(r) {
+  const { conteudo, anexos } = await separarFotos(r.conteudo);
+  if (!anexos.length) return r;
+  for (const a of anexos) await dados.guardarAnexo({ ...a, usuarioId: r.usuarioId });
+  const novo = await novoRegistro(r.tipo, conteudo, new Date(r.criadoEm), r.id);
+  const atualizado = { ...r, conteudo: novo.conteudo, sha256: novo.sha256 };
+  await dados.atualizarRegistro(atualizado);
+  return atualizado;
+}
+
+/** Fotos ainda não enviadas, uma por pedido. Retomável: a que já foi fica marcada e não sobe de novo. */
+async function enviarFotos(r) {
+  for (const sha of referenciasAnexo(r.conteudo)) {
+    const a = await dados.lerAnexo(sha);
+    if (!a) {
+      const e = new Error(
+        "Uma foto deste registro não está mais no aparelho. Use Corrigir e escolha as fotos de novo.",
+      );
+      e.definitivo = true;
+      throw e;
+    }
+    if (a.enviada) continue;
+    try {
+      await api.enviarAnexo(estado.sessao.token, sha, a.dados);
+    } catch (e) {
+      if (e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 408 && e.status !== 429)
+        e.definitivo = true;
+      throw e;
+    }
+    await dados.marcarAnexoEnviado(sha);
+  }
+}
+
+/** Depois de confirmado na plataforma, a foto sai do aparelho (se nenhum outro registro na fila a usa). */
+async function limparFotosEnviadas() {
+  const todos = await dados.listarRegistros();
+  const emUso = new Set(
+    todos.filter((r) => r.situacao !== "sincronizado").flatMap((r) => referenciasAnexo(r.conteudo)),
+  );
+  for (const r of todos.filter((x) => x.situacao === "sincronizado"))
+    for (const sha of referenciasAnexo(r.conteudo)) if (!emUso.has(sha)) await dados.removerAnexo(sha);
 }
 
 // ---------- sincronização real ----------
 
-async function sincronizarAgora() {
+/**
+ * Envia os pendentes de quem está logado: primeiro as fotos (uma a uma), depois as fichas em lotes pequenos.
+ * Só muda de situação o que a plataforma confirmou, registro por registro. `automatico` = sem perguntas e
+ * sem aviso quando não há o que contar (volta da internet, nova tentativa).
+ */
+async function sincronizarAgora({ automatico = false } = {}) {
   if (estado.sincronizando) return;
   if (!estado.sessao?.token || estado.sessao?.expirada) {
-    avisar(
-      "Para enviar à nuvem, entre de novo com usuário e senha. Os registros continuam seguros no aparelho.",
-      "alerta",
-      14000,
-    );
+    if (!automatico)
+      avisar(
+        "Para enviar à plataforma, entre de novo com usuário e senha. Os registros continuam seguros no aparelho.",
+        "alerta",
+        14000,
+      );
     return;
   }
   estado.sincronizando = true;
   const botao = $("#botao-sincronizar");
   botao.disabled = true;
   botao.textContent = "Enviando…";
+  const placar = { gravados: 0, recusados: 0, aguardando: 0, semConfirmacao: 0, interrompidos: 0 };
+  let falhaTemporaria = null;
   try {
     const online = await conferirConexao(3);
-    if (!online && !navigator.onLine) {
-      avisar("Sem conexão com a plataforma. Os registros continuam salvos no aparelho.", "alerta", 14000);
+    if (!online) {
+      estado.precisaRetentar = true;
+      if (!automatico)
+        avisar("Sem conexão com a plataforma. Os registros continuam salvos no aparelho.", "alerta", 14000);
       return;
     }
-    const todos = await dados.listarRegistros();
+    const pendentes = (await dados.listarRegistros()).filter((r) => r.situacao === "pendente");
     // Cada registro vai com o login de quem o fez: os de outro usuário esperam o login dele.
-    const pendentes = todos.filter((r) => r.situacao === "pendente");
-    const { meus, semAutor, deOutros } = separarPorAutor(pendentes, estado.sessao.usuarioId);
+    const { meus, semAutor, deOutros } = separarPorAutor(pendentes, meuId());
     if (
+      !automatico &&
       semAutor.length &&
       confirm(
         `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o aparelho. Foram feitos por você? Se sim, eles vão em seu nome.`,
       )
     ) {
       for (const r of semAutor) {
-        const assumido = { ...r, usuarioId: estado.sessao.usuarioId };
+        const assumido = { ...r, usuarioId: meuId() };
         await dados.atualizarRegistro(assumido);
         meus.push(assumido);
       }
     }
-    if (deOutros.length)
-      avisar(
-        `${deOutros.length} registro(s) de outra pessoa ficam neste aparelho até ela entrar e sincronizar.`,
-        "alerta",
-        10000,
-      );
     if (!meus.length) {
-      if (!deOutros.length) avisar("Nada pendente seu para enviar.", "ok", 8000);
+      if (!automatico)
+        avisar(
+          deOutros.length
+            ? `Nada seu para enviar. ${deOutros.length} registro(s) de outra pessoa esperam o login dela neste aparelho.`
+            : "Nada pendente seu para enviar.",
+          "ok",
+          9000,
+        );
       return;
     }
-    const dispositivo = await dados.idDispositivo();
-    let gravados = 0;
-    let recusados = 0;
-    for (const lote of montarLotes(meus)) {
-      const envio = lote.map(({ id, tipo, criadoEm, conteudo, sha256 }) => ({ id, tipo, criadoEm, conteudo, sha256 }));
-      const resp = await api.sincronizar(estado.sessao.token, dispositivo, envio);
-      const agora = new Date().toISOString();
-      for (const r of resp.resultados ?? []) {
-        const local = lote.find((l) => l.id === r.id);
-        if (!local) continue;
-        if (r.situacao === "gravado" || r.situacao === "ja_sincronizado") {
-          gravados++;
-          await dados.atualizarRegistro({ ...local, situacao: "sincronizado", motivo: null, sincronizadoEm: agora });
+
+    // 1) Fotos, registro por registro. Queda de rede interrompe; o que subiu não sobe de novo.
+    const prontos = [];
+    for (const original of meus) {
+      const r = await migrarFotosAntigas(original);
+      try {
+        await enviarFotos(r);
+        prontos.push(r);
+      } catch (e) {
+        if (e.status === 401) throw e;
+        if (e.definitivo) {
+          placar.recusados++;
+          await dados.atualizarRegistro({ ...r, situacao: "rejeitado", motivo: e.message });
         } else {
-          recusados++;
-          await dados.atualizarRegistro({ ...local, situacao: "rejeitado", motivo: r.motivo ?? "Recusado." });
+          falhaTemporaria = e;
+          placar.interrompidos++;
+          await dados.atualizarRegistro({ ...r, motivo: `Envio interrompido: ${e.message} Tenta de novo sozinho.` });
+          break;
         }
       }
     }
-    estado.ultimaSinc = new Date().toISOString();
-    await dados.gravarConfig("ultimaSinc", estado.ultimaSinc);
-    avisar(
-      recusados
-        ? `${gravados} enviado(s); ${recusados} recusado(s) pela plataforma. Veja em Enviar.`
-        : `${gravados} registro(s) enviados com sucesso para a plataforma!`,
-      recusados ? "alerta" : "ok",
-      15000,
-    );
-    if (ehGestor(estado.sessao.permissoes)) {
-      desenharEquipe().catch(() => {});
+
+    // 2) Fichas (já sem as fotos), com confirmação individual.
+    const dispositivo = await dados.idDispositivo();
+    for (const lote of montarLotes(prontos)) {
+      const envio = lote.map(({ id, tipo, criadoEm, conteudo, sha256 }) => ({ id, tipo, criadoEm, conteudo, sha256 }));
+      let resp;
+      try {
+        resp = await api.sincronizar(estado.sessao.token, dispositivo, envio);
+      } catch (e) {
+        if (e.status === 401) throw e;
+        falhaTemporaria = e;
+        placar.interrompidos += lote.length;
+        break;
+      }
+      const { porId, semConfirmacao } = lerResultadoSincronizacao(lote, resp);
+      const agora = new Date().toISOString();
+      for (const local of lote) {
+        const res = porId.get(local.id);
+        if (!res) continue;
+        if (res.situacao === "sincronizado") {
+          placar.gravados++;
+          await dados.atualizarRegistro({ ...local, situacao: "sincronizado", motivo: null, sincronizadoEm: agora });
+        } else if (res.situacao === "rejeitado") {
+          placar.recusados++;
+          await dados.atualizarRegistro({ ...local, situacao: "rejeitado", motivo: res.motivo });
+        } else {
+          // A plataforma não tem todas as fotos: marca para subir de novo e o registro continua na fila.
+          placar.aguardando++;
+          for (const sha of referenciasAnexo(local.conteudo)) await dados.marcarAnexoEnviado(sha, false);
+          await dados.atualizarRegistro({ ...local, motivo: res.motivo });
+        }
+      }
+      for (const id of semConfirmacao) {
+        placar.semConfirmacao++;
+        const local = lote.find((l) => l.id === id);
+        await dados.atualizarRegistro({ ...local, motivo: "A plataforma não confirmou o recebimento; vai de novo." });
+      }
     }
+    await limparFotosEnviadas();
+    if (placar.gravados) {
+      estado.ultimaSinc = new Date().toISOString();
+      await dados.gravarConfig(chaveDoUsuario("ultimaSinc"), estado.ultimaSinc);
+    }
+    estado.precisaRetentar = !!(falhaTemporaria || placar.aguardando || placar.semConfirmacao);
+
+    const partes = [];
+    if (placar.gravados) partes.push(`${placar.gravados} registro(s) enviados com sucesso para a plataforma!`);
+    if (placar.recusados) partes.push(`${placar.recusados} recusado(s): veja em Enviar e use Corrigir.`);
+    if (placar.aguardando) partes.push(`${placar.aguardando} aguardando fotos; o app tenta de novo.`);
+    if (placar.semConfirmacao)
+      partes.push(`${placar.semConfirmacao} sem confirmação da plataforma; continuam na fila.`);
+    if (falhaTemporaria) partes.push(`Envio interrompido (${falhaTemporaria.message}); continua quando a rede voltar.`);
+    const problema = placar.recusados || placar.aguardando || placar.semConfirmacao || falhaTemporaria;
+    if (partes.length && (!automatico || placar.gravados || placar.recusados))
+      avisar(partes.join(" "), problema ? "alerta" : "ok", 15000);
+    else if (!partes.length && !automatico)
+      avisar("Nada foi confirmado pela plataforma. Os registros continuam na fila.", "alerta");
+    if (ehGestor(estado.sessao.permissoes)) desenharEquipe().catch(() => {});
   } catch (e) {
     if (e.status === 401) {
       estado.sessao.expirada = true;
-      avisar("Sessão expirada na plataforma. Entre novamente para sincronizar.", "alerta", 14000);
+      avisar("Sessão expirada na plataforma. Entre novamente para enviar.", "alerta", 14000);
       await mostrarTelas();
     } else {
-      avisar(
-        `Sincronização não concluída: ${e.message} Os registros continuam guardados no aparelho.`,
-        "alerta",
-        14000,
-      );
+      estado.precisaRetentar = true;
+      if (!automatico)
+        avisar(`Envio não concluído: ${e.message} Os registros continuam guardados no aparelho.`, "alerta", 14000);
     }
   } finally {
     estado.sincronizando = false;
@@ -495,9 +627,16 @@ async function sincronizarAgora() {
   }
 }
 
+/** Nova tentativa sozinha: quando a internet volta e a cada 3 min enquanto houver falha temporária. */
+function envioAutomatico() {
+  if (!estado.sessao?.token || estado.sessao.expirada || estado.sincronizando) return;
+  sincronizarAgora({ automatico: true }).catch(() => {});
+}
+
 async function desenharSincronizacao() {
   const todos = await dados.listarRegistros();
-  const r = resumoFila(todos);
+  const meus = doUsuario(todos, meuId());
+  const r = resumoFila(meus);
   $("#sinc-tabela").replaceChildren(
     ...TIPOS_REGISTRO.map((t) =>
       el(
@@ -510,12 +649,31 @@ async function desenharSincronizacao() {
       ),
     ),
   );
-  const ultima = estado.ultimaSinc ?? (await dados.lerConfig("ultimaSinc"));
-  $("#sinc-situacao").textContent =
-    `${r.pendentes} para enviar · ${r.total} registro(s) neste aparelho. Último envio: ${dataHora(ultima)}. ${
-      estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
-    }`;
-  const recusados = todos.filter((x) => x.situacao === "rejeitado");
+  const ultima = estado.ultimaSinc ?? (await dados.lerConfig(chaveDoUsuario("ultimaSinc")));
+  const deOutros = todos.filter((x) => x.situacao === "pendente" && x.usuarioId && x.usuarioId !== meuId()).length;
+  $("#sinc-situacao").textContent = `${r.pendentes} para enviar. Último envio: ${dataHora(ultima)}. ${
+    estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
+  }${deOutros ? ` ${deOutros} registro(s) de outra pessoa aguardam o login dela.` : ""}`;
+
+  // Fila: o que ainda não foi confirmado, com o motivo (fotos, rede, sem confirmação).
+  const fila = meus.filter((x) => x.situacao === "pendente").sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
+  $("#sinc-fila").replaceChildren(
+    ...(fila.length
+      ? fila.map((x) =>
+          el(
+            "li",
+            {},
+            el("strong", { texto: `${ROTULO_TIPO[x.tipo]} · ${x.rotulo ?? ""}` }),
+            el("span", {
+              class: "sub",
+              texto: ` ${dataHora(x.criadoEm)}${referenciasAnexo(x.conteudo).length ? ` · ${referenciasAnexo(x.conteudo).length} foto(s)` : ""}${x.motivo ? ` · ${x.motivo}` : " · aguardando envio"}`,
+            }),
+          ),
+        )
+      : [el("li", { class: "sub", texto: "Nada na fila." })]),
+  );
+
+  const recusados = meus.filter((x) => x.situacao === "rejeitado");
   $("#sinc-recusados").replaceChildren(
     ...(recusados.length
       ? recusados.map((x) =>
@@ -524,21 +682,161 @@ async function desenharSincronizacao() {
             {},
             el("strong", { texto: `${ROTULO_TIPO[x.tipo]} · ${x.rotulo ?? ""}` }),
             el("span", { class: "sub", texto: ` ${x.motivo ?? ""}` }),
-            el("button", {
-              type: "button",
-              class: "botao botao-pequeno",
-              texto: "Descartar",
-              onclick: async () => {
-                if (!confirm("Descartar este registro recusado? Ele será apagado deste aparelho.")) return;
-                await dados.removerRegistro(x.id);
-                await desenharSincronizacao();
-                await atualizarPendencias();
-              },
-            }),
+            el(
+              "div",
+              { class: "acoes-linha" },
+              el("button", {
+                type: "button",
+                class: "botao botao-pequeno botao-primario",
+                texto: x.tipo === "checkin" ? "Enviar de novo" : "Corrigir",
+                onclick: () => corrigir(x),
+              }),
+              el("button", {
+                type: "button",
+                class: "botao botao-pequeno",
+                texto: "Descartar",
+                onclick: async () => {
+                  if (!confirm("Descartar este registro recusado? Ele será apagado deste aparelho.")) return;
+                  await dados.removerRegistro(x.id);
+                  await limparFotosOrfas();
+                  await desenharSincronizacao();
+                  await atualizarPendencias();
+                },
+              }),
+            ),
           ),
         )
       : [el("li", { class: "sub", texto: "Nenhum." })]),
   );
+
+  // Confirmados: código do registro na plataforma e quando foi confirmado.
+  const enviados = meus
+    .filter((x) => x.situacao === "sincronizado")
+    .sort((a, b) => (b.sincronizadoEm ?? "").localeCompare(a.sincronizadoEm ?? ""))
+    .slice(0, 10);
+  $("#sinc-enviados").replaceChildren(
+    ...(enviados.length
+      ? enviados.map((x) =>
+          el(
+            "li",
+            {},
+            el("strong", { texto: `${ROTULO_TIPO[x.tipo]} · ${x.rotulo ?? ""}` }),
+            el("span", {
+              class: "sub",
+              texto: ` Confirmado em ${dataHora(x.sincronizadoEm)} · nº ${x.id.slice(0, 8).toUpperCase()}`,
+            }),
+          ),
+        )
+      : [el("li", { class: "sub", texto: "Nenhum ainda." })]),
+  );
+}
+
+/** Fotos que nenhum registro usa mais (ex.: depois de descartar). */
+async function limparFotosOrfas() {
+  const todos = await dados.listarRegistros();
+  const emUso = new Set(todos.flatMap((r) => referenciasAnexo(r.conteudo)));
+  for (const a of await dados.listarAnexos()) if (!emUso.has(a.sha256)) await dados.removerAnexo(a.sha256);
+}
+
+// ---------- corrigir um recusado (P0: preserva as fotos e reenvia o mesmo registro) ----------
+
+async function corrigir(x) {
+  if (x.usuarioId !== meuId()) return;
+  if (x.tipo === "checkin") {
+    await dados.atualizarRegistro({ ...x, situacao: "pendente", motivo: null });
+    await atualizarPendencias();
+    await desenharSincronizacao();
+    envioAutomatico();
+    return;
+  }
+  // Se a recusa foi por id repetido com outro conteúdo, a correção vai com id novo.
+  estado.editando = {
+    id: x.id,
+    tipo: x.tipo,
+    criadoEm: x.criadoEm,
+    mesmoId: !/outro conteúdo/.test(x.motivo ?? ""),
+    assinatura: x.conteudo.assinaturaAcompanhante ?? null,
+  };
+  $("#correcao-motivo").textContent = x.motivo ?? "";
+  $("#faixa-correcao").hidden = false;
+  const c = x.conteudo;
+  const fotosGuardadas = (input, refs) => {
+    input.dataset.fotos = JSON.stringify(refs ?? []);
+    const texto = input.closest(".botao-arquivo")?.querySelector(".botao-arquivo-texto");
+    if (texto && refs?.length) texto.textContent = `📷 ${refs.length} foto(s) guardada(s) (toque para trocar)`;
+  };
+  if (x.tipo === "captacao") {
+    abrirAba("cadastro");
+    abrirCadastro("captacao");
+    const f = $("#form-captacao");
+    for (const k of ["proprietarioNome", "endereco", "bairro", "tipo", "finalidade", "observacoes"])
+      f[k].value = c[k] ?? "";
+    f.proprietarioTelefone.value = c.proprietarioTelefone ?? "";
+    for (const k of ["valorPretendido", "quartos", "areaM2"]) f[k].value = c[k] ?? "";
+    f.autorizacaoProprietario.checked = !!c.autorizacaoProprietario;
+    f.registrarPosicao.checked = !!c.posicao;
+    estado.editando.posicao = c.posicao ?? null;
+    f.querySelector("details.mais").open = true;
+    fotosGuardadas(f.fotos, c.fotos);
+  } else if (x.tipo === "cliente") {
+    abrirAba("cadastro");
+    abrirCadastro("cliente");
+    const f = $("#form-cliente");
+    f.nome.value = c.nome ?? "";
+    f.telefone.value = c.telefone ?? "";
+    f.interesse.value = c.interesse ?? "";
+    f.consentimentoContato.checked = !!c.consentimentoContato;
+    f.consentimentoGrupo.checked = !!c.consentimentoGrupo;
+  } else if (x.tipo === "vistoria") {
+    abrirAba("vistoria");
+    const f = $("#form-vistoria");
+    f.tipo.value = c.tipo;
+    f.imovelReferencia.value = c.imovelReferencia ?? "";
+    f.acompanhanteNome.value = c.acompanhanteNome ?? "";
+    f.registrarPosicao.checked = !!c.posicao;
+    estado.editando.posicao = c.posicao ?? null;
+    $("#ambientes").replaceChildren();
+    for (const a of c.ambientes ?? []) {
+      const bloco = adicionarAmbiente(a.nome, { focar: false });
+      bloco.querySelector('[name="amb-estado"]').value = a.estado;
+      bloco.querySelector('[name="amb-obs"]').value = a.observacao ?? "";
+      fotosGuardadas(bloco.querySelector('[name="amb-fotos"]'), a.fotos);
+    }
+    $("#aviso-assinatura-guardada").hidden = !estado.editando.assinatura;
+  }
+  avisar("Corrija o que a plataforma apontou e salve. As fotos guardadas continuam no registro.", "alerta", 10000);
+}
+
+function encerrarCorrecao() {
+  estado.editando = null;
+  $("#faixa-correcao").hidden = true;
+  $("#aviso-assinatura-guardada").hidden = true;
+  for (const i of document.querySelectorAll("input[type=file][data-fotos]")) delete i.dataset.fotos;
+}
+
+/** Fotos do campo: as escolhidas agora ou, na correção, as que já estavam guardadas. */
+async function fotosDoCampo(input, maximo = 6) {
+  if (input.files?.length) return lerFotos(input, maximo);
+  return input.dataset.fotos ? JSON.parse(input.dataset.fotos) : [];
+}
+
+/** Evita duplo toque em Salvar e mantém o formulário preenchido se a gravação falhar. */
+async function comTrava(form, listaErros, acao) {
+  const botao = form.querySelector('button[type="submit"]');
+  if (botao.disabled) return;
+  const rotulo = botao.textContent;
+  botao.disabled = true;
+  botao.textContent = "Salvando…";
+  try {
+    await acao();
+  } catch (e) {
+    mostrarErros(listaErros, [
+      `Não foi possível salvar: ${e.message} Os dados continuam no formulário; tente de novo.`,
+    ]);
+  } finally {
+    botao.disabled = false;
+    botao.textContent = rotulo;
+  }
 }
 
 // ---------- rota e check-in ----------
@@ -557,7 +855,12 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
     avisar(`Check-in não registrado: ${av.aviso}`, "erro");
     return false;
   }
-  await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
+  try {
+    await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
+  } catch (e) {
+    avisar(`Check-in não salvo: ${e.message} Tente de novo.`, "erro");
+    return false;
+  }
   avisar(
     `Check-in salvo: ${posicao.latitude.toFixed(5)}, ${posicao.longitude.toFixed(5)} (±${posicao.precisaoMetros} m).${
       av.aviso ? ` ${av.aviso}` : ""
@@ -570,16 +873,18 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
 
 async function desenharAgenda() {
   const lista = $("#lista-visitas");
-  let visitas = (await dados.lerConfig("agenda")) ?? null;
+  // Agenda guardada por usuário: no aparelho compartilhado, ninguém vê a agenda do outro.
+  let visitas = (await dados.lerConfig(chaveDoUsuario("agenda"))) ?? null;
   let origem = "Agenda guardada no aparelho.";
   try {
+    if (!estado.sessao?.token) throw new Error("sem login de rede");
     const r = await api.agenda(estado.sessao.token);
     visitas = r.visitas;
-    await dados.gravarConfig("agenda", visitas);
-    await dados.gravarConfig("agendaEm", new Date().toISOString());
+    await dados.gravarConfig(chaveDoUsuario("agenda"), visitas);
+    await dados.gravarConfig(chaveDoUsuario("agendaEm"), new Date().toISOString());
     origem = `Agenda da plataforma, atualizada ${dataHora(new Date().toISOString())}.`;
   } catch (e) {
-    const em = await dados.lerConfig("agendaEm");
+    const em = await dados.lerConfig(chaveDoUsuario("agendaEm"));
     origem = visitas
       ? `Sem conexão: mostrando a agenda guardada em ${dataHora(em)}.`
       : `Agenda indisponível: ${e.message}`;
@@ -617,7 +922,7 @@ async function desenharAgenda() {
 }
 
 async function desenharCheckins() {
-  const todos = (await dados.listarRegistros())
+  const todos = (await meusRegistros())
     .filter((r) => r.tipo === "checkin")
     .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
     .slice(0, 10);
@@ -651,7 +956,7 @@ function nomeLivre(base) {
   return `${base} ${n}`;
 }
 
-function adicionarAmbiente(nome = "") {
+function adicionarAmbiente(nome = "", { focar = true } = {}) {
   const fotos = el("input", {
     name: "amb-fotos",
     type: "file",
@@ -704,7 +1009,8 @@ function adicionarAmbiente(nome = "") {
   );
   $("#ambientes").append(bloco);
   ligarBotaoFotos(fotos);
-  if (!nome) bloco.querySelector('[name="amb-nome"]').focus();
+  if (!nome && focar) bloco.querySelector('[name="amb-nome"]').focus();
+  return bloco;
 }
 
 function prepararAssinatura() {
@@ -744,25 +1050,33 @@ function prepararAssinatura() {
   });
 }
 
+/** Posição do GPS: na correção de um recusado, vale a que já estava gravada (a pessoa pode não estar no imóvel). */
+async function posicaoDoFormulario(f) {
+  if (!f.registrarPosicao.checked) return null;
+  if (estado.editando?.posicao) return estado.editando.posicao;
+  return lerGps();
+}
+
 async function salvarVistoria(ev) {
   ev.preventDefault();
   const f = ev.currentTarget;
   const erros = $("#erros-vistoria");
-  try {
+  await comTrava(f, erros, async () => {
     const ambientes = [];
     for (const fs of f.querySelectorAll("fieldset.ambiente"))
       ambientes.push({
         nome: fs.querySelector('[name="amb-nome"]').value.trim(),
         estado: fs.querySelector('[name="amb-estado"]').value,
         observacao: fs.querySelector('[name="amb-obs"]').value.trim(),
-        fotos: await lerFotos(fs.querySelector('[name="amb-fotos"]')),
+        fotos: await fotosDoCampo(fs.querySelector('[name="amb-fotos"]')),
       });
+    const assinaturaNova = $("#assinatura").dataset.vazia === "1" ? null : $("#assinatura").toDataURL("image/png");
     const conteudo = {
       tipo: f.tipo.value,
       imovelReferencia: f.imovelReferencia.value.trim(),
       ambientes,
       acompanhanteNome: f.acompanhanteNome.value.trim(),
-      assinaturaAcompanhante: $("#assinatura").dataset.vazia === "1" ? null : $("#assinatura").toDataURL("image/png"),
+      assinaturaAcompanhante: assinaturaNova ?? estado.editando?.assinatura ?? null,
       posicao: null,
     };
     const problemas = validarVistoria(conteudo);
@@ -770,87 +1084,111 @@ async function salvarVistoria(ev) {
       mostrarErros(erros, ["Falta preencher:", ...problemas]);
       return;
     }
-    if (f.registrarPosicao.checked) {
-      try {
-        conteudo.posicao = await lerGps();
-      } catch (e) {
-        mostrarErros(erros, [`GPS: ${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
-        return;
-      }
+    try {
+      conteudo.posicao = await posicaoDoFormulario(f);
+    } catch (e) {
+      mostrarErros(erros, [`GPS: ${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
+      return;
     }
-    await salvarLocal("vistoria", conteudo, conteudo.imovelReferencia);
+    const { corrigido } = await salvarLocal("vistoria", conteudo, conteudo.imovelReferencia);
     mostrarErros(erros, []);
     f.reset();
     $("#ambientes").replaceChildren();
-    adicionarAmbiente("Sala");
+    adicionarAmbiente("Sala", { focar: false });
     $("#botao-limpar-assinatura").click();
-    avisar("Vistoria salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
-  } catch (e) {
-    mostrarErros(erros, [e.message]);
-  }
+    avisar(
+      corrigido
+        ? "Correção salva. A vistoria voltou para a fila de envio com as mesmas fotos."
+        : "Vistoria salva no aparelho. Ela vai para a plataforma no próximo envio.",
+    );
+  });
 }
 
 // ---------- captação e cliente ----------
+
+/** Número digitado: vazio = null; texto que não é número vira erro (não some em silêncio). */
+function numeroDoCampo(input, rotulo, problemas) {
+  const bruto = input.value.trim();
+  if (!bruto) return null;
+  const n = paraNumero(bruto);
+  if (n === null) problemas.push(`${rotulo}: digite só números.`);
+  return n;
+}
 
 async function salvarCaptacao(ev) {
   ev.preventDefault();
   const f = ev.currentTarget;
   const erros = $("#erros-captacao");
-  const conteudo = {
-    proprietarioNome: f.proprietarioNome.value.trim(),
-    proprietarioTelefone: normalizarTelefone(f.proprietarioTelefone.value),
-    autorizacaoProprietario: f.autorizacaoProprietario.checked,
-    endereco: f.endereco.value.trim(),
-    bairro: f.bairro.value.trim(),
-    tipo: f.tipo.value,
-    finalidade: f.finalidade.value,
-    valorPretendido: paraNumero(f.valorPretendido.value),
-    quartos: paraNumero(f.quartos.value),
-    areaM2: paraNumero(f.areaM2.value),
-    observacoes: f.observacoes.value.trim(),
-    posicao: null,
-    fotos: [],
-  };
-  const problemas = validarCaptacao({ ...conteudo, proprietarioTelefone: f.proprietarioTelefone.value });
-  if (conteudo.quartos !== null && !Number.isInteger(conteudo.quartos))
-    problemas.push("Quartos deve ser número inteiro.");
-  if (problemas.length) {
-    mostrarErros(erros, ["Falta preencher:", ...problemas]);
-    return;
-  }
-  try {
-    conteudo.fotos = await lerFotos(f.fotos);
-    if (f.registrarPosicao.checked) conteudo.posicao = await lerGps();
-  } catch (e) {
-    mostrarErros(erros, [`${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
-    return;
-  }
-  await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
-  mostrarErros(erros, []);
-  f.reset();
-  avisar("Captação salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
+  await comTrava(f, erros, async () => {
+    const problemasNumero = [];
+    const conteudo = {
+      proprietarioNome: f.proprietarioNome.value.trim(),
+      proprietarioTelefone: normalizarTelefone(f.proprietarioTelefone.value),
+      autorizacaoProprietario: f.autorizacaoProprietario.checked,
+      endereco: f.endereco.value.trim(),
+      bairro: f.bairro.value.trim(),
+      tipo: f.tipo.value,
+      finalidade: f.finalidade.value,
+      valorPretendido: numeroDoCampo(f.valorPretendido, "Valor pretendido", problemasNumero),
+      quartos: numeroDoCampo(f.quartos, "Quartos", problemasNumero),
+      areaM2: numeroDoCampo(f.areaM2, "Área", problemasNumero),
+      observacoes: f.observacoes.value.trim(),
+      posicao: null,
+      fotos: [],
+    };
+    const problemas = [
+      ...validarCaptacao({ ...conteudo, proprietarioTelefone: f.proprietarioTelefone.value }),
+      ...problemasNumero,
+    ];
+    if (problemas.length) {
+      if (problemas.some((p) => /Valor|Quartos|Área/.test(p))) f.querySelector("details.mais").open = true;
+      mostrarErros(erros, ["Confira:", ...problemas]);
+      return;
+    }
+    try {
+      conteudo.fotos = await fotosDoCampo(f.fotos);
+      conteudo.posicao = await posicaoDoFormulario(f);
+    } catch (e) {
+      mostrarErros(erros, [`${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
+      return;
+    }
+    const { corrigido } = await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
+    mostrarErros(erros, []);
+    f.reset();
+    avisar(
+      corrigido
+        ? "Correção salva. A captação voltou para a fila de envio com as mesmas fotos."
+        : "Captação salva no aparelho. Ela vai para a plataforma no próximo envio.",
+    );
+  });
 }
 
 async function salvarCliente(ev) {
   ev.preventDefault();
   const f = ev.currentTarget;
   const erros = $("#erros-cliente");
-  const conteudo = {
-    nome: f.nome.value.trim(),
-    telefone: normalizarTelefone(f.telefone.value),
-    interesse: f.interesse.value.trim(),
-    consentimentoContato: f.consentimentoContato.checked,
-    consentimentoGrupo: f.consentimentoGrupo.checked,
-  };
-  const problemas = validarCliente({ ...conteudo, telefone: f.telefone.value });
-  if (problemas.length) {
-    mostrarErros(erros, ["Falta preencher:", ...problemas]);
-    return;
-  }
-  await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
-  mostrarErros(erros, []);
-  f.reset();
-  avisar("Cliente salvo no aparelho. Ele vai para a plataforma na próxima sincronização.");
+  await comTrava(f, erros, async () => {
+    const conteudo = {
+      nome: f.nome.value.trim(),
+      telefone: normalizarTelefone(f.telefone.value),
+      interesse: f.interesse.value.trim(),
+      consentimentoContato: f.consentimentoContato.checked,
+      consentimentoGrupo: f.consentimentoGrupo.checked,
+    };
+    const problemas = validarCliente({ ...conteudo, telefone: f.telefone.value });
+    if (problemas.length) {
+      mostrarErros(erros, ["Falta preencher:", ...problemas]);
+      return;
+    }
+    const { corrigido } = await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
+    mostrarErros(erros, []);
+    f.reset();
+    avisar(
+      corrigido
+        ? "Correção salva. O cliente voltou para a fila de envio."
+        : "Cliente salvo no aparelho. Ele vai para a plataforma no próximo envio.",
+    );
+  });
 }
 
 // ---------- simulador ----------
@@ -1017,6 +1355,7 @@ async function iniciar() {
 
   $("#botao-sair").addEventListener("click", async () => {
     fecharConta();
+    encerrarCorrecao();
     const r = await atualizarPendencias();
     if (
       r.pendentes &&
@@ -1032,7 +1371,14 @@ async function iniciar() {
     await mostrarTelas();
   });
 
-  $("#botao-sincronizar").addEventListener("click", sincronizarAgora);
+  $("#botao-sincronizar").addEventListener("click", () => sincronizarAgora());
+  $("#botao-cancelar-correcao").addEventListener("click", () => {
+    encerrarCorrecao();
+    for (const f of document.querySelectorAll("#form-captacao, #form-cliente, #form-vistoria")) f.reset();
+    $("#ambientes").replaceChildren();
+    adicionarAmbiente("Sala", { focar: false });
+    abrirAba("sincronizacao");
+  });
   $("#botao-atualizar-agenda").addEventListener("click", desenharAgenda);
   $("#botao-atualizar-equipe").addEventListener("click", desenharEquipe);
   $("#form-checkin-livre").addEventListener("submit", async (ev) => {
@@ -1056,11 +1402,20 @@ async function iniciar() {
   adicionarAmbiente("Sala");
   prepararAssinatura();
 
-  window.addEventListener("online", conferirConexao);
+  // Volta da internet: confere a plataforma e tenta enviar o que está na fila, sem perguntar.
+  window.addEventListener("online", async () => {
+    if (await conferirConexao()) envioAutomatico();
+  });
   window.addEventListener("offline", conferirConexao);
   setInterval(conferirConexao, 60_000);
+  setInterval(() => {
+    if (estado.precisaRetentar && navigator.onLine) envioAutomatico();
+  }, 180_000);
 
   await dados.pedirArmazenamentoPersistente();
+  // Versões até 5.5.0 guardavam a agenda numa chave comum a todos do aparelho: apaga.
+  await dados.apagarConfig("agenda");
+  await dados.apagarConfig("agendaEm");
   estado.sessao = await carregarSessao();
   await mostrarTelas();
   await conferirConexao();

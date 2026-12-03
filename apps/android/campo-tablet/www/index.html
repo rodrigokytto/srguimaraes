@@ -79,6 +79,11 @@
           guardados e vão para a plataforma quando você entrar com usuário e senha.
         </div>
 
+        <div id="faixa-correcao" class="aviso-faixa faixa-correcao" role="status" hidden>
+          <span><strong>Corrigindo registro recusado.</strong> Motivo: <span id="correcao-motivo"></span></span>
+          <button type="button" class="botao botao-pequeno" id="botao-cancelar-correcao">Cancelar correção</button>
+        </div>
+
         <!-- AGENDA -->
         <section id="aba-rota" class="painel" role="tabpanel" aria-labelledby="nav-rota">
           <div class="cabecalho-painel">
@@ -132,6 +137,9 @@
               <span class="rotulo">Assinatura</span>
               <canvas id="assinatura" width="600" height="180" class="assinatura" aria-label="Área de assinatura"></canvas>
               <button type="button" class="botao botao-pequeno" id="botao-limpar-assinatura">Limpar assinatura</button>
+              <p class="sub" id="aviso-assinatura-guardada" hidden>
+                A assinatura já registrada continua valendo. Só assine de novo se quiser trocá-la.
+              </p>
             </details>
 
             <label class="caixa"><input type="checkbox" name="registrarPosicao" checked /> Registrar a posição do GPS</label>
@@ -239,8 +247,13 @@
               <thead><tr><th>Tipo</th><th>A enviar</th><th>Enviados</th><th>Recusados</th></tr></thead>
               <tbody id="sinc-tabela"></tbody>
             </table>
+            <h3>Na fila</h3>
+            <ul class="lista" id="sinc-fila"></ul>
             <h3>Recusados pela plataforma</h3>
+            <p class="sub">Use Corrigir para ajustar e reenviar o mesmo registro, com as fotos.</p>
             <ul class="lista" id="sinc-recusados"></ul>
+            <h3>Confirmados pela plataforma</h3>
+            <ul class="lista" id="sinc-enviados"></ul>
           </div>
 
           <div class="cartao" id="aba-equipe" hidden>

@@ -595,3 +595,18 @@ body.com-menu .aviso {
     display: none;
   }
 }
+.faixa-correcao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.acoes-linha {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+.lista li .acoes-linha .botao {
+  margin-left: 0;
+}

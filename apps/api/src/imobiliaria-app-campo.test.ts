@@ -1,10 +1,15 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fakerPT_BR as faker } from "@faker-js/faker";
 import { RegistrosMemoria } from "@plataforma/db";
 import Fastify from "fastify";
 import { describe, expect, it } from "vitest";
 import type { Sessao } from "./acesso.ts";
-import { canonico, hashRegistroCampoImobiliaria, registrarAppCampoImobiliaria } from "./imobiliaria-app-campo.ts";
+import {
+  canonico,
+  hashRegistroCampoImobiliaria,
+  referenciasAnexo,
+  registrarAppCampoImobiliaria,
+} from "./imobiliaria-app-campo.ts";
 
 const TENANT = "77777777-7777-4777-8777-777777777777";
 const sessao = (usuarioId: string, permissoes: string[]): Sessao => ({
@@ -163,6 +168,70 @@ describe("app de campo da imobiliária", () => {
       headers: { authorization: "Bearer gestor" },
     });
     expect(resumo.json().porTipo).toMatchObject({ checkin: 1, captacao: 1, cliente: 0, vistoria: 0 });
+  });
+
+  it("fotos vão uma a uma, sem duplicar; o registro espera as fotos que faltam e grava quando chegam", async () => {
+    const app = await montar();
+    // Duas "fotos" sintéticas (PNG mínimo com bytes diferentes), sem imagem real.
+    const fotos = [1, 2].map((n) => `data:image/png;base64,${Buffer.from(`foto-sintetica-${n}`).toString("base64")}`);
+    const shas = fotos.map((f) => createHash("sha256").update(f).digest("hex"));
+    const anexo = (dados: string, sha256: string, auth = "Bearer corretor") =>
+      app.inject({
+        method: "POST",
+        url: "/api/imobiliaria/app-campo/anexos",
+        headers: { authorization: auth },
+        payload: { sha256, dados },
+      });
+    const reg = registro("vistoria", {
+      tipo: "entrada",
+      imovelReferencia: "CN-5120",
+      ambientes: [{ nome: "Sala", estado: "bom", observacao: "", fotos: shas.map((s) => `anexo:${s}`) }],
+      acompanhanteNome: "",
+      assinaturaAcompanhante: null,
+      posicao: null,
+    });
+    expect(referenciasAnexo(reg.conteudo)).toEqual(shas);
+    const envio = () =>
+      app.inject({
+        method: "POST",
+        url: "/api/imobiliaria/app-campo/sincronizar",
+        headers: { authorization: "Bearer corretor" },
+        payload: { dispositivoId: "tablet-01", registros: [reg] },
+      });
+
+    expect((await anexo(fotos[0]!, shas[0]!, "Bearer cliente")).statusCode).toBe(403);
+    expect((await anexo(fotos[0]!, shas[1]!)).statusCode).toBe(400); // SHA-256 trocado
+    expect((await anexo(fotos[0]!, shas[0]!)).json()).toMatchObject({ situacao: "gravado" });
+    expect((await anexo(fotos[0]!, shas[0]!)).json()).toMatchObject({ situacao: "ja_recebido" });
+
+    // Falta a segunda foto: o registro não é gravado nem recusado; fica aguardando.
+    const r1 = (await envio()).json();
+    expect(r1).toMatchObject({ gravados: 0, rejeitados: 0, aguardandoFotos: 1 });
+    expect(r1.resultados[0].situacao).toBe("aguardando_fotos");
+
+    await anexo(fotos[1]!, shas[1]!);
+    expect((await envio()).json()).toMatchObject({ gravados: 1 });
+    expect((await envio()).json()).toMatchObject({ jaSincronizados: 1 });
+    const resumo = await app.inject({
+      method: "GET",
+      url: "/api/imobiliaria/app-campo/resumo",
+      headers: { authorization: "Bearer gestor" },
+    });
+    expect(resumo.json()).toMatchObject({ fotos: 2, porTipo: { vistoria: 1 } });
+  });
+
+  it("recusa número negativo na captação", async () => {
+    const app = await montar();
+    const ruim = captacao(true);
+    const conteudo = { ...(ruim.conteudo as Record<string, unknown>), valorPretendido: -1, areaM2: -5 };
+    const base = { ...ruim, conteudo };
+    const r = await app.inject({
+      method: "POST",
+      url: "/api/imobiliaria/app-campo/sincronizar",
+      headers: { authorization: "Bearer corretor" },
+      payload: { dispositivoId: "tablet-01", registros: [{ ...base, sha256: hashRegistroCampoImobiliaria(base) }] },
+    });
+    expect(r.json().resultados[0]).toMatchObject({ situacao: "rejeitado" });
   });
 
   it("JSON canônico independe da ordem das chaves", () => {

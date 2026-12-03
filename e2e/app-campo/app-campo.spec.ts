@@ -71,6 +71,7 @@ async function enviar(page: Page) {
 async function sair(page: Page) {
   await page.getByRole("button", { name: "Minha conta" }).click();
   await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 }
 
 async function entrar(page: Page, usuario: string, senha: string, pin?: string) {
@@ -169,9 +170,8 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
   await expect(page.locator("#aviso")).toContainText("Sem conexão com a plataforma");
   await expect(page.locator("#status-pendencias")).toHaveText("3 pendentes");
 
-  // Volta a internet: sincroniza de verdade com a API.
+  // Volta a internet: o app envia sozinho a fila (sem tocar em nada) e a plataforma confirma cada registro.
   await context.setOffline(false);
-  await page.getByRole("button", { name: "Enviar agora" }).click();
   await expect(page.locator("#aviso")).toContainText("3 registro(s) enviados com sucesso para a plataforma");
   await expect(page.locator("#status-pendencias")).toHaveText("Tudo enviado");
   await expect(page.locator("#contador-pendentes")).toBeHidden();
@@ -333,5 +333,243 @@ test("C05 · sem internet, só quem já entrou e tem PIN usa o app, e cada regis
     await request.get(`${API}/api/imobiliaria/app-campo/resumo`, { headers: { authorization: `Bearer ${adminToken}` } })
   ).json();
   expect(Object.values(resumo.porAutor).some((t) => (t as Record<string, number>).checkin >= 1)).toBe(true);
+  await context.close();
+});
+
+// ---------- Avaliação do APK 5.5.0: critérios de aceite dos itens P0 e P1 ----------
+
+const resumoAdmin = async (request: import("@playwright/test").APIRequestContext, token: string) =>
+  (
+    await request.get(`${API}/api/imobiliaria/app-campo/resumo`, { headers: { authorization: `Bearer ${token}` } })
+  ).json();
+
+/** Imagens sintéticas (ruído) geradas no próprio navegador: sem foto real de pessoa ou imóvel. */
+async function fotosRuido(page: Page, qtd: number, largura = 900, altura = 675) {
+  const lista = await page.evaluate(
+    ({ qtd, largura, altura }) =>
+      Array.from({ length: qtd }, (_, n) => {
+        const c = document.createElement("canvas");
+        c.width = largura;
+        c.height = altura;
+        const ctx = c.getContext("2d") as CanvasRenderingContext2D;
+        const img = ctx.createImageData(largura, altura);
+        for (let i = 0; i < img.data.length; i++) img.data[i] = (Math.imul(i + 1, 2654435761 + n * 97) >>> 24) & 255;
+        ctx.putImageData(img, 0, 0);
+        return c.toDataURL("image/png").split(",")[1] as string;
+      }),
+    { qtd, largura, altura },
+  );
+  return lista.map((b64, i) => ({ name: `ruido-${i}.png`, mimeType: "image/png", buffer: Buffer.from(b64, "base64") }));
+}
+
+test("P0 · no mesmo aparelho, a conta B não vê nem descarta os dados da conta A", async ({ browser, request }) => {
+  const a = await criarCorretor(request);
+  const b = await criarCorretor(request);
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+
+  await entrar(page, a.login, a.senha, "7351");
+  await checkinLivre(page, "CN-ISOLA-A");
+  await expect(page.locator("#lista-checkins li")).toHaveCount(1);
+  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  page.once("dialog", (d) => d.accept());
+  await sair(page);
+
+  await entrar(page, b.login, b.senha, "8264");
+  await expect(page.locator("#lista-checkins")).toContainText("Nenhum check-in ainda.");
+  await expect(page.locator("#status-pendencias")).toHaveText("Tudo enviado");
+  await page.getByRole("tab", { name: "Enviar" }).click();
+  await expect(page.locator("#sinc-fila")).toContainText("Nada na fila.");
+  await expect(page.locator("#sinc-recusados")).toContainText("Nenhum.");
+  await expect(page.locator("#sinc-situacao")).toContainText("1 registro(s) de outra pessoa");
+  await expect(page.locator("#aba-sincronizacao")).not.toContainText("CN-ISOLA-A");
+
+  // B sem internet (com o PIN dele) também não vê nada de A.
+  await sair(page);
+  await context.setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Trabalhar sem internet (com PIN)" }).click();
+  await page.locator("#offline-usuario").selectOption({ index: 1 }); // A entrou primeiro; B é o segundo.
+  await page.getByLabel("PIN", { exact: true }).fill("8264");
+  await page.getByRole("button", { name: "Continuar sem internet" }).click();
+  await expect(page.locator("#banner-offline")).toBeVisible();
+  await expect(page.locator("#lista-checkins")).toContainText("Nenhum check-in ainda.");
+  await expect(page.locator("#status-pendencias")).toHaveText("Tudo enviado");
+  await context.close();
+});
+
+test("P0 · vistoria com 10 fotos: envio interrompido retoma e conclui sem duplicar", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const antes = await resumoAdmin(request, adminToken);
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+
+  await page.getByRole("tab", { name: "Vistoria" }).click();
+  const vistoria = page.locator("#form-vistoria");
+  await vistoria.getByLabel("Imóvel (código ou endereço)").fill("CN-FOTOS-10");
+  await page.getByRole("button", { name: "+ Quarto" }).click();
+  const fotos = await fotosRuido(page, 10);
+  await vistoria.locator('[name="amb-fotos"]').nth(0).setInputFiles(fotos.slice(0, 5));
+  await vistoria.locator('[name="amb-fotos"]').nth(1).setInputFiles(fotos.slice(5));
+  await vistoria.locator('[name="registrarPosicao"]').uncheck();
+  await page.getByRole("button", { name: "Salvar vistoria" }).click();
+  await expect(page.locator("#aviso")).toContainText("Vistoria salva no aparelho");
+
+  // A 4ª foto cai (queda de rede) uma vez.
+  let pedidosFoto = 0;
+  await page.route(`${ORIGEM}/api/imobiliaria/app-campo/anexos`, async (route) => {
+    pedidosFoto++;
+    if (pedidosFoto === 4) return route.abort("internetdisconnected");
+    return route.fallback();
+  });
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("Envio interrompido");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#sinc-fila")).toContainText("CN-FOTOS-10");
+
+  // Reconecta: as 3 que subiram não sobem de novo; a ficha vai uma vez só.
+  await page.getByRole("button", { name: "Enviar agora" }).click();
+  await expect(page.locator("#aviso")).toContainText("1 registro(s) enviados com sucesso");
+  expect(pedidosFoto).toBe(11);
+  await page.getByRole("button", { name: "Enviar agora" }).click();
+  await expect(page.locator("#aviso")).toContainText("Nada pendente");
+  await expect(page.locator("#sinc-enviados")).toContainText("CN-FOTOS-10");
+
+  const depois = await resumoAdmin(request, adminToken);
+  expect(depois.porTipo.vistoria - antes.porTipo.vistoria).toBe(1);
+  expect(depois.fotos - antes.fotos).toBe(10);
+  await context.close();
+});
+
+test("P0 · recusado: Corrigir preserva as fotos e reenvia o mesmo registro", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const antes = await resumoAdmin(request, adminToken);
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  const f = page.locator("#form-captacao");
+  await f.getByLabel("Nome do proprietário").fill(nomeFicticio());
+  await f.getByLabel("Telefone do proprietário (com DDD)").fill("(65) 99999-0000");
+  await f.getByLabel("Endereço do imóvel").fill(`Rua Fictícia ${randomUUID().slice(0, 4)}, 10`);
+  await f.getByLabel("Bairro").fill("Bairro errado");
+  await f.getByLabel("Tipo").selectOption("casa");
+  await f.getByLabel("Finalidade").selectOption("venda");
+  await f.locator('[name="fotos"]').setInputFiles(await fotosRuido(page, 1, 300, 200));
+  await f.locator('[name="registrarPosicao"]').uncheck();
+  await f.getByLabel("O proprietário autorizou").check();
+  await page.getByRole("button", { name: "Salvar captação" }).click();
+  await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
+
+  // A plataforma recusa uma vez (simulado), apontando o campo.
+  const idsEnviados: string[] = [];
+  let recusar = true;
+  await page.route(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`, async (route) => {
+    const corpo = route.request().postDataJSON();
+    idsEnviados.push(...corpo.registros.map((r: { id: string }) => r.id));
+    if (!recusar) return route.fallback();
+    recusar = false;
+    await route.fulfill({
+      json: {
+        ok: true,
+        resultados: corpo.registros.map((r: { id: string }) => ({
+          id: r.id,
+          situacao: "rejeitado",
+          motivo: "Campo inválido: bairro.",
+        })),
+      },
+    });
+  });
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("1 recusado(s)");
+  await expect(page.locator("#sinc-recusados")).toContainText("Campo inválido: bairro.");
+
+  await page.locator("#sinc-recusados").getByRole("button", { name: "Corrigir" }).click();
+  await expect(page.locator("#faixa-correcao")).toBeVisible();
+  await expect(f.getByLabel("Bairro")).toHaveValue("Bairro errado");
+  await expect(f.locator(".botao-arquivo-texto")).toContainText("1 foto(s) guardada(s)");
+  await f.getByLabel("Bairro").fill("Centro");
+  await page.getByRole("button", { name: "Salvar captação" }).click();
+  await expect(page.locator("#aviso")).toContainText("Correção salva");
+  await expect(page.locator("#faixa-correcao")).toBeHidden();
+
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("1 registro(s) enviados com sucesso");
+  expect(idsEnviados).toHaveLength(2);
+  expect(idsEnviados[0]).toBe(idsEnviados[1]);
+  const depois = await resumoAdmin(request, adminToken);
+  expect(depois.porTipo.captacao - antes.porTipo.captacao).toBe(1);
+  expect(depois.fotos - antes.fotos).toBe(1);
+  await context.close();
+});
+
+test("P1 · HTML no lugar do JSON não é 'conectada' e resposta incompleta mantém na fila", async ({
+  browser,
+  request,
+}) => {
+  const { login, senha } = await criarCorretor(request);
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+  await checkinLivre(page, "CN-RESPOSTA-01");
+
+  // Resposta sem confirmação por registro: nada sai da fila.
+  await page.route(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`, (route) => route.fulfill({ json: { ok: true } }));
+  await enviar(page);
+  await expect(page.locator("#aviso")).toContainText("sem confirmação");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await page.unroute(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`);
+
+  // Portal de Wi-Fi: /saude responde 200 com HTML.
+  await page.route(`${ORIGEM}/saude`, (route) =>
+    route.fulfill({ status: 200, contentType: "text/html", body: "<html><body>Entre no Wi-Fi</body></html>" }),
+  );
+  await page.getByRole("button", { name: "Enviar agora" }).click();
+  await expect(page.locator("#status-conexao")).toHaveText("Plataforma fora do ar");
+  await expect(page.locator("#faixa-conexao")).toBeVisible();
+  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await context.close();
+});
+
+test("P1 · captação recusa número negativo no campo e não grava duas vezes", async ({ browser, request }) => {
+  const { login, senha } = await criarCorretor(request);
+  const context = await browser.newContext({ locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+  await page.getByRole("tab", { name: "Cadastrar" }).click();
+  const f = page.locator("#form-captacao");
+  await f.getByLabel("Nome do proprietário").fill(nomeFicticio());
+  await f.getByLabel("Telefone do proprietário (com DDD)").fill("(65) 99999-0000");
+  await f.getByLabel("Endereço do imóvel").fill("Rua Fictícia, 20");
+  await f.getByLabel("Bairro").fill("Centro");
+  await f.getByLabel("Tipo").selectOption("casa");
+  await f.getByLabel("Finalidade").selectOption("venda");
+  await f.getByText("Mais detalhes (opcional)").click();
+  await f.getByLabel("Valor pretendido (R$)").fill("-100");
+  await f.getByLabel("Quartos").fill("2,5");
+  await f.getByLabel("Área (m²)").fill("abc");
+  await f.locator('[name="registrarPosicao"]').uncheck();
+  await f.getByLabel("O proprietário autorizou").check();
+  await page.getByRole("button", { name: "Salvar captação" }).click();
+  const erros = page.locator("#erros-captacao");
+  await expect(erros).toContainText("Valor pretendido");
+  await expect(erros).toContainText("Quartos");
+  await expect(erros).toContainText("Área");
+  // Nada foi perdido do formulário.
+  await expect(f.getByLabel("Bairro")).toHaveValue("Centro");
+  await f.getByLabel("Valor pretendido (R$)").fill("450.000");
+  await f.getByLabel("Quartos").fill("3");
+  await f.getByLabel("Área (m²)").fill("120");
+  // Toque duplo: grava uma vez só.
+  await page.getByRole("button", { name: "Salvar captação" }).dblclick();
+  await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
   await context.close();
 });
