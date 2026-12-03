@@ -10,6 +10,8 @@ import {
   mensagemErroGps,
   minutosBloqueado,
   montarLotes,
+  LIMITE_REGISTRO_BYTES,
+  tamanhoRegistro,
   normalizarTelefone,
   novoRegistro,
   paraNumero,
@@ -18,7 +20,7 @@ import {
   ROTULO_TIPO,
   registrarFalhaPin,
   resumoFila,
-  separarPorAutor,
+  resultadoSincronizacao,
   simular,
   TIPOS_REGISTRO,
   validarCaptacao,
@@ -26,9 +28,9 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.4.2";
+export const VERSAO = "5.5.1";
 const $ = (sel) => document.querySelector(sel);
-const estado = { sessao: null, online: false, sincronizando: false, ultimaSinc: null };
+const estado = { sessao: null, online: false, sincronizando: false };
 
 // ---------- utilidades de tela (sempre textContent: nada digitado vira HTML) ----------
 
@@ -311,21 +313,31 @@ async function conferirConexao(tentativas = 2) {
   return online;
 }
 
+async function registrosDaConta(usuarioId = estado.sessao?.usuarioId) {
+  if (!usuarioId) return [];
+  return (await dados.listarRegistros()).filter((registro) => registro.usuarioId === usuarioId);
+}
+
 async function atualizarPendencias() {
-  const todos = await dados.listarRegistros();
+  const sessao = estado.sessao;
+  const todos = await registrosDaConta(sessao?.usuarioId);
   const r = resumoFila(todos);
+  if (estado.sessao !== sessao) return r;
   const selo = $("#status-pendencias");
-  selo.textContent = r.pendentes === 0 ? "Tudo sincronizado" : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
-  selo.className = `selo ${r.pendentes === 0 ? "selo-ok" : "selo-alerta"}`;
+  selo.textContent = r.pendentes === 0 ? (r.rejeitados ? `${r.rejeitados} recusado(s)` : "Sem pendências") : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
+  selo.className = `selo ${r.pendentes === 0 && !r.rejeitados ? "selo-ok" : "selo-alerta"}`;
   return r;
 }
 
 // ---------- gravação local ----------
 
 async function salvarLocal(tipo, conteudo, rotulo) {
-  if (!estado.sessao?.usuarioId) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
+  const sessao = estado.sessao;
+  if (!sessao?.usuarioId) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
   const registro = await novoRegistro(tipo, conteudo);
-  await dados.guardarRegistro({ ...registro, rotulo, usuarioId: estado.sessao.usuarioId });
+  if (tamanhoRegistro(registro) > LIMITE_REGISTRO_BYTES)
+    throw new Error("O registro ultrapassou o limite de envio. Reduza a quantidade de fotos e salve novamente.");
+  await dados.guardarRegistro({ ...registro, rotulo, usuarioId: sessao.usuarioId });
   await atualizarPendencias();
   return registro;
 }
@@ -342,6 +354,7 @@ async function sincronizarAgora() {
     );
     return;
   }
+  const sessao = estado.sessao;
   estado.sincronizando = true;
   const botao = $("#botao-sincronizar");
   botao.disabled = true;
@@ -352,42 +365,28 @@ async function sincronizarAgora() {
       avisar("Sem conexão com a plataforma. Os registros continuam salvos no tablet.", "alerta", 14000);
       return;
     }
-    const todos = await dados.listarRegistros();
-    // Cada registro vai com o login de quem o fez: os de outro usuário esperam o login dele.
-    const pendentes = todos.filter((r) => r.situacao === "pendente");
-    const { meus, semAutor, deOutros } = separarPorAutor(pendentes, estado.sessao.usuarioId);
-    if (
-      semAutor.length &&
-      confirm(
-        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o tablet. Foram feitos por você? Se sim, eles vão em seu nome.`,
-      )
-    ) {
-      for (const r of semAutor) {
-        const assumido = { ...r, usuarioId: estado.sessao.usuarioId };
-        await dados.atualizarRegistro(assumido);
-        meus.push(assumido);
-      }
-    }
-    if (deOutros.length)
-      avisar(
-        `${deOutros.length} registro(s) de outra pessoa ficam no tablet até ela entrar e sincronizar.`,
-        "alerta",
-        10000,
-      );
+    const todos = await registrosDaConta(sessao.usuarioId);
+    const meus = todos.filter((r) => r.situacao === "pendente");
     if (!meus.length) {
-      if (!deOutros.length) avisar("Nada pendente seu para enviar.", "ok", 8000);
+      avisar("Nada pendente nesta conta.", "ok", 8000);
       return;
     }
     const dispositivo = await dados.idDispositivo();
     let gravados = 0;
     let recusados = 0;
-    for (const lote of montarLotes(meus)) {
+    let semConfirmacao = 0;
+    const enviaveis = meus.filter((registro) => tamanhoRegistro(registro) <= LIMITE_REGISTRO_BYTES);
+    const grandes = meus.length - enviaveis.length;
+    for (const lote of montarLotes(enviaveis)) {
       const envio = lote.map(({ id, tipo, criadoEm, conteudo, sha256 }) => ({ id, tipo, criadoEm, conteudo, sha256 }));
-      const resp = await api.sincronizar(estado.sessao.token, dispositivo, envio);
+      const resp = await api.sincronizar(sessao.token, dispositivo, envio);
       const agora = new Date().toISOString();
-      for (const r of resp.resultados ?? []) {
-        const local = lote.find((l) => l.id === r.id);
-        if (!local) continue;
+      for (const local of lote) {
+        const r = resultadoSincronizacao(resp.resultados, local.id);
+        if (!r) {
+          semConfirmacao++;
+          continue;
+        }
         if (r.situacao === "gravado" || r.situacao === "ja_sincronizado") {
           gravados++;
           await dados.atualizarRegistro({ ...local, situacao: "sincronizado", motivo: null, sincronizadoEm: agora });
@@ -397,20 +396,21 @@ async function sincronizarAgora() {
         }
       }
     }
-    estado.ultimaSinc = new Date().toISOString();
-    await dados.gravarConfig("ultimaSinc", estado.ultimaSinc);
+    if (gravados) {
+      const ultima = new Date().toISOString();
+      await dados.gravarConfig(`ultimaSinc:${sessao.usuarioId}`, ultima);
+    }
+    const pendencias = recusados + semConfirmacao + grandes;
     avisar(
-      recusados
-        ? `${gravados} enviado(s); ${recusados} recusado(s) pela plataforma. Veja a aba Sincronização.`
-        : `${gravados} registro(s) enviados com sucesso para a plataforma!`,
-      recusados ? "alerta" : "ok",
+      `${gravados} confirmado(s), ${recusados} recusado(s), ${semConfirmacao} sem confirmação, ${grandes} acima do limite.`,
+      pendencias ? "alerta" : "ok",
       15000,
     );
-    if (ehGestor(estado.sessao.permissoes)) {
+    if (estado.sessao === sessao && ehGestor(sessao.permissoes)) {
       desenharEquipe().catch(() => {});
     }
   } catch (e) {
-    if (e.status === 401) {
+    if (e.status === 401 && estado.sessao === sessao) {
       estado.sessao.expirada = true;
       avisar("Sessão expirada na plataforma. Entre novamente para sincronizar.", "alerta", 14000);
       await mostrarTelas();
@@ -427,7 +427,9 @@ async function sincronizarAgora() {
 }
 
 async function desenharSincronizacao() {
-  const todos = await dados.listarRegistros();
+  const sessao = estado.sessao;
+  const todos = await registrosDaConta(sessao?.usuarioId);
+  if (estado.sessao !== sessao) return;
   const r = resumoFila(todos);
   $("#sinc-tabela").replaceChildren(
     ...TIPOS_REGISTRO.map((t) =>
@@ -441,7 +443,8 @@ async function desenharSincronizacao() {
       ),
     ),
   );
-  const ultima = estado.ultimaSinc ?? (await dados.lerConfig("ultimaSinc"));
+  const ultima = await dados.lerConfig(`ultimaSinc:${sessao?.usuarioId}`);
+  if (estado.sessao !== sessao) return;
   $("#sinc-situacao").textContent = `${r.total} registro(s) neste tablet. Última sincronização: ${dataHora(ultima)}. ${
     estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
   }`;
@@ -459,6 +462,8 @@ async function desenharSincronizacao() {
               class: "botao botao-pequeno",
               texto: "Descartar",
               onclick: async () => {
+                if (estado.sessao !== sessao) return;
+                if (!confirm("Apagar definitivamente este registro recusado do tablet?")) return;
                 await dados.removerRegistro(x.id);
                 await desenharSincronizacao();
                 await atualizarPendencias();
@@ -486,7 +491,13 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
     avisar(`Check-in não registrado: ${av.aviso}`, "erro");
     return;
   }
-  await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
+  if (estado.sessao !== sessao) return false;
+  try {
+    await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
+  } catch (erro) {
+    avisar(erro.message, "erro");
+    return false;
+  }
   avisar(
     `Check-in salvo: ${posicao.latitude.toFixed(5)}, ${posicao.longitude.toFixed(5)} (±${posicao.precisaoMetros} m).${
       av.aviso ? ` ${av.aviso}` : ""
@@ -494,24 +505,32 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
     av.aviso ? "alerta" : "ok",
   );
   await desenharCheckins();
+  return true;
 }
 
 async function desenharAgenda() {
   const lista = $("#lista-visitas");
-  let visitas = (await dados.lerConfig("agenda")) ?? null;
+  const sessao = estado.sessao;
+  if (!sessao?.usuarioId) return;
+  const chave = `agenda:${sessao.usuarioId}:${sessao.perfil}`;
+  let cache = await dados.lerConfig(chave);
+  let visitas = cache?.visitas ?? null;
   let origem = "Agenda guardada no tablet.";
   try {
-    const r = await api.agenda(estado.sessao.token);
+    if (!sessao.token) throw new Error("Entre com sua conta para atualizar.");
+    const r = await api.agenda(sessao.token);
+    if (!Array.isArray(r.visitas)) throw new Error("Resposta de agenda inválida.");
     visitas = r.visitas;
-    await dados.gravarConfig("agenda", visitas);
-    await dados.gravarConfig("agendaEm", new Date().toISOString());
+    cache = { visitas, atualizadoEm: new Date().toISOString() };
+    await dados.gravarConfig(chave, cache);
     origem = `Agenda da plataforma, atualizada ${dataHora(new Date().toISOString())}.`;
   } catch (e) {
-    const em = await dados.lerConfig("agendaEm");
+    const em = cache?.atualizadoEm;
     origem = visitas
       ? `Sem conexão: mostrando a agenda guardada em ${dataHora(em)}.`
       : `Agenda indisponível: ${e.message}`;
   }
+  if (estado.sessao !== sessao) return;
   $("#agenda-origem").textContent = origem;
   if (!visitas?.length) {
     lista.replaceChildren(el("li", { class: "sub", texto: "Nenhuma visita agendada para você." }));
@@ -533,6 +552,17 @@ async function desenharAgenda() {
             .filter(Boolean)
             .join(" · ")}`,
         }),
+        v.imovelCodigo && el("button", {
+          type: "button",
+          class: "botao botao-pequeno",
+          texto: "Abrir vistoria",
+          onclick: async () => {
+            await abrirAba("vistoria");
+            const campo = $("#form-vistoria").imovelReferencia;
+            if (!campo.value.trim()) campo.value = v.imovelCodigo;
+            campo.focus();
+          },
+        }),
         el("button", {
           type: "button",
           class: "botao botao-pequeno botao-primario",
@@ -545,10 +575,12 @@ async function desenharAgenda() {
 }
 
 async function desenharCheckins() {
-  const todos = (await dados.listarRegistros())
+  const sessao = estado.sessao;
+  const todos = (await registrosDaConta(sessao?.usuarioId))
     .filter((r) => r.tipo === "checkin")
     .sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
     .slice(0, 10);
+  if (estado.sessao !== sessao) return;
   $("#lista-checkins").replaceChildren(
     ...(todos.length
       ? todos.map((r) =>
@@ -714,8 +746,6 @@ async function salvarCaptacao(ev) {
     fotos: [],
   };
   const problemas = validarCaptacao({ ...conteudo, proprietarioTelefone: f.proprietarioTelefone.value });
-  if (conteudo.quartos !== null && !Number.isInteger(conteudo.quartos))
-    problemas.push("Quartos deve ser número inteiro.");
   if (problemas.length) {
     mostrarErros(erros, ["Falta preencher:", ...problemas]);
     return;
@@ -727,7 +757,12 @@ async function salvarCaptacao(ev) {
     mostrarErros(erros, [`${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
     return;
   }
-  await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
+  try {
+    await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
+  } catch (e) {
+    mostrarErros(erros, [e.message]);
+    return;
+  }
   mostrarErros(erros, []);
   f.reset();
   avisar("Captação salva no tablet. Ela vai para a plataforma na próxima sincronização.");
@@ -749,7 +784,12 @@ async function salvarCliente(ev) {
     mostrarErros(erros, ["Falta preencher:", ...problemas]);
     return;
   }
-  await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
+  try {
+    await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
+  } catch (e) {
+    mostrarErros(erros, [e.message]);
+    return;
+  }
   mostrarErros(erros, []);
   f.reset();
   avisar("Cliente salvo no tablet. Ele vai para a plataforma na próxima sincronização.");
@@ -821,6 +861,25 @@ async function desenharEquipe() {
 }
 
 // ---------- início ----------
+
+let gravandoFormulario = false;
+function aoSalvarFormulario(salvar) {
+  return async (ev) => {
+    ev.preventDefault();
+    if (gravandoFormulario) return;
+    gravandoFormulario = true;
+    const botao = ev.submitter;
+    if (botao) botao.disabled = true;
+    try {
+      await salvar(ev);
+    } catch (erro) {
+      avisar(erro.message, "erro");
+    } finally {
+      gravandoFormulario = false;
+      if (botao) botao.disabled = false;
+    }
+  };
+}
 
 async function iniciar() {
   $("#versao-app").textContent = ` v${VERSAO}`;
@@ -906,6 +965,10 @@ async function iniciar() {
   });
 
   $("#botao-sair").addEventListener("click", async () => {
+    if (gravandoFormulario || estado.sincronizando) {
+      avisar("Aguarde a operação atual para sair.", "alerta");
+      return;
+    }
     const r = await atualizarPendencias();
     if (
       r.pendentes &&
@@ -915,9 +978,11 @@ async function iniciar() {
     )
       return;
     await dados.apagarConfig("sessao");
-    await dados.apagarConfig("agenda");
+    $("#lista-visitas").replaceChildren();
+    $("#lista-checkins").replaceChildren();
+    $("#sinc-recusados").replaceChildren();
     estado.sessao = null;
-    await mostrarTelas();
+    window.location.reload();
   });
 
   $("#botao-sincronizar").addEventListener("click", sincronizarAgora);
@@ -931,22 +996,26 @@ async function iniciar() {
       avisar("Informe o código do imóvel ou o endereço.", "erro");
       return;
     }
-    await fazerCheckin({ referencia, observacao: f.observacao.value.trim() });
-    f.reset();
+    if (await fazerCheckin({ referencia, observacao: f.observacao.value.trim() })) f.reset();
   });
-  $("#form-vistoria").addEventListener("submit", salvarVistoria);
+  $("#form-vistoria").addEventListener("submit", aoSalvarFormulario(salvarVistoria));
   $("#botao-novo-ambiente").addEventListener("click", () => adicionarAmbiente());
-  $("#form-captacao").addEventListener("submit", salvarCaptacao);
-  $("#form-cliente").addEventListener("submit", salvarCliente);
+  $("#form-captacao").addEventListener("submit", aoSalvarFormulario(salvarCaptacao));
+  $("#form-cliente").addEventListener("submit", aoSalvarFormulario(salvarCliente));
   $("#form-simulador").addEventListener("submit", simularNaTela);
   adicionarAmbiente("Sala");
   prepararAssinatura();
 
-  window.addEventListener("online", conferirConexao);
-  window.addEventListener("offline", conferirConexao);
+  window.addEventListener("online", async () => {
+    if (!(await conferirConexao()) || !estado.sessao?.token || estado.sessao.expirada) return;
+    if ((await registrosDaConta()).some((registro) => registro.situacao === "pendente")) await sincronizarAgora();
+  });
+  window.addEventListener("offline", () => conferirConexao());
   setInterval(conferirConexao, 60_000);
 
   await dados.pedirArmazenamentoPersistente();
+  await dados.apagarConfig("agenda");
+  await dados.apagarConfig("agendaEm");
   estado.sessao = await carregarSessao();
   await mostrarTelas();
   await conferirConexao();
