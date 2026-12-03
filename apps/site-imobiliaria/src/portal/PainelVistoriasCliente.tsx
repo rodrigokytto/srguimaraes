@@ -512,10 +512,8 @@ export function PainelVistoriasCliente() {
               Autovistoria Digital & Comparativo Antes x Depois
             </h1>
             <p style={{ color: "#e0f2fe", margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
-              Fotografe cada cômodo pelo <strong>PWA no iPhone/iOS</strong> ou pelo{" "}
-              <strong>Aplicativo APK no Android/Tablet</strong>, compare as imagens de Entrada (Antes) x Saída (Depois)
-              com sugestão de classificação por regras (a confirmar pelo vistoriador), assine na tela e baixe o laudo em
-              A4.
+              Fotografe cada cômodo pelo celular, compare as imagens de Entrada (Antes) x Saída (Depois) com sugestão de
+              classificação por regras (a confirmar pelo vistoriador), assine na tela e baixe o laudo em A4.
             </p>
           </div>
 
