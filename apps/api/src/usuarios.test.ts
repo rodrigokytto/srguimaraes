@@ -99,4 +99,21 @@ describe("Usuários individuais", () => {
     await s.trocarSenha(tenant, site, u.id, "senha-local-ficticia", "nova-senha-ficticia");
     expect(await s.autenticar(tenant, site, "consulta", "nova-senha-ficticia")).not.toBeNull();
   });
+
+  it("garante contas oficiais de homologação da Apple e permite autenticar corretor e cliente", async () => {
+    const contas = await s.garantirUsuariosApple(tenant, site);
+    expect(contas).toHaveLength(2);
+    const corretor = contas.find((c) => c.perfil === "corretor");
+    const cliente = contas.find((c) => c.perfil === "cliente");
+    expect(corretor?.login).toBe("corretor.apple@casanova.com.br");
+    expect(cliente?.login).toBe("cliente.apple@casanova.com.br");
+
+    const authCorretor = await s.autenticar(tenant, site, "corretor.apple@casanova.com.br", "CasaNova@Corretor2026!");
+    expect(authCorretor).not.toBeNull();
+    expect(authCorretor?.perfil).toBe("corretor");
+
+    const authCliente = await s.autenticar(tenant, site, "cliente.apple@casanova.com.br", "CasaNova@Cliente2026!");
+    expect(authCliente).not.toBeNull();
+    expect(authCliente?.perfil).toBe("cliente");
+  });
 });

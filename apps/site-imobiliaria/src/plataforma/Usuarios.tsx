@@ -78,6 +78,8 @@ export default function Usuarios() {
   const [senhaNova, setSenhaNova] = useState("");
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [copiadoFeedback, setCopiadoFeedback] = useState(false);
+  const [copias, setCopias] = useState<Record<string, boolean>>({});
+  const [mostrarSenhaApple, setMostrarSenhaApple] = useState<Record<string, boolean>>({});
 
   const carregar = useCallback(async () => {
     try {
@@ -240,6 +242,55 @@ export default function Usuarios() {
     }
   }
 
+  async function copiarTexto(id: string, texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopias((ant) => ({ ...ant, [id]: true }));
+      setTimeout(() => {
+        setCopias((ant) => ({ ...ant, [id]: false }));
+      }, 2000);
+    } catch {}
+  }
+
+  async function sincronizarContasApple() {
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await requisitar("/painel/usuarios/sincronizar-apple", "POST");
+      setAviso("Credenciais de homologação Apple sincronizadas e ativas no banco de dados.");
+      await carregar();
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function copiarFichaApple() {
+    const texto = `INFORMAÇÕES DE INÍCIO DE SESSÃO / DEMO ACCOUNT (APPLE APP STORE)
+
+1. APLICATIVO CORRETOR (Casa Nova Corretor):
+- URL do Painel: https://casanova.kytto.com.br/plataforma/imoveis
+- Login / Usuário: corretor.apple@casanova.com.br
+- Senha: CasaNova@Corretor2026!
+- Perfil: Corretor Credenciado
+- Recursos: Gestão de catálogo de imóveis, fotos e tour virtual, captações, leads e agendamentos.
+
+2. APLICATIVO CLIENTE (Casa Nova Cliente):
+- URL do Portal: https://casanova.kytto.com.br/cliente?aba=vistorias
+- Login / Usuário: cliente.apple@casanova.com.br
+- Senha: CasaNova@Cliente2026!
+- Perfil: Cliente / Locatário
+- Recursos: Vistorias fotográficas de imóveis com laudos periciais, contratos assinados e boletos.
+
+Notas Adicionais:
+Ambas as contas são operacionais e mantidas ativas de forma permanente para homologação contínua da equipe de revisão da Apple.`;
+
+    await copiarTexto("ficha-completa", texto);
+    setAviso("Ficha de homologação copiada! Cole no campo 'Informações de início de sessão' no App Store Connect.");
+  }
+
   async function alterarMinhaSenha(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
@@ -282,11 +333,13 @@ export default function Usuarios() {
   }
 
   function getIniciais(nome: string): string {
-    const partes = nome.trim().split(/\s+/).filter(Boolean);
+    const limpo = nome.trim();
+    if (!limpo) return "CN";
+    const partes = limpo.split(/\s+/).filter(Boolean);
     const primeira = partes[0] ?? "";
-    if (partes.length <= 1) return primeira.slice(0, 2).toUpperCase();
-    const ultima = partes[partes.length - 1] ?? "";
-    return ((primeira[0] ?? "") + (ultima[0] ?? "")).toUpperCase();
+    const ultima = partes[partes.length - 1] ?? primeira;
+    if (partes.length === 1) return primeira.slice(0, 2).toUpperCase();
+    return ((primeira[0] ?? "") + (ultima[0] ?? "")).toUpperCase() || "CN";
   }
 
   return (
@@ -362,6 +415,150 @@ export default function Usuarios() {
             </div>
           )}
 
+          {/* Card de Credenciais Oficiais para Homologação Apple App Store */}
+          {sessao.gerenciar && (
+            <section className="usuarios-apple-card">
+              <div className="usuarios-apple-topo">
+                <div className="usuarios-apple-titulo-box">
+                  <div className="usuarios-apple-tag">
+                    <span>🍎</span> Homologação Apple App Store
+                  </div>
+                  <h2 className="usuarios-apple-titulo">Contas Oficiais de Demonstração & Revisão</h2>
+                  <p className="usuarios-apple-subtitulo">
+                    Credenciais reais e operacionais configuradas para os aplicativos nativos{" "}
+                    <strong>Casa Nova Corretor</strong> e <strong>Casa Nova Cliente</strong>. Senhas válidas (12+
+                    caracteres com maiúsculas, números e símbolos) prontas para aprovação pela equipe da Apple.
+                  </p>
+                </div>
+                <div className="usuarios-apple-acoes">
+                  <button
+                    type="button"
+                    className="btn-casanova-primary"
+                    onClick={sincronizarContasApple}
+                    disabled={ocupado}
+                  >
+                    <span>🔄</span> Sincronizar Credenciais Apple
+                  </button>
+                  <button type="button" className="btn-casanova-secondary" onClick={copiarFichaApple}>
+                    <span>📋</span> {copias["ficha-completa"] ? "✓ Ficha Copiada!" : "Copiar Dados para Apple"}
+                  </button>
+                </div>
+              </div>
+
+              <div className="usuarios-apple-grid">
+                {/* Card Corretor */}
+                <div className="apple-app-card">
+                  <div className="apple-app-header">
+                    <span className="apple-app-nome">
+                      <span>📱</span> Casa Nova Corretor
+                    </span>
+                    <span className="apple-badge-ok">✓ Homologado</span>
+                  </div>
+                  <div className="apple-cred-lista">
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Perfil:</span>
+                      <strong>Corretor Credenciado</strong>
+                    </div>
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Usuário:</span>
+                      <div className="apple-cred-valor-box">
+                        <code className="apple-cred-codigo">corretor.apple@casanova.com.br</code>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => copiarTexto("user-corretor", "corretor.apple@casanova.com.br")}
+                        >
+                          {copias["user-corretor"] ? "✓" : "Copiar"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Senha:</span>
+                      <div className="apple-cred-valor-box">
+                        <code className="apple-cred-codigo">
+                          {mostrarSenhaApple["corretor"] ? "CasaNova@Corretor2026!" : "••••••••••••••••••••"}
+                        </code>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => setMostrarSenhaApple((ant) => ({ ...ant, corretor: !ant["corretor"] }))}
+                        >
+                          {mostrarSenhaApple["corretor"] ? "Ocultar" : "Ver"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => copiarTexto("pass-corretor", "CasaNova@Corretor2026!")}
+                        >
+                          {copias["pass-corretor"] ? "✓" : "Copiar"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="apple-app-detalhe">
+                    📍 <strong>Destino no App:</strong> <code>/plataforma/imoveis</code> — Acesso completo ao showroom,
+                    acervo de imóveis, tour virtual e captações.
+                  </p>
+                </div>
+
+                {/* Card Cliente */}
+                <div className="apple-app-card">
+                  <div className="apple-app-header">
+                    <span className="apple-app-nome">
+                      <span>🏠</span> Casa Nova Cliente
+                    </span>
+                    <span className="apple-badge-ok">✓ Homologado</span>
+                  </div>
+                  <div className="apple-cred-lista">
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Perfil:</span>
+                      <strong>Cliente / Locatário</strong>
+                    </div>
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Usuário:</span>
+                      <div className="apple-cred-valor-box">
+                        <code className="apple-cred-codigo">cliente.apple@casanova.com.br</code>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => copiarTexto("user-cliente", "cliente.apple@casanova.com.br")}
+                        >
+                          {copias["user-cliente"] ? "✓" : "Copiar"}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="apple-cred-item">
+                      <span className="apple-cred-rotulo">Senha:</span>
+                      <div className="apple-cred-valor-box">
+                        <code className="apple-cred-codigo">
+                          {mostrarSenhaApple["cliente"] ? "CasaNova@Cliente2026!" : "••••••••••••••••••••"}
+                        </code>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => setMostrarSenhaApple((ant) => ({ ...ant, cliente: !ant["cliente"] }))}
+                        >
+                          {mostrarSenhaApple["cliente"] ? "Ocultar" : "Ver"}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn-copiar-mini"
+                          onClick={() => copiarTexto("pass-cliente", "CasaNova@Cliente2026!")}
+                        >
+                          {copias["pass-cliente"] ? "✓" : "Copiar"}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                  <p className="apple-app-detalhe">
+                    📍 <strong>Destino no App:</strong> <code>/cliente?aba=vistorias</code> — Vistorias fotográficas de
+                    imóveis, laudos periciais e contratos de locação.
+                  </p>
+                </div>
+              </div>
+            </section>
+          )}
+
           {/* Listagem de Usuários (Visível para quem tem acesso.gerenciar) */}
           {sessao.gerenciar ? (
             <section className="usuarios-card-tabela">
@@ -402,6 +599,19 @@ export default function Usuarios() {
                     <option value="ativo">Apenas Ativos</option>
                     <option value="bloqueado">Apenas Bloqueados</option>
                   </select>
+
+                  <button
+                    type="button"
+                    className="btn-casanova-secondary"
+                    onClick={() => {
+                      setBusca("apple");
+                      setFiltroPerfil("todos");
+                      setFiltroSituacao("todos");
+                    }}
+                    style={{ background: "#f0fdf4", borderColor: "#86efac", color: "#166534" }}
+                  >
+                    🍎 Contas Apple
+                  </button>
 
                   {(busca || filtroPerfil !== "todos" || filtroSituacao !== "todos") && (
                     <button
@@ -448,6 +658,22 @@ export default function Usuarios() {
                                 <div className="user-info">
                                   <span className="user-nome">
                                     {u.nome} {ehProprio && <strong style={{ color: "#0080a9" }}>(Você)</strong>}
+                                    {u.login.includes("apple") && (
+                                      <span
+                                        style={{
+                                          marginLeft: "8px",
+                                          background: "#dcfce7",
+                                          color: "#15803d",
+                                          fontSize: "11px",
+                                          fontWeight: "700",
+                                          padding: "2px 6px",
+                                          borderRadius: "4px",
+                                          border: "1px solid #86efac",
+                                        }}
+                                      >
+                                        🍎 App Store Review
+                                      </span>
+                                    )}
                                   </span>
                                   <span className="user-login">@{u.login}</span>
                                 </div>

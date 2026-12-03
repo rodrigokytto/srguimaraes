@@ -127,4 +127,21 @@ describe("Portal: sem login mestre", () => {
       else process.env.IMOB_SENHA_PAINEL = anterior;
     }
   });
+
+  it("garante cliente para homologação ou integração direta e permite autenticar", async () => {
+    const s = new ServicoPortal(new RegistrosMemoria(), false);
+    const senhaHomolog = "CasaNova@Cliente2026!";
+    const c = await s.garantirCliente(tenant, empresa, {
+      nome: "Cliente Homologação Apple",
+      login: "cliente.apple@casanova.com.br",
+      papel: "cliente",
+      senha: senhaHomolog,
+    });
+    expect(c.login).toBe("cliente.apple@casanova.com.br");
+    expect(c.ativo).toBe(true);
+    const sessao = await s.entrar(tenant, empresa, "cliente.apple@casanova.com.br", senhaHomolog);
+    expect(sessao).not.toBeNull();
+    expect(sessao?.cliente.login).toBe("cliente.apple@casanova.com.br");
+    expect(await s.validar(sessao?.token)).toMatchObject({ clienteId: c.id });
+  });
 });

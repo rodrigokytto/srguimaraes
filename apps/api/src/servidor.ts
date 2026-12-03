@@ -163,7 +163,7 @@ import { resumirErroInterno } from "./resumo-erro.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
-import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
+import { CONTAS_HOMOLOGACAO_APPLE, mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
 import { perfilUsuario, podeSerResponsavelAtendimento } from "./usuarios-tipos.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
@@ -510,6 +510,18 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
         process.env.IMOB_USUARIO_PAINEL ?? "admin",
         process.env.IMOB_SENHA_PAINEL.trim(),
       );
+      await usuarios.garantirUsuariosApple(site.tenantId, site.chave);
+      if ("empresaId" in site && site.empresaId) {
+        const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente");
+        if (contaCliente) {
+          await portal.garantirCliente(site.tenantId, site.empresaId, {
+            nome: contaCliente.nome,
+            login: contaCliente.login,
+            papel: "cliente",
+            senha: contaCliente.senha,
+          });
+        }
+      }
     } catch {
       /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }
@@ -1515,6 +1527,24 @@ app.post("/painel/entrar", async (req, reply) => {
     });
     u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === provisao.login) ?? null;
   }
+  const contaApple =
+    !u && site
+      ? CONTAS_HOMOLOGACAO_APPLE.find(
+          (c) => c.login === (corpo.data.usuario ?? "").trim().toLowerCase() && c.senha === corpo.data.senha.trim(),
+        )
+      : null;
+  if (contaApple && site) {
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: contaApple.login,
+      nome: contaApple.nome,
+      perfil: contaApple.perfil,
+      perfis: [...contaApple.perfis],
+      perfilAtivo: contaApple.perfilAtivo,
+      senha: contaApple.senha,
+      ativo: contaApple.ativo,
+    });
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === contaApple.login) ?? null;
+  }
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });
   tentativasLogin.delete(req.ip);
@@ -1853,6 +1883,64 @@ app.get("/painel/equipe", async (req, reply) => {
   return (await usuarios.listar(s.tenantId, s.site))
     .filter((u) => podeSerResponsavelAtendimento(u))
     .map((u) => ({ id: u.id, nome: u.nome }));
+});
+app.get("/painel/usuarios/status-apple", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  const lista = await usuarios.listar(s.tenantId, s.site);
+  const corretor = lista.find((u) => u.login === "corretor.apple@casanova.com.br") ?? null;
+  const cliente = lista.find((u) => u.login === "cliente.apple@casanova.com.br") ?? null;
+  const contaCorretor = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "corretor")!;
+  const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente")!;
+  return {
+    pronto: !!(corretor?.ativo && cliente?.ativo),
+    corretor: corretor
+      ? { id: corretor.id, login: corretor.login, nome: corretor.nome, perfil: corretor.perfil, ativo: corretor.ativo }
+      : null,
+    cliente: cliente
+      ? { id: cliente.id, login: cliente.login, nome: cliente.nome, perfil: cliente.perfil, ativo: cliente.ativo }
+      : null,
+    credenciais: {
+      corretor: {
+        login: contaCorretor.login,
+        senha: contaCorretor.senha,
+        perfil: contaCorretor.perfil,
+        app: "Casa Nova Corretor (iOS)",
+        urlAlvo: "https://casanova.kytto.com.br/plataforma/imoveis",
+      },
+      cliente: {
+        login: contaCliente.login,
+        senha: contaCliente.senha,
+        perfil: contaCliente.perfil,
+        app: "Casa Nova Cliente (iOS)",
+        urlAlvo: "https://casanova.kytto.com.br/cliente?aba=vistorias",
+      },
+    },
+  };
+});
+app.post("/painel/usuarios/sincronizar-apple", async (req, reply) => {
+  const s = await sessaoVigente(req.headers.authorization);
+  if (!s) return reply.code(401).send({ erro: "Entre novamente." });
+  if (!s.permissoes.includes("acesso.gerenciar")) return reply.code(403).send({ erro: "Somente administrador." });
+  await usuarios.garantirUsuariosApple(s.tenantId, s.site);
+  const site = await imobiliaria.repositorio.resolverSite(s.site);
+  if (site?.empresaId) {
+    const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente");
+    if (contaCliente) {
+      await portal.garantirCliente(s.tenantId, site.empresaId, {
+        nome: contaCliente.nome,
+        login: contaCliente.login,
+        papel: "cliente",
+        senha: contaCliente.senha,
+      });
+    }
+  }
+  const lista = await usuarios.listar(s.tenantId, s.site);
+  return {
+    ok: true,
+    mensagem: "Credenciais de homologação Apple sincronizadas e ativas.",
+    usuarios: lista.filter((u) => u.login.includes("apple@casanova.com.br")),
+  };
 });
 app.get("/painel/usuarios", async (req, reply) => {
   const s = await sessaoVigente(req.headers.authorization);
