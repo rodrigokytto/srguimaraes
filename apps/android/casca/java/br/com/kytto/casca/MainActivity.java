@@ -73,6 +73,8 @@ public class MainActivity extends Activity {
         ws.setSupportMultipleWindows(false);
         ws.setMediaPlaybackRequiresUserGesture(true);
         ws.setSaveFormData(false);
+        // Identifica o app instalado para a página (ex.: não oferecer "baixar o APK" dentro do próprio app).
+        ws.setUserAgentString(ws.getUserAgentString() + " CasaNovaApp/" + getPackageName() + "/" + versaoApp());
         WebView.setWebContentsDebuggingEnabled((getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0);
 
         webView.setWebViewClient(new ClienteSeguro());
@@ -82,6 +84,14 @@ public class MainActivity extends Activity {
         pedirPermissoesFaltando();
         if (estado != null) webView.restoreState(estado);
         else webView.loadUrl(origem + inicio);
+    }
+
+    private String versaoApp() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (PackageManager.NameNotFoundException e) {
+            return "0";
+        }
     }
 
     private void lerConfiguracao() {

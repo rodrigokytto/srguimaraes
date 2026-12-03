@@ -1,6 +1,6 @@
 {
   "name": "@plataforma/apps-android",
-  "version": "5.4.1",
+  "version": "5.4.2",
   "private": true,
   "description": "Apps Android da Casa Nova: casca WebView segura, app de campo do tablet (offline) e Resolve Técnico",
   "type": "module",

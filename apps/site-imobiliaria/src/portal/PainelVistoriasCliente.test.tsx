@@ -15,6 +15,8 @@ describe("Área do Cliente · vistorias", () => {
     expect(html).not.toContain("CA2588");
     expect(html).not.toContain("VIST-2026-CN");
     expect(html).not.toContain("Jardim Tarumã");
+    // O2 (validação 03/12): sem o acesso do cliente não há botão que grava na plataforma.
+    expect(html).not.toContain("Iniciar Nova Autovistoria");
   });
 
   it("não tem caminho de sucesso local quando a plataforma recusa", () => {
@@ -27,5 +29,7 @@ describe("Área do Cliente · vistorias", () => {
   it("não anuncia IA, ICP-Brasil ou assinatura avançada", () => {
     expect(fonte).not.toMatch(/Casito IA|com IA|por IA|visão IA|Visão Computacional/);
     expect(fonte).not.toMatch(/SELO DIGITAL ICP-BRASIL|Homologad/);
+    // O1 (validação 03/12): sem "pericial" nem classificação jurídica "automática" apresentada como decisão.
+    expect(fonte).not.toMatch(/[Pp]ericial|Classificação Jurídica Automática|classificação automática da Lei/);
   });
 });

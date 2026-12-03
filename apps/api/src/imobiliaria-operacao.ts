@@ -4056,6 +4056,12 @@ export async function registrarOperacaoImobiliaria(
     rota(async (req, reply) => {
       const e = await escopo(req);
       const id = uuid.parse(req.params.id);
+      // Cabeçalho com a imobiliária da sessão; nada de marca ou CNPJ fixos no código.
+      // O site real traz marca e contatos (SiteImobiliaria); nos testes pode vir só com os ids.
+      const empresaLaudo = (await deps.site(e.site)) as {
+        marca?: { nome?: string; creci?: string };
+        contatos?: { email?: string | null; cidade?: string; uf?: string };
+      } | null;
       const { v, contestacoes } = await deps.portal.transacao(e.tenantId, async (tx) => ({
         v: await obterVistoria(tx, e.empresaId, id),
         contestacoes: (await tx.listar<ContestacaoGravada>("vistoria_contestacao", e.empresaId)).filter(
@@ -4068,7 +4074,7 @@ export async function registrarOperacaoImobiliaria(
           (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[ch]!,
         );
       const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8">
-<title>Laudo Pericial de Vistoria ${esc(v.protocolo)} — Gama Patrimonial</title>
+<title>Laudo de Vistoria ${esc(v.protocolo)}</title>
 <style>
   @page { size: A4 portrait; margin: 15mm 15mm 20mm 15mm; }
   * { box-sizing: border-box; }
@@ -4106,10 +4112,10 @@ export async function registrarOperacaoImobiliaria(
 
 <div class="header-institucional">
   <div>
-    <div class="header-logo">Gama <span>Patrimonial</span></div>
+    <div class="header-logo">${esc(empresaLaudo?.marca?.nome ?? "Imobiliária")}</div>
     <div class="header-creci">
-      Gama Patrimonial Gestão e Participações Ltda · <strong>CRECI-MT J-14280</strong><br>
-      CNPJ 52.894.120/0001-44 · Av. Brasil, Tangará da Serra - MT · contato@gamapatrimonial.com.br
+      ${empresaLaudo?.marca?.creci ? `<strong>${esc(empresaLaudo.marca.creci)}</strong><br>` : ""}
+      ${esc([empresaLaudo?.contatos?.cidade && empresaLaudo.contatos.uf ? `${empresaLaudo.contatos.cidade} - ${empresaLaudo.contatos.uf}` : "", empresaLaudo?.contatos?.email ?? ""].filter(Boolean).join(" · "))}
     </div>
   </div>
   <div class="badge-protocolo">
@@ -4117,13 +4123,13 @@ export async function registrarOperacaoImobiliaria(
   </div>
 </div>
 
-<h1>Laudo Pericial Forense de Vistoria de Imóvel (${esc(v.tipoVistoria).toUpperCase()})</h1>
+<h1>Laudo de Vistoria de Imóvel (${esc(v.tipoVistoria).toUpperCase()})</h1>
 
 <div class="grid-info">
   <div>
     <strong>Identificação do Imóvel:</strong> ${esc(v.imovelCodigo)} — ${esc(v.imovelTitulo)}<br>
     <strong>Data/Hora Perícia:</strong> ${esc(v.dataHora)} (Fuso Horário UTC-4 Tangará da Serra - MT)<br>
-    <strong>Perito Vistoriador:</strong> ${esc(v.vistoriadorNome)} (Credenciado Gama Patrimonial)
+    <strong>Vistoriador:</strong> ${esc(v.vistoriadorNome)}
   </div>
   <div>
     <strong>Locatário(a):</strong> ${esc(v.locatarioNome)}<br>
@@ -4145,7 +4151,7 @@ export async function registrarOperacaoImobiliaria(
       <th style="width: 22%;">Ambiente / Cômodo</th>
       <th style="width: 14%;">Estado Físico</th>
       <th style="width: 38%;">Detalhes Estruturais & Acabamento</th>
-      <th style="width: 26%;">Evidências Fotográficas Forenses (SHA-256)</th>
+      <th style="width: 26%;">Fotos (SHA-256 do arquivo)</th>
     </tr>
   </thead>
   <tbody>

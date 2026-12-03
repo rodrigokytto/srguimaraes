@@ -9,6 +9,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
 import { MODO_ESTATICO, SITE } from "../lib/api";
+import { emAppNativo } from "../lib/app-nativo";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import {
@@ -560,35 +561,39 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           >
             📋 Autovistoria & Comparador
           </button>
-          <button
-            type="button"
-            className="portal-botao secundario"
-            style={{
-              padding: "6px 12px",
-              fontSize: "12px",
-              fontWeight: 700,
-              borderColor: corPrimaria,
-              color: corEscura,
-            }}
-            onClick={() => setMostrarPwasIphone(!mostrarPwasIphone)}
-          >
-            🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
-          </button>
-          <a
-            href="/downloads/CasaNovaCliente.apk"
-            download="CasaNovaCliente.apk"
-            className="portal-botao"
-            style={{
-              padding: "6px 12px",
-              fontSize: "12px",
-              fontWeight: 700,
-              backgroundColor: corEscura,
-              color: "#ffffff",
-              textDecoration: "none",
-            }}
-          >
-            🤖 Baixar APK Cliente
-          </a>
+          {!emAppNativo() && (
+            <>
+              <button
+                type="button"
+                className="portal-botao secundario"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderColor: corPrimaria,
+                  color: corEscura,
+                }}
+                onClick={() => setMostrarPwasIphone(!mostrarPwasIphone)}
+              >
+                🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
+              </button>
+              <a
+                href="/downloads/CasaNovaCliente.apk"
+                download="CasaNovaCliente.apk"
+                className="portal-botao"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  backgroundColor: corEscura,
+                  color: "#ffffff",
+                  textDecoration: "none",
+                }}
+              >
+                🤖 Baixar APK Cliente
+              </a>
+            </>
+          )}
           {painel ? (
             <div>
               <span>Olá, {painel.cliente.nome}</span>
@@ -804,14 +809,16 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   >
                     🍏 Ver Todos os Links PWA para iPhone
                   </button>
-                  <a
-                    href="/downloads/CasaNovaCliente.apk"
-                    download="CasaNovaCliente.apk"
-                    className="portal-botao secundario"
-                    style={{ textDecoration: "none", fontWeight: 700, color: corEscura, borderColor: corEscura }}
-                  >
-                    🤖 Baixar APK Android / Tablet (.apk)
-                  </a>
+                  {!emAppNativo() && (
+                    <a
+                      href="/downloads/CasaNovaCliente.apk"
+                      download="CasaNovaCliente.apk"
+                      className="portal-botao secundario"
+                      style={{ textDecoration: "none", fontWeight: 700, color: corEscura, borderColor: corEscura }}
+                    >
+                      🤖 Baixar APK Android / Tablet (.apk)
+                    </a>
+                  )}
                 </div>
               </div>
               <div className="portal-card">
