@@ -408,6 +408,8 @@ export const compraEntrada = z
     /** Sem documento a compra fica como pedido e não conta como custo. */
     documento: documentoEntrada.nullable().default(null),
     recebida: z.boolean().default(false),
+    /** Previsão de entrega do material (só para pedido; compra já recebida ignora). */
+    entregaPrevista: data.nullable().default(null),
     /** Exigida quando a compra estoura a etapa numa obra com bloqueio de estouro ligado. */
     justificativaEstouro: textoCurto(10, 300).optional(),
   })
@@ -432,6 +434,10 @@ export interface Compra {
   recebidaEm: string | null;
   canceladaEm: string | null;
   motivoCancelamento: string | null;
+  /** Previsão de entrega do material e o dia em que chegou. Ausentes em compras antigas. */
+  entregaPrevista?: string | null;
+  recebidaNaData?: string | null;
+  reprogramacoesEntrega?: { de: string | null; para: string; motivo: string; autor: string; em: string }[];
   /** Como a etapa ficou com esta compra (registrado no lançamento). Ausente em compras antigas. */
   orcamento?: {
     situacao: "ok" | "alerta" | "estourado";

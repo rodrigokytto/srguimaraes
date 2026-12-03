@@ -366,6 +366,76 @@ describe("medições", () => {
 });
 
 describe("compras, custos e indicadores", () => {
+  it("entrega de materiais: previsão no pedido, reprogramação com motivo e painel de atrasos", async () => {
+    const { s, obra } = await montar();
+    const { fund, estr } = await orcamentoAprovado(s, obra.id);
+    const hoje = s.hoje();
+    const somar = (d: string, n: number) =>
+      new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+    const base = {
+      obraId: obra.id,
+      etapaId: fund.id,
+      fornecedor: { nome: "Fornecedor Teste" },
+      descricao: "Aço CA-50",
+      data: hoje,
+      valorCentavos: 10_000,
+    };
+    const atrasado = await s.registrarCompra(T, E, ENG, {
+      ...base,
+      chave: "entrega-0001",
+      entregaPrevista: somar(hoje, -3),
+    });
+    const noPrazo = await s.registrarCompra(T, E, ENG, {
+      ...base,
+      chave: "entrega-0002",
+      etapaId: estr.id,
+      entregaPrevista: somar(hoje, 5),
+    });
+    await s.registrarCompra(T, E, ENG, { ...base, chave: "entrega-0003" });
+    const recebida = await s.registrarCompra(T, E, ENG, {
+      ...base,
+      chave: "entrega-0004",
+      entregaPrevista: somar(hoje, 2),
+      recebida: true,
+      documento: { tipo: "nf", numero: "77" },
+    });
+    expect(recebida.compra.entregaPrevista).toBeNull(); // compra já recebida não tem previsão
+
+    let p = await s.entregasMateriais(T, E, obra.id);
+    expect(p.resumo).toMatchObject({ pendentes: 3, atrasadas: 1, semPrevisao: 1, valorAtrasadoCentavos: 10_000 });
+    expect(p.pendentes[0]?.id).toBe(atrasado.compra.id);
+    expect(p.pendentes[0]?.diasAtraso).toBe(3);
+
+    await expect(s.reprogramarEntrega(T, E, ENG, atrasado.compra.id, somar(hoje, 1), "x")).rejects.toThrow();
+    const rep = await s.reprogramarEntrega(
+      T,
+      E,
+      ENG,
+      atrasado.compra.id,
+      somar(hoje, 1),
+      "Fornecedor sem caminhão até amanhã",
+    );
+    expect(rep.reprogramacoesEntrega).toEqual([
+      expect.objectContaining({
+        de: somar(hoje, -3),
+        para: somar(hoje, 1),
+        motivo: "Fornecedor sem caminhão até amanhã",
+        autor: ENG,
+      }),
+    ]);
+    p = await s.entregasMateriais(T, E, obra.id);
+    expect(p.resumo.atrasadas).toBe(0);
+
+    await s.receberCompra(T, E, noPrazo.compra.id, { tipo: "nf", numero: "88" });
+    await expect(
+      s.reprogramarEntrega(T, E, ENG, noPrazo.compra.id, somar(hoje, 9), "Mudou a data do pedido"),
+    ).rejects.toThrow("Só pedido em aberto");
+    p = await s.entregasMateriais(T, E, obra.id);
+    expect(p.pontualidade).toEqual([
+      { fornecedor: "Fornecedor Teste", entregas: 1, noPrazo: 1, pontualidadePct: 100, atrasoMedioDias: 0 },
+    ]);
+  });
+
   it("controle orçamentário: comprometido nos indicadores, alerta e bloqueio de estouro com justificativa", async () => {
     const { s, obra } = await montar();
     const { fund } = await orcamentoAprovado(s, obra.id);
