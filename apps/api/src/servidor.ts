@@ -163,7 +163,7 @@ import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./r
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
 import { mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
-import { perfilUsuario } from "./usuarios-tipos.ts";
+import { perfilUsuario, podeSerResponsavelAtendimento } from "./usuarios-tipos.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 validarProducao(process.env);
@@ -492,9 +492,7 @@ const PERMISSOES_EQUIPE = [
   "leiloes.gravar",
 ];
 imobiliaria.definirValidadorResponsavel(async (site, id) =>
-  (await usuarios.listar(site.tenantId, site.chave)).some(
-    (u) => u.id === id && u.ativo && ["administrador", "operacao"].includes(u.perfil),
-  ),
+  (await usuarios.listar(site.tenantId, site.chave)).some((u) => u.id === id && podeSerResponsavelAtendimento(u)),
 );
 // Conta inicial só com a senha do Secret Manager, e só quando o site ainda não tem usuário. Nenhuma senha no código,
 // e uma reinicialização nunca troca a senha de quem já existe.
@@ -1840,7 +1838,7 @@ app.get("/painel/equipe", async (req, reply) => {
   if (!s.permissoes.includes("imobiliaria.lead.gravar"))
     return reply.code(403).send({ erro: "Sem permissão para atribuir atendimento." });
   return (await usuarios.listar(s.tenantId, s.site))
-    .filter((u) => u.ativo && ["administrador", "operacao"].includes(u.perfil))
+    .filter((u) => podeSerResponsavelAtendimento(u))
     .map((u) => ({ id: u.id, nome: u.nome }));
 });
 app.get("/painel/usuarios", async (req, reply) => {

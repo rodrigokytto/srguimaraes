@@ -125,7 +125,7 @@ export function avaliarPosicao(p) {
 export function mensagemErroGps(codigo) {
   if (codigo === 1)
     return "Permissão de localização negada. Libere em Configurações > Apps > Casa Nova Campo > Permissões.";
-  if (codigo === 2) return "GPS sem sinal ou desligado. Ative a localização do tablet e tente de novo.";
+  if (codigo === 2) return "GPS sem sinal ou desligado. Ative a localização do aparelho e tente de novo.";
   if (codigo === 3) return "O GPS demorou para responder. Tente de novo em área aberta.";
   return "Não foi possível ler o GPS.";
 }

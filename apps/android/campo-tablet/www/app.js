@@ -172,7 +172,7 @@ async function prepararBlocoOffline() {
 async function entrarOffline(usuarioId, pin) {
   const todas = await identidadesOffline();
   const ident = todas[usuarioId];
-  if (!ident) throw new Error("Este usuário não tem PIN neste tablet. Entre com usuário e senha.");
+  if (!ident) throw new Error("Este usuário não tem PIN neste aparelho. Entre com usuário e senha.");
   const minutos = minutosBloqueado(ident);
   if (minutos) throw new Error(`PIN bloqueado por tentativas erradas. Tente de novo em ${minutos} min.`);
   if (!(await conferirPin(pin, ident.pin))) {
@@ -336,7 +336,7 @@ async function sincronizarAgora() {
   if (estado.sincronizando) return;
   if (!estado.sessao?.token || estado.sessao?.expirada) {
     avisar(
-      "Para enviar à nuvem, acerte seu login de rede na tela de entrada. Os registros continuam seguros no tablet.",
+      "Para enviar à nuvem, acerte seu login de rede na tela de entrada. Os registros continuam seguros no aparelho.",
       "alerta",
       14000,
     );
@@ -349,7 +349,7 @@ async function sincronizarAgora() {
   try {
     const online = await conferirConexao(3);
     if (!online && !navigator.onLine) {
-      avisar("Sem conexão com a plataforma. Os registros continuam salvos no tablet.", "alerta", 14000);
+      avisar("Sem conexão com a plataforma. Os registros continuam salvos no aparelho.", "alerta", 14000);
       return;
     }
     const todos = await dados.listarRegistros();
@@ -359,7 +359,7 @@ async function sincronizarAgora() {
     if (
       semAutor.length &&
       confirm(
-        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o tablet. Foram feitos por você? Se sim, eles vão em seu nome.`,
+        `${semAutor.length} registro(s) foram feitos numa versão anterior sem identificar quem usava o aparelho. Foram feitos por você? Se sim, eles vão em seu nome.`,
       )
     ) {
       for (const r of semAutor) {
@@ -370,7 +370,7 @@ async function sincronizarAgora() {
     }
     if (deOutros.length)
       avisar(
-        `${deOutros.length} registro(s) de outra pessoa ficam no tablet até ela entrar e sincronizar.`,
+        `${deOutros.length} registro(s) de outra pessoa ficam no aparelho até ela entrar e sincronizar.`,
         "alerta",
         10000,
       );
@@ -415,7 +415,11 @@ async function sincronizarAgora() {
       avisar("Sessão expirada na plataforma. Entre novamente para sincronizar.", "alerta", 14000);
       await mostrarTelas();
     } else {
-      avisar(`Sincronização não concluída: ${e.message} Os registros continuam guardados no tablet.`, "alerta", 14000);
+      avisar(
+        `Sincronização não concluída: ${e.message} Os registros continuam guardados no aparelho.`,
+        "alerta",
+        14000,
+      );
     }
   } finally {
     estado.sincronizando = false;
@@ -442,9 +446,10 @@ async function desenharSincronizacao() {
     ),
   );
   const ultima = estado.ultimaSinc ?? (await dados.lerConfig("ultimaSinc"));
-  $("#sinc-situacao").textContent = `${r.total} registro(s) neste tablet. Última sincronização: ${dataHora(ultima)}. ${
-    estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
-  }`;
+  $("#sinc-situacao").textContent =
+    `${r.total} registro(s) neste aparelho. Última sincronização: ${dataHora(ultima)}. ${
+      estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
+    }`;
   const recusados = todos.filter((x) => x.situacao === "rejeitado");
   $("#sinc-recusados").replaceChildren(
     ...(recusados.length
@@ -473,7 +478,7 @@ async function desenharSincronizacao() {
 // ---------- rota e check-in ----------
 
 async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
-  avisar("Lendo o GPS do tablet…");
+  avisar("Lendo o GPS do aparelho…");
   let posicao;
   try {
     posicao = await lerGps();
@@ -499,7 +504,7 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
 async function desenharAgenda() {
   const lista = $("#lista-visitas");
   let visitas = (await dados.lerConfig("agenda")) ?? null;
-  let origem = "Agenda guardada no tablet.";
+  let origem = "Agenda guardada no aparelho.";
   try {
     const r = await api.agenda(estado.sessao.token);
     visitas = r.visitas;
@@ -686,7 +691,7 @@ async function salvarVistoria(ev) {
     contadorAmbiente = 0;
     adicionarAmbiente("Sala");
     $("#botao-limpar-assinatura").click();
-    avisar("Vistoria salva no tablet. Ela vai para a plataforma na próxima sincronização.");
+    avisar("Vistoria salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
   } catch (e) {
     mostrarErros(erros, [e.message]);
   }
@@ -730,7 +735,7 @@ async function salvarCaptacao(ev) {
   await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
   mostrarErros(erros, []);
   f.reset();
-  avisar("Captação salva no tablet. Ela vai para a plataforma na próxima sincronização.");
+  avisar("Captação salva no aparelho. Ela vai para a plataforma na próxima sincronização.");
 }
 
 async function salvarCliente(ev) {
@@ -752,7 +757,7 @@ async function salvarCliente(ev) {
   await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
   mostrarErros(erros, []);
   f.reset();
-  avisar("Cliente salvo no tablet. Ele vai para a plataforma na próxima sincronização.");
+  avisar("Cliente salvo no aparelho. Ele vai para a plataforma na próxima sincronização.");
 }
 
 // ---------- simulador ----------
@@ -885,7 +890,7 @@ async function iniciar() {
     f.reset();
     erro.textContent = "";
     await mostrarTelas();
-    avisar("PIN salvo. Sem internet, use-o para continuar trabalhando neste tablet.");
+    avisar("PIN salvo. Sem internet, use-o para continuar trabalhando neste aparelho.");
   });
   $("#botao-pular-pin").addEventListener("click", async () => {
     await dados.gravarConfig(`pinDispensado:${estado.sessao.usuarioId}`, true);
@@ -910,7 +915,7 @@ async function iniciar() {
     if (
       r.pendentes &&
       !confirm(
-        `Há ${r.pendentes} registro(s) pendentes. Eles ficam no tablet e serão enviados quando você entrar de novo. Sair?`,
+        `Há ${r.pendentes} registro(s) pendentes. Eles ficam no aparelho e serão enviados quando você entrar de novo. Sair?`,
       )
     )
       return;
