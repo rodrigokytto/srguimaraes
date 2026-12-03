@@ -91,6 +91,22 @@ export function validarCaptacao(d) {
   if (!d.tipo) erros.push("Tipo do imóvel.");
   if (!d.finalidade) erros.push("Finalidade (venda ou aluguel).");
   if (d.autorizacaoProprietario !== true) erros.push("Autorização do proprietário para o cadastro e o contato.");
+  erros.push(...problemasNumeros(d));
+  return erros;
+}
+
+/** Faixas dos números da captação (as mesmas da API): nada negativo, quartos inteiros. */
+export function problemasNumeros(d) {
+  const erros = [];
+  const v = d.valorPretendido;
+  if (v !== null && v !== undefined && !(Number.isFinite(v) && v >= 0 && v <= 1_000_000_000))
+    erros.push("Valor pretendido: use um valor de R$ 0 a R$ 1 bilhão.");
+  const q = d.quartos;
+  if (q !== null && q !== undefined && !(Number.isInteger(q) && q >= 0 && q <= 50))
+    erros.push("Quartos: número inteiro de 0 a 50.");
+  const a = d.areaM2;
+  if (a !== null && a !== undefined && !(Number.isFinite(a) && a > 0 && a <= 10_000_000))
+    erros.push("Área: maior que zero.");
   return erros;
 }
 
@@ -125,7 +141,7 @@ export function avaliarPosicao(p) {
 export function mensagemErroGps(codigo) {
   if (codigo === 1)
     return "Permissão de localização negada. Libere em Configurações > Apps > Casa Nova Campo > Permissões.";
-  if (codigo === 2) return "GPS sem sinal ou desligado. Ative a localização do tablet e tente de novo.";
+  if (codigo === 2) return "GPS sem sinal ou desligado. Ative a localização do aparelho e tente de novo.";
   if (codigo === 3) return "O GPS demorou para responder. Tente de novo em área aberta.";
   return "Não foi possível ler o GPS.";
 }
@@ -172,7 +188,7 @@ export function canonico(valor) {
   return JSON.stringify(valor ?? null);
 }
 
-async function sha256Hex(texto, sutil = globalThis.crypto.subtle) {
+export async function sha256Hex(texto, sutil = globalThis.crypto.subtle) {
   const bytes = new TextEncoder().encode(texto);
   const hash = await sutil.digest("SHA-256", bytes);
   return [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -183,6 +199,83 @@ export async function novoRegistro(tipo, conteudo, agora = new Date(), id = glob
   const base = { id, tipo, criadoEm: agora.toISOString(), conteudo };
   return { ...base, sha256: await sha256Hex(canonico(base)) };
 }
+
+// ---------- fotos fora do registro (P0: vistoria com muitas fotos não cabe num pedido só) ----------
+
+const FOTO_DADOS = /^data:image\/(jpeg|png|webp);base64,/;
+export const REF_ANEXO = /^anexo:([0-9a-f]{64})$/;
+
+/**
+ * Troca cada foto (data URL) do conteúdo por "anexo:<sha256>" e devolve as fotos à parte, para irem uma a
+ * uma. Fotos já trocadas ficam como estão. Não altera o objeto recebido.
+ */
+export async function separarFotos(conteudo) {
+  const anexos = new Map();
+  const visitar = async (v) => {
+    if (typeof v === "string" && FOTO_DADOS.test(v)) {
+      const sha = await sha256Hex(v);
+      anexos.set(sha, v);
+      return `anexo:${sha}`;
+    }
+    if (Array.isArray(v)) {
+      // Em ordem: as fotos sobem na mesma sequência em que aparecem na ficha.
+      const lista = [];
+      for (const x of v) lista.push(await visitar(x));
+      return lista;
+    }
+    if (v && typeof v === "object") {
+      const novo = {};
+      for (const [k, x] of Object.entries(v)) novo[k] = k === "assinaturaAcompanhante" ? x : await visitar(x);
+      return novo;
+    }
+    return v;
+  };
+  const novo = await visitar(conteudo);
+  return { conteudo: novo, anexos: [...anexos].map(([sha256, dados]) => ({ sha256, dados })) };
+}
+
+/** sha256 das fotos que o conteúdo cita. */
+export function referenciasAnexo(conteudo) {
+  const achadas = new Set();
+  const visitar = (v) => {
+    if (typeof v === "string") {
+      const m = REF_ANEXO.exec(v);
+      if (m) achadas.add(m[1]);
+    } else if (Array.isArray(v)) v.forEach(visitar);
+    else if (v && typeof v === "object") Object.values(v).forEach(visitar);
+  };
+  visitar(conteudo);
+  return [...achadas];
+}
+
+// ---------- respostas da plataforma (P1: não confiar em resposta que não é a esperada) ----------
+
+/** /saude só conta como "conectada" se vier o JSON da plataforma (uma página HTML com 200 não conta). */
+export const saudeValida = (dados) => !!dados && typeof dados === "object" && dados.ok === true;
+
+/**
+ * Lê a resposta da sincronização registro a registro. Só muda de situação quem veio confirmado; o resto
+ * continua pendente. Devolve { porId: Map(id -> {situacao, motivo}), semConfirmacao: [ids] }.
+ */
+export function lerResultadoSincronizacao(enviados, resposta) {
+  const porId = new Map();
+  const lista = Array.isArray(resposta?.resultados) ? resposta.resultados : [];
+  const ids = new Set(enviados.map((r) => r.id));
+  for (const r of lista) {
+    if (!r || typeof r !== "object" || !ids.has(r.id) || porId.has(r.id)) continue;
+    if (r.situacao === "gravado" || r.situacao === "ja_sincronizado")
+      porId.set(r.id, { situacao: "sincronizado", motivo: null });
+    else if (r.situacao === "rejeitado")
+      porId.set(r.id, { situacao: "rejeitado", motivo: String(r.motivo ?? "Recusado pela plataforma.") });
+    else if (r.situacao === "aguardando_fotos")
+      porId.set(r.id, { situacao: "pendente", motivo: String(r.motivo ?? "Aguardando fotos.") });
+  }
+  const semConfirmacao = enviados.filter((r) => !porId.has(r.id)).map((r) => r.id);
+  return { porId, semConfirmacao };
+}
+
+/** Registros de quem está usando o app (P0: no aparelho compartilhado, ninguém vê o do outro). */
+export const doUsuario = (registros, usuarioId) => registros.filter((r) => !!usuarioId && r.usuarioId === usuarioId);
 
 /** Perfis da plataforma que veem o painel da equipe no app. */
 export function ehGestor(permissoes) {

@@ -1,7 +1,7 @@
-// Armazenamento no tablet (IndexedDB, área privada do app). Nada fica só na memória: fechar o app não perde dados.
+// Armazenamento no aparelho (IndexedDB, área privada do app). Nada fica só na memória: fechar o app não perde dados.
 
 const NOME = "casanova-campo";
-const VERSAO = 1;
+const VERSAO = 2;
 let conexao = null;
 
 function abrir() {
@@ -15,6 +15,8 @@ function abrir() {
         s.createIndex("situacao", "situacao");
       }
       if (!db.objectStoreNames.contains("config")) db.createObjectStore("config");
+      // v2: fotos guardadas à parte, endereçadas pelo SHA-256, para irem uma a uma na sincronização.
+      if (!db.objectStoreNames.contains("anexos")) db.createObjectStore("anexos", { keyPath: "sha256" });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -45,13 +47,31 @@ export const listarRegistros = () => operar("registros", "readonly", (s) => s.ge
 
 export const removerRegistro = (id) => operar("registros", "readwrite", (s) => s.delete(id));
 
+/** Foto guardada à parte: { sha256, dados, usuarioId, enviada }. Gravar de novo a mesma foto não duplica. */
+export async function guardarAnexo(anexo) {
+  const atual = await operar("anexos", "readonly", (s) => s.get(anexo.sha256));
+  if (atual) return;
+  await operar("anexos", "readwrite", (s) => s.put({ ...anexo, enviada: false }));
+}
+
+export const lerAnexo = (sha256) => operar("anexos", "readonly", (s) => s.get(sha256));
+
+export const marcarAnexoEnviado = async (sha256, enviada = true) => {
+  const a = await lerAnexo(sha256);
+  if (a) await operar("anexos", "readwrite", (s) => s.put({ ...a, enviada }));
+};
+
+export const listarAnexos = () => operar("anexos", "readonly", (s) => s.getAll());
+
+export const removerAnexo = (sha256) => operar("anexos", "readwrite", (s) => s.delete(sha256));
+
 export const lerConfig = (chave) => operar("config", "readonly", (s) => s.get(chave));
 
 export const gravarConfig = (chave, valor) => operar("config", "readwrite", (s) => s.put(valor, chave));
 
 export const apagarConfig = (chave) => operar("config", "readwrite", (s) => s.delete(chave));
 
-/** Identificador do aparelho (gerado uma vez), para o servidor saber de qual tablet veio cada registro. */
+/** Identificador do aparelho (gerado uma vez), para o servidor saber de qual aparelho veio cada registro. */
 export async function idDispositivo() {
   let id = await lerConfig("dispositivoId");
   if (!id) {

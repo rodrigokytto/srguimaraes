@@ -1,5 +1,6 @@
 // Chamadas à plataforma. O app roda na mesma origem da plataforma (https://casanova.kytto.com.br), servido
 // de dentro do APK; por isso as rotas são relativas e não há CORS. Sem rede, as chamadas falham e o app avisa.
+import { saudeValida } from "./logica.js";
 
 const TEMPO_LIMITE = 20_000;
 
@@ -32,6 +33,8 @@ async function chamar(caminho, { metodo = "GET", corpo, token, tempo = TEMPO_LIM
       dados = null;
     }
     if (!r.ok) throw new ErroApi(dados?.erro ?? `A plataforma respondeu ${r.status}.`, r.status);
+    // 200 com HTML (portal de Wi-Fi, página de erro do proxy) não é resposta da plataforma.
+    if (!dados || typeof dados !== "object") throw new ErroApi("A plataforma não respondeu como esperado.", 0);
     return dados;
   } catch (e) {
     if (e instanceof ErroApi) throw e;
@@ -46,8 +49,7 @@ async function chamar(caminho, { metodo = "GET", corpo, token, tempo = TEMPO_LIM
 /** Confere se a plataforma responde de verdade (não basta o Wi-Fi estar ligado). */
 export async function plataformaNoAr() {
   try {
-    await chamar("/saude", { tempo: 8000 });
-    return true;
+    return saudeValida(await chamar("/saude", { tempo: 8000 }));
   } catch {
     return false;
   }
@@ -79,6 +81,10 @@ export const mudarPerfil = (token, perfil) =>
 export const agenda = (token) => chamar("/api/imobiliaria/app-campo/agenda", { token });
 
 export const resumoEquipe = (token, dias = 7) => chamar(`/api/imobiliaria/app-campo/resumo?dias=${dias}`, { token });
+
+/** Uma foto por pedido (até ~650 KB), endereçada pelo SHA-256: reenviar a mesma foto não duplica. */
+export const enviarAnexo = (token, sha256, dados) =>
+  chamar("/api/imobiliaria/app-campo/anexos", { metodo: "POST", token, corpo: { sha256, dados }, tempo: 60_000 });
 
 export const sincronizar = (token, dispositivoId, registros) =>
   chamar("/api/imobiliaria/app-campo/sincronizar", {

@@ -6,6 +6,8 @@
  * - Cada registro chega com o SHA-256 do conteúdo canônico; o servidor recalcula e recusa o que não confere.
  * - Reenvio do mesmo registro (mesmo id e hash) não duplica; mesmo id com outro conteúdo é recusado.
  * - Dados pessoais (proprietário, cliente) só entram com o consentimento marcado no aparelho e nunca vão para log.
+ * - Fotos vão uma a uma em /anexos (endereçadas pelo SHA-256, reenvio não duplica). O registro só aponta para elas
+ *   ("anexo:<sha256>"); se faltar foto, o registro fica "aguardando_fotos" e o app tenta de novo, sem perder nada.
  */
 import { createHash } from "node:crypto";
 import type { RepositorioRegistros } from "@plataforma/db";
@@ -46,10 +48,14 @@ const texto = (max: number) => z.string().trim().max(max);
 const obrigatorio = (max: number) => z.string().trim().min(1).max(max);
 const iso = z.string().datetime({ offset: true });
 /** Foto reduzida no aparelho (JPEG até ~1280 px). */
-const foto = z
+const fotoDados = z
   .string()
   .max(700_000)
   .regex(/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/);
+/** Referência a uma foto já enviada em /anexos. */
+const REF_ANEXO = /^anexo:([0-9a-f]{64})$/;
+/** Versões até 5.4 mandavam a foto dentro do registro; a 5.5 manda a referência. As duas valem. */
+const foto = z.union([fotoDados, z.string().regex(REF_ANEXO)]);
 const posicao = z
   .object({
     latitude: z.number().min(-90).max(90),
@@ -134,6 +140,27 @@ const registroSchema = z
   })
   .strict();
 
+const pedidoAnexo = z
+  .object({
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
+    dados: fotoDados,
+  })
+  .strict();
+
+/** Referências de foto (sha256) citadas no conteúdo do registro. */
+export function referenciasAnexo(conteudo: unknown): string[] {
+  const achadas = new Set<string>();
+  const visitar = (v: unknown) => {
+    if (typeof v === "string") {
+      const m = REF_ANEXO.exec(v);
+      if (m?.[1]) achadas.add(m[1]);
+    } else if (Array.isArray(v)) v.forEach(visitar);
+    else if (v && typeof v === "object") Object.values(v).forEach(visitar);
+  };
+  visitar(conteudo);
+  return [...achadas];
+}
+
 const pacote = z.object({
   dispositivoId: z.string().trim().min(4).max(80),
   registros: z.array(z.unknown()).min(1).max(50),
@@ -174,6 +201,8 @@ type Gravado = {
 };
 
 const tipoRegistro = (t: TipoRegistroCampo) => `campo_imob_${t}`;
+const TIPO_ANEXO = "campo_imob_anexo";
+type AnexoGravado = { sha256: string; dados: string; empresaId: string; autorId: string; recebidoEm: string };
 
 export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: DepsAppCampoImobiliaria) {
   const agora = deps.agora ?? (() => new Date());
@@ -235,6 +264,30 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     return { ok: true, visitas };
   });
 
+  /** Uma foto por vez: pedido pequeno, que cabe em rede fraca e pode ser retomado foto a foto. */
+  app.post("/api/imobiliaria/app-campo/anexos", { bodyLimit: 1024 * 1024 }, async (req, reply) => {
+    const c = await contexto(req, reply, GRAVAR);
+    if (!c) return;
+    const p = pedidoAnexo.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ ok: false, erro: "Foto inválida." });
+    const sha = createHash("sha256").update(p.data.dados).digest("hex");
+    if (sha !== p.data.sha256) return reply.code(400).send({ ok: false, erro: "SHA-256 da foto não confere." });
+    const chave = `${c.empresa}:${sha}`;
+    const situacao = await deps.repositorio.transacao(c.tenant, async (tx) => {
+      if (await tx.obterRegistro<AnexoGravado>(TIPO_ANEXO, chave)) return "ja_recebido";
+      const gravado: AnexoGravado = {
+        sha256: sha,
+        dados: p.data.dados,
+        empresaId: c.empresa,
+        autorId: c.autor,
+        recebidoEm: agora().toISOString(),
+      };
+      await tx.salvar(TIPO_ANEXO, chave, c.empresa, gravado);
+      return "gravado";
+    });
+    return { ok: true, sha256: sha, situacao };
+  });
+
   app.post("/api/imobiliaria/app-campo/sincronizar", { bodyLimit: 8 * 1024 * 1024 }, async (req, reply) => {
     const c = await contexto(req, reply, GRAVAR);
     if (!c) return;
@@ -260,6 +313,18 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
         const sha = hashRegistroCampoImobiliaria(reg);
         if (sha !== reg.sha256) {
           resultados.push({ ...base, situacao: "rejeitado", motivo: "SHA-256 não confere com o conteúdo." });
+          continue;
+        }
+        // Fotos citadas precisam ter chegado antes; senão o registro espera (não é recusa).
+        const faltando: string[] = [];
+        for (const ref of referenciasAnexo(conteudo.data))
+          if (!(await tx.obterRegistro<AnexoGravado>(TIPO_ANEXO, `${c.empresa}:${ref}`))) faltando.push(ref);
+        if (faltando.length) {
+          resultados.push({
+            ...base,
+            situacao: "aguardando_fotos",
+            motivo: `Faltam ${faltando.length} foto(s) na plataforma; o app envia de novo.`,
+          });
           continue;
         }
         const chave = `${c.empresa}:${reg.id}`;
@@ -293,6 +358,7 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
       gravados: resultados.filter((r) => r.situacao === "gravado").length,
       jaSincronizados: resultados.filter((r) => r.situacao === "ja_sincronizado").length,
       rejeitados: resultados.filter((r) => r.situacao === "rejeitado").length,
+      aguardandoFotos: resultados.filter((r) => r.situacao === "aguardando_fotos").length,
       resultados,
     };
   });
@@ -305,7 +371,9 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     const desde = new Date(agora().getTime() - dias * 86_400_000).toISOString();
     const porTipo: Record<string, number> = {};
     const porAutor: Record<string, Record<string, number>> = {};
+    let fotos = 0;
     await deps.repositorio.transacao(c.tenant, async (tx) => {
+      fotos = (await tx.listar<AnexoGravado>(TIPO_ANEXO, c.empresa)).filter((a) => a.recebidoEm >= desde).length;
       for (const t of TIPOS) {
         const lista = (await tx.listar<Gravado>(tipoRegistro(t), c.empresa)).filter((g) => g.recebidoEm >= desde);
         porTipo[t] = lista.length;
@@ -315,6 +383,6 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
         }
       }
     });
-    return { ok: true, dias, porTipo, porAutor };
+    return { ok: true, dias, porTipo, porAutor, fotos };
   });
 }
