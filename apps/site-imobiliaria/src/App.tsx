@@ -445,6 +445,8 @@ export function App() {
           </Suspense>
         }
       />
+      {/* O app iOS do corretor e links antigos abrem /app-campo/; a pasta estática só responde em index.html. */}
+      <Route path="/app-campo" element={<AbrirAppCampo />} />
       <Route path="/campo/tablet" element={<AbrirAppCampo />} />
       <Route path="/campo/corretor-gestor" element={<Navigate to="/campo/tablet" replace />} />
       <Route path="/corretor/tablet" element={<Navigate to="/campo/tablet" replace />} />
