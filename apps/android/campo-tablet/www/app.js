@@ -460,9 +460,26 @@ async function desenharSincronizacao() {
             el("button", {
               type: "button",
               class: "botao botao-pequeno",
+              texto: "Voltar à fila",
+              onclick: async (ev) => {
+                if (estado.sessao !== sessao || estado.sincronizando) return;
+                ev.currentTarget.disabled = true;
+                try {
+                  await dados.guardarRegistro(x);
+                  await desenharSincronizacao();
+                  await atualizarPendencias();
+                } catch (erro) {
+                  avisar(`Não foi possível recuperar o registro: ${erro.message}`, "erro");
+                  await desenharSincronizacao();
+                }
+              },
+            }),
+            el("button", {
+              type: "button",
+              class: "botao botao-pequeno",
               texto: "Descartar",
               onclick: async () => {
-                if (estado.sessao !== sessao) return;
+                if (estado.sessao !== sessao || estado.sincronizando) return;
                 if (!confirm("Apagar definitivamente este registro recusado do tablet?")) return;
                 await dados.removerRegistro(x.id);
                 await desenharSincronizacao();
