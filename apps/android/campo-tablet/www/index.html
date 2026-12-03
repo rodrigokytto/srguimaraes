@@ -44,7 +44,7 @@
           <p class="erro" id="erro-login" role="alert"></p>
         </form>
         <div id="bloco-offline" class="bloco-offline" hidden>
-          <p class="sub">Sem internet? Quem já entrou neste aparelho pode continuar com o PIN. Os registros ficam com o seu nome e vão para a plataforma quando você entrar de novo com usuário e senha.</p>
+          <p class="sub">Sem internet? Quem já entrou neste tablet pode continuar com o PIN. Os registros ficam com o seu nome e vão para a plataforma quando você entrar de novo com usuário e senha.</p>
           <button type="button" class="botao" id="btn-modo-offline">Trabalhar sem internet (com PIN)</button>
           <form id="form-offline" novalidate hidden>
             <label>Quem está usando <select name="usuarioId" id="offline-usuario"></select></label>
@@ -57,7 +57,7 @@
 
       <section id="tela-pin" class="cartao cartao-login" hidden>
         <h1>PIN para trabalhar sem internet</h1>
-        <p class="sub">Crie um PIN de 4 a 8 números. Ele vale só neste aparelho e só para você: sem internet, o app pede o PIN para saber quem fez cada check-in, vistoria e captação.</p>
+        <p class="sub">Crie um PIN de 4 a 8 números. Ele vale só neste tablet e só para você: sem internet, o app pede o PIN para saber quem fez cada check-in, vistoria e captação.</p>
         <form id="form-pin" novalidate>
           <label>Novo PIN <input name="pin" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
           <label>Repita o PIN <input name="pin2" type="password" inputmode="numeric" autocomplete="off" maxlength="8" required /></label>
@@ -69,7 +69,7 @@
 
       <div id="tela-app" hidden>
         <div id="banner-offline" class="aviso-faixa" role="status" hidden>
-          <strong>Sem internet:</strong> você está como <span id="banner-offline-nome"></span>. Os registros ficam no aparelho com o seu nome e vão para a plataforma quando você entrar com usuário e senha.
+          <strong>Sem internet:</strong> você está como <span id="banner-offline-nome"></span>. Os registros ficam no tablet com o seu nome e vão para a plataforma quando você entrar com usuário e senha.
         </div>
         <div class="abas" id="abas" role="tablist" aria-label="Seções do app">
           <button type="button" role="tab" data-aba="rota" class="aba ativa" aria-selected="true">Rota e visitas</button>
@@ -96,7 +96,7 @@
                 <label>Observação <textarea name="observacao" maxlength="500" rows="2"></textarea></label>
                 <button type="submit" class="botao botao-primario">Fazer check-in com GPS</button>
               </form>
-              <h3>Últimos check-ins deste aparelho</h3>
+              <h3>Últimos check-ins deste tablet</h3>
               <ul class="lista" id="lista-checkins"></ul>
             </div>
           </div>
@@ -127,7 +127,7 @@
               </div>
             </div>
             <label class="caixa"><input type="checkbox" name="registrarPosicao" checked /> Registrar a posição do GPS na vistoria</label>
-            <p class="sub">As fotos ficam guardadas no aparelho e vão para a plataforma na sincronização.</p>
+            <p class="sub">As fotos ficam guardadas no tablet e vão para a plataforma na sincronização.</p>
             <button type="submit" class="botao botao-primario">Salvar vistoria</button>
             <ul class="erro" id="erros-vistoria" role="alert"></ul>
           </form>

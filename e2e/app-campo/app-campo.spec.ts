@@ -111,7 +111,7 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
   await captacao.getByLabel("Valor pretendido (R$)").fill("450.000");
   await captacao.getByLabel("O proprietário autorizou").check();
   await page.getByRole("button", { name: "Salvar captação" }).click();
-  await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
+  await expect(page.locator("#aviso")).toContainText("Captação salva no tablet");
 
   await page.getByRole("tab", { name: "Sincronização" }).click();
   const linha = (tipo: string) => page.locator("#sinc-tabela tr", { hasText: tipo });
@@ -209,7 +209,7 @@ test("vistoria com foto e assinatura e cliente com consentimento chegam à plata
   await page.mouse.move(caixa.x + 200, caixa.y + 120, { steps: 8 });
   await page.mouse.up();
   await page.getByRole("button", { name: "Salvar vistoria" }).click();
-  await expect(page.locator("#aviso")).toContainText("Vistoria salva no aparelho");
+  await expect(page.locator("#aviso")).toContainText("Vistoria salva no tablet");
 
   await page.getByRole("tab", { name: "Novo cliente" }).click();
   const cliente = page.locator("#form-cliente");
@@ -219,7 +219,7 @@ test("vistoria com foto e assinatura e cliente com consentimento chegam à plata
   await expect(page.locator("#erros-cliente")).toContainText("Consentimento do cliente");
   await cliente.getByLabel("O cliente autorizou ser contatado").check();
   await page.getByRole("button", { name: "Salvar cliente" }).click();
-  await expect(page.locator("#aviso")).toContainText("Cliente salvo no aparelho");
+  await expect(page.locator("#aviso")).toContainText("Cliente salvo no tablet");
 
   await page.getByRole("button", { name: "Sincronizar" }).click();
   await expect(page.locator("#aviso")).toContainText("2 registro(s) enviados com sucesso para a plataforma");
