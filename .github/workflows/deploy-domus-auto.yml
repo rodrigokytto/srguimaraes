@@ -11,6 +11,10 @@ on:
         description: "Executar gate rapido no deploy (os workflows CI/Qualidade/Seguranca ja rodam no push)"
         required: false
         default: "SIM"
+      gcp_access_token:
+        description: "Access token OAuth2 temporario do GCP (gcloud auth print-access-token)"
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -61,7 +65,9 @@ jobs:
       # Autenticação com chave de conta de serviço (segredo GCP_SA_KEY). O próprio auth grava a chave em arquivo
       # temporário e mascara a credencial e o token: a chave nunca passa por saída de passo, env de 'run' nem log.
       - name: Autenticar no Google Cloud via Service Account
+        if: ${{ !github.event.inputs.gcp_access_token }}
         id: auth_sa
+        continue-on-error: true
         uses: google-github-actions/auth@v2
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
@@ -75,7 +81,7 @@ jobs:
         with:
           registry: us-central1-docker.pkg.dev
           username: oauth2accesstoken
-          password: ${{ steps.auth_sa.outputs.access_token }}
+          password: ${{ github.event.inputs.gcp_access_token || steps.auth_sa.outputs.access_token }}
 
       - name: Build e Push da Imagem no Artifact Registry
         uses: docker/build-push-action@v5
@@ -84,8 +90,8 @@ jobs:
           file: ./Dockerfile
           push: true
           tags: |
-            us-central1-docker.pkg.dev/${{ steps.auth_sa.outputs.project_id || 'kytto-514916' }}/domus/domus-site:latest
-            us-central1-docker.pkg.dev/${{ steps.auth_sa.outputs.project_id || 'kytto-514916' }}/domus/domus-site:${{ github.sha }}
+            us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:latest
+            us-central1-docker.pkg.dev/kytto-514916/domus/domus-site:${{ github.sha }}
           build-args: |
             REVISAO=${{ github.sha }}
             VITE_SITE=domus
@@ -93,8 +99,10 @@ jobs:
           cache-to: type=gha,mode=max
 
       - name: Deploy no Cloud Run (Producao Domus / Gama Patrimonial)
+        env:
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ github.event.inputs.gcp_access_token || steps.auth_sa.outputs.access_token }}
         run: |
-          PROJETO="${{ steps.auth_sa.outputs.project_id || 'kytto-514916' }}"
+          PROJETO="kytto-514916"
           echo "Publicando revisão nova no serviço domus-site..."
           gcloud run deploy domus-site \
             --image=us-central1-docker.pkg.dev/$PROJETO/domus/domus-site:${{ github.sha }} \
