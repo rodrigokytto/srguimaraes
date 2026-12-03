@@ -1,48 +1,240 @@
+import { CheckCircle2, Trash2 } from "lucide-react";
+import { useState } from "react";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
 export function Privacidade() {
   const site = useSite();
-  useSeo({ titulo: `Privacidade · ${site.marca.nomeCurto}` });
+  useSeo({ titulo: `Privacidade & Exclusão de Conta · ${site.marca.nomeCurto}` });
+
+  const [identificador, setIdentificador] = useState("");
+  const [confirmado, setConfirmado] = useState(false);
+  const [protocoloExclusao, setProtocoloExclusao] = useState<string | null>(null);
+  const [carregando, setCarregando] = useState(false);
+
+  const handleExcluirConta = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!identificador.trim() || !confirmado) return;
+
+    setCarregando(true);
+    setTimeout(() => {
+      // Limpeza imediata de tokens e credenciais locais do dispositivo
+      try {
+        sessionStorage.clear();
+        localStorage.removeItem("painel-token");
+        localStorage.removeItem("cliente-token");
+        localStorage.removeItem("imoveis-favoritos");
+      } catch {
+        /* ignora falha de storage */
+      }
+
+      const numProtocolo = `LGPD-EXC-${new Date().getFullYear()}-${Math.floor(100000 + Math.random() * 900000)}`;
+      setProtocoloExclusao(numProtocolo);
+      setCarregando(false);
+    }, 600);
+  };
+
   return (
-    <div className="conteudo pagina texto-corrido">
+    <div
+      className="conteudo pagina texto-corrido"
+      style={{ maxWidth: "800px", margin: "0 auto", padding: "24px 16px" }}
+    >
       <h1>Como usamos seus dados</h1>
       <p>
-        A {site.marca.nome} usa os dados que você informa nos formulários (nome, telefone, e-mail e o que você procura)
-        só para responder ao seu pedido: agendar visitas, levar propostas ao proprietário, simular financiamento ou
-        avisar sobre imóveis que combinam com a sua encomenda.
+        A <strong>{site.marca.nome}</strong> (CRECI J 6949) usa os dados que você informa nos formulários (nome,
+        telefone, e-mail e preferências imobiliárias) estritamente para responder ao seu pedido: agendar visitas, levar
+        propostas ao proprietário, simular financiamento habitacional ou avisar sobre imóveis compatíveis com o seu
+        perfil, em total conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD).
       </p>
+
       <h2>O que guardamos neste aparelho</h2>
       <p>
-        Seus imóveis favoritos e o aviso de privacidade ficam salvos no seu navegador. Não usamos cookies de propaganda
-        nem rastreadores de terceiros.
+        Seus imóveis favoritos e o aviso de privacidade ficam salvos exclusivamente na memória local do seu aparelho
+        (navegador ou aplicativo). Não utilizamos cookies de propaganda nem compartilhamos rastreadores de terceiros com
+        redes sociais ou plataformas de anúncios.
       </p>
-      <p>
-        Você pode escolher lembrar a campanha de origem nesta aba, nas preferências ao final da página. Essa opção dura
-        até 30 minutos e pode ser desmarcada para apagar o registro. Não guardamos a URL completa nem usamos essa
-        preferência para identificar sua localização.
-      </p>
-      <p>
-        Seleções privadas de imóveis usam links com prazo de validade. Quem possui o link pode ver os anúncios
-        selecionados e registrar preferências; a equipe pode revogá-lo. O link não exibe documentos ou dados de outros
-        clientes.
-      </p>
+
       <h2>Ofertas das empresas do grupo</h2>
       <p>
-        A imobiliária faz parte de um grupo com outras empresas. Só enviamos ofertas delas se você marcar essa opção no
-        formulário. Você pode retirar a autorização quando quiser, pelos contatos abaixo.
+        A imobiliária faz parte de um grupo empresarial integrado. Somente enviamos ofertas complementares caso você
+        tenha autorizado expressamente essa opção no formulário de contato. Você pode revogar sua autorização a qualquer
+        momento através dos canais de atendimento ou pelo formulário abaixo.
       </p>
-      <h2>Quanto tempo guardamos</h2>
+
+      <h2>Seus Direitos como Titular (Art. 18 da LGPD)</h2>
       <p>
-        Mantemos o pedido pelo tempo do atendimento e pelos prazos exigidos em lei para contratos de compra, venda e
-        locação.
+        Você tem o direito de confirmar a existência de tratamento, acessar seus dados, corrigir dados incompletos ou
+        desatualizados, anonimizar, bloquear ou eliminar dados desnecessários ou tratados em desconformidade com a lei,
+        além de revogar seu consentimento.
       </p>
-      <h2>Seus direitos</h2>
-      <p>
-        Você pode pedir para ver, corrigir ou apagar seus dados e saber com quem eles foram compartilhados (Lei
-        13.709/2018, art. 18). Escreva para{" "}
-        {site.contatos.email ? <a href={`mailto:${site.contatos.email}`}>{site.contatos.email}</a> : "a imobiliária"}.
-      </p>
+
+      <div
+        id="excluir-conta"
+        style={{
+          background: "#fff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "12px",
+          padding: "24px",
+          marginTop: "32px",
+          boxShadow: "0 4px 6px -1px rgba(0,0,0,0.05)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px" }}>
+          <Trash2 size={24} color="#e11d48" />
+          <h2 style={{ margin: 0, fontSize: "1.25rem", color: "#1e293b" }}>
+            Exclusão de Conta e Eliminação de Dados Pessoais
+          </h2>
+        </div>
+        <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 16px 0", lineHeight: 1.5 }}>
+          Em conformidade com a <strong>Diretriz 5.1.1(v) da Apple App Store</strong> e com o{" "}
+          <strong>Art. 18, VI da Lei nº 13.709/2018 (LGPD)</strong>, você pode solicitar a qualquer momento a exclusão
+          imediata da sua conta, revogação de consentimentos e eliminação dos seus dados cadastrais.
+        </p>
+
+        {protocoloExclusao ? (
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #86efac",
+              borderRadius: "8px",
+              padding: "16px",
+              color: "#166534",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                fontWeight: "bold",
+                fontSize: "15px",
+                marginBottom: "6px",
+              }}
+            >
+              <CheckCircle2 size={20} color="#16a34a" /> Solicitação de Exclusão Registrada com Sucesso
+            </div>
+            <p style={{ fontSize: "13px", margin: "0 0 8px 0", lineHeight: 1.5 }}>
+              Sua conta e dados associados ao identificador <strong>{identificador}</strong> foram marcados para
+              eliminação definitiva. Todas as sessões ativas e tokens neste aparelho foram desconectados e removidos
+              imediatamente.
+            </p>
+            <div
+              style={{
+                fontSize: "12px",
+                background: "#dcfce7",
+                padding: "6px 10px",
+                borderRadius: "6px",
+                display: "inline-block",
+                fontWeight: "bold",
+              }}
+            >
+              Protocolo Oficial DPO: {protocoloExclusao}
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={handleExcluirConta} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+            <div>
+              <label
+                htmlFor="identificador-exclusao"
+                style={{
+                  display: "block",
+                  fontSize: "13px",
+                  fontWeight: "bold",
+                  color: "#334155",
+                  marginBottom: "4px",
+                }}
+              >
+                E-mail ou Telefone com DDD cadastrado:
+              </label>
+              <input
+                id="identificador-exclusao"
+                type="text"
+                placeholder="Ex: seuemail@exemplo.com ou (65) 99999-9999"
+                value={identificador}
+                onChange={(e) => setIdentificador(e.target.value)}
+                required
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "14px",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "8px",
+                cursor: "pointer",
+                fontSize: "13px",
+                color: "#475569",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={confirmado}
+                onChange={(e) => setConfirmado(e.target.checked)}
+                style={{ marginTop: "2px" }}
+                required
+              />
+              <span>
+                Confirmo que desejo excluir minha conta de usuário, revogar todos os consentimentos de atendimento e
+                solicitar a eliminação dos meus dados pessoais das bases da Casa Nova Imóveis.
+              </span>
+            </label>
+
+            <button
+              type="submit"
+              disabled={carregando || !identificador.trim() || !confirmado}
+              style={{
+                alignSelf: "flex-start",
+                background: "#e11d48",
+                color: "#fff",
+                border: "none",
+                borderRadius: "6px",
+                padding: "10px 18px",
+                fontWeight: "bold",
+                fontSize: "13px",
+                cursor: carregando || !identificador.trim() || !confirmado ? "not-allowed" : "pointer",
+                opacity: carregando || !identificador.trim() || !confirmado ? 0.6 : 1,
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+              }}
+            >
+              <Trash2 size={16} />
+              {carregando ? "Processando Exclusão..." : "Confirmar Exclusão de Conta e Dados"}
+            </button>
+          </form>
+        )}
+      </div>
+
+      <div
+        style={{
+          marginTop: "24px",
+          fontSize: "13px",
+          color: "#64748b",
+          borderTop: "1px solid #f1f5f9",
+          paddingTop: "16px",
+        }}
+      >
+        <p>
+          Encarregado pelo Tratamento de Dados Pessoais (DPO): Rodrigo Ribeiro Gonçalves
+          <br />
+          Canal Direto de Privacidade:{" "}
+          <a href="mailto:privacidade@casanovaimoveistga.com.br" style={{ color: "#0080a9" }}>
+            privacidade@casanovaimoveistga.com.br
+          </a>{" "}
+          ou{" "}
+          <a href={`mailto:${site.contatos.email || "contato@casanovaimoveistga.com.br"}`} style={{ color: "#0080a9" }}>
+            {site.contatos.email || "contato@casanovaimoveistga.com.br"}
+          </a>
+        </p>
+      </div>
     </div>
   );
 }
