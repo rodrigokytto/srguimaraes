@@ -1801,6 +1801,7 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
   const http = {
     async reconciliarLeads(tenantId: string, empresaId: string) {
       let recebidos = 0;
+      let falhas = 0;
       for (const lead of await repo.listarLeads(tenantId, empresaId)) {
         if (!eventos) throw new Error("Barramento não inicializado.");
         const dados = {
@@ -1815,11 +1816,20 @@ export function criarModuloImobiliaria(opcoes: OpcoesModuloImobiliaria) {
           consentimentoGrupo: lead.consentimentoGrupo,
           origem: lead.origem,
         };
-        const idEvento = `reconciliar-lead-${lead.id}-${lead.atualizadoEm.toISOString()}`;
-        await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, tenantId, dados, { id: idEvento });
-        recebidos++;
+        // O conteúdo vai como fica no banco (JSONB descarta campos undefined) e entra no id:
+        // o mesmo conteúdo não duplica e um conteúdo novo não colide com o evento antigo.
+        const conteudo = JSON.parse(JSON.stringify(dados)) as typeof dados;
+        const resumo = createHash("sha256").update(JSON.stringify(conteudo)).digest("hex").slice(0, 16);
+        const idEvento = `reconciliar-lead-${lead.id}-${lead.atualizadoEm.toISOString()}-${resumo}`;
+        try {
+          await eventos.publicar(EVENTOS_IMOBILIARIA.leadRecebido, tenantId, conteudo, { id: idEvento });
+          recebidos++;
+        } catch {
+          // Um pedido com problema não derruba os demais; o motivo fica no diário de eventos.
+          falhas++;
+        }
       }
-      return { recebidos, contatosEnviados: 0 };
+      return { recebidos, contatosEnviados: 0, ...(falhas ? { falhas } : {}) };
     },
     async feedVrsync(chaveSite: string, token: string | undefined): Promise<string | null> {
       const s = await repo.resolverSite(chaveSite);

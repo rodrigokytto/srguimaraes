@@ -2115,8 +2115,19 @@ app.post("/agentes/rodar", async (req, reply) => {
   if (!r) return reply.code(404).send({ erro: "Site não encontrado." });
   const siteEventos = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   if (siteEventos) {
-    await imobiliaria.http.reconciliarLeads(siteEventos.tenantId, siteEventos.empresaId);
-    await eventos.reprocessar(siteEventos.tenantId, 50);
+    // Cada etapa falha sozinha: uma reconciliação com problema não impede reprocesso nem rodada comercial.
+    const etapa = async (nome: string, executar: () => Promise<unknown>) => {
+      try {
+        await executar();
+      } catch (erro) {
+        app.log.error({ etapa: nome, erro: erro instanceof Error ? erro.name : "Falha" }, "Etapa da rodada falhou.");
+      }
+    };
+    await etapa("reconciliar-leads", async () => {
+      const r = await imobiliaria.http.reconciliarLeads(siteEventos.tenantId, siteEventos.empresaId);
+      if (r.falhas) app.log.warn({ etapa: "reconciliar-leads", falhas: r.falhas }, "Pedidos sem reconciliar.");
+    });
+    await etapa("reprocessar-eventos", () => eventos.reprocessar(siteEventos.tenantId, 50));
     if (ativos.has("crm")) {
       const contexto: ContextoPlataforma & { tenantId: string } = {
         tenantId: siteEventos.tenantId,
@@ -2363,7 +2374,8 @@ await app.register(fastifyTRPCPlugin, {
       // Erro esperado (400, 403, 404, 409) não precisa de pilha; o interno precisa, sem a mensagem.
       if (error.code === "INTERNAL_SERVER_ERROR")
         app.log.error({ path, codigo: error.code, ...resumirErroInterno(error) });
-      else app.log.error({ path, codigo: error.code });
+      // Sessão expirada, permissão ou entrada inválida são respostas normais da API: aviso, não erro.
+      else app.log.warn({ path, codigo: error.code });
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>["trpcOptions"],
 });
