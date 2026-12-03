@@ -1,106 +1,262 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import { type FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 import { guardarTokenPainel, lerTokenPainel } from "../lib/api";
 import { type Perfil, ROTULO_PERFIL } from "../lib/perfis";
 import "./grupo.css";
+import "./usuarios.css";
 import { Passkeys } from "./Passkeys";
 import { SegundoFator } from "./SegundoFator";
 
-type Usuario = { id: string; nome: string; login: string; perfil: Perfil; ativo: boolean };
+export type Usuario = {
+  id: string;
+  nome: string;
+  login: string;
+  perfil: Perfil;
+  ativo: boolean;
+};
+
 const perfis = ROTULO_PERFIL;
+
 async function requisitar<T>(url: string, method = "GET", dados?: unknown): Promise<T> {
   const r = await fetch(url, {
     method,
-    headers: { "content-type": "application/json", authorization: `Bearer ${lerTokenPainel() ?? ""}` },
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${lerTokenPainel() ?? ""}`,
+    },
     ...(dados ? { body: JSON.stringify(dados) } : {}),
   });
   const corpo = await r.json();
-  if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível concluir.");
+  if (!r.ok) throw new Error(corpo.erro ?? "Não foi possível concluir a operação.");
   return corpo as T;
 }
+
+function gerarSenhaForte(): string {
+  const maiusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const minusculas = "abcdefghijkmnpqrstuvwxyz";
+  const numeros = "23456789";
+  const simbolos = "!@#$%&*";
+  const todos = maiusculas + minusculas + numeros + simbolos;
+  let senha = "";
+  senha += maiusculas[Math.floor(Math.random() * maiusculas.length)];
+  senha += minusculas[Math.floor(Math.random() * minusculas.length)];
+  senha += numeros[Math.floor(Math.random() * numeros.length)];
+  senha += simbolos[Math.floor(Math.random() * simbolos.length)];
+  for (let i = 0; i < 12; i++) {
+    senha += todos[Math.floor(Math.random() * todos.length)];
+  }
+  return senha
+    .split("")
+    .sort(() => Math.random() - 0.5)
+    .join("");
+}
+
 export default function Usuarios() {
   const [sessao, setSessao] = useState<{ usuario: Usuario; gerenciar: boolean; persistente: boolean } | null>(null);
-  const [lista, setLista] = useState<Usuario[]>([]),
-    [erro, setErro] = useState(""),
-    [aviso, setAviso] = useState(""),
-    [ocupado, setOcupado] = useState(false);
-  const [editar, setEditar] = useState<Usuario | null>(null);
+  const [lista, setLista] = useState<Usuario[]>([]);
+  const [erro, setErro] = useState("");
+  const [aviso, setAviso] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  // Estados de Busca e Filtro
+  const [busca, setBusca] = useState("");
+  const [filtroPerfil, setFiltroPerfil] = useState<string>("todos");
+  const [filtroSituacao, setFiltroSituacao] = useState<string>("todos");
+
+  // Modais de Criação, Edição e Exclusão
+  const [modalNovoAberto, setModalNovoAberto] = useState(false);
+  const [usuarioEmEdicao, setUsuarioEmEdicao] = useState<Usuario | null>(null);
+  const [usuarioParaExcluir, setUsuarioParaExcluir] = useState<Usuario | null>(null);
+
+  // Campos de Senha e Auxiliares
+  const [senhaNova, setSenhaNova] = useState("");
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [copiadoFeedback, setCopiadoFeedback] = useState(false);
+
   const carregar = useCallback(async () => {
-    const s = await requisitar<NonNullable<typeof sessao>>("/painel/sessao");
-    setSessao(s);
-    if (s.gerenciar) setLista(await requisitar<Usuario[]>("/painel/usuarios"));
+    try {
+      const s = await requisitar<NonNullable<typeof sessao>>("/painel/sessao");
+      setSessao(s);
+      if (s.gerenciar) {
+        const usuarios = await requisitar<Usuario[]>("/painel/usuarios");
+        setLista(usuarios);
+      }
+    } catch (e) {
+      setErro((e as Error).message);
+    }
   }, []);
+
   useEffect(() => {
     carregar().catch((e) => setErro(e.message));
   }, [carregar]);
-  // Atalho "Alterar minha senha" do card do usuário: leva direto ao formulário.
+
+  // Atalho #minha-senha
   useEffect(() => {
     if (!sessao || window.location.hash !== "#minha-senha") return;
     const alvo = document.getElementById("minha-senha");
-    alvo?.scrollIntoView({ block: "start" });
+    alvo?.scrollIntoView({ behavior: "smooth", block: "start" });
     alvo?.querySelector<HTMLInputElement>("input")?.focus();
   }, [sessao]);
-  async function salvar(e: FormEvent<HTMLFormElement>) {
+
+  // Lista Filtrada
+  const listaFiltrada = useMemo(() => {
+    return lista.filter((u) => {
+      const termo = busca.trim().toLowerCase();
+      const matchBusca = !termo || u.nome.toLowerCase().includes(termo) || u.login.toLowerCase().includes(termo);
+      const matchPerfil = filtroPerfil === "todos" || u.perfil === filtroPerfil;
+      const matchSituacao =
+        filtroSituacao === "todos" ||
+        (filtroSituacao === "ativo" && u.ativo) ||
+        (filtroSituacao === "bloqueado" && !u.ativo);
+      return matchBusca && matchPerfil && matchSituacao;
+    });
+  }, [lista, busca, filtroPerfil, filtroSituacao]);
+
+  // Métricas / KPIs
+  const metricas = useMemo(() => {
+    const total = lista.length;
+    const ativos = lista.filter((u) => u.ativo).length;
+    const bloqueados = total - ativos;
+    const admins = lista.filter((u) => u.perfil === "administrador" || u.perfil === "gerente").length;
+    return { total, ativos, bloqueados, admins };
+  }, [lista]);
+
+  function abrirNovoUsuario() {
+    setUsuarioEmEdicao(null);
+    const senhaSugerida = gerarSenhaForte();
+    setSenhaNova(senhaSugerida);
+    setMostrarSenha(true);
+    setModalNovoAberto(true);
+    setErro("");
+  }
+
+  function abrirEdicao(u: Usuario) {
+    setUsuarioEmEdicao(u);
+    setSenhaNova("");
+    setMostrarSenha(false);
+    setModalNovoAberto(true);
+    setErro("");
+  }
+
+  function fecharModal() {
+    setModalNovoAberto(false);
+    setUsuarioEmEdicao(null);
+    setSenhaNova("");
+    setMostrarSenha(false);
+  }
+
+  async function copiarSenha() {
+    if (!senhaNova) return;
+    await navigator.clipboard.writeText(senhaNova);
+    setCopiadoFeedback(true);
+    setTimeout(() => setCopiadoFeedback(false), 2000);
+  }
+
+  async function salvarUsuario(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const form = e.currentTarget,
-      d = new FormData(form);
+    const form = e.currentTarget;
+    const d = new FormData(form);
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+
+    try {
+      const nome = String(d.get("nome") ?? "").trim();
+      const perfil = String(d.get("perfil") ?? "");
+      const senha = senhaNova.trim();
+
+      if (usuarioEmEdicao) {
+        // Alteração
+        const dadosUpdate: { nome: string; perfil: string; senha?: string } = { nome, perfil };
+        if (senha) {
+          if (senha.length < 12) throw new Error("A nova senha deve ter no mínimo 12 caracteres.");
+          dadosUpdate.senha = senha;
+        }
+
+        await requisitar(`/painel/usuarios/${usuarioEmEdicao.id}`, "PATCH", dadosUpdate);
+
+        if (usuarioEmEdicao.id === sessao?.usuario.id) {
+          guardarTokenPainel(null);
+          window.location.reload();
+          return;
+        }
+        setAviso(`Usuário "${nome}" atualizado com sucesso.`);
+      } else {
+        // Criação
+        const login = String(d.get("login") ?? "")
+          .trim()
+          .toLowerCase();
+        if (!login) throw new Error("O campo login é obrigatório.");
+        if (senha.length < 12) throw new Error("A senha inicial deve ter no mínimo 12 caracteres.");
+
+        await requisitar("/painel/usuarios", "POST", { login, nome, perfil, senha });
+        setAviso(`Usuário "${login}" criado com sucesso! Compartilhe a senha com segurança.`);
+      }
+
+      fecharModal();
+      await carregar();
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function alternarStatus(u: Usuario) {
     setOcupado(true);
     setErro("");
     setAviso("");
     try {
-      const dados = {
-        nome: d.get("nome"),
-        perfil: d.get("perfil"),
-        ...(d.get("senha") ? { senha: d.get("senha") } : {}),
-      };
-      await requisitar(
-        editar ? `/painel/usuarios/${editar.id}` : "/painel/usuarios",
-        editar ? "PATCH" : "POST",
-        editar ? dados : { ...dados, login: d.get("login") },
-      );
-      if (editar?.id === sessao?.usuario.id) {
-        guardarTokenPainel(null);
-        window.location.reload();
-        return;
-      }
-      setEditar(null);
-      form.reset();
-      setAviso(
-        editar
-          ? "Usuário atualizado. As sessões anteriores foram encerradas."
-          : "Usuário criado. Informe as credenciais à pessoa por um canal seguro.",
-      );
-      await carregar();
-    } catch (e) {
-      setErro((e as Error).message);
-    } finally {
-      setOcupado(false);
-    }
-  }
-  async function alternar(u: Usuario) {
-    setOcupado(true);
-    setErro("");
-    try {
       await requisitar(`/painel/usuarios/${u.id}`, "PATCH", { ativo: !u.ativo });
       await carregar();
-      setAviso(u.ativo ? "Usuário bloqueado e sessões encerradas." : "Usuário reativado.");
+      setAviso(u.ativo ? `Usuário "${u.nome}" bloqueado.` : `Usuário "${u.nome}" reativado.`);
     } catch (e) {
       setErro((e as Error).message);
     } finally {
       setOcupado(false);
     }
   }
-  async function minhaSenha(e: FormEvent<HTMLFormElement>) {
+
+  async function confirmarExclusao() {
+    if (!usuarioParaExcluir) return;
+    setOcupado(true);
+    setErro("");
+    setAviso("");
+    try {
+      await requisitar(`/painel/usuarios/${usuarioParaExcluir.id}`, "DELETE");
+      setAviso(`Usuário "${usuarioParaExcluir.nome}" (${usuarioParaExcluir.login}) foi excluído definitivamente.`);
+      setUsuarioParaExcluir(null);
+      await carregar();
+    } catch (e) {
+      setErro((e as Error).message);
+    } finally {
+      setOcupado(false);
+    }
+  }
+
+  async function alterarMinhaSenha(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const d = new FormData(e.currentTarget);
     setOcupado(true);
     setErro("");
-    if (d.get("nova") !== d.get("confirmar")) {
-      setErro("As novas senhas precisam ser iguais.");
+    setAviso("");
+
+    const atual = String(d.get("atual") ?? "");
+    const nova = String(d.get("nova") ?? "");
+    const confirmar = String(d.get("confirmar") ?? "");
+
+    if (nova !== confirmar) {
+      setErro("A confirmação da senha não coincide com a nova senha.");
       setOcupado(false);
       return;
     }
+    if (nova.length < 12) {
+      setErro("A nova senha precisa ter no mínimo 12 caracteres.");
+      setOcupado(false);
+      return;
+    }
+
     try {
-      await requisitar("/painel/minha-senha", "POST", { atual: d.get("atual"), nova: d.get("nova") });
+      await requisitar("/painel/minha-senha", "POST", { atual, nova });
       guardarTokenPainel(null);
       window.location.reload();
     } catch (e) {
@@ -108,166 +264,478 @@ export default function Usuarios() {
       setOcupado(false);
     }
   }
+
+  function getBadgeClass(perfil: Perfil): string {
+    if (perfil === "administrador") return "administrador";
+    if (perfil === "gerente") return "gerente";
+    if (perfil === "corretor") return "corretor";
+    if (perfil === "operacao") return "operacao";
+    if (perfil === "financeiro") return "financeiro";
+    return "padrao";
+  }
+
+  function getIniciais(nome: string): string {
+    const partes = nome.trim().split(" ");
+    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+  }
+
   return (
-    <section className="grupo-pagina">
-      <header>
-        <p className="plat-sobre">Acesso da equipe</p>
-        <h1>Usuários e permissões</h1>
-        <p>Cada pessoa entra com sua própria conta. As ações passam a ser identificadas pelo usuário.</p>
+    <div className="usuarios-container">
+      {/* Cabeçalho Oficial Casa Nova */}
+      <header className="usuarios-header">
+        <div className="usuarios-header-info">
+          <div className="usuarios-tag">
+            <span style={{ fontSize: "14px" }}>🏢</span> Casa Nova · Gestão de Equipe & Acessos
+          </div>
+          <h1>Usuários e Permissões</h1>
+          <p>
+            Gerencie os colaboradores, corretores e parceiros da plataforma. Controle perfis de acesso, senhas e
+            segurança em duas etapas de forma centralizada.
+          </p>
+        </div>
+        {sessao?.gerenciar && (
+          <div className="usuarios-header-actions">
+            <button type="button" className="btn-casanova-primary" onClick={abrirNovoUsuario} disabled={ocupado}>
+              <span style={{ fontSize: "18px", fontWeight: "bold" }}>+</span> Novo Usuário
+            </button>
+          </div>
+        )}
       </header>
+
+      {/* Alertas */}
       {erro && (
-        <p role="alert" className="erro">
-          {erro}
-        </p>
+        <div className="alerta-erro" role="alert">
+          <span style={{ fontSize: "18px" }}>⚠️</span>
+          <span>{erro}</span>
+        </div>
       )}
-      {aviso && <p role="status">{aviso}</p>}
+      {aviso && (
+        <div className="alerta-sucesso" role="status">
+          <span style={{ fontSize: "18px" }}>✅</span>
+          <span>{aviso}</span>
+        </div>
+      )}
+
       {sessao && (
         <>
-          <p>
-            Conectado como <strong>{sessao.usuario.nome}</strong> · {perfis[sessao.usuario.perfil]}
-          </p>
-          {!sessao.persistente && (
-            <p role="status">
-              Ambiente local: estas contas ficam em memória e são reiniciadas com o servidor. A persistência depende do
-              banco configurado.
-            </p>
-          )}
-          <SegundoFator key={sessao.usuario.id} />
-          <Passkeys key={`passkeys-${sessao.usuario.id}`} />
+          {/* Métricas e Indicadores da Equipe */}
           {sessao.gerenciar && (
-            <>
-              <section className="grupo-cartao">
-                <h2>Equipe</h2>
-                <div style={{ overflowX: "auto" }}>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Nome</th>
-                        <th>Usuário</th>
-                        <th>Perfil</th>
-                        <th>Situação</th>
-                        <th>Ações</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {lista.map((u) => (
-                        <tr key={u.id}>
-                          <td>{u.nome}</td>
-                          <td>{u.login}</td>
-                          <td>{perfis[u.perfil]}</td>
-                          <td>{u.ativo ? "Ativo" : "Bloqueado"}</td>
-                          <td>
-                            <button type="button" disabled={ocupado} onClick={() => setEditar(u)}>
-                              Editar {u.nome}
-                            </button>{" "}
-                            <button
-                              type="button"
-                              disabled={ocupado || u.id === sessao.usuario.id}
-                              onClick={() => alternar(u)}
-                            >
-                              {u.ativo ? "Bloquear" : "Reativar"}
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+            <div className="usuarios-kpis">
+              <div className="kpi-card">
+                <div className="kpi-icone azul">👥</div>
+                <div className="kpi-detalhes">
+                  <span className="kpi-valor">{metricas.total}</span>
+                  <span className="kpi-rotulo">Total de Usuários</span>
                 </div>
-              </section>
-              <section className="grupo-cartao">
-                <h2>{editar ? `Editar ${editar.nome}` : "Criar usuário"}</h2>
-                <p>
-                  Consulta: leitura. Operação: imóveis e atendimento. Financeiro: recibos e NFS-e. Administrador: todas
-                  essas funções e gestão de usuários.
-                </p>
-                <form key={editar?.id ?? "novo"} onSubmit={salvar} className="grupo-form">
-                  <label>
-                    Nome
-                    <input name="nome" required minLength={2} maxLength={100} defaultValue={editar?.nome} />
-                  </label>
-                  {!editar && (
-                    <label>
-                      Usuário
-                      <input
-                        name="login"
-                        required
-                        pattern="[a-zA-Z0-9._@-]{3,100}"
-                        autoComplete="off"
-                        placeholder="nome.sobrenome"
-                      />
-                    </label>
-                  )}
-                  <label>
-                    Perfil
-                    <select name="perfil" defaultValue={editar?.perfil ?? "operacao"}>
-                      {Object.entries(perfis).map(([valor, nome]) => (
-                        <option key={valor} value={valor}>
-                          {nome}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    {editar ? "Nova senha (opcional)" : "Senha inicial"}
-                    <input
-                      name="senha"
-                      type="password"
-                      autoComplete="new-password"
-                      required={!editar}
-                      minLength={12}
-                      maxLength={200}
-                    />
-                  </label>
-                  <p>Use pelo menos 12 caracteres. Ao alterar um usuário, ele precisará entrar novamente.</p>
-                  <button type="submit" className="plat-botao" disabled={ocupado}>
-                    {ocupado ? "Salvando…" : "Salvar usuário"}
-                  </button>
-                  {editar && (
-                    <button type="button" onClick={() => setEditar(null)}>
-                      Cancelar edição
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-icone verde">✓</div>
+                <div className="kpi-detalhes">
+                  <span className="kpi-valor">{metricas.ativos}</span>
+                  <span className="kpi-rotulo">Usuários Ativos</span>
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-icone ambar">🔒</div>
+                <div className="kpi-detalhes">
+                  <span className="kpi-valor">{metricas.bloqueados}</span>
+                  <span className="kpi-rotulo">Bloqueados</span>
+                </div>
+              </div>
+              <div className="kpi-card">
+                <div className="kpi-icone roxo">🛡️</div>
+                <div className="kpi-detalhes">
+                  <span className="kpi-valor">{metricas.admins}</span>
+                  <span className="kpi-rotulo">Gestores / Admins</span>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Listagem de Usuários (Visível para quem tem acesso.gerenciar) */}
+          {sessao.gerenciar ? (
+            <section className="usuarios-card-tabela">
+              <div className="usuarios-filtros-bar">
+                {/* Barra de Busca */}
+                <div className="usuarios-busca-wrapper">
+                  <span className="usuarios-busca-icone">🔍</span>
+                  <input
+                    type="text"
+                    className="usuarios-busca-input"
+                    placeholder="Buscar por nome ou usuário..."
+                    value={busca}
+                    onChange={(e) => setBusca(e.target.value)}
+                  />
+                </div>
+
+                {/* Filtros de Seleção */}
+                <div className="usuarios-filtros-selects">
+                  <select
+                    className="usuarios-select"
+                    value={filtroPerfil}
+                    onChange={(e) => setFiltroPerfil(e.target.value)}
+                  >
+                    <option value="todos">Todos os perfis</option>
+                    {Object.entries(perfis).map(([val, rotulo]) => (
+                      <option key={val} value={val}>
+                        {rotulo}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    className="usuarios-select"
+                    value={filtroSituacao}
+                    onChange={(e) => setFiltroSituacao(e.target.value)}
+                  >
+                    <option value="todos">Todas as situações</option>
+                    <option value="ativo">Apenas Ativos</option>
+                    <option value="bloqueado">Apenas Bloqueados</option>
+                  </select>
+
+                  {(busca || filtroPerfil !== "todos" || filtroSituacao !== "todos") && (
+                    <button
+                      type="button"
+                      className="btn-casanova-secondary"
+                      onClick={() => {
+                        setBusca("");
+                        setFiltroPerfil("todos");
+                        setFiltroSituacao("todos");
+                      }}
+                    >
+                      Limpar filtros
                     </button>
                   )}
-                </form>
-              </section>
-            </>
+                </div>
+              </div>
+
+              {/* Tabela de Usuários */}
+              <div className="usuarios-tabela-scroll">
+                <table className="usuarios-tabela">
+                  <thead>
+                    <tr>
+                      <th>Usuário / Colaborador</th>
+                      <th>Perfil de Acesso</th>
+                      <th>Situação</th>
+                      <th style={{ textAlign: "right" }}>Ações</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {listaFiltrada.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} style={{ textAlign: "center", padding: "36px", color: "#64748b" }}>
+                          Nenhum usuário encontrado com os filtros aplicados.
+                        </td>
+                      </tr>
+                    ) : (
+                      listaFiltrada.map((u) => {
+                        const ehProprio = u.id === sessao.usuario.id;
+                        return (
+                          <tr key={u.id}>
+                            <td>
+                              <div className="user-cell">
+                                <div className="user-avatar">{getIniciais(u.nome)}</div>
+                                <div className="user-info">
+                                  <span className="user-nome">
+                                    {u.nome} {ehProprio && <strong style={{ color: "#0080a9" }}>(Você)</strong>}
+                                  </span>
+                                  <span className="user-login">@{u.login}</span>
+                                </div>
+                              </div>
+                            </td>
+                            <td>
+                              <span className={`badge-perfil ${getBadgeClass(u.perfil)}`}>
+                                {perfis[u.perfil] ?? u.perfil}
+                              </span>
+                            </td>
+                            <td>
+                              <span className={`badge-status ${u.ativo ? "ativo" : "bloqueado"}`}>
+                                <span className="status-dot" />
+                                {u.ativo ? "Ativo" : "Bloqueado"}
+                              </span>
+                            </td>
+                            <td style={{ textAlign: "right" }}>
+                              <div className="usuarios-acoes-linha" style={{ justifyContent: "flex-end" }}>
+                                <button
+                                  type="button"
+                                  className="btn-acao editar"
+                                  title="Editar Usuário"
+                                  onClick={() => abrirEdicao(u)}
+                                  disabled={ocupado}
+                                >
+                                  ✏️ Editar
+                                </button>
+                                <button
+                                  type="button"
+                                  className={`btn-acao ${u.ativo ? "bloquear" : "reativar"}`}
+                                  title={u.ativo ? "Bloquear acesso" : "Reativar acesso"}
+                                  onClick={() => alternarStatus(u)}
+                                  disabled={ocupado || ehProprio}
+                                >
+                                  {u.ativo ? "🔒 Bloquear" : "🔓 Reativar"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-acao excluir"
+                                  title="Excluir Definitivamente"
+                                  onClick={() => setUsuarioParaExcluir(u)}
+                                  disabled={ocupado || ehProprio}
+                                >
+                                  🗑️ Excluir
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          ) : (
+            <div className="alerta-sucesso">
+              Você está autenticado como <strong>{sessao.usuario.nome}</strong> ({perfis[sessao.usuario.perfil]}). Para
+              gerenciar outros usuários, solicite acesso de administrador.
+            </div>
           )}
-          <section className="grupo-cartao" id="minha-senha">
-            <h2>Alterar minha senha</h2>
-            <form onSubmit={minhaSenha} className="grupo-form">
-              <label>
-                Senha atual
-                <input name="atual" required type="password" autoComplete="current-password" maxLength={200} />
-              </label>
-              <label>
-                Nova senha
-                <input
-                  name="nova"
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={200}
-                />
-              </label>
-              <label>
-                Confirme a nova senha
-                <input
-                  name="confirmar"
-                  required
-                  type="password"
-                  autoComplete="new-password"
-                  minLength={12}
-                  maxLength={200}
-                />
-              </label>
-              <p>Após a troca, você entrará novamente com a nova senha.</p>
-              <button type="submit" className="plat-botao" disabled={ocupado}>
-                Alterar minha senha
-              </button>
-            </form>
-          </section>
+
+          {/* Segurança da Minha Conta e Chaves de Acesso */}
+          <div className="usuarios-minha-conta-grid">
+            {/* Alterar Minha Senha */}
+            <section className="usuarios-card-secundario" id="minha-senha">
+              <h2>🔑 Alterar Minha Senha</h2>
+              <p style={{ color: "#64748b", fontSize: "14px", margin: "0" }}>
+                Mantenha sua conta protegida utilizando uma senha forte com no mínimo 12 caracteres.
+              </p>
+              <form onSubmit={alterarMinhaSenha} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+                <div className="form-grupo">
+                  <label>Senha Atual</label>
+                  <input
+                    name="atual"
+                    type="password"
+                    required
+                    autoComplete="current-password"
+                    className="form-input"
+                    placeholder="Digite sua senha atual"
+                  />
+                </div>
+                <div className="form-grupo">
+                  <label>Nova Senha (mínimo 12 caracteres)</label>
+                  <input
+                    name="nova"
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    minLength={12}
+                    className="form-input"
+                    placeholder="Digite a nova senha segura"
+                  />
+                </div>
+                <div className="form-grupo">
+                  <label>Confirme a Nova Senha</label>
+                  <input
+                    name="confirmar"
+                    type="password"
+                    required
+                    autoComplete="new-password"
+                    minLength={12}
+                    className="form-input"
+                    placeholder="Repita a nova senha"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="btn-casanova-primary"
+                  style={{ alignSelf: "flex-start", marginTop: "6px" }}
+                  disabled={ocupado}
+                >
+                  Salvar Nova Senha
+                </button>
+              </form>
+            </section>
+
+            {/* Segundo Fator e Passkeys */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              <SegundoFator key={sessao.usuario.id} />
+              <Passkeys key={`passkeys-${sessao.usuario.id}`} />
+            </div>
+          </div>
         </>
       )}
-    </section>
+
+      {/* Modal de Criação / Edição de Usuário */}
+      {modalNovoAberto && (
+        <div className="modal-overlay" onClick={fecharModal}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <h3>{usuarioEmEdicao ? `Editar Usuário: ${usuarioEmEdicao.nome}` : "Cadastrar Novo Usuário"}</h3>
+              <button type="button" className="modal-fechar" onClick={fecharModal}>
+                ×
+              </button>
+            </div>
+            <form onSubmit={salvarUsuario}>
+              <div className="modal-corpo">
+                <div className="form-grupo">
+                  <label>Nome Completo *</label>
+                  <input
+                    name="nome"
+                    required
+                    minLength={2}
+                    maxLength={100}
+                    defaultValue={usuarioEmEdicao?.nome ?? ""}
+                    className="form-input"
+                    placeholder="Ex: João da Silva"
+                  />
+                </div>
+
+                {!usuarioEmEdicao ? (
+                  <div className="form-grupo">
+                    <label>Login / Usuário de Acesso *</label>
+                    <input
+                      name="login"
+                      required
+                      pattern="[a-zA-Z0-9._@-]{3,100}"
+                      autoComplete="off"
+                      className="form-input"
+                      placeholder="Ex: joao.silva ou joao@empresa.com.br"
+                    />
+                    <small style={{ color: "#64748b", fontSize: "12px" }}>
+                      Apenas letras, números, pontos e traços. Não poderá ser alterado depois.
+                    </small>
+                  </div>
+                ) : (
+                  <div className="form-grupo">
+                    <label>Login (Identificador único)</label>
+                    <input
+                      value={`@${usuarioEmEdicao.login}`}
+                      disabled
+                      className="form-input"
+                      style={{ background: "#f8fafc", color: "#64748b" }}
+                    />
+                  </div>
+                )}
+
+                <div className="form-grupo">
+                  <label>Perfil de Acesso *</label>
+                  <select name="perfil" defaultValue={usuarioEmEdicao?.perfil ?? "corretor"} className="form-input">
+                    {Object.entries(perfis).map(([val, rotulo]) => (
+                      <option key={val} value={val}>
+                        {rotulo}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="form-grupo">
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    <label>{usuarioEmEdicao ? "Nova Senha (deixe em branco para manter)" : "Senha Inicial *"}</label>
+                    <button
+                      type="button"
+                      className="btn-mini-acao"
+                      onClick={() => {
+                        const nova = gerarSenhaForte();
+                        setSenhaNova(nova);
+                        setMostrarSenha(true);
+                      }}
+                    >
+                      🎲 Gerar Senha Forte
+                    </button>
+                  </div>
+                  <div className="senha-input-wrapper">
+                    <input
+                      type={mostrarSenha ? "text" : "password"}
+                      value={senhaNova}
+                      onChange={(e) => setSenhaNova(e.target.value)}
+                      required={!usuarioEmEdicao}
+                      minLength={12}
+                      maxLength={200}
+                      autoComplete="new-password"
+                      className="form-input"
+                      placeholder={usuarioEmEdicao ? "Manter senha atual" : "Mínimo 12 caracteres"}
+                    />
+                    <div className="senha-acoes-inline">
+                      <button
+                        type="button"
+                        className="btn-mini-acao"
+                        title={mostrarSenha ? "Ocultar" : "Mostrar"}
+                        onClick={() => setMostrarSenha(!mostrarSenha)}
+                      >
+                        {mostrarSenha ? "👁️" : "🔒"}
+                      </button>
+                      {senhaNova && (
+                        <button type="button" className="btn-mini-acao" title="Copiar" onClick={copiarSenha}>
+                          {copiadoFeedback ? "✓ Copiado" : "📋"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <small style={{ color: "#64748b", fontSize: "12px" }}>
+                    {usuarioEmEdicao
+                      ? "Se você definir uma nova senha, o usuário precisará fazer login novamente."
+                      : "A senha inicial deve conter pelo menos 12 caracteres."}
+                  </small>
+                </div>
+              </div>
+              <div className="modal-rodape">
+                <button type="button" className="btn-casanova-secondary" onClick={fecharModal} disabled={ocupado}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn-casanova-primary" disabled={ocupado}>
+                  {ocupado ? "Salvando..." : usuarioEmEdicao ? "Atualizar Usuário" : "Criar Usuário"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Confirmação de Exclusão */}
+      {usuarioParaExcluir && (
+        <div className="modal-overlay" onClick={() => setUsuarioParaExcluir(null)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header" style={{ background: "#fef2f2", borderBottomColor: "#fecaca" }}>
+              <h3 style={{ color: "#991b1b" }}>Confirmar Exclusão de Usuário</h3>
+              <button type="button" className="modal-fechar" onClick={() => setUsuarioParaExcluir(null)}>
+                ×
+              </button>
+            </div>
+            <div className="modal-corpo">
+              <p style={{ margin: 0, fontSize: "15px", color: "#334155" }}>
+                Tem certeza de que deseja excluir permanentemente o usuário <strong>{usuarioParaExcluir.nome}</strong> (
+                <code>@{usuarioParaExcluir.login}</code>)?
+              </p>
+              <div
+                style={{
+                  background: "#fff1f2",
+                  border: "1px solid #fecdd3",
+                  borderRadius: "8px",
+                  padding: "12px 16px",
+                  color: "#be123c",
+                  fontSize: "13px",
+                }}
+              >
+                ⚠️ <strong>Atenção:</strong> Esta ação é irreversível. O acesso do usuário será revogado de imediato e
+                seus dados de autenticação serão excluídos da base de dados.
+              </div>
+            </div>
+            <div className="modal-rodape">
+              <button
+                type="button"
+                className="btn-casanova-secondary"
+                onClick={() => setUsuarioParaExcluir(null)}
+                disabled={ocupado}
+              >
+                Cancelar
+              </button>
+              <button type="button" className="btn-danger-solid" onClick={confirmarExclusao} disabled={ocupado}>
+                {ocupado ? "Excluindo..." : "Confirmar Exclusão"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
