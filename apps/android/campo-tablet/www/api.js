@@ -32,6 +32,9 @@ async function chamar(caminho, { metodo = "GET", corpo, token, tempo = TEMPO_LIM
       dados = null;
     }
     if (!r.ok) throw new ErroApi(dados?.erro ?? `A plataforma respondeu ${r.status}.`, r.status);
+    if (!dados || typeof dados !== "object" || Array.isArray(dados)) {
+      throw new ErroApi("A plataforma retornou uma resposta inválida.", 502);
+    }
     return dados;
   } catch (e) {
     if (e instanceof ErroApi) throw e;
@@ -46,8 +49,8 @@ async function chamar(caminho, { metodo = "GET", corpo, token, tempo = TEMPO_LIM
 /** Confere se a plataforma responde de verdade (não basta o Wi-Fi estar ligado). */
 export async function plataformaNoAr() {
   try {
-    await chamar("/saude", { tempo: 8000 });
-    return true;
+    const resposta = await chamar("/saude", { tempo: 8000 });
+    return resposta.ok === true || resposta.status === "ok";
   } catch {
     return false;
   }
