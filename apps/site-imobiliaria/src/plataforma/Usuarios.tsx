@@ -36,18 +36,25 @@ function gerarSenhaForte(): string {
   const numeros = "23456789";
   const simbolos = "!@#$%&*";
   const todos = maiusculas + minusculas + numeros + simbolos;
-  let senha = "";
-  senha += maiusculas[Math.floor(Math.random() * maiusculas.length)];
-  senha += minusculas[Math.floor(Math.random() * minusculas.length)];
-  senha += numeros[Math.floor(Math.random() * numeros.length)];
-  senha += simbolos[Math.floor(Math.random() * simbolos.length)];
-  for (let i = 0; i < 12; i++) {
-    senha += todos[Math.floor(Math.random() * todos.length)];
+  // Senha temporária com gerador criptográfico (crypto.getRandomValues), sem viés de módulo.
+  const sortear = (limite: number): number => {
+    const teto = Math.floor(0x1_0000_0000 / limite) * limite;
+    const buf = new Uint32Array(1);
+    for (;;) {
+      crypto.getRandomValues(buf);
+      const v = buf[0] ?? 0;
+      if (v < teto) return v % limite;
+    }
+  };
+  const escolher = (conjunto: string): string => conjunto.charAt(sortear(conjunto.length));
+  const caracteres = [escolher(maiusculas), escolher(minusculas), escolher(numeros), escolher(simbolos)];
+  for (let i = 0; i < 12; i++) caracteres.push(escolher(todos));
+  // Embaralhamento de Fisher-Yates.
+  for (let i = caracteres.length - 1; i > 0; i--) {
+    const k = sortear(i + 1);
+    [caracteres[i], caracteres[k]] = [caracteres[k] as string, caracteres[i] as string];
   }
-  return senha
-    .split("")
-    .sort(() => Math.random() - 0.5)
-    .join("");
+  return caracteres.join("");
 }
 
 export default function Usuarios() {
@@ -275,9 +282,11 @@ export default function Usuarios() {
   }
 
   function getIniciais(nome: string): string {
-    const partes = nome.trim().split(" ");
-    if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
-    return (partes[0][0] + partes[partes.length - 1][0]).toUpperCase();
+    const partes = nome.trim().split(/\s+/).filter(Boolean);
+    const primeira = partes[0] ?? "";
+    if (partes.length <= 1) return primeira.slice(0, 2).toUpperCase();
+    const ultima = partes[partes.length - 1] ?? "";
+    return ((primeira[0] ?? "") + (ultima[0] ?? "")).toUpperCase();
   }
 
   return (

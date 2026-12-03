@@ -39,8 +39,7 @@ export const MODULOS_ESTRATEGICOS_360 = [
     slug: "/plataforma/vistorias",
     curto: "Vistorias de Locação & Laudo A4",
     area: "Locação & Campo",
-    descricao:
-      "Vistoria cômodo a cômodo, leitura Energisa/SAMAE, fotos periciais com GPS, contestação 48h e assinatura PAdES.",
+    descricao: "Vistoria cômodo a cômodo, leitura Energisa/SAMAE, fotos com GPS, contestação 48h e assinatura PAdES.",
     cor: "#0284c7",
     bg: "#f0f9ff",
     borda: "#bae6fd",

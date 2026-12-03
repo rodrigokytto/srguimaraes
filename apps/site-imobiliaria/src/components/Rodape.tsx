@@ -105,7 +105,7 @@ export function Rodape() {
               <Link to="/cliente">Área do cliente</Link>
             </li>
             <li>
-              <Link to="/cliente?aba=vistorias">Autovistoria Digital com IA (PWA/APK)</Link>
+              <Link to="/cliente?aba=vistorias">Vistorias na Área do Cliente</Link>
             </li>
             <li>
               <Link to="/aplicativos">Aplicativos Android & PWAs iPhone</Link>

@@ -203,7 +203,7 @@ export function Imoveis() {
               fontWeight: 700,
             }}
           >
-            <ClipboardCheck aria-hidden="true" size={16} /> {ehGama ? "Central de Vistorias" : "Vistorias com IA"}
+            <ClipboardCheck aria-hidden="true" size={16} /> {ehGama ? "Central de Vistorias" : "Vistorias"}
           </Link>
           <Link className="botao" to={`${raiz}/imoveis/novo`}>
             <Plus aria-hidden="true" /> Cadastrar imóvel
@@ -467,7 +467,7 @@ export function Imoveis() {
         <ModalConsorcioImovel imovel={imovelConsorcio} aoFechar={() => setImovelConsorcio(null)} />
       )}
 
-      {/* Modal de Vistoria Pericial com Fotos, IA e Assinatura Digital */}
+      {/* Modal de vistoria com fotos e assinatura */}
       {imovelVistoria && <ModalVistoriaImovel imovel={imovelVistoria} aoFechar={() => setImovelVistoria(null)} />}
 
       {/* Modal de QR Code do Tour pelo Celular (Áudio 04) */}
@@ -619,7 +619,7 @@ export function obterColunasImoveis(
             )}
             <button
               type="button"
-              title="Vistoria pericial do imóvel com Inteligência Artificial e Laudo Oficial"
+              title="Vistoria do imóvel com fotos, assinatura e laudo"
               onClick={() => onAbrirVistoria(i)}
               style={{
                 padding: "5px 9px",
@@ -637,7 +637,7 @@ export function obterColunasImoveis(
                 whiteSpace: "nowrap",
               }}
             >
-              <ClipboardCheck size={14} /> {ehGama ? "Vistoria" : "Vistoria IA"}
+              <ClipboardCheck size={14} /> Vistoria
             </button>
             {ehGama && (
               <button
@@ -884,7 +884,7 @@ function ListaMovel({
                 )}
                 <button
                   type="button"
-                  title="Vistoria pericial do imóvel com Inteligência Artificial e Laudo Oficial"
+                  title="Vistoria do imóvel com fotos, assinatura e laudo"
                   onClick={() => onAbrirVistoria(i)}
                   style={{
                     padding: "5px 10px",
@@ -901,7 +901,7 @@ function ListaMovel({
                     boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(0, 128, 169, 0.15)",
                   }}
                 >
-                  <ClipboardCheck size={13} /> {ehGama ? "Vistoria" : "Vistoria IA"}
+                  <ClipboardCheck size={13} /> Vistoria
                 </button>
                 {ehGama && (
                   <button

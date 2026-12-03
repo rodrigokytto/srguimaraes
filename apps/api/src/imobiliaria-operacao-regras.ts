@@ -572,7 +572,7 @@ export function gerarLaudoVistoriaIa(
     const textoComodo = (c.observacoes || "").toLowerCase();
     for (const t of TERMOS_AVARIA) {
       if (textoComodo.includes(t) && !avariasEncontradas.some((x) => x.toLowerCase().includes(t))) {
-        avariasEncontradas.push(`Observação pericial: ${c.observacoes}`);
+        avariasEncontradas.push(`Observação do cômodo: ${c.observacoes}`);
         break;
       }
     }
@@ -589,7 +589,7 @@ export function gerarLaudoVistoriaIa(
     const parecer =
       avariasEncontradas.length === 0
         ? `Ambiente íntegro, em conformidade com o padrão de entrega (${c.estadoGeral}).`
-        : `Identificadas ${avariasEncontradas.length} ressalvas periciais que requerem atenção: ${avariasEncontradas.join("; ")}.`;
+        : `${avariasEncontradas.length} apontamento(s) a conferir: ${avariasEncontradas.join("; ")}.`;
 
     return {
       comodo: c.nome,
@@ -608,7 +608,7 @@ export function gerarLaudoVistoriaIa(
 
   const parecerGeral =
     totalAvarias === 0
-      ? "Imóvel periciado com 100% de conformidade técnica e estética, sem avarias registradas."
+      ? "Nenhuma avaria registrada no estado dos cômodos, nas marcações das fotos ou nas anotações."
       : `Imóvel vistoriado com escore global ${escoreGeral}/10. Total de ${totalAvarias} apontamento(s) distribuído(s) em ${ambientes.filter((a) => a.avarias.length > 0).length} ambiente(s).`;
 
   return {
@@ -643,7 +643,7 @@ export interface ComparativoImagensResultado {
   itens: ComparativoItemComodo[];
 }
 
-/** Comparador pericial avançado de imagens e estado entre vistoria de Entrada e Saída. */
+/** Comparador do estado registrado entre a vistoria de Entrada e a de Saída (não analisa a imagem das fotos). */
 export function compararImagensVistoriasAvancado(
   entrada: { protocolo?: string; comodos: ComodoVistoriaRegra[] },
   saida: { protocolo?: string; comodos: ComodoVistoriaRegra[] },
@@ -741,8 +741,8 @@ export function compararImagensVistoriasAvancado(
   const comodosConformes = itens.length - comodosComAvariasNovas;
   const parecerGeralPericial =
     comodosComAvariasNovas === 0
-      ? "Confronto concluído: Imóvel devolvido em conformidade, sem danos imputáveis ao locatário."
-      : `Confronto concluído: Detectadas novas avarias em ${comodosComAvariasNovas} cômodo(s) que exigem reparo ou dedução da caução.`;
+      ? "Comparativo por regras: nenhuma avaria nova registrada na saída. Confirmar com o vistoriador."
+      : `Comparativo por regras: avaria nova registrada em ${comodosComAvariasNovas} cômodo(s). Confirmar com o vistoriador antes de reparo ou desconto da caução.`;
 
   return {
     vistoriaEntradaProtocolo: entrada.protocolo || "VIST-ENTRADA",
