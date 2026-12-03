@@ -222,8 +222,8 @@ export const ROTULO_PERFIL = {
 // ---------- modo offline com PIN (só para quem já entrou neste tablet) ----------
 
 const PIN_ITERACOES = 150_000;
-export const PIN_MAX_FALHAS = 5;
-export const PIN_BLOQUEIO_MS = 15 * 60_000;
+const PIN_MAX_FALHAS = 5;
+const PIN_BLOQUEIO_MS = 15 * 60_000;
 
 const paraHex = (bytes) => [...new Uint8Array(bytes)].map((b) => b.toString(16).padStart(2, "0")).join("");
 const deHex = (hex) => Uint8Array.from(hex.match(/../g) ?? [], (h) => Number.parseInt(h, 16));
