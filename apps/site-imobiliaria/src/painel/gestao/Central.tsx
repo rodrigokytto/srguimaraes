@@ -377,7 +377,7 @@ export default function Central() {
               </h2>
             </div>
             <p style={{ fontSize: "13px", color: "#64748b", margin: "4px 0 0 0" }}>
-              Ferramentas de campo para atendimento, vistoria pericial e distribuição autônoma com WhatsApp integrado.
+              Ferramentas de campo para atendimento, vistoria e distribuição autônoma com WhatsApp integrado.
             </p>
           </div>
         </div>

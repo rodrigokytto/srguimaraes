@@ -167,7 +167,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
           <h1>{ehGama ? "Cliente 360 · Gama Patrimonial" : "Cliente 360 do grupo"}</h1>
           <p>
             {ehGama
-              ? "Visão unificada de clientes, patrimônio, soluções de crédito, consórcios multissegmentos e vistorias periciais da Gama Patrimonial."
+              ? "Visão unificada de clientes, patrimônio, soluções de crédito, consórcios multissegmentos e vistorias da Gama Patrimonial."
               : "Um cadastro por pessoa, com dados de contato, histórico de relacionamento, consentimentos por empresa e sugestões que respeitam o limite de contato do grupo."}
           </p>
         </div>

@@ -173,17 +173,17 @@ export function descricaoSelo(info: { icpBrasil: boolean }) {
       };
 }
 
-/** Gera o PDF oficial do Laudo Pericial de Vistoria formatado em padrão A4. */
+/** Gera o PDF do Laudo de Vistoria em A4. */
 export async function gerarPdfLaudoVistoria(
   v: VistoriaParaLaudoIcp,
   contestacoes: ContestacaoIcp[] = [],
   comparativo?: ComparativoImagensResultado | null,
-  selo: { icpBrasil: boolean } = { icpBrasil: false },
+  _selo: { icpBrasil: boolean } = { icpBrasil: false },
 ): Promise<Uint8Array> {
   const doc = await PDFDocument.create();
   doc.setTitle(`Laudo de Vistoria ${v.protocolo}`);
   doc.setProducer("Casa Nova Imóveis - Plataforma Domus");
-  doc.setCreator("Sistema Pericial de Vistorias");
+  doc.setCreator("Plataforma Domus · Vistorias");
 
   const normal = await doc.embedFont(StandardFonts.Helvetica);
   const negrito = await doc.embedFont(StandardFonts.HelveticaBold);
@@ -220,7 +220,7 @@ export async function gerarPdfLaudoVistoria(
 
   const desenharCabecalho = () => {
     pg.drawRectangle({ x: M, y: A - 28, width: L - 2 * M, height: 4, color: rgb(0, 0.45, 0.65) });
-    pg.drawText("CASA NOVA IMÓVEIS · LAUDO DE VISTORIA IMOBILIÁRIA PERICIAL", {
+    pg.drawText("CASA NOVA IMÓVEIS · LAUDO DE VISTORIA IMOBILIÁRIA", {
       x: M,
       y: A - 22,
       size: 9,
@@ -257,24 +257,27 @@ export async function gerarPdfLaudoVistoria(
   }
   y -= 8;
 
-  // Seção de IA
+  // Resumo automático por regras (não analisa as fotos)
   if (v.laudoIa) {
     checkPage(60);
     pg.drawRectangle({ x: M, y: y - 36, width: L - 2 * M, height: 42, color: rgb(0.95, 0.97, 0.99) });
-    pg.drawText("PARECER PERICIAL AUTOMÁTICO POR IA (VISÃO COMPUTACIONAL):", {
+    pg.drawText("RESUMO AUTOMÁTICO POR REGRAS (ESTADO E ANOTAÇÕES; FOTOS NÃO ANALISADAS):", {
       x: M + 8,
       y: y - 2,
       size: 9,
       font: negrito,
       color: rgb(0.1, 0.3, 0.5),
     });
-    pg.drawText(`Escore de Conservação: ${v.laudoIa.escoreGeral}/10 | Total de Avarias: ${v.laudoIa.totalAvarias}`, {
-      x: M + 8,
-      y: y - 14,
-      size: 8.5,
-      font: negrito,
-      color: rgb(0.2, 0.2, 0.2),
-    });
+    pg.drawText(
+      `Nota sugerida: ${v.laudoIa.escoreGeral}/10 | Apontamentos: ${v.laudoIa.totalAvarias} (a confirmar pelo vistoriador)`,
+      {
+        x: M + 8,
+        y: y - 14,
+        size: 8.5,
+        font: negrito,
+        color: rgb(0.2, 0.2, 0.2),
+      },
+    );
     const linhasParecer = quebrarTexto(v.laudoIa.parecerGeral, normal, 8, L - 2 * M - 16);
     for (const [idx, lp] of linhasParecer.slice(0, 2).entries()) {
       pg.drawText(lp, { x: M + 8, y: y - 25 - idx * 10, size: 8, font: normal, color: rgb(0.3, 0.3, 0.3) });
@@ -287,7 +290,7 @@ export async function gerarPdfLaudoVistoria(
     checkPage(50);
     pg.drawRectangle({ x: M, y: y - 28, width: L - 2 * M, height: 34, color: rgb(0.96, 0.98, 0.96) });
     pg.drawText(
-      `CONFRONTO DE IMAGENS (ENTRADA ${comparativo.vistoriaEntradaProtocolo} VS SAÍDA ${comparativo.vistoriaSaidaProtocolo}):`,
+      `COMPARATIVO DO ESTADO REGISTRADO (ENTRADA ${comparativo.vistoriaEntradaProtocolo} VS SAÍDA ${comparativo.vistoriaSaidaProtocolo}):`,
       {
         x: M + 8,
         y: y - 2,

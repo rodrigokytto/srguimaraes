@@ -139,7 +139,7 @@ export const CATALOGO_PWAS_IPHONE = [
   },
   {
     nome: "Central de Vistorias (Vistoriador & Backoffice)",
-    subtitulo: "Laudos periciais Entrada x Saída, comparativo Antes e Depois com slider e PDF A4",
+    subtitulo: "Laudos de vistoria de Entrada x Saída, comparativo Antes e Depois com slider e PDF A4",
     urlRelativa: "/plataforma/vistorias",
     atalhoCurto: "/vistorias",
     manifesto: "/manifest-vistoria.webmanifest",

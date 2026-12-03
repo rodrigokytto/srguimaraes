@@ -1195,7 +1195,7 @@ export default function PaginaAplicativosAndroid() {
                           <div className="emul-card" style={{ marginBottom: "14px" }}>
                             <div className="emul-card-header">
                               <span className="emul-card-title" style={{ color: "#183e4c" }}>
-                                ✍️ Assinatura Digital Touch na Tela & Laudo Pericial A4 (PAdES / ICP-Brasil)
+                                ✍️ Assinatura Touch na Tela & Laudo de Vistoria A4
                               </span>
                               <span style={{ fontSize: "11px", color: "#15803d", fontWeight: 700 }}>
                                 MP 2.200-2/2001 & Lei 14.063/2020
@@ -1203,8 +1203,8 @@ export default function PaginaAplicativosAndroid() {
                             </div>
                             <p style={{ fontSize: "12px", color: "#475569", margin: "6px 0 10px", lineHeight: 1.5 }}>
                               O locatário assina com o dedo na tela do iPhone (PWA) ou celular/tablet Android (APK) e
-                              baixa imediatamente o Laudo Pericial A4 da Casa Nova Imóveis com todas as fotos e hashes
-                              SHA-256.
+                              baixa o Laudo de Vistoria A4 com as fotos e o SHA-256 de cada arquivo registrado pela
+                              plataforma.
                             </p>
                             <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
                               <button
@@ -1219,7 +1219,7 @@ export default function PaginaAplicativosAndroid() {
                                 className="emul-btn emul-btn-secondary"
                                 style={{ textDecoration: "none" }}
                               >
-                                📄 Abrir Laudo Pericial A4 Real (/cliente?aba=vistorias)
+                                📄 Abrir as vistorias na Área do Cliente
                               </a>
                             </div>
                           </div>
@@ -1498,7 +1498,7 @@ export default function PaginaAplicativosAndroid() {
                             <div className="emul-card">
                               <div className="emul-card-header">
                                 <span className="emul-card-title">
-                                  Laudo Pericial · {osAtivaObj.id} ({osAtivaObj.cliente})
+                                  Laudo · {osAtivaObj.id} ({osAtivaObj.cliente})
                                 </span>
                                 <button type="button" className="emul-btn emul-btn-ai" onClick={gerarLaudoComCasitoIA}>
                                   <Sparkles size={13} /> Redigir Parecer ABNT com IA

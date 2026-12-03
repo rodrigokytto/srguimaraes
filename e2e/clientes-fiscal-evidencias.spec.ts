@@ -327,23 +327,6 @@ test("Modo Clientes 360, Cadência Casito, Proposta, Visita e Calculadora Oficia
       });
     }
 
-    // Clicar na aba Vistoria IA (Visão)
-    const btnVistoria = page.locator("button", { hasText: "Vistoria IA (Visão)" });
-    if (await btnVistoria.isVisible()) {
-      await btnVistoria.click();
-      await page.waitForTimeout(500);
-      const btnCalcular = page.locator("button", { hasText: "Emitir Laudo Pericial de Vistoria com IA" }).first();
-      if (await btnCalcular.isVisible()) {
-        await btnCalcular.click();
-        await page.waitForTimeout(1200);
-      }
-
-      // Evidência 20: Aba Vistoria Imobiliária com IA
-      await page.screenshot({
-        path: "evidencias/20-modal-calculadora-vistoria-visao-computacional.png",
-      });
-    }
-
     // Voltar para FIPE e aplicar na proposta para capturar evidência 16
     if (await btnFipe.isVisible()) {
       await btnFipe.click();

@@ -75,7 +75,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Muro e portão pintados recentemente, sem avarias.",
+    observacao: "",
     fotos: [],
   },
   {
@@ -86,7 +86,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Paredes em tinta acrílica cor branca Neve, rodapés intactos.",
+    observacao: "",
     fotos: [],
   },
   {
@@ -97,7 +97,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Revestimento cerâmico até o teto sem trincas, torneira testada.",
+    observacao: "",
     fotos: [],
   },
   {
@@ -108,7 +108,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Janela veneziana correndo macia, fechadura com 2 chaves.",
+    observacao: "",
     fotos: [],
   },
   {
@@ -119,7 +119,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Box em vidro blindex sem trincas, descarga acionando perfeitamente.",
+    observacao: "",
     fotos: [],
   },
   {
@@ -130,7 +130,7 @@ const COMODOS_INICIAIS: ComodoVistoria[] = [
     esquadrias: "perfeitas",
     eletrica: "funcionando",
     hidraulica: "sem_vazamento",
-    observacao: "Tanque duplo sem vazamento, gramado aparado.",
+    observacao: "",
     fotos: [],
   },
 ];
@@ -141,25 +141,25 @@ export default function PainelVistoriaLocacao() {
 
   // Tipo de vistoria
   const [tipoVistoria, setTipoVistoria] = useState<"entrada" | "devolucao">("entrada");
-  const [contratoNumero, setContratoNumero] = useState("LOC-2026-TGA-0842");
+  const [contratoNumero, setContratoNumero] = useState("");
 
   // Partes
-  const [locatarioNome, setLocatarioNome] = useState("Juliano Ferreira da Cruz");
-  const [locatarioCpf, setLocatarioCpf] = useState("048.229.811-04");
-  const [locatarioTelefone, setLocatarioTelefone] = useState("(65) 99933-5511");
-  const [locadorNome, setLocadorNome] = useState("Espólio de Olavo Bilac / Agro Tangará");
+  const [locatarioNome, setLocatarioNome] = useState("");
+  const [locatarioCpf, setLocatarioCpf] = useState("");
+  const [locatarioTelefone, setLocatarioTelefone] = useState("");
+  const [locadorNome, setLocadorNome] = useState("");
   const [vistoriadorNome, _setVistoriadorNome] = useState("Vistoriador Credenciado Casa Nova");
   const [vistoriadorCreci, _setVistoriadorCreci] = useState("CRECI J 6949 MT");
 
   // Data e hora
-  const [dataVistoria, _setDataVistoria] = useState<string>(new Date().toISOString().split("T")[0] || "2026-11-19");
+  const [dataVistoria, _setDataVistoria] = useState<string>(new Date().toISOString().slice(0, 10));
   const [horaVistoria, _setHoraVistoria] = useState("14:30");
 
   // Medidores
-  const [medidorEnergisaUc, setMedidorEnergisaUc] = useState("8/249102-3");
-  const [medidorEnergisaLeituraKwh, setMedidorEnergisaLeituraKwh] = useState(14820);
-  const [medidorSamaeHidrometro, setMedidorSamaeHidrometro] = useState("A22M-90812");
-  const [medidorSamaeLeituraM3, setMedidorSamaeLeituraM3] = useState(384);
+  const [medidorEnergisaUc, setMedidorEnergisaUc] = useState("");
+  const [medidorEnergisaLeituraKwh, setMedidorEnergisaLeituraKwh] = useState(0);
+  const [medidorSamaeHidrometro, setMedidorSamaeHidrometro] = useState("");
+  const [medidorSamaeLeituraM3, setMedidorSamaeLeituraM3] = useState(0);
 
   // Chaves
   const [chavesSocial, setChavesSocial] = useState(2);
@@ -171,15 +171,13 @@ export default function PainelVistoriaLocacao() {
   const [comodos, setComodos] = useState<ComodoVistoria[]>(COMODOS_INICIAIS);
 
   // Campos específicos de devolução (saída)
-  const [pinturaConformeEntrada, setPinturaConformeEntrada] = useState(true);
-  const [lampadasFuncionando, setLampadasFuncionando] = useState(true);
-  const [furosBuchaFechados, setFurosBuchaFechados] = useState(true);
-  const [quitacaoEnergisaMT, setQuitacaoEnergisaMT] = useState(true);
-  const [quitacaoSamaeAgua, setQuitacaoSamaeAgua] = useState(true);
-  const [todasChavesDevolvidas, setTodasChavesDevolvidas] = useState(true);
-  const [reparosNecessarios, setReparosNecessarios] = useState(
-    "Nenhuma divergência constatada. Imóvel devolvido no mesmo padrão da vistoria inicial.",
-  );
+  const [pinturaConformeEntrada, setPinturaConformeEntrada] = useState(false);
+  const [lampadasFuncionando, setLampadasFuncionando] = useState(false);
+  const [furosBuchaFechados, setFurosBuchaFechados] = useState(false);
+  const [quitacaoEnergisaMT, setQuitacaoEnergisaMT] = useState(false);
+  const [quitacaoSamaeAgua, setQuitacaoSamaeAgua] = useState(false);
+  const [todasChavesDevolvidas, setTodasChavesDevolvidas] = useState(false);
+  const [reparosNecessarios, setReparosNecessarios] = useState("");
   const [valorEstimadoReparos, setValorEstimadoReparos] = useState(0);
 
   // Assinatura touch
@@ -206,71 +204,8 @@ export default function PainelVistoriaLocacao() {
 
     try {
       const v = localStorage.getItem("cn-vistorias-locacao");
-      if (v) {
-        setVistorias(JSON.parse(v));
-      } else {
-        const mock: VistoriaItem[] = [
-          {
-            id: "vis-001",
-            protocolo: "VIST-2026-TGA-1049",
-            tipo: "entrada",
-            contratoNumero: "LOC-2026-TGA-0842",
-            imovelCodigo: "CA0145",
-            imovelTitulo: "Casa 3 Quartos com Varanda Gourmet",
-            imovelEndereco: "Rua das Rosas, 420 - Jardim Europa, Tangará da Serra - MT",
-            locatarioNome: "Juliano Ferreira da Cruz",
-            locatarioCpf: "048.229.811-04",
-            locatarioTelefone: "(65) 99933-5511",
-            locadorNome: "Espólio de Olavo Bilac / Agro Tangará",
-            vistoriadorNome: "Marcio Rezende",
-            vistoriadorCreci: "CRECI 14209 MT",
-            dataVistoria: `${new Date().toISOString().split("T")[0]}`,
-            horaVistoria: "10:30",
-            medidorEnergisaUc: "8/249102-3",
-            medidorEnergisaLeituraKwh: 14820,
-            medidorSamaeHidrometro: "A22M-90812",
-            medidorSamaeLeituraM3: 384,
-            chaves: { portaSocial: 2, portaoEletronico: 2, quartos: 3, socialGrade: 2 },
-            comodos: COMODOS_INICIAIS,
-            status: "concluida",
-          },
-          {
-            id: "vis-002",
-            protocolo: "VIST-2026-TGA-0994",
-            tipo: "devolucao",
-            contratoNumero: "LOC-2024-TGA-0511",
-            imovelCodigo: "AP0088",
-            imovelTitulo: "Apartamento 2 Suítes Mobiliado",
-            imovelEndereco: "Av. Brasil, 1100 - Centro, Tangará da Serra - MT",
-            locatarioNome: "Patrícia de Alencar Siqueira",
-            locatarioCpf: "312.445.908-20",
-            locatarioTelefone: "(65) 99611-8822",
-            locadorNome: "Construtora Kytto Tangará Ltda",
-            vistoriadorNome: "Ana Paula Silva",
-            vistoriadorCreci: "CRECI 9821 MT",
-            dataVistoria: `${new Date().toISOString().split("T")[0]}`,
-            horaVistoria: "15:00",
-            medidorEnergisaUc: "8/112930-1",
-            medidorEnergisaLeituraKwh: 22190,
-            medidorSamaeHidrometro: "B19-44012",
-            medidorSamaeLeituraM3: 512,
-            chaves: { portaSocial: 2, portaoEletronico: 1, quartos: 2, socialGrade: 1 },
-            comodos: COMODOS_INICIAIS,
-            devolucaoChecagem: {
-              pinturaConformeEntrada: true,
-              lampadasFuncionando: true,
-              furosBuchaFechados: true,
-              quitacaoEnergisaMT: true,
-              quitacaoSamaeAgua: true,
-              todasChavesDevolvidas: true,
-              reparosNecessarios: "Imóvel devolvido em perfeito estado de conservação.",
-              valorEstimadoReparos: 0,
-            },
-            status: "assinada",
-          },
-        ];
-        setVistorias(mock);
-      }
+      // Sem exemplos inventados: a lista começa vazia e só tem o que foi registrado neste navegador.
+      if (v) setVistorias(JSON.parse(v));
     } catch {}
   }, []);
 
@@ -355,7 +290,7 @@ export default function PainelVistoriaLocacao() {
       locadorNome,
       vistoriadorNome,
       vistoriadorCreci,
-      dataVistoria: dataVistoria || "2026-11-19",
+      dataVistoria: dataVistoria,
       horaVistoria,
       medidorEnergisaUc,
       medidorEnergisaLeituraKwh,
@@ -435,15 +370,30 @@ export default function PainelVistoriaLocacao() {
                 fontWeight: 700,
               }}
             >
-              Laudo Pericial A4 · Lei 8.245/91
+              Rascunho neste navegador
             </span>
           </div>
           <h1 style={{ fontSize: "24px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
             Vistoria Digital de Locação & Devolução de Chaves
           </h1>
           <p style={{ fontSize: "14px", color: "#64748b", margin: "6px 0 0 0" }}>
-            Inspeção pericial para entrega de chaves (início) e rescisão contratual (saída) com leituras de água/luz e
-            termo assinado.
+            Inspeção para entrega de chaves (início) e rescisão contratual (saída) com leituras de água/luz e termo
+            assinado.
+          </p>
+          <p
+            role="note"
+            style={{
+              fontSize: "13px",
+              color: "#92400e",
+              background: "#fffbeb",
+              border: "1px solid #fde68a",
+              borderRadius: "8px",
+              padding: "8px 10px",
+              margin: "8px 0 0 0",
+            }}
+          >
+            O que é registrado aqui fica só neste navegador e não vai para a plataforma. Para a vistoria oficial, com
+            fotos, assinaturas e laudo, use <a href="/plataforma/vistorias">Gestão de Vistorias</a>.
           </p>
         </div>
 
@@ -505,9 +455,7 @@ export default function PainelVistoriaLocacao() {
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
             <CheckCircle2 size={20} color="#059669" />
-            <strong style={{ fontSize: "14px" }}>
-              Vistoria pericial registrada com sucesso no sistema da Casa Nova!
-            </strong>
+            <strong style={{ fontSize: "14px" }}>Vistoria salva neste navegador (não foi enviada à plataforma).</strong>
           </div>
           <span style={{ fontSize: "12px", color: "#047857" }}>Protocolo oficial gerado e laudo A4 liberado</span>
         </div>
@@ -975,7 +923,7 @@ export default function PainelVistoriaLocacao() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}>
           <div>
             <h2 style={{ fontSize: "16px", fontWeight: 800, margin: 0, color: "#0f172a" }}>
-              4. Inspeção Pericial dos Cômodos & Instalações
+              4. Inspeção dos Cômodos & Instalações
             </h2>
             <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0" }}>
               Classifique o estado da pintura, piso, elétrica, hidráulica e registre observações detalhadas.
@@ -1053,7 +1001,7 @@ export default function PainelVistoriaLocacao() {
                   type="text"
                   value={c.observacao}
                   onChange={(e) => atualizarComodoObs(c.id, e.target.value)}
-                  placeholder="Observação pericial do cômodo (ex: espelhos elétricos OK, janelas sem trincas)"
+                  placeholder="Observação do cômodo (ex: espelhos elétricos OK, janelas sem trincas)"
                   style={{
                     width: "100%",
                     padding: "8px 12px",
@@ -1313,7 +1261,7 @@ export default function PainelVistoriaLocacao() {
               Histórico de Vistorias de Locação & Devolução ({vistorias.length})
             </h2>
             <p style={{ fontSize: "12px", color: "#64748b", margin: "4px 0 0 0" }}>
-              Laudos periciais salvos no acervo da Casa Nova Tangará da Serra.
+              Vistorias salvas neste navegador (não enviadas à plataforma).
             </p>
           </div>
         </div>
@@ -1389,7 +1337,7 @@ export default function PainelVistoriaLocacao() {
         </div>
       </section>
 
-      {/* MODAL DO LAUDO PERICIAL A4 */}
+      {/* MODAL DO LAUDO A4 */}
       {vistoriaAtivaLaudo && (
         <div
           style={{
@@ -1432,7 +1380,7 @@ export default function PainelVistoriaLocacao() {
                   Casa Nova Imóveis & Construtora · CRECI J 6949 MT
                 </span>
                 <h3 style={{ fontSize: "20px", fontWeight: 800, margin: "2px 0 0 0", color: "#0f172a" }}>
-                  Laudo Pericial de Vistoria de {vistoriaAtivaLaudo.tipo === "entrada" ? "Entrada" : "Devolução"}
+                  Laudo de Vistoria de {vistoriaAtivaLaudo.tipo === "entrada" ? "Entrada" : "Devolução"}
                 </h3>
                 <span style={{ fontSize: "12px", color: "#64748b" }}>
                   Protocolo: {vistoriaAtivaLaudo.protocolo} · Contrato: {vistoriaAtivaLaudo.contratoNumero}

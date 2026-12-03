@@ -30,30 +30,31 @@ async function requisitar<T>(url: string, method = "GET", dados?: unknown): Prom
   return corpo as T;
 }
 
-/** Índice aleatório sem viés, do gerador criptográfico do navegador (senha não pode usar Math.random). */
-function indiceSeguro(limite: number): number {
-  const teto = Math.floor(0x1_0000_0000 / limite) * limite;
-  const buf = new Uint32Array(1);
-  do crypto.getRandomValues(buf);
-  while ((buf[0] ?? 0) >= teto);
-  return (buf[0] ?? 0) % limite;
-}
-
 function gerarSenhaForte(): string {
   const maiusculas = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const minusculas = "abcdefghijkmnpqrstuvwxyz";
   const numeros = "23456789";
   const simbolos = "!@#$%&*";
   const todos = maiusculas + minusculas + numeros + simbolos;
-  const sortear = (conjunto: string) => conjunto[indiceSeguro(conjunto.length)] ?? "";
-  const letras = [sortear(maiusculas), sortear(minusculas), sortear(numeros), sortear(simbolos)];
-  for (let i = 0; i < 12; i++) letras.push(sortear(todos));
-  // Embaralha (Fisher-Yates) para a posição das classes de caractere não ser previsível.
-  for (let i = letras.length - 1; i > 0; i--) {
-    const j = indiceSeguro(i + 1);
-    [letras[i], letras[j]] = [letras[j] ?? "", letras[i] ?? ""];
+  // Senha temporária com gerador criptográfico (crypto.getRandomValues), sem viés de módulo.
+  const sortear = (limite: number): number => {
+    const teto = Math.floor(0x1_0000_0000 / limite) * limite;
+    const buf = new Uint32Array(1);
+    for (;;) {
+      crypto.getRandomValues(buf);
+      const v = buf[0] ?? 0;
+      if (v < teto) return v % limite;
+    }
+  };
+  const escolher = (conjunto: string): string => conjunto.charAt(sortear(conjunto.length));
+  const caracteres = [escolher(maiusculas), escolher(minusculas), escolher(numeros), escolher(simbolos)];
+  for (let i = 0; i < 12; i++) caracteres.push(escolher(todos));
+  // Embaralhamento de Fisher-Yates.
+  for (let i = caracteres.length - 1; i > 0; i--) {
+    const k = sortear(i + 1);
+    [caracteres[i], caracteres[k]] = [caracteres[k] as string, caracteres[i] as string];
   }
-  return letras.join("");
+  return caracteres.join("");
 }
 
 export default function Usuarios() {
