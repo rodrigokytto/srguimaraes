@@ -77,8 +77,10 @@ for APP in "$@"; do
     SHA="$(sha256sum "$SAIDA" | cut -d' ' -f1)"
     echo "$SHA  $(basename "$SAIDA")" > "$SAIDA.sha256"
     CERT="$("$BT/apksigner" verify --print-certs "$SAIDA" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p')"
-    printf '{"app":"%s","arquivo":"%s","pacote":"%s","versao":"%s","versaoCodigo":%s,"sha256":"%s","certificadoSha256":"%s","assinatura":"%s"}\n' \
-      "$APP" "$(basename "$SAIDA")" "$PACOTE" "$VERSAO_NOME" "$VERSAO_CODIGO" "$SHA" "$CERT" "$MODO" > "$T/item.json"
+    # Conteúdo sem a assinatura: o APK de teste e o de release do mesmo código têm o mesmo valor.
+    CONTEUDO="$(python3 -I "$RAIZ/scripts/conteudo-apk.py" "$SAIDA")"
+    printf '{"app":"%s","arquivo":"%s","pacote":"%s","versao":"%s","versaoCodigo":%s,"sha256":"%s","conteudoSha256":"%s","certificadoSha256":"%s","assinatura":"%s"}\n' \
+      "$APP" "$(basename "$SAIDA")" "$PACOTE" "$VERSAO_NOME" "$VERSAO_CODIGO" "$SHA" "$CONTEUDO" "$CERT" "$MODO" > "$T/item.json"
     # Nomes fixos (links antigos do site): cópia idêntica do APK versionado, só na assinatura de release.
     if [[ "$MODO" == "release" ]]; then
       for ALIAS in ${ALIASES:-}; do cp "$SAIDA" "$DIST/$ALIAS"; done

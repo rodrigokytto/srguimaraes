@@ -1,4 +1,4 @@
-# Apps Android Casa Nova: Campo v5.4.1, Resolve Técnico 3.0.1 e Cliente 4.0.0
+# Apps Android Casa Nova: Campo v5.4.2, Resolve Técnico 3.0.2 e Cliente 4.0.1
 
 Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
 (02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
@@ -108,3 +108,20 @@ Um APK `_TESTE` não serve para distribuir.
 - `pnpm exec playwright test --config playwright.app-campo.config.ts`: refaz o roteiro do relatório contra a
   API real (check-in com e sem permissão, captação, simulador, sem internet, sincronização, vistoria com foto e
   assinatura, gestor).
+
+## Conferir o APK de release contra o que foi validado (O6)
+
+A validação vale para o código testado. O APK de release do mesmo código tem outra assinatura, portanto outro
+SHA-256 do arquivo, mas o **conteúdo** precisa ser idêntico. O `manifesto-apks.json` traz `conteudoSha256`, que é o
+SHA-256 de todos os arquivos do pacote, sem a assinatura. Antes de distribuir:
+
+```bash
+python3 apps/android/scripts/conteudo-apk.py CasaNovaCampoTablet_v5.4.2_TESTE.apk CasaNovaCampoTablet_v5.4.2.apk
+# IGUAIS: mesmo conteúdo (...); só a assinatura difere.
+```
+
+O build é reproduzível: duas compilações do mesmo commit dão o mesmo `conteudoSha256`. Tablets com a versão
+`_TESTE` precisam desinstalá-la antes de instalar a de release, porque a assinatura é outra.
+
+Dentro do app instalado, a casca acrescenta `CasaNovaApp/<pacote>/<versão>` ao user agent. A Área do Cliente usa
+isso para não mostrar "Baixar APK" e "PWAs" dentro do próprio app.

@@ -4,6 +4,7 @@ import {
   type RegistroAssinaturaLaudo,
   rotuloAssinaturaLaudo,
 } from "../components/AssinaturaLaudoVistoria";
+import { emAppNativo } from "../lib/app-nativo";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import "../plataforma/operacao/operacao.css";
 import { lerTokenCliente } from "./api";
@@ -213,6 +214,9 @@ const SEM_FOTO =
 export function PainelVistoriasCliente() {
   // Só o que vem da plataforma: sem vistoria ou contrato de exemplo, sem cópia no navegador.
   const [vistorias, setVistorias] = useState<Vistoria[]>([]);
+  /** Sem acesso do cliente, nada de botões que gravam na plataforma. */
+  const [semLogin, setSemLogin] = useState(true);
+  const appNativo = emAppNativo();
   const [contratos, setContratos] = useState<ContratoResumo[]>([]);
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -284,10 +288,12 @@ export function PainelVistoriasCliente() {
     const r = await chamarPortal<{ vistorias: Vistoria[]; contratos?: ContratoResumo[] }>("/api/cliente/vistorias");
     if (r.ok) {
       setErro(null);
+      setSemLogin(false);
       setVistorias(r.dados.vistorias);
       setContratos(r.dados.contratos ?? []);
       return;
     }
+    if (r.status === 401) setSemLogin(true);
     setErro(
       r.status === 401
         ? "Entre na Área do Cliente com o seu acesso para ver e fazer as suas vistorias."
@@ -433,14 +439,14 @@ export function PainelVistoriasCliente() {
     );
     if (r.ok) {
       setComparativoAberto((prev) => ({ ...prev, [vistoriaId]: r.dados.comparativo }));
-      setAviso("Comparativo pericial de Entrada x Saída (Antes x Depois) atualizado com sucesso.");
+      setAviso("Comparativo de Entrada x Saída (Antes x Depois) atualizado.");
     } else {
       const alvo = vistorias.find((v) => v.id === vistoriaId);
       if (alvo?.comparativoEntradaSaida) {
         setComparativoAberto((prev) => ({ ...prev, [vistoriaId]: alvo.comparativoEntradaSaida! }));
       }
       setAbaInternaVistoria("comparativo");
-      setAviso("Comparativo Visual Antes x Depois (Entrada x Saída) carregado com classificação Lei 8.245/91.");
+      setAviso("Comparativo Antes x Depois (Entrada x Saída) carregado, com sugestão de classificação por regras.");
     }
   };
 
@@ -508,64 +514,71 @@ export function PainelVistoriasCliente() {
             <p style={{ color: "#e0f2fe", margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
               Fotografe cada cômodo pelo <strong>PWA no iPhone/iOS</strong> ou pelo{" "}
               <strong>Aplicativo APK no Android/Tablet</strong>, compare as imagens de Entrada (Antes) x Saída (Depois)
-              com classificação automática da Lei 8.245/91, assine na tela touch e baixe o Laudo Pericial A4.
+              com sugestão de classificação por regras (a confirmar pelo vistoriador), assine na tela e baixe o laudo em
+              A4.
             </p>
           </div>
 
           <div style={{ display: "flex", gap: "10px", flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              type="button"
-              className="op-botao"
-              style={{
-                background: "#ffffff",
-                color: "#006f8e",
-                borderColor: "#ffffff",
-                fontWeight: 800,
-                padding: "10px 16px",
-                boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
-              }}
-              onClick={() =>
-                setModalNovaAutovistoria({
-                  contratoId: contratos[0]?.id ?? "",
-                  tipoVistoria: "periodica",
-                  imovelCodigo: "",
-                  imovelTitulo: "",
-                  energiaUc: "",
-                  energiaLeituraKwh: "",
-                  aguaHidrometro: "",
-                  aguaLeituraM3: "",
-                })
-              }
-            >
-              + Iniciar Nova Autovistoria
-            </button>
-            <button
-              type="button"
-              className="op-botao"
-              style={{
-                background: "rgba(255,255,255,0.15)",
-                color: "#ffffff",
-                borderColor: "rgba(255,255,255,0.4)",
-                fontWeight: 700,
-              }}
-              onClick={() => setMostrarGuiaApps(!mostrarGuiaApps)}
-            >
-              🍏 {mostrarGuiaApps ? "Ocultar Links PWA iPhone" : "PWAs iPhone & APK"}
-            </button>
-            <a
-              href="/downloads/CasaNovaCliente.apk"
-              download="CasaNovaCliente.apk"
-              className="op-botao"
-              style={{
-                background: "#0284c7",
-                color: "#ffffff",
-                borderColor: "#38bdf8",
-                textDecoration: "none",
-                fontWeight: 700,
-              }}
-            >
-              🤖 Baixar APK Cliente (.apk)
-            </a>
+            {!semLogin && (
+              <button
+                type="button"
+                className="op-botao"
+                style={{
+                  background: "#ffffff",
+                  color: "#006f8e",
+                  borderColor: "#ffffff",
+                  fontWeight: 800,
+                  padding: "10px 16px",
+                  boxShadow: "0 4px 12px rgba(0,0,0,0.12)",
+                }}
+                onClick={() =>
+                  setModalNovaAutovistoria({
+                    contratoId: contratos[0]?.id ?? "",
+                    tipoVistoria: "periodica",
+                    imovelCodigo: "",
+                    imovelTitulo: "",
+                    energiaUc: "",
+                    energiaLeituraKwh: "",
+                    aguaHidrometro: "",
+                    aguaLeituraM3: "",
+                  })
+                }
+              >
+                + Iniciar Nova Autovistoria
+              </button>
+            )}
+            {!appNativo && (
+              <>
+                <button
+                  type="button"
+                  className="op-botao"
+                  style={{
+                    background: "rgba(255,255,255,0.15)",
+                    color: "#ffffff",
+                    borderColor: "rgba(255,255,255,0.4)",
+                    fontWeight: 700,
+                  }}
+                  onClick={() => setMostrarGuiaApps(!mostrarGuiaApps)}
+                >
+                  🍏 {mostrarGuiaApps ? "Ocultar Links PWA iPhone" : "PWAs iPhone & APK"}
+                </button>
+                <a
+                  href="/downloads/CasaNovaCliente.apk"
+                  download="CasaNovaCliente.apk"
+                  className="op-botao"
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    borderColor: "#38bdf8",
+                    textDecoration: "none",
+                    fontWeight: 700,
+                  }}
+                >
+                  🤖 Baixar APK Cliente (.apk)
+                </a>
+              </>
+            )}
           </div>
         </div>
 
@@ -583,7 +596,7 @@ export function PainelVistoriasCliente() {
           {(
             [
               ["tudo", "1. Visão Completa da Vistoria"],
-              ["comodos", "2. Checklist & Fotos por Cômodo (SHA-256)"],
+              ["comodos", "2. Checklist & Fotos por Cômodo"],
               ["comparativo", "3. Comparador Antes x Depois"],
               ["ia", "4. Resumo automático (regras)"],
               ["assinatura", "5. Assinatura Touch & Laudo PDF A4"],
@@ -662,9 +675,7 @@ export function PainelVistoriasCliente() {
                   Role a lista e toque em <strong>“Adicionar à Tela de Início”</strong> e depois em{" "}
                   <strong>Adicionar</strong>.
                 </li>
-                <li>
-                  O aplicativo Casa Nova será instalado em tela cheia com câmera pericial, GPS e assinatura touch!
-                </li>
+                <li>O aplicativo Casa Nova será instalado em tela cheia com câmera, GPS e assinatura na tela.</li>
               </ol>
             </div>
 
@@ -888,7 +899,7 @@ export function PainelVistoriasCliente() {
                   style={{ background: "#183e4c", borderColor: "#183e4c", fontWeight: 700 }}
                   onClick={() => setModalLaudoA4(v)}
                 >
-                  📄 Abrir Laudo Pericial Casa Nova (PDF A4)
+                  📄 Abrir Laudo de Vistoria Casa Nova (PDF A4)
                 </button>
               </div>
             </div>
@@ -949,7 +960,7 @@ export function PainelVistoriasCliente() {
                 }}
               >
                 <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700, textTransform: "uppercase" }}>
-                  Comparativo Lei 8.245/91
+                  Comparativo Entrada x Saída
                 </span>
                 <div style={{ fontSize: "18px", fontWeight: 800, color: "#006f8e", marginTop: "4px" }}>
                   {comp
@@ -996,7 +1007,7 @@ export function PainelVistoriasCliente() {
             </div>
 
             {/* =================================================================
-                SEÇÃO 1: COMPARADOR VISUAL ANTES X DEPOIS (SLIDER INTERATIVO + TABELA LEI 8.245/91)
+                SEÇÃO 1: COMPARADOR ANTES X DEPOIS (FOTOS + TABELA POR CÔMODO)
                ================================================================= */}
             {(abaInternaVistoria === "tudo" || abaInternaVistoria === "comparativo") && (
               <div
@@ -1020,7 +1031,7 @@ export function PainelVistoriasCliente() {
                 >
                   <div>
                     <strong style={{ color: "#006f8e", fontSize: "1.05rem", display: "block" }}>
-                      ⚖️ Comparador Visual Pericial: Foto de Entrada (Antes) vs. Foto Atual / Saída (Depois)
+                      Comparador: Foto de Entrada (Antes) vs. Foto Atual / Saída (Depois)
                     </strong>
                     <span style={{ fontSize: "0.83rem", color: "#475569" }}>
                       Arraste o controle deslizante ou alterne para visão lado a lado para inspecionar cada ambiente.
@@ -1272,7 +1283,8 @@ export function PainelVistoriasCliente() {
                       }}
                     >
                       <strong style={{ color: "#183e4c", fontSize: "0.92rem" }}>
-                        Classificação Jurídica Automática por Ambiente (Lei do Inquilinato 8.245/91):
+                        Sugestão de classificação por cômodo (regras: estado na entrada x na saída; a confirmar pelo
+                        vistoriador):
                       </strong>
                       <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                         {(
@@ -1313,7 +1325,7 @@ export function PainelVistoriasCliente() {
                             <th>Antes (Entrada)</th>
                             <th>Depois (Saída/Atual)</th>
                             <th>Classificação (regras)</th>
-                            <th>Responsabilidade Legal (Lei 8.245/91)</th>
+                            <th>Referência (Lei 8.245/91, art. 23, III)</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -1547,7 +1559,8 @@ export function PainelVistoriasCliente() {
                 {v.comodos.some((c) => c.fotos.length > 0) && (
                   <div style={{ marginTop: "14px" }}>
                     <strong style={{ fontSize: "0.92rem", color: "#183e4c" }}>
-                      📸 Galeria Pericial de Fotos Anexadas (Com Observação, Geolocalização GPS e Hash SHA-256):
+                      📸 Fotos anexadas (observação, GPS quando informado e SHA-256 do arquivo, registrado na
+                      plataforma):
                     </strong>
                     <div className="op-galeria-fotos" style={{ marginTop: "8px" }}>
                       {v.comodos.flatMap((c) =>
@@ -1694,7 +1707,7 @@ export function PainelVistoriasCliente() {
                       style={{ borderColor: "#183e4c", color: "#183e4c", fontWeight: 700 }}
                       onClick={() => setModalLaudoA4(v)}
                     >
-                      🖨️ Visualizar / Baixar Laudo Pericial A4 (PDF)
+                      🖨️ Visualizar / Baixar Laudo A4 (PDF)
                     </button>
                   </div>
                 </div>
@@ -1737,7 +1750,7 @@ export function PainelVistoriasCliente() {
         );
       })}
 
-      {/* Modal de Laudo Pericial Casa Nova A4 (Para Impressão e Download PDF Direto no iPhone / Android) */}
+      {/* Modal de Laudo de Vistoria Casa Nova A4 (Para Impressão e Download PDF Direto no iPhone / Android) */}
       {modalLaudoA4 && (
         <div
           style={{
@@ -1833,7 +1846,7 @@ export function PainelVistoriasCliente() {
                 <tr>
                   <th>Cômodo</th>
                   <th>Estado</th>
-                  <th>Parecer Pericial & Acabamentos</th>
+                  <th>Observações & Acabamentos</th>
                   <th>Hash SHA-256 da Foto</th>
                 </tr>
               </thead>
@@ -1865,9 +1878,9 @@ export function PainelVistoriasCliente() {
                 marginBottom: "16px",
               }}
             >
-              <strong>⚖️ Resumo Jurídico Lei 8.245/91 (Art. 23, III):</strong>{" "}
+              <strong>Resumo da comparação (referência: Lei 8.245/91, art. 23, III):</strong>{" "}
               {modalLaudoA4.comparativoEntradaSaida?.resumoJuridico ||
-                "Imóvel vistoriado por comparação visual Antes x Depois com distinção automática de desgaste natural de uso."}
+                "Comparação Antes x Depois ainda não gerada para esta vistoria."}
             </div>
 
             <div

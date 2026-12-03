@@ -26,7 +26,7 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.4.1";
+export const VERSAO = "5.4.2";
 const $ = (sel) => document.querySelector(sel);
 const estado = { sessao: null, online: false, sincronizando: false, ultimaSinc: null };
 
