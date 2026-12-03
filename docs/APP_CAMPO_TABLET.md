@@ -1,22 +1,44 @@
-# App de campo do tablet (Casa Nova Campo v5.4) e Resolve Técnico v3.0
+# Apps Android Casa Nova: Campo v5.4.1, Resolve Técnico 3.0.1 e Cliente 4.0.0
 
-Guia de instalação e de publicação. Substitui o manual V4 e o pacote "v5.3 Elite", reprovados no relatório de
-testes de 01/12/2026.
+Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
+(02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
+demonstrações sem conexão com a plataforma e foram retirados.
 
-## O que é
+## Finalidade de cada app
 
-Um app só para o trabalho de campo da imobiliária (corretor, gestor e vistoria), com o mesmo código em dois
-lugares:
+| App | Quem usa | O que faz | Conversa com a plataforma? | Sem internet |
+| --- | --- | --- | --- | --- |
+| Casa Nova Campo (`br.com.kytto.casanova.campo`) | Corretor, gestor e vistoriador, com o usuário da plataforma | Agenda, check-in com GPS, captação, cliente, vistoria com fotos e assinatura, simulador; o gestor vê a equipe pelo próprio login | Sim: login em `/painel/entrar`, envio em `/api/imobiliaria/app-campo/sincronizar` | Funciona, só para quem já entrou naquele tablet e criou um PIN; cada registro guarda o autor |
+| Resolve Técnico (`br.com.kytto.resolve.tecnico`) | Técnico do Resolve (manutenção) | Moldura segura da tela real `/resolve/tecnico` (ordens de serviço) | Sim, é a própria página da plataforma | Não funciona: mostra "Sem conexão" e não guarda nada |
+| Casa Nova Cliente (`br.com.kytto.casanova.clientes`) | Cliente (locatário, proprietário, comprador) | Moldura segura da Área do Cliente real `/cliente`: contratos, boletos, vistorias e assinatura | Sim, é a própria página da plataforma | Não funciona |
 
-- no APK `br.com.kytto.casanova.campo`, que funciona sem internet;
-- na web, em `https://casanova.kytto.com.br/app-campo/`, para quem ainda não instalou o APK.
+Só existe um app de cada tipo e um Resolve no pacote. O Campo substitui os antigos de corretor e de gestor: o
+gestor usa o mesmo app e vê a aba Equipe porque o perfil dele, vindo do login, permite.
 
-O código fica em `apps/android/campo-tablet/www`. O Resolve Técnico (`br.com.kytto.resolve.tecnico`) é a mesma
-casca Android abrindo a tela real `/resolve/tecnico`, que precisa de internet.
+## Casa Nova Campo
+
+O app é feito só para o trabalho de campo da imobiliária (corretor, gestor e vistoria), com o mesmo código em
+dois lugares:
+
+- no APK `br.com.kytto.casanova.campo`;
+- na web, em `https://casanova.kytto.com.br/app-campo/`.
+
+O código fica em `apps/android/campo-tablet/www`.
+
+### Regra do modo offline
+
+- Só aparece para quem já entrou com usuário e senha naquele tablet e criou um PIN de 4 a 8 números. O PIN não
+  pode ser uma sequência nem ter todos os números iguais. Fica guardado só o hash PBKDF2 do PIN.
+- Cinco PINs errados seguidos bloqueiam aquele usuário no tablet por 15 minutos.
+- Sem internet, o app abre como a pessoa do PIN, e cada check-in, captação ou vistoria guarda o autor.
+- Para enviar, é preciso entrar com usuário e senha. Cada registro vai em nome de quem o fez. Os de outra pessoa
+  ficam no tablet até ela entrar. Registros sem autor, das versões anteriores, só vão se quem entrou confirmar
+  que são dele.
+- Sessão vencida não abre o app sozinha: a pessoa entra de novo ou usa o PIN.
 
 | Função | Como funciona |
 | --- | --- |
-| Entrar | Usuário e senha da plataforma. O perfil (corretor, gestor…) vem do cadastro; a troca de perfil passa pelo servidor. |
+| Entrar | Usuário e senha da plataforma, com espera de até 30 s e uma nova tentativa automática se a rede falhar. O perfil (corretor, gestor…) vem do cadastro; a troca de perfil passa pelo servidor. |
 | Rota e visitas | Visitas com `visita_agendada` do corretor (o gestor vê as da equipe), guardadas para uso offline. |
 | Check-in | Lê o GPS do aparelho e grava latitude, longitude, precisão e hora. Sem permissão ou sem sinal, não grava e diz o motivo. |
 | Captação, cliente, vistoria | Gravados no tablet (IndexedDB, área privada do app). Fechar o app não perde nada. Captação exige a autorização do proprietário; cliente exige o consentimento de contato. |
@@ -26,9 +48,10 @@ casca Android abrindo a tela real `/resolve/tecnico`, que precisa de internet.
 
 ## Instalar no tablet
 
-1. Desinstale os apps antigos: Casa Nova Campo Tablet, Corretor & Gestor v4.0, Corretor v3.2, a versão
-   "v5.3 Elite" e o Resolve Técnico 2.5. Eles usam outra assinatura e não atualizam para a versão nova.
-   Antes, sincronize o que houver: os apps antigos não enviavam nada, então confira se algo precisa ser redigitado.
+1. Desinstale os apps de demonstração: "v5.3 Elite", Campo Lite, Gestor & Equipe, Corretor v3.x/v4.x e
+   Resolve 2.x. Eles têm outro pacote e não atualizam para os apps oficiais. Antes, confira o que foi digitado
+   neles: nada era enviado à plataforma, então o que importa precisa ser lançado de novo no app oficial.
+   O Cliente 4.0 instala por cima do 3.5, porque usa o mesmo pacote e o mesmo certificado.
 2. Baixe o APK em `https://casanova.kytto.com.br/aplicativos` (aba de downloads) ou em Painel > Aplicativo.
 3. Confira o SHA-256 do arquivo com o que aparece na página (vem de `/downloads/manifesto-apks.json`).
 4. Abra o app e aceite as permissões de localização e câmera. Elas podem ser revistas em
@@ -55,13 +78,17 @@ A casca fica em `apps/android/casca` e é a mesma para os dois apps.
 
 1. Suba a versão em `apps/android/<app>/app.conf` (`VERSAO_NOME` e `VERSAO_CODIGO`) e em
    `apps/android/package.json`.
-2. A chave de release fica só com a empresa e nos segredos do GitHub; nunca no repositório. Para criar (uma vez só),
+2. A chave de release fica só com a empresa e nos segredos do GitHub; nunca no repositório. Os APKs publicados em
+   02/12/2026 foram assinados com o certificado SHA-256 `e7a59e4c…466f7d`. Para atualizar os aparelhos que já
+   têm esses apps, use a MESMA chave: quem a guarda cadastra os quatro segredos abaixo, ou roda o
+   `construir-apk.sh` com ela. Só crie uma chave nova se essa estiver perdida; nesse caso, todos reinstalam.
+   Para criar uma chave nova (uma vez só),
    rode no seu computador, com `gh` logado como admin do repositório:
    `bash apps/android/scripts/criar-chave-release.sh`.
    O script gera a chave e senhas aleatórias em `~/CasaNova-chave-release`, cadastra os quatro segredos
    (`ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_SENHA`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_SENHA`) e já dispara o
    workflow do passo 3. Guarde essa pasta no cofre: sem ela não é possível atualizar os apps instalados.
-3. Rode o workflow **APKs Android** com `publicar = SIM`. Ele assina os dois apps com a mesma chave e confere que
+3. Rode o workflow **APKs Android** com `publicar = SIM`. Ele assina os três apps com a mesma chave e confere que
    os certificados são iguais. Depois abre um PR com os APKs, os `.sha256` e o `manifesto-apks.json`.
 4. Uma pessoa revisa e aceita o PR, e então faz o deploy do site. A página de downloads passa a oferecer os
    arquivos e mostra o SHA-256 e o certificado.

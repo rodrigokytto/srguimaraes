@@ -3,13 +3,19 @@ import { describe, expect, it } from "vitest";
 import {
   avaliarPosicao,
   canonico,
+  conferirPin,
   ehGestor,
+  gerarHashPin,
   lerSessaoDoToken,
+  minutosBloqueado,
   montarLotes,
   normalizarTelefone,
   novoRegistro,
   paraNumero,
+  problemaPin,
+  registrarFalhaPin,
   resumoFila,
+  separarPorAutor,
   simular,
   validarCaptacao,
   validarCliente,
@@ -131,5 +137,39 @@ describe("sessão", () => {
     expect(lerSessaoDoToken("lixo")).toBeNull();
     expect(ehGestor(["*"])).toBe(true);
     expect(ehGestor(["imobiliaria.ler"])).toBe(false);
+  });
+});
+
+describe("modo offline com PIN (C05)", () => {
+  it("recusa PIN curto, sequência e números repetidos", () => {
+    expect(problemaPin("12")).toContain("4 a 8");
+    expect(problemaPin("1234")).toContain("sequência");
+    expect(problemaPin("9876")).toContain("sequência");
+    expect(problemaPin("5555")).toContain("iguais");
+    expect(problemaPin("7351")).toBeNull();
+  });
+
+  it("guarda só o hash do PIN e confere sem guardar o PIN", async () => {
+    const h = await gerarHashPin("7351", new Uint8Array(16), 1000);
+    expect(JSON.stringify(h)).not.toContain("7351");
+    expect(await conferirPin("7351", h)).toBe(true);
+    expect(await conferirPin("7352", h)).toBe(false);
+    expect(await conferirPin("7351", null)).toBe(false);
+  });
+
+  it("bloqueia depois de 5 PINs errados seguidos", () => {
+    let ident = { falhas: 0, bloqueadoAte: 0 };
+    for (let i = 0; i < 4; i++) ident = registrarFalhaPin(ident, 1_000);
+    expect(minutosBloqueado(ident, 1_000)).toBe(0);
+    ident = registrarFalhaPin(ident, 1_000);
+    expect(minutosBloqueado(ident, 1_000)).toBe(15);
+    expect(minutosBloqueado(ident, 1_000 + 15 * 60_000)).toBe(0);
+  });
+
+  it("sincroniza só os registros de quem está logado", () => {
+    const r = separarPorAutor([{ id: 1, usuarioId: "a" }, { id: 2, usuarioId: "b" }, { id: 3 }], "a");
+    expect(r.meus.map((x) => x.id)).toEqual([1]);
+    expect(r.deOutros.map((x) => x.id)).toEqual([2]);
+    expect(r.semAutor.map((x) => x.id)).toEqual([3]);
   });
 });

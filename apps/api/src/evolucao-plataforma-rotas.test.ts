@@ -931,3 +931,42 @@ describe("INCC da construtora", () => {
     expect(FONTE_INCC_SGS).toContain("INCC");
   });
 });
+
+describe("pedido público de exclusão de conta (página /privacidade)", () => {
+  it("grava o pedido para o DPO com protocolo da plataforma e recusa pedido sem contato válido", async () => {
+    const tenantId = "00000000-0000-4000-8000-000000000001";
+    const empresaId = "00000000-0000-4000-8000-000000000011";
+    const repositorio = new RegistrosMemoria();
+    const app = fastify();
+    await registrarEvolucaoPlataformaRotas(app, { repositorio, escopoPadrao: async () => ({ tenantId, empresaId }) });
+
+    const invalido = await app.inject({
+      method: "POST",
+      url: "/api/publico/privacidade/pedido-exclusao",
+      payload: { identificador: "qualquer coisa", confirmado: true },
+    });
+    expect(invalido.statusCode).toBe(400);
+    const semConfirmar = await app.inject({
+      method: "POST",
+      url: "/api/publico/privacidade/pedido-exclusao",
+      payload: { identificador: "titular@exemplo.com.br" },
+    });
+    expect(semConfirmar.statusCode).toBe(400);
+
+    const ok = await app.inject({
+      method: "POST",
+      url: "/api/publico/privacidade/pedido-exclusao",
+      payload: { identificador: "titular@exemplo.com.br", confirmado: true },
+    });
+    expect(ok.statusCode).toBe(200);
+    const { protocolo } = ok.json();
+    expect(protocolo).toMatch(/^LGPD-EXC-\d{4}-[0-9A-F]{8}$/);
+    const gravados = await repositorio.transacao(tenantId, (tx) =>
+      tx.listar<{ protocolo: string; tipoDireito: string; status: string }>("lgpd_pedidos_titular", empresaId),
+    );
+    expect(gravados.find((g) => g.protocolo === protocolo)).toMatchObject({
+      tipoDireito: "Eliminacao",
+      status: "em_analise_dpo",
+    });
+  });
+});

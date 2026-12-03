@@ -49,7 +49,7 @@ jobs:
         if: github.event_name == 'pull_request'
         env:
           ASSINATURA_TESTE: "1"
-        run: bash apps/android/scripts/construir-apk.sh campo-tablet resolve-tecnico
+        run: bash apps/android/scripts/construir-apk.sh campo-tablet resolve-tecnico cliente
 
       - name: Build de release
         if: github.event_name == 'workflow_dispatch' && github.event.inputs.publicar == 'SIM'
@@ -62,7 +62,7 @@ jobs:
           test -n "$KEYSTORE_B64" || { echo "Configure o segredo ANDROID_KEYSTORE_BASE64."; exit 1; }
           export ANDROID_KEYSTORE="$RUNNER_TEMP/release.jks"
           echo "$KEYSTORE_B64" | base64 -d > "$ANDROID_KEYSTORE"
-          bash apps/android/scripts/construir-apk.sh campo-tablet resolve-tecnico
+          bash apps/android/scripts/construir-apk.sh campo-tablet resolve-tecnico cliente
           rm -f "$ANDROID_KEYSTORE"
 
       - name: Abrir PR com os APKs publicados
