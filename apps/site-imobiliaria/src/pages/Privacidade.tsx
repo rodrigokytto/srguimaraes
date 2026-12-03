@@ -1,5 +1,6 @@
 import { CheckCircle2, Trash2 } from "lucide-react";
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import { useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
@@ -100,9 +101,14 @@ export function Privacidade() {
           </h2>
         </div>
         <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 16px 0", lineHeight: 1.5 }}>
-          Em conformidade com a <strong>Diretriz 5.1.1(v) da Apple App Store</strong> e com o{" "}
-          <strong>Art. 18, VI da Lei nº 13.709/2018 (LGPD)</strong>, você pode solicitar a qualquer momento a exclusão
-          imediata da sua conta, revogação de consentimentos e eliminação dos seus dados cadastrais.
+          <strong>Tem conta na Área do Cliente (site ou app)?</strong> Exclua na hora: entre, abra{" "}
+          <Link to="/cliente?aba=acesso">Meu acesso</Link> e use <strong>Excluir minha conta</strong>. O login deixa de
+          funcionar e as sessões abertas são encerradas. Contratos, recibos e cobranças ficam guardados só pelo prazo da
+          lei.
+        </p>
+        <p style={{ fontSize: "14px", color: "#64748b", margin: "0 0 16px 0", lineHeight: 1.5 }}>
+          Não tem conta, ou quer apagar dados de formulários e atendimentos? Use o pedido abaixo: ele vai para o
+          Encarregado de Dados, que responde no prazo da LGPD (art. 18).
         </p>
 
         {protocoloExclusao ? (
