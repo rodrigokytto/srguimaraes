@@ -593,6 +593,36 @@ const CAMPOS_RASCUNHO = {
 };
 const chaveRascunho = (id) => chaveDoUsuario(`rascunho:${id}`);
 const timersRascunho = new Map();
+const gravacoesRascunho = new Map();
+const bytesRascunho = new WeakMap();
+
+function empacotarArquivo(arquivo) {
+  if (!bytesRascunho.has(arquivo))
+    bytesRascunho.set(
+      arquivo,
+      arquivo.arrayBuffer().then((bytes) => ({ nome: arquivo.name, tipo: arquivo.type, bytes })),
+    );
+  return bytesRascunho.get(arquivo);
+}
+
+function restaurarArquivo(arquivo) {
+  return arquivo instanceof Blob ? arquivo : new File([arquivo.bytes], arquivo.nome, { type: arquivo.tipo });
+}
+
+async function empacotarRascunho(d) {
+  // O IndexedDB do WebKit pode cancelar a gravação de File. Guarde os bytes e remonte o arquivo ao abrir.
+  const dados = { ...d };
+  for (const nome of ["fotos", "documentos"])
+    if (Array.isArray(d[nome])) dados[nome] = await Promise.all(d[nome].map(empacotarArquivo));
+  if (Array.isArray(d.ambientes))
+    dados.ambientes = await Promise.all(
+      d.ambientes.map(async (a) => ({
+        ...a,
+        fotos: await Promise.all(a.fotos.map(empacotarArquivo)),
+      })),
+    );
+  return dados;
+}
 
 function valorRascunho(campo) {
   if (campo.type === "file") return arquivosDoCampo(campo);
@@ -641,11 +671,26 @@ function persistirRascunho(f) {
   limparTimerRascunho(f);
   const chave = chaveRascunho(f.id);
   const d = lerFormularioRascunho(f);
-  return d ? dados.gravarConfig(chave, { em: new Date().toISOString(), d }) : dados.apagarConfig(chave);
+  const anterior = gravacoesRascunho.get(chave) ?? Promise.resolve();
+  const atual = anterior
+    .catch(() => {})
+    .then(async () => {
+      if (d) await dados.gravarConfig(chave, { em: new Date().toISOString(), d: await empacotarRascunho(d) });
+      else await dados.apagarConfig(chave);
+    });
+  gravacoesRascunho.set(chave, atual);
+  const liberar = () => {
+    if (gravacoesRascunho.get(chave) === atual) gravacoesRascunho.delete(chave);
+  };
+  void atual.then(liberar, liberar);
+  return atual;
 }
 
 function relatarFalhaRascunho(e) {
-  avisar(`Rascunho não gravado neste aparelho. Mantenha o app aberto e tente salvar novamente. ${e.message}`, "erro");
+  avisar(
+    `Rascunho não gravado neste aparelho. Mantenha o app aberto e tente salvar novamente. ${e?.message ?? ""}`,
+    "erro",
+  );
 }
 
 function agendarRascunho(f, { imediato = false } = {}) {
@@ -660,18 +705,21 @@ function agendarRascunho(f, { imediato = false } = {}) {
 }
 
 function gravarRascunhosPendentes() {
-  return Promise.all([...timersRascunho.keys()].map(persistirRascunho));
+  for (const f of timersRascunho.keys()) persistirRascunho(f);
+  return Promise.all(gravacoesRascunho.values());
 }
 
 async function apagarRascunho(f) {
   limparTimerRascunho(f);
-  await dados.apagarConfig(chaveRascunho(f.id));
+  const chave = chaveRascunho(f.id);
+  await gravacoesRascunho.get(chave)?.catch(() => {});
+  await dados.apagarConfig(chave);
   f.querySelector(".aviso-rascunho")?.remove();
 }
 
 function restaurarCampoRascunho(campo, valor) {
   if (campo.type === "file") {
-    campo._arquivosRascunho = valor;
+    campo._arquivosRascunho = valor.map(restaurarArquivo);
     campo._atualizar?.();
   } else if (campo.type === "checkbox") campo.checked = valor;
   else campo.value = valor;
@@ -919,7 +967,10 @@ async function salvarLocal(tipo, conteudoBruto, rotulo, formulario) {
     : await novoRegistro(tipo, conteudo);
   if (estado.sessao !== sessao) throw new Error("A sessão mudou. Volte à sua conta antes de salvar.");
   const rascunho = formulario && !ed ? chaveRascunho(formulario.id) : undefined;
-  if (rascunho) limparTimerRascunho(formulario);
+  if (rascunho) {
+    limparTimerRascunho(formulario);
+    await gravacoesRascunho.get(rascunho)?.catch(() => {});
+  }
   try {
     await dados.guardarRegistro(
       { ...registro, rotulo, usuarioId: sessao.usuarioId, corrigidoEm: ed ? new Date().toISOString() : null },

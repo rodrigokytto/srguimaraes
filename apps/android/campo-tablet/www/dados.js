@@ -30,7 +30,7 @@ async function transacionar(lojas, modo, fazer) {
     const tx = db.transaction(lojas, modo);
     const pedido = fazer(tx);
     tx.oncomplete = () => resolve(pedido instanceof IDBRequest ? pedido.result : undefined);
-    tx.onerror = () => reject(tx.error);
+    tx.onerror = () => reject(tx.error ?? new Error("Falha de gravação no armazenamento do aparelho."));
     tx.onabort = () => reject(tx.error ?? new Error("Gravação cancelada (espaço cheio?)."));
   });
 }
