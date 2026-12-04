@@ -577,185 +577,188 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             </div>
           </div>
 
-          {/* Card do Imóvel & Contrato em Locação (visível quando sem busca) */}
-          {painel && !buscaMenu && (
-            <div className="portal-drawer-imovel-card">
-              <div className="portal-drawer-imovel-cabecalho">
-                <span className="portal-drawer-imovel-tag">🏡 Locação Ativa</span>
-                <span className="portal-drawer-imovel-badge">● Regular</span>
+          {/* Conteúdo rolável unificado: Card, Atalhos e Seções */}
+          <div className="portal-drawer-corpo-scroll">
+            {/* Card do Imóvel & Contrato em Locação (visível quando sem busca) */}
+            {painel && !buscaMenu && (
+              <div className="portal-drawer-imovel-card">
+                <div className="portal-drawer-imovel-cabecalho">
+                  <span className="portal-drawer-imovel-tag">🏡 Locação Ativa</span>
+                  <span className="portal-drawer-imovel-badge">● Regular</span>
+                </div>
+                <strong className="portal-drawer-imovel-nome">{imovelTitulo}</strong>
+                <p className="portal-drawer-imovel-end">Rua dos Ipês, 450 · Jardim Tarumã · Tangará da Serra - MT</p>
+                <div className="portal-drawer-imovel-meta">
+                  <span>{imovelCodigo}</span>
+                  <span>
+                    {proximaCobrancaAberta
+                      ? `Aluguel: ${moeda(proximaCobrancaAberta.saldoCentavos)}`
+                      : "Vencimento: Dia 10"}
+                  </span>
+                </div>
+                <div className="portal-drawer-imovel-acoes">
+                  <button
+                    type="button"
+                    className="portal-drawer-imovel-btn"
+                    onClick={() => {
+                      setAba("vistorias");
+                      setMenuLateralAberto(false);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    📋 Autovistoria
+                  </button>
+                  <button
+                    type="button"
+                    className="portal-drawer-imovel-btn"
+                    onClick={() => {
+                      setAba("contratos");
+                      setMenuLateralAberto(false);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    📄 Ver Contrato
+                  </button>
+                </div>
               </div>
-              <strong className="portal-drawer-imovel-nome">{imovelTitulo}</strong>
-              <p className="portal-drawer-imovel-end">Rua dos Ipês, 450 · Jardim Tarumã · Tangará da Serra - MT</p>
-              <div className="portal-drawer-imovel-meta">
-                <span>{imovelCodigo}</span>
-                <span>
-                  {proximaCobrancaAberta
-                    ? `Aluguel: ${moeda(proximaCobrancaAberta.saldoCentavos)}`
-                    : "Vencimento: Dia 10"}
-                </span>
-              </div>
-              <div className="portal-drawer-imovel-acoes">
+            )}
+
+            {/* Grid de Atalhos Rápidos de 1 Toque (visível quando sem busca) */}
+            {!buscaMenu && (
+              <div className="portal-drawer-atalhos-grid">
                 <button
                   type="button"
-                  className="portal-drawer-imovel-btn"
+                  className="portal-drawer-atalho-btn"
                   onClick={() => {
                     setAba("vistorias");
                     setMenuLateralAberto(false);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
+                  title="Ir para Vistorias e Fotos"
                 >
-                  📋 Autovistoria
+                  <span className="portal-drawer-atalho-icone">📸</span>
+                  <span className="portal-drawer-atalho-nome">Autovistoria</span>
                 </button>
+
                 <button
                   type="button"
-                  className="portal-drawer-imovel-btn"
-                  onClick={() => {
-                    setAba("contratos");
-                    setMenuLateralAberto(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
+                  className={`portal-drawer-atalho-btn ${pixCopiado ? "copiado" : ""}`}
+                  onClick={copiarPixChave}
+                  title="Copiar Pix oficial da locação"
                 >
-                  📄 Ver Contrato
+                  <span className="portal-drawer-atalho-icone">{pixCopiado ? "✅" : "⚡"}</span>
+                  <span className="portal-drawer-atalho-nome">{pixCopiado ? "Pix Copiado!" : "Copiar Pix"}</span>
                 </button>
-              </div>
-            </div>
-          )}
 
-          {/* Grid de Atalhos Rápidos de 1 Toque (visível quando sem busca) */}
-          {!buscaMenu && (
-            <div className="portal-drawer-atalhos-grid">
-              <button
-                type="button"
-                className="portal-drawer-atalho-btn"
-                onClick={() => {
-                  setAba("vistorias");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                title="Ir para Vistorias e Fotos"
-              >
-                <span className="portal-drawer-atalho-icone">📸</span>
-                <span className="portal-drawer-atalho-nome">Autovistoria</span>
-              </button>
+                {!ehGama && (
+                  <button
+                    type="button"
+                    className="portal-drawer-atalho-btn"
+                    onClick={() => {
+                      setAba("ordens_servico");
+                      setMenuLateralAberto(false);
+                      window.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                    title="Abrir chamado de manutenção Resolve 360"
+                  >
+                    <span className="portal-drawer-atalho-icone">🛠️</span>
+                    <span className="portal-drawer-atalho-nome">Resolve 360</span>
+                  </button>
+                )}
 
-              <button
-                type="button"
-                className={`portal-drawer-atalho-btn ${pixCopiado ? "copiado" : ""}`}
-                onClick={copiarPixChave}
-                title="Copiar Pix oficial da locação"
-              >
-                <span className="portal-drawer-atalho-icone">{pixCopiado ? "✅" : "⚡"}</span>
-                <span className="portal-drawer-atalho-nome">{pixCopiado ? "Pix Copiado!" : "Copiar Pix"}</span>
-              </button>
+                <a
+                  href={urlWhatsappOficial}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="portal-drawer-atalho-btn"
+                  onClick={() => setMenuLateralAberto(false)}
+                  title="Falar no WhatsApp oficial da imobiliária"
+                >
+                  <span className="portal-drawer-atalho-icone">💬</span>
+                  <span className="portal-drawer-atalho-nome">WhatsApp</span>
+                </a>
 
-              {!ehGama && (
+                <a
+                  href={urlGpsImobiliaria}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="portal-drawer-atalho-btn"
+                  onClick={() => setMenuLateralAberto(false)}
+                  title="Traçar rota até a sede da Casa Nova Imóveis"
+                >
+                  <span className="portal-drawer-atalho-icone">📍</span>
+                  <span className="portal-drawer-atalho-nome">Rota GPS</span>
+                </a>
+
                 <button
                   type="button"
                   className="portal-drawer-atalho-btn"
                   onClick={() => {
-                    setAba("ordens_servico");
+                    setAba("irpf");
                     setMenuLateralAberto(false);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                  title="Abrir chamado de manutenção Resolve 360"
+                  title="Informe de Rendimentos IRPF 2026"
                 >
-                  <span className="portal-drawer-atalho-icone">🛠️</span>
-                  <span className="portal-drawer-atalho-nome">Resolve 360</span>
-                </button>
-              )}
-
-              <a
-                href={urlWhatsappOficial}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="portal-drawer-atalho-btn"
-                onClick={() => setMenuLateralAberto(false)}
-                title="Falar no WhatsApp oficial da imobiliária"
-              >
-                <span className="portal-drawer-atalho-icone">💬</span>
-                <span className="portal-drawer-atalho-nome">WhatsApp</span>
-              </a>
-
-              <a
-                href={urlGpsImobiliaria}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="portal-drawer-atalho-btn"
-                onClick={() => setMenuLateralAberto(false)}
-                title="Traçar rota até a sede da Casa Nova Imóveis"
-              >
-                <span className="portal-drawer-atalho-icone">📍</span>
-                <span className="portal-drawer-atalho-nome">Rota GPS</span>
-              </a>
-
-              <button
-                type="button"
-                className="portal-drawer-atalho-btn"
-                onClick={() => {
-                  setAba("irpf");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-                title="Informe de Rendimentos IRPF 2026"
-              >
-                <span className="portal-drawer-atalho-icone">📑</span>
-                <span className="portal-drawer-atalho-nome">Informe IR</span>
-              </button>
-            </div>
-          )}
-
-          {/* Navegação Geral das Seções (Filtradas pela busca) */}
-          <nav className="portal-drawer-secoes" aria-label="Navegação Geral do Portal">
-            {itensFiltrados.length === 0 ? (
-              <div className="portal-drawer-busca-vazia">
-                <span style={{ fontSize: 32 }}>🔍</span>
-                <strong>Nenhum serviço encontrado</strong>
-                <p>Não encontramos nenhum serviço com o termo "{buscaMenu}".</p>
-                <button type="button" onClick={() => setBuscaMenu("")}>
-                  Limpar busca
+                  <span className="portal-drawer-atalho-icone">📑</span>
+                  <span className="portal-drawer-atalho-nome">Informe IR</span>
                 </button>
               </div>
-            ) : (
-              gruposDrawer.map((grupo) => {
-                const itensDoGrupo = itensFiltrados.filter((item) => item.grupo === grupo);
-                if (itensDoGrupo.length === 0) return null;
-                return (
-                  <div className="portal-drawer-grupo" key={grupo}>
-                    <span className="portal-drawer-grupo-titulo">{grupo}</span>
-                    {itensDoGrupo.map((item) => {
-                      const ativo = item.id !== "pwas" && aba === item.id;
-                      return (
-                        <button
-                          key={item.id}
-                          type="button"
-                          className={`portal-drawer-item ${ativo ? "ativo" : ""}`}
-                          onClick={() => {
-                            if (item.id === "pwas") {
-                              setMostrarPwasIphone(true);
-                              setMenuLateralAberto(false);
-                              window.scrollTo({ top: 0, behavior: "smooth" });
-                            } else {
-                              setAba(item.id);
-                              setMenuLateralAberto(false);
-                              window.scrollTo({ top: 0, behavior: "smooth" });
-                            }
-                          }}
-                        >
-                          <span className="portal-drawer-item-icone">{item.icone}</span>
-                          <div className="portal-drawer-item-conteudo">
-                            <strong>{item.titulo}</strong>
-                            <small>{item.descricao}</small>
-                          </div>
-                          {item.badge && <span className="portal-drawer-item-badge">{item.badge}</span>}
-                          {ativo && <span className="portal-drawer-item-badge">Ativo</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })
             )}
-          </nav>
+
+            {/* Navegação Geral das Seções (Filtradas pela busca) */}
+            <nav className="portal-drawer-secoes" aria-label="Navegação Geral do Portal">
+              {itensFiltrados.length === 0 ? (
+                <div className="portal-drawer-busca-vazia">
+                  <span style={{ fontSize: 32 }}>🔍</span>
+                  <strong>Nenhum serviço encontrado</strong>
+                  <p>Não encontramos nenhum serviço com o termo "{buscaMenu}".</p>
+                  <button type="button" onClick={() => setBuscaMenu("")}>
+                    Limpar busca
+                  </button>
+                </div>
+              ) : (
+                gruposDrawer.map((grupo) => {
+                  const itensDoGrupo = itensFiltrados.filter((item) => item.grupo === grupo);
+                  if (itensDoGrupo.length === 0) return null;
+                  return (
+                    <div className="portal-drawer-grupo" key={grupo}>
+                      <span className="portal-drawer-grupo-titulo">{grupo}</span>
+                      {itensDoGrupo.map((item) => {
+                        const ativo = item.id !== "pwas" && aba === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            className={`portal-drawer-item ${ativo ? "ativo" : ""}`}
+                            onClick={() => {
+                              if (item.id === "pwas") {
+                                setMostrarPwasIphone(true);
+                                setMenuLateralAberto(false);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              } else {
+                                setAba(item.id);
+                                setMenuLateralAberto(false);
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }
+                            }}
+                          >
+                            <span className="portal-drawer-item-icone">{item.icone}</span>
+                            <div className="portal-drawer-item-conteudo">
+                              <strong>{item.titulo}</strong>
+                              <small>{item.descricao}</small>
+                            </div>
+                            {item.badge && <span className="portal-drawer-item-badge">{item.badge}</span>}
+                            {ativo && <span className="portal-drawer-item-badge">Ativo</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  );
+                })
+              )}
+            </nav>
+          </div>
 
           <div className="portal-drawer-rodape">
             <div
