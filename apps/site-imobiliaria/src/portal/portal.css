@@ -45,6 +45,44 @@
   align-items: center;
   gap: 12px;
 }
+.portal-btn-menu-hamburguer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 1.5px solid #0080a9;
+  color: #0080a9;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.12);
+}
+.portal-btn-menu-hamburguer:hover {
+  background: #0080a9;
+  color: #ffffff;
+}
+.portal-hamburguer-linhas {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  width: 15px;
+  height: 12px;
+}
+.portal-hamburguer-linhas span {
+  display: block;
+  height: 2px;
+  width: 100%;
+  background-color: currentColor;
+  border-radius: 2px;
+  transition: all 0.2s ease;
+}
+.portal-hamburguer-label {
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
 .portal-chip-usuario {
   display: inline-flex;
   align-items: center;
@@ -291,6 +329,9 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.portal-seletor-dropdown-mobile {
+  display: none;
 }
 .portal-abas-scroll {
   display: flex;
@@ -627,6 +668,67 @@
   .portal-linha strong {
     font-size: 18px;
   }
+  .portal-seletor-dropdown-mobile {
+    display: block;
+  }
+  .portal-btn-seletor-menu {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 16px;
+    background: #ffffff;
+    border: 1.5px solid #0080a9;
+    border-radius: 12px;
+    box-shadow: 0 4px 14px rgba(0, 128, 169, 0.12);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+  }
+  .portal-btn-seletor-menu:active {
+    transform: scale(0.99);
+    background: #f0f9fc;
+  }
+  .portal-btn-seletor-icone {
+    font-size: 18px;
+    color: #0080a9;
+    background: #e6f4f8;
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .portal-btn-seletor-rotulo {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+  .portal-btn-seletor-mini {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 700;
+    color: #0080a9;
+  }
+  .portal-btn-seletor-nome {
+    font-size: 14px;
+    font-weight: 800;
+    color: #183e4c;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .portal-btn-seletor-seta {
+    font-size: 14px;
+    color: #0080a9;
+    font-weight: bold;
+    flex-shrink: 0;
+  }
   .portal-abas {
     flex-wrap: nowrap;
     overflow-x: auto;
@@ -805,14 +907,14 @@
 .portal-drawer-painel {
   position: absolute;
   top: 0;
-  right: 0;
+  left: 0;
   bottom: 0;
-  width: min(390px, 92vw);
+  width: min(350px, 86vw);
   background: #ffffff;
-  box-shadow: -8px 0 32px rgba(0, 0, 0, 0.22);
+  box-shadow: 6px 0 30px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
-  transform: translateX(100%);
+  transform: translateX(-100%);
   transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
   overflow: hidden;
 }
@@ -904,222 +1006,6 @@
   font-size: 12px;
   color: #64748b;
 }
-
-/* Busca Rápida de Serviços no Drawer */
-.portal-drawer-busca {
-  position: relative;
-  padding: 12px 16px 6px;
-  background: #ffffff;
-}
-.portal-drawer-busca-input-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-.portal-drawer-busca-icone {
-  position: absolute;
-  left: 12px;
-  font-size: 14px;
-  color: #64748b;
-  pointer-events: none;
-}
-.portal-drawer-busca-input {
-  width: 100%;
-  height: 38px;
-  padding: 0 34px 0 36px;
-  background: #f1f5f9;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  font-size: 13px;
-  color: #1e293b;
-  outline: none;
-  transition: all 0.2s ease;
-}
-.portal-drawer-busca-input:focus {
-  background: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
-}
-.portal-drawer-busca-limpar {
-  position: absolute;
-  right: 8px;
-  background: #cbd5e1;
-  border: none;
-  color: #475569;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  font-size: 11px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  padding: 0;
-}
-.portal-drawer-busca-limpar:hover {
-  background: #94a3b8;
-  color: #ffffff;
-}
-
-/* Card do Imóvel & Contrato em Locação */
-.portal-drawer-imovel-card {
-  margin: 6px 14px 4px;
-  padding: 12px 14px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border: 1.5px solid #bae6fd;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.portal-drawer-imovel-cabecalho {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.portal-drawer-imovel-tag {
-  font-size: 11px;
-  font-weight: 700;
-  color: #0369a1;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-.portal-drawer-imovel-badge {
-  font-size: 10px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #dcfce7;
-  color: #15803d;
-}
-.portal-drawer-imovel-nome {
-  font-size: 13px;
-  font-weight: 800;
-  color: #0f172a;
-  line-height: 1.3;
-}
-.portal-drawer-imovel-end {
-  font-size: 11px;
-  color: #475569;
-  line-height: 1.3;
-  margin: 0;
-}
-.portal-drawer-imovel-meta {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 11px;
-  font-weight: 600;
-  color: #0369a1;
-  padding-top: 4px;
-  border-top: 1px dashed #bae6fd;
-}
-.portal-drawer-imovel-acoes {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 4px;
-}
-.portal-drawer-imovel-btn {
-  background: #ffffff;
-  border: 1px solid #7dd3fc;
-  border-radius: 8px;
-  padding: 6px 10px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #0284c7;
-  cursor: pointer;
-  text-align: center;
-  transition: all 0.15s ease;
-}
-.portal-drawer-imovel-btn:hover {
-  background: #0080a9;
-  color: #ffffff;
-  border-color: #0080a9;
-}
-
-/* Grid de Atalhos Rápidos de 1 Toque */
-.portal-drawer-atalhos-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 10px 14px 6px;
-}
-.portal-drawer-atalho-btn {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 9px 4px;
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 10px;
-  text-decoration: none;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
-}
-.portal-drawer-atalho-btn:hover,
-.portal-drawer-atalho-btn:active {
-  background: #f0f9fc;
-  border-color: #0080a9;
-  transform: translateY(-1px);
-}
-.portal-drawer-atalho-icone {
-  font-size: 20px;
-  line-height: 1;
-}
-.portal-drawer-atalho-nome {
-  font-size: 10px;
-  font-weight: 700;
-  color: #334155;
-  text-align: center;
-  white-space: nowrap;
-}
-.portal-drawer-atalho-btn.copiado {
-  background: #dcfce7;
-  border-color: #86efac;
-}
-.portal-drawer-atalho-btn.copiado .portal-drawer-atalho-nome {
-  color: #15803d;
-}
-
-/* Estado de Busca Vazia */
-.portal-drawer-busca-vazia {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 30px 20px;
-  text-align: center;
-  color: #64748b;
-  gap: 8px;
-}
-.portal-drawer-busca-vazia strong {
-  font-size: 14px;
-  color: #1e293b;
-}
-.portal-drawer-busca-vazia p {
-  font-size: 12px;
-  margin: 0;
-  line-height: 1.4;
-}
-.portal-drawer-busca-vazia button {
-  margin-top: 8px;
-  background: #f1f5f9;
-  border: 1px solid #cbd5e1;
-  border-radius: 8px;
-  padding: 6px 14px;
-  font-size: 12px;
-  font-weight: 600;
-  color: #475569;
-  cursor: pointer;
-}
-
 .portal-drawer-secoes {
   flex: 1;
   overflow-y: auto;
@@ -1232,72 +1118,4 @@
   font-size: 11px;
   color: #94a3b8;
   text-align: center;
-}
-
-/* ==========================================================================
-   Barra Inferior Móvel e Botão Menu Canto Inferior Direito
-   ========================================================================== */
-.portal-nav-mobile {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 64px;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: #ffffff;
-  border-top: 1.5px solid #e2e8f0;
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  z-index: 990;
-  box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.08);
-  padding-left: 6px;
-  padding-right: 6px;
-}
-.portal-nav-mobile-btn {
-  background: none;
-  border: none;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  color: #64748b;
-  font-size: 11px;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 6px 8px;
-  border-radius: 8px;
-  transition: all 0.15s ease;
-  min-width: 58px;
-}
-.portal-nav-mobile-btn.ativo {
-  color: #0080a9;
-  font-weight: 800;
-}
-.portal-nav-mobile-btn:active {
-  transform: scale(0.95);
-}
-.portal-nav-mobile-icone {
-  font-size: 18px;
-  line-height: 1;
-}
-/* Botão Menu Canto Inferior Direito: Exclusivo, Destacado e Estiloso */
-.portal-nav-btn-menu {
-  background: #f0f9fc;
-  border: 1.5px solid #bae6fd;
-  border-radius: 10px;
-  color: #0080a9;
-  font-weight: 800;
-  padding: 5px 12px;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.12);
-}
-.portal-nav-btn-menu.ativo {
-  background: #0080a9;
-  border-color: #0080a9;
-  color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 128, 169, 0.3);
-}
-.portal-nav-btn-menu:active {
-  transform: scale(0.95);
 }
