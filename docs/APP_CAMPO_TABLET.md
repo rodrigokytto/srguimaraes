@@ -67,7 +67,7 @@ Feita primeiro para o celular (o app do corretor no iPhone abre a mesma tela) e 
 | Ficha em PDF | Em Enviar › Confirmados, **Ficha (PDF)** para vistoria e captação. `POST /ficha/:id` devolve um link que vence em 10 minutos, sem dado pessoal na URL. O PDF parte da versão confirmada: marca e CRECI, data, responsável, ambientes, fotos com SHA-256, assinatura e o SHA-256 da ficha. Telefone mascarado. No app Android, o PDF abre no leitor do aparelho. |
 | Painel de aparelhos | O app informa em `POST /aparelho` só as contagens da fila (pendentes, recusados, último envio, versão). Em Enviar › Equipe, o gestor vê os aparelhos com registros parados. |
 
-Fica para depois: OCR dos documentos (depende do serviço de IA no ar) e assinatura com token por WhatsApp ou e-mail (depende do texto jurídico e do canal Kytto/WAHA).
+A v5.7.0 captura documentos em imagem. A leitura local e a validação dos campos são parte da v5.7.1.
 
 ### Continuidade da jornada de campo (v5.7.1)
 
@@ -76,6 +76,8 @@ Fica para depois: OCR dos documentos (depende do serviço de IA no ar) e assinat
 - Captação, cliente e vistoria mantêm rascunhos separados por formulário e usuário, incluindo as imagens escolhidas e a assinatura desenhada da vistoria. O rascunho fica no aparelho até o usuário concluir ou descartar a ficha. O salvamento definitivo grava a ficha e as referências aos anexos em uma transação local.
 - O topo diferencia itens a enviar e a corrigir. O envio mostra o motivo da recusa. A correção reaproveita os anexos e o mesmo identificador de registro, salvo se o servidor já tiver outro conteúdo com esse identificador.
 - As cópias locais da agenda e da lista de imóveis passam a ser por usuário e perfil. Depois da atualização, abra a agenda com internet no perfil utilizado para que ela esteja disponível na próxima saída a campo.
+
+- Captação e cliente leem texto de uma página de cada vez no próprio aparelho, com o mesmo modelo em português do PWA. A primeira leitura requer que a plataforma entregue os arquivos do leitor. O corretor revisa o texto e pode aplicar sugestões aos campos vazios, sem substituir o que já digitou.
 
 **Aceite da versão assinada:** atualizar uma instalação oficial 5.4.0 sem desinstalar, com PIN e registros pendentes. No mesmo tablet, testar dois corretores, reabertura de ficha com anexos, queda de rede durante envio, correção e reenvio sem duplicidade. Comparar número da versão, pacote e certificado com o manifesto. Validar câmera, GPS, teclado e leitor de PDF em tablet ou telefone Android e o fluxo web em iPhone e iPad.
 

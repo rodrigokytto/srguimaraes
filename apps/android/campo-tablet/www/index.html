@@ -214,6 +214,20 @@
               <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
             </label>
             <div class="previas" data-previas="documentos"></div>
+            <section class="leitura-documentos" data-leitura-documentos hidden>
+              <h3>Ler documento</h3>
+              <p class="sub">A leitura acontece no aparelho. Confira o resultado antes de preencher a ficha.</p>
+              <label>Página <select class="ocr-pagina"></select></label>
+              <div class="acoes-visita">
+                <button type="button" class="botao botao-pequeno ocr-ler">Ler texto da página</button>
+                <button type="button" class="botao botao-pequeno ocr-cancelar" hidden>Cancelar leitura</button>
+              </div>
+              <p class="sub ocr-status" role="status"></p>
+              <div class="ocr-revisao" hidden>
+                <label>Texto reconhecido <textarea class="ocr-texto" rows="6"></textarea></label>
+                <div class="acoes-visita ocr-sugestoes"></div>
+              </div>
+            </section>
             <details class="mais">
               <summary>Mais detalhes (opcional)</summary>
               <div class="grade-2 grade-compacta">
@@ -240,6 +254,20 @@
               <input name="documentos" type="file" accept="image/*" capture="environment" multiple />
             </label>
             <div class="previas" data-previas="documentos"></div>
+            <section class="leitura-documentos" data-leitura-documentos hidden>
+              <h3>Ler documento</h3>
+              <p class="sub">A leitura acontece no aparelho. Confira o resultado antes de preencher a ficha.</p>
+              <label>Página <select class="ocr-pagina"></select></label>
+              <div class="acoes-visita">
+                <button type="button" class="botao botao-pequeno ocr-ler">Ler texto da página</button>
+                <button type="button" class="botao botao-pequeno ocr-cancelar" hidden>Cancelar leitura</button>
+              </div>
+              <p class="sub ocr-status" role="status"></p>
+              <div class="ocr-revisao" hidden>
+                <label>Texto reconhecido <textarea class="ocr-texto" rows="6"></textarea></label>
+                <div class="acoes-visita ocr-sugestoes"></div>
+              </div>
+            </section>
             <label class="caixa"><input type="checkbox" name="consentimentoContato" /> O cliente autorizou ser contatado pela Casa Nova sobre este pedido</label>
             <label class="caixa"><input type="checkbox" name="consentimentoGrupo" /> O cliente aceita receber ofertas das outras empresas do grupo (opcional)</label>
             <button type="submit" class="botao botao-primario botao-largo">Salvar cliente</button>

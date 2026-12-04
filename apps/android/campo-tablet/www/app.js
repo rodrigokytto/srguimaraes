@@ -36,6 +36,7 @@ import {
   validarDesfecho,
   validarVistoria,
 } from "./logica.js";
+import { ligarLeituraDocumento } from "./ocr-campo.js";
 
 export const VERSAO = "5.7.1";
 const $ = (sel) => document.querySelector(sel);
@@ -382,6 +383,7 @@ function ligarBotaoFotos(input) {
         : texto.dataset.padrao;
     input.closest(".botao-arquivo").classList.toggle("com-arquivo", n > 0 || guardadas > 0);
     desenharPrevias(input);
+    input._atualizarOcr?.();
   };
   input.addEventListener("change", () => {
     delete input._arquivosRascunho;
@@ -2030,16 +2032,22 @@ async function iniciar() {
       agendarRascunho($("#form-vistoria"));
     });
   for (const i of document.querySelectorAll('.botao-arquivo input[type="file"]')) ligarBotaoFotos(i);
+  for (const id of ["form-captacao", "form-cliente"]) {
+    const form = $(`#${id}`);
+    ligarLeituraDocumento(form, () => arquivosDoCampo(form.documentos));
+  }
   $("#status-pendencias").addEventListener("click", async () => {
     abrirAba("sincronizacao");
     if ((await atualizarPendencias()).rejeitados) $("#titulo-recusados").focus();
   });
-  for (const tipo of ["captacao", "cliente"]) {
-    $(`#atalho-${tipo}`).addEventListener("click", () => {
-      abrirAba("cadastro");
-      abrirCadastro(tipo);
-    });
-  }
+  $("#atalho-captacao").addEventListener("click", () => {
+    abrirAba("cadastro");
+    abrirCadastro("captacao");
+  });
+  $("#atalho-cliente").addEventListener("click", () => {
+    abrirAba("cadastro");
+    abrirCadastro("cliente");
+  });
   $("#botao-conta").addEventListener("click", abrirConta);
   $("#botao-fechar-conta").addEventListener("click", fecharConta);
   $("#dialogo-conta").addEventListener("click", (ev) => {

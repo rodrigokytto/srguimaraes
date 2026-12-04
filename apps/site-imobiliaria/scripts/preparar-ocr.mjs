@@ -3,6 +3,7 @@ import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync } from "
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { build } from "vite";
 
 const require = createRequire(import.meta.url),
   raiz = fileURLToPath(new URL("../", import.meta.url)),
@@ -26,6 +27,19 @@ if (
     .digest("hex") !== "c4932b937207a9514b7514d518b931a99938c02a28a5a5a553f8599ed58b7deb"
 )
   throw Error("Modelo português diferente do arquivo homologado.");
+
+// Expõe o mesmo leitor do PWA para o app de campo, sem importação de CDN.
+await build({
+  configFile: false,
+  root: raiz,
+  publicDir: false,
+  build: {
+    emptyOutDir: false,
+    outDir: destino,
+    lib: { entry: join(raiz, "src/lib/ocr-local.ts"), formats: ["es"], fileName: () => "campo.js" },
+    rollupOptions: { output: { inlineDynamicImports: true } },
+  },
+});
 
 // Garantir aliases dos vídeos 3D da Construtora e SketchUp a partir dos masters oficiais
 const pastaVideos = join(raiz, "public/videos");

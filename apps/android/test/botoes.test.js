@@ -6,6 +6,8 @@ import { describe, expect, it } from "vitest";
 const html = readFileSync(new URL("../campo-tablet/www/index.html", import.meta.url), "utf8");
 const js = readFileSync(new URL("../campo-tablet/www/app.js", import.meta.url), "utf8");
 
+const ocr = readFileSync(new URL("../campo-tablet/www/ocr-campo.js", import.meta.url), "utf8");
+
 const botoes = [...html.matchAll(/<button\b([^>]*)>/g)].map((m) => m[1]);
 const attr = (a, nome) => a.match(new RegExp(`${nome}="([^"]*)"`))?.[1];
 
@@ -20,6 +22,14 @@ describe("botões do app de campo", () => {
       if (a.includes("data-aba=")) return !js.includes('querySelectorAll("#abas .aba")');
       if (a.includes("data-ambiente=")) return !js.includes("#chips-ambiente [data-ambiente]");
       if (a.includes("data-cadastro=")) return !js.includes('querySelectorAll("[data-cadastro]")');
+      for (const acao of ["ler", "cancelar"]) {
+        if (attr(a, "class")?.split(" ").includes(`ocr-${acao}`))
+          return (
+            !js.includes("ligarLeituraDocumento(form") ||
+            !ocr.includes(`painel.querySelector(".ocr-${acao}")`) ||
+            !ocr.includes(`${acao}.addEventListener("click"`)
+          );
+      }
       const id = attr(a, "id");
       return !id || !js.includes(`$("#${id}").addEventListener("click"`);
     });

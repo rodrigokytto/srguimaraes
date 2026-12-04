@@ -21,6 +21,7 @@ import {
   validarCaptacao,
   validarCliente,
 } from "../campo-tablet/www/logica.js";
+import { sugerirCamposOcr } from "../campo-tablet/www/ocr-campo.js";
 
 describe("simulador", () => {
   const base = { valorImovel: 400_000, entrada: 80_000, taxaAnualPct: 10.5, prazoMeses: 360, sistema: "SAC" };
@@ -179,5 +180,21 @@ describe("modo offline com PIN (C05)", () => {
     expect(r.meus.map((x) => x.id)).toEqual([1]);
     expect(r.deOutros.map((x) => x.id)).toEqual([2]);
     expect(r.semAutor.map((x) => x.id)).toEqual([3]);
+  });
+});
+
+describe("sugestões revisáveis da leitura do documento", () => {
+  it("reconhece rótulos da captação e ignora identificadores sem campo", () => {
+    const texto =
+      "Nome do proprietário: Pessoa Fictícia\nEndereço do imóvel: Rua Exemplo, 10\nBairro: Centro\nCPF: 000.000.000-00";
+    expect(sugerirCamposOcr("form-captacao", texto).map(({ nome, valor }) => [nome, valor])).toEqual([
+      ["proprietarioNome", "Pessoa Fictícia"],
+      ["endereco", "Rua Exemplo, 10"],
+      ["bairro", "Centro"],
+    ]);
+    expect(sugerirCamposOcr("form-cliente", "NOME COMPLETO: Cliente Fictício")[0]).toMatchObject({
+      nome: "nome",
+      valor: "Cliente Fictício",
+    });
   });
 });
