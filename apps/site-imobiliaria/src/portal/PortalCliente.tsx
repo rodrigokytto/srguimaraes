@@ -71,6 +71,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const nomeMarca = site.marca?.nome || "Casa Nova Imóveis";
   const corPrimaria = ehGama ? "#065f46" : "#0080A9";
+  const corEscura = ehGama ? "#064e3b" : "#183e4c";
   const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
   const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
@@ -81,7 +82,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [aba, setAba] = useState<Aba>(() => lerAbaUrl(abaInicial ?? "cobrancas")),
     [ativar, setAtivar] = useState(false),
     [aviso, setAviso] = useState(""),
-    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false);
+    [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
+    [abrirAutovistoriaDireta, setAbrirAutovistoriaDireta] = useState<boolean>(
+      () => abaInicial === "vistorias" || lerAbaUrl(abaInicial ?? "cobrancas") === "vistorias",
+    );
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -309,26 +313,71 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           )}
           <div>
             <div>{site.marca.nome}</div>
-            <span>Área do Cliente</span>
+            <span>Portal & App do Cliente · Vistorias</span>
           </div>
         </Link>
-        <div className="portal-topo-usuario">
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap" }}>
+          {painel && (
+            <button
+              type="button"
+              className="portal-botao"
+              style={{
+                padding: "6px 12px",
+                fontSize: "12px",
+                fontWeight: 700,
+                backgroundColor: corPrimaria,
+                color: "#ffffff",
+              }}
+              onClick={() => {
+                setAba("vistorias");
+                setAbrirAutovistoriaDireta(true);
+              }}
+            >
+              📋 Autovistoria & Comparador
+            </button>
+          )}
+          {!emAppNativo() && (
+            <>
+              <button
+                type="button"
+                className="portal-botao secundario"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  borderColor: corPrimaria,
+                  color: corEscura,
+                }}
+                onClick={() => setMostrarPwasIphone(!mostrarPwasIphone)}
+              >
+                🍏 {mostrarPwasIphone ? "Ocultar PWAs iPhone & APK" : "PWAs iPhone & APK Android"}
+              </button>
+              <a
+                href="/downloads/CasaNovaCliente.apk"
+                download="CasaNovaCliente.apk"
+                className="portal-botao"
+                style={{
+                  padding: "6px 12px",
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  backgroundColor: corEscura,
+                  color: "#ffffff",
+                  textDecoration: "none",
+                }}
+              >
+                🤖 Baixar APK Cliente
+              </a>
+            </>
+          )}
           {painel ? (
-            <div className="portal-chip-usuario">
-              <span className="portal-avatar-letra">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</span>
-              <span className="portal-nome-usuario" title={painel.cliente.nome}>
-                {painel.cliente.nome.split(" ")[0]}
-              </span>
-              <button type="button" className="portal-btn-sair" onClick={sair} disabled={!!acao} title="Sair do portal">
+            <div>
+              <span>Olá, {painel.cliente.nome}</span>
+              <button type="button" className="portal-link" onClick={sair} disabled={!!acao}>
                 Sair
               </button>
             </div>
           ) : (
-            !emAppNativo() && (
-              <Link to="/" className="portal-link-voltar">
-                Voltar ao site
-              </Link>
-            )
+            !emAppNativo() && <Link to="/">Voltar ao site</Link>
           )}
         </div>
       </header>
@@ -520,55 +569,48 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           </section>
         ) : (
           <>
-            {aba !== "vistorias" && (
-              <>
-                <section className="portal-boas-vindas">
-                  <div>
-                    <span className="portal-sobrancelha">Seu relacionamento com a {site.marca.nome}</span>
-                    <h1>Seu portal</h1>
-                    <p>Contratos, vistorias, financeiro e atendimento em um só lugar.</p>
-                  </div>
-                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
-                    <button
-                      type="button"
-                      className="portal-botao"
-                      style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
-                      onClick={() => {
-                        setAba("vistorias");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
-                      }}
-                    >
-                      📋 Abrir Vistorias & Autovistoria
-                    </button>
-                    <button
-                      type="button"
-                      className="portal-botao secundario"
-                      disabled={!!acao}
-                      onClick={() => agir("atualizar", carregar)}
-                    >
-                      Atualizar informações
-                    </button>
-                  </div>
-                </section>
-                <div className="portal-indicadores">
-                  <article>
-                    <span>A pagar</span>
-                    <strong>{moeda(painel.totais?.aPagarCentavos || 0)}</strong>
-                    <small>Saldo das cobranças não canceladas</small>
-                  </article>
-                  <article>
-                    <span>Repasses a receber</span>
-                    <strong>{moeda(painel.totais?.repassesPendentesCentavos || 0)}</strong>
-                    <small>Valores pendentes de liquidação</small>
-                  </article>
-                  <article>
-                    <span>Seu atendimento</span>
-                    <strong>{painel.chamados.filter((c) => c.situacao !== "encerrado").length}</strong>
-                    <small>Solicitações em acompanhamento</small>
-                  </article>
-                </div>
-              </>
-            )}
+            <section className="portal-boas-vindas">
+              <div>
+                <span className="portal-sobrancelha">Seu relacionamento com a {site.marca.nome}</span>
+                <h1>Seu portal</h1>
+                <p>Contratos, vistorias, financeiro e atendimento em um só lugar.</p>
+              </div>
+              <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  className="portal-botao"
+                  style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
+                  onClick={() => setAba("vistorias")}
+                >
+                  📋 Abrir Vistorias & Autovistoria
+                </button>
+                <button
+                  type="button"
+                  className="portal-botao secundario"
+                  disabled={!!acao}
+                  onClick={() => agir("atualizar", carregar)}
+                >
+                  Atualizar informações
+                </button>
+              </div>
+            </section>
+            <div className="portal-indicadores">
+              <article>
+                <span>A pagar</span>
+                <strong>{moeda(painel.totais?.aPagarCentavos || 0)}</strong>
+                <small>Saldo das cobranças não canceladas</small>
+              </article>
+              <article>
+                <span>Repasses a receber</span>
+                <strong>{moeda(painel.totais?.repassesPendentesCentavos || 0)}</strong>
+                <small>Valores pendentes de liquidação</small>
+              </article>
+              <article>
+                <span>Seu atendimento</span>
+                <strong>{painel.chamados.filter((c) => c.situacao !== "encerrado").length}</strong>
+                <small>Solicitações em acompanhamento</small>
+              </article>
+            </div>
             <nav className="portal-abas" aria-label="Seções do portal">
               {abasDisponiveis.map(([id, nome]) => (
                 <button
@@ -579,7 +621,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     setAba(id);
                     setInstrumento(null);
                     setErro("");
-                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                 >
                   {nome}
@@ -1717,6 +1758,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             type="button"
             onClick={() => {
               setAba("vistorias");
+              setAbrirAutovistoriaDireta(true);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             style={{
@@ -1726,8 +1768,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               flexDirection: "column",
               alignItems: "center",
               gap: "2px",
-              color: aba === "vistorias" ? corPrimaria : "#64748b",
-              fontWeight: aba === "vistorias" ? 800 : 600,
+              color: aba === "vistorias" || abrirAutovistoriaDireta ? corPrimaria : "#64748b",
+              fontWeight: aba === "vistorias" || abrirAutovistoriaDireta ? 800 : 600,
               fontSize: "11px",
               cursor: "pointer",
             }}
@@ -1739,6 +1781,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             type="button"
             onClick={() => {
               setAba("cobrancas");
+              setAbrirAutovistoriaDireta(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             style={{
@@ -1761,6 +1804,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             type="button"
             onClick={() => {
               setAba("contratos");
+              setAbrirAutovistoriaDireta(false);
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
             style={{
@@ -1784,6 +1828,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               type="button"
               onClick={() => {
                 setAba("ordens_servico");
+                setAbrirAutovistoriaDireta(false);
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
               style={{
