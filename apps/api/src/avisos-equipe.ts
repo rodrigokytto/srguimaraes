@@ -1052,6 +1052,24 @@ export function criarServicoAvisos(c: {
       await enviarEmailTransacional(config.smtp, m, { abrirSmtp: c.abrirSmtp, agora });
     },
   };
+  /** Código solicitado pelo signatário, pelo canal oficial configurado na sua empresa. */
+  const whatsappTransacional = {
+    async disponivel(tenant: string, empresa: string) {
+      const waha = (await configEfetiva(tenant, empresa).catch(() => null))?.config.waha;
+      return !!waha && enderecoWahaPermitido(waha.url);
+    },
+    async enviar(tenant: string, empresa: string, telefone: string, texto: string) {
+      if (!/^55\d{10,11}$/.test(telefone)) throw Error("Número de WhatsApp inválido.");
+      const { config } = await configEfetiva(tenant, empresa);
+      if (!config.waha) throw Error("WhatsApp não configurado em Integrações.");
+      const r = await chamarWaha(tenant, empresa, "POST", "/api/sendText", {
+        session: config.waha.sessao,
+        chatId: `${telefone}@c.us`,
+        text: texto,
+      });
+      if (r.status < 200 || r.status >= 300) throw Error("O Servidor Kytto não confirmou o envio.");
+    },
+  };
   const alertas = {
     avaliar: avaliarAlertasOperacionais,
     ultimos: listarAlertasRegistrados,
@@ -1064,6 +1082,6 @@ export function criarServicoAvisos(c: {
     registrarPedidoLgpd,
     deliberarPedidoLgpd,
   };
-  return { servico, notificador, emailTransacional, alertas };
+  return { servico, notificador, emailTransacional, whatsappTransacional, alertas };
 }
 export type ServicoAvisosEquipe = ReturnType<typeof criarServicoAvisos>;

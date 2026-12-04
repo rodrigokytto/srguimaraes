@@ -629,10 +629,11 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
         const todos = await regra(() => comAssinatura().listar(ctx.tenantId, input ?? {}));
         const visiveis = await Promise.all(
           todos.map(async (env) => {
-            if (!env.origemCampo) return true;
-            if (env.criadoPor !== ctx.usuarioId && !tem(ctx, "documentos.administrar")) return false;
+            const origem = env.origemCampo ?? env.origemCaptacao;
+            if (!origem) return true;
+            if (env.origemCampo && env.criadoPor !== ctx.usuarioId && !tem(ctx, "documentos.administrar")) return false;
             try {
-              await autorizarEmpresa(ctx, env.origemCampo.empresaId);
+              await autorizarEmpresa(ctx, origem.empresaId);
               return true;
             } catch {
               return false;

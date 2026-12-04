@@ -147,9 +147,15 @@ export interface DependenciasAssinatura {
   /** Certificado ICP-Brasil da empresa para o selo final; null quando não configurado. */
   certificado?: (tenant: string) => CertificadoCarregado | null | Promise<CertificadoCarregado | null>;
   /** Envio do código por e-mail (SMTP da empresa). Sem ele, só o canal presencial funciona. */
-  enviarEmail?: (tenant: string, para: string, assunto: string, texto: string) => Promise<void>;
+  enviarEmail?: (
+    tenant: string,
+    para: string,
+    assunto: string,
+    texto: string,
+    empresa?: string | null,
+  ) => Promise<void>;
   /** Se o envio de e-mail está configurado para a empresa (SMTP). Sem isto, vale a presença de enviarEmail. */
-  emailDisponivel?: (tenant: string) => Promise<boolean>;
+  emailDisponivel?: (tenant: string, empresa?: string | null) => Promise<boolean>;
   enviarWhatsapp?: (tenant: string, empresa: string | null, telefone: string, mensagem: string) => Promise<void>;
   whatsappDisponivel?: (tenant: string, empresa: string | null) => Promise<boolean>;
   carimbarPdfFinal?: (tenant: string, hash: string) => Promise<CarimboPdfFinal | null>;
@@ -240,9 +246,9 @@ export class ServicoAssinaturas {
       return null;
     }
   }
-  async envioPorEmail(tenant: string) {
+  async envioPorEmail(tenant: string, empresa?: string | null) {
     if (!this.d.enviarEmail) return false;
-    return this.d.emailDisponivel ? this.d.emailDisponivel(tenant).catch(() => false) : true;
+    return this.d.emailDisponivel ? this.d.emailDisponivel(tenant, empresa).catch(() => false) : true;
   }
 
   async envioPorWhatsapp(tenant: string, empresa: string | null) {
@@ -327,7 +333,7 @@ export class ServicoAssinaturas {
       cpfs.add(cpf);
       if (s.canal === "email" && !emailValido(s.email ?? ""))
         throw new ErroDocumentos(`Informe um e-mail válido para ${s.nome} (o código de assinatura vai para ele).`);
-      if (s.canal === "email" && !(await this.envioPorEmail(tenant)))
+      if (s.canal === "email" && !(await this.envioPorEmail(tenant, empresaId)))
         throw new ErroDocumentos(
           "Envio de e-mail (SMTP) não configurado em Integrações: use o código entregue pelo corretor (presencial).",
         );
@@ -648,7 +654,9 @@ export class ServicoAssinaturas {
       if (s.canal === "presencial" || !destino)
         throw new ErroAssinatura("canal", "Peça o código de assinatura ao corretor que acompanha o atendimento.");
       const disponivel =
-        s.canal === "email" ? await this.envioPorEmail(tenant) : await this.envioPorWhatsapp(tenant, e.empresaId);
+        s.canal === "email"
+          ? await this.envioPorEmail(tenant, e.empresaId)
+          : await this.envioPorWhatsapp(tenant, e.empresaId);
       if (!disponivel)
         throw new ErroAssinatura("canal", "Envio de código indisponível. A equipe precisa conferir o canal.");
       if (s.enviosCodigo >= CODIGO_ENVIOS)
@@ -675,7 +683,7 @@ export class ServicoAssinaturas {
     try {
       const mensagem = `Seu código para assinar o documento é ${codigo}. Ele vale por ${CODIGO_VALIDADE_MS / 60_000} minutos. Se você não pediu, ignore esta mensagem.`;
       if (envio.canal === "email" && this.d.enviarEmail)
-        await this.d.enviarEmail(tenant, envio.destino, "Código para assinar o documento", mensagem);
+        await this.d.enviarEmail(tenant, envio.destino, "Código para assinar o documento", mensagem, envio.empresa);
       else if (envio.canal === "whatsapp" && this.d.enviarWhatsapp)
         await this.d.enviarWhatsapp(tenant, envio.empresa, envio.destino, mensagem);
       else throw new Error("canal desconectado");

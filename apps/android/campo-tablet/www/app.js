@@ -455,6 +455,7 @@ function removerArquivo(input, indice) {
 
 async function carregarBase() {
   const sessao = estado.sessao;
+  if (!sessao?.usuarioId) return;
   const cache = await dados.lerConfig(chaveDoPerfil("baseImoveis", sessao));
   if (estado.sessao === sessao) estado.base = cache?.imoveis ?? [];
 }
@@ -684,8 +685,10 @@ function mostrarVinculoVistoria(visitaId) {
 }
 
 async function restaurarRascunho(f) {
+  const usuario = meuId();
+  if (!usuario) return;
   const r = await dados.lerConfig(chaveRascunho(f.id));
-  if (!r?.d || lerFormularioRascunho(f)) return;
+  if (meuId() !== usuario || !r?.d || lerFormularioRascunho(f)) return;
   for (const n of CAMPOS_RASCUNHO[f.id]) if (r.d[n] !== undefined) restaurarCampoRascunho(f.elements[n], r.d[n]);
   if (f.id === "form-vistoria") {
     mostrarVinculoVistoria(f.visitaId.value);

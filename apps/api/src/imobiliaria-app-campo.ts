@@ -641,7 +641,7 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     if (!assinatura) return reply.code(503).send({ ok: false, erro: "Serviço de assinatura indisponível." });
     reply.header("cache-control", "no-store");
     const [email, whatsapp, envelope] = await Promise.all([
-      assinatura.envioPorEmail(c.tenant),
+      assinatura.envioPorEmail(c.tenant, c.empresa),
       assinatura.envioPorWhatsapp(c.tenant, c.empresa),
       assinatura.porFichaCampo(c.tenant, c.empresa, id),
     ]);
