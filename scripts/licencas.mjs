@@ -4,7 +4,7 @@
 // Uso: pnpm licencas
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /** Licenças aceitas. OFL-1.1 só aparece em fontes tipográficas (@fontsource). */
@@ -30,7 +30,6 @@ let falhas = 0;
 const auditadas = JSON.parse(readFileSync("docs/pesquisa/licencas-verificadas.json", "utf8"));
 
 for (const ws of workspaces) {
-  if (!existsSync(join(ws, "package.json"))) continue;
   const saida = execFileSync(bin, ["--production", "--excludePrivatePackages", "--json", "--start", ws], {
     encoding: "utf8",
     maxBuffer: 64 * 1024 * 1024,

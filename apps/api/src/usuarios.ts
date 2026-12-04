@@ -32,28 +32,6 @@ export const mudancaUsuario = z
     senha: z.string().min(12).max(200).optional(),
   })
   .strict();
-
-export const CONTAS_HOMOLOGACAO_APPLE = [
-  {
-    login: "corretor.apple@casanova.com.br",
-    nome: "Corretor Homologação (Apple Review)",
-    perfil: "corretor" as const,
-    perfis: ["corretor"],
-    perfilAtivo: "corretor",
-    senha: "CasaNova@Corretor2026!",
-    ativo: true,
-  },
-  {
-    login: "cliente.apple@casanova.com.br",
-    nome: "Cliente Homologação (Apple Review)",
-    perfil: "cliente" as const,
-    perfis: ["cliente"],
-    perfilAtivo: "cliente",
-    senha: "CasaNova@Cliente2026!",
-    ativo: true,
-  },
-] as const;
-
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
 function derivar(senha: string, sal: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) =>
@@ -174,22 +152,6 @@ export class ServicoUsuarios {
       await this.auditar(tx, "sistema", "usuario.garantido", u.id);
       return publico(u);
     });
-  }
-  async garantirUsuariosApple(tenant: string, site: string) {
-    const criados: UsuarioPublico[] = [];
-    for (const conta of CONTAS_HOMOLOGACAO_APPLE) {
-      const u = await this.garantirUsuario(tenant, site, {
-        login: conta.login,
-        nome: conta.nome,
-        perfil: conta.perfil,
-        perfis: [...conta.perfis],
-        perfilAtivo: conta.perfilAtivo,
-        senha: conta.senha,
-        ativo: conta.ativo,
-      });
-      criados.push(u);
-    }
-    return criados;
   }
   async autenticar(tenant: string, site: string, login: string, senha: string, codigo?: string) {
     const loginNorm = login.trim().toLowerCase();

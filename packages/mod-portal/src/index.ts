@@ -402,52 +402,6 @@ export class ServicoPortal {
       return publico(c);
     });
   }
-  async garantirCliente(
-    tenant: string,
-    empresa: string,
-    dados: {
-      nome: string;
-      login: string;
-      papel: "locatario" | "proprietario" | "comprador" | "cliente";
-      senha: string;
-      ativo?: boolean;
-    },
-  ) {
-    this.gravavel();
-    const loginLimpo = dados.login.trim().toLowerCase();
-    const hashDerivado = await senhaHash(dados.senha);
-    return this.repositorio.transacao(tenant, async (tx) => {
-      const lista = await tx.listar<Cliente>("cliente", empresa);
-      const existente = lista.find((c) => c.login === loginLimpo);
-      if (existente) {
-        existente.nome = dados.nome;
-        existente.papel = dados.papel;
-        existente.ativo = dados.ativo ?? true;
-        existente.senhaHash = hashDerivado;
-        delete existente.conviteHash;
-        delete existente.conviteAte;
-        delete existente.contaExcluidaEm;
-        existente.versao++;
-        await tx.salvar("cliente", existente.id, empresa, existente);
-        await this.auditar(tx, { tenant, empresa, ator: "sistema" }, "cliente.sincronizado", existente.id);
-        return publico(existente);
-      }
-      const c: Cliente = {
-        id: randomUUID(),
-        empresa,
-        nome: dados.nome,
-        login: loginLimpo,
-        papel: dados.papel,
-        ativo: dados.ativo ?? true,
-        versao: 1,
-        criadoEm: this.agora().toISOString(),
-        senhaHash: hashDerivado,
-      };
-      await tx.salvar("cliente", c.id, empresa, c);
-      await this.auditar(tx, { tenant, empresa, ator: "sistema" }, "cliente.criado", c.id);
-      return publico(c);
-    });
-  }
   async entrar(tenant: string, empresa: string, login: string, senha: string) {
     this.gravavel();
     const loginLimpo = login.trim().toLowerCase();
