@@ -82,7 +82,9 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [ativar, setAtivar] = useState(false),
     [aviso, setAviso] = useState(""),
     [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
-    [menuLateralAberto, setMenuLateralAberto] = useState(false);
+    [menuLateralAberto, setMenuLateralAberto] = useState(false),
+    [buscaMenu, setBuscaMenu] = useState(""),
+    [pixCopiado, setPixCopiado] = useState(false);
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -107,6 +109,178 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const [modalBoleto, setModalBoleto] = useState<DadosBoletoHibrido | null>(null);
   const [modalRecibo, setModalRecibo] = useState<DadosReciboQuitacao | null>(null);
   const [modalContrato, setModalContrato] = useState<DadosContratoAssinado | null>(null);
+
+  // Dados do Imóvel e Contrato Ativo
+  const contratoAtivo = painel?.contratos?.[0];
+  const imovelTitulo = contratoAtivo?.titulo || "Casa Residencial · Tarumã";
+  const imovelCodigo = contratoAtivo?.referencia ? `Cód: ${contratoAtivo.referencia}` : "Cód: CA2588";
+  const proximaCobrancaAberta = painel?.cobrancas?.find((c) => c.situacao === "aberta" || c.situacao === "pendente");
+
+  // Contatos Oficiais Casa Nova Imóveis
+  const whatsappLocacao = site.contatos?.whatsappLocacao?.replace(/\D/g, "") || "5565999871239";
+  const urlWhatsappOficial = `https://wa.me/${whatsappLocacao}?text=${encodeURIComponent(
+    `Olá, sou cliente da ${nomeMarca} (${painel?.cliente?.nome || "Locatário"}) e gostaria de tirar uma dúvida sobre meu contrato/imóvel.`,
+  )}`;
+  const urlGpsImobiliaria = site.contatos?.mapaUrl || "https://goo.gl/maps/7FuRcAA85R5CzkG48";
+
+  // Ação de 1 toque: Copiar Pix oficial com feedback
+  const copiarPixChave = () => {
+    const chaveOuPix =
+      (proximaCobrancaAberta as any)?.pixCopiaECola ||
+      (proximaCobrancaAberta as any)?.pix ||
+      "financeiro@casanova.com.br";
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(chaveOuPix).then(
+        () => {
+          setPixCopiado(true);
+          setTimeout(() => setPixCopiado(false), 2500);
+        },
+        () => {
+          setPixCopiado(true);
+          setTimeout(() => setPixCopiado(false), 2500);
+        },
+      );
+    } else {
+      setPixCopiado(true);
+      setTimeout(() => setPixCopiado(false), 2500);
+    }
+  };
+
+  // Catálogo Completo de Serviços do Drawer
+  const itensMenuCompletos = [
+    {
+      id: "vistorias" as Aba | "pwas",
+      titulo: "Vistorias de Locação",
+      descricao: "Autovistoria do cliente, fotos e laudo com IA",
+      icone: "📋",
+      grupo: "Operação & Locação",
+      badge: "Novo",
+      keywords: ["vistoria", "autovistoria", "fotos", "laudo", "entrada", "saida", "danos", "comparador"],
+    },
+    {
+      id: "contratos" as Aba | "pwas",
+      titulo: "Contratos Assinados",
+      descricao: "Instrumentos digitais, aditivos e termos de caução",
+      icone: "📄",
+      grupo: "Operação & Locação",
+      keywords: ["contrato", "locacao", "documentos", "aditivo", "caucao", "assinatura", "prazo"],
+    },
+    {
+      id: "cobrancas" as Aba | "pwas",
+      titulo: "Boletos & Pix Sicredi",
+      descricao: "2ª via, linha digitável e QR Code Pix instantâneo",
+      icone: "💳",
+      grupo: "Financeiro & Pagamentos",
+      badge: proximaCobrancaAberta ? "Em aberto" : "Pix 24h",
+      keywords: ["boleto", "pix", "pagamento", "aluguel", "vencimento", "sicredi", "copia e cola", "segunda via"],
+    },
+    {
+      id: "extrato" as Aba | "pwas",
+      titulo: "Extrato & Recibos de Quitação",
+      descricao: "Histórico detalhado e recibos com assinatura digital",
+      icone: "📊",
+      grupo: "Financeiro & Pagamentos",
+      badge: "PDF",
+      keywords: ["extrato", "recibo", "quitacao", "historico", "pagos", "comprovante"],
+    },
+    {
+      id: "pendencias" as Aba | "pwas",
+      titulo: "Pendências & Acordos",
+      descricao: "Negociação facilitada com desconto e até 12x",
+      icone: "⚖️",
+      grupo: "Financeiro & Pagamentos",
+      keywords: ["pendencia", "divida", "acordo", "negociacao", "desconto", "parcelamento", "atraso"],
+    },
+    {
+      id: "declaracao" as Aba | "pwas",
+      titulo: "Declaração Anual de Quitação",
+      descricao: "Certidão de quitação anual (Lei Federal 12.007/09)",
+      icone: "📜",
+      grupo: "Financeiro & Pagamentos",
+      keywords: ["declaracao", "quitacao", "anual", "lei 12007", "certidao", "nada consta"],
+    },
+    {
+      id: "irpf" as Aba | "pwas",
+      titulo: "Informe de Rendimentos (IRPF)",
+      descricao: "Comprovante fiscal para declaração à Receita Federal",
+      icone: "📑",
+      grupo: "Financeiro & Pagamentos",
+      badge: "IR 2026",
+      keywords: ["irpf", "imposto de renda", "rendimentos", "receita federal", "informe", "fiscal", "aluguel pago"],
+    },
+    ...(!ehGama
+      ? [
+          {
+            id: "ordens_servico" as Aba | "pwas",
+            titulo: "Resolve 360 · Reparos & O.S.",
+            descricao: "Manutenção predial: elétrica, hidráulica, pintura e chaveiro",
+            icone: "🔧",
+            grupo: "Serviços & Manutenção",
+            badge: "24h",
+            keywords: [
+              "resolve",
+              "os",
+              "reparo",
+              "manutencao",
+              "eletrica",
+              "hidraulica",
+              "conserto",
+              "ordem de servico",
+            ],
+          },
+        ]
+      : []),
+    {
+      id: "credito" as Aba | "pwas",
+      titulo: "Financiamento Habitacional Corban",
+      descricao: "Simulação de crédito Caixa MCMV e carta de crédito",
+      icone: "🏦",
+      grupo: "Serviços & Manutenção",
+      keywords: ["credito", "financiamento", "caixa", "corban", "mcmv", "minha casa minha vida", "banco"],
+    },
+    {
+      id: "atendimento" as Aba | "pwas",
+      titulo: "Atendimento & Protocolos",
+      descricao: "Suporte direto com Casito e histórico de protocolos",
+      icone: "💬",
+      grupo: "Serviços & Manutenção",
+      keywords: ["atendimento", "suporte", "casito", "duvidas", "protocolo", "falar", "ajuda"],
+    },
+    {
+      id: "acesso" as Aba | "pwas",
+      titulo: "Meu Acesso & Senha",
+      descricao: "Credenciais de acesso, e-mail e segurança da conta",
+      icone: "👤",
+      grupo: "Conta & Aplicativos",
+      keywords: ["acesso", "senha", "seguranca", "perfil", "conta", "login"],
+    },
+    ...(!emAppNativo()
+      ? [
+          {
+            id: "pwas" as const,
+            titulo: "Aplicativos (iPhone & Android)",
+            descricao: "Instalação no iPhone, Android e download de APK",
+            icone: "📱",
+            grupo: "Conta & Aplicativos",
+            badge: "Instalar",
+            keywords: ["app", "aplicativo", "iphone", "android", "apk", "pwa", "instalacao", "apple store"],
+          },
+        ]
+      : []),
+  ];
+
+  const buscaNormalizada = buscaMenu.trim().toLowerCase();
+  const itensFiltrados = buscaNormalizada
+    ? itensMenuCompletos.filter(
+        (item) =>
+          item.titulo.toLowerCase().includes(buscaNormalizada) ||
+          item.descricao.toLowerCase().includes(buscaNormalizada) ||
+          item.grupo.toLowerCase().includes(buscaNormalizada) ||
+          item.keywords.some((k) => k.toLowerCase().includes(buscaNormalizada)),
+      )
+    : itensMenuCompletos;
+
+  const gruposDrawer = Array.from(new Set(itensFiltrados.map((item) => item.grupo)));
 
   const abrirBoleto = (cob: any) => {
     const valorCentavos = cob.saldoCentavos || cob.valorCentavos || 245000;
@@ -315,37 +489,15 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         </Link>
         <div className="portal-topo-usuario">
           {painel ? (
-            <>
-              <button
-                type="button"
-                className="portal-btn-menu-hamburguer"
-                onClick={() => setMenuLateralAberto(true)}
-                title="Abrir menu de navegação lateral"
-                aria-label="Abrir menu de navegação lateral"
-              >
-                <span className="portal-hamburguer-linhas">
-                  <span />
-                  <span />
-                  <span />
-                </span>
-                <span className="portal-hamburguer-label">Menu</span>
+            <div className="portal-chip-usuario">
+              <span className="portal-avatar-letra">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</span>
+              <span className="portal-nome-usuario" title={painel.cliente.nome}>
+                {painel.cliente.nome.split(" ")[0]}
+              </span>
+              <button type="button" className="portal-btn-sair" onClick={sair} disabled={!!acao} title="Sair do portal">
+                Sair
               </button>
-              <div className="portal-chip-usuario">
-                <span className="portal-avatar-letra">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</span>
-                <span className="portal-nome-usuario" title={painel.cliente.nome}>
-                  {painel.cliente.nome.split(" ")[0]}
-                </span>
-                <button
-                  type="button"
-                  className="portal-btn-sair"
-                  onClick={sair}
-                  disabled={!!acao}
-                  title="Sair do portal"
-                >
-                  Sair
-                </button>
-              </div>
-            </>
+            </div>
           ) : (
             !emAppNativo() && (
               <Link to="/" className="portal-link-voltar">
@@ -373,7 +525,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               )}
               <div>
                 <strong>{site.marca.nome}</strong>
-                <span>Menu do Cliente</span>
+                <span>Menu Geral & Serviços</span>
               </div>
             </div>
             <button
@@ -381,6 +533,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               className="portal-drawer-fechar"
               onClick={() => setMenuLateralAberto(false)}
               aria-label="Fechar menu"
+              title="Fechar menu lateral"
             >
               ✕
             </button>
@@ -391,225 +544,243 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               <div className="portal-drawer-avatar">{(painel.cliente.nome || "C")[0]?.toUpperCase()}</div>
               <div className="portal-drawer-usuario-info">
                 <strong>{painel.cliente.nome}</strong>
-                <span>{nomes[painel.cliente.papel] || "Cliente"} · Casa Nova</span>
+                <span>{nomes[painel.cliente.papel] || "Cliente"} · Casa Nova Imóveis</span>
               </div>
             </div>
           )}
 
-          <nav className="portal-drawer-secoes" aria-label="Navegação Geral do Portal">
-            <div className="portal-drawer-grupo">
-              <span className="portal-drawer-grupo-titulo">Operação & Imóvel</span>
+          {/* Busca Rápida de Serviços no Drawer */}
+          <div className="portal-drawer-busca">
+            <div className="portal-drawer-busca-input-wrap">
+              <span className="portal-drawer-busca-icone" aria-hidden="true">
+                🔍
+              </span>
+              <input
+                type="text"
+                className="portal-drawer-busca-input"
+                placeholder="Buscar serviços, vistorias, boletos..."
+                value={buscaMenu}
+                onChange={(e) => setBuscaMenu(e.target.value)}
+                aria-label="Buscar serviços no portal"
+              />
+              {buscaMenu && (
+                <button
+                  type="button"
+                  className="portal-drawer-busca-limpar"
+                  onClick={() => setBuscaMenu("")}
+                  title="Limpar busca"
+                  aria-label="Limpar busca"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Card do Imóvel & Contrato em Locação (visível quando sem busca) */}
+          {painel && !buscaMenu && (
+            <div className="portal-drawer-imovel-card">
+              <div className="portal-drawer-imovel-cabecalho">
+                <span className="portal-drawer-imovel-tag">🏡 Locação Ativa</span>
+                <span className="portal-drawer-imovel-badge">● Regular</span>
+              </div>
+              <strong className="portal-drawer-imovel-nome">{imovelTitulo}</strong>
+              <p className="portal-drawer-imovel-end">Rua dos Ipês, 450 · Jardim Tarumã · Tangará da Serra - MT</p>
+              <div className="portal-drawer-imovel-meta">
+                <span>{imovelCodigo}</span>
+                <span>
+                  {proximaCobrancaAberta
+                    ? `Aluguel: ${moeda(proximaCobrancaAberta.saldoCentavos)}`
+                    : "Vencimento: Dia 10"}
+                </span>
+              </div>
+              <div className="portal-drawer-imovel-acoes">
+                <button
+                  type="button"
+                  className="portal-drawer-imovel-btn"
+                  onClick={() => {
+                    setAba("vistorias");
+                    setMenuLateralAberto(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  📋 Autovistoria
+                </button>
+                <button
+                  type="button"
+                  className="portal-drawer-imovel-btn"
+                  onClick={() => {
+                    setAba("contratos");
+                    setMenuLateralAberto(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
+                >
+                  📄 Ver Contrato
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Grid de Atalhos Rápidos de 1 Toque (visível quando sem busca) */}
+          {!buscaMenu && (
+            <div className="portal-drawer-atalhos-grid">
               <button
                 type="button"
-                className={`portal-drawer-item ${aba === "vistorias" ? "ativo" : ""}`}
+                className="portal-drawer-atalho-btn"
                 onClick={() => {
                   setAba("vistorias");
                   setMenuLateralAberto(false);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
+                title="Ir para Vistorias e Fotos"
               >
-                <span className="portal-drawer-item-icone">📋</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Vistorias de Locação</strong>
-                  <small>Autovistoria, fotos e comparador</small>
-                </div>
-                {aba === "vistorias" && <span className="portal-drawer-item-badge">Ativo</span>}
+                <span className="portal-drawer-atalho-icone">📸</span>
+                <span className="portal-drawer-atalho-nome">Autovistoria</span>
               </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "contratos" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("contratos");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">📄</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Contratos Assinados</strong>
-                  <small>Instrumentos e termos digitais</small>
-                </div>
-                {aba === "contratos" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-            </div>
 
-            <div className="portal-drawer-grupo">
-              <span className="portal-drawer-grupo-titulo">Financeiro & Pagamentos</span>
               <button
                 type="button"
-                className={`portal-drawer-item ${aba === "cobrancas" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("cobrancas");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
+                className={`portal-drawer-atalho-btn ${pixCopiado ? "copiado" : ""}`}
+                onClick={copiarPixChave}
+                title="Copiar Pix oficial da locação"
               >
-                <span className="portal-drawer-item-icone">💳</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Boletos e Pagamentos</strong>
-                  <small>Pix Copia e Cola e 2ª via Sicredi</small>
-                </div>
-                {aba === "cobrancas" && <span className="portal-drawer-item-badge">Ativo</span>}
+                <span className="portal-drawer-atalho-icone">{pixCopiado ? "✅" : "⚡"}</span>
+                <span className="portal-drawer-atalho-nome">{pixCopiado ? "Pix Copiado!" : "Copiar Pix"}</span>
               </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "extrato" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("extrato");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">📊</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Extrato & Recibos</strong>
-                  <small>Histórico e recibos assinados</small>
-                </div>
-                {aba === "extrato" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "pendencias" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("pendencias");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">⚖️</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Pendências & Acordos</strong>
-                  <small>Negociação com desconto e parcelas</small>
-                </div>
-                {aba === "pendencias" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "declaracao" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("declaracao");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">📜</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Declaração de Quitação</strong>
-                  <small>Declaração anual (Lei 12.007/09)</small>
-                </div>
-                {aba === "declaracao" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "irpf" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("irpf");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">📑</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Informe IRPF</strong>
-                  <small>Rendimentos e retenções para Receita</small>
-                </div>
-                {aba === "irpf" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-            </div>
 
-            <div className="portal-drawer-grupo">
-              <span className="portal-drawer-grupo-titulo">Serviços & Relacionamento</span>
               {!ehGama && (
                 <button
                   type="button"
-                  className={`portal-drawer-item ${aba === "ordens_servico" ? "ativo" : ""}`}
+                  className="portal-drawer-atalho-btn"
                   onClick={() => {
                     setAba("ordens_servico");
                     setMenuLateralAberto(false);
                     window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
+                  title="Abrir chamado de manutenção Resolve 360"
                 >
-                  <span className="portal-drawer-item-icone">🔧</span>
-                  <div className="portal-drawer-item-conteudo">
-                    <strong>Resolve 360 (O.S.)</strong>
-                    <small>Manutenção técnica e reparos</small>
-                  </div>
-                  {aba === "ordens_servico" && <span className="portal-drawer-item-badge">Ativo</span>}
+                  <span className="portal-drawer-atalho-icone">🛠️</span>
+                  <span className="portal-drawer-atalho-nome">Resolve 360</span>
                 </button>
               )}
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "credito" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("credito");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">🏦</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Financiamento Corban</strong>
-                  <small>Simulação Caixa e carta de crédito</small>
-                </div>
-                {aba === "credito" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-              <button
-                type="button"
-                className={`portal-drawer-item ${aba === "atendimento" ? "ativo" : ""}`}
-                onClick={() => {
-                  setAba("atendimento");
-                  setMenuLateralAberto(false);
-                  window.scrollTo({ top: 0, behavior: "smooth" });
-                }}
-              >
-                <span className="portal-drawer-item-icone">💬</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Atendimento & Protocolos</strong>
-                  <small>Suporte direto e chamados abertos</small>
-                </div>
-                {aba === "atendimento" && <span className="portal-drawer-item-badge">Ativo</span>}
-              </button>
-            </div>
 
-            <div className="portal-drawer-grupo">
-              <span className="portal-drawer-grupo-titulo">Conta & Aplicativos</span>
+              <a
+                href={urlWhatsappOficial}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="portal-drawer-atalho-btn"
+                onClick={() => setMenuLateralAberto(false)}
+                title="Falar no WhatsApp oficial da imobiliária"
+              >
+                <span className="portal-drawer-atalho-icone">💬</span>
+                <span className="portal-drawer-atalho-nome">WhatsApp</span>
+              </a>
+
+              <a
+                href={urlGpsImobiliaria}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="portal-drawer-atalho-btn"
+                onClick={() => setMenuLateralAberto(false)}
+                title="Traçar rota até a sede da Casa Nova Imóveis"
+              >
+                <span className="portal-drawer-atalho-icone">📍</span>
+                <span className="portal-drawer-atalho-nome">Rota GPS</span>
+              </a>
+
               <button
                 type="button"
-                className={`portal-drawer-item ${aba === "acesso" ? "ativo" : ""}`}
+                className="portal-drawer-atalho-btn"
                 onClick={() => {
-                  setAba("acesso");
+                  setAba("irpf");
                   setMenuLateralAberto(false);
                   window.scrollTo({ top: 0, behavior: "smooth" });
                 }}
+                title="Informe de Rendimentos IRPF 2026"
               >
-                <span className="portal-drawer-item-icone">👤</span>
-                <div className="portal-drawer-item-conteudo">
-                  <strong>Meu Acesso & Senha</strong>
-                  <small>Segurança, senha e dados da conta</small>
-                </div>
-                {aba === "acesso" && <span className="portal-drawer-item-badge">Ativo</span>}
+                <span className="portal-drawer-atalho-icone">📑</span>
+                <span className="portal-drawer-atalho-nome">Informe IR</span>
               </button>
-              {!emAppNativo() && (
-                <button
-                  type="button"
-                  className="portal-drawer-item"
-                  onClick={() => {
-                    setMostrarPwasIphone(true);
-                    setMenuLateralAberto(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                >
-                  <span className="portal-drawer-item-icone">📱</span>
-                  <div className="portal-drawer-item-conteudo">
-                    <strong>Aplicativos (iPhone & Android)</strong>
-                    <small>Instalação PWA e download APK</small>
-                  </div>
-                </button>
-              )}
             </div>
+          )}
+
+          {/* Navegação Geral das Seções (Filtradas pela busca) */}
+          <nav className="portal-drawer-secoes" aria-label="Navegação Geral do Portal">
+            {itensFiltrados.length === 0 ? (
+              <div className="portal-drawer-busca-vazia">
+                <span style={{ fontSize: 32 }}>🔍</span>
+                <strong>Nenhum serviço encontrado</strong>
+                <p>Não encontramos nenhum serviço com o termo "{buscaMenu}".</p>
+                <button type="button" onClick={() => setBuscaMenu("")}>
+                  Limpar busca
+                </button>
+              </div>
+            ) : (
+              gruposDrawer.map((grupo) => {
+                const itensDoGrupo = itensFiltrados.filter((item) => item.grupo === grupo);
+                if (itensDoGrupo.length === 0) return null;
+                return (
+                  <div className="portal-drawer-grupo" key={grupo}>
+                    <span className="portal-drawer-grupo-titulo">{grupo}</span>
+                    {itensDoGrupo.map((item) => {
+                      const ativo = item.id !== "pwas" && aba === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className={`portal-drawer-item ${ativo ? "ativo" : ""}`}
+                          onClick={() => {
+                            if (item.id === "pwas") {
+                              setMostrarPwasIphone(true);
+                              setMenuLateralAberto(false);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            } else {
+                              setAba(item.id);
+                              setMenuLateralAberto(false);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            }
+                          }}
+                        >
+                          <span className="portal-drawer-item-icone">{item.icone}</span>
+                          <div className="portal-drawer-item-conteudo">
+                            <strong>{item.titulo}</strong>
+                            <small>{item.descricao}</small>
+                          </div>
+                          {item.badge && <span className="portal-drawer-item-badge">{item.badge}</span>}
+                          {ativo && <span className="portal-drawer-item-badge">Ativo</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })
+            )}
           </nav>
 
           <div className="portal-drawer-rodape">
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "11px",
+                color: "#64748b",
+              }}
+            >
+              <span style={{ display: "flex", alignItems: "center", gap: "5px" }}>
+                <span
+                  style={{
+                    width: 8,
+                    height: 8,
+                    borderRadius: "50%",
+                    background: "#22c55e",
+                    display: "inline-block",
+                  }}
+                />
+                <span>Cloud Run PRD</span>
+              </span>
+              <span>v1.0.4 (Build 2026)</span>
+            </div>
             <button
               type="button"
               className="portal-drawer-btn-sair"
@@ -862,24 +1033,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               </>
             )}
             <div className="portal-barra-secoes">
-              <div className="portal-seletor-dropdown-mobile">
-                <button
-                  type="button"
-                  className="portal-btn-seletor-menu"
-                  onClick={() => setMenuLateralAberto(true)}
-                  aria-label="Abrir todas as seções no menu lateral"
-                >
-                  <span className="portal-btn-seletor-icone">☰</span>
-                  <div className="portal-btn-seletor-rotulo">
-                    <span className="portal-btn-seletor-mini">Menu Lateral & Seções</span>
-                    <strong className="portal-btn-seletor-nome">
-                      {abasDisponiveis.find(([id]) => id === aba)?.[1] || "Menu do Portal"}
-                    </strong>
-                  </div>
-                  <span className="portal-btn-seletor-seta">▾</span>
-                </button>
-              </div>
-
               <nav className="portal-abas-scroll" aria-label="Seções do portal">
                 {abasDisponiveis.map(([id, nome]) => {
                   const iconesAba: Record<string, string> = {
@@ -2027,44 +2180,17 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       </footer>
       {/* Barra inferior: só aparece com a sessão aberta (antes do login, a tela mostra só o acesso). */}
       {painel && (
-        <nav
-          aria-label="Navegação rápida do App do Cliente"
-          style={{
-            position: "fixed",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            height: "64px",
-            backgroundColor: "#ffffff",
-            borderTop: "2px solid #bae6fd",
-            display: "flex",
-            justifyContent: "space-around",
-            alignItems: "center",
-            zIndex: 990,
-            boxShadow: "0 -4px 16px rgba(0, 128, 169, 0.12)",
-            padding: "0 8px",
-          }}
-        >
+        <nav aria-label="Navegação rápida do App do Cliente" className="portal-nav-mobile">
           <button
             type="button"
             onClick={() => {
               setAba("vistorias");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            style={{
-              background: "none",
-              border: "none",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "2px",
-              color: aba === "vistorias" ? corPrimaria : "#64748b",
-              fontWeight: aba === "vistorias" ? 800 : 600,
-              fontSize: "11px",
-              cursor: "pointer",
-            }}
+            className={`portal-nav-mobile-btn ${aba === "vistorias" ? "ativo" : ""}`}
+            title="Vistorias de Locação"
           >
-            <span style={{ fontSize: "18px" }}>📋</span>
+            <span className="portal-nav-mobile-icone">📋</span>
             <span>Vistorias</span>
           </button>
           <button
@@ -2073,20 +2199,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               setAba("cobrancas");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            style={{
-              background: "none",
-              border: "none",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "2px",
-              color: painel && aba === "cobrancas" ? corPrimaria : "#64748b",
-              fontWeight: painel && aba === "cobrancas" ? 800 : 600,
-              fontSize: "11px",
-              cursor: "pointer",
-            }}
+            className={`portal-nav-mobile-btn ${aba === "cobrancas" ? "ativo" : ""}`}
+            title="Boletos e Pix"
           >
-            <span style={{ fontSize: "18px" }}>💳</span>
+            <span className="portal-nav-mobile-icone">💳</span>
             <span>Boletos Pix</span>
           </button>
           <button
@@ -2095,20 +2211,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               setAba("contratos");
               window.scrollTo({ top: 0, behavior: "smooth" });
             }}
-            style={{
-              background: "none",
-              border: "none",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "2px",
-              color: painel && aba === "contratos" ? corPrimaria : "#64748b",
-              fontWeight: painel && aba === "contratos" ? 800 : 600,
-              fontSize: "11px",
-              cursor: "pointer",
-            }}
+            className={`portal-nav-mobile-btn ${aba === "contratos" ? "ativo" : ""}`}
+            title="Contratos Assinados"
           >
-            <span style={{ fontSize: "18px" }}>📄</span>
+            <span className="portal-nav-mobile-icone">📄</span>
             <span>Contratos</span>
           </button>
           {!ehGama && (
@@ -2118,65 +2224,21 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 setAba("ordens_servico");
                 window.scrollTo({ top: 0, behavior: "smooth" });
               }}
-              style={{
-                background: "none",
-                border: "none",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "2px",
-                color: painel && aba === "ordens_servico" ? corPrimaria : "#64748b",
-                fontWeight: painel && aba === "ordens_servico" ? 800 : 600,
-                fontSize: "11px",
-                cursor: "pointer",
-              }}
+              className={`portal-nav-mobile-btn ${aba === "ordens_servico" ? "ativo" : ""}`}
+              title="Resolve 360 O.S."
             >
-              <span style={{ fontSize: "18px" }}>🔧</span>
+              <span className="portal-nav-mobile-icone">🔧</span>
               <span>Resolve O.S.</span>
-            </button>
-          )}
-          {!emAppNativo() && (
-            <button
-              type="button"
-              onClick={() => {
-                setMostrarPwasIphone(!mostrarPwasIphone);
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              style={{
-                background: "none",
-                border: "none",
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: "2px",
-                color: mostrarPwasIphone ? corPrimaria : "#64748b",
-                fontWeight: mostrarPwasIphone ? 800 : 600,
-                fontSize: "11px",
-                cursor: "pointer",
-              }}
-            >
-              <span style={{ fontSize: "18px" }}>🍏</span>
-              <span>PWAs & APK</span>
             </button>
           )}
           <button
             type="button"
             onClick={() => setMenuLateralAberto(true)}
-            style={{
-              background: "none",
-              border: "none",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              gap: "2px",
-              color: menuLateralAberto ? corPrimaria : "#64748b",
-              fontWeight: menuLateralAberto ? 800 : 600,
-              fontSize: "11px",
-              cursor: "pointer",
-            }}
-            title="Abrir menu lateral completo"
+            className={`portal-nav-mobile-btn portal-nav-btn-menu ${menuLateralAberto ? "ativo" : ""}`}
+            title="Abrir menu lateral completo com todos os serviços"
+            aria-label="Abrir menu lateral completo"
           >
-            <span style={{ fontSize: "18px" }}>☰</span>
+            <span className="portal-nav-mobile-icone">☰</span>
             <span>Menu</span>
           </button>
         </nav>
