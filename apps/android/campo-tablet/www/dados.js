@@ -24,22 +24,34 @@ function abrir() {
   return conexao;
 }
 
-async function operar(loja, modo, fazer) {
+async function transacionar(lojas, modo, fazer) {
   const db = await abrir();
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(loja, modo);
-    const pedido = fazer(tx.objectStore(loja));
+    const tx = db.transaction(lojas, modo);
+    const pedido = fazer(tx);
     tx.oncomplete = () => resolve(pedido instanceof IDBRequest ? pedido.result : undefined);
     tx.onerror = () => reject(tx.error);
     tx.onabort = () => reject(tx.error ?? new Error("Gravação cancelada (espaço cheio?)."));
   });
 }
 
-/** Grava o registro como pendente de sincronização. */
-export const guardarRegistro = (registro) =>
-  operar("registros", "readwrite", (s) =>
-    s.put({ ...registro, situacao: "pendente", motivo: null, sincronizadoEm: null }),
-  );
+const operar = (loja, modo, fazer) => transacionar(loja, modo, (tx) => fazer(tx.objectStore(loja)));
+
+/** Grava a ficha, os anexos e a remoção do rascunho na mesma transação. */
+export const guardarRegistro = (registro, { anexos = [], substitui, rascunho } = {}) =>
+  transacionar(["registros", "anexos", "config"], "readwrite", (tx) => {
+    const registros = tx.objectStore("registros");
+    const fotos = tx.objectStore("anexos");
+    for (const a of anexos) {
+      const pedido = fotos.get(a.sha256);
+      pedido.onsuccess = () => {
+        if (!pedido.result) fotos.add({ ...a, usuarioId: registro.usuarioId, enviada: false });
+      };
+    }
+    registros.put({ ...registro, situacao: "pendente", motivo: null, sincronizadoEm: null });
+    if (substitui) registros.delete(substitui);
+    if (rascunho) tx.objectStore("config").delete(rascunho);
+  });
 
 export const atualizarRegistro = (registro) => operar("registros", "readwrite", (s) => s.put(registro));
 

@@ -79,6 +79,7 @@ const conteudos = {
   checkin: z
     .object({
       visitaId: texto(80).nullable(),
+      imovelCodigo: obrigatorio(40).nullable().optional(),
       referencia: obrigatorio(160),
       posicao,
       observacao: texto(500),

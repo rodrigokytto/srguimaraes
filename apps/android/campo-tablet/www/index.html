@@ -19,7 +19,7 @@
         <div class="marca-texto"><strong>Casa Nova</strong> <span class="marca-sub">Campo</span></div>
       </div>
       <div class="topo-acoes" id="topo-acoes" hidden>
-        <button type="button" id="status-pendencias" class="selo selo-neutro" aria-label="Ver o que falta enviar">
+        <button type="button" id="status-pendencias" class="selo selo-neutro">
           0 pendentes
         </button>
         <button type="button" class="botao-conta" id="botao-conta" aria-haspopup="dialog" aria-label="Minha conta">
@@ -91,6 +91,13 @@
             <button type="button" class="botao botao-pequeno" id="botao-atualizar-agenda">Atualizar</button>
           </div>
           <p class="sub" id="agenda-origem">Agenda da plataforma.</p>
+          <div id="agenda-vazia" class="cartao" hidden>
+            <h3>Nenhuma visita agendada para você</h3>
+            <div class="acoes-visita">
+              <button type="button" class="botao botao-pequeno botao-primario" id="atalho-captacao">Nova captação</button>
+              <button type="button" class="botao botao-pequeno" id="atalho-cliente">Novo cliente</button>
+            </div>
+          </div>
           <div class="agenda-layout">
             <ul class="lista lista-cartoes" id="lista-visitas"></ul>
             <!-- Em tela larga deitada: detalhe da visita escolhida ao lado da lista. -->
@@ -103,6 +110,7 @@
               <label>Referência (código do imóvel ou endereço)
                 <input name="referencia" required maxlength="160" autocomplete="off" data-busca-imovel="sug-checkin" />
               </label>
+              <input type="hidden" name="imovelCodigo" />
               <ul class="sugestoes" id="sug-checkin" hidden></ul>
               <label>Observação (opcional) <textarea name="observacao" maxlength="500" rows="2"></textarea></label>
               <button type="submit" class="botao botao-primario botao-largo">Fazer check-in com GPS</button>
@@ -273,9 +281,9 @@
               <thead><tr><th>Tipo</th><th>A enviar</th><th>Enviados</th><th>Recusados</th></tr></thead>
               <tbody id="sinc-tabela"></tbody>
             </table>
-            <h3>Na fila</h3>
+            <h3>Salvos no aparelho, aguardando envio</h3>
             <ul class="lista" id="sinc-fila"></ul>
-            <h3>Recusados pela plataforma</h3>
+            <h3 id="titulo-recusados" tabindex="-1">Recusados pela plataforma</h3>
             <p class="sub">Use Corrigir para ajustar e reenviar o mesmo registro, com as fotos.</p>
             <ul class="lista" id="sinc-recusados"></ul>
             <h3>Confirmados pela plataforma</h3>

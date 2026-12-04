@@ -29,6 +29,7 @@ import {
   separarFotos,
   separarPorAutor,
   simular,
+  statusFila,
   TIPOS_REGISTRO,
   validarCaptacao,
   validarCliente,
@@ -36,12 +37,14 @@ import {
   validarVistoria,
 } from "./logica.js";
 
-export const VERSAO = "5.7.0";
+export const VERSAO = "5.7.1";
 const $ = (sel) => document.querySelector(sel);
 const estado = {
   sessao: null,
   online: false,
   sincronizando: false,
+  gravacoes: 0,
+  trocandoConta: false,
   ultimaSinc: null,
   precisaRetentar: false,
   editando: null,
@@ -143,7 +146,7 @@ function reduzirFotoDeCanvas(c) {
 }
 
 async function lerFotos(input, maximo = 6) {
-  const arquivos = [...(input.files ?? [])];
+  const arquivos = arquivosDoCampo(input);
   if (arquivos.length > maximo) throw new Error(`No máximo ${maximo} fotos.`);
   const fotos = [];
   for (const a of arquivos) fotos.push(await reduzirFoto(a));
@@ -309,8 +312,8 @@ async function mostrarTelas() {
   await atualizarPendencias();
   await desenharCheckins();
   await carregarBase();
-  await desenharAgenda();
   await restaurarRascunhos();
+  await desenharAgenda();
   atualizarBase().then(() => informarAparelho());
 }
 
@@ -328,7 +331,11 @@ function abrirAba(nome) {
     desenharSincronizacao();
     if (ehGestor(estado.sessao?.permissoes)) desenharEquipe();
   }
-  if (nome === "rota") desenharCheckins();
+  if (nome === "rota") {
+    desenharCheckins();
+    desenharVisitas();
+  }
+  gravarRascunhosPendentes().catch(relatarFalhaRascunho);
 }
 
 function abrirCadastro(qual) {
@@ -339,6 +346,7 @@ function abrirCadastro(qual) {
   }
   $("#form-captacao").hidden = qual !== "captacao";
   $("#form-cliente").hidden = qual !== "cliente";
+  gravarRascunhosPendentes().catch(relatarFalhaRascunho);
 }
 
 // ---------- conta (nome, perfil, versão e sair) ----------
@@ -359,11 +367,13 @@ function fecharConta() {
 
 // ---------- botão de fotos: mostra quantas foram escolhidas ----------
 
+const arquivosDoCampo = (input) => input._arquivosRascunho ?? [...(input.files ?? [])];
+
 function ligarBotaoFotos(input) {
   const texto = input.closest(".botao-arquivo")?.querySelector(".botao-arquivo-texto");
   if (!texto) return;
   const atualizar = () => {
-    const n = input.files?.length ?? 0;
+    const n = arquivosDoCampo(input).length;
     const guardadas = input.dataset.fotos ? JSON.parse(input.dataset.fotos).length : 0;
     texto.textContent = n
       ? `📷 ${n} foto${n === 1 ? "" : "s"} escolhida${n === 1 ? "" : "s"} (toque para trocar)`
@@ -373,8 +383,15 @@ function ligarBotaoFotos(input) {
     input.closest(".botao-arquivo").classList.toggle("com-arquivo", n > 0 || guardadas > 0);
     desenharPrevias(input);
   };
-  input.addEventListener("change", atualizar);
-  input.form?.addEventListener("reset", () => setTimeout(atualizar, 0));
+  input.addEventListener("change", () => {
+    delete input._arquivosRascunho;
+    atualizar();
+    agendarRascunho(input.form, { imediato: true });
+  });
+  input.form?.addEventListener("reset", () => {
+    delete input._arquivosRascunho;
+    setTimeout(atualizar, 0);
+  });
   input._atualizar = atualizar;
 }
 
@@ -385,7 +402,7 @@ async function desenharPrevias(input) {
   for (const u of caixa._urls ?? []) URL.revokeObjectURL(u);
   caixa._urls = [];
   const itens = [];
-  const novas = [...(input.files ?? [])];
+  const novas = arquivosDoCampo(input);
   if (novas.length) {
     for (const [i, a] of novas.entries()) {
       const url = URL.createObjectURL(a);
@@ -426,25 +443,28 @@ async function desenharPrevias(input) {
 }
 
 function removerArquivo(input, indice) {
-  const dt = new DataTransfer();
-  for (const [k, f] of [...input.files].entries()) if (k !== indice) dt.items.add(f);
-  input.files = dt.files;
-  input.dispatchEvent(new Event("change"));
+  input._arquivosRascunho = arquivosDoCampo(input).filter((_, i) => i !== indice);
+  input.value = "";
+  input._atualizar?.();
+  agendarRascunho(input.form, { imediato: true });
 }
 
 // ---------- base da imobiliária: busca de imóvel (funciona sem internet) ----------
 
 async function carregarBase() {
-  estado.base = (await dados.lerConfig("baseImoveis"))?.imoveis ?? [];
+  const sessao = estado.sessao;
+  const cache = await dados.lerConfig(chaveDoPerfil("baseImoveis", sessao));
+  if (estado.sessao === sessao) estado.base = cache?.imoveis ?? [];
 }
 
 async function atualizarBase() {
-  if (!estado.sessao?.token) return;
+  const sessao = estado.sessao;
+  if (!sessao?.token) return;
   try {
-    const r = await api.base(estado.sessao.token);
+    const r = await api.base(sessao.token);
     if (Array.isArray(r.imoveis)) {
-      estado.base = r.imoveis;
-      await dados.gravarConfig("baseImoveis", { em: r.atualizadoEm, imoveis: r.imoveis });
+      await dados.gravarConfig(chaveDoPerfil("baseImoveis", sessao), { em: r.atualizadoEm, imoveis: r.imoveis });
+      if (estado.sessao === sessao) estado.base = r.imoveis;
     }
   } catch {
     /* sem rede: fica a base guardada */
@@ -459,6 +479,10 @@ function ligarBuscaImovel(input) {
   };
   input.addEventListener("input", () => {
     if (form.imovelCodigo) form.imovelCodigo.value = "";
+    if (form.visitaId?.value) {
+      form.visitaId.value = "";
+      mostrarVinculoVistoria("");
+    }
     const achados = buscarImoveis(estado.base, input.value);
     lista.replaceChildren(
       ...achados.map((i) =>
@@ -542,7 +566,7 @@ async function conferirDuplicidade(tipo) {
   aviso.hidden = false;
 }
 
-// ---------- rascunho automático (sem fotos) ----------
+// ---------- rascunho por usuário e formulário ----------
 
 const CAMPOS_RASCUNHO = {
   "form-captacao": [
@@ -556,86 +580,164 @@ const CAMPOS_RASCUNHO = {
     "quartos",
     "areaM2",
     "observacoes",
+    "registrarPosicao",
+    "autorizacaoProprietario",
+    "fotos",
+    "documentos",
   ],
-  "form-cliente": ["nome", "telefone", "interesse"],
-  "form-vistoria": ["tipo", "imovelReferencia", "imovelCodigo", "visitaId", "acompanhanteNome"],
-};
-const TEXTO_RASCUNHO = {
-  "form-captacao": ["proprietarioNome", "proprietarioTelefone", "endereco", "bairro", "observacoes"],
-  "form-cliente": ["nome", "telefone", "interesse"],
-  "form-vistoria": ["imovelReferencia", "acompanhanteNome"],
+  "form-cliente": ["nome", "telefone", "interesse", "consentimentoContato", "consentimentoGrupo", "documentos"],
+  "form-vistoria": ["tipo", "imovelReferencia", "imovelCodigo", "visitaId", "acompanhanteNome", "registrarPosicao"],
 };
 const chaveRascunho = (id) => chaveDoUsuario(`rascunho:${id}`);
+const timersRascunho = new Map();
+
+function valorRascunho(campo) {
+  if (campo.type === "file") return arquivosDoCampo(campo);
+  if (campo.type === "checkbox") return campo.checked;
+  return campo.value;
+}
+
+function campoAlterado(campo, valor) {
+  if (campo.type === "file") return valor.length > 0;
+  if (campo.type === "checkbox") return valor !== campo.defaultChecked;
+  if (campo.tagName === "SELECT")
+    return valor !== ([...campo.options].find((o) => o.defaultSelected) ?? campo.options[0])?.value;
+  return !!valor.trim();
+}
 
 function lerFormularioRascunho(f) {
   const d = {};
-  for (const n of CAMPOS_RASCUNHO[f.id]) d[n] = f.elements[n]?.value ?? "";
-  if (f.id === "form-vistoria")
+  for (const n of CAMPOS_RASCUNHO[f.id]) d[n] = valorRascunho(f.elements[n]);
+  let alterado = CAMPOS_RASCUNHO[f.id].some((n) => campoAlterado(f.elements[n], d[n]));
+  if (f.id === "form-vistoria") {
     d.ambientes = [...f.querySelectorAll("fieldset.ambiente")].map((fs) => ({
       nome: fs.querySelector('[name="amb-nome"]').value,
       estado: fs.querySelector('[name="amb-estado"]').value,
       observacao: fs.querySelector('[name="amb-obs"]').value,
+      fotos: arquivosDoCampo(fs.querySelector('[name="amb-fotos"]')),
     }));
-  const temTexto =
-    TEXTO_RASCUNHO[f.id].some((n) => (d[n] ?? "").trim()) || (d.ambientes ?? []).some((a) => a.observacao.trim());
-  return temTexto ? d : null;
+    d.assinatura = imagemAssinatura();
+    const primeiro = d.ambientes[0];
+    alterado ||=
+      !!d.assinatura ||
+      d.ambientes.length !== 1 ||
+      primeiro.nome !== "Sala" ||
+      primeiro.estado !== "bom" ||
+      !!primeiro.observacao.trim() ||
+      primeiro.fotos.length > 0;
+  }
+  return alterado ? d : null;
 }
 
-let timerRascunho;
-function agendarRascunho(f) {
-  if (!meuId() || estado.editando) return;
-  clearTimeout(timerRascunho);
-  timerRascunho = setTimeout(async () => {
-    const d = lerFormularioRascunho(f);
-    if (d) await dados.gravarConfig(chaveRascunho(f.id), { em: new Date().toISOString(), d });
-    else await dados.apagarConfig(chaveRascunho(f.id));
-  }, 500);
+function limparTimerRascunho(f) {
+  clearTimeout(timersRascunho.get(f));
+  timersRascunho.delete(f);
+}
+
+function persistirRascunho(f) {
+  limparTimerRascunho(f);
+  const chave = chaveRascunho(f.id);
+  const d = lerFormularioRascunho(f);
+  return d ? dados.gravarConfig(chave, { em: new Date().toISOString(), d }) : dados.apagarConfig(chave);
+}
+
+function relatarFalhaRascunho(e) {
+  avisar(`Rascunho não gravado neste aparelho. Mantenha o app aberto e tente salvar novamente. ${e.message}`, "erro");
+}
+
+function agendarRascunho(f, { imediato = false } = {}) {
+  if (!meuId() || !CAMPOS_RASCUNHO[f?.id] || formularioEmCorrecao(f)) return;
+  limparTimerRascunho(f);
+  if (imediato) persistirRascunho(f).catch(relatarFalhaRascunho);
+  else
+    timersRascunho.set(
+      f,
+      setTimeout(() => persistirRascunho(f).catch(relatarFalhaRascunho), 350),
+    );
+}
+
+function gravarRascunhosPendentes() {
+  return Promise.all([...timersRascunho.keys()].map(persistirRascunho));
 }
 
 async function apagarRascunho(f) {
-  clearTimeout(timerRascunho);
+  limparTimerRascunho(f);
   await dados.apagarConfig(chaveRascunho(f.id));
   f.querySelector(".aviso-rascunho")?.remove();
 }
 
-/** Ao entrar: devolve ao formulário o que ficou digitado (fotos e assinatura precisam ser refeitas). */
-async function restaurarRascunhos() {
-  for (const id of Object.keys(CAMPOS_RASCUNHO)) {
-    const f = $(`#${id}`);
-    f.querySelector(".aviso-rascunho")?.remove();
-    const r = await dados.lerConfig(chaveRascunho(id));
-    if (!r?.d || lerFormularioRascunho(f)) continue;
-    for (const n of CAMPOS_RASCUNHO[id]) if (f.elements[n] && r.d[n] !== undefined) f.elements[n].value = r.d[n];
-    if (id === "form-vistoria" && r.d.ambientes?.length) {
+function restaurarCampoRascunho(campo, valor) {
+  if (campo.type === "file") {
+    campo._arquivosRascunho = valor;
+    campo._atualizar?.();
+  } else if (campo.type === "checkbox") campo.checked = valor;
+  else campo.value = valor;
+}
+
+function mostrarVinculoVistoria(visitaId) {
+  const vinc = $("#vinculo-vistoria");
+  const visita = estado.visitas?.find((v) => v.id === visitaId);
+  vinc.hidden = !visitaId;
+  vinc.textContent = visita ? `Vinculada à visita de ${quandoVisita(visita)}.` : "Vinculada à visita da agenda.";
+}
+
+async function restaurarRascunho(f) {
+  const r = await dados.lerConfig(chaveRascunho(f.id));
+  if (!r?.d || lerFormularioRascunho(f)) return;
+  for (const n of CAMPOS_RASCUNHO[f.id]) if (r.d[n] !== undefined) restaurarCampoRascunho(f.elements[n], r.d[n]);
+  if (f.id === "form-vistoria") {
+    mostrarVinculoVistoria(f.visitaId.value);
+    if (Array.isArray(r.d.ambientes)) {
       $("#ambientes").replaceChildren();
       for (const a of r.d.ambientes) {
         const b = adicionarAmbiente(a.nome, { focar: false });
+        b.querySelector('[name="amb-nome"]').value = a.nome;
         b.querySelector('[name="amb-estado"]').value = a.estado;
         b.querySelector('[name="amb-obs"]').value = a.observacao;
+        restaurarCampoRascunho(b.querySelector('[name="amb-fotos"]'), a.fotos ?? []);
       }
     }
-    const aviso = el(
+    if (r.d.assinatura) {
+      f.querySelector("details").open = true;
+      await restaurarAssinatura(r.d.assinatura);
+    }
+  }
+  f.querySelector(".aviso-rascunho")?.remove();
+  f.querySelector("h2").after(
+    el(
       "p",
       { class: "aviso-faixa aviso-rascunho", role: "status" },
-      `Rascunho de ${dataHora(r.em)} recuperado. Fotos e assinatura precisam ser feitas de novo. `,
+      `Rascunho de ${dataHora(r.em)} recuperado. `,
       el("button", {
         type: "button",
         class: "botao botao-pequeno",
         texto: "Descartar rascunho",
         onclick: async () => {
           await apagarRascunho(f);
-          f.reset();
-          if (id === "form-vistoria") {
-            $("#ambientes").replaceChildren();
-            adicionarAmbiente("Sala", { focar: false });
-            $("#vinculo-vistoria").hidden = true;
-          }
+          limparFormulario(f);
         },
       }),
-    );
-    f.querySelector("h2").after(aviso);
+    ),
+  );
+}
+
+async function restaurarRascunhos() {
+  for (const id of Object.keys(CAMPOS_RASCUNHO)) await restaurarRascunho($(`#${id}`));
+}
+
+function limparFormulario(f) {
+  f.reset();
+  if (f.id === "form-vistoria") {
+    f.imovelCodigo.value = "";
+    f.visitaId.value = "";
+    mostrarVinculoVistoria("");
+    $("#ambientes").replaceChildren();
+    adicionarAmbiente("Sala", { focar: false });
+    limparAssinatura();
   }
 }
+
+const formularioEmCorrecao = (f) => f?.id === `form-${estado.editando?.tipo}`;
 
 // ---------- ficha em PDF e situação do aparelho ----------
 
@@ -694,39 +796,46 @@ async function conferirConexao(tentativas = 2) {
 
 const meuId = () => estado.sessao?.usuarioId ?? null;
 const chaveDoUsuario = (base) => `${base}:${meuId()}`;
+const chaveDoPerfil = (base, sessao) => `${base}:${sessao?.usuarioId}:${sessao?.perfil}`;
 async function meusRegistros() {
   return doUsuario(await dados.listarRegistros(), meuId());
 }
 
 async function atualizarPendencias() {
   const r = resumoFila(await meusRegistros());
+  const { texto, emAberto } = statusFila(r);
   const selo = $("#status-pendencias");
-  selo.textContent = r.pendentes === 0 ? "Tudo enviado" : `${r.pendentes} pendente${r.pendentes === 1 ? "" : "s"}`;
-  selo.className = `selo ${r.pendentes === 0 ? "selo-ok" : "selo-alerta"}`;
+  selo.textContent = texto;
+  selo.className = `selo ${emAberto ? "selo-alerta" : "selo-ok"}`;
   const contador = $("#contador-pendentes");
-  contador.textContent = String(r.pendentes);
-  contador.hidden = r.pendentes === 0;
+  contador.textContent = String(emAberto);
+  contador.hidden = emAberto === 0;
   return r;
 }
 
 // ---------- gravação local ----------
 
 /** Grava no aparelho com as fotos à parte. Na correção de um recusado, o registro mantém o mesmo id. */
-async function salvarLocal(tipo, conteudoBruto, rotulo) {
-  if (!meuId()) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
-  const { conteudo, anexos } = await separarFotos(conteudoBruto);
-  for (const a of anexos) await dados.guardarAnexo({ ...a, usuarioId: meuId() });
+async function salvarLocal(tipo, conteudoBruto, rotulo, formulario) {
+  const sessao = estado.sessao;
+  if (!sessao?.usuarioId) throw new Error("Entre com seu usuário (ou PIN) antes de registrar.");
   const ed = estado.editando?.tipo === tipo ? estado.editando : null;
+  const { conteudo, anexos } = await separarFotos(conteudoBruto);
   const registro = ed
     ? await novoRegistro(tipo, conteudo, new Date(ed.criadoEm), ed.mesmoId ? ed.id : undefined)
     : await novoRegistro(tipo, conteudo);
-  if (ed && !ed.mesmoId) await dados.removerRegistro(ed.id);
-  await dados.guardarRegistro({
-    ...registro,
-    rotulo,
-    usuarioId: meuId(),
-    corrigidoEm: ed ? new Date().toISOString() : null,
-  });
+  if (estado.sessao !== sessao) throw new Error("A sessão mudou. Volte à sua conta antes de salvar.");
+  const rascunho = formulario && !ed ? chaveRascunho(formulario.id) : undefined;
+  if (rascunho) limparTimerRascunho(formulario);
+  try {
+    await dados.guardarRegistro(
+      { ...registro, rotulo, usuarioId: sessao.usuarioId, corrigidoEm: ed ? new Date().toISOString() : null },
+      { anexos, substitui: ed && !ed.mesmoId ? ed.id : undefined, rascunho },
+    );
+  } catch (e) {
+    if (rascunho) agendarRascunho(formulario);
+    throw e;
+  }
   if (ed) encerrarCorrecao();
   await atualizarPendencias();
   return { registro, corrigido: !!ed };
@@ -784,7 +893,7 @@ async function limparFotosEnviadas() {
  * sem aviso quando não há o que contar (volta da internet, nova tentativa).
  */
 async function sincronizarAgora({ automatico = false } = {}) {
-  if (estado.sincronizando) return;
+  if (estado.sincronizando || estado.trocandoConta) return;
   if (!estado.sessao?.token || estado.sessao?.expirada) {
     if (!automatico)
       avisar(
@@ -958,9 +1067,10 @@ async function desenharSincronizacao() {
   );
   const ultima = estado.ultimaSinc ?? (await dados.lerConfig(chaveDoUsuario("ultimaSinc")));
   const deOutros = todos.filter((x) => x.situacao === "pendente" && x.usuarioId && x.usuarioId !== meuId()).length;
-  $("#sinc-situacao").textContent = `${r.pendentes} para enviar. Último envio: ${dataHora(ultima)}. ${
-    estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
-  }${deOutros ? ` ${deOutros} registro(s) de outra pessoa aguardam o login dela.` : ""}`;
+  $("#sinc-situacao").textContent =
+    `${r.pendentes} para enviar e ${r.rejeitados} para corrigir. Último envio: ${dataHora(ultima)}. ${
+      estado.online ? "Plataforma conectada." : "Sem conexão com a plataforma agora."
+    }${deOutros ? ` ${deOutros} registro(s) de outra pessoa aguardam o login dela.` : ""}`;
 
   // Fila: o que ainda não foi confirmado, com o motivo (fotos, rede, sem confirmação).
   const fila = meus.filter((x) => x.situacao === "pendente").sort((a, b) => b.criadoEm.localeCompare(a.criadoEm));
@@ -1065,6 +1175,16 @@ async function corrigir(x) {
     return;
   }
   // Se a recusa foi por id repetido com outro conteúdo, a correção vai com id novo.
+  if (estado.editando) {
+    avisar("Conclua ou cancele a correção aberta.", "alerta");
+    return;
+  }
+  const alvo = $(`#form-${x.tipo}`);
+  if (CAMPOS_RASCUNHO[alvo?.id] && timersRascunho.has(alvo)) await persistirRascunho(alvo);
+  if (CAMPOS_RASCUNHO[alvo?.id]) {
+    alvo.querySelector(".aviso-rascunho")?.remove();
+    limparFormulario(alvo);
+  }
   estado.editando = {
     id: x.id,
     tipo: x.tipo,
@@ -1121,6 +1241,8 @@ async function corrigir(x) {
       fotosGuardadas(bloco.querySelector('[name="amb-fotos"]'), a.fotos);
     }
     $("#aviso-assinatura-guardada").hidden = !estado.editando.assinatura;
+  } else if (x.tipo === "desfecho") {
+    preencherDesfecho(c, x.rotulo);
   }
   avisar("Corrija o que a plataforma apontou e salve. As fotos guardadas continuam no registro.", "alerta", 10000);
 }
@@ -1137,15 +1259,16 @@ function encerrarCorrecao() {
 
 /** Fotos do campo: as escolhidas agora ou, na correção, as que já estavam guardadas. */
 async function fotosDoCampo(input, maximo = 6) {
-  if (input.files?.length) return lerFotos(input, maximo);
+  if (arquivosDoCampo(input).length) return lerFotos(input, maximo);
   return input.dataset.fotos ? JSON.parse(input.dataset.fotos) : [];
 }
 
 /** Evita duplo toque em Salvar e mantém o formulário preenchido se a gravação falhar. */
 async function comTrava(form, listaErros, acao) {
   const botao = form.querySelector('button[type="submit"]');
-  if (botao.disabled) return;
+  if (botao.disabled || estado.trocandoConta) return;
   const rotulo = botao.textContent;
+  estado.gravacoes++;
   botao.disabled = true;
   botao.textContent = "Salvando…";
   try {
@@ -1155,6 +1278,7 @@ async function comTrava(form, listaErros, acao) {
       `Não foi possível salvar: ${e.message} Os dados continuam no formulário; tente de novo.`,
     ]);
   } finally {
+    estado.gravacoes--;
     botao.disabled = false;
     botao.textContent = rotulo;
   }
@@ -1162,7 +1286,18 @@ async function comTrava(form, listaErros, acao) {
 
 // ---------- rota e check-in ----------
 
-async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
+async function fazerCheckin({ visitaId = null, imovelCodigo = null, referencia, observacao = "" }) {
+  const sessao = estado.sessao;
+  if (!sessao?.usuarioId || estado.checkinEmCurso || estado.trocandoConta) return false;
+  estado.checkinEmCurso = true;
+  try {
+    return await registrarCheckin({ sessao, visitaId, imovelCodigo, referencia, observacao });
+  } finally {
+    estado.checkinEmCurso = false;
+  }
+}
+
+async function registrarCheckin({ sessao, visitaId, imovelCodigo, referencia, observacao }) {
   avisar("Lendo o GPS…");
   let posicao;
   try {
@@ -1176,8 +1311,9 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
     avisar(`Check-in não registrado: ${av.aviso}`, "erro");
     return false;
   }
+  if (estado.sessao !== sessao) return false;
   try {
-    await salvarLocal("checkin", { visitaId, referencia, posicao, observacao }, referencia);
+    await salvarLocal("checkin", { visitaId, imovelCodigo, referencia, posicao, observacao }, referencia);
   } catch (e) {
     avisar(`Check-in não salvo: ${e.message} Tente de novo.`, "erro");
     return false;
@@ -1193,22 +1329,26 @@ async function fazerCheckin({ visitaId = null, referencia, observacao = "" }) {
 }
 
 async function desenharAgenda() {
-  // Agenda guardada por usuário: no aparelho compartilhado, ninguém vê a agenda do outro.
-  let visitas = (await dados.lerConfig(chaveDoUsuario("agenda"))) ?? null;
-  let origem = "Agenda guardada no aparelho.";
+  const sessao = estado.sessao;
+  if (!sessao?.usuarioId) return;
+  const chave = chaveDoPerfil("agenda", sessao);
+  let cache = await dados.lerConfig(chave);
+  // O cache anterior era por usuário, sem perfil. Não o reutilizar com o perfil de corretor.
+  let origem;
   try {
-    if (!estado.sessao?.token) throw new Error("sem login de rede");
-    const r = await api.agenda(estado.sessao.token);
-    visitas = r.visitas;
-    await dados.gravarConfig(chaveDoUsuario("agenda"), visitas);
-    await dados.gravarConfig(chaveDoUsuario("agendaEm"), new Date().toISOString());
-    origem = `Agenda da plataforma, atualizada ${dataHora(new Date().toISOString())}.`;
+    if (!sessao.token) throw new Error("sem login de rede");
+    const r = await api.agenda(sessao.token);
+    if (!Array.isArray(r.visitas)) throw new Error("resposta da agenda inválida");
+    cache = { visitas: r.visitas, em: new Date().toISOString() };
+    await dados.gravarConfig(chave, cache);
+    origem = `Agenda da plataforma, atualizada ${dataHora(cache.em)}.`;
   } catch (e) {
-    const em = await dados.lerConfig(chaveDoUsuario("agendaEm"));
-    origem = visitas
-      ? `Sem conexão: mostrando a agenda guardada em ${dataHora(em)}.`
+    origem = cache
+      ? `Sem conexão: mostrando a agenda guardada em ${dataHora(cache.em)}.`
       : `Agenda indisponível: ${e.message}`;
   }
+  if (estado.sessao !== sessao) return;
+  const visitas = cache?.visitas;
   $("#agenda-origem").textContent = origem;
   estado.visitas = visitas ?? [];
   await desenharVisitas();
@@ -1219,8 +1359,12 @@ const quandoVisita = (v) =>
 const referenciaVisita = (v) => [v.imovelCodigo ?? v.protocolo, v.imovelTitulo].filter(Boolean).join(" · ");
 
 /** Ações da visita, na ordem do trabalho: rota → check-in → vistoria → desfecho. */
-function acoesVisita(v) {
+function acoesVisita(v, etapas) {
   const rota = linkRota(v);
+  const concluida = (r) => !!r && r.situacao !== "rejeitado";
+  const destaque = !concluida(etapas.checkin) ? "checkin" : !concluida(etapas.vistoria) ? "vistoria" : "desfecho";
+  const classe = (tipo) =>
+    `botao botao-pequeno${destaque === tipo && !concluida(etapas[tipo]) ? " botao-primario" : ""}`;
   return el(
     "div",
     { class: "acoes-visita" },
@@ -1229,19 +1373,27 @@ function acoesVisita(v) {
       : null,
     el("button", {
       type: "button",
-      class: "botao botao-pequeno botao-primario",
+      class: classe("checkin"),
       texto: "Check-in",
+      disabled: concluida(etapas.checkin) ? "" : null,
       onclick: async () => {
-        if (await fazerCheckin({ visitaId: v.id, referencia: v.imovelCodigo ?? v.protocolo })) await desenharVisitas();
+        if (
+          await fazerCheckin({
+            visitaId: v.id,
+            imovelCodigo: v.imovelCodigo,
+            referencia: v.imovelCodigo ?? v.protocolo,
+          })
+        )
+          await desenharVisitas();
       },
     }),
     el("button", {
       type: "button",
-      class: "botao botao-pequeno",
+      class: classe("vistoria"),
       texto: "Vistoria",
       onclick: () => vistoriaDaVisita(v),
     }),
-    el("button", { type: "button", class: "botao botao-pequeno", texto: "Desfecho", onclick: () => abrirDesfecho(v) }),
+    el("button", { type: "button", class: classe("desfecho"), texto: "Desfecho", onclick: () => abrirDesfecho(v) }),
   );
 }
 
@@ -1255,15 +1407,18 @@ function etapasTexto(etapas) {
 
 async function desenharVisitas() {
   const lista = $("#lista-visitas");
+  const sessao = estado.sessao;
   const visitas = estado.visitas ?? [];
+  $("#agenda-vazia").hidden = visitas.length > 0;
   if (!visitas.length) {
-    lista.replaceChildren(el("li", { class: "sub", texto: "Nenhuma visita agendada para você." }));
+    lista.replaceChildren();
     $("#detalhe-visita").hidden = true;
     return;
   }
   const meus = await meusRegistros();
+  if (estado.sessao !== sessao || visitas !== estado.visitas) return;
   lista.replaceChildren(
-    ...visitas.map((v) => {
+    ...visitas.map((v, indice) => {
       const etapas = etapasVisita(v.id, meus);
       const feito = etapasTexto(etapas);
       return el(
@@ -1277,6 +1432,7 @@ async function desenharVisitas() {
             desenharVisitas();
           },
         },
+        indice === 0 ? el("span", { class: "sub", texto: "Próxima visita" }) : null,
         el("strong", { texto: `${quandoVisita(v)} · ${v.imovelTitulo ?? referenciaVisita(v)}` }),
         el("span", {
           class: "sub",
@@ -1285,7 +1441,7 @@ async function desenharVisitas() {
             .join(" · "),
         }),
         feito ? el("span", { class: "etapas", texto: feito }) : null,
-        acoesVisita(v),
+        acoesVisita(v, etapas),
       );
     }),
   );
@@ -1312,7 +1468,7 @@ function desenharDetalheVisita(v, meus) {
     ultimoDesfecho?.conteudo.proximoPasso
       ? el("p", { class: "aviso-faixa", texto: `Próximo passo: ${ultimoDesfecho.conteudo.proximoPasso}` })
       : null,
-    acoesVisita(v),
+    acoesVisita(v, etapasVisita(v.id, meus)),
     el("h4", { texto: "Nesta visita" }),
     el(
       "ul",
@@ -1345,24 +1501,36 @@ function desenharDetalheVisita(v, meus) {
 function vistoriaDaVisita(v) {
   abrirAba("vistoria");
   const f = $("#form-vistoria");
+  if (f.visitaId.value === v.id) return;
+  if (formularioEmCorrecao(f) || lerFormularioRascunho(f)) {
+    avisar("Conclua ou descarte a vistoria aberta antes de iniciar outra visita.", "alerta");
+    return;
+  }
   f.imovelReferencia.value = referenciaVisita(v);
   f.imovelCodigo.value = v.imovelCodigo ?? "";
   f.visitaId.value = v.id;
-  const vinc = $("#vinculo-vistoria");
-  vinc.textContent = `Vinculada à visita de ${quandoVisita(v)}.`;
-  vinc.hidden = false;
+  mostrarVinculoVistoria(v.id);
+  agendarRascunho(f, { imediato: true });
 }
 
 // ---------- desfecho da visita ----------
 
 function abrirDesfecho(v) {
+  if (estado.editando?.tipo === "desfecho") return;
+  preencherDesfecho(
+    { visitaId: v.id, referencia: v.imovelCodigo ?? v.protocolo },
+    `${quandoVisita(v)} · ${v.imovelTitulo ?? referenciaVisita(v)}`,
+  );
+}
+
+function preencherDesfecho(conteudo, titulo) {
   const d = $("#dialogo-desfecho");
   const f = $("#form-desfecho");
   f.reset();
-  f.visitaId.value = v.id;
-  f.referencia.value = v.imovelCodigo ?? v.protocolo;
-  $("#desfecho-imovel").textContent = `${quandoVisita(v)} · ${v.imovelTitulo ?? referenciaVisita(v)}`;
-  $("#bloco-nova-data").hidden = true;
+  for (const n of ["visitaId", "referencia", "resultado", "proximoPasso", "novaData", "observacao"])
+    if (conteudo[n] != null) f.elements[n].value = conteudo[n];
+  $("#desfecho-imovel").textContent = titulo;
+  $("#bloco-nova-data").hidden = f.resultado.value !== "reagendar";
   mostrarErros($("#erros-desfecho"), []);
   if (typeof d.showModal === "function") d.showModal();
   else d.setAttribute("open", "");
@@ -1372,6 +1540,7 @@ function fecharDesfecho() {
   const d = $("#dialogo-desfecho");
   if (typeof d.close === "function") d.close();
   else d.removeAttribute("open");
+  if (estado.editando?.tipo === "desfecho") encerrarCorrecao();
 }
 
 async function salvarDesfecho(ev) {
@@ -1487,13 +1656,36 @@ function adicionarAmbiente(nome = "", { focar = true } = {}) {
       type: "button",
       class: "botao botao-pequeno botao-texto",
       texto: "Remover ambiente",
-      onclick: (ev) => ev.currentTarget.closest("fieldset").remove(),
+      onclick: (ev) => {
+        ev.currentTarget.closest("fieldset").remove();
+        agendarRascunho($("#form-vistoria"));
+      },
     }),
   );
   $("#ambientes").append(bloco);
   ligarBotaoFotos(fotos);
   if (!nome && focar) bloco.querySelector('[name="amb-nome"]').focus();
   return bloco;
+}
+
+function imagemAssinatura() {
+  const c = $("#assinatura");
+  return c.dataset.vazia === "1" ? null : c.toDataURL("image/png");
+}
+
+function limparAssinatura() {
+  const c = $("#assinatura");
+  c.getContext("2d").clearRect(0, 0, c.width, c.height);
+  c.dataset.vazia = "1";
+}
+
+async function restaurarAssinatura(src) {
+  const imagem = new Image();
+  imagem.src = src;
+  await imagem.decode();
+  const c = $("#assinatura");
+  c.getContext("2d").drawImage(imagem, 0, 0);
+  c.dataset.vazia = "0";
 }
 
 function prepararAssinatura() {
@@ -1523,13 +1715,14 @@ function prepararAssinatura() {
     c.dataset.vazia = "0";
   });
   const parar = () => {
+    if (desenhando) agendarRascunho($("#form-vistoria"), { imediato: true });
     desenhando = false;
   };
   c.addEventListener("pointerup", parar);
   c.addEventListener("pointercancel", parar);
   $("#botao-limpar-assinatura").addEventListener("click", () => {
-    ctx.clearRect(0, 0, c.width, c.height);
-    c.dataset.vazia = "1";
+    limparAssinatura();
+    agendarRascunho($("#form-vistoria"), { imediato: true });
   });
 }
 
@@ -1553,7 +1746,7 @@ async function salvarVistoria(ev) {
         observacao: fs.querySelector('[name="amb-obs"]').value.trim(),
         fotos: await fotosDoCampo(fs.querySelector('[name="amb-fotos"]')),
       });
-    const assinaturaNova = $("#assinatura").dataset.vazia === "1" ? null : $("#assinatura").toDataURL("image/png");
+    const assinaturaNova = imagemAssinatura();
     const conteudo = {
       tipo: f.tipo.value,
       imovelReferencia: f.imovelReferencia.value.trim(),
@@ -1576,16 +1769,11 @@ async function salvarVistoria(ev) {
       mostrarErros(erros, [`GPS: ${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
       return;
     }
-    const { corrigido } = await salvarLocal("vistoria", conteudo, conteudo.imovelReferencia);
+    const { corrigido } = await salvarLocal("vistoria", conteudo, conteudo.imovelReferencia, f);
     mostrarErros(erros, []);
-    await apagarRascunho(f);
-    f.reset();
-    f.imovelCodigo.value = "";
-    f.visitaId.value = "";
-    $("#vinculo-vistoria").hidden = true;
-    $("#ambientes").replaceChildren();
-    adicionarAmbiente("Sala", { focar: false });
-    $("#botao-limpar-assinatura").click();
+    if (!corrigido) f.querySelector(".aviso-rascunho")?.remove();
+    limparFormulario(f);
+    if (corrigido) await restaurarRascunho(f);
     avisar(
       corrigido
         ? "Correção salva. A vistoria voltou para a fila de envio com as mesmas fotos."
@@ -1644,10 +1832,11 @@ async function salvarCaptacao(ev) {
       mostrarErros(erros, [`${e.message} Desmarque "Registrar a posição" para salvar sem GPS.`]);
       return;
     }
-    const { corrigido } = await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`);
+    const { corrigido } = await salvarLocal("captacao", conteudo, `${conteudo.endereco} · ${conteudo.bairro}`, f);
     mostrarErros(erros, []);
-    await apagarRascunho(f);
-    f.reset();
+    if (!corrigido) f.querySelector(".aviso-rascunho")?.remove();
+    limparFormulario(f);
+    if (corrigido) await restaurarRascunho(f);
     $("#aviso-duplicidade-captacao").hidden = true;
     avisar(
       corrigido
@@ -1681,10 +1870,11 @@ async function salvarCliente(ev) {
       mostrarErros(erros, [e.message]);
       return;
     }
-    const { corrigido } = await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0]);
+    const { corrigido } = await salvarLocal("cliente", conteudo, conteudo.nome.split(/\s+/)[0], f);
     mostrarErros(erros, []);
-    await apagarRascunho(f);
-    f.reset();
+    if (!corrigido) f.querySelector(".aviso-rascunho")?.remove();
+    limparFormulario(f);
+    if (corrigido) await restaurarRascunho(f);
     $("#aviso-duplicidade-cliente").hidden = true;
     avisar(
       corrigido
@@ -1782,15 +1972,74 @@ async function desenharEquipe() {
 
 // ---------- início ----------
 
+function podeTrocarConta() {
+  if (estado.trocandoConta || estado.checkinEmCurso || estado.sincronizando || estado.gravacoes) {
+    avisar("Aguarde a operação em andamento antes de trocar de conta ou perfil.", "alerta");
+    return false;
+  }
+  return true;
+}
+
+async function sairDaConta() {
+  fecharConta();
+  const r = await atualizarPendencias();
+  if (
+    r.pendentes &&
+    !confirm(
+      `Há ${r.pendentes} registro(s) pendentes. Eles ficam no aparelho e serão enviados quando você entrar de novo. Sair?`,
+    )
+  )
+    return;
+  try {
+    await gravarRascunhosPendentes();
+  } catch (e) {
+    relatarFalhaRascunho(e);
+    return;
+  }
+  encerrarCorrecao();
+  await dados.apagarConfig("sessao");
+  // Aparelho compartilhado: o que estava na tela (formulários, agenda, prévias) não fica para o próximo.
+  for (const id of [...Object.keys(CAMPOS_RASCUNHO), "form-checkin-livre"]) limparFormulario($(`#${id}`));
+  for (const n of document.querySelectorAll(".aviso-rascunho")) n.remove();
+  for (const id of ["#aviso-duplicidade-captacao", "#aviso-duplicidade-cliente", "#vinculo-vistoria"])
+    $(id).hidden = true;
+  for (const lista of document.querySelectorAll(".sugestoes")) {
+    lista.replaceChildren();
+    lista.hidden = true;
+  }
+  $("#lista-visitas").replaceChildren();
+  $("#detalhe-visita").hidden = true;
+  estado.visitas = [];
+  estado.base = [];
+  estado.ultimaSinc = null;
+  estado.precisaRetentar = false;
+  estado.visitaSel = null;
+  estado.sessao = null;
+  abrirAba("rota");
+  await mostrarTelas();
+}
+
 async function iniciar() {
   $("#versao-app").textContent = VERSAO;
   for (const b of document.querySelectorAll("#abas .aba")) b.addEventListener("click", () => abrirAba(b.dataset.aba));
   for (const b of document.querySelectorAll("[data-cadastro]"))
     b.addEventListener("click", () => abrirCadastro(b.dataset.cadastro));
   for (const b of document.querySelectorAll("#chips-ambiente [data-ambiente]"))
-    b.addEventListener("click", () => adicionarAmbiente(b.dataset.ambiente));
+    b.addEventListener("click", () => {
+      adicionarAmbiente(b.dataset.ambiente);
+      agendarRascunho($("#form-vistoria"));
+    });
   for (const i of document.querySelectorAll('.botao-arquivo input[type="file"]')) ligarBotaoFotos(i);
-  $("#status-pendencias").addEventListener("click", () => abrirAba("sincronizacao"));
+  $("#status-pendencias").addEventListener("click", async () => {
+    abrirAba("sincronizacao");
+    if ((await atualizarPendencias()).rejeitados) $("#titulo-recusados").focus();
+  });
+  for (const tipo of ["captacao", "cliente"]) {
+    $(`#atalho-${tipo}`).addEventListener("click", () => {
+      abrirAba("cadastro");
+      abrirCadastro(tipo);
+    });
+  }
   $("#botao-conta").addEventListener("click", abrirConta);
   $("#botao-fechar-conta").addEventListener("click", fecharConta);
   $("#dialogo-conta").addEventListener("click", (ev) => {
@@ -1865,50 +2114,45 @@ async function iniciar() {
   });
 
   $("#perfil-ativo").addEventListener("change", async (ev) => {
-    const novo = ev.currentTarget.value;
+    const seletor = ev.currentTarget;
+    const novo = seletor.value;
+    if (!podeTrocarConta()) {
+      seletor.value = estado.sessao.perfil;
+      return;
+    }
+    estado.trocandoConta = true;
+    seletor.disabled = true;
     try {
       const r = await api.mudarPerfil(estado.sessao.token, novo);
       await aplicarLogin(r);
+      estado.visitas = [];
+      estado.visitaSel = null;
+      estado.base = [];
       montarCabecalho();
+      await desenharVisitas();
+      await carregarBase();
+      await desenharAgenda();
+      atualizarBase();
       avisar(`Perfil ativo: ${ROTULO_PERFIL[novo] ?? novo}.`);
     } catch (e) {
-      ev.currentTarget.value = estado.sessao.perfil;
+      seletor.value = estado.sessao.perfil;
       avisar(`Não foi possível trocar o perfil: ${e.message}`, "erro");
+    } finally {
+      estado.trocandoConta = false;
+      seletor.disabled = estado.sessao.perfis.length < 2;
     }
   });
 
   $("#botao-sair").addEventListener("click", async () => {
-    fecharConta();
-    encerrarCorrecao();
-    const r = await atualizarPendencias();
-    if (
-      r.pendentes &&
-      !confirm(
-        `Há ${r.pendentes} registro(s) pendentes. Eles ficam no aparelho e serão enviados quando você entrar de novo. Sair?`,
-      )
-    )
-      return;
-    await dados.apagarConfig("sessao");
-    await dados.apagarConfig("agenda");
-    // Aparelho compartilhado: o que estava na tela (formulários, agenda, prévias) não fica para o próximo.
-    clearTimeout(timerRascunho);
-    for (const f of document.querySelectorAll("#form-captacao, #form-cliente, #form-vistoria, #form-checkin-livre"))
-      f.reset();
-    for (const n of document.querySelectorAll(".aviso-rascunho")) n.remove();
-    for (const id of ["#aviso-duplicidade-captacao", "#aviso-duplicidade-cliente", "#vinculo-vistoria"])
-      $(id).hidden = true;
-    $("#form-vistoria").imovelCodigo.value = "";
-    $("#form-vistoria").visitaId.value = "";
-    $("#ambientes").replaceChildren();
-    adicionarAmbiente("Sala", { focar: false });
-    $("#botao-limpar-assinatura").click();
-    $("#lista-visitas").replaceChildren();
-    $("#detalhe-visita").hidden = true;
-    estado.visitas = [];
-    estado.visitaSel = null;
-    estado.sessao = null;
-    abrirAba("rota");
-    await mostrarTelas();
+    if (!podeTrocarConta()) return;
+    estado.trocandoConta = true;
+    try {
+      await sairDaConta();
+    } catch (e) {
+      avisar(`Não foi possível sair: ${e.message}`, "erro");
+    } finally {
+      estado.trocandoConta = false;
+    }
   });
 
   $("#botao-sincronizar").addEventListener("click", () => sincronizarAgora());
@@ -1917,7 +2161,9 @@ async function iniciar() {
   for (const id of Object.keys(CAMPOS_RASCUNHO)) {
     const f = $(`#${id}`);
     f.addEventListener("input", () => agendarRascunho(f));
-    f.addEventListener("change", () => agendarRascunho(f));
+    f.addEventListener("change", (ev) => {
+      if (ev.target.type !== "file") agendarRascunho(f);
+    });
   }
   for (const n of ["endereco", "bairro"])
     $("#form-captacao")[n].addEventListener("change", () => conferirDuplicidade("captacao"));
@@ -1927,14 +2173,19 @@ async function iniciar() {
     $("#bloco-nova-data").hidden = ev.currentTarget.value !== "reagendar";
   });
   $("#botao-fechar-desfecho").addEventListener("click", fecharDesfecho);
+  $("#dialogo-desfecho").addEventListener("close", () => {
+    if (estado.editando?.tipo === "desfecho") encerrarCorrecao();
+  });
   $("#dialogo-desfecho").addEventListener("click", (ev) => {
     if (ev.target === ev.currentTarget) fecharDesfecho();
   });
-  $("#botao-cancelar-correcao").addEventListener("click", () => {
+  $("#botao-cancelar-correcao").addEventListener("click", async () => {
+    const f = $(`#form-${estado.editando?.tipo}`);
     encerrarCorrecao();
-    for (const f of document.querySelectorAll("#form-captacao, #form-cliente, #form-vistoria")) f.reset();
-    $("#ambientes").replaceChildren();
-    adicionarAmbiente("Sala", { focar: false });
+    if (CAMPOS_RASCUNHO[f?.id]) {
+      limparFormulario(f);
+      await restaurarRascunho(f);
+    }
     abrirAba("sincronizacao");
   });
   $("#botao-atualizar-agenda").addEventListener("click", desenharAgenda);
@@ -1948,8 +2199,15 @@ async function iniciar() {
       return;
     }
     // Só limpa o formulário se o check-in foi gravado; senão a pessoa tenta de novo sem redigitar.
-    if (await fazerCheckin({ referencia, observacao: f.observacao.value.trim() })) {
+    if (
+      await fazerCheckin({
+        imovelCodigo: f.imovelCodigo.value || null,
+        referencia,
+        observacao: f.observacao.value.trim(),
+      })
+    ) {
       f.reset();
+      f.imovelCodigo.value = "";
       $("#bloco-checkin-livre").open = false;
     }
   });
@@ -1960,12 +2218,20 @@ async function iniciar() {
   adicionarAmbiente("Sala");
   prepararAssinatura();
 
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) gravarRascunhosPendentes().catch(relatarFalhaRascunho);
+  });
+  window.addEventListener("pagehide", () => gravarRascunhosPendentes().catch(relatarFalhaRascunho));
+
   // Volta da internet: confere a plataforma e tenta enviar o que está na fila, sem perguntar.
   window.addEventListener("online", async () => {
     if (await conferirConexao()) envioAutomatico();
   });
   window.addEventListener("offline", conferirConexao);
-  setInterval(conferirConexao, 60_000);
+  setInterval(async () => {
+    const estavaOnline = estado.online;
+    if ((await conferirConexao()) && !estavaOnline) envioAutomatico();
+  }, 60_000);
   setInterval(() => {
     if (estado.precisaRetentar && navigator.onLine) envioAutomatico();
   }, 180_000);
@@ -1974,6 +2240,7 @@ async function iniciar() {
   // Versões até 5.5.0 guardavam a agenda numa chave comum a todos do aparelho: apaga.
   await dados.apagarConfig("agenda");
   await dados.apagarConfig("agendaEm");
+  await dados.apagarConfig("baseImoveis");
   estado.sessao = await carregarSessao();
   await mostrarTelas();
   await conferirConexao();

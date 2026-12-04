@@ -233,6 +233,14 @@ export function resumoFila(registros) {
   return { porTipo, pendentes, rejeitados, total: registros.length };
 }
 
+/** Resumo para o botão no topo e contador, incluindo o que já foi recusado. */
+export function statusFila({ pendentes, rejeitados }) {
+  const partes = [];
+  if (pendentes) partes.push(`${pendentes} a enviar`);
+  if (rejeitados) partes.push(`${rejeitados} para corrigir`);
+  return { texto: partes.join(" · ") || "Tudo enviado", emAberto: pendentes + rejeitados };
+}
+
 /** Agrupa pendências em lotes que cabem no limite do servidor (bytes e quantidade). */
 export function montarLotes(registros, limiteBytes = 6_000_000, limiteQtd = 50) {
   const lotes = [];

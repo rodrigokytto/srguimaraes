@@ -83,8 +83,9 @@ function registro(tipo: string, conteudo: unknown) {
   return { ...base, sha256: hashRegistroCampoImobiliaria(base) };
 }
 
-const checkin = () =>
+const checkin = (imovelCodigo?: string) =>
   registro("checkin", {
+    ...(imovelCodigo ? { imovelCodigo } : {}),
     visitaId: "lead-1",
     referencia: "CN-5120",
     posicao: { latitude: -14.62, longitude: -57.49, precisaoMetros: 12, capturadaEm: "2026-12-01T11:00:00.000Z" },
@@ -158,8 +159,9 @@ describe("app de campo da imobiliária", () => {
         headers: { authorization: "Bearer corretor" },
         payload: { dispositivoId: "tablet-01", registros },
       });
-    const r1 = (await envio([ok, adulterado, captacao(false), captacao(true)])).json();
-    expect(r1).toMatchObject({ gravados: 2, rejeitados: 2 });
+    const vinculado = checkin("CN-5120");
+    const r1 = (await envio([ok, adulterado, captacao(false), captacao(true), vinculado])).json();
+    expect(r1).toMatchObject({ gravados: 3, rejeitados: 2 });
     expect(r1.resultados[1].motivo).toContain("SHA-256");
     expect(r1.resultados[2].motivo).toContain("autorizacaoProprietario");
     const r2 = (await envio([ok])).json();
@@ -173,7 +175,7 @@ describe("app de campo da imobiliária", () => {
       url: "/api/imobiliaria/app-campo/resumo",
       headers: { authorization: "Bearer gestor" },
     });
-    expect(resumo.json().porTipo).toMatchObject({ checkin: 1, captacao: 1, cliente: 0, vistoria: 0 });
+    expect(resumo.json().porTipo).toMatchObject({ checkin: 2, captacao: 1, cliente: 0, vistoria: 0 });
   });
 
   it("fotos vão uma a uma, sem duplicar; o registro espera as fotos que faltam e grava quando chegam", async () => {

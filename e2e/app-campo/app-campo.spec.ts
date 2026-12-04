@@ -138,7 +138,7 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
   const linha = (tipo: string) => page.locator("#sinc-tabela tr", { hasText: tipo });
   await expect(linha("Captações").locator("td").nth(1)).toHaveText("1");
   await expect(linha("Check-ins").locator("td").nth(1)).toHaveText("2");
-  await expect(page.locator("#status-pendencias")).toHaveText("3 pendentes");
+  await expect(page.locator("#status-pendencias")).toHaveText("3 a enviar");
   await expect(page.locator("#contador-pendentes")).toHaveText("3");
 
   // Fechar e abrir o app: nada se perde.
@@ -168,7 +168,7 @@ test("roteiro completo do relatório na v5.4", async ({ browser, request }) => {
   await expect(page.locator("#status-conexao")).toHaveText("Sem internet");
   await expect(page.locator("#faixa-conexao")).toBeVisible();
   await expect(page.locator("#aviso")).toContainText("Sem conexão com a plataforma");
-  await expect(page.locator("#status-pendencias")).toHaveText("3 pendentes");
+  await expect(page.locator("#status-pendencias")).toHaveText("3 a enviar");
 
   // Volta a internet: o app envia sozinho a fila (sem tocar em nada) e a plataforma confirma cada registro.
   await context.setOffline(false);
@@ -372,7 +372,7 @@ test("P0 · no mesmo aparelho, a conta B não vê nem descarta os dados da conta
   await entrar(page, a.login, a.senha, "7351");
   await checkinLivre(page, "CN-ISOLA-A");
   await expect(page.locator("#lista-checkins li")).toHaveCount(1);
-  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 a enviar");
   page.once("dialog", (d) => d.accept());
   await sair(page);
 
@@ -427,7 +427,7 @@ test("P0 · vistoria com 10 fotos: envio interrompido retoma e conclui sem dupli
   });
   await enviar(page);
   await expect(page.locator("#aviso")).toContainText("Envio interrompido");
-  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 a enviar");
   await expect(page.locator("#sinc-fila")).toContainText("CN-FOTOS-10");
 
   // Reconecta: as 3 que subiram não sobem de novo; a ficha vai uma vez só.
@@ -488,6 +488,8 @@ test("P0 · recusado: Corrigir preserva as fotos e reenvia o mesmo registro", as
   await enviar(page);
   await expect(page.locator("#aviso")).toContainText("1 recusado(s)");
   await expect(page.locator("#sinc-recusados")).toContainText("Campo inválido: bairro.");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 para corrigir");
+  await expect(page.locator("#contador-pendentes")).toHaveText("1");
 
   await page.locator("#sinc-recusados").getByRole("button", { name: "Corrigir" }).click();
   await expect(page.locator("#faixa-correcao")).toBeVisible();
@@ -524,7 +526,7 @@ test("P1 · HTML no lugar do JSON não é 'conectada' e resposta incompleta mant
   await page.route(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`, (route) => route.fulfill({ json: { ok: true } }));
   await enviar(page);
   await expect(page.locator("#aviso")).toContainText("sem confirmação");
-  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 a enviar");
   await page.unroute(`${ORIGEM}/api/imobiliaria/app-campo/sincronizar`);
 
   // Portal de Wi-Fi: /saude responde 200 com HTML.
@@ -534,7 +536,7 @@ test("P1 · HTML no lugar do JSON não é 'conectada' e resposta incompleta mant
   await page.getByRole("button", { name: "Enviar agora" }).click();
   await expect(page.locator("#status-conexao")).toHaveText("Plataforma fora do ar");
   await expect(page.locator("#faixa-conexao")).toBeVisible();
-  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 a enviar");
   await context.close();
 });
 
@@ -571,7 +573,7 @@ test("P1 · captação recusa número negativo no campo e não grava duas vezes"
   // Toque duplo: grava uma vez só.
   await page.getByRole("button", { name: "Salvar captação" }).dblclick();
   await expect(page.locator("#aviso")).toContainText("Captação salva no aparelho");
-  await expect(page.locator("#status-pendencias")).toHaveText("1 pendente");
+  await expect(page.locator("#status-pendencias")).toHaveText("1 a enviar");
   await context.close();
 });
 
@@ -616,6 +618,32 @@ test("v5.7 · busca o imóvel na base e a vistoria sai vinculada ao código", as
   await f.getByLabel("Imóvel (código ou endereço)").press("End");
   await f.getByLabel("Imóvel (código ou endereço)").pressSequentially(" x");
   await expect(f.locator('[name="imovelCodigo"]')).toHaveValue("");
+  await context.close();
+});
+
+test("v5.7.1 · check-in livre mantém o código sugerido até a plataforma", async ({ browser, request }) => {
+  const { login, senha, adminToken } = await criarCorretor(request);
+  const base = await (
+    await request.get(`${API}/api/imobiliaria/app-campo/base`, { headers: { authorization: `Bearer ${adminToken}` } })
+  ).json();
+  const imovel = base.imoveis[0];
+  expect(imovel?.codigo).toBeTruthy();
+  const context = await browser.newContext({ permissions: ["geolocation"], geolocation: GPS, locale: "pt-BR" });
+  await prepararRotas(context);
+  const page = await context.newPage();
+  await entrar(page, login, senha);
+
+  await page.locator("#bloco-checkin-livre summary").click();
+  const ref = page.getByLabel("Referência (código do imóvel ou endereço)");
+  await ref.pressSequentially(imovel.codigo, { delay: 30 });
+  await page.locator("#sug-checkin .sugestao").first().click();
+  await page.getByRole("button", { name: "Fazer check-in com GPS" }).click();
+  await expect(page.locator("#aviso")).toContainText("Check-in salvo");
+
+  const requisicao = page.waitForRequest((r) => r.url().endsWith("/app-campo/sincronizar") && r.method() === "POST");
+  await enviar(page);
+  expect((await requisicao).postDataJSON().registros[0].conteudo).toMatchObject({ imovelCodigo: imovel.codigo });
+  await expect(page.locator("#status-pendencias")).toHaveText("Tudo enviado");
   await context.close();
 });
 
@@ -671,10 +699,7 @@ test("v5.7 · fluxo da visita: rota, check-in, vistoria vinculada e desfecho com
   await context.close();
 });
 
-test("v5.7 · rascunho volta depois de fechar o app; Sair limpa a tela para o próximo usuário", async ({
-  browser,
-  request,
-}) => {
+test("v5.7.1 · dois rascunhos e seus anexos voltam só para o autor após reabrir", async ({ browser, request }) => {
   const a = await criarCorretor(request);
   const b = await criarCorretor(request);
   const context = await browser.newContext({ locale: "pt-BR" });
@@ -685,13 +710,27 @@ test("v5.7 · rascunho volta depois de fechar o app; Sair limpa a tela para o pr
   const f = page.locator("#form-captacao");
   await f.getByLabel("Endereço do imóvel").fill("Rua Fictícia do Rascunho, 7");
   await f.getByLabel("Bairro").fill("Centro");
-  await page.waitForTimeout(900);
+  await f.locator('[name="fotos"]').setInputFiles(await fotosRuido(page, 2, 180, 120));
+  await f.locator('[name="documentos"]').setInputFiles(await fotosRuido(page, 1, 180, 120));
+  await f.getByLabel("Endereço do imóvel").fill("Rua Fictícia do Rascunho, 7");
+  await page.getByRole("button", { name: "Cliente", exact: true }).click();
+  const cliente = page.locator("#form-cliente");
+  const nome = nomeFicticio();
+  await cliente.getByLabel("Nome").fill(nome);
+  await page.getByRole("button", { name: "Imóvel (captação)", exact: true }).click();
 
-  // Fecha e abre o app: a sessão continua e o rascunho volta.
+  // Fecha e abre o app: a sessão continua e os dois rascunhos voltam.
   await page.reload();
   await page.getByRole("tab", { name: "Cadastrar" }).click();
   await expect(f.locator(".aviso-rascunho")).toContainText("Rascunho");
   await expect(f.getByLabel("Endereço do imóvel")).toHaveValue("Rua Fictícia do Rascunho, 7");
+  const fotos = f.locator('[data-previas="fotos"]');
+  await expect(fotos.locator(".previa")).toHaveCount(2);
+  await expect(f.locator('[data-previas="documentos"] .previa')).toHaveCount(1);
+  await fotos.getByRole("button", { name: "Remover foto 1" }).click();
+  await expect(fotos.locator(".previa")).toHaveCount(1);
+  await page.getByRole("button", { name: "Cliente", exact: true }).click();
+  await expect(cliente.getByLabel("Nome")).toHaveValue(nome);
 
   // Sair: o próximo usuário não vê nada do anterior (nem o rascunho).
   await sair(page);
@@ -699,6 +738,7 @@ test("v5.7 · rascunho volta depois de fechar o app; Sair limpa a tela para o pr
   await page.getByRole("tab", { name: "Cadastrar" }).click();
   await expect(f.getByLabel("Endereço do imóvel")).toHaveValue("");
   await expect(f.locator(".aviso-rascunho")).toHaveCount(0);
+  await expect(fotos.locator(".previa")).toHaveCount(0);
   await context.close();
 });
 
@@ -773,7 +813,7 @@ test("v5.7 · o gestor vê o aparelho com registro parado", async ({ browser, re
   await page.waitForTimeout(300);
   const resumo = await resumoAdmin(request, adminToken);
   expect(
-    resumo.aparelhos.some((a: { pendentes: number; versao: string }) => a.pendentes === 1 && a.versao === "5.7.0"),
+    resumo.aparelhos.some((a: { pendentes: number; versao: string }) => a.pendentes === 1 && a.versao === "5.7.1"),
   ).toBe(true);
   await context.close();
 });

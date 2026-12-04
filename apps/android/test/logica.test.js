@@ -17,6 +17,7 @@ import {
   resumoFila,
   separarPorAutor,
   simular,
+  statusFila,
   validarCaptacao,
   validarCliente,
 } from "../campo-tablet/www/logica.js";
@@ -111,6 +112,13 @@ describe("fila e sincronização", () => {
     expect(r.rejeitados).toBe(1);
     expect(r.porTipo.checkin).toEqual({ pendente: 1, sincronizado: 1, rejeitado: 0 });
     expect(r.porTipo.vistoria).toEqual({ pendente: 0, sincronizado: 0, rejeitado: 0 });
+  });
+
+  it("mantém as recusas visíveis no topo mesmo sem registros na fila", () => {
+    const soRecusa = { pendentes: 0, rejeitados: 1 };
+    expect(statusFila(soRecusa)).toEqual({ texto: "1 para corrigir", emAberto: 1 });
+    expect(statusFila({ ...soRecusa, pendentes: 2 })).toEqual({ texto: "2 a enviar · 1 para corrigir", emAberto: 3 });
+    expect(statusFila({ pendentes: 0, rejeitados: 0 })).toEqual({ texto: "Tudo enviado", emAberto: 0 });
   });
 
   it("divide em lotes por tamanho e quantidade", () => {

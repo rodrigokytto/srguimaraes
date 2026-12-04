@@ -1,4 +1,4 @@
-# Apps Android Casa Nova: Campo v5.7.0, Resolve Técnico 3.0.3 e Cliente 4.0.2
+# Apps Android Casa Nova: Campo v5.7.1, Resolve Técnico 3.0.3 e Cliente 4.0.2
 
 Guia de finalidade, instalação e publicação. Atualizado após o relatório consolidado de testes v5.4 Master
 (02/12/2026). Os apps 02 Campo Lite, 03 Gestor & Equipe, 04 Resolve 2.6, 05 Cliente 3.5 e "v5.3 Elite" eram
@@ -68,6 +68,16 @@ Feita primeiro para o celular (o app do corretor no iPhone abre a mesma tela) e 
 | Painel de aparelhos | O app informa em `POST /aparelho` só as contagens da fila (pendentes, recusados, último envio, versão). Em Enviar › Equipe, o gestor vê os aparelhos com registros parados. |
 
 Fica para depois: OCR dos documentos (depende do serviço de IA no ar) e assinatura com token por WhatsApp ou e-mail (depende do texto jurídico e do canal Kytto/WAHA).
+
+### Continuidade da jornada de campo (v5.7.1)
+
+- A agenda destaca a próxima visita e a próxima ação. A agenda vazia oferece atalhos para captação e cadastro de cliente.
+- Check-in por visita e check-in livre com sugestão gravam o código no registro enviado à plataforma. A API também aceita registros legados sem esse campo.
+- Captação, cliente e vistoria mantêm rascunhos separados por formulário e usuário, incluindo as imagens escolhidas e a assinatura desenhada da vistoria. O rascunho fica no aparelho até o usuário concluir ou descartar a ficha. O salvamento definitivo grava a ficha e as referências aos anexos em uma transação local.
+- O topo diferencia itens a enviar e a corrigir. O envio mostra o motivo da recusa. A correção reaproveita os anexos e o mesmo identificador de registro, salvo se o servidor já tiver outro conteúdo com esse identificador.
+- As cópias locais da agenda e da lista de imóveis passam a ser por usuário e perfil. Depois da atualização, abra a agenda com internet no perfil utilizado para que ela esteja disponível na próxima saída a campo.
+
+**Aceite da versão assinada:** atualizar uma instalação oficial 5.4.0 sem desinstalar, com PIN e registros pendentes. No mesmo tablet, testar dois corretores, reabertura de ficha com anexos, queda de rede durante envio, correção e reenvio sem duplicidade. Comparar número da versão, pacote e certificado com o manifesto. Validar câmera, GPS, teclado e leitor de PDF em tablet ou telefone Android e o fluxo web em iPhone e iPad.
 
 ### Regra do modo offline
 
