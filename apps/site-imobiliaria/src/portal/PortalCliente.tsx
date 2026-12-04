@@ -24,9 +24,6 @@ import {
 } from "./api";
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
-import ModalBoletoHibridoSicredi, { type DadosBoletoHibrido } from "./ModalBoletoHibridoSicredi";
-import ModalContratoAssinadoDigital, { type DadosContratoAssinado } from "./ModalContratoAssinadoDigital";
-import ModalReciboQuitacaoAutenticado, { type DadosReciboQuitacao } from "./ModalReciboQuitacaoAutenticado";
 import PainelDeclaracaoQuitacaoAnual from "./PainelDeclaracaoQuitacaoAnual";
 import PainelInformeRendimentosIrpf from "./PainelInformeRendimentosIrpf";
 import PainelOrdensServicoResolveCliente from "./PainelOrdensServicoResolveCliente";
@@ -74,7 +71,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const corEscura = ehGama ? "#064e3b" : "#183e4c";
   const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
-  const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
   const abasDisponiveis = abas.filter(([id]) => !(ehGama && id === "ordens_servico"));
   const [painel, setPainel] = useState<PainelCliente | null>(null),
     [carregando, setCarregando] = useState(true),
@@ -105,106 +101,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const [modalCertificado, setModalCertificado] = useState<PropostaFinanciamentoCorban | null>(null);
   const [_documentoEnviando, setDocumentoEnviando] = useState<string | null>(null);
   const [msgSucessoCorban, setMsgSucessoCorban] = useState("");
-
-  // Modais de Boleto Híbrido, Recibo de Quitação e Contrato Assinado
-  const [modalBoleto, setModalBoleto] = useState<DadosBoletoHibrido | null>(null);
-  const [modalRecibo, setModalRecibo] = useState<DadosReciboQuitacao | null>(null);
-  const [modalContrato, setModalContrato] = useState<DadosContratoAssinado | null>(null);
-
-  const abrirBoleto = (cob: any) => {
-    const valorCentavos = cob.saldoCentavos || cob.valorCentavos || 245000;
-    const valorReais = (valorCentavos / 100).toFixed(2);
-    setModalBoleto({
-      id: cob.id,
-      descricao: cob.descricao || "Fatura de Aluguel e Encargos",
-      valorCentavos: valorCentavos,
-      vencimento: cob.vencimento ? new Date(cob.vencimento).toLocaleDateString("pt-BR") : "20/11/2026",
-      linhaDigitavel: "74891.12502 00142.859124 00000.000108 1 98820000245000",
-      pixCopiaECola: `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valorReais}5802BR5925GAMA PATRIMONIAL CREDITO6006CUIABA62070503***630489AB`,
-      codigoBarras: "74891988200002450001250001428591200000000100",
-      nossoNumero: "26/200041-8",
-      documentoNumero: cob.id.replace("cob-", "FAT-2026-"),
-      beneficiario: {
-        nome: razaoSocial,
-        cnpj: "14.285.912/0001-80",
-        agenciaCodigo: "0812 / 14285-9",
-        endereco: ehGama
-          ? "Av. Historiador Rubens de Mendonça, Cuiabá - MT"
-          : "Av. Brasil, 1500 - Tangará da Serra - MT",
-      },
-      pagador: {
-        nome: painel?.cliente?.nome || "Carlos Eduardo Silveira",
-        cpfCnpj: "456.789.012-34",
-        endereco: "Residencial Tarumã, Casa 04 - Tangará da Serra - MT",
-      },
-      instrucoes: [
-        "PAGUE PREFERENCIALMENTE VIA PIX UTILIZANDO O QR CODE OU CHAVE COPIA E COLA.",
-        "Após o vencimento cobrar juros de 1% ao mês e multa de 2%.",
-        "Não receber após 30 dias de atraso sem autorização da imobiliária.",
-      ],
-    });
-  };
-
-  const abrirRecibo = (mov: any) => {
-    setModalRecibo({
-      id: mov.id,
-      numeroRecibo: `REC-2026-${mov.id?.slice(-4) || "8812"}`,
-      dataPagamento: mov.data ? new Date(mov.data).toLocaleDateString("pt-BR") : "19/10/2026",
-      dataEmissao: new Date().toLocaleDateString("pt-BR"),
-      valorTotalCentavos: mov.valorCentavos || 245000,
-      pagador: {
-        nome: painel?.cliente?.nome || "Carlos Eduardo Silveira",
-        cpfCnpj: "456.789.012-34",
-      },
-      beneficiario: {
-        nome: razaoSocial,
-        cnpj: "14.285.912/0001-80",
-      },
-      contratoReferencia: "CON-2026-LOC-0142",
-      competencia: "10/2026",
-      discriminacao: [
-        { item: "Aluguel Residencial (Imóvel CA2588)", valorCentavos: 210000 },
-        { item: "Taxa de Condomínio e Água", valorCentavos: 25000 },
-        { item: "Parcela IPTU 2026", valorCentavos: 10000 },
-      ],
-      formaLiquidacao: "Compensação Pix Instantâneo",
-      nsuTransacao: mov.referencia || "AUT-PIX-20261019-9812",
-      hashAutenticacaoSha256: "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
-    });
-  };
-
-  const abrirContrato = (con: any) => {
-    setModalContrato({
-      id: con.id,
-      referencia: con.referencia,
-      titulo: con.titulo,
-      inicio: con.inicio ? new Date(con.inicio).toLocaleDateString("pt-BR") : "01/01/2026",
-      fim: con.fim ? new Date(con.fim).toLocaleDateString("pt-BR") : "31/12/2027",
-      texto: con.texto || "Instrumento particular de locação residencial...",
-      partes: [
-        {
-          papel: "Locatário",
-          nome: painel?.cliente?.nome || "Carlos Eduardo Silveira",
-          cpfCnpj: "456.789.012-34",
-          statusAssinatura: "assinado",
-          dataHoraAssinatura: "02/01/2026 às 10:14:22",
-          ip: "177.142.88.19",
-          geolocalizacao: "Tangará da Serra - MT",
-        },
-        {
-          papel: "Administradora / Interveniente",
-          nome: razaoSocial,
-          cpfCnpj: "14.285.912/0001-80",
-          statusAssinatura: "assinado",
-          dataHoraAssinatura: "02/01/2026 às 11:05:00",
-          ip: "187.60.104.55",
-          geolocalizacao: "Tangará da Serra - MT",
-        },
-      ],
-      hashDocumentoSha256: "f4b50c05c0864eb16e3fc6f42c4b75d7e50b1d3d63b0a7d97607a0f785b99f6b",
-      carimboTempoIcpBrasil: "ACT-BR-20260102-142210-BRT",
-    });
-  };
 
   async function enviarDocumentoCliente(documentoId: string, nomeArquivo: string) {
     if (!propostaCorbanAtiva) return;
@@ -751,14 +647,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                                 <button
                                   type="button"
                                   className="portal-botao"
-                                  style={{ background: corPrimaria, color: "#ffffff", fontWeight: 800 }}
-                                  onClick={() => abrirBoleto(c)}
-                                >
-                                  Coletar Boleto & Pix
-                                </button>
-                                <button
-                                  type="button"
-                                  className="portal-botao"
                                   disabled={!!acao}
                                   onClick={() =>
                                     agir(c.id, async () => {
@@ -867,14 +755,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                             <td>
                               {m.tipo === "liquidacao" && (
                                 <div style={{ display: "flex", gap: "6px" }}>
-                                  <button
-                                    type="button"
-                                    className="portal-botao secundario"
-                                    style={{ fontSize: "11px", fontWeight: 700 }}
-                                    onClick={() => abrirRecibo(m)}
-                                  >
-                                    Recibo Digital (SHA-256)
-                                  </button>
                                   <button type="button" className="portal-link" onClick={() => setComprovanteId(m.id)}>
                                     Ver lançamento
                                   </button>
@@ -946,7 +826,13 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             {aba === "pendencias" && (
               <PainelPendenciasEAcordoCliente
                 cobrancasPendentes={painel.cobrancas}
-                aoAbrirBoleto={abrirBoleto}
+                aoAbrirBoleto={(c: { id: string; descricao: string }) =>
+                  agir(c.id, async () => {
+                    setInstrumento(null);
+                    const p = await requisicao<CobrancaExterna>(`/cobrancas/${c.id}/instrumento`);
+                    setInstrumento({ ...p, descricao: c.descricao });
+                  })
+                }
                 aoAtualizar={carregar}
               />
             )}
@@ -965,16 +851,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       {c.fim ? ` · Término ${dia(c.fim)}` : ""}
                     </p>
                     <pre>{c.texto}</pre>
-                    <div style={{ marginTop: "10px" }}>
-                      <button
-                        type="button"
-                        className="portal-botao"
-                        style={{ background: corPrimaria, color: "#ffffff", fontWeight: 800 }}
-                        onClick={() => abrirContrato(c)}
-                      >
-                        Visualizar Instrumento Assinado ICP-Brasil
-                      </button>
-                    </div>
                   </details>
                 ))}
                 <h3>Documentos PDF</h3>
@@ -1879,11 +1755,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
         <CertificadoCreditoImpresso proposta={modalCertificado} aoFechar={() => setModalCertificado(null)} />
       )}
       {/* Modais Financeiros do Portal do Cliente */}
-      {modalBoleto && <ModalBoletoHibridoSicredi boleto={modalBoleto} aoFechar={() => setModalBoleto(null)} />}
-      {modalRecibo && <ModalReciboQuitacaoAutenticado recibo={modalRecibo} aoFechar={() => setModalRecibo(null)} />}
-      {modalContrato && (
-        <ModalContratoAssinadoDigital contrato={modalContrato} aoFechar={() => setModalContrato(null)} />
-      )}
     </div>
   );
 }

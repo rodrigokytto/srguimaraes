@@ -12,7 +12,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 ANDROID_JAR = "/usr/lib/android-sdk/platforms/android-34/android.jar"
 KEYSTORE = "/home/ubuntu/apks/keystore/casanova_release.keystore"
-KEYSTORE_PASS = "CasaNova2026MT"
+# A senha do keystore vem do ambiente; nunca no código (a anterior ficou no histórico do git).
+KEYSTORE_PASS = os.environ["CASANOVA_KEYSTORE_PASS"]
 KEY_ALIAS = "casanova"
 
 APKS_OUT = "/home/ubuntu/apks"

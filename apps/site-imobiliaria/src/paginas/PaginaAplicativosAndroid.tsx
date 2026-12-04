@@ -3334,15 +3334,6 @@ export default function PaginaAplicativosAndroid() {
 
                 <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
                   <a
-                    href="/downloads/Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
-                    download="Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
-                    className="btn-download-big"
-                    style={{ background: "#183e4c" }}
-                  >
-                    <Download size={16} />
-                    Baixar Manual Apple Store (PDF)
-                  </a>
-                  <a
                     href="/downloads/CasaNova_Projetos_Xcode_iOS.zip"
                     download="CasaNova_Projetos_Xcode_iOS.zip"
                     className="emul-btn emul-btn-secondary"
@@ -3426,22 +3417,6 @@ export default function PaginaAplicativosAndroid() {
                 >
                   <Download size={15} />
                   Manual Casa Nova Corretor (PDF A4)
-                </a>
-                <a
-                  href="/downloads/Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
-                  download="Manual_Publicacao_Apple_App_Store_CasaNova.pdf"
-                  className="emul-btn emul-btn-primary"
-                  style={{
-                    textDecoration: "none",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    fontSize: "13px",
-                    padding: "8px 14px",
-                  }}
-                >
-                  <Download size={15} />
-                  Baixar Manual Oficial Apple App Store (PDF A4)
                 </a>
                 <a
                   href="/downloads/CasaNova_Projetos_Xcode_iOS.zip"
