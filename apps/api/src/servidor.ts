@@ -968,6 +968,7 @@ await registrarAppCampoImobiliaria(app, {
   nomeUsuario: async (t, id) =>
     (await usuarios.listar(t, process.env.IMOB_SITE_PADRAO ?? "casanova")).find((u) => u.id === id)?.nome ?? null,
   segredoFicha: () => process.env.AVISOS_SEGREDO ?? process.env.PAINEL_SEGREDO,
+  assinaturas: () => (ativos.has("documentos") ? documentos.assinaturas : null),
 });
 const sinapiResolve = new ServicoSinapiResolve(registros("dados"));
 const servicoResolve = await registrarResolveServidor(app, {

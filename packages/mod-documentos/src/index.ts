@@ -582,6 +582,11 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
       throw new TRPCError({ code: "FORBIDDEN", message: "Acesso exige documentos.ler." });
     const env = await regra(() => comAssinatura().detalhar(ctx.tenantId, id));
     if (env.origemCaptacao) await autorizarEmpresa(ctx, env.origemCaptacao.empresaId);
+    if (env.origemCampo) {
+      await autorizarEmpresa(ctx, env.origemCampo.empresaId);
+      if (env.criadoPor !== ctx.usuarioId && !tem(ctx, "documentos.administrar"))
+        throw new TRPCError({ code: "FORBIDDEN", message: "Acesso restrito à assinatura desta ficha de campo." });
+    }
     if (acessoFinanceiro(ctx)) return;
     if (env.sigilosoFinanceiro === true)
       throw new TRPCError({
@@ -620,7 +625,22 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
     })),
     listar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ dossieId: uuid.optional() }).optional())
-      .query(({ ctx, input }) => regra(() => comAssinatura().listar(ctx.tenantId, input ?? {}))),
+      .query(async ({ ctx, input }) => {
+        const todos = await regra(() => comAssinatura().listar(ctx.tenantId, input ?? {}));
+        const visiveis = await Promise.all(
+          todos.map(async (env) => {
+            if (!env.origemCampo) return true;
+            if (env.criadoPor !== ctx.usuarioId && !tem(ctx, "documentos.administrar")) return false;
+            try {
+              await autorizarEmpresa(ctx, env.origemCampo.empresaId);
+              return true;
+            } catch {
+              return false;
+            }
+          }),
+        );
+        return todos.filter((_, i) => visiveis[i]);
+      }),
     detalhar: procedimentoEnvelope("documentos.ler")
       .input(z.object({ id: uuid }))
       .query(({ ctx, input }) => regra(() => comAssinatura().detalhar(ctx.tenantId, input.id))),
@@ -1047,7 +1067,7 @@ export function criarModuloDocumentos(config: ConfigDocumentos) {
                   pdfPronto: e.pdfPronto,
                   finalizacaoPendente: e.finalizacaoPendente,
                   expiraEm: e.expiraEm,
-                  signatarios: e.signatarios,
+                  signatarios: e.signatarios.flatMap((s) => (s.canal === "whatsapp" ? [] : [{ ...s, canal: s.canal }])),
                 }));
             },
             async criar(ctx, entrada) {

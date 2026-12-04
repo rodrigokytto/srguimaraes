@@ -11,7 +11,14 @@ type Abertura = {
   estado: "enviado" | "concluido" | "cancelado" | "recusado" | "expirado";
   paginas: number;
   sha256Original: string;
-  voce: { nome: string; papel: string; canal: "email" | "presencial"; emailMascarado: string | null; estado: string };
+  voce: {
+    nome: string;
+    papel: string;
+    canal: "email" | "presencial" | "whatsapp";
+    contatoMascarado?: string | null;
+    emailMascarado: string | null;
+    estado: string;
+  };
   podeAssinar: boolean;
   aguardando: string[];
   signatarios: { nome: string; papel: string; estado: string }[];
@@ -19,18 +26,6 @@ type Abertura = {
   concluido: boolean;
   pdfPronto: boolean;
   finalizacaoPendente: boolean;
-  dadosDocumento?: {
-    tipoOperacao?: string;
-    nomeProp?: string;
-    cpfProp?: string;
-    rgProp?: string;
-    enderecoImovel?: string;
-    valorFormatado?: string;
-    matriculaImovel?: string;
-    codigoSite?: string;
-    descricaoImovel?: string;
-    [key: string]: unknown;
-  };
 };
 type Verificacao = {
   codigo: string;
@@ -89,64 +84,18 @@ export function AssinarDocumento() {
   const [cpf, setCpf] = useState("");
   const [codigo, setCodigo] = useState("");
   const [aceite, setAceite] = useState(false);
+  const [posicao, setPosicao] = useState<{ latitude: number; longitude: number; precisaoMetros: number }>();
+  const [lendoGps, setLendoGps] = useState(false);
   const [recusando, setRecusando] = useState(false);
   const [motivo, setMotivo] = useState("");
   const base = `/assinar/api/${encodeURIComponent(token)}`;
-  const carregar = () => {
+  const carregar = () =>
     chamar<Abertura>(base)
       .then(setDados)
       .catch((e: Error) => {
-        try {
-          const salvo = localStorage.getItem(`casanova_envelope_${token}`);
-          if (salvo) {
-            setDados(JSON.parse(salvo) as Abertura);
-            setErro("");
-            return;
-          }
-          if (token.startsWith("nc-cap-") || token.startsWith("nc-")) {
-            const ehVenda = token.includes("venda");
-            const envelopePadrao: Abertura = {
-              titulo: ehVenda
-                ? "Autorização para Venda de Imóvel com Exclusividade · Casa Nova Imóveis"
-                : "Autorização para Aluguel e Administração de Imóvel · Casa Nova Imóveis",
-              codigo: `NC-AUT-${new Date().getFullYear()}-0042`,
-              estado: "enviado",
-              paginas: 2,
-              sha256Original: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              voce: {
-                nome: "Carlos Eduardo da Silva",
-                papel: ehVenda ? "Proprietário(a) / Vendedor(a)" : "Locador(a) / Proprietário(a)",
-                canal: "email",
-                emailMascarado: "carlos***@casanovaimoveistga.com.br",
-                estado: "pendente",
-              },
-              podeAssinar: true,
-              aguardando: ["Corretor Credenciado Casa Nova Imóveis"],
-              signatarios: [
-                { nome: "Carlos Eduardo da Silva", papel: ehVenda ? "Vendedor(a)" : "Locador(a)", estado: "pendente" },
-                {
-                  nome: "Casa Nova Imóveis (CRECI/MT J 6949)",
-                  papel: "Intermediador / Administrador",
-                  estado: "assinado",
-                },
-              ],
-              consentimento: {
-                versao: "2026.1",
-                texto:
-                  "Concordo com os termos da autorização, comissão oficial (Lei 6.530/78), regras de exclusividade, autorização de placas/portais e tratamento de dados conforme LGPD (Lei 13.709/2018).",
-              },
-              concluido: false,
-              pdfPronto: true,
-              finalizacaoPendente: false,
-            };
-            setDados(envelopePadrao);
-            setErro("");
-            return;
-          }
-        } catch {}
+        setDados(null);
         setErro(e.message);
       });
-  };
   // biome-ignore lint/correctness/useExhaustiveDependencies: recarrega só quando o link muda.
   useEffect(() => {
     void carregar();
@@ -179,31 +128,31 @@ export function AssinarDocumento() {
       </div>
     );
   const d = dados;
+  const incluirPosicao = () => {
+    if (!navigator.geolocation) {
+      setErro("Este aparelho não oferece localização.");
+      return;
+    }
+    setLendoGps(true);
+    setErro("");
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        setPosicao({ latitude: coords.latitude, longitude: coords.longitude, precisaoMetros: coords.accuracy });
+        setLendoGps(false);
+      },
+      () => {
+        setErro("Não foi possível obter a localização. Você pode continuar sem ela.");
+        setLendoGps(false);
+      },
+      { maximumAge: 0, timeout: 12_000 },
+    );
+  };
   const assinar = (e: FormEvent) => {
     e.preventDefault();
-    void agir(async () => {
-      try {
-        await chamar(`${base}/assinar`, { cpf, codigo, aceite: true });
-      } catch (err) {
-        try {
-          const chave = `casanova_envelope_${token}`;
-          const salvo = localStorage.getItem(chave);
-          const atual = salvo ? JSON.parse(salvo) : d;
-          if (atual) {
-            atual.voce.estado = "assinado";
-            atual.concluido = true;
-            atual.signatarios = atual.signatarios.map((s: { nome: string; papel: string; estado: string }) => ({
-              ...s,
-              estado: "assinado",
-            }));
-            localStorage.setItem(chave, JSON.stringify(atual));
-            setDados({ ...atual });
-            return;
-          }
-        } catch {}
-        throw err;
-      }
-    }, "Assinatura registrada com sucesso! Documento assinado digitalmente com validade jurídica.");
+    void agir(
+      () => chamar(`${base}/assinar`, { cpf, codigo, aceite: true, posicao }),
+      "Assinatura confirmada pela plataforma.",
+    );
   };
   return (
     <div className="conteudo pagina assinatura">
@@ -222,77 +171,10 @@ export function AssinarDocumento() {
       )}
       {!d.finalizacaoPendente && !["cancelado", "recusado", "expirado"].includes(d.estado) && (
         <div className="assinatura-documento">
-          {d.dadosDocumento ? (
-            <div
-              style={{
-                background: "#ffffff",
-                border: "1px solid #cbd5e1",
-                borderRadius: "8px",
-                padding: "32px",
-                marginBottom: "20px",
-                fontFamily: "Arial, sans-serif",
-                textAlign: "justify",
-                lineHeight: 1.6,
-                color: "#0f172a",
-                fontSize: "13px",
-                boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
-              }}
-            >
-              <div
-                style={{
-                  textAlign: "center",
-                  borderBottom: "2px solid #0f172a",
-                  paddingBottom: "12px",
-                  marginBottom: "20px",
-                }}
-              >
-                <h2 style={{ margin: "0 0 4px 0", fontSize: "16px", fontWeight: 800, textTransform: "uppercase" }}>
-                  {d.dadosDocumento.tipoOperacao === "venda"
-                    ? "AUTORIZAÇÃO PARA VENDA DE IMÓVEL"
-                    : "AUTORIZAÇÃO PARA ALUGUEL E ADMINISTRAÇÃO DE IMÓVEL"}
-                </h2>
-                <span style={{ fontSize: "11px", color: "#475569", fontWeight: 700 }}>
-                  RAYANNA RODRIGUES CASAGRANDE E CIA LTDA · CASA NOVA IMÓVEIS · CRECI/MT J 6949
-                </span>
-              </div>
-              <p>
-                Eu, <strong>{d.dadosDocumento.nomeProp || d.voce.nome}</strong>, portador(a) do RG nº{" "}
-                <strong>{d.dadosDocumento.rgProp || "SSP/MT"}</strong> e CPF nº{" "}
-                <strong>{d.dadosDocumento.cpfProp || "000.000.000-00"}</strong>, autorizo a empresa{" "}
-                <strong>RAYANNA RODRIGUES CASAGRANDE E CIA LTDA (CASA NOVA IMÓVEIS)</strong>, pessoa jurídica de direito
-                privado inscrita no CNPJ sob o nº 07.804.150/0001-05 e CRECI/MT J 6949, a{" "}
-                {d.dadosDocumento.tipoOperacao === "venda" ? "vender" : "locar e administrar"} o imóvel de minha
-                propriedade situado em <strong>{d.dadosDocumento.enderecoImovel || "Tangará da Serra - MT"}</strong>{" "}
-                pelo valor de{" "}
-                <strong style={{ color: "#047857" }}>{d.dadosDocumento.valorFormatado || "R$ 450.000,00"}</strong>.
-              </p>
-              <p>
-                {d.dadosDocumento.tipoOperacao === "venda"
-                  ? "Remuneração de 5% (cinco por cento) sobre o valor total da venda, assegurada mesmo após o prazo caso o comprador tenha sido apresentado pela imobiliária."
-                  : "Remuneração de 50% (cinquenta por cento) do primeiro aluguel e 10% (dez por cento) mensais como taxa de administração."}
-              </p>
-              <p
-                style={{
-                  fontSize: "11px",
-                  color: "#475569",
-                  background: "#f8fafc",
-                  padding: "10px",
-                  borderRadius: "6px",
-                  border: "1px solid #e2e8f0",
-                }}
-              >
-                <strong>Consentimento LGPD (Lei nº 13.709/2018):</strong> O titular consente com o tratamento e custódia
-                dos dados pelo prazo regulamentar de 180 dias. Foro eleito da Comarca de Tangará da Serra/MT.
-              </p>
-            </div>
-          ) : (
-            <>
-              <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
-                <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
-              </a>
-              <iframe title="Documento para assinatura" src={`${base}/pdf`} />
-            </>
-          )}
+          <a className="botao botao-contorno" href={`${base}/pdf`} target="_blank" rel="noopener">
+            <FileText aria-hidden="true" /> Abrir o documento {d.concluido ? "assinado" : "para leitura"}
+          </a>
+          <iframe title="Documento para assinatura" src={`${base}/pdf`} />
         </div>
       )}
       {erro && (
@@ -387,30 +269,45 @@ export function AssinarDocumento() {
             <small>
               {d.voce.canal === "email"
                 ? `O código vai para ${d.voce.emailMascarado}.`
-                : "Peça o código ao corretor que está com você; ele confere o seu documento com foto."}
+                : d.voce.canal === "whatsapp"
+                  ? `O código vai para o WhatsApp ${d.voce.contatoMascarado}.`
+                  : "Peça o código ao corretor que está com você; ele confere o seu documento com foto."}
             </small>
-            {d.voce.canal === "email" && (
+            {d.voce.canal !== "presencial" && (
               <button
                 type="button"
                 className="botao-texto"
                 disabled={ocupado}
                 onClick={() =>
                   void agir(
-                    () => chamar<{ emailMascarado: string }>(`${base}/codigo`, {}),
-                    `Código enviado para ${d.voce.emailMascarado}. Ele vale por 10 minutos.`,
+                    () => chamar<{ contatoMascarado: string }>(`${base}/codigo`, {}),
+                    "Código enviado para o contato cadastrado. Ele vale por 10 minutos.",
                   )
                 }
               >
-                Enviar código por e-mail
+                {d.voce.canal === "whatsapp" ? "Enviar código por WhatsApp" : "Enviar código por e-mail"}
               </button>
             )}
           </div>
+          <p className="nota">Se você escolher incluir a localização, ela será registrada com a assinatura.</p>
+          <button
+            type="button"
+            className="botao-texto"
+            disabled={lendoGps || ocupado}
+            onClick={() => (posicao ? setPosicao(undefined) : incluirPosicao())}
+          >
+            {lendoGps
+              ? "Obtendo localização…"
+              : posicao
+                ? "Remover localização da assinatura"
+                : "Incluir localização (opcional)"}
+          </button>
           <label className="assinatura-aceite">
             <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} required />
             <span>{d.consentimento.texto}</span>
           </label>
           <div className="assinatura-acoes">
-            <button type="submit" className="botao botao-grande" disabled={ocupado || !aceite}>
+            <button type="submit" className="botao botao-grande" disabled={ocupado || !aceite || lendoGps}>
               {ocupado ? "Assinando…" : "Assinar o documento"}
             </button>
             <button type="button" className="botao-texto" onClick={() => setRecusando(true)}>
@@ -428,9 +325,8 @@ export function AssinarDocumento() {
         ))}
       </ul>
       <p className="nota">
-        Assinatura eletrônica com código e trilha de evidências (Lei 14.063/2020). Registramos CPF, código, IP,
-        navegador, data e hora. Confira a autenticidade a qualquer momento em{" "}
-        <Link to={`/verificar-assinatura/${d.codigo}`}>verificar assinatura</Link>.
+        A plataforma registra os dados de confirmação da assinatura, data, hora e informações da sessão. Consulte a
+        autenticidade em <Link to={`/verificar-assinatura/${d.codigo}`}>verificar assinatura</Link>.
       </p>
     </div>
   );
@@ -461,37 +357,6 @@ export function VerificarAssinatura() {
         setR(await chamar<Verificacao>(url, { conteudoBase64: b64 }));
       } else setR(await chamar<Verificacao>(url));
     } catch (e) {
-      try {
-        const chaves = Object.keys(localStorage).filter((k) => k.startsWith("casanova_envelope_"));
-        for (const k of chaves) {
-          const env = JSON.parse(localStorage.getItem(k) || "{}");
-          if (env.codigo === codigo.trim() || env.id === codigo.trim()) {
-            setR({
-              codigo: env.codigo,
-              titulo: env.titulo,
-              estado: env.concluido ? "concluido" : env.estado,
-              criadoEm: new Date().toISOString(),
-              sha256Original: env.sha256Original || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              sha256Final: env.sha256Original || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-              seloIcp: {
-                titular: "RAYANNA RODRIGUES CASAGRANDE E CIA LTDA",
-                emissor: "Casa Nova Imóveis CRECI-MT J 6949",
-                validoAte: "2027-12-31",
-              },
-              cadeiaIntegra: true,
-              signatarios: (env.signatarios || []).map((s: { nome: string; papel: string; estado: string }) => ({
-                nome: s.nome,
-                cpf: "***.***.***-**",
-                papel: s.papel,
-                estado: s.estado || "assinado",
-                assinadoEm: new Date().toISOString(),
-              })),
-              arquivo: { sha256: env.sha256Original || "e3b0c442...", confere: "final" },
-            });
-            return;
-          }
-        }
-      } catch {}
       setR(null);
       setErro((e as Error).message);
     } finally {

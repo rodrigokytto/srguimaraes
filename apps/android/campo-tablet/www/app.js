@@ -743,17 +743,105 @@ const formularioEmCorrecao = (f) => f?.id === `form-${estado.editando?.tipo}`;
 
 // ---------- ficha em PDF e situação do aparelho ----------
 
-async function abrirFicha(x) {
+async function abrirFicha(x, assinada = false) {
   if (!estado.sessao?.token) {
     avisar("Para abrir a ficha, entre com usuário e senha (a ficha vem da plataforma).", "alerta");
     return;
   }
   try {
-    const r = await api.pedirFicha(estado.sessao.token, x.id);
+    const r = await api.pedirFicha(estado.sessao.token, x.id, assinada);
     // O link vale 10 minutos e não leva dado pessoal. No app instalado, o PDF abre fora (leitor do aparelho).
     window.open(r.url, "_blank", "noopener");
   } catch (e) {
     avisar(`Não foi possível abrir a ficha: ${e.message}`, "erro");
+  }
+}
+
+const ESTADOS_ASSINATURA = {
+  enviado: "Aguardando assinatura",
+  concluido: "Assinatura confirmada",
+  cancelado: "Assinatura cancelada",
+  recusado: "Assinatura recusada",
+  expirado: "Prazo de assinatura expirado",
+};
+
+function camposCanalAssinatura() {
+  const f = $("#form-assinatura-ficha");
+  const email = f.canal.value === "email";
+  $("#email-assinatura-ficha").hidden = !email;
+  $("#telefone-assinatura-ficha").hidden = email;
+  f.email.required = email;
+  f.telefone.required = !email;
+}
+
+function exibirAssinaturaFicha(dados) {
+  const f = $("#form-assinatura-ficha");
+  const e = dados.envelope;
+  const canais = dados.canais ?? {};
+  for (const opt of f.canal.options) opt.disabled = !canais[opt.value];
+  if (canais.email || canais.whatsapp) f.canal.value = canais.email ? "email" : "whatsapp";
+  camposCanalAssinatura();
+  const podeCriar = !["enviado", "concluido"].includes(e?.estado);
+  f.hidden = !podeCriar || !dados.novosEnvelopes || !(canais.email || canais.whatsapp);
+  $("#renovar-assinatura-ficha").hidden = e?.estado !== "enviado";
+  $("#pdf-assinatura-ficha").hidden = e?.estado !== "concluido" || !e.pdfPronto;
+  $("#convite-assinatura-ficha").hidden = !dados.link;
+  $("#copiar-assinatura-ficha").hidden = !dados.link;
+  $("#link-assinatura-ficha").value = dados.link ?? "";
+  const partes = [];
+  if (e) partes.push(`${ESTADOS_ASSINATURA[e.estado] ?? e.estado}. Código da ficha ${e.codigo}.`);
+  if (e?.estado === "enviado") partes.push(`Disponível até ${dataHora(e.expiraEm)}.`);
+  if (e?.estado === "concluido" && !e.pdfPronto) partes.push("O PDF final está em preparação.");
+  if (podeCriar && f.hidden) partes.push("A assinatura ainda precisa de um canal de código configurado pela equipe.");
+  if (dados.link) partes.push("Copie o link e compartilhe apenas com o signatário.");
+  $("#assinatura-ficha-status").textContent = partes.join(" ");
+}
+
+async function abrirAssinaturaFicha(registro) {
+  const sessao = estado.sessao;
+  if (!sessao?.token || sessao.expirada) {
+    avisar("Entre com seu usuário e senha para preparar a assinatura.", "alerta");
+    return;
+  }
+  const d = $("#dialogo-assinatura-ficha");
+  const f = $("#form-assinatura-ficha");
+  const atual = { registro, sessao };
+  estado.assinaturaFicha = atual;
+  f.reset();
+  exibirAssinaturaFicha({});
+  $("#assinatura-ficha-status").textContent = "Consultando a assinatura…";
+  d.showModal();
+  try {
+    const dados = await api.situacaoAssinaturaFicha(sessao.token, registro.id);
+    if (estado.assinaturaFicha !== atual) return;
+    f.nome.value = registro.conteudo.proprietarioNome || registro.conteudo.acompanhanteNome || "";
+    exibirAssinaturaFicha(dados);
+  } catch (e) {
+    if (estado.assinaturaFicha === atual) $("#assinatura-ficha-status").textContent = e.message;
+  }
+}
+
+async function prepararLinkFicha(entrada) {
+  const atual = estado.assinaturaFicha;
+  if (!atual || atual.sessao !== estado.sessao || atual.enviando) return;
+  atual.enviando = true;
+  const f = $("#form-assinatura-ficha");
+  const preparar = f.querySelector('button[type="submit"]');
+  preparar.disabled = true;
+  $("#renovar-assinatura-ficha").disabled = true;
+  $("#assinatura-ficha-status").textContent = "Preparando o link privado…";
+  try {
+    const dados = await api.prepararAssinaturaFicha(atual.sessao.token, atual.registro.id, entrada);
+    if (estado.assinaturaFicha === atual) {
+      f.reset();
+      exibirAssinaturaFicha(dados);
+    }
+  } catch (e) {
+    if (estado.assinaturaFicha === atual) $("#assinatura-ficha-status").textContent = e.message;
+  } finally {
+    atual.enviando = false;
+    preparar.disabled = false;
+    $("#renovar-assinatura-ficha").disabled = false;
   }
 }
 
@@ -1150,6 +1238,14 @@ async function desenharSincronizacao() {
                   class: "botao botao-pequeno",
                   texto: "Ficha (PDF)",
                   onclick: () => abrirFicha(x),
+                })
+              : null,
+            x.tipo === "vistoria" || x.tipo === "captacao"
+              ? el("button", {
+                  type: "button",
+                  class: "botao botao-pequeno",
+                  texto: "Assinatura",
+                  onclick: () => abrirAssinaturaFicha(x),
                 })
               : null,
           ),
@@ -2053,6 +2149,37 @@ async function iniciar() {
   $("#dialogo-conta").addEventListener("click", (ev) => {
     // Toque fora do quadro fecha.
     if (ev.target === ev.currentTarget) fecharConta();
+  });
+
+  $("#fechar-assinatura-ficha").addEventListener("click", () => $("#dialogo-assinatura-ficha").close());
+  $("#dialogo-assinatura-ficha").addEventListener("close", () => {
+    estado.assinaturaFicha = null;
+    $("#form-assinatura-ficha").reset();
+    $("#link-assinatura-ficha").value = "";
+  });
+  $("#canal-assinatura-ficha").addEventListener("change", camposCanalAssinatura);
+  $("#form-assinatura-ficha").addEventListener("submit", (ev) => {
+    ev.preventDefault();
+    const f = ev.currentTarget;
+    const canal = f.canal.value;
+    const base = { canal, nome: f.nome.value.trim(), cpf: f.cpf.value.trim() };
+    prepararLinkFicha(canal === "email" ? { ...base, email: f.email.value } : { ...base, telefone: f.telefone.value });
+  });
+  $("#renovar-assinatura-ficha").addEventListener("click", () => {
+    if (confirm("Gerar um novo link invalida o anterior. Continuar?")) prepararLinkFicha({ canal: "renovar" });
+  });
+  $("#copiar-assinatura-ficha").addEventListener("click", async () => {
+    const campo = $("#link-assinatura-ficha");
+    try {
+      await navigator.clipboard.writeText(campo.value);
+      $("#assinatura-ficha-status").textContent = "Link privado copiado.";
+    } catch {
+      campo.select();
+      $("#assinatura-ficha-status").textContent = "Selecione o link e use a opção Copiar do aparelho.";
+    }
+  });
+  $("#pdf-assinatura-ficha").addEventListener("click", () => {
+    if (estado.assinaturaFicha) abrirFicha(estado.assinaturaFicha.registro, true);
   });
 
   $("#form-login").addEventListener("submit", async (ev) => {

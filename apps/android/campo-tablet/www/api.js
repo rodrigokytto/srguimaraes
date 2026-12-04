@@ -108,5 +108,13 @@ export const informarAparelho = (token, situacao) =>
   chamar("/api/imobiliaria/app-campo/aparelho", { metodo: "POST", token, corpo: situacao, tempo: 10_000 });
 
 /** Link temporário (10 min) da ficha em PDF de um registro confirmado. */
-export const pedirFicha = (token, id) =>
-  chamar(`/api/imobiliaria/app-campo/ficha/${encodeURIComponent(id)}`, { metodo: "POST", token });
+export const pedirFicha = (token, id, assinada = false) =>
+  chamar(`/api/imobiliaria/app-campo/ficha/${encodeURIComponent(id)}${assinada ? "?versao=assinada" : ""}`, {
+    metodo: "POST",
+    token,
+  });
+
+const caminhoAssinaturaFicha = (id) => `/api/imobiliaria/app-campo/assinatura/${encodeURIComponent(id)}`;
+export const situacaoAssinaturaFicha = (token, id) => chamar(caminhoAssinaturaFicha(id), { token });
+export const prepararAssinaturaFicha = (token, id, corpo) =>
+  chamar(caminhoAssinaturaFicha(id), { metodo: "POST", token, corpo });

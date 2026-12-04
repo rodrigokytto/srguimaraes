@@ -10,11 +10,13 @@
  *   ("anexo:<sha256>"); se faltar foto, o registro fica "aguardando_fotos" e o app tenta de novo, sem perder nada.
  */
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import type { RepositorioRegistros } from "@plataforma/db";
+import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import type { ServicoAssinaturas } from "@plataforma/mod-documentos";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { Sessao } from "./acesso.ts";
 import { gerarFichaCampo } from "./imobiliaria-app-campo-ficha.ts";
+import { telefoneWhatsapp } from "./imobiliaria-exclusivas-2.ts";
 
 interface LeadAgenda {
   id: string;
@@ -47,6 +49,7 @@ export interface DepsAppCampoImobiliaria {
   nomeUsuario?: (tenant: string, usuarioId: string) => Promise<string | null>;
   /** Segredo para o link temporário da ficha (sem ele, a ficha fica indisponível). */
   segredoFicha?: () => string | undefined;
+  assinaturas?: () => ServicoAssinaturas | null;
   agora?: () => Date;
 }
 
@@ -493,49 +496,100 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
     return { ok: true };
   });
 
-  const assinarFicha = (segredo: string, empresa: string, id: string, expira: number) =>
-    createHmac("sha256", segredo).update(`ficha:${empresa}:${id}:${expira}`).digest("hex");
+  const fichaNoRepositorio = async (tx: TransacaoRegistros, empresa: string, id: string) => {
+    for (const tipo of ["vistoria", "captacao"] as const) {
+      const r = await tx.obterRegistro<Gravado>(tipoRegistro(tipo), `${empresa}:${id}`);
+      if (r?.valor.empresaId === empresa) return r.valor;
+    }
+    return null;
+  };
+  const fichaDaSessao = async (c: Ctx, id: string, reply: FastifyReply) => {
+    if (!z.string().uuid().safeParse(id).success) {
+      reply.code(400).send({ ok: false, erro: "Registro inválido." });
+      return null;
+    }
+    const ficha = await deps.repositorio.transacao(c.tenant, (tx) => fichaNoRepositorio(tx, c.empresa, id));
+    if (!ficha) {
+      reply.code(404).send({ ok: false, erro: "Ficha disponível só para vistoria e captação já confirmadas." });
+      return null;
+    }
+    if (ficha.autorId !== c.autor && !c.gestor) {
+      reply.code(403).send({ ok: false, erro: "Sem acesso a esta ficha." });
+      return null;
+    }
+    return ficha;
+  };
+  const pdfDaFicha = async (tenant: string, empresa: string, g: Gravado) => {
+    const fotos = await deps.repositorio.transacao(tenant, async (tx) => {
+      const anexos = new Map<string, string>();
+      for (const sha of referenciasAnexo(g.conteudo)) {
+        const anexo = await tx.obterRegistro<AnexoGravado>(TIPO_ANEXO, `${empresa}:${sha}`);
+        if (anexo?.valor.empresaId === empresa) anexos.set(sha, anexo.valor.dados);
+      }
+      return anexos;
+    });
+    const marca = (await deps.marca?.({
+      tenantId: tenant,
+      usuarioId: g.autorId,
+      permissoes: [],
+      site: "",
+      expiraEm: 0,
+    })) ?? { nome: "Imobiliária" };
+    const responsavel = (await deps.nomeUsuario?.(tenant, g.autorId)) ?? `usuário ${g.autorId.slice(0, 8)}`;
+    return gerarFichaCampo({
+      marca,
+      id: g.id,
+      tipo: g.tipo as "vistoria" | "captacao",
+      criadoEm: g.criadoEm,
+      recebidoEm: g.recebidoEm,
+      responsavel,
+      sha256: g.sha256,
+      conteudo: g.conteudo as Record<string, unknown>,
+      fotos,
+    });
+  };
 
-  /** Pede o link da ficha em PDF de um registro confirmado (quem registrou ou o gestor). */
+  const assinarFicha = (segredo: string, tenant: string, empresa: string, arquivo: string, expira: number) =>
+    createHmac("sha256", segredo).update(`ficha:${tenant}:${empresa}:${arquivo}:${expira}`).digest("hex");
+  const linkFicha = (segredo: string, c: Ctx, id: string, final: boolean) => {
+    const arquivo = final ? `${id}-assinado` : id;
+    const expira = agora().getTime() + FICHA_VALIDADE_MS;
+    const t = `${c.tenant}.${c.empresa}.${expira}.${assinarFicha(segredo, c.tenant, c.empresa, arquivo, expira)}`;
+    return {
+      ok: true,
+      url: `/api/imobiliaria/app-campo/ficha/${arquivo}.pdf?t=${encodeURIComponent(t)}`,
+      expiraEm: new Date(expira).toISOString(),
+    };
+  };
+
   app.post("/api/imobiliaria/app-campo/ficha/:id", async (req, reply) => {
     const c = await contexto(req, reply, LER);
     if (!c) return;
     const segredo = deps.segredoFicha?.();
     if (!segredo) return reply.code(503).send({ ok: false, erro: "Ficha em PDF não configurada." });
     const { id } = req.params as { id: string };
-    if (!/^[0-9a-f-]{36}$/.test(id)) return reply.code(400).send({ ok: false, erro: "Registro inválido." });
-    const achado = await deps.repositorio.transacao(c.tenant, async (tx) => {
-      for (const t of ["vistoria", "captacao"] as const) {
-        const r = await tx.obterRegistro<Gravado>(tipoRegistro(t), `${c.empresa}:${id}`);
-        if (r) return r.valor;
-      }
-      return null;
-    });
-    if (!achado)
-      return reply.code(404).send({ ok: false, erro: "Ficha disponível só para vistoria e captação já confirmadas." });
-    if (achado.autorId !== c.autor && !c.gestor)
-      return reply.code(403).send({ ok: false, erro: "Sem acesso a esta ficha." });
-    const expira = agora().getTime() + FICHA_VALIDADE_MS;
-    const t = `${c.tenant}.${c.empresa}.${expira}.${assinarFicha(segredo, c.empresa, id, expira)}`;
-    // O link não leva dado pessoal: só o id do registro e uma assinatura que vence em 10 minutos.
-    return {
-      ok: true,
-      url: `/api/imobiliaria/app-campo/ficha/${id}.pdf?t=${encodeURIComponent(t)}`,
-      expiraEm: new Date(expira).toISOString(),
-    };
+    if (!(await fichaDaSessao(c, id, reply))) return;
+    const final = (req.query as { versao?: string }).versao === "assinada";
+    if (final) {
+      const envelope = await deps.assinaturas?.()?.porFichaCampo(c.tenant, c.empresa, id);
+      if (!envelope?.pdfPronto || envelope.estado !== "concluido")
+        return reply.code(404).send({ ok: false, erro: "A ficha assinada ainda não está disponível." });
+    }
+    return linkFicha(segredo, c, id, final);
   });
 
   app.get("/api/imobiliaria/app-campo/ficha/:arquivo", async (req, reply) => {
     const segredo = deps.segredoFicha?.();
     const { arquivo } = req.params as { arquivo: string };
-    const id = /^([0-9a-f-]{36})\.pdf$/.exec(arquivo)?.[1];
+    const [, id, final] = /^([0-9a-f-]{36})(-assinado)?\.pdf$/.exec(arquivo) ?? [];
     const [tenant, empresa, expiraTxt, assinatura] = String((req.query as { t?: string }).t ?? "").split(".");
     const expira = Number(expiraTxt);
-    const esperado = segredo && id && empresa ? assinarFicha(segredo, empresa, id, expira) : "";
+    const esperado =
+      segredo && id && tenant && empresa ? assinarFicha(segredo, tenant, empresa, `${id}${final ?? ""}`, expira) : "";
     const valido =
       !!esperado &&
       !!assinatura &&
-      assinatura.length === esperado.length &&
+      /^[0-9a-f]{64}$/.test(assinatura) &&
       timingSafeEqual(Buffer.from(assinatura), Buffer.from(esperado)) &&
       expira > agora().getTime();
     if (!valido || !tenant || !empresa || !id)
@@ -543,46 +597,112 @@ export async function registrarAppCampoImobiliaria(app: FastifyInstance, deps: D
         .code(403)
         .type("text/plain; charset=utf-8")
         .send("Link da ficha vencido ou inválido. Peça a ficha de novo no app.");
-    const dados = await deps.repositorio.transacao(tenant, async (tx) => {
-      let g: Gravado | null = null;
-      for (const t of ["vistoria", "captacao"] as const) {
-        const r = await tx.obterRegistro<Gravado>(tipoRegistro(t), `${empresa}:${id}`);
-        if (r) g = r.valor;
-      }
-      if (!g) return null;
-      const fotos = new Map<string, string>();
-      for (const sha of referenciasAnexo(g.conteudo)) {
-        const a = await tx.obterRegistro<AnexoGravado>(TIPO_ANEXO, `${empresa}:${sha}`);
-        if (a) fotos.set(sha, a.valor.dados);
-      }
-      return { g, fotos };
-    });
-    if (!dados) return reply.code(404).type("text/plain; charset=utf-8").send("Registro não encontrado.");
-    const sessaoFicticia = {
-      tenantId: tenant,
-      usuarioId: dados.g.autorId,
-      permissoes: [],
-      site: "",
-      expiraEm: 0,
-    } as unknown as Sessao;
-    const marca = (await deps.marca?.(sessaoFicticia)) ?? { nome: "Imobiliária" };
-    const responsavel = (await deps.nomeUsuario?.(tenant, dados.g.autorId)) ?? `usuário ${dados.g.autorId.slice(0, 8)}`;
-    const pdf = await gerarFichaCampo({
-      marca,
-      id: dados.g.id,
-      tipo: dados.g.tipo as "vistoria" | "captacao",
-      criadoEm: dados.g.criadoEm,
-      recebidoEm: dados.g.recebidoEm,
-      responsavel,
-      sha256: dados.g.sha256,
-      conteudo: dados.g.conteudo as Record<string, unknown>,
-      fotos: dados.fotos,
-    });
+    const g = await deps.repositorio.transacao(tenant, (tx) => fichaNoRepositorio(tx, empresa, id));
+    if (!g) return reply.code(404).type("text/plain; charset=utf-8").send("Registro não encontrado.");
+    let pdf: Uint8Array;
+    if (final) {
+      const assinatura = deps.assinaturas?.();
+      const e = await assinatura?.porFichaCampo(tenant, empresa, id);
+      if (!assinatura || !e?.pdfPronto || e.estado !== "concluido")
+        return reply.code(404).type("text/plain; charset=utf-8").send("Ficha assinada indisponível.");
+      pdf = (await assinatura.arquivoInterno(tenant, e.id, "final")).bytes;
+    } else {
+      pdf = await pdfDaFicha(tenant, empresa, g);
+    }
     return reply
       .type("application/pdf")
-      .header("content-disposition", `inline; filename="ficha-${id.slice(0, 8)}.pdf"`)
+      .header("content-disposition", `inline; filename="ficha-${id.slice(0, 8)}${final ?? ""}.pdf"`)
       .header("cache-control", "no-store")
+      .header("referrer-policy", "no-referrer")
       .send(Buffer.from(pdf));
+  });
+
+  const signatario = z.discriminatedUnion("canal", [
+    z.object({
+      canal: z.literal("email"),
+      nome: obrigatorio(120),
+      cpf: obrigatorio(20),
+      email: z.string().trim().email().max(254),
+    }),
+    z.object({ canal: z.literal("whatsapp"), nome: obrigatorio(120), cpf: obrigatorio(20), telefone: obrigatorio(24) }),
+    z.object({ canal: z.literal("renovar") }),
+  ]);
+  const rotaAssinatura = "/api/imobiliaria/app-campo/assinatura/:id";
+  const resumoAssinatura = (e: Awaited<ReturnType<ServicoAssinaturas["porFichaCampo"]>>) =>
+    e
+      ? { estado: e.estado, codigo: e.codigo, expiraEm: e.expiraEm, pdfPronto: e.pdfPronto, sha256Final: e.sha256Final }
+      : null;
+  app.get(rotaAssinatura, async (req, reply) => {
+    const c = await contexto(req, reply, GRAVAR);
+    if (!c) return;
+    const { id } = req.params as { id: string };
+    if (!(await fichaDaSessao(c, id, reply))) return;
+    const assinatura = deps.assinaturas?.();
+    if (!assinatura) return reply.code(503).send({ ok: false, erro: "Serviço de assinatura indisponível." });
+    reply.header("cache-control", "no-store");
+    const [email, whatsapp, envelope] = await Promise.all([
+      assinatura.envioPorEmail(c.tenant),
+      assinatura.envioPorWhatsapp(c.tenant, c.empresa),
+      assinatura.porFichaCampo(c.tenant, c.empresa, id),
+    ]);
+    return {
+      ok: true,
+      canais: { email, whatsapp },
+      novosEnvelopes: assinatura.novosEnvelopesHabilitados,
+      envelope: resumoAssinatura(envelope),
+    };
+  });
+  app.post(rotaAssinatura, { bodyLimit: 4096 }, async (req, reply) => {
+    const c = await contexto(req, reply, GRAVAR);
+    if (!c) return;
+    const { id } = req.params as { id: string };
+    const ficha = await fichaDaSessao(c, id, reply);
+    if (!ficha) return;
+    const assinatura = deps.assinaturas?.();
+    if (!assinatura) return reply.code(503).send({ ok: false, erro: "Serviço de assinatura indisponível." });
+    reply.header("cache-control", "no-store");
+    const p = signatario.safeParse(req.body);
+    if (!p.success) return reply.code(400).send({ ok: false, erro: "Revise nome, CPF e o contato do signatário." });
+    const anterior = await assinatura.porFichaCampo(c.tenant, c.empresa, id);
+    const entrada = p.data;
+    try {
+      if (entrada.canal === "renovar") {
+        const s = anterior?.signatarios[0];
+        if (anterior?.estado !== "enviado" || !s)
+          return reply.code(409).send({ ok: false, erro: "Só é possível renovar um link de assinatura em andamento." });
+        const { link } = await assinatura.novoLink(c.tenant, c.autor, anterior.id, s.id);
+        return { ok: true, link, envelope: resumoAssinatura(anterior) };
+      }
+      if (anterior?.estado === "enviado" || anterior?.estado === "concluido")
+        return reply.code(409).send({ ok: false, erro: "Já existe um pedido de assinatura para esta ficha." });
+      const titulo = `Ficha de ${ficha.tipo === "captacao" ? "captação" : "vistoria"} · ${id.slice(0, 8).toUpperCase()}`;
+      const criado = await assinatura.criar(
+        c.tenant,
+        c.autor,
+        {
+          titulo,
+          fichaCampo: { id, pdf: await pdfDaFicha(c.tenant, c.empresa, ficha) },
+          signatarios: [
+            {
+              nome: entrada.nome,
+              cpf: entrada.cpf,
+              papel: ficha.tipo === "captacao" ? "Proprietário" : "Acompanhante da vistoria",
+              canal: entrada.canal,
+              email: entrada.canal === "email" ? entrada.email : null,
+              telefoneWhatsapp: entrada.canal === "whatsapp" ? telefoneWhatsapp(entrada.telefone) : null,
+            },
+          ],
+        },
+        c.empresa,
+      );
+      return reply
+        .code(201)
+        .send({ ok: true, link: criado.links[0]?.link, envelope: resumoAssinatura(criado.envelope) });
+    } catch (e) {
+      if (e instanceof Error && ["ErroAssinatura", "ErroDocumentos"].includes(e.name))
+        return reply.code(400).send({ ok: false, erro: e.message });
+      throw e;
+    }
   });
 
   /** Painel do gestor: contagem por tipo e por autor nos últimos dias, sem dado pessoal. */

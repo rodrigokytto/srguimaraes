@@ -55,6 +55,7 @@ export interface Signatario {
   canal: CanalCodigo;
   /** E-mail para o código (só quando o canal é e-mail). */
   email: string | null;
+  telefoneWhatsapp?: string | null;
   ordem: number;
   estado: EstadoSignatario;
   tokenHash: string;
@@ -76,6 +77,7 @@ interface CarimboPdfFinal {
 
 export interface Envelope {
   origemCaptacao?: OrigemAssinaturaCaptacao;
+  origemCampo?: { empresaId: string; fichaId: string };
   sigilosoFinanceiro?: boolean;
   /** Ausente somente em envelopes anteriores à separação da chave. */
   chaveId?: string;
@@ -109,6 +111,8 @@ export interface Envelope {
 export interface EntradaEnvelope {
   empresaNome?: string;
   origemCaptacao?: OrigemAssinaturaCaptacao;
+  /** PDF oficial produzido por uma rota interna a partir da ficha confirmada. */
+  fichaCampo?: { id: string; pdf: Uint8Array };
   /** Classificação interna da minuta; o navegador não escolhe esta permissão. */
   sigilosoFinanceiro?: boolean;
   titulo: string;
@@ -118,7 +122,14 @@ export interface EntradaEnvelope {
   texto?: string | null;
   ordem?: "paralela" | "sequencial";
   prazoDias?: number;
-  signatarios: { nome: string; cpf: string; papel: string; canal: CanalCodigo; email?: string | null }[];
+  signatarios: {
+    nome: string;
+    cpf: string;
+    papel: string;
+    canal: CanalCodigo;
+    email?: string | null;
+    telefoneWhatsapp?: string | null;
+  }[];
 }
 
 export interface DependenciasAssinatura {
@@ -139,10 +150,17 @@ export interface DependenciasAssinatura {
   enviarEmail?: (tenant: string, para: string, assunto: string, texto: string) => Promise<void>;
   /** Se o envio de e-mail está configurado para a empresa (SMTP). Sem isto, vale a presença de enviarEmail. */
   emailDisponivel?: (tenant: string) => Promise<boolean>;
+  enviarWhatsapp?: (tenant: string, empresa: string | null, telefone: string, mensagem: string) => Promise<void>;
+  whatsappDisponivel?: (tenant: string, empresa: string | null) => Promise<boolean>;
   carimbarPdfFinal?: (tenant: string, hash: string) => Promise<CarimboPdfFinal | null>;
   emissor?: (tenant: string) => Promise<string>;
   agora?: () => Date;
 }
+
+const contatoMascarado = (s: Signatario) =>
+  s.telefoneWhatsapp ? `•••• ${s.telefoneWhatsapp.slice(-4)}` : s.email ? mascararEmail(s.email) : null;
+
+const chaveFichaCampo = (empresa: string | null, id: string) => sha256(JSON.stringify([empresa, id]));
 
 const publico = (s: Signatario) => ({
   id: s.id,
@@ -151,6 +169,7 @@ const publico = (s: Signatario) => ({
   papel: s.papel,
   canal: s.canal,
   emailMascarado: s.email ? mascararEmail(s.email) : null,
+  contatoMascarado: contatoMascarado(s),
   ordem: s.ordem,
   estado: s.estado,
   assinadoEm: s.assinadoEm,
@@ -160,6 +179,7 @@ export function resumirEnvelope(e: Envelope) {
   return {
     id: e.id,
     origemCaptacao: e.origemCaptacao,
+    origemCampo: e.origemCampo,
     codigo: formatarCodigo(e.codigo),
     titulo: e.titulo,
     dossieId: e.dossieId,
@@ -223,6 +243,24 @@ export class ServicoAssinaturas {
   async envioPorEmail(tenant: string) {
     if (!this.d.enviarEmail) return false;
     return this.d.emailDisponivel ? this.d.emailDisponivel(tenant).catch(() => false) : true;
+  }
+
+  async envioPorWhatsapp(tenant: string, empresa: string | null) {
+    if (!this.d.enviarWhatsapp || !this.d.whatsappDisponivel) return false;
+    return this.d.whatsappDisponivel(tenant, empresa).catch(() => false);
+  }
+
+  async porFichaCampo(tenant: string, empresa: string, id: string) {
+    return this.d.repositorio.transacao(tenant, async (tx) => {
+      const chave = chaveFichaCampo(empresa, id);
+      const vinculo = await tx.obter<{ envelopeId: string }>("assinatura_campo_origem", chave);
+      if (!vinculo) return null;
+      const e = await this.obterTx(tx, vinculo.envelopeId);
+      if (e.empresaId !== empresa) return null;
+      return resumirEnvelope(
+        e.estado === "enviado" && Date.parse(e.expiraEm) <= this.agora().getTime() ? { ...e, estado: "expirado" } : e,
+      );
+    });
   }
 
   private async obterTx(tx: TransacaoRegistros, id: string) {
@@ -293,11 +331,20 @@ export class ServicoAssinaturas {
         throw new ErroDocumentos(
           "Envio de e-mail (SMTP) não configurado em Integrações: use o código entregue pelo corretor (presencial).",
         );
+      if (s.canal === "whatsapp" && !/^55\d{10,11}$/.test(s.telefoneWhatsapp ?? ""))
+        throw new ErroDocumentos("Informe o DDD e o número do WhatsApp do signatário.");
+      if (s.canal === "whatsapp" && !(await this.envioPorWhatsapp(tenant, empresaId)))
+        throw new ErroDocumentos("WhatsApp de assinatura indisponível para esta empresa.");
     }
     let pdf: Uint8Array;
     let nomeArquivo: string;
     let sigilosoFinanceiro = entrada.sigilosoFinanceiro ?? false;
-    if (entrada.documentoId) {
+    if (entrada.fichaCampo) {
+      if (!empresaId || entrada.origemCaptacao || entrada.documentoId || entrada.fichaCampo.pdf.byteLength > 20_000_000)
+        throw new ErroDocumentos("A ficha deve pertencer à empresa e ter até 20 MB.");
+      pdf = entrada.fichaCampo.pdf;
+      nomeArquivo = `ficha-campo-${entrada.fichaCampo.id.slice(0, 8)}.pdf`;
+    } else if (entrada.documentoId) {
       const doc: Documento = await this.d.documentos.obter(tenant, entrada.documentoId);
       sigilosoFinanceiro ||= DEFINICAO_TIPO[doc.tipo].categoria === "financeiro";
       if (!aptoUsoDecisivo(doc))
@@ -354,6 +401,7 @@ export class ServicoAssinaturas {
         papel: s.papel.trim() || "Signatário",
         canal: s.canal,
         email: s.canal === "email" ? (s.email ?? "").trim().toLowerCase() : null,
+        telefoneWhatsapp: s.canal === "whatsapp" ? s.telefoneWhatsapp : undefined,
         ordem: i + 1,
         estado: "pendente",
         tokenHash: hashToken(token),
@@ -370,6 +418,7 @@ export class ServicoAssinaturas {
     let codigo = gerarCodigoEnvelope();
     const env: Envelope = {
       origemCaptacao: entrada.origemCaptacao,
+      origemCampo: entrada.fichaCampo && empresaId ? { empresaId, fichaId: entrada.fichaCampo.id } : undefined,
       sigilosoFinanceiro,
       chaveId: this.d.chaveId ?? "principal",
       consentimento: { versao: VERSAO_CONSENTIMENTO, texto: TEXTO_CONSENTIMENTO },
@@ -400,12 +449,17 @@ export class ServicoAssinaturas {
     };
     this.evento(env, "criado", autor, null, { sha256Original: env.original.sha256, signatarios: signatarios.length });
     const origem = entrada.origemCaptacao;
-    const chaveOrigem = origem ? sha256(JSON.stringify([origem.empresaId, origem.fichaId, origem.versao])) : null;
+    const tipoOrigem = entrada.fichaCampo ? "assinatura_campo_origem" : "assinatura_captacao_origem";
+    const chaveOrigem = entrada.fichaCampo
+      ? chaveFichaCampo(empresaId, entrada.fichaCampo.id)
+      : origem
+        ? sha256(JSON.stringify([origem.empresaId, origem.fichaId, origem.versao]))
+        : null;
     let duplicado = false;
     try {
       await this.d.repositorio.transacao(tenant, async (tx) => {
         if (chaveOrigem) {
-          const vinculo = await tx.obter<{ envelopeId: string }>("assinatura_captacao_origem", chaveOrigem);
+          const vinculo = await tx.obter<{ envelopeId: string }>(tipoOrigem, chaveOrigem);
           const anterior = vinculo ? await tx.obter<Envelope>("envelope", vinculo.envelopeId) : null;
           if (
             anterior &&
@@ -425,7 +479,7 @@ export class ServicoAssinaturas {
         await tx.salvar("assinatura_codigo", codigo, null, { envelopeId: id });
         for (const s of signatarios)
           await tx.salvar("assinatura_token", s.tokenHash, null, { envelopeId: id, signatarioId: s.id });
-        if (chaveOrigem) await tx.salvar("assinatura_captacao_origem", chaveOrigem, empresaId, { envelopeId: id });
+        if (chaveOrigem) await tx.salvar(tipoOrigem, chaveOrigem, empresaId, { envelopeId: id });
       });
     } catch (erro) {
       // Só apagar quando a transação comprovou a duplicidade antes de qualquer gravação.
@@ -478,7 +532,7 @@ export class ServicoAssinaturas {
       conferirAberto(e, this.agora());
       const s = e.signatarios.find((x) => x.id === signatarioId);
       if (!s) throw new ErroDocumentos("Signatário não encontrado.", "nao_encontrado");
-      if (s.canal !== "presencial") throw new ErroDocumentos("Este signatário recebe o código por e-mail.");
+      if (s.canal !== "presencial") throw new ErroDocumentos("Este signatário recebe o código pelo canal cadastrado.");
       s.codigo = {
         hash: hashCodigo(this.pimentaDo(e), s.id, codigo),
         expiraEm: new Date(this.agora().getTime() + CODIGO_VALIDADE_MS).toISOString(),
@@ -550,6 +604,7 @@ export class ServicoAssinaturas {
           papel: s.papel,
           canal: s.canal,
           emailMascarado: s.email ? mascararEmail(s.email) : null,
+          contatoMascarado: contatoMascarado(s),
           estado: s.estado,
         },
         podeAssinar: !expirado && e.estado === "enviado" && podeAssinarAgora(e.ordem, s, e.signatarios),
@@ -585,14 +640,17 @@ export class ServicoAssinaturas {
   }
 
   async enviarCodigo(tenant: string, token: string) {
-    if (!(await this.envioPorEmail(tenant)) || !this.d.enviarEmail)
-      throw new ErroAssinatura("email", "Envio por e-mail indisponível. A equipe precisa conferir a configuração.");
     const codigo = gerarCodigoUnico();
     const envio = await this.d.repositorio.transacao(tenant, async (tx) => {
       const { e, s } = await this.porToken(tx, token);
       conferirAberto(e, this.agora());
-      if (s.canal !== "email" || !s.email)
-        throw new ErroAssinatura("canal", "Peça o código de assinatura ao corretor que acompanha o seu atendimento.");
+      const destino = s.canal === "email" ? s.email : s.telefoneWhatsapp;
+      if (s.canal === "presencial" || !destino)
+        throw new ErroAssinatura("canal", "Peça o código de assinatura ao corretor que acompanha o atendimento.");
+      const disponivel =
+        s.canal === "email" ? await this.envioPorEmail(tenant) : await this.envioPorWhatsapp(tenant, e.empresaId);
+      if (!disponivel)
+        throw new ErroAssinatura("canal", "Envio de código indisponível. A equipe precisa conferir o canal.");
       if (s.enviosCodigo >= CODIGO_ENVIOS)
         throw new ErroAssinatura("limite", "Limite de envios do código atingido. Fale com o corretor.");
       s.codigo = {
@@ -601,41 +659,51 @@ export class ServicoAssinaturas {
         tentativas: 0,
       };
       s.enviosCodigo += 1;
-      this.evento(e, "codigo_preparado", "sistema", s.id, { canal: "email" });
+      this.evento(e, "codigo_preparado", "sistema", s.id, { canal: s.canal });
       await this.gravarTx(tx, e);
-      return { email: s.email, titulo: e.titulo, id: e.id, signatarioId: s.id, hash: s.codigo.hash };
+      return {
+        empresa: e.empresaId,
+        canal: s.canal,
+        destino,
+        id: e.id,
+        signatarioId: s.id,
+        hash: s.codigo.hash,
+        contato: contatoMascarado(s),
+      };
     });
     let enviado = false;
     try {
-      await this.d.enviarEmail(
-        tenant,
-        envio.email,
-        "Código para assinar o documento",
-        `Seu código para assinar "${envio.titulo}" é ${codigo}. Ele vale por ${CODIGO_VALIDADE_MS / 60_000} minutos. Se você não pediu, ignore esta mensagem.`,
-      );
+      const mensagem = `Seu código para assinar o documento é ${codigo}. Ele vale por ${CODIGO_VALIDADE_MS / 60_000} minutos. Se você não pediu, ignore esta mensagem.`;
+      if (envio.canal === "email" && this.d.enviarEmail)
+        await this.d.enviarEmail(tenant, envio.destino, "Código para assinar o documento", mensagem);
+      else if (envio.canal === "whatsapp" && this.d.enviarWhatsapp)
+        await this.d.enviarWhatsapp(tenant, envio.empresa, envio.destino, mensagem);
+      else throw new Error("canal desconectado");
       enviado = true;
     } catch {
-      throw new ErroAssinatura(
-        "email",
-        "Não foi possível enviar o código. A equipe precisa conferir o e-mail configurado.",
-      );
+      throw new ErroAssinatura("canal", "Não foi possível enviar o código. A equipe precisa conferir o canal.");
     } finally {
       await this.d.repositorio.transacao(tenant, async (tx) => {
-        const e = await this.obterTx(tx, envio.id),
-          s = e.signatarios.find((x) => x.id === envio.signatarioId);
+        const e = await this.obterTx(tx, envio.id);
+        const s = e.signatarios.find((x) => x.id === envio.signatarioId);
         if (!s || s.codigo?.hash !== envio.hash) return;
         if (!enviado) s.codigo = null;
-        this.evento(e, enviado ? "codigo_enviado" : "codigo_falha_envio", "sistema", s.id, { canal: "email" });
+        this.evento(e, enviado ? "codigo_enviado" : "codigo_falha_envio", "sistema", s.id, { canal: envio.canal });
         await this.gravarTx(tx, e);
       });
     }
-    return { emailMascarado: mascararEmail(envio.email) };
+    return { emailMascarado: envio.canal === "email" ? envio.contato : null, contatoMascarado: envio.contato };
   }
 
   async assinar(
     tenant: string,
     token: string,
-    a: { cpf: string; codigo: string; aceite: boolean },
+    a: {
+      cpf: string;
+      codigo: string;
+      aceite: boolean;
+      posicao?: { latitude: number; longitude: number; precisaoMetros: number };
+    },
     rede: { ip: string | null; navegador: string | null },
   ) {
     if (!a.aceite) throw new ErroAssinatura("aceite", "É preciso aceitar o termo para assinar.");
@@ -681,11 +749,13 @@ export class ServicoAssinaturas {
         navegador: s.navegador,
         codigoVerificadoEm: agora,
         canal: s.canal,
+        ...(a.posicao ? { posicao: a.posicao } : {}),
       });
       this.evento(e, "assinado", "signatario", s.id, {
         evidencia: s.evidencia,
         ip: s.ip,
         consentimento: (e.consentimento ?? CONSENTIMENTO_LEGADO).versao,
+        ...(a.posicao ? { posicao: a.posicao } : {}),
       });
       e.estado = estadoDoEnvelope(e.estado, e.signatarios);
       await this.gravarTx(tx, e);
@@ -841,7 +911,7 @@ export class ServicoAssinaturas {
         papel: s.papel,
         assinadoEm: s.assinadoEm ?? concluidoEm,
         canal: s.canal,
-        contatoMascarado: s.email ? mascararEmail(s.email) : "presencial",
+        contatoMascarado: contatoMascarado(s) ?? "presencial",
         ip: s.ip,
         evidencia: s.evidencia ?? "",
       })),

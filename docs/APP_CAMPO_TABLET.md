@@ -79,6 +79,9 @@ A v5.7.0 captura documentos em imagem. A leitura local e a validação dos campo
 
 - Captação e cliente leem texto de uma página de cada vez no próprio aparelho, com o mesmo modelo em português do PWA. A primeira leitura requer que a plataforma entregue os arquivos do leitor. O corretor revisa o texto e pode aplicar sugestões aos campos vazios, sem substituir o que já digitou.
 
+- Na fila, abra **Assinatura** de uma captação ou vistoria confirmada. Confira o nome e CPF do signatário e escolha um canal ativo. O app prepara um link individual para compartilhar com a pessoa. Ela abre o PDF da ficha, pede o código no canal escolhido e confirma a assinatura. A localização só entra na evidência se o signatário optar por fornecê-la.
+- E-mail usa o SMTP da empresa e WhatsApp usa o Servidor Kytto configurado para a empresa. A página pública usa o estado do servidor, inclusive em caso de falha de rede. O PDF final pode ser aberto da ficha confirmada quando estiver pronto. O contrato de autorização de venda ou locação continua com o fluxo documental próprio do CRM.
+
 **Aceite da versão assinada:** atualizar uma instalação oficial 5.4.0 sem desinstalar, com PIN e registros pendentes. No mesmo tablet, testar dois corretores, reabertura de ficha com anexos, queda de rede durante envio, correção e reenvio sem duplicidade. Comparar número da versão, pacote e certificado com o manifesto. Validar câmera, GPS, teclado e leitor de PDF em tablet ou telefone Android e o fluxo web em iPhone e iPad.
 
 ### Regra do modo offline

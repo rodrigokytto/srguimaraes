@@ -144,6 +144,7 @@ import { coletarCatalogoConstrucao, coletarPrecosConstrucao } from "./fonte-supr
 import { coletarTelhanorte } from "./fonte-telhanorte.ts";
 import { coletarHiperliga, coletarMercadoLivre } from "./fontes-lojas.ts";
 import { FONTES_TGA_SOLICITADAS } from "./fontes-tga-catalogo.ts";
+import { canalWhatsappPosChave } from "./imobiliaria-exclusivas-2.ts";
 import { criarLimiteDescoberta } from "./limite-descoberta.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 import { clienteMicrosoft, criarMicrosoftIA } from "./microsoft-ia.ts";
@@ -1361,6 +1362,16 @@ const siteDoTenant = async (tenant: string) => {
   const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
   return site?.tenantId === tenant ? site : null;
 };
+const urlWahaAssinatura = (process.env.WAHA_URL ?? "").trim().replace(/\/+$/, "");
+const chaveWahaAssinatura = (process.env.WAHA_CHAVE || process.env.WAHA_API_KEY || "").trim();
+const canalWhatsappAssinatura = canalWhatsappPosChave({
+  waha:
+    urlWahaAssinatura && chaveWahaAssinatura
+      ? { url: urlWahaAssinatura, chave: chaveWahaAssinatura, sessao: process.env.WAHA_SESSAO?.trim() || "casanova" }
+      : null,
+  meta: null,
+  empresaDoCanal: () => imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"),
+});
 const chaveAssinaturaDedicada = process.env.ASSINATURA_PIMENTA?.trim();
 const segredoAssinatura = chaveAssinaturaDedicada || process.env.PAINEL_SEGREDO;
 const derivarChaveAssinatura = (segredo: string) =>
@@ -1431,6 +1442,12 @@ export const documentos = criarModuloDocumentos({
         emissor: async (tenant) => {
           const site = await siteDoTenant(tenant);
           return site ? `${site.marca.nome} (${site.marca.creci})` : "Plataforma do grupo";
+        },
+        whatsappDisponivel: async (tenant, empresa) =>
+          !!canalWhatsappAssinatura && !!empresa && canalWhatsappAssinatura.disponivel(tenant, empresa),
+        enviarWhatsapp: async (tenant, empresa, telefone, mensagem) => {
+          if (!canalWhatsappAssinatura || !empresa) throw new Error("Canal WhatsApp indisponível.");
+          await canalWhatsappAssinatura.enviar(tenant, empresa, { telefone }, mensagem);
         },
         emailDisponivel: async (tenant) => {
           const site = await siteDoTenant(tenant);

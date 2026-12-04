@@ -105,7 +105,19 @@ export function registrarAssinaturaPublica(
     if (!c) return;
     const p = token.safeParse(req.params);
     const corpo = z
-      .object({ cpf: z.string().max(20), codigo: z.string().max(10), aceite: z.literal(true) })
+      .object({
+        cpf: z.string().max(20),
+        codigo: z.string().max(10),
+        aceite: z.literal(true),
+        posicao: z
+          .object({
+            latitude: z.number().min(-90).max(90),
+            longitude: z.number().min(-180).max(180),
+            precisaoMetros: z.number().min(0).max(1_000_000),
+          })
+          .strict()
+          .optional(),
+      })
       .safeParse(req.body);
     if (!p.success) return reply.code(400).send({ erro: "Link de assinatura inválido." });
     if (!corpo.success) return reply.code(400).send({ erro: "Informe CPF, código e o aceite do termo." });

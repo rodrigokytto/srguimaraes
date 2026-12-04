@@ -134,7 +134,7 @@ export interface CanalLembrete {
   enviar: (
     tenantId: string,
     empresaId: string,
-    lead: Lead,
+    lead: Pick<Lead, "telefone">,
     texto: string,
   ) => Promise<{ canal: string; idMensagem: string | null }>;
 }

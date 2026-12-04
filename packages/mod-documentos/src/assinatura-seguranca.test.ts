@@ -187,3 +187,55 @@ describe("travas de assinatura antes da publicação", () => {
     await expect(semChave.criar(T, "equipe", h.entrada)).rejects.toThrow(/chave dedicada/i);
   });
 });
+
+it("assina o PDF da ficha de campo com código pelo canal escolhido e registra a localização consentida", async () => {
+  const mensagens: { canal: string; destino: string; texto: string }[] = [];
+  const { s, cpf, repositorio } = montar({
+    emailDisponivel: async () => true,
+    whatsappDisponivel: async (tenant, empresa) => tenant === T && empresa === "empresa-ficticia",
+    enviarEmail: async (_tenant, destino, _assunto, texto) => {
+      mensagens.push({ canal: "email", destino, texto });
+    },
+    enviarWhatsapp: async (_tenant, _empresa, destino, texto) => {
+      mensagens.push({ canal: "whatsapp", destino, texto });
+    },
+  });
+  const pdf = await gerarPdfTexto("Ficha fictícia", "Anexo sintético, para ensaio.", "Homologação");
+  for (const canal of ["email", "whatsapp"] as const) {
+    const fichaId = faker.string.uuid();
+    const email = "signatario@example.invalid";
+    const telefoneWhatsapp = "5565990000000";
+    const entrada = {
+      titulo: "Ficha fictícia",
+      fichaCampo: { id: fichaId, pdf },
+      signatarios: [{ nome: "Pessoa de teste", papel: "Acompanhante", cpf, canal, email, telefoneWhatsapp }],
+    };
+    const criado = await s.criar(T, "corretor-ficticio", entrada, "empresa-ficticia");
+    expect(criado.envelope.sha256Original).toBe(sha256(pdf));
+    expect(await s.porFichaCampo(T, "outra-empresa", fichaId)).toBeNull();
+    expect(await s.porFichaCampo(T, "empresa-ficticia", fichaId)).toMatchObject({ estado: "enviado" });
+    await expect(s.criar(T, "corretor-ficticio", entrada, "empresa-ficticia")).rejects.toThrow("Já existe");
+
+    const token = criado.links[0]?.link.split("/").pop() ?? "";
+    const entrega = await s.enviarCodigo(T, token);
+    const msg = mensagens.at(-1);
+    expect(msg).toMatchObject({ canal, destino: canal === "email" ? email : telefoneWhatsapp });
+    if (canal === "whatsapp") {
+      expect(entrega).toMatchObject({ emailMascarado: null, contatoMascarado: "•••• 0000" });
+      expect((await s.abrir(T, token, rede)).voce.contatoMascarado).toBe("•••• 0000");
+    }
+    const codigo = msg?.texto.match(/\b\d{6}\b/)?.[0] ?? "";
+    const posicao = { latitude: -14.5, longitude: -57.5, precisaoMetros: 10 };
+    await expect(s.assinar(T, token, { cpf, codigo, aceite: true, posicao }, rede)).resolves.toMatchObject({
+      assinado: true,
+      concluido: true,
+      pdfPronto: true,
+    });
+    const assinado = await s.porFichaCampo(T, "empresa-ficticia", fichaId);
+    expect(assinado?.sha256Final).toMatch(/^[a-f0-9]{64}$/);
+    expect(assinado?.sha256Final).not.toBe(assinado?.sha256Original);
+    const salvo = await repositorio.transacao(T, (tx) => tx.obter<Envelope>("envelope", criado.envelope.id));
+    expect(salvo?.eventos.find((ev) => ev.tipo === "assinado")?.detalhes).toMatchObject({ posicao });
+    expect(sha256((await s.arquivoInterno(T, criado.envelope.id, "final")).bytes)).toBe(assinado?.sha256Final);
+  }
+});

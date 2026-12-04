@@ -352,6 +352,34 @@
       </button>
     </div>
 
+    <dialog id="dialogo-assinatura-ficha" class="dialogo" aria-labelledby="assinatura-ficha-titulo">
+      <h2 id="assinatura-ficha-titulo">Assinatura da ficha</h2>
+      <p id="assinatura-ficha-status" class="sub" role="status"></p>
+      <form id="form-assinatura-ficha" hidden>
+        <p class="sub">Confirme de quem vai assinar. A pessoa abre o link, confere o PDF e pede o código no contato cadastrado.</p>
+        <label>Nome do signatário <input name="nome" maxlength="120" required /></label>
+        <label>CPF do signatário <input name="cpf" inputmode="numeric" autocomplete="off" maxlength="20" required /></label>
+        <label>Receber código por
+          <select id="canal-assinatura-ficha" name="canal" required>
+            <option value="email">E-mail</option>
+            <option value="whatsapp">WhatsApp</option>
+          </select>
+        </label>
+        <label id="email-assinatura-ficha">E-mail <input name="email" type="email" maxlength="254" /></label>
+        <label id="telefone-assinatura-ficha" hidden>WhatsApp com DDD <input name="telefone" inputmode="tel" maxlength="24" /></label>
+        <button type="submit" class="botao botao-primario">Preparar link para assinar</button>
+      </form>
+      <label id="convite-assinatura-ficha" hidden>Link privado para o signatário
+        <input id="link-assinatura-ficha" type="url" readonly autocomplete="off" />
+      </label>
+      <div class="acoes-visita">
+        <button id="copiar-assinatura-ficha" type="button" class="botao botao-pequeno" hidden>Copiar link</button>
+        <button id="renovar-assinatura-ficha" type="button" class="botao botao-pequeno" hidden>Renovar link</button>
+        <button id="pdf-assinatura-ficha" type="button" class="botao botao-pequeno" hidden>Abrir PDF assinado</button>
+        <button id="fechar-assinatura-ficha" type="button" class="botao botao-pequeno">Fechar</button>
+      </div>
+    </dialog>
+
     <dialog id="dialogo-conta" class="dialogo" aria-labelledby="conta-titulo">
       <h2 id="conta-titulo">Minha conta</h2>
       <p><strong id="usuario-nome"></strong></p>

@@ -37,7 +37,7 @@ export const PRAZO_PADRAO_DIAS = 15;
 
 export type EstadoEnvelope = "enviado" | "concluido" | "cancelado" | "recusado" | "expirado";
 export type EstadoSignatario = "pendente" | "visualizado" | "assinado" | "recusado";
-export type CanalCodigo = "email" | "presencial";
+export type CanalCodigo = "email" | "presencial" | "whatsapp";
 
 export class ErroAssinatura extends Error {
   readonly regra: string;
@@ -179,6 +179,7 @@ export function hashEvidencia(e: {
   navegador: string | null;
   codigoVerificadoEm: string | null;
   canal: CanalCodigo;
+  posicao?: { latitude: number; longitude: number; precisaoMetros: number };
 }) {
   return sha256(
     jsonCanonico({
