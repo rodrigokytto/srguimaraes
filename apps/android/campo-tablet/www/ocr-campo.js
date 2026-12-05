@@ -96,7 +96,9 @@ export function ligarLeituraDocumento(form, lerArquivos) {
     cancelar.hidden = false;
     status.textContent = "Preparando a leitura no aparelho…";
     try {
-      const { prepararImagemOcr, reconhecerImagemLocal } = await import("/ocr/campo.js");
+      // O build do site publica o leitor na origem HTTPS usada pelo app e pelo APK.
+      const leitor = new URL("/ocr/campo.js", window.location.origin);
+      const { prepararImagemOcr, reconhecerImagemLocal } = await import(leitor.href);
       const imagem = await prepararImagemOcr(arquivo);
       if (operacao !== atual) return;
       const resultado = await reconhecerImagemLocal(
