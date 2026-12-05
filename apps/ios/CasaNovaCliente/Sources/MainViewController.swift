@@ -39,7 +39,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
         config.userContentController.add(PonteFraca(self), name: "casaNovaNative")
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
-        config.preferences.javaScriptCanOpenWindowsAutomatically = false
+        config.preferences.javaScriptCanOpenWindowsAutomatically = true
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.translatesAutoresizingMaskIntoConstraints = false
@@ -168,7 +168,10 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
             decisionHandler(.allow)
         } else {
             decisionHandler(.cancel)
-            if action.sourceFrame.isMainFrame { abrirExterno(url) }
+            if action.sourceFrame.isMainFrame,
+               let origem = action.sourceFrame.request.url, eDaPlataforma(origem) {
+                abrirExterno(url)
+            }
         }
     }
 
@@ -176,12 +179,13 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
         _ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
         for action: WKNavigationAction, windowFeatures: WKWindowFeatures
     ) -> WKWebView? {
-        if action.targetFrame == nil, let url = action.request.url {
-            if eDaPlataforma(url) || eArquivoLocal(url) {
-                webView.load(action.request)
-            } else if action.sourceFrame.isMainFrame {
-                abrirExterno(url)
-            }
+        guard action.targetFrame == nil, action.sourceFrame.isMainFrame,
+              let origem = action.sourceFrame.request.url, eDaPlataforma(origem),
+              let url = action.request.url else { return nil }
+        if eDaPlataforma(url) || eArquivoLocal(url) {
+            webView.load(action.request)
+        } else {
+            abrirExterno(url)
         }
         return nil
     }
@@ -224,6 +228,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
     private func tratarFalha(_ error: Error) {
         let falha = error as NSError
         if falha.domain == NSURLErrorDomain && falha.code == NSURLErrorCancelled { return }
+        if !painelFalha.isHidden { return }
         exibirFalha(servidor: false)
     }
 
