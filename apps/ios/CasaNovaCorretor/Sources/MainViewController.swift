@@ -2,10 +2,17 @@ import LocalAuthentication
 import UIKit
 import WebKit
 
-final class MainViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, WKUIDelegate {
-    private let targetURL = URL(string: "https://casanova.kytto.com.br/plataforma/imoveis")!
+final class MainViewController: UIViewController, WKNavigationDelegate, WKScriptMessageHandler, WKUIDelegate, WKDownloadDelegate {
+    private let host = "casanova.kytto.com.br"
+    private var targetURL: URL? {
+        var endereco = URLComponents()
+        endereco.scheme = "https"
+        endereco.host = host
+        endereco.path = "/plataforma/imoveis"
+        return endereco.url
+    }
     private let identidade = "CasaNovaAppleApp/corretor/1.0.0"
-    private var webView: WKWebView!
+    private lazy var webView = criarWebView()
     private let progresso = UIProgressView(progressViewStyle: .default)
     private let painelFalha = UIView()
     private let tituloFalha = UILabel()
@@ -13,6 +20,7 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
     private var enderecoRetentativa: URL?
     private var observacaoProgresso: NSKeyValueObservation?
     private var autenticando = false
+    private var arquivosTemporarios: [ObjectIdentifier: URL] = [:]
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -34,14 +42,17 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
         }
     }
 
-    private func montarWebView() {
+    private func criarWebView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.userContentController.add(PonteFraca(self), name: "casaNovaNative")
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.javaScriptCanOpenWindowsAutomatically = true
 
-        webView = WKWebView(frame: .zero, configuration: config)
+        return WKWebView(frame: .zero, configuration: config)
+    }
+
+    private func montarWebView() {
         webView.translatesAutoresizingMaskIntoConstraints = false
         webView.navigationDelegate = self
         webView.uiDelegate = self
@@ -111,7 +122,11 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
         ])
     }
 
-    private func carregar(_ url: URL) {
+    private func carregar(_ url: URL?) {
+        guard let url else {
+            exibirFalha(servidor: false)
+            return
+        }
         var request = URLRequest(url: url)
         request.setValue(identidade, forHTTPHeaderField: "X-Requested-With")
         webView.load(request)
@@ -133,12 +148,11 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
     }
 
     private func eDaPlataforma(_ url: URL) -> Bool {
-        url.scheme?.lowercased() == "https" && url.host?.lowercased() == targetURL.host &&
+        url.scheme?.lowercased() == "https" && url.host?.lowercased() == host &&
             (url.port ?? 443) == 443 && url.user == nil && url.password == nil
     }
 
     private func eArquivoLocal(_ url: URL) -> Bool {
-        guard let host = targetURL.host else { return false }
         return url.absoluteString.hasPrefix("blob:https://\(host)/")
     }
 
@@ -194,12 +208,74 @@ final class MainViewController: UIViewController, WKNavigationDelegate, WKScript
         _ webView: WKWebView, decidePolicyFor response: WKNavigationResponse,
         decisionHandler: @escaping (WKNavigationResponsePolicy) -> Void
     ) {
-        if response.isForMainFrame, let http = response.response as? HTTPURLResponse, http.statusCode >= 500 {
-            decisionHandler(.cancel)
-            exibirFalha(servidor: true)
-        } else {
-            decisionHandler(.allow)
+        if response.isForMainFrame, let http = response.response as? HTTPURLResponse {
+            if http.statusCode >= 500 {
+                decisionHandler(.cancel)
+                exibirFalha(servidor: true)
+                return
+            }
+            if let url = http.url, eDaPlataforma(url),
+               http.value(forHTTPHeaderField: "Content-Disposition")?.lowercased().hasPrefix("attachment") == true {
+                decisionHandler(.download)
+                progresso.isHidden = true
+                return
+            }
         }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func download(
+        _ download: WKDownload, decideDestinationUsing response: URLResponse,
+        suggestedFilename: String, completionHandler: @escaping (URL?) -> Void
+    ) {
+        let nome = URL(fileURLWithPath: suggestedFilename).lastPathComponent
+        let pasta = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: pasta, withIntermediateDirectories: false)
+            let destino = pasta.appendingPathComponent(nome.isEmpty || nome == "." || nome == ".." ? "Documento" : nome)
+            arquivosTemporarios[ObjectIdentifier(download)] = destino
+            completionHandler(destino)
+        } catch {
+            completionHandler(nil)
+            avisarFalhaDownload()
+        }
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let arquivo = arquivosTemporarios.removeValue(forKey: ObjectIdentifier(download)) else { return }
+        if presentedViewController != nil {
+            try? FileManager.default.removeItem(at: arquivo.deletingLastPathComponent())
+            return
+        }
+        let acoes = UIActivityViewController(activityItems: [arquivo], applicationActivities: nil)
+        acoes.popoverPresentationController?.sourceView = view
+        acoes.popoverPresentationController?.sourceRect = CGRect(x: view.bounds.midX, y: view.bounds.midY, width: 1, height: 1)
+        acoes.completionWithItemsHandler = { _, _, _, _ in
+            try? FileManager.default.removeItem(at: arquivo.deletingLastPathComponent())
+        }
+        present(acoes, animated: true)
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if let arquivo = arquivosTemporarios.removeValue(forKey: ObjectIdentifier(download)) {
+            try? FileManager.default.removeItem(at: arquivo.deletingLastPathComponent())
+        }
+        avisarFalhaDownload()
+    }
+
+    private func avisarFalhaDownload() {
+        guard presentedViewController == nil else { return }
+        let aviso = UIAlertController(
+            title: "Não foi possível baixar o documento",
+            message: "Confira sua conexão e tente abrir o documento novamente.",
+            preferredStyle: .alert
+        )
+        aviso.addAction(UIAlertAction(title: "OK", style: .default))
+        present(aviso, animated: true)
     }
 
     func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {

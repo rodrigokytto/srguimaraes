@@ -25,8 +25,8 @@ import {
 import { Formulario, Mensagem, Situacao, Vazio } from "./comum";
 import { DocumentosCreditoCliente } from "./DocumentosCreditoCliente";
 import ModalBoletoHibridoSicredi, { type DadosBoletoHibrido } from "./ModalBoletoHibridoSicredi";
-import ModalContratoAssinadoDigital, { type DadosContratoAssinado } from "./ModalContratoAssinadoDigital";
 import ModalReciboQuitacaoAutenticado, { type DadosReciboQuitacao } from "./ModalReciboQuitacaoAutenticado";
+import { PainelContratosCliente } from "./PainelContratosCliente";
 import PainelDeclaracaoQuitacaoAnual from "./PainelDeclaracaoQuitacaoAnual";
 import PainelInformeRendimentosIrpf from "./PainelInformeRendimentosIrpf";
 import PainelOrdensServicoResolveCliente from "./PainelOrdensServicoResolveCliente";
@@ -105,10 +105,9 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const [_documentoEnviando, setDocumentoEnviando] = useState<string | null>(null);
   const [msgSucessoCorban, setMsgSucessoCorban] = useState("");
 
-  // Modais de Boleto Híbrido, Recibo de Quitação e Contrato Assinado
+  // Modais de boleto e recibo
   const [modalBoleto, setModalBoleto] = useState<DadosBoletoHibrido | null>(null);
   const [modalRecibo, setModalRecibo] = useState<DadosReciboQuitacao | null>(null);
-  const [modalContrato, setModalContrato] = useState<DadosContratoAssinado | null>(null);
 
   // Dados do Imóvel e Contrato Ativo
   const contratoAtivo = painel?.contratos?.[0];
@@ -341,39 +340,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       formaLiquidacao: "Compensação Pix Instantâneo",
       nsuTransacao: mov.referencia || "AUT-PIX-20261019-9812",
       hashAutenticacaoSha256: "b94d27b9934d3e08a52e52d7da7dabfac484efe37a5380ee9088f7ace2efcde9",
-    });
-  };
-
-  const abrirContrato = (con: any) => {
-    setModalContrato({
-      id: con.id,
-      referencia: con.referencia,
-      titulo: con.titulo,
-      inicio: con.inicio ? new Date(con.inicio).toLocaleDateString("pt-BR") : "01/01/2026",
-      fim: con.fim ? new Date(con.fim).toLocaleDateString("pt-BR") : "31/12/2027",
-      texto: con.texto || "Instrumento particular de locação residencial...",
-      partes: [
-        {
-          papel: "Locatário",
-          nome: painel?.cliente?.nome || "Carlos Eduardo Silveira",
-          cpfCnpj: "456.789.012-34",
-          statusAssinatura: "assinado",
-          dataHoraAssinatura: "02/01/2026 às 10:14:22",
-          ip: "177.142.88.19",
-          geolocalizacao: "Tangará da Serra - MT",
-        },
-        {
-          papel: "Administradora / Interveniente",
-          nome: razaoSocial,
-          cpfCnpj: "14.285.912/0001-80",
-          statusAssinatura: "assinado",
-          dataHoraAssinatura: "02/01/2026 às 11:05:00",
-          ip: "187.60.104.55",
-          geolocalizacao: "Tangará da Serra - MT",
-        },
-      ],
-      hashDocumentoSha256: "f4b50c05c0864eb16e3fc6f42c4b75d7e50b1d3d63b0a7d97607a0f785b99f6b",
-      carimboTempoIcpBrasil: "ACT-BR-20260102-142210-BRT",
     });
   };
 
@@ -1399,47 +1365,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             )}
             {aba === "declaracao" && <PainelDeclaracaoQuitacaoAnual clienteNome={painel.cliente.nome} />}
             {aba === "contratos" && (
-              <section className="portal-card">
-                <h2>Seus contratos e documentos</h2>
-                <p>Consulte as condições disponibilizadas pela equipe.</p>
-                {painel.contratos.map((c) => (
-                  <details className="portal-documento" key={c.id}>
-                    <summary>
-                      {c.referencia} · {c.titulo}
-                    </summary>
-                    <p>
-                      Início {dia(c.inicio)}
-                      {c.fim ? ` · Término ${dia(c.fim)}` : ""}
-                    </p>
-                    <pre>{c.texto}</pre>
-                    <div style={{ marginTop: "10px" }}>
-                      <button
-                        type="button"
-                        className="portal-botao"
-                        style={{ background: corPrimaria, color: "#ffffff", fontWeight: 800 }}
-                        onClick={() => abrirContrato(c)}
-                      >
-                        Visualizar Instrumento Assinado ICP-Brasil
-                      </button>
-                    </div>
-                  </details>
-                ))}
-                <h3>Documentos PDF</h3>
-                {painel.documentos.map((d) => (
-                  <article key={d.id} className="portal-documento">
-                    <strong>{d.nome}</strong>
-                    <p>
-                      Publicado em {dia(d.criadoEm)} · {Math.ceil(d.tamanho / 1024)} KB
-                    </p>
-                    <a className="portal-botao secundario" href={`/api/cliente/documentos/${d.id}`}>
-                      Baixar PDF
-                    </a>
-                  </article>
-                ))}
-                {!painel.contratos.length && !painel.documentos.length && (
-                  <Vazio>Nenhum contrato ou documento disponibilizado.</Vazio>
-                )}
-              </section>
+              <PainelContratosCliente contratos={painel.contratos} documentos={painel.documentos} />
             )}
             {!ehGama && aba === "ordens_servico" && <PainelOrdensServicoResolveCliente aoSolicitar={carregar} />}
             {aba === "vistorias" && (
@@ -2253,9 +2179,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       {/* Modais Financeiros do Portal do Cliente */}
       {modalBoleto && <ModalBoletoHibridoSicredi boleto={modalBoleto} aoFechar={() => setModalBoleto(null)} />}
       {modalRecibo && <ModalReciboQuitacaoAutenticado recibo={modalRecibo} aoFechar={() => setModalRecibo(null)} />}
-      {modalContrato && (
-        <ModalContratoAssinadoDigital contrato={modalContrato} aoFechar={() => setModalContrato(null)} />
-      )}
     </div>
   );
 }
