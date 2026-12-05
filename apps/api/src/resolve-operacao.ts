@@ -254,41 +254,46 @@ export class OperacaoResolve {
     ];
   }
 
+  private execucaoInicial(o: OrdemResolve): ExecucaoOrdem {
+    return {
+      protocolo: o.protocolo,
+      checklist: this.padraoChecklist(o),
+      fotos: [],
+      materiais: [],
+      laudo: null,
+      assinatura: null,
+      geo: null,
+      aCaminhoEm: null,
+      inicioEm: null,
+      fimEm: null,
+      garantias: [],
+      garantiaDe: null,
+      garantiasAcionadas: [],
+    };
+  }
+
   async execucao(tenant: string, empresa: string, protocolo: string): Promise<ExecucaoOrdem> {
     const o = await this.ordem(tenant, empresa, protocolo);
     const e = await this.d.repositorio.transacao(tenant, (tx) =>
       tx.obter<ExecucaoOrdem>(TIPO.execucao, `${empresa}:${protocolo}`),
     );
-    return (
-      e ?? {
-        protocolo,
-        checklist: this.padraoChecklist(o),
-        fotos: [],
-        materiais: [],
-        laudo: null,
-        assinatura: null,
-        geo: null,
-        aCaminhoEm: null,
-        inicioEm: null,
-        fimEm: null,
-        garantias: [],
-        garantiaDe: null,
-        garantiasAcionadas: [],
-      }
-    );
+    return e ?? this.execucaoInicial(o);
   }
 
   private async alterarExecucao(
     tenant: string,
     empresa: string,
     protocolo: string,
-    fn: (e: ExecucaoOrdem, o: OrdemResolve) => void | Promise<void>,
+    fn: (e: ExecucaoOrdem, o: OrdemResolve) => void,
   ) {
     const o = await this.ordem(tenant, empresa, protocolo);
-    const e = await this.execucao(tenant, empresa, protocolo);
-    await fn(e, o);
-    await this.d.repositorio.transacao(tenant, (tx) => tx.salvar(TIPO.execucao, `${empresa}:${protocolo}`, empresa, e));
-    return e;
+    const id = `${empresa}:${protocolo}`;
+    return this.d.repositorio.transacao(tenant, async (tx) => {
+      const e = (await tx.obter<ExecucaoOrdem>(TIPO.execucao, id)) ?? this.execucaoInicial(o);
+      fn(e, o);
+      await tx.salvar(TIPO.execucao, id, empresa, e);
+      return e;
+    });
   }
 
   private exigirEmAndamento(o: OrdemResolve) {
@@ -355,17 +360,30 @@ export class OperacaoResolve {
   }
 
   async foto(tenant: string, empresa: string, autor: string, protocolo: string, corpo: unknown) {
-    const d = z
+    const { envioId, ...dados } = z
       .object({
+        envioId: z.string().uuid().optional(),
         tipo: z.enum(["antes", "depois", "outro"]),
         dataUrl: imagem(1_400_000),
         legenda: z.string().trim().max(200).default(""),
       })
       .parse(corpo);
+    const id = `foto-${envioId ?? randomUUID()}`;
     const e = await this.alterarExecucao(tenant, empresa, protocolo, (e, o) => {
+      const anterior = e.fotos.find((f) => f.id === id);
+      if (anterior) {
+        if (
+          anterior.autor === autor &&
+          anterior.dataUrl === dados.dataUrl &&
+          anterior.tipo === dados.tipo &&
+          anterior.legenda === dados.legenda
+        )
+          return;
+        throw new ErroResolve("Já existe outro envio para esta foto. Selecione a imagem novamente.", 409);
+      }
       this.exigirEmAndamento(o);
       if (e.fotos.length >= 12) throw new ErroResolve("Limite de 12 fotos por ordem.");
-      e.fotos.push({ id: `foto-${randomUUID()}`, ...d, em: this.iso(), autor });
+      e.fotos.push({ id, ...dados, em: this.iso(), autor });
     });
     return e.fotos.map(({ dataUrl: _d, ...f }) => f);
   }

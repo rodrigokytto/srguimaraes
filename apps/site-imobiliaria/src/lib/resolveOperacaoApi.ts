@@ -156,8 +156,10 @@ export const tecnicoApi = {
     chamar<{ ordem: OrdemResolve }>(`${T}/ordens/${p}/iniciar`, { corpo: geo ?? {} }),
   checklist: (p: string, itens: ExecucaoResolve["checklist"]) =>
     chamar<{ execucao: ExecucaoResolve }>(`${T}/ordens/${p}/checklist`, { corpo: { itens } }),
-  foto: (p: string, tipo: "antes" | "depois" | "outro", dataUrl: string, legenda: string) =>
-    chamar<{ fotos: ExecucaoResolve["fotos"] }>(`${T}/ordens/${p}/fotos`, { corpo: { tipo, dataUrl, legenda } }),
+  foto: (p: string, tipo: "antes" | "depois" | "outro", dataUrl: string, legenda: string, envioId?: string) =>
+    chamar<{ fotos: ExecucaoResolve["fotos"] }>(`${T}/ordens/${p}/fotos`, {
+      corpo: { tipo, dataUrl, legenda, envioId },
+    }),
   removerFoto: (p: string, id: string) => chamar<{ ok: true }>(`${T}/ordens/${p}/fotos/${id}`, { metodo: "DELETE" }),
   laudo: (p: string, laudo: NonNullable<ExecucaoResolve["laudo"]>) =>
     chamar<{ execucao: ExecucaoResolve }>(`${T}/ordens/${p}/laudo`, { corpo: laudo }),

@@ -132,12 +132,20 @@ async function executarAteConcluir(m: Awaited<ReturnType<typeof montar>>, protoc
   const det = (await app.inject({ url: `/api/resolve/tecnico/ordens/${protocolo}`, headers: tec })).json();
   const itens = det.execucao.checklist.map((c: { item: string }) => ({ item: c.item, feito: true, obs: "" }));
   await app.inject({ method: "POST", url: url("checklist"), headers: tec, payload: { itens } });
-  await app.inject({
-    method: "POST",
-    url: url("fotos"),
-    headers: tec,
-    payload: { tipo: "depois", dataUrl: PNG, legenda: "pronto" },
-  });
+  const foto = { envioId: faker.string.uuid(), tipo: "depois", dataUrl: PNG, legenda: "pronto" };
+  const enviar = (payload: typeof foto) =>
+    app.inject({
+      method: "POST",
+      url: url("fotos"),
+      headers: tec,
+      payload,
+    });
+  const [primeira, repeticao] = await Promise.all([enviar(foto), enviar(foto)]);
+  expect(primeira.statusCode).toBe(200);
+  expect(primeira.json().fotos).toHaveLength(1);
+  expect(repeticao.statusCode).toBe(200);
+  expect(repeticao.json().fotos).toEqual(primeira.json().fotos);
+  expect((await enviar({ ...foto, legenda: "outro envio" })).statusCode).toBe(409);
   await app.inject({
     method: "POST",
     url: url("laudo"),
