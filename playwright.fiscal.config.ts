@@ -11,7 +11,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node --experimental-strip-types apps/api/src/servidor.ts",
+      command: "node --experimental-transform-types apps/api/src/servidor.ts",
       url: "http://localhost:3116/saude",
       timeout: 60000,
       reuseExistingServer: false,

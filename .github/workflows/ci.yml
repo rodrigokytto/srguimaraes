@@ -86,11 +86,15 @@ jobs:
       - name: Instala Chromium e WebKit
         id: navegadores
         run: pnpm exec playwright install --with-deps chromium webkit
-      - run: pnpm e2e
-      - name: Portal do cliente com API real
-        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
+      - name: Jornada do cliente em computador, Android, iPhone e iPad
         env:
           E2E_PORTAL_WEBKIT: "1"
+        run: pnpm e2e:portal cliente.spec.ts --grep 'jornada real do portal'
+      - name: Ponta a ponta do site
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
+        run: pnpm e2e
+      - name: Portal do cliente com API real
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e:portal
       - name: Instala PostgreSQL para o ensaio local
         id: postgres

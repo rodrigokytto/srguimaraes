@@ -26,7 +26,7 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node --experimental-strip-types --import ./e2e/fixtures/bcb-credito.mjs apps/api/src/servidor.ts",
+      command: "node --experimental-transform-types --import ./e2e/fixtures/bcb-credito.mjs apps/api/src/servidor.ts",
       url: "http://localhost:3108/saude",
       timeout: 60000,
       reuseExistingServer: false,
