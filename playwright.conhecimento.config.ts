@@ -12,9 +12,9 @@ export default defineConfig({
   ],
   webServer: [
     {
-      command: "node --experimental-transform-types apps/api/src/servidor.ts",
+      command: "pnpm --filter @plataforma/api build && node apps/api/dist/servidor.mjs",
       url: "http://localhost:3118/saude",
-      timeout: 60000,
+      timeout: 180000,
       reuseExistingServer: false,
       env: {
         PORT: "3118",
