@@ -9,6 +9,20 @@ export default defineConfig({
   projects: [
     { name: "portal-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "portal-celular", use: { ...devices["Pixel 7"] } },
+    ...(process.env.E2E_PORTAL_WEBKIT === "1"
+      ? [
+          {
+            name: "portal-iphone",
+            testMatch: "cliente.spec.ts",
+            use: { ...devices["iPhone 13"] },
+          },
+          {
+            name: "portal-ipad",
+            testMatch: "cliente.spec.ts",
+            use: { ...devices["iPad Pro 11"] },
+          },
+        ]
+      : []),
   ],
   webServer: [
     {

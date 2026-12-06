@@ -83,8 +83,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [aviso, setAviso] = useState(""),
     [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
     [menuLateralAberto, setMenuLateralAberto] = useState(false),
-    [buscaMenu, setBuscaMenu] = useState(""),
-    [pixCopiado, setPixCopiado] = useState(false);
+    [buscaMenu, setBuscaMenu] = useState("");
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
@@ -109,41 +108,15 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const [modalBoleto, setModalBoleto] = useState<DadosBoletoHibrido | null>(null);
   const [modalRecibo, setModalRecibo] = useState<DadosReciboQuitacao | null>(null);
 
-  // Dados do Imóvel e Contrato Ativo
-  const contratoAtivo = painel?.contratos?.[0];
-  const imovelTitulo = contratoAtivo?.titulo || "Casa Residencial · Tarumã";
-  const imovelCodigo = contratoAtivo?.referencia ? `Cód: ${contratoAtivo.referencia}` : "Cód: CA2588";
-  const proximaCobrancaAberta = painel?.cobrancas?.find((c) => c.situacao === "aberta" || c.situacao === "pendente");
-
-  // Contatos Oficiais Casa Nova Imóveis
-  const whatsappLocacao = site.contatos?.whatsappLocacao?.replace(/\D/g, "") || "5565999871239";
-  const urlWhatsappOficial = `https://wa.me/${whatsappLocacao}?text=${encodeURIComponent(
-    `Olá, sou cliente da ${nomeMarca} (${painel?.cliente?.nome || "Locatário"}) e gostaria de tirar uma dúvida sobre meu contrato/imóvel.`,
-  )}`;
-  const urlGpsImobiliaria = site.contatos?.mapaUrl || "https://goo.gl/maps/7FuRcAA85R5CzkG48";
-
-  // Ação de 1 toque: Copiar Pix oficial com feedback
-  const copiarPixChave = () => {
-    const chaveOuPix =
-      (proximaCobrancaAberta as any)?.pixCopiaECola ||
-      (proximaCobrancaAberta as any)?.pix ||
-      "financeiro@casanova.com.br";
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(chaveOuPix).then(
-        () => {
-          setPixCopiado(true);
-          setTimeout(() => setPixCopiado(false), 2500);
-        },
-        () => {
-          setPixCopiado(true);
-          setTimeout(() => setPixCopiado(false), 2500);
-        },
-      );
-    } else {
-      setPixCopiado(true);
-      setTimeout(() => setPixCopiado(false), 2500);
-    }
-  };
+  const contratosPublicados = Array.isArray(painel?.contratos) ? painel.contratos : [];
+  const contratoPublicado = contratosPublicados.find((item) => typeof item?.titulo === "string" && item.titulo.trim());
+  const whatsappLocacao = site.contatos?.whatsappLocacao?.replace(/\D/g, "");
+  const urlWhatsappOficial = whatsappLocacao
+    ? `https://wa.me/${whatsappLocacao}?text=${encodeURIComponent(
+        `Olá, sou cliente da ${nomeMarca} e gostaria de tirar uma dúvida sobre meu contrato.`,
+      )}`
+    : null;
+  const urlGpsImobiliaria = site.contatos?.mapaUrl;
 
   // Catálogo Completo de Serviços do Drawer
   const itensMenuCompletos = [
@@ -158,19 +131,18 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     },
     {
       id: "contratos" as Aba | "pwas",
-      titulo: "Contratos Assinados",
-      descricao: "Instrumentos digitais, aditivos e termos de caução",
+      titulo: "Contratos e Documentos",
+      descricao: "Instrumentos e PDFs disponibilizados pela equipe",
       icone: "📄",
       grupo: "Operação & Locação",
       keywords: ["contrato", "locacao", "documentos", "aditivo", "caucao", "assinatura", "prazo"],
     },
     {
       id: "cobrancas" as Aba | "pwas",
-      titulo: "Boletos & Pix Sicredi",
-      descricao: "2ª via, linha digitável e QR Code Pix instantâneo",
+      titulo: "Boletos e Pix",
+      descricao: "Consulte as opções disponíveis para cada cobrança",
       icone: "💳",
       grupo: "Financeiro & Pagamentos",
-      badge: proximaCobrancaAberta ? "Em aberto" : "Pix 24h",
       keywords: ["boleto", "pix", "pagamento", "aluguel", "vencimento", "sicredi", "copia e cola", "segunda via"],
     },
     {
@@ -545,23 +517,17 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
 
           {/* Conteúdo rolável unificado: Card, Atalhos e Seções */}
           <div className="portal-drawer-corpo-scroll">
-            {/* Card do Imóvel & Contrato em Locação (visível quando sem busca) */}
-            {painel && !buscaMenu && (
+            {contratoPublicado && !buscaMenu && (
               <div className="portal-drawer-imovel-card">
                 <div className="portal-drawer-imovel-cabecalho">
-                  <span className="portal-drawer-imovel-tag">🏡 Locação Ativa</span>
-                  <span className="portal-drawer-imovel-badge">● Regular</span>
+                  <span className="portal-drawer-imovel-tag">Contrato disponibilizado</span>
                 </div>
-                <strong className="portal-drawer-imovel-nome">{imovelTitulo}</strong>
-                <p className="portal-drawer-imovel-end">Rua dos Ipês, 450 · Jardim Tarumã · Tangará da Serra - MT</p>
-                <div className="portal-drawer-imovel-meta">
-                  <span>{imovelCodigo}</span>
-                  <span>
-                    {proximaCobrancaAberta
-                      ? `Aluguel: ${moeda(proximaCobrancaAberta.saldoCentavos)}`
-                      : "Vencimento: Dia 10"}
-                  </span>
-                </div>
+                <strong className="portal-drawer-imovel-nome">{contratoPublicado.titulo}</strong>
+                {contratoPublicado.referencia && (
+                  <div className="portal-drawer-imovel-meta">
+                    <span>Ref. do contrato: {contratoPublicado.referencia}</span>
+                  </div>
+                )}
                 <div className="portal-drawer-imovel-acoes">
                   <button
                     type="button"
@@ -608,12 +574,19 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
 
                 <button
                   type="button"
-                  className={`portal-drawer-atalho-btn ${pixCopiado ? "copiado" : ""}`}
-                  onClick={copiarPixChave}
-                  title="Copiar Pix oficial da locação"
+                  className="portal-drawer-atalho-btn"
+                  onClick={() => {
+                    setAba("cobrancas");
+                    setInstrumento(null);
+                    setErro("");
+                    setMenuLateralAberto(false);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  }}
                 >
-                  <span className="portal-drawer-atalho-icone">{pixCopiado ? "✅" : "⚡"}</span>
-                  <span className="portal-drawer-atalho-nome">{pixCopiado ? "Pix Copiado!" : "Copiar Pix"}</span>
+                  <span className="portal-drawer-atalho-icone" aria-hidden="true">
+                    ⚡
+                  </span>
+                  <span className="portal-drawer-atalho-nome">Consultar boletos e Pix</span>
                 </button>
 
                 {!ehGama && (
@@ -632,29 +605,33 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   </button>
                 )}
 
-                <a
-                  href={urlWhatsappOficial}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="portal-drawer-atalho-btn"
-                  onClick={() => setMenuLateralAberto(false)}
-                  title="Falar no WhatsApp oficial da imobiliária"
-                >
-                  <span className="portal-drawer-atalho-icone">💬</span>
-                  <span className="portal-drawer-atalho-nome">WhatsApp</span>
-                </a>
+                {urlWhatsappOficial && (
+                  <a
+                    href={urlWhatsappOficial}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="portal-drawer-atalho-btn"
+                    onClick={() => setMenuLateralAberto(false)}
+                    title="Falar no WhatsApp oficial da imobiliária"
+                  >
+                    <span className="portal-drawer-atalho-icone">💬</span>
+                    <span className="portal-drawer-atalho-nome">WhatsApp</span>
+                  </a>
+                )}
 
-                <a
-                  href={urlGpsImobiliaria}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="portal-drawer-atalho-btn"
-                  onClick={() => setMenuLateralAberto(false)}
-                  title="Traçar rota até a sede da Casa Nova Imóveis"
-                >
-                  <span className="portal-drawer-atalho-icone">📍</span>
-                  <span className="portal-drawer-atalho-nome">Rota GPS</span>
-                </a>
+                {urlGpsImobiliaria && (
+                  <a
+                    href={urlGpsImobiliaria}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="portal-drawer-atalho-btn"
+                    onClick={() => setMenuLateralAberto(false)}
+                    title="Traçar rota até a imobiliária"
+                  >
+                    <span className="portal-drawer-atalho-icone">📍</span>
+                    <span className="portal-drawer-atalho-nome">Rota GPS</span>
+                  </a>
+                )}
 
                 <button
                   type="button"

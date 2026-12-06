@@ -61,19 +61,35 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await expect(page.getByText("Aluguel fictício de novembro")).toBeVisible();
   await expect(page.getByText("Liquidada", { exact: true })).toBeVisible();
   await page.screenshot({ path: `/tmp/nossacasa-resumo-${testInfo.project.name}.png`, fullPage: false });
-  await page.getByRole("button", { name: "Extrato", exact: true }).click();
+  const secoes = page.getByRole("navigation", { name: "Seções do portal" });
+  await secoes.getByRole("button", { name: /Extrato & Recibos/ }).click();
   await expect(page.getByRole("cell", { name: "Liquidação", exact: true })).toBeVisible();
   const downloadPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Baixar CSV" }).click();
   expect((await downloadPromise).suggestedFilename()).toBe("extrato-cliente.csv");
-  await page.getByRole("button", { name: "Contratos", exact: true }).click();
+  // Caminho de entrada do iOS, seguido do botão Contratos da barra inferior.
+  await page.goto("/cliente?aba=vistorias");
+  const navegacaoRapida = page.getByRole("navigation", {
+    name: "Navegação rápida do App do Cliente",
+  });
+  await navegacaoRapida.getByRole("button", { name: /Contratos/ }).click();
+  await expect(page.getByRole("heading", { name: "Seus contratos e documentos" })).toBeVisible();
   await page.getByText(`LOC-${login} · Locação fictícia E2E`).click();
   await expect(page.getByText("Condições de contrato fictício para teste de ponta a ponta.")).toBeVisible();
   const pdfPromise = page.waitForEvent("download");
   await page.getByRole("link", { name: "Baixar PDF", exact: true }).click();
   expect((await pdfPromise).suggestedFilename()).toBe("documento-ficticio-e2e.pdf");
 
-  await page.getByRole("button", { name: "Atendimento", exact: true }).click();
+  await navegacaoRapida.getByRole("button", { name: "Abrir menu lateral completo" }).click();
+  const menu = page.getByRole("dialog", { name: "Menu Lateral do Cliente" });
+  await expect(menu.getByText("Locação fictícia E2E", { exact: true })).toBeVisible();
+  await expect(menu.getByText(`Ref. do contrato: LOC-${login}`, { exact: true })).toBeVisible();
+  await expect(menu.getByText(/Rua dos Ipês|Vencimento: Dia 10|● Regular/)).toHaveCount(0);
+  await expect(menu.getByRole("button", { name: /Copiar Pix/ })).toHaveCount(0);
+  await menu.getByRole("button", { name: /Consultar boletos e Pix/ }).click();
+  await expect(page.getByRole("heading", { name: "Boletos e pagamentos" })).toBeVisible();
+
+  await secoes.getByRole("button", { name: /Atendimento/ }).click();
   await page.getByLabel("Assunto", { exact: true }).fill("Reparo fictício na torneira");
   await page.getByLabel("Categoria").selectOption("manutencao");
   await page
@@ -89,7 +105,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   });
   await page.getByRole("button", { name: "Atualizar informações" }).click();
   await expect(page.getByText("Reparo fictício na torneira · Respondido")).toBeVisible();
-  await page.getByRole("button", { name: /Financiamento Corban/ }).click();
+  await secoes.getByRole("button", { name: /Financiamento Corban/ }).click();
   await page.getByLabel("Valor do imóvel (R$)").fill("300000");
   await page.getByLabel("Entrada (R$)").fill("60000");
   await page.getByLabel("Prazo em meses").fill("360");
