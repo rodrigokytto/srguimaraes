@@ -1,9 +1,10 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
+import { expect, type Locator, test } from "@playwright/test";
 
 test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito", async ({
   page,
   request,
+  browserName,
 }, testInfo) => {
   const login = `ficticio-${randomUUID().slice(0, 8)}`;
   const resposta = await request.post("/painel/entrar", {
@@ -16,6 +17,24 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     const r = await request.post(`/api/gestao-portal${caminho}?site=casanova`, { headers, data });
     expect(r.ok(), await r.text()).toBeTruthy();
     return r.json();
+  }
+  async function conferirAnexo(link: Locator, nome: string, tipo: string, trecho: string) {
+    await expect(link).toBeVisible();
+    const endereco = await link.getAttribute("href");
+    expect(endereco).toBeTruthy();
+    const resposta = await page.request.get(endereco!);
+    expect(resposta.ok()).toBe(true);
+    expect(resposta.headers()["content-type"]).toContain(tipo);
+    expect(resposta.headers()["content-disposition"]).toMatch(/^attachment;/);
+    expect(resposta.headers()["content-disposition"]).toContain(nome);
+    expect(await resposta.text()).toContain(trecho);
+    // A configuração móvel do WebKit no CI não emitiu o evento para o CSV.
+    // A resposta autenticada acima também é a que a casca iOS entrega ao WKDownload.
+    if (browserName !== "webkit") {
+      const download = page.waitForEvent("download");
+      await link.click();
+      expect((await download).suggestedFilename()).toBe(nome);
+    }
   }
   const c = await admin("/clientes", { nome: "Cliente fictício do portal", login, papel: "locatario" });
   const contrato = await admin("/contratos", {
@@ -64,9 +83,12 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   const secoes = page.getByRole("navigation", { name: "Seções do portal" });
   await secoes.getByRole("button", { name: /Extrato & Recibos/ }).click();
   await expect(page.getByRole("cell", { name: "Liquidação", exact: true })).toBeVisible();
-  const downloadPromise = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Baixar CSV" }).click();
-  expect((await downloadPromise).suggestedFilename()).toBe("extrato-cliente.csv");
+  await conferirAnexo(
+    page.getByRole("link", { name: "Baixar CSV" }),
+    "extrato-cliente.csv",
+    "text/csv",
+    "Aluguel fictício de novembro",
+  );
   // Caminho de entrada do iOS, seguido do botão Contratos da barra inferior.
   await page.goto("/cliente?aba=vistorias");
   const navegacaoRapida = page.getByRole("navigation", {
@@ -76,9 +98,12 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await expect(page.getByRole("heading", { name: "Seus contratos e documentos" })).toBeVisible();
   await page.getByText(`LOC-${login} · Locação fictícia E2E`).click();
   await expect(page.getByText("Condições de contrato fictício para teste de ponta a ponta.")).toBeVisible();
-  const pdfPromise = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Baixar PDF", exact: true }).click();
-  expect((await pdfPromise).suggestedFilename()).toBe("documento-ficticio-e2e.pdf");
+  await conferirAnexo(
+    page.getByRole("link", { name: "Baixar PDF", exact: true }),
+    "documento-ficticio-e2e.pdf",
+    "application/pdf",
+    "%PDF-1.4",
+  );
 
   await navegacaoRapida.getByRole("button", { name: "Abrir menu lateral completo" }).click();
   const menu = page.getByRole("dialog", { name: "Menu Lateral do Cliente" });

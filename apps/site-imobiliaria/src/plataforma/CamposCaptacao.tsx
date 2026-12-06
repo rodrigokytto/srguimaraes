@@ -57,7 +57,6 @@ export default function CamposCaptacao({
         {c.possuiConjuge === "sim" && area("conjugeResidencia", "Residência do cônjuge", 500)}
         {texto("bairroImovel", "Bairro do imóvel")}
         {texto("referenciaImovel", "Referência do imóvel")}
-        {d.objetivo === "locar" && escolha("cobraPintura", "Será cobrada pintura do inquilino?")}
         <label>
           <input
             type="checkbox"

@@ -84,7 +84,9 @@ test("fichas de venda e locação completam modelo, geram minuta e isolam anexos
       await page
         .getByRole("combobox", { name: "Proprietário autoriza declaração pelo inquilino", exact: true })
         .selectOption("nao");
-      await page.getByRole("combobox", { name: "Será cobrada pintura do inquilino?", exact: true }).selectOption("nao");
+      const pintura = page.getByRole("combobox", { name: "Será cobrada pintura do inquilino?", exact: true });
+      await expect(pintura).toHaveCount(1);
+      await pintura.selectOption("nao");
       await page.getByLabel("Encargos conferidos pela equipe", { exact: true }).check();
     }
 
