@@ -116,18 +116,21 @@ export default function PainelSaudeFontesTI() {
   }, [dadosAvaliacao]);
 
   const fontesFiltradas = useMemo(() => {
+    const fonteDireta =
+      fonteParam && busca === fonteParam && dadosAvaliacao.some((fonte) => fonte.id === fonteParam) ? fonteParam : null;
     return dadosAvaliacao.filter((f) => {
       if (categoriaAtiva !== "todas" && f.categoria !== categoriaAtiva) return false;
       if (statusFiltro === "ok" && !f.isOk) return false;
       if (statusFiltro === "alerta" && !f.isAlerta) return false;
       if (statusFiltro === "inativa" && !f.isInativa) return false;
+      if (fonteDireta) return f.id === fonteDireta;
       if (busca) {
         const termo = busca.toLowerCase();
         return f.nome.toLowerCase().includes(termo) || f.id.toLowerCase().includes(termo);
       }
       return true;
     });
-  }, [dadosAvaliacao, categoriaAtiva, statusFiltro, busca]);
+  }, [dadosAvaliacao, categoriaAtiva, statusFiltro, busca, fonteParam]);
 
   return (
     <section
