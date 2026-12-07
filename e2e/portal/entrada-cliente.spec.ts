@@ -48,7 +48,11 @@ test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o por
   await page.getByRole("button", { name: "Primeiro acesso ou código de recuperação" }).click();
   await page.getByLabel("Código de ativação").fill(codigo);
   await page.getByLabel("Crie sua senha").fill(senha);
-  await page.getByRole("button", { name: "Ativar meu acesso", exact: true }).click();
+  const [ativacao] = await Promise.all([
+    page.waitForResponse((res) => new URL(res.url()).pathname === "/api/cliente/ativar"),
+    page.getByRole("button", { name: "Ativar meu acesso", exact: true }).click(),
+  ]);
+  expect(ativacao.ok(), `A ativação do cliente de teste retornou HTTP ${ativacao.status()}`).toBeTruthy();
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();

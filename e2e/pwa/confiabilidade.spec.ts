@@ -74,7 +74,7 @@ test("novo interessado offline retorna ao usuário correto para revisão", async
   await page.getByRole("button", { name: "Novo interessado sem internet", exact: true }).click();
   await page.getByLabel("Nome do cliente", { exact: true }).fill("Fictício Novo Offline");
   await page.getByRole("button", { name: "Guardar alterações protegidas", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Alterações protegidas guardadas");
+  await expect(page.getByRole("status").filter({ hasText: "Alterações protegidas guardadas" })).toBeVisible();
   await context.setOffline(false);
   const c = await entrar(page);
   await c.getByLabel("Senha exclusiva do rascunho (mínimo 12 caracteres)").fill(senha);

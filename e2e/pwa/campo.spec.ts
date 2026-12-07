@@ -64,10 +64,10 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain("Pessoa Fictícia Offline");
   await context.setOffline(true);
   await page.goto("/campo-offline.html");
-  await expect(page.getByRole("heading", { name: "Casa Nova · campo sem internet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Atendimento em Campo · Modo Offline" })).toBeVisible();
   await page.getByLabel("Senha do rascunho", { exact: true }).fill("Senha-errada-ficticia");
   await page.getByRole("button", { name: /^Abrir rascunho 1/ }).click();
-  await expect(page.getByRole("status")).toContainText("Confira a senha");
+  await expect(page.getByRole("status").filter({ hasText: "Confira a senha" })).toBeVisible();
   await page.getByLabel("Senha do rascunho", { exact: true }).fill(senha);
   await page.getByRole("button", { name: /^Abrir rascunho 1/ }).click();
   await expect(page.getByLabel("Nome do cliente", { exact: true })).toHaveValue("Pessoa Fictícia Offline");
@@ -75,9 +75,9 @@ test("rascunho cifrado sobrevive offline, exige senha e volta para revisão sem 
   await page.screenshot({ path: info.outputPath("campo-offline.png"), fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2)).toBe(true);
   await page.getByRole("button", { name: "Guardar alterações protegidas", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("Alterações protegidas guardadas");
+  await expect(page.getByRole("status").filter({ hasText: "Alterações protegidas guardadas" })).toBeVisible();
   await page.goto("/plataforma/captacao"); // Navegação sem rede devolve somente a página offline, sem CRM em cache.
-  await expect(page.getByRole("heading", { name: "Casa Nova · campo sem internet" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Atendimento em Campo · Modo Offline" })).toBeVisible();
   await context.setOffline(false);
   await page.goto("/plataforma/captacao");
   await page.getByRole("button", { name: "Cadastrar cliente / interessado", exact: true }).click();

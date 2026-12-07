@@ -25,7 +25,7 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   await page.getByLabel("Usuário", { exact: true }).fill(login);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeHidden();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("painel-token"))).toBeTruthy();
   await page.goto("/plataforma/usuarios");
   const area = page.getByRole("region", { name: "Proteção em duas etapas", exact: true });
   await expect(area.getByText("Ainda não ativada", { exact: true })).toBeVisible();
@@ -58,7 +58,7 @@ test("segundo fator: ativa, protege login, recupera uma vez e desativa a própri
   await page.getByText("Usar proteção em duas etapas", { exact: true }).click();
   await page.getByLabel("Código do autenticador ou de recuperação", { exact: true }).fill(codigos[0]!);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("button", { name: "Entrar", exact: true })).toBeHidden();
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem("painel-token"))).toBeTruthy();
   await page.goto("/plataforma/usuarios");
   await expect(area.getByText("Ativada", { exact: true })).toBeVisible();
   expect(

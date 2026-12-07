@@ -87,11 +87,6 @@ jobs:
       - name: Instala Chromium e WebKit
         id: navegadores
         run: pnpm exec playwright install --with-deps chromium webkit
-      - name: Jornada do cliente em computador, Android, iPhone e iPad
-        env:
-          E2E_PORTAL_WEBKIT: "1"
-        run: |
-          pnpm e2e:portal --grep 'jornada real do portal|app iOS: sem links'
       - name: Ponta a ponta do site
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e
@@ -120,6 +115,47 @@ jobs:
             test-results/plataforma-documentos-*/
             test-results-dispositivos/
             test-results-prd/
+          retention-days: 7
+
+  jornada-cliente:
+    name: Jornada do Cliente · ${{ matrix.projeto }}
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- executar-e2e-completo -->'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { projeto: portal-desktop, navegador: chromium }
+          - { projeto: portal-celular, navegador: chromium }
+          - { projeto: portal-iphone, navegador: webkit }
+          - { projeto: portal-ipad, navegador: webkit }
+    env:
+      E2E_PORTAL_WEBKIT: "1"
+      NODE_OPTIONS: --max-old-space-size=4096
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instala o navegador do dispositivo
+        env:
+          NAVEGADOR_PLAYWRIGHT: ${{ matrix.navegador }}
+        run: pnpm exec playwright install --with-deps "$NAVEGADOR_PLAYWRIGHT"
+      # Cada aparelho usa uma API local própria e mantém a proteção contra tentativas de acesso.
+      - name: Valida login, navegação, contratos e PDF
+        env:
+          PROJETO_PLAYWRIGHT: ${{ matrix.projeto }}
+        run: |
+          pnpm e2e:portal --project="$PROJETO_PLAYWRIGHT" --grep 'jornada real do portal|app iOS: sem links' --reporter=list
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: jornada-cliente-${{ matrix.projeto }}
+          path: test-results/
           retention-days: 7
 
   portal:
