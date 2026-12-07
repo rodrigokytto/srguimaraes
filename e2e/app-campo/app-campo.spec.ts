@@ -739,15 +739,19 @@ test("v5.7 · revisão das fotos, documentos, duplicidade e ficha em PDF", async
   expect(depois.fotos - antes.fotos).toBe(3);
 
   // Ficha em PDF do registro confirmado: abre por link temporário.
-  const [popup] = await Promise.all([
-    page.waitForEvent("popup"),
+  const [navegacao] = await Promise.all([
+    context.waitForEvent("request", (req) => {
+      const url = new URL(req.url());
+      return req.isNavigationRequest() && /\/app-campo\/ficha\/[0-9a-f-]{36}\.pdf$/.test(url.pathname);
+    }),
     page.locator("#sinc-enviados").getByRole("button", { name: "Ficha (PDF)" }).click(),
   ]);
-  expect(popup.url()).toMatch(/\/api\/imobiliaria\/app-campo\/ficha\/[0-9a-f-]{36}\.pdf\?t=/);
-  expect(popup.url()).not.toContain("Fict");
-  const pdf = await request.get(`${API}${new URL(popup.url()).pathname}${new URL(popup.url()).search}`);
+  const urlPdf = new URL(navegacao.url());
+  expect(urlPdf.searchParams.get("t")).toBeTruthy();
+  expect(urlPdf.href).not.toContain("Fict");
+  const pdf = await request.get(`${API}${urlPdf.pathname}${urlPdf.search}`);
+  expect(pdf.ok()).toBeTruthy();
   expect(pdf.headers()["content-type"]).toContain("application/pdf");
-  await popup.close();
 
   // Mesma captação de novo (endereço escrito diferente): aviso de duplicidade antes de salvar.
   await page.getByRole("tab", { name: "Cadastrar" }).click();

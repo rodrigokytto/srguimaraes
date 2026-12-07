@@ -69,7 +69,7 @@ jobs:
 
   e2e:
     name: Ponta a ponta (Playwright)
-    if: github.event_name == 'workflow_dispatch'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- executar-e2e-completo -->'))
     runs-on: ubuntu-26.04
     # Banco real e portal ficam separados das jornadas com WebKit.
     timeout-minutes: 35
@@ -90,7 +90,8 @@ jobs:
       - name: Jornada do cliente em computador, Android, iPhone e iPad
         env:
           E2E_PORTAL_WEBKIT: "1"
-        run: pnpm e2e:portal cliente.spec.ts --grep 'jornada real do portal'
+        run: |
+          pnpm e2e:portal --grep 'jornada real do portal|app iOS: sem links'
       - name: Ponta a ponta do site
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e

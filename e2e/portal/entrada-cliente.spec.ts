@@ -19,7 +19,10 @@ test("navegador: /cliente sem sessão mostra só o login", async ({ page }) => {
 test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o portal real", async ({ page, request }) => {
   await page.addInitScript(() => {
     // Mesma ponte que a WKWebView do app iOS registra (MainViewController.swift).
-    Object.assign(window, { webkit: { messageHandlers: { casaNovaNative: { postMessage: () => undefined } } } });
+    Object.defineProperty(window, "webkit", {
+      configurable: true,
+      value: { messageHandlers: { casaNovaNative: { postMessage: () => undefined } } },
+    });
   });
   await page.goto("/cliente?aba=vistorias");
   await conferirSoLogin(page);
@@ -33,6 +36,7 @@ test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o por
   const resposta = await request.post("/painel/entrar", {
     data: { site: "casanova", usuario: "admin", senha: "Senha-equipe-ficticia-E2E" },
   });
+  expect(resposta.ok()).toBeTruthy();
   const equipe = (await resposta.json()).token;
   const convite = await request.post("/api/gestao-portal/clientes?site=casanova", {
     headers: { authorization: `Bearer ${equipe}`, "x-portal-request": "1" },
@@ -48,8 +52,9 @@ test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o por
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Seu portal", exact: true })).toBeVisible();
-  await expect(page.getByText("Olá, Cliente fictício entrada")).toBeVisible();
-  await expect(page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Autovistoria Digital & Comparativo Antes x Depois" })).toBeVisible();
+  const atalhos = page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" });
+  await atalhos.getByRole("button", { name: /Contratos/ }).click();
+  await expect(page.getByRole("heading", { name: "Seus contratos e documentos" })).toBeVisible();
   await expect(page.getByText(/APK/)).toHaveCount(0);
 });
