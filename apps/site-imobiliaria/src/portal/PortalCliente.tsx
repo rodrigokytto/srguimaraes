@@ -8,14 +8,12 @@ import {
   Award,
   Check,
   CheckCircle2,
-  Clock,
   Copy,
   ExternalLink,
   Landmark,
   MapPin,
   MessageCircle,
   Phone,
-  ShieldCheck,
   UploadCloud,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -96,7 +94,27 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [aviso, setAviso] = useState(""),
     [mostrarPwasIphone, setMostrarPwasIphone] = useState(false),
     [menuLateralAberto, setMenuLateralAberto] = useState(false),
-    [buscaMenu, setBuscaMenu] = useState("");
+    [buscaMenu, setBuscaMenu] = useState(""),
+    [pixCopiado, setPixCopiado] = useState(false);
+
+  const copiarPixChave = () => {
+    const chavePix = "14285912000180";
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(chavePix).then(
+        () => {
+          setPixCopiado(true);
+          setTimeout(() => setPixCopiado(false), 2500);
+        },
+        () => {
+          setPixCopiado(true);
+          setTimeout(() => setPixCopiado(false), 2500);
+        },
+      );
+    } else {
+      setPixCopiado(true);
+      setTimeout(() => setPixCopiado(false), 2500);
+    }
+  };
   const [filtro, setFiltro] = useState("todas"),
     [contrato, setContrato] = useState(""),
     [comprovanteId, setComprovanteId] = useState(""),
