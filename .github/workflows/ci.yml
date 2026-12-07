@@ -94,9 +94,6 @@ jobs:
       - name: Ponta a ponta do site
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e
-      - name: Portal do cliente com API real
-        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
-        run: pnpm e2e:portal
       - name: Instala PostgreSQL e pgvector para o ensaio local
         id: postgres
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
@@ -122,6 +119,44 @@ jobs:
             test-results/plataforma-documentos-*/
             test-results-dispositivos/
             test-results-prd/
+          retention-days: 7
+
+  portal:
+    name: Portal com API real · ${{ matrix.projeto }} · ${{ matrix.parte }}/2
+    # O marcador na descrição do PR permite repetir a suíte antes da integração.
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- executar-e2e-completo -->'))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [portal-desktop, portal-celular]
+        parte: [1, 2]
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec playwright install --with-deps chromium
+      - name: Executa parte da suíte do portal
+        timeout-minutes: 16
+        env:
+          PROJETO_PLAYWRIGHT: ${{ matrix.projeto }}
+          PARTE_PLAYWRIGHT: ${{ matrix.parte }}
+        run: pnpm e2e:portal --project="$PROJETO_PLAYWRIGHT" --shard="$PARTE_PLAYWRIGHT/2" --global-timeout=840000 --reporter=list,html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && failure() }}
+        with:
+          name: portal-${{ matrix.projeto }}-${{ matrix.parte }}
+          path: |
+            playwright-report/
+            test-results/
           retention-days: 7
 
   e2e-jornadas:
@@ -166,10 +201,53 @@ jobs:
           retention-days: 7
 
   pwa:
-    name: Jornada PWA em iOS e Android
-    if: github.event_name == 'workflow_dispatch'
+    name: Jornada PWA · ${{ matrix.projeto }}
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- executar-e2e-completo -->'))
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { projeto: android-smartphone, navegador: chromium }
+          - { projeto: android-tablet, navegador: chromium }
+          - { projeto: ipad-retrato, navegador: webkit }
+          - { projeto: ipad-paisagem, navegador: webkit }
+          - { projeto: iphone, navegador: webkit }
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PLAYWRIGHT_HTML_OPEN: never
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Instala o navegador do dispositivo
+        env:
+          NAVEGADOR_PLAYWRIGHT: ${{ matrix.navegador }}
+        run: pnpm exec playwright install --with-deps "$NAVEGADOR_PLAYWRIGHT"
+      - name: Executa a jornada PWA no dispositivo
+        timeout-minutes: 16
+        env:
+          PROJETO_PLAYWRIGHT: ${{ matrix.projeto }}
+        run: pnpm e2e:pwa --project="$PROJETO_PLAYWRIGHT" --global-timeout=840000 --reporter=list,html
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() && failure() }}
+        with:
+          name: relatorio-pwa-${{ matrix.projeto }}
+          path: |
+            playwright-report/
+            test-results-pwa/
+          retention-days: 7
+
+  campo-segundo-fator:
+    name: App de campo e segundo fator
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'pull_request' && contains(github.event.pull_request.body, '<!-- executar-e2e-completo -->'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       NODE_OPTIONS: --max-old-space-size=4096
     steps:
@@ -183,20 +261,19 @@ jobs:
       - name: Instala Chromium e WebKit
         id: navegadores
         run: pnpm exec playwright install --with-deps chromium webkit
-      - name: PWA e jornada de campo nos cinco formatos
-        run: pnpm e2e:pwa
       - name: App de campo com API real
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.app-campo.config.ts
+        timeout-minutes: 11
+        run: pnpm exec playwright test --config playwright.app-campo.config.ts --global-timeout=540000 --reporter=list
       - name: Segundo fator em computador tablets e celulares
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
-        run: pnpm exec playwright test --config playwright.segundo-fator.config.ts
+        timeout-minutes: 11
+        run: pnpm exec playwright test --config playwright.segundo-fator.config.ts --global-timeout=540000 --reporter=list
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: relatorio-pwa
+          name: relatorio-campo-segundo-fator
           path: |
-            test-results-pwa/
             test-results-app-campo/
             test-results-segundo-fator/
           retention-days: 7
