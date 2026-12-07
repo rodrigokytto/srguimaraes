@@ -4,7 +4,20 @@ import {
   NOMES_ETAPAS_CORBAN,
   type PropostaFinanciamentoCorban,
 } from "@plataforma/mod-credito/corban";
-import { Award, CheckCircle2, Landmark, MessageCircle, UploadCloud } from "lucide-react";
+import {
+  Award,
+  Check,
+  CheckCircle2,
+  Clock,
+  Copy,
+  ExternalLink,
+  Landmark,
+  MapPin,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  UploadCloud,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
@@ -1019,6 +1032,90 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             </div>
             {aba === "cobrancas" && (
               <section className="portal-card">
+                {/* Destaque Pix Sicredi 24h Oficial */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #f0fdf4 0%, #ffffff 100%)",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: "12px",
+                    padding: "16px 20px",
+                    marginBottom: "20px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: "14px",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                    <div
+                      style={{
+                        width: "44px",
+                        height: "44px",
+                        borderRadius: "10px",
+                        background: "#059669",
+                        color: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        fontWeight: 900,
+                        fontSize: "14px",
+                        flexShrink: 0,
+                      }}
+                    >
+                      PIX
+                    </div>
+                    <div>
+                      <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                        <span
+                          style={{ fontSize: "12px", fontWeight: 800, color: "#059669", textTransform: "uppercase" }}
+                        >
+                          Sicredi · Liquidação Instantânea 24/7
+                        </span>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            background: "#dcfce7",
+                            color: "#166534",
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            fontWeight: 700,
+                          }}
+                        >
+                          Oficial
+                        </span>
+                      </div>
+                      <p style={{ margin: "2px 0 0", fontSize: "14px", fontWeight: 700, color: "#0f172a" }}>
+                        Chave Pix CNPJ: <code>14.285.912/0001-80</code>
+                      </p>
+                      <p style={{ margin: "2px 0 0", fontSize: "12px", color: "#64748b" }}>
+                        Favorecido: {razaoSocial} · Baixa automática em menos de 10 segundos
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={copiarPixChave}
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      padding: "8px 16px",
+                      background: pixCopiado ? "#059669" : "#ffffff",
+                      color: pixCopiado ? "#ffffff" : "#059669",
+                      border: "1.5px solid #059669",
+                      borderRadius: "8px",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      cursor: "pointer",
+                      transition: "all 0.2s ease",
+                    }}
+                  >
+                    {pixCopiado ? <Check size={16} /> : <Copy size={16} />}
+                    {pixCopiado ? "Chave Pix Copiada!" : "Copiar Chave Pix"}
+                  </button>
+                </div>
+
                 <div className="portal-titulo">
                   <div>
                     <h2>Boletos e pagamentos</h2>
@@ -1354,66 +1451,152 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               <PainelInformeRendimentosIrpf clienteNome={painel.cliente.nome} papel={painel.cliente.papel} />
             )}
             {aba === "atendimento" && (
-              <section className="portal-duas-colunas">
-                <div className="portal-card">
-                  <h2>Como podemos ajudar?</h2>
-                  <Formulario
-                    campos={[
-                      { nome: "assunto", rotulo: "Assunto", max: 200 },
-                      {
-                        nome: "categoria",
-                        rotulo: "Categoria",
-                        tipo: "select",
-                        opcoes: ["financeiro", "manutencao", "contrato", "cadastro", "outro"].map((v) => ({
-                          valor: v,
-                          rotulo:
-                            {
-                              financeiro: "Financeiro",
-                              manutencao: "Manutenção",
-                              contrato: "Contrato",
-                              cadastro: "Cadastro",
-                              outro: "Outro",
-                            }[v] ?? v,
-                        })),
-                      },
-                      { nome: "mensagem", rotulo: "Descreva sua solicitação", tipo: "textarea", min: 10, max: 5000 },
-                    ]}
-                    botao="Enviar solicitação"
-                    enviar={async (f) => {
-                      await requisicao("/chamados", Object.fromEntries(f));
-                      await carregar();
-                      setAviso("Solicitação registrada. Acompanhe o protocolo ao lado.");
-                    }}
-                  />
-                </div>
-                <div className="portal-card">
-                  <h2>Seus protocolos</h2>
-                  {painel.chamados.map((c) => (
-                    <details className="portal-documento" key={c.id}>
-                      <summary>
-                        {c.assunto} · {nomes[c.situacao]}
-                      </summary>
-                      <small>Protocolo {c.id}</small>
-                      {c.mensagens.map((m) => (
-                        <div className="portal-mensagem" key={m.id}>
-                          <strong>{m.autor === "equipe" ? "Equipe" : "Você"}</strong>
-                          <small>{dia(m.em)}</small>
-                          <p>{m.texto}</p>
-                        </div>
-                      ))}
-                      <Formulario
-                        campos={[{ nome: "mensagem", rotulo: "Sua resposta", tipo: "textarea", min: 2, max: 5000 }]}
-                        botao="Responder"
-                        enviar={async (f) => {
-                          await requisicao(`/chamados/${c.id}/responder`, { mensagem: f.get("mensagem") });
-                          await carregar();
+              <>
+                {/* Card de Canais Oficiais de Contato Tangará da Serra */}
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)",
+                    border: "1.5px solid #bae6fd",
+                    borderRadius: "14px",
+                    padding: "20px 24px",
+                    marginBottom: "20px",
+                    display: "grid",
+                    gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                    gap: "16px",
+                  }}
+                >
+                  <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+                    <div
+                      style={{
+                        width: "44px",
+                        height: "44px",
+                        borderRadius: "10px",
+                        background: corPrimaria,
+                        color: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <MessageCircle size={22} />
+                    </div>
+                    <div>
+                      <h4 style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                        WhatsApp Oficial & IA Casito 24h
+                      </h4>
+                      <p style={{ margin: "0 0 6px", fontSize: "13px", color: "#475569" }}>
+                        Atendimento instantâneo para 2ª via de boleto, dúvidas contratuais e triagem de reparos.
+                      </p>
+                      <a
+                        href="https://wa.me/5565996604681?text=Ol%C3%A1%20Casito%2C%20preciso%20de%20atendimento%20pelo%20Portal%20do%20Cliente%20Casa%20Nova"
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "6px",
+                          fontSize: "13px",
+                          fontWeight: 700,
+                          color: corPrimaria,
+                          textDecoration: "none",
                         }}
-                      />
-                    </details>
-                  ))}
-                  {!painel.chamados.length && <Vazio>Você ainda não abriu solicitações.</Vazio>}
+                      >
+                        <Phone size={14} /> Chamar no WhatsApp: (65) 99660-4681 <ExternalLink size={12} />
+                      </a>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "12px", alignItems: "flex-start" }}>
+                    <div
+                      style={{
+                        width: "44px",
+                        height: "44px",
+                        borderRadius: "10px",
+                        background: "#059669",
+                        color: "#ffffff",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        flexShrink: 0,
+                      }}
+                    >
+                      <MapPin size={22} />
+                    </div>
+                    <div>
+                      <h4 style={{ margin: "0 0 4px", fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                        Sede Tangará da Serra · MT
+                      </h4>
+                      <p style={{ margin: "0 0 4px", fontSize: "13px", color: "#475569" }}>
+                        Av. Brasil, 1500, Centro — Tangará da Serra / MT
+                      </p>
+                      <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
+                        Segunda a Sexta: 08h às 18h · Sábados: 08h às 12h
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </section>
+                <section className="portal-duas-colunas">
+                  <div className="portal-card">
+                    <h2>Como podemos ajudar?</h2>
+                    <Formulario
+                      campos={[
+                        { nome: "assunto", rotulo: "Assunto", max: 200 },
+                        {
+                          nome: "categoria",
+                          rotulo: "Categoria",
+                          tipo: "select",
+                          opcoes: ["financeiro", "manutencao", "contrato", "cadastro", "outro"].map((v) => ({
+                            valor: v,
+                            rotulo:
+                              {
+                                financeiro: "Financeiro",
+                                manutencao: "Manutenção",
+                                contrato: "Contrato",
+                                cadastro: "Cadastro",
+                                outro: "Outro",
+                              }[v] ?? v,
+                          })),
+                        },
+                        { nome: "mensagem", rotulo: "Descreva sua solicitação", tipo: "textarea", min: 10, max: 5000 },
+                      ]}
+                      botao="Enviar solicitação"
+                      enviar={async (f) => {
+                        await requisicao("/chamados", Object.fromEntries(f));
+                        await carregar();
+                        setAviso("Solicitação registrada. Acompanhe o protocolo ao lado.");
+                      }}
+                    />
+                  </div>
+                  <div className="portal-card">
+                    <h2>Seus protocolos</h2>
+                    {painel.chamados.map((c) => (
+                      <details className="portal-documento" key={c.id}>
+                        <summary>
+                          {c.assunto} · {nomes[c.situacao]}
+                        </summary>
+                        <small>Protocolo {c.id}</small>
+                        {c.mensagens.map((m) => (
+                          <div className="portal-mensagem" key={m.id}>
+                            <strong>{m.autor === "equipe" ? "Equipe" : "Você"}</strong>
+                            <small>{dia(m.em)}</small>
+                            <p>{m.texto}</p>
+                          </div>
+                        ))}
+                        <Formulario
+                          campos={[{ nome: "mensagem", rotulo: "Sua resposta", tipo: "textarea", min: 2, max: 5000 }]}
+                          botao="Responder"
+                          enviar={async (f) => {
+                            await requisicao(`/chamados/${c.id}/responder`, { mensagem: f.get("mensagem") });
+                            await carregar();
+                          }}
+                        />
+                      </details>
+                    ))}
+                    {!painel.chamados.length && <Vazio>Você ainda não abriu solicitações.</Vazio>}
+                  </div>
+                </section>
+              </>
             )}
             {aba === "credito" && (
               <>
