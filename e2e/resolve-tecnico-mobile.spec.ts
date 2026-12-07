@@ -13,16 +13,17 @@ const foto = Buffer.from(
   "base64",
 );
 
+test.use({ serviceWorkers: "block" });
+
 test("Resolve Técnico recupera a lista e reenvia foto sem apagar o laudo em edição", async ({ page }) => {
-  let consultas = 0;
+  let listaDisponivel = false;
   let tentativasFoto = 0;
   let envioId: string | undefined;
   let laudo = { diagnostico: "Diagnóstico antigo", solucao: "", recomendacoes: "" };
   await page.route("**/api/resolve/tecnico/**", async (rota) => {
     const { pathname } = new URL(rota.request().url());
     if (pathname.endsWith("/ordens")) {
-      consultas++;
-      if (consultas === 1) return rota.fulfill({ status: 503, json: { erro: "Instabilidade de teste." } });
+      if (!listaDisponivel) return rota.fulfill({ status: 503, json: { erro: "Instabilidade de teste." } });
       return rota.fulfill({ json: { ordens: [ordem] } });
     }
     if (pathname.endsWith("/materiais")) return rota.fulfill({ json: { materiais: [] } });
@@ -44,7 +45,9 @@ test("Resolve Técnico recupera a lista e reenvia foto sem apagar o laudo em edi
     });
   });
   await page.goto("/resolve/tecnico");
+  await expect(page.getByRole("heading", { name: "Resolve · App do técnico" })).toBeVisible();
   await expect(page.getByText("Instabilidade de teste.")).toBeVisible();
+  listaDisponivel = true;
   await page.getByRole("button", { name: "Tentar novamente" }).click();
   await page.getByRole("button", { name: new RegExp(protocolo) }).click();
   const diagnostico = page.getByRole("textbox", { name: "Diagnóstico", exact: true });

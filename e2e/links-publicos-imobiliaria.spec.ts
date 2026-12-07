@@ -37,15 +37,20 @@ test("casa nova: checklist do link, marcar item e lembretes", async ({ page }) =
     },
   });
   await page.route("**/api/publico/pos-chave/**", async (route) => {
-    if (route.request().method() === "POST") feito = !feito;
+    if (route.request().method() === "POST") {
+      expect(route.request().postDataJSON()).toEqual({ feito: !feito });
+      feito = !feito;
+    }
     await route.fulfill(json(visao()));
   });
 
   await page.goto(`/casa-nova/${TOKEN}?site=casanova`);
   await expect(page.getByRole("heading", { name: "Casa nova, vida nova" })).toBeVisible();
   await expect(page.getByText("0 de 1 itens feitos")).toBeVisible();
-  await page.getByRole("checkbox", { name: /Transferir a conta de luz/ }).check();
+  const item = page.getByRole("checkbox", { name: /Transferir a conta de luz/ });
+  await item.click();
   await expect(page.getByText("1 de 1 itens feitos")).toBeVisible();
+  await expect(item).toBeChecked();
   await expect(page.getByText(/Caixa d'água/)).toBeVisible();
   // Sem consentimento de compartilhamento no grupo, nada de oferta da Resolve.
   await expect(page.getByText(/Serviços da Resolve/)).toHaveCount(0);

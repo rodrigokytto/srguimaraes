@@ -1,10 +1,8 @@
 import { expect, test } from "@playwright/test";
+import { abrirCompradorComoEquipe } from "./fixtures/comprador-equipe";
 
 test("compara propostas e baixa o anexo correto sem misturar solicitações", async ({ page }, testInfo) => {
-  await page.goto("/plataforma/construtora/comprador-inteligente");
-  await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await abrirCompradorComoEquipe(page);
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
   const proposta = {
     versao: 1,
@@ -179,10 +177,7 @@ test("compara propostas e baixa o anexo correto sem misturar solicitações", as
 });
 
 test("IA só permite pedido depois da aprovação explícita da equipe", async ({ page }) => {
-  await page.goto("/plataforma/construtora/comprador-inteligente");
-  await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await abrirCompradorComoEquipe(page);
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
   const estado = {
     iaDisponivel: true,
@@ -296,10 +291,7 @@ test("IA só permite pedido depois da aprovação explícita da equipe", async (
 });
 
 test("leitura do anexo mostra página, trecho e divergência sem aprovar", async ({ page }) => {
-  await page.goto("/plataforma/construtora/comprador-inteligente");
-  await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await abrirCompradorComoEquipe(page);
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
   const documento: Record<string, unknown> = {
     conviteId: "a",
@@ -436,10 +428,7 @@ test("leitura do anexo mostra página, trecho e divergência sem aprovar", async
 });
 
 test("compara versões lado a lado e registra conferência sem gerar pedido", async ({ page }) => {
-  await page.goto("/plataforma/construtora/comprador-inteligente");
-  await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await abrirCompradorComoEquipe(page);
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
   const conviteId = "a".repeat(64),
     solicitacaoId = "00000000-0000-4000-8000-000000000003";

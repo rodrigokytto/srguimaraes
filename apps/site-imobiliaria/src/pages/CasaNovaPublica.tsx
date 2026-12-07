@@ -42,6 +42,7 @@ export default function CasaNovaPublica() {
   const site = busca.get("site") ?? SITE;
   const [v, setV] = useState<Visao | null>(null);
   const [erro, setErro] = useState<string | null>(null);
+  const [salvandoItem, setSalvandoItem] = useState(false);
   const [ok, setOk] = useState<string | null>(null);
   const [pedido, setPedido] = useState({ nome: "", telefone: "", endereco: "", codigo: "", consentimento: false });
   const base = `/api/publico/pos-chave/${encodeURIComponent(token)}`;
@@ -58,15 +59,22 @@ export default function CasaNovaPublica() {
   }, [carregar]);
 
   const marcar = async (item: Item) => {
+    setSalvandoItem(true);
     setErro(null);
-    const r = await fetch(`${base}/itens/${encodeURIComponent(item.id)}${q}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ feito: !item.feito }),
-    });
-    const j = (await r.json().catch(() => ({}))) as { checklist?: Visao; erro?: string };
-    if (r.ok && j.checklist) setV(j.checklist);
-    else setErro(j.erro ?? "Não foi possível salvar.");
+    try {
+      const r = await fetch(`${base}/itens/${encodeURIComponent(item.id)}${q}`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ feito: !item.feito }),
+      });
+      const j = (await r.json().catch(() => ({}))) as { checklist?: Visao; erro?: string };
+      if (r.ok && j.checklist) setV(j.checklist);
+      else setErro(j.erro ?? "Não foi possível salvar.");
+    } catch {
+      setErro("Não foi possível salvar. Confira sua conexão e tente novamente.");
+    } finally {
+      setSalvandoItem(false);
+    }
   };
 
   const pedir = async (e: React.FormEvent) => {
@@ -111,7 +119,7 @@ export default function CasaNovaPublica() {
             {v.itens.map((i) => (
               <li key={i.id} style={{ border: "1px solid #cbd5e1", borderRadius: 8, padding: 12, marginBottom: 8 }}>
                 <label style={{ display: "flex", gap: 8, alignItems: "flex-start", fontWeight: 600 }}>
-                  <input type="checkbox" checked={i.feito} onChange={() => marcar(i)} />
+                  <input type="checkbox" checked={i.feito} disabled={salvandoItem} onChange={() => marcar(i)} />
                   <span style={{ textDecoration: i.feito ? "line-through" : "none" }}>{i.titulo}</span>
                 </label>
                 <p style={{ margin: "6px 0 0 24px" }}>{i.instrucao}</p>
