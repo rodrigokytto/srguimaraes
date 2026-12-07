@@ -9,12 +9,27 @@ export default defineConfig({
   projects: [
     { name: "portal-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "portal-celular", use: { ...devices["Pixel 7"] } },
+    ...(process.env.E2E_PORTAL_WEBKIT === "1"
+      ? [
+          {
+            name: "portal-iphone",
+            testMatch: "cliente.spec.ts",
+            use: { ...devices["iPhone 13"] },
+          },
+          {
+            name: "portal-ipad",
+            testMatch: "cliente.spec.ts",
+            use: { ...devices["iPad Pro 11"] },
+          },
+        ]
+      : []),
   ],
   webServer: [
     {
-      command: "node --experimental-strip-types --import ./e2e/fixtures/bcb-credito.mjs apps/api/src/servidor.ts",
+      command:
+        "pnpm --filter @plataforma/api build && node --import ./e2e/fixtures/bcb-credito.mjs apps/api/dist/servidor.mjs",
       url: "http://localhost:3108/saude",
-      timeout: 60000,
+      timeout: 180000,
       reuseExistingServer: false,
       env: {
         PORT: "3108",

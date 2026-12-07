@@ -1,6 +1,6 @@
 import UIKit
 
-class SceneDelegate: UIResponder, UIWindowSceneDelegate {
+final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
     var window: UIWindow?
 
     func scene(
@@ -8,12 +8,10 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
         willConnectTo session: UISceneSession,
         options connectionOptions: UIScene.ConnectionOptions
     ) {
-        guard let windowScene = (scene as? UIWindowScene) else { return }
-        window = UIWindow(windowScene: windowScene)
-        let mainVC = MainViewController()
-        let navController = UINavigationController(rootViewController: mainVC)
-        navController.isNavigationBarHidden = true
-        window?.rootViewController = navController
-        window?.makeKeyAndVisible()
+        guard let windowScene = scene as? UIWindowScene else { return }
+        let janela = UIWindow(windowScene: windowScene)
+        janela.rootViewController = MainViewController()
+        window = janela
+        janela.makeKeyAndVisible()
     }
 }

@@ -70,9 +70,12 @@ jobs:
   e2e:
     name: Ponta a ponta (Playwright)
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     # Banco real e portal ficam separados das jornadas com WebKit.
     timeout-minutes: 35
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PG_BINDIR: /usr/lib/postgresql/18/bin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -81,15 +84,28 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
+      - name: Instala Chromium e WebKit
+        id: navegadores
+        run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Jornada do cliente em computador, Android, iPhone e iPad
+        env:
+          E2E_PORTAL_WEBKIT: "1"
+        run: pnpm e2e:portal cliente.spec.ts --grep 'jornada real do portal'
+      - name: Ponta a ponta do site
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
+        run: pnpm e2e
       - name: Portal do cliente com API real
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e:portal
-      - name: Instala PostgreSQL para o ensaio local
-        run: sudo apt-get update && sudo apt-get install -y postgresql
+      - name: Instala PostgreSQL e pgvector para o ensaio local
+        id: postgres
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
+        run: sudo apt-get update && sudo apt-get install -y postgresql-18 postgresql-18-pgvector
       - name: Produção local com PostgreSQL real
+        if: ${{ !cancelled() && steps.postgres.outcome == 'success' }}
         run: pnpm test:prd
       - name: Central de negócios com API real
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e:negocios
       - name: Plano de produção
         run: node --test scripts/preparar-producao.test.mjs scripts/promover-revisao-exata.test.mjs scripts/rotear-revisoes-compativeis.test.mjs
@@ -154,6 +170,8 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -162,10 +180,16 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium webkit
+      - name: Instala Chromium e WebKit
+        id: navegadores
+        run: pnpm exec playwright install --with-deps chromium webkit
       - name: PWA e jornada de campo nos cinco formatos
         run: pnpm e2e:pwa
+      - name: App de campo com API real
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
+        run: pnpm exec playwright test --config playwright.app-campo.config.ts
       - name: Segundo fator em computador tablets e celulares
+        if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm exec playwright test --config playwright.segundo-fator.config.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -173,6 +197,7 @@ jobs:
           name: relatorio-pwa
           path: |
             test-results-pwa/
+            test-results-app-campo/
             test-results-segundo-fator/
           retention-days: 7
 
@@ -209,8 +234,11 @@ jobs:
   fichas-crm:
     name: Fichas CRM — impressão e privacidade
     if: github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 15
+    env:
+      NODE_OPTIONS: --max-old-space-size=4096
+      PG_BINDIR: /usr/lib/postgresql/18/bin
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
@@ -222,8 +250,8 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - name: Fichas completas em computador e celular, incluindo PDFs reais
         run: pnpm exec playwright test --config playwright.portal.config.ts e2e/portal/fichas-captacao.spec.ts
-      - name: PostgreSQL para a regressão da ficha em produção local
-        run: sudo apt-get update && sudo apt-get install -y postgresql
+      - name: PostgreSQL e pgvector para a regressão da ficha em produção local
+        run: sudo apt-get update && sudo apt-get install -y postgresql-18 postgresql-18-pgvector
       - name: Fichas no servidor empacotado com banco real
         run: pnpm test:prd --grep 'fichas de venda e locação'
 

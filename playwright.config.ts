@@ -10,8 +10,9 @@ const urlExterna = process.env.E2E_URL;
 
 export default defineConfig({
   testDir: "e2e",
-  // catalogo/ tem servidor próprio: pnpm exec playwright test -c playwright.catalogo.config.ts
+  // As suítes com servidor próprio rodam com suas configurações dedicadas.
   testIgnore: [
+    "**/app-campo/**",
     "**/catalogo/**",
     "**/portal/**",
     "**/fiscal/**",

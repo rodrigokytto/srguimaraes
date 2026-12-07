@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { abrirCompradorComoEquipe } from "./fixtures/comprador-equipe";
 
 // Marca fictícia local: os testes da página do fornecedor não dependem do catálogo imobiliário.
 test.beforeEach(async ({ page }) => {
@@ -106,10 +107,7 @@ test("fornecedor informa custos e prazo, anexa documento e envia proposta", asyn
 
 test("equipe cadastra fornecedor e solicitação persistidos, sem enviar e-mail", async ({ page }, testInfo) => {
   await page.unroute("**/trpc/imobiliaria.publico.site*");
-  await page.goto("/plataforma/construtora/comprador-inteligente");
-  await page.getByLabel(/Usuário/i).fill("admin");
-  await page.getByLabel("Senha", { exact: true }).fill("Senha-equipe-ficticia-E2E");
-  await page.getByRole("button", { name: "Entrar", exact: true }).click();
+  await abrirCompradorComoEquipe(page);
   await expect(page.getByRole("heading", { name: "Comprador Inteligente", exact: true })).toBeVisible();
   await expect(page.getByText("12 / 12 Regulares", { exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Simulações — dados de exemplo", exact: true }).click();

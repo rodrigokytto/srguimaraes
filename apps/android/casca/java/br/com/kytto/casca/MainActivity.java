@@ -4,11 +4,16 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.ColorStateList;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.graphics.Color;
 import android.os.Bundle;
+import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.View;
+import android.view.ViewGroup;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -17,20 +22,23 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
- * Casca WebView única dos apps Casa Nova (campo do tablet e Resolve Técnico).
+ * Casca WebView dos aplicativos Casa Nova Campo, Casa Nova Cliente e Resolve Técnico.
  *
  * Segurança (relatório de testes 01/12/2026, itens S1 a S8):
- * - pede as permissões de localização e câmera ao Android em tempo de execução (S1);
+ * - pede localização ou câmera apenas quando uma ação precisa da permissão (S1);
  * - só HTTPS: tráfego sem criptografia bloqueado no manifesto e na network_security_config (S2);
  * - a página recebe localização só se vier da origem do próprio app E o Android tiver liberado (S3);
  * - navegação restrita à origem do app; outros endereços abrem fora (navegador, discador, WhatsApp, mapas) (S4);
@@ -45,12 +53,19 @@ import java.util.Map;
 public class MainActivity extends Activity {
     private static final int PEDIDO_PERMISSOES = 41;
     private static final int PEDIDO_ARQUIVO = 42;
+    private static final int PEDIDO_CAMERA = 43;
 
     private WebView webView;
+    private LinearLayout painelFalha;
+    private TextView tituloFalha;
+    private TextView descricaoFalha;
+    private ProgressBar progresso;
+    private String enderecoRetentativa;
     private String origem;
     private String inicio;
     private String prefixoLocal;
     private ValueCallback<Uri[]> arquivoPendente;
+    private WebChromeClient.FileChooserParams seletorPendente;
     private String geoOrigemPendente;
     private GeolocationPermissions.Callback geoCallbackPendente;
 
@@ -83,11 +98,9 @@ public class MainActivity extends Activity {
         webView.setDownloadListener((url, agente, disposicao, mime, tamanho) -> {
             if (url != null && url.startsWith("https://")) abrirFora(url);
         });
-        setContentView(webView);
+        montarTela();
 
-        pedirPermissoesFaltando();
-        if (estado != null) webView.restoreState(estado);
-        else webView.loadUrl(origem + inicio);
+        if (estado == null || webView.restoreState(estado) == null) webView.loadUrl(origem + inicio);
     }
 
     private String versaoApp() {
@@ -112,14 +125,65 @@ public class MainActivity extends Activity {
 
     // ---------- S1: permissões em tempo de execução ----------
 
-    private void pedirPermissoesFaltando() {
-        List<String> faltando = new ArrayList<>();
-        for (String p : new String[] {
-            Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.CAMERA
-        }) {
-            if (checkSelfPermission(p) != PackageManager.PERMISSION_GRANTED) faltando.add(p);
-        }
-        if (!faltando.isEmpty()) requestPermissions(faltando.toArray(new String[0]), PEDIDO_PERMISSOES);
+    private int dp(int valor) {
+        return Math.round(valor * getResources().getDisplayMetrics().density);
+    }
+
+    private void montarTela() {
+        FrameLayout raiz = new FrameLayout(this);
+        raiz.addView(webView, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        painelFalha = new LinearLayout(this);
+        painelFalha.setOrientation(LinearLayout.VERTICAL);
+        painelFalha.setGravity(Gravity.CENTER);
+        painelFalha.setPadding(dp(24), dp(24), dp(24), dp(24));
+        painelFalha.setBackgroundColor(Color.WHITE);
+        tituloFalha = new TextView(this);
+        tituloFalha.setTextColor(0xff0f172a);
+        tituloFalha.setTextSize(24);
+        tituloFalha.setGravity(Gravity.CENTER);
+        if (android.os.Build.VERSION.SDK_INT >= 28) tituloFalha.setAccessibilityHeading(true);
+        descricaoFalha = new TextView(this);
+        descricaoFalha.setTextColor(0xff334155);
+        descricaoFalha.setTextSize(16);
+        descricaoFalha.setGravity(Gravity.CENTER);
+        descricaoFalha.setPadding(0, dp(12), 0, dp(20));
+        Button tentar = new Button(this);
+        tentar.setText("Tentar novamente");
+        tentar.setAllCaps(false);
+        tentar.setMinHeight(dp(48));
+        tentar.setOnClickListener(v -> webView.loadUrl(
+            enderecoRetentativa == null ? origem + inicio : enderecoRetentativa));
+        painelFalha.addView(tituloFalha);
+        painelFalha.addView(descricaoFalha);
+        painelFalha.addView(tentar);
+        painelFalha.setVisibility(View.GONE);
+        raiz.addView(painelFalha, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        progresso = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progresso.setIndeterminate(true);
+        progresso.setIndeterminateTintList(ColorStateList.valueOf(0xff0080a9));
+        progresso.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        progresso.setVisibility(View.GONE);
+        raiz.addView(progresso, new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, dp(3), Gravity.TOP));
+        setContentView(raiz);
+    }
+
+    private void exibirFalha(WebResourceRequest req, boolean falhaPlataforma) {
+        if (!req.isForMainFrame()) return;
+        String url = req.getUrl().toString();
+        enderecoRetentativa = "GET".equals(req.getMethod()) && daOrigem(url) ? url : origem + inicio;
+        tituloFalha.setText(falhaPlataforma ? "Plataforma indisponível" : "Não foi possível abrir a página");
+        descricaoFalha.setText(falhaPlataforma
+            ? "Aguarde um momento e tente novamente."
+            : "Confira sua conexão e tente abrir esta página novamente.");
+        progresso.setVisibility(View.GONE);
+        painelFalha.setVisibility(View.VISIBLE);
+        webView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        tituloFalha.announceForAccessibility(tituloFalha.getText());
     }
 
     private boolean localizacaoLiberada() {
@@ -130,15 +194,16 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int pedido, String[] permissoes, int[] resultados) {
         super.onRequestPermissionsResult(pedido, permissoes, resultados);
+        if (pedido == PEDIDO_CAMERA) {
+            abrirSeletorPendente();
+            return;
+        }
         if (pedido != PEDIDO_PERMISSOES) return;
         if (geoCallbackPendente != null) {
             boolean ok = localizacaoLiberada();
             geoCallbackPendente.invoke(geoOrigemPendente, ok, false);
             geoCallbackPendente = null;
             geoOrigemPendente = null;
-        }
-        if (!localizacaoLiberada()) {
-            Toast.makeText(this, "Sem permissão de localização, o check-in não funciona.", Toast.LENGTH_LONG).show();
         }
     }
 
@@ -159,6 +224,10 @@ public class MainActivity extends Activity {
                 callback.invoke(origemPedido, true, false);
                 return;
             }
+            if (geoCallbackPendente != null) {
+                callback.invoke(origemPedido, false, false);
+                return;
+            }
             geoOrigemPendente = origemPedido;
             geoCallbackPendente = callback;
             requestPermissions(
@@ -168,25 +237,43 @@ public class MainActivity extends Activity {
 
         @Override
         public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> callback, FileChooserParams params) {
-            if (arquivoPendente != null) arquivoPendente.onReceiveValue(null);
-            arquivoPendente = callback;
-            try {
-                startActivityForResult(params.createIntent(), PEDIDO_ARQUIVO);
+            if (arquivoPendente != null) {
+                callback.onReceiveValue(null);
                 return true;
-            } catch (ActivityNotFoundException e) {
-                arquivoPendente = null;
-                return false;
             }
+            arquivoPendente = callback;
+            seletorPendente = params;
+            if (params.isCaptureEnabled() && checkSelfPermission(Manifest.permission.CAMERA)
+                != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[] {Manifest.permission.CAMERA}, PEDIDO_CAMERA);
+            } else {
+                abrirSeletorPendente();
+            }
+            return true;
         }
+    }
+
+    private void abrirSeletorPendente() {
+        if (seletorPendente == null) return;
+        try {
+            startActivityForResult(seletorPendente.createIntent(), PEDIDO_ARQUIVO);
+        } catch (ActivityNotFoundException | SecurityException e) {
+            concluirSeletor(null);
+            Toast.makeText(this, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void concluirSeletor(Uri[] arquivos) {
+        ValueCallback<Uri[]> callback = arquivoPendente;
+        arquivoPendente = null;
+        seletorPendente = null;
+        if (callback != null) callback.onReceiveValue(arquivos);
     }
 
     @Override
     protected void onActivityResult(int pedido, int resultado, Intent dados) {
         super.onActivityResult(pedido, resultado, dados);
-        if (pedido == PEDIDO_ARQUIVO && arquivoPendente != null) {
-            arquivoPendente.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultado, dados));
-            arquivoPendente = null;
-        }
+        if (pedido == PEDIDO_ARQUIVO) concluirSeletor(WebChromeClient.FileChooserParams.parseResult(resultado, dados));
     }
 
     // ---------- S4: lista de endereços e arquivos do app servidos de dentro do APK ----------
@@ -231,13 +318,25 @@ public class MainActivity extends Activity {
         }
 
         @Override
+        public void onPageStarted(WebView v, String url, android.graphics.Bitmap favicon) {
+            painelFalha.setVisibility(View.GONE);
+            webView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+            progresso.setVisibility(View.VISIBLE);
+        }
+
+        @Override
+        public void onPageFinished(WebView v, String url) {
+            progresso.setVisibility(View.GONE);
+        }
+
+        @Override
         public void onReceivedError(WebView v, WebResourceRequest req, android.webkit.WebResourceError erro) {
-            if (!req.isForMainFrame()) return;
-            String pagina = "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-                + "<body style='font:18px system-ui;padding:32px;color:#0f172a'><h1>Sem conexão</h1>"
-                + "<p>Não foi possível abrir a plataforma Casa Nova. Confira a internet do tablet e toque em Tentar de novo.</p>"
-                + "<p><a href='" + origem + inicio + "' style='font-size:20px'>Tentar de novo</a></p></body>";
-            v.loadDataWithBaseURL(origem + "/", pagina, "text/html", "utf-8", origem + inicio);
+            exibirFalha(req, false);
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView v, WebResourceRequest req, WebResourceResponse resposta) {
+            if (resposta.getStatusCode() >= 500) exibirFalha(req, true);
         }
     }
 
@@ -279,6 +378,8 @@ public class MainActivity extends Activity {
     @Override
     public boolean onKeyDown(int tecla, KeyEvent evento) {
         if (tecla == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
+            painelFalha.setVisibility(View.GONE);
+            webView.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
             webView.goBack();
             return true;
         }

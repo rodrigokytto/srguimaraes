@@ -15,6 +15,14 @@ import {
 import { type ExecucaoResolve, type MaterialResolve, reduzirFoto, tecnicoApi } from "../lib/resolveOperacaoApi";
 import "../plataforma/operacao/operacao.css";
 
+type FotoPendente = {
+  imagem: Promise<string | null>;
+  tipo: "antes" | "depois" | "outro";
+  legenda: string;
+  envioId: string;
+};
+
+const LAUDO_VAZIO = { diagnostico: "", solucao: "", recomendacoes: "" };
 const hojeLocal = () => new Date(Date.now() - 4 * 3600_000).toISOString().slice(0, 10);
 
 function Assinatura({ aoSalvar, ocupado }: { aoSalvar: (nome: string, dataUrl: string) => void; ocupado: boolean }) {
@@ -105,7 +113,10 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
   const [materiais, setMateriais] = useState<MaterialResolve[]>([]);
   const [aviso, setAviso] = useState<{ tipo: "erro" | "ok" | "info"; texto: string } | null>(null);
   const [ocupado, setOcupado] = useState(false);
-  const [laudo, setLaudo] = useState({ diagnostico: "", solucao: "", recomendacoes: "" });
+  const [laudo, setLaudo] = useState(LAUDO_VAZIO);
+  const laudoAlterado = useRef(false);
+  const acaoEmAndamento = useRef(false);
+  const [fotoPendente, setFotoPendente] = useState<FotoPendente | null>(null);
   const [tipoFoto, setTipoFoto] = useState<"antes" | "depois" | "outro">("depois");
   const [legenda, setLegenda] = useState("");
   const [material, setMaterial] = useState({ id: "", quantidade: 1 });
@@ -113,26 +124,73 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
   const carregar = useCallback(async () => {
     const r = await tecnicoApi.detalhe(protocolo);
     if (!r.ok) return setAviso({ tipo: "erro", texto: r.erro });
+    if (!r.dados.ordem || !r.dados.execucao)
+      return setAviso({ tipo: "erro", texto: "A plataforma retornou uma ordem incompleta. Tente novamente." });
+    setAviso((atual) => (atual?.tipo === "erro" ? null : atual));
     setOrdem(r.dados.ordem);
     setExec(r.dados.execucao);
-    if (r.dados.execucao.laudo) setLaudo(r.dados.execucao.laudo);
+    if (!laudoAlterado.current) setLaudo(r.dados.execucao.laudo ?? LAUDO_VAZIO);
   }, [protocolo]);
   useEffect(() => {
     carregar();
     tecnicoApi.materiais().then((r) => r.ok && setMateriais(r.dados.materiais));
   }, [carregar]);
 
-  const executar = async (fn: () => Promise<{ ok: boolean; erro?: string }>, sucesso: string) => {
+  const executar = async (
+    fn: () => Promise<{ ok: boolean; erro?: string }>,
+    sucesso: string,
+    confirmar?: () => void,
+  ) => {
+    if (acaoEmAndamento.current) return false;
+    acaoEmAndamento.current = true;
     setOcupado(true);
     setAviso(null);
-    const r = (await fn()) as { ok: boolean; erro?: string };
-    setOcupado(false);
-    if (!r.ok) setAviso({ tipo: "erro", texto: r.erro ?? "Falhou." });
-    else {
+    try {
+      const r = await fn();
+      if (!r.ok) {
+        setAviso({ tipo: "erro", texto: r.erro ?? "A plataforma recusou a operação. Tente novamente." });
+        return false;
+      }
+      confirmar?.();
       setAviso({ tipo: "ok", texto: sucesso });
       await carregar();
+      return true;
+    } catch {
+      setAviso({ tipo: "erro", texto: "Falha na comunicação com a plataforma. Confira a conexão e tente novamente." });
+      return false;
+    } finally {
+      acaoEmAndamento.current = false;
+      setOcupado(false);
     }
   };
+
+  const alterarLaudo = (campo: keyof typeof laudo, valor: string) => {
+    laudoAlterado.current = true;
+    setLaudo((anterior) => ({ ...anterior, [campo]: valor }));
+  };
+
+  const voltar = () => {
+    if (laudoAlterado.current && !window.confirm("O laudo tem alterações pendentes. Descartar e voltar às ordens?"))
+      return;
+    aoVoltar();
+  };
+
+  const enviarFoto = (foto: FotoPendente) =>
+    executar(
+      async () => {
+        const imagem = await foto.imagem;
+        if (!imagem) return { ok: false, erro: "Não foi possível ler a foto. Selecione outra imagem." };
+        const resultado = await tecnicoApi.foto(protocolo, foto.tipo, imagem, foto.legenda, foto.envioId);
+        return resultado.ok && !Array.isArray(resultado.dados.fotos)
+          ? { ok: false, erro: "A plataforma ainda não confirmou a foto. Tente reenviar." }
+          : resultado;
+      },
+      "Foto enviada.",
+      () => {
+        setFotoPendente(null);
+        setLegenda("");
+      },
+    );
 
   const localizacao = () =>
     new Promise<{ latitude: number; longitude: number } | null>((resolve) => {
@@ -160,9 +218,16 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
           ← Voltar
         </button>
         {aviso ? (
-          <div className={`op-aviso ${aviso.tipo}`}>{aviso.texto}</div>
+          <div className={`op-aviso ${aviso.tipo}`} role="alert">
+            <p>{aviso.texto}</p>
+            <button type="button" className="op-botao sec" onClick={() => void carregar()}>
+              Tentar novamente
+            </button>
+          </div>
         ) : (
-          <div className="op-vazio">Carregando…</div>
+          <div className="op-vazio" role="status">
+            Carregando ordem…
+          </div>
         )}
       </div>
     );
@@ -177,11 +242,15 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
             {ordem.cliente.bairro}
           </p>
         </div>
-        <button type="button" className="op-botao sec" onClick={aoVoltar}>
+        <button type="button" className="op-botao sec" onClick={voltar} disabled={ocupado}>
           ← Minhas ordens
         </button>
       </div>
-      {aviso && <div className={`op-aviso ${aviso.tipo}`}>{aviso.texto}</div>}
+      {aviso && (
+        <div className={`op-aviso ${aviso.tipo}`} role={aviso.tipo === "erro" ? "alert" : "status"}>
+          {aviso.texto}
+        </div>
+      )}
 
       <section className="op-cartao">
         <h2>Serviços</h2>
@@ -291,17 +360,26 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
                 accept="image/*"
                 capture="environment"
                 disabled={ocupado}
-                onChange={async (e) => {
-                  const arq = e.target.files?.[0];
-                  e.target.value = "";
-                  if (!arq) return;
-                  const dataUrl = await reduzirFoto(arq).catch(() => null);
-                  if (!dataUrl) return setAviso({ tipo: "erro", texto: "Não foi possível ler a foto." });
-                  await executar(() => tecnicoApi.foto(protocolo, tipoFoto, dataUrl, legenda), "Foto enviada.");
-                  setLegenda("");
+                onChange={(e) => {
+                  const arquivo = e.currentTarget.files?.[0];
+                  e.currentTarget.value = "";
+                  if (!arquivo) return;
+                  const foto = {
+                    imagem: reduzirFoto(arquivo).catch(() => null),
+                    tipo: tipoFoto,
+                    legenda,
+                    envioId: crypto.randomUUID(),
+                  };
+                  setFotoPendente(foto);
+                  void enviarFoto(foto);
                 }}
               />
             </label>
+            {fotoPendente && !ocupado && (
+              <button type="button" className="op-botao sec" onClick={() => void enviarFoto(fotoPendente)}>
+                Reenviar foto selecionada
+              </button>
+            )}
           </div>
         )}
       </section>
@@ -376,24 +454,24 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
             Diagnóstico
             <textarea
               value={laudo.diagnostico}
-              disabled={!emAndamento}
-              onChange={(e) => setLaudo({ ...laudo, diagnostico: e.target.value })}
+              disabled={!emAndamento || ocupado}
+              onChange={(e) => alterarLaudo("diagnostico", e.target.value)}
             />
           </label>
           <label className="op-inteiro">
             Solução aplicada
             <textarea
               value={laudo.solucao}
-              disabled={!emAndamento}
-              onChange={(e) => setLaudo({ ...laudo, solucao: e.target.value })}
+              disabled={!emAndamento || ocupado}
+              onChange={(e) => alterarLaudo("solucao", e.target.value)}
             />
           </label>
           <label className="op-inteiro">
             Recomendações ao cliente
             <textarea
               value={laudo.recomendacoes}
-              disabled={!emAndamento}
-              onChange={(e) => setLaudo({ ...laudo, recomendacoes: e.target.value })}
+              disabled={!emAndamento || ocupado}
+              onChange={(e) => alterarLaudo("recomendacoes", e.target.value)}
             />
           </label>
         </div>
@@ -403,7 +481,15 @@ function Detalhe({ protocolo, aoVoltar }: { protocolo: string; aoVoltar: () => v
               type="button"
               className="op-botao"
               disabled={ocupado}
-              onClick={() => executar(() => tecnicoApi.laudo(protocolo, laudo), "Laudo salvo.")}
+              onClick={() =>
+                executar(
+                  () => tecnicoApi.laudo(protocolo, laudo),
+                  "Laudo salvo.",
+                  () => {
+                    laudoAlterado.current = false;
+                  },
+                )
+              }
             >
               Salvar laudo
             </button>
@@ -464,8 +550,12 @@ export default function AppTecnicoResolve() {
   const [dia, setDia] = useState(hojeLocal());
   const [tecnicoId, setTecnicoId] = useState("");
   const [tecnicos, setTecnicos] = useState<TecnicoResolve[]>([]);
-  const [ordens, setOrdens] = useState<OrdemResolve[] | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
+  const [lista, setLista] = useState<{ chave: string; ordens: OrdemResolve[] } | null>(null);
+  const [atualizando, setAtualizando] = useState(false);
+  const consulta = useRef(0);
+  const chave = `${dia}:${tecnicoId}`;
+  const ordens = lista?.chave === chave ? lista.ordens : null;
+  const [erro, setErro] = useState<{ texto: string; exigeLogin: boolean } | null>(null);
   const [aberta, setAberta] = useState<string | null>(null);
 
   useEffect(() => {
@@ -478,17 +568,33 @@ export default function AppTecnicoResolve() {
   }, []);
 
   const carregar = useCallback(async () => {
+    const versao = ++consulta.current;
+    setAtualizando(true);
     setErro(null);
-    const r = await tecnicoApi.ordens(dia, tecnicoId || undefined);
-    if (!r.ok) {
-      setOrdens(null);
-      setErro(r.status === 401 ? "Entre na plataforma com o seu usuário de técnico." : r.erro);
-      return;
+    try {
+      const r = await tecnicoApi.ordens(dia, tecnicoId || undefined);
+      if (versao !== consulta.current) return;
+      if (r.ok) {
+        if (Array.isArray(r.dados.ordens)) setLista({ chave, ordens: r.dados.ordens });
+        else setErro({ exigeLogin: false, texto: "A plataforma retornou uma lista incompleta. Tente novamente." });
+      } else {
+        const exigeLogin = r.status === 401;
+        if (exigeLogin || r.status === 403) setLista(null);
+        setErro({ exigeLogin, texto: exigeLogin ? "Entre na plataforma com o seu usuário de técnico." : r.erro });
+      }
+    } catch {
+      if (versao === consulta.current)
+        setErro({ texto: "Confira sua conexão para atualizar as ordens.", exigeLogin: false });
+    } finally {
+      if (versao === consulta.current) setAtualizando(false);
     }
-    setOrdens(r.dados.ordens);
-  }, [dia, tecnicoId]);
+  }, [chave, dia, tecnicoId]);
   useEffect(() => {
-    if (!aberta) carregar();
+    if (aberta) return;
+    void carregar();
+    return () => {
+      consulta.current++;
+    };
   }, [carregar, aberta]);
 
   if (aberta) return <Detalhe protocolo={aberta} aoVoltar={() => setAberta(null)} />;
@@ -517,11 +623,15 @@ export default function AppTecnicoResolve() {
             Dia
             <input type="date" value={dia} onChange={(e) => setDia(e.target.value)} />
           </label>
+          <button type="button" className="op-botao sec" onClick={() => void carregar()} disabled={atualizando}>
+            {atualizando ? "Atualizando…" : "Atualizar ordens"}
+          </button>
         </div>
       </div>
       {erro && (
         <div
           className="op-aviso erro"
+          role="alert"
           style={{
             display: "flex",
             alignItems: "center",
@@ -530,15 +640,27 @@ export default function AppTecnicoResolve() {
             flexWrap: "wrap",
           }}
         >
-          <span>{erro}</span>
-          {erro.startsWith("Entre") && (
+          <span>
+            {erro.texto}
+            {ordens ? " A última lista carregada continua visível." : ""}
+          </span>
+          {erro.exigeLogin ? (
             <a href="/painel" className="op-botao sec" style={{ textDecoration: "none", display: "inline-block" }}>
               Entrar
             </a>
+          ) : (
+            <button type="button" className="op-botao sec" onClick={() => void carregar()}>
+              Tentar novamente
+            </button>
           )}
         </div>
       )}
-      {ordens && ordens.length === 0 && <div className="op-vazio">Nenhuma ordem para este dia.</div>}
+      {atualizando && !ordens && (
+        <div className="op-vazio" role="status">
+          Carregando ordens…
+        </div>
+      )}
+      {!atualizando && ordens && ordens.length === 0 && <div className="op-vazio">Nenhuma ordem para este dia.</div>}
       {ordens?.map((o) => (
         <button
           key={o.protocolo}
