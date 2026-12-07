@@ -100,20 +100,17 @@ describe("Usuários individuais", () => {
     expect(await s.autenticar(tenant, site, "consulta", "nova-senha-ficticia")).not.toBeNull();
   });
 
-  it("garante contas oficiais de homologação da Apple e permite autenticar corretor e cliente", async () => {
-    const contas = await s.garantirUsuariosApple(tenant, site);
-    expect(contas).toHaveLength(2);
-    const corretor = contas.find((c) => c.perfil === "corretor");
-    const cliente = contas.find((c) => c.perfil === "cliente");
-    expect(corretor?.login).toBe("corretor.apple@casanova.com.br");
-    expect(cliente?.login).toBe("cliente.apple@casanova.com.br");
+  it("recusa credenciais e sessões antigas das contas demo descontinuadas", async () => {
+    const login = "corretor.apple@casanova.com.br";
+    const senha = "senha-ficticia-da-conta-descontinuada";
+    const conta = await s.garantirUsuario(tenant, site, {
+      login,
+      senha,
+      nome: "Conta descontinuada",
+      perfil: "corretor",
+    });
 
-    const authCorretor = await s.autenticar(tenant, site, "corretor.apple@casanova.com.br", "CasaNova@Corretor2026!");
-    expect(authCorretor).not.toBeNull();
-    expect(authCorretor?.perfil).toBe("corretor");
-
-    const authCliente = await s.autenticar(tenant, site, "cliente.apple@casanova.com.br", "CasaNova@Cliente2026!");
-    expect(authCliente).not.toBeNull();
-    expect(authCliente?.perfil).toBe("cliente");
+    expect(await s.autenticar(tenant, site, login, senha)).toBeNull();
+    expect(await s.validar(tenant, site, conta.id, 1)).toBeNull();
   });
 });

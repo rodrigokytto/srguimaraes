@@ -260,10 +260,17 @@ export class ServicoPortal {
   readonly repositorio: RepositorioRegistros;
   private producao: boolean;
   private agora: () => Date;
-  constructor(repositorio: RepositorioRegistros, producao: boolean, agora = () => new Date()) {
+  private loginDescontinuado: (login: string) => boolean;
+  constructor(
+    repositorio: RepositorioRegistros,
+    producao: boolean,
+    agora = () => new Date(),
+    loginDescontinuado: (login: string) => boolean = () => false,
+  ) {
     this.repositorio = repositorio;
     this.producao = producao;
     this.agora = agora;
+    this.loginDescontinuado = loginDescontinuado;
   }
   get persistente() {
     return this.repositorio.modo === "postgres";
@@ -289,6 +296,7 @@ export class ServicoPortal {
     const guardada = await tx.obter<SessaoCliente>("sessao", s.sessaoId);
     const c = await this.cliente(tx, s.empresa, s.clienteId);
     if (
+      this.loginDescontinuado(c.login) ||
       !guardada ||
       guardada.clienteId !== c.id ||
       guardada.empresa !== s.empresa ||
@@ -459,7 +467,7 @@ export class ServicoPortal {
     );
 
     const ok = await conferir(senha, c?.senhaHash);
-    if (!ok || !c?.ativo || !c.senhaHash) return null;
+    if (!ok || !c?.ativo || !c.senhaHash || this.loginDescontinuado(c.login)) return null;
     const token = `${tenant}.${randomBytes(32).toString("base64url")}`;
     return this.repositorio.transacao(tenant, async (tx) => {
       const atual = await this.cliente(tx, empresa, c!.id);

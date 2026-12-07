@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID, scrypt, timingSafeEqual } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import { z } from "zod";
+import { contaAppleLegada } from "./contas-apple-legadas.ts";
 import type { ContextoSegundoFator, ServicoSegundoFator } from "./segundo-fator.ts";
 import { perfilUsuario, type Usuario, type UsuarioPublico } from "./usuarios-tipos.ts";
 
@@ -32,27 +33,6 @@ export const mudancaUsuario = z
     senha: z.string().min(12).max(200).optional(),
   })
   .strict();
-
-export const CONTAS_HOMOLOGACAO_APPLE = [
-  {
-    login: "corretor.apple@casanova.com.br",
-    nome: "Corretor Homologação (Apple Review)",
-    perfil: "corretor" as const,
-    perfis: ["corretor"],
-    perfilAtivo: "corretor",
-    senha: "CasaNova@Corretor2026!",
-    ativo: true,
-  },
-  {
-    login: "cliente.apple@casanova.com.br",
-    nome: "Cliente Homologação (Apple Review)",
-    perfil: "cliente" as const,
-    perfis: ["cliente"],
-    perfilAtivo: "cliente",
-    senha: "CasaNova@Cliente2026!",
-    ativo: true,
-  },
-] as const;
 
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
 function derivar(senha: string, sal: Buffer): Promise<Buffer> {
@@ -175,22 +155,6 @@ export class ServicoUsuarios {
       return publico(u);
     });
   }
-  async garantirUsuariosApple(tenant: string, site: string) {
-    const criados: UsuarioPublico[] = [];
-    for (const conta of CONTAS_HOMOLOGACAO_APPLE) {
-      const u = await this.garantirUsuario(tenant, site, {
-        login: conta.login,
-        nome: conta.nome,
-        perfil: conta.perfil,
-        perfis: [...conta.perfis],
-        perfilAtivo: conta.perfilAtivo,
-        senha: conta.senha,
-        ativo: conta.ativo,
-      });
-      criados.push(u);
-    }
-    return criados;
-  }
   async autenticar(tenant: string, site: string, login: string, senha: string, codigo?: string) {
     const loginNorm = login.trim().toLowerCase();
     const u = await this.repositorio.transacao(
@@ -200,7 +164,8 @@ export class ServicoUsuarios {
     );
     const hash = u?.senhaHash ?? `00000000000000000000000000000000:${"00".repeat(64)}`;
     const ok = await conferir(senha, hash);
-    if (!u?.ativo || !(await this.registrarTentativaLogin(tenant, site, u, ok))) return null;
+    if (!u?.ativo || contaAppleLegada(u.login) || !(await this.registrarTentativaLogin(tenant, site, u, ok)))
+      return null;
     if (this.segundoFator)
       return (await this.segundoFator.verificarEntrada(tenant, site, u.id, u.versao, codigo)) ? publico(u) : null;
     const fator = await this.repositorio.transacao(tenant, (tx) => tx.obter<{ ativo: boolean }>("segundo_fator", u.id));
@@ -261,7 +226,9 @@ export class ServicoUsuarios {
       const u = await tx.obter<Usuario>("usuario", id);
       const versaoBanco = u?.versao ?? 1;
       const mesmoSiteValido = Boolean(u && mesmoSite(u.site, site));
-      return u && mesmoSiteValido && u.ativo && versaoBanco === versaoEsperada ? publico(u) : null;
+      return u && mesmoSiteValido && u.ativo && !contaAppleLegada(u.login) && versaoBanco === versaoEsperada
+        ? publico(u)
+        : null;
     });
     this.cacheValidacao.set(chaveCache, { resultado, expiraEm: agora + 30_000 });
     return resultado;

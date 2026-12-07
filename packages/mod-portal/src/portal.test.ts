@@ -130,7 +130,7 @@ describe("Portal: sem login mestre", () => {
 
   it("garante cliente para homologação ou integração direta e permite autenticar", async () => {
     const s = new ServicoPortal(new RegistrosMemoria(), false);
-    const senhaHomolog = "CasaNova@Cliente2026!";
+    const senhaHomolog = "senha-ficticia-exclusiva-do-teste";
     const c = await s.garantirCliente(tenant, empresa, {
       nome: "Cliente Homologação Apple",
       login: "cliente.apple@casanova.com.br",
@@ -144,4 +144,20 @@ describe("Portal: sem login mestre", () => {
     expect(sessao?.cliente.login).toBe("cliente.apple@casanova.com.br");
     expect(await s.validar(sessao?.token)).toMatchObject({ clienteId: c.id });
   });
+});
+
+it("recusa o login e a sessão anterior de um cliente descontinuado", async () => {
+  const repo = new RegistrosMemoria();
+  const portal = new ServicoPortal(repo, false);
+  const tenant = "00000000-0000-4000-8000-000000000001";
+  const empresa = "00000000-0000-4000-8000-000000000002";
+  const login = "demo-descontinuada";
+  const senha = "senha-ficticia-da-conta-descontinuada";
+  await portal.garantirCliente(tenant, empresa, { nome: "Cliente fictício", login, papel: "cliente", senha });
+  const anterior = await portal.entrar(tenant, empresa, login, senha);
+  expect(anterior).not.toBeNull();
+
+  const atual = new ServicoPortal(repo, false, undefined, (valor) => valor === login);
+  expect(await atual.entrar(tenant, empresa, login, senha)).toBeNull();
+  expect(await atual.validar(anterior?.token)).toBeNull();
 });

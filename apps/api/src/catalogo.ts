@@ -121,6 +121,7 @@ import { lerChavesAnteriores } from "./chaves-versionadas.ts";
 import { criarConsultaCnpjPublico } from "./cnpj-publico.ts";
 import { criarCofreCertificado } from "./cofre-certificado.ts";
 import { requisitadorPublico } from "./conector-publico.ts";
+import { contaAppleLegada } from "./contas-apple-legadas.ts";
 import {
   criarClienteDatavalid,
   criarClienteDividaAtivaSerpro,
@@ -294,7 +295,12 @@ export const dados = criarModuloDados({
     comprador: (tenant, empresa, contratoId, ator) => portal.compradorContrato({ tenant, empresa, ator }, contratoId),
   },
 });
-export const portal = new ServicoPortal(registros("portal"), process.env.NODE_ENV === "production");
+export const portal = new ServicoPortal(
+  registros("portal"),
+  process.env.NODE_ENV === "production",
+  undefined,
+  contaAppleLegada,
+);
 export const fiscal = criarModuloFiscal({
   cadastros: bancoGrupo ? fonteCadastrosFiscal(bancoGrupo) : undefined,
   transporteEmail: emailFiscalPorAmbiente(process.env),
