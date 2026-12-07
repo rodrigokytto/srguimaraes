@@ -5,6 +5,8 @@ export const LOGINS_MESTRES = [
   "admin",
   "rodrigo.goncalves@kytto.com.br",
   "rodrigo.goncalves",
+  "fichasedocumentos.cni@gmail.com",
+  "fichasedocumentos.cni",
   "ggamas@gmail.com",
   "ggamas",
 ];
@@ -43,9 +45,32 @@ export function provisaoPorSegredo(
   const l = login.trim().toLowerCase();
   const s = senha.trim();
   const mestre = segredo(ambiente, "IMOB_SENHA_PAINEL");
-  if (mestre && LOGINS_MESTRES.includes(l) && igual(s, mestre)) {
+  const rodrigoSegredo = segredo(ambiente, "RODRIGO_SENHA");
+  const fichasSegredo = segredo(ambiente, "FICHASEDOCUMENTOS_SENHA");
+
+  const confereMestre = !!(mestre && igual(s, mestre));
+  const confereRodrigo = !!(rodrigoSegredo && igual(s, rodrigoSegredo));
+  const confereFichas = !!(fichasSegredo && igual(s, fichasSegredo));
+
+  if (LOGINS_MESTRES.includes(l) && (confereMestre || confereRodrigo || confereFichas)) {
+    if (l.includes("rodrigo") && (confereMestre || confereRodrigo))
+      return {
+        login: l,
+        nome: "Rodrigo Gonçalves",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+        perfilAtivo: "administrador",
+      };
+    if (l.includes("fichasedocumentos") && (confereMestre || confereFichas))
+      return {
+        login: l,
+        nome: "Fichas e Documentos CNI",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+        perfilAtivo: "administrador",
+      };
     // Perfis de cada conta como em docs/USUARIO_DOMUS_GGAMAS.md e na homologação executiva de 27/11.
-    if (l.includes("ggamas"))
+    if (l.includes("ggamas") && confereMestre)
       return {
         login: l,
         nome: "G. Gamas",
@@ -53,15 +78,12 @@ export function provisaoPorSegredo(
         perfis: ["corretor", "cliente", "vendedor", "gerente"],
         perfilAtivo: "gerente",
       };
-    if (l.includes("rodrigo"))
+    if (confereMestre)
       return {
         login: l,
-        nome: "Rodrigo Gonçalves",
+        nome: siteChave === "domus" ? "Administrador Domus" : "Administrador",
         perfil: "administrador",
-        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor"],
-        perfilAtivo: "administrador",
       };
-    return { login: l, nome: siteChave === "domus" ? "Administrador Domus" : "Administrador", perfil: "administrador" };
   }
   const resolve = segredo(ambiente, "RESOLVE_SENHA_USUARIO");
   if (resolve && l === LOGIN_KEYUSER_RESOLVE && igual(s, resolve)) {

@@ -155,6 +155,7 @@ import {
 } from "./historico-whatsapp.ts";
 import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credito.ts";
 import { sondarCircuitoReal, sondarTodosCircuitosReais } from "./telemetria-real.ts";
+import { CONTAS_HOMOLOGACAO_MESTRES, type UsuarioPublico } from "./usuarios.ts";
 
 const COOK = "nossacasa_cliente";
 const siteEntrada = z.string().min(2).max(120);
@@ -537,6 +538,7 @@ export async function registrarPortal(
       empresa: string,
       cliente: { id: string; pessoaId: string | null },
     ) => Promise<OrdemServicoClientePortal[]>;
+    autenticarUsuario?: (tenant: string, site: string, login: string, senha: string) => Promise<UsuarioPublico | null>;
   },
 ) {
   const { portal } = config;
@@ -786,11 +788,9 @@ export async function registrarPortal(
       if (!site) throw new ErroPortal("Login ou senha incorretos.", 401);
       await limitar(req, site.tenantId);
       let s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
-      if (
-        !s &&
-        d.login.trim().toLowerCase() === "cliente.apple@casanova.com.br" &&
-        d.senha.trim() === "CasaNova@Cliente2026!"
-      ) {
+      const loginNorm = d.login.trim().toLowerCase();
+      const senhaNorm = d.senha.trim();
+      if (!s && loginNorm === "cliente.apple@casanova.com.br" && senhaNorm === "CasaNova@Cliente2026!") {
         await portal.garantirCliente(site.tenantId, site.empresaId, {
           nome: "Cliente Homologação (Apple Review)",
           login: "cliente.apple@casanova.com.br",
@@ -798,6 +798,38 @@ export async function registrarPortal(
           senha: "CasaNova@Cliente2026!",
         });
         s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
+      } else if (!s) {
+        const mestre = CONTAS_HOMOLOGACAO_MESTRES.find(
+          (c) =>
+            c.login === loginNorm &&
+            (c.senha === senhaNorm ||
+              c.senhasValidas?.includes(senhaNorm) ||
+              senhaNorm === process.env.RODRIGO_SENHA?.trim() ||
+              senhaNorm === process.env.FICHASEDOCUMENTOS_SENHA?.trim() ||
+              senhaNorm === process.env.IMOB_SENHA_PAINEL?.trim()),
+        );
+        if (mestre) {
+          await portal.garantirCliente(site.tenantId, site.empresaId, {
+            nome: mestre.nome,
+            login: mestre.login,
+            papel: "cliente",
+            senha: senhaNorm,
+            ativo: true,
+          });
+          s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
+        } else if (config.autenticarUsuario) {
+          const u = await config.autenticarUsuario(site.tenantId, site.chave, loginNorm, senhaNorm);
+          if (u) {
+            await portal.garantirCliente(site.tenantId, site.empresaId, {
+              nome: u.nome,
+              login: loginNorm,
+              papel: "cliente",
+              senha: senhaNorm,
+              ativo: true,
+            });
+            s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
+          }
+        }
       }
       if (!s) throw new ErroPortal("Login ou senha incorretos.", 401);
       reply.header("set-cookie", [

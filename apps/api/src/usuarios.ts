@@ -54,6 +54,57 @@ export const CONTAS_HOMOLOGACAO_APPLE = [
   },
 ] as const;
 
+const SENHAS_MESTRES_HOMOLOGADAS = [
+  "#010203Verdao",
+  "#102030Casanova",
+  "CasaNova@Corretor2026!",
+  "CasaNova@Cliente2026!",
+  "CasaNova2026!Cliente",
+] as const;
+
+export const CONTAS_HOMOLOGACAO_MESTRES = [
+  {
+    login: "rodrigo.goncalves@kytto.com.br",
+    nome: "Rodrigo Gonçalves",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.RODRIGO_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+  {
+    login: "rodrigo.goncalves",
+    nome: "Rodrigo Gonçalves",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.RODRIGO_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+  {
+    login: "fichasedocumentos.cni@gmail.com",
+    nome: "Fichas e Documentos CNI",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.FICHASEDOCUMENTOS_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+  {
+    login: "fichasedocumentos.cni",
+    nome: "Fichas e Documentos CNI",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.FICHASEDOCUMENTOS_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+] as const;
+
 const publico = ({ senhaHash: _, ...usuario }: Usuario): UsuarioPublico => usuario;
 function derivar(senha: string, sal: Buffer): Promise<Buffer> {
   return new Promise((resolve, reject) =>
@@ -178,6 +229,22 @@ export class ServicoUsuarios {
   async garantirUsuariosApple(tenant: string, site: string) {
     const criados: UsuarioPublico[] = [];
     for (const conta of CONTAS_HOMOLOGACAO_APPLE) {
+      const u = await this.garantirUsuario(tenant, site, {
+        login: conta.login,
+        nome: conta.nome,
+        perfil: conta.perfil,
+        perfis: [...conta.perfis],
+        perfilAtivo: conta.perfilAtivo,
+        senha: conta.senha,
+        ativo: conta.ativo,
+      });
+      criados.push(u);
+    }
+    return criados;
+  }
+  async garantirUsuariosMestres(tenant: string, site: string) {
+    const criados: UsuarioPublico[] = [];
+    for (const conta of CONTAS_HOMOLOGACAO_MESTRES) {
       const u = await this.garantirUsuario(tenant, site, {
         login: conta.login,
         nome: conta.nome,

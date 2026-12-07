@@ -163,7 +163,13 @@ import { resumirErroInterno } from "./resumo-erro.ts";
 import { registrarOndasComLogin, registrarPlataformaAvancadaComLogin } from "./rotas-ondas-login.ts";
 import { registrarSegundoFator } from "./segundo-fator-rotas.ts";
 import { injetarMeta, metaDaPagina } from "./seo-publico.ts";
-import { CONTAS_HOMOLOGACAO_APPLE, mudancaUsuario, novoUsuario, type UsuarioPublico } from "./usuarios.ts";
+import {
+  CONTAS_HOMOLOGACAO_APPLE,
+  CONTAS_HOMOLOGACAO_MESTRES,
+  mudancaUsuario,
+  novoUsuario,
+  type UsuarioPublico,
+} from "./usuarios.ts";
 import { perfilUsuario, podeSerResponsavelAtendimento } from "./usuarios-tipos.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
@@ -511,6 +517,7 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
         process.env.IMOB_SENHA_PAINEL.trim(),
       );
       await usuarios.garantirUsuariosApple(site.tenantId, site.chave);
+      await usuarios.garantirUsuariosMestres(site.tenantId, site.chave);
       if ("empresaId" in site && site.empresaId) {
         const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente");
         if (contaCliente) {
@@ -519,6 +526,14 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
             login: contaCliente.login,
             papel: "cliente",
             senha: contaCliente.senha,
+          });
+        }
+        for (const conta of CONTAS_HOMOLOGACAO_MESTRES) {
+          await portal.garantirCliente(site.tenantId, site.empresaId, {
+            nome: conta.nome,
+            login: conta.login,
+            papel: "cliente",
+            senha: conta.senha,
           });
         }
       }
@@ -1416,6 +1431,7 @@ const portalBancario = await registrarPortal(app, {
   habilitado: () => ativos.has("portal"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   sessaoEquipe: sessaoVigente,
+  autenticarUsuario: (tenant, site, login, senha) => usuarios.autenticar(tenant, site, login, senha),
 });
 registrarMercadoLivre(app, {
   oauth: oauthMercadoLivre,
@@ -1544,6 +1560,26 @@ app.post("/painel/entrar", async (req, reply) => {
       ativo: contaApple.ativo,
     });
     u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === contaApple.login) ?? null;
+  }
+  const contaMestre =
+    !u && site
+      ? CONTAS_HOMOLOGACAO_MESTRES.find(
+          (c) =>
+            c.login === (corpo.data.usuario ?? "").trim().toLowerCase() &&
+            (c.senha === corpo.data.senha.trim() || c.senhasValidas?.includes(corpo.data.senha.trim())),
+        )
+      : null;
+  if (contaMestre && site) {
+    await usuarios.garantirUsuario(site.tenantId, site.chave, {
+      login: contaMestre.login,
+      nome: contaMestre.nome,
+      perfil: contaMestre.perfil,
+      perfis: [...contaMestre.perfis],
+      perfilAtivo: contaMestre.perfilAtivo,
+      senha: contaMestre.senha,
+      ativo: contaMestre.ativo,
+    });
+    u = (await usuarios.listar(site.tenantId, site.chave)).find((item) => item.login === contaMestre.login) ?? null;
   }
   if (!site || !u)
     return reply.code(401).send({ erro: "Confira usuário, senha e, se ativado, o código de duas etapas." });

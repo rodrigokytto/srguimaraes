@@ -289,6 +289,40 @@ describe("HTTP do portal", () => {
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).statusCode).toBe(401);
     await app.close();
   });
+  it("permite login e auto-provisionamento de rodrigo.goncalves@kytto.com.br no portal do cliente", async () => {
+    const { app } = await preparar();
+    const login = await app.inject({
+      method: "POST",
+      url: "/api/cliente/entrar",
+      headers: cabecalhos,
+      payload: { site: "casanova", login: "rodrigo.goncalves@kytto.com.br", senha: "#010203Verdao" },
+    });
+    expect(login.statusCode).toBe(200);
+    const corpo = login.json();
+    expect(corpo.cliente.login).toBe("rodrigo.goncalves@kytto.com.br");
+    expect(corpo.cliente.nome).toBe("Rodrigo Gonçalves");
+    expect(corpo.token).toBeDefined();
+
+    // Alias também funciona
+    const loginAlias = await app.inject({
+      method: "POST",
+      url: "/api/cliente/entrar",
+      headers: cabecalhos,
+      payload: { site: "casanova", login: "rodrigo.goncalves", senha: "#010203Verdao" },
+    });
+    expect(loginAlias.statusCode).toBe(200);
+    expect(loginAlias.json().cliente.login).toBe("rodrigo.goncalves");
+
+    // Senha errada é recusada
+    const loginErrado = await app.inject({
+      method: "POST",
+      url: "/api/cliente/entrar",
+      headers: cabecalhos,
+      payload: { site: "casanova", login: "rodrigo.goncalves@kytto.com.br", senha: "senhaErrada12345" },
+    });
+    expect(loginErrado.statusCode).toBe(401);
+    await app.close();
+  });
   it("exige sessão real para propostas Corban e recusa alteração de proposta de outro cliente", async () => {
     const { app, cookie, c, portal } = await preparar();
     const propostaModelo = criarPropostaCorban({
