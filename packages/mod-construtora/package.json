@@ -13,13 +13,13 @@
     "@google-cloud/storage": "^8.4.0",
     "@plataforma/db": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
-    "@trpc/server": "^11.4.0",
+    "@trpc/server": "^11.36.3",
     "drizzle-orm": "0.45.4",
-    "pdfkit": "0.20.2",
+    "pdfkit": "0.21.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@faker-js/faker": "^10.6.0",
     "@types/pdfkit": "0.17.7"
   },

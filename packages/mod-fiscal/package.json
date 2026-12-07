@@ -23,13 +23,13 @@
     "@plataforma/db": "workspace:*",
     "@plataforma/mod-pessoas": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
-    "@trpc/server": "^11.4.0",
+    "@trpc/server": "^11.36.3",
     "emailjs": "5.0.5",
-    "pdfkit": "0.20.2",
+    "pdfkit": "0.21.0",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.0",
+    "@electric-sql/pglite": "^0.6.1",
     "@testcontainers/postgresql": "12.2.2",
     "@types/pdfkit": "0.17.7",
     "drizzle-orm": "0.45.4"

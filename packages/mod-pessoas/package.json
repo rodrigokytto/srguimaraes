@@ -14,13 +14,13 @@
     "@plataforma/mod-core": "workspace:*",
     "@plataforma/mod-crm": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
-    "@trpc/server": "^11.4.0",
+    "@trpc/server": "^11.36.3",
     "drizzle-orm": "0.45.4",
-    "libphonenumber-js": "^1.13.17",
+    "libphonenumber-js": "^1.13.18",
     "zod": "^4.1.0"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.3.16",
+    "@electric-sql/pglite": "^0.6.1",
     "@faker-js/faker": "^10.6.0",
     "vitest": "^4.1.12"
   }

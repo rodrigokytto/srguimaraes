@@ -32,12 +32,12 @@
     "@plataforma/mod-portal": "workspace:*",
     "@plataforma/modulo-sdk": "workspace:*",
     "@simplewebauthn/server": "14.1.0",
-    "@trpc/server": "^11.4.0",
+    "@trpc/server": "^11.36.3",
     "@types/web-push": "^3.6.4",
     "fast-xml-parser": "^5.12.1",
     "fastify": "^5.12.8",
     "google-auth-library": "11.3.4",
-    "sharp": "^0.35.5",
+    "sharp": "^0.35.6",
     "ssh2": "1.17.0",
     "unpdf": "1.9.1",
     "web-push": "^4.0.0",
@@ -53,10 +53,10 @@
     "./estudio-vozes": "./src/estudio-vozes.ts"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "~0.3.16",
+    "@electric-sql/pglite": "~0.6.1",
     "@faker-js/faker": "^10.6.0",
     "@types/ssh2": "^1.15.6",
     "drizzle-orm": "0.45.4",
-    "esbuild": "^0.25.0"
+    "esbuild": "^0.28.2"
   }
 }
