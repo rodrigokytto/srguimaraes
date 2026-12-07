@@ -17,6 +17,6 @@
     "@faker-js/faker": "^10.6.0",
     "@testcontainers/postgresql": "^12.2.2",
     "@types/pg": "^8.15.0",
-    "vitest": "^4.1.12"
+    "vitest": "^5.1.2"
   }
 }
