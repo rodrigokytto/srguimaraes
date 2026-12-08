@@ -59,7 +59,8 @@ it("vídeos de vistoria não mantêm transação durante storage e revalidam ass
   try {
     const base = `/api/cliente/vistorias/${id}/videos`;
     const bytes = Buffer.from("0000ftypisom0000000000000");
-    const post = (path: string, payload: unknown) => app.inject({ method: "POST", url: base + path, payload });
+    const post = (path: string, payload: Record<string, unknown>) =>
+      app.inject({ method: "POST", url: base + path, payload });
     const dados = {
       modo: "completa",
       item: "geral",
