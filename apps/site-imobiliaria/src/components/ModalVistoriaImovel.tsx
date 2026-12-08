@@ -31,6 +31,7 @@ import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import { arquivoParaBase64, chamar } from "../plataforma/operacao/api";
 import { DetalheAssinaturaLaudo, type RegistroAssinaturaLaudo } from "./AssinaturaLaudoVistoria";
+import { VideosVistoria } from "./VideosVistoria";
 
 interface Foto {
   id: string;
@@ -746,6 +747,14 @@ export function ModalVistoriaImovel({ imovel, aoFechar }: Props) {
             </div>
           ) : (
             <div>
+              {vistoriaAtiva && (
+                <VideosVistoria
+                  key={vistoriaAtiva.id}
+                  vistoriaId={vistoriaAtiva.id}
+                  comodos={vistoriaAtiva.comodos.map((c) => c.nome)}
+                  token={lerTokenPainel}
+                />
+              )}
               {/* Barra de Abas */}
               <div
                 style={{
