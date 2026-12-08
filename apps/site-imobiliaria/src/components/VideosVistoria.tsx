@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 
-type Video = {
+export type VideoVistoriaResumo = {
   id: string;
   modo: string;
   comodoNome?: string;
@@ -63,15 +63,17 @@ export function VideosVistoria({
   comodos,
   cliente = false,
   token,
+  aoSalvar,
 }: {
   vistoriaId: string;
   comodos: string[];
   cliente?: boolean;
   token: () => string | null;
+  aoSalvar?: () => Promise<void>;
 }) {
   const prefixo = useId();
   const base = `/api/${cliente ? "cliente" : "locacao"}/vistorias/${vistoriaId}/videos`;
-  const [videos, setVideos] = useState<Video[]>([]);
+  const [videos, setVideos] = useState<VideoVistoriaResumo[]>([]);
   const [editavel, setEditavel] = useState(false);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -83,6 +85,15 @@ export function VideosVistoria({
   const [reproduzir, setReproduzir] = useState<{ id: string; url: string } | null>(null);
   const envio = useRef<{ id: string; bloco: number; arquivo: File; dados: string } | null>(null);
   const ativo = useRef(true);
+  useEffect(() => {
+    if (!ocupado) return;
+    const impedir = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", impedir);
+    return () => window.removeEventListener("beforeunload", impedir);
+  }, [ocupado]);
   useEffect(() => {
     ativo.current = true;
     return () => {
@@ -169,6 +180,7 @@ export function VideosVistoria({
       }
       await pedir(`/${atual.id}/concluir`, {});
       envio.current = null;
+      await aoSalvar?.();
       setArquivo(null);
       setProgresso(0);
       setRevisao((n) => n + 1);
@@ -179,7 +191,7 @@ export function VideosVistoria({
       setOcupado(false);
     }
   }
-  async function abrir(v: Video) {
+  async function abrir(v: VideoVistoriaResumo) {
     setErro("");
     try {
       const bearer = token();
@@ -198,6 +210,7 @@ export function VideosVistoria({
     <section
       className="op-cartao"
       aria-label="Vídeos da vistoria"
+      data-vistoria-id={vistoriaId}
       style={{ marginBlock: 16, overflowWrap: "anywhere" }}
     >
       <h3>Vistoria em vídeo</h3>
