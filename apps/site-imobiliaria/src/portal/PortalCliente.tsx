@@ -1093,7 +1093,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               ref={conteudoSecao}
               tabIndex={-1}
               aria-label="Conteúdo da seção"
-              style={{ scrollMarginTop: "90px", outline: "none", minHeight: "calc(100dvh - 90px)" }}
+              style={{ scrollMarginTop: 0, outline: "none", minHeight: "calc(100dvh - 90px)" }}
             >
               {aba === "cobrancas" && (
                 <section className="portal-card">
