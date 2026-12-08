@@ -88,6 +88,7 @@ import {
   obterCertificadoIcpPadrao,
 } from "./imobiliaria-vistoria-icp.ts";
 import { registrarAtendimentoWhatsAppRotas } from "./imobiliaria-whatsapp-atendimento.ts";
+import { registrarVideosVistoria, type VideoVistoria } from "./vistoria-videos.ts";
 
 // ---------------------------------------------------------------------------------------------------------------
 // Dependências
@@ -414,6 +415,7 @@ interface AssinaturaVistoria {
 }
 
 interface VistoriaGravada {
+  videos?: VideoVistoria[];
   id: string;
   protocolo: string;
   contratoId: string | null;
@@ -3048,6 +3050,7 @@ export async function registrarOperacaoImobiliaria(
 
   const vistoriaPublica = (v: VistoriaGravada, contestacoes: ContestacaoGravada[] = []) => ({
     ...v,
+    videos: v.videos?.map(({ arquivo: _, autorId: __, ...video }) => video),
     comodos: v.comodos.map((c) => ({
       ...c,
       fotos: c.fotos.map((f) => ({
@@ -3622,6 +3625,29 @@ export async function registrarOperacaoImobiliaria(
       return { s, minhas, contestacoes, contratosCliente };
     });
   }
+
+  registrarVideosVistoria(app, {
+    portal: deps.portal,
+    arquivos: deps.arquivos,
+    agora,
+    acesso: async (req, id, cliente, escrita) => {
+      if (!cliente) {
+        const e = await escopo(req, escrita ? PERMISSAO_GRAVAR : PERMISSAO_LER);
+        await deps.portal.transacao(e.tenantId, (tx) => obterVistoria(tx, e.empresaId, id));
+        return { tenant: e.tenantId, empresa: e.empresaId, autorId: e.usuarioId, papel: "vistoriador" };
+      }
+      const s = deps.sessaoCliente ? await deps.sessaoCliente(req) : null;
+      if (!s) throw new ErroHttp(401, "Entre novamente na Área do cliente.");
+      await deps.portal.transacao(s.tenant, async (tx) => {
+        const v = await obterVistoria(tx, s.empresa, id);
+        const contrato = v.contratoId
+          ? await tx.obter<{ clienteId: string }>("contrato", v.contratoId, s.empresa)
+          : null;
+        if (!contrato || contrato.clienteId !== s.clienteId) throw new ErroHttp(404, "Vistoria não encontrada.");
+      });
+      return { tenant: s.tenant, empresa: s.empresa, autorId: s.clienteId, papel: "cliente" };
+    },
+  });
 
   app.get(
     "/api/cliente/vistorias",
@@ -4335,6 +4361,8 @@ export async function registrarOperacaoImobiliaria(
   ⚡ <strong>Energia Elétrica:</strong> UC ${esc(v.medidores.energiaUc ?? "—")} · Leitura: ${esc(v.medidores.energiaLeituraKwh ?? "—")} kWh &nbsp;|&nbsp; 
   💧 <strong>Água e Esgoto:</strong> Hidrômetro nº ${esc(v.medidores.aguaHidrometro ?? "—")} · Leitura: ${esc(v.medidores.aguaLeituraM3 ?? "—")} m³
 </div>
+
+${v.videos?.length ? `<h2>Vídeos anexados à vistoria</h2><p>Arquivos disponíveis mediante acesso autorizado à vistoria.</p><ul>${v.videos.map((video) => `<li><strong>${esc(video.titulo)}</strong> — ${esc(video.modo === "completa" ? "Vistoria completa" : video.comodoNome)} · ${esc(video.item)}<br>${esc(video.observacoes)}<br>${esc(video.dataHora)} · ${esc(video.enviadoPor)} · SHA-256: <code>${esc(video.hashSha256)}</code></li>`).join("")}</ul>` : ""}
 
 <h2>Constatações e Vistoria por Ambiente / Cômodo</h2>
 <table>
