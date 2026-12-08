@@ -439,6 +439,15 @@ export const sha256 = (dados: string | Uint8Array) => createHash("sha256").updat
 
 /** Conteúdo que é assinado: tudo o que descreve o estado do imóvel, sem as próprias assinaturas. */
 export function conteudoAssinavelVistoria(v: {
+  videos?: {
+    id: string;
+    hashSha256: string;
+    titulo: string;
+    observacoes: string;
+    modo: string;
+    comodoNome?: string;
+    item: string;
+  }[];
   protocolo: string;
   imovelCodigo: string;
   tipoVistoria: string;
@@ -447,6 +456,19 @@ export function conteudoAssinavelVistoria(v: {
   comodos: { nome: string; estadoGeral: string; observacoes: string; fotos: { hashSha256?: string }[] }[];
 }): string {
   return JSON.stringify({
+    ...(v.videos?.length
+      ? {
+          videos: v.videos.map(({ id, hashSha256, titulo, observacoes, modo, comodoNome, item }) => ({
+            id,
+            hashSha256,
+            titulo,
+            observacoes,
+            modo,
+            comodoNome,
+            item,
+          })),
+        }
+      : {}),
     protocolo: v.protocolo,
     imovel: v.imovelCodigo,
     tipo: v.tipoVistoria,
