@@ -42,6 +42,7 @@ import { lerTokenPainel, SITE } from "../lib/api";
 import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
+import { obterInfoLicencaAtual } from "../lib/licenciamentoKyttoGama";
 import { useSite } from "../lib/marca";
 import {
   type AgendamentoOsResolve,
@@ -365,6 +366,7 @@ export default function ErpKyttoMultiModulo() {
         window.location.hostname.includes("domus") ||
         window.location.pathname.startsWith("/plataforma/erp")));
   const [searchParams, setSearchParams] = useSearchParams();
+  const [licencaKytto] = useState(() => obterInfoLicencaAtual());
   const areaUrl = (searchParams.get("area") as AreaErp) || (eRotaResolve ? "resolve_servicos" : "visao_geral");
   const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
   const [subAba, setSubAba] = useState<string>(
@@ -1652,6 +1654,52 @@ export default function ErpKyttoMultiModulo() {
         </div>
       )}
 
+      {/* BANNER DE ALERTA DE VALIDADE DA LICENÇA KYTTO */}
+      {(licencaKytto.status === "aviso_vencimento" || licencaKytto.status === "expirada") && (
+        <div
+          style={{
+            background: licencaKytto.status === "expirada" ? "#fee2e2" : "#fef3c7",
+            color: licencaKytto.status === "expirada" ? "#991b1b" : "#92400e",
+            borderBottom: "1px solid " + (licencaKytto.status === "expirada" ? "#fca5a5" : "#fde68a"),
+            padding: "10px 24px",
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            fontSize: "13px",
+            fontWeight: 600,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <AlertTriangle size={16} />
+            <span>
+              {licencaKytto.status === "expirada"
+                ? `A licença do sistema expirou em ${licencaKytto.validoAteFormatado}. Entre em contato com a Kytto Sistemas para renovação imediata.`
+                : `Aviso de Licenciamento Kytto: A licença expira em ${licencaKytto.diasRestantes} dias (${licencaKytto.validoAteFormatado}).`}
+            </span>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              setAreaAtiva("admin_plataforma");
+              setSubAba("licencas_seguranca");
+              setSearchParams({ area: "admin_plataforma", tab: "licencas_seguranca" });
+            }}
+            style={{
+              background: "#0f172a",
+              color: "#ffffff",
+              border: "none",
+              borderRadius: 6,
+              padding: "4px 12px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+            }}
+          >
+            Gerenciar Licença
+          </button>
+        </div>
+      )}
+
       {/* CABEÇALHO DO ERP KYTTO 360 */}
       {(areaAtiva === "visao_geral" ||
         areaAtiva === "consorcios" ||
@@ -1780,6 +1828,45 @@ export default function ErpKyttoMultiModulo() {
                   >
                     <TrendingUp size={12} /> Consórcios BACEN
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setAreaAtiva("admin_plataforma");
+                      setSubAba("licencas_seguranca");
+                      setSearchParams({ area: "admin_plataforma", tab: "licencas_seguranca" });
+                    }}
+                    style={{
+                      background:
+                        licencaKytto.status === "ativa"
+                          ? "#f0fdf4"
+                          : licencaKytto.status === "aviso_vencimento"
+                            ? "#fef3c7"
+                            : "#fee2e2",
+                      color:
+                        licencaKytto.status === "ativa"
+                          ? "#166534"
+                          : licencaKytto.status === "aviso_vencimento"
+                            ? "#92400e"
+                            : "#991b1b",
+                      border:
+                        "1px solid " +
+                        (licencaKytto.status === "ativa"
+                          ? "#bbf7d0"
+                          : licencaKytto.status === "aviso_vencimento"
+                            ? "#fde68a"
+                            : "#fca5a5"),
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                      cursor: "pointer",
+                    }}
+                  >
+                    <ShieldCheck size={12} /> Licença Kytto: {licencaKytto.statusNome} ({licencaKytto.diasRestantes}d)
+                  </button>
                 </div>
                 <h1
                   style={{ fontSize: "22px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#0f172a" }}

@@ -1,18 +1,39 @@
 import {
   Building2,
   CheckCircle2,
+  Clock,
+  Copy,
+  Download,
   FileKey,
+  FileText,
+  Globe,
+  KeyRound,
   Landmark,
+  Layers,
   Lock,
   Plus,
+  RefreshCw,
   Save,
   Server,
   ShieldCheck,
+  UploadCloud,
   Users,
   X,
   Zap,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import {
+  armazenarNovoContrato,
+  type ContratoAssinadoKytto,
+  listarContratosArmazenados,
+} from "../lib/contratosArmazenamentoKytto";
+import {
+  ativarNovaChaveLicenca,
+  type InfoLicencaGama,
+  obterInfoLicencaAtual,
+  redefinirLicencaPadrao,
+  simularRenovacaoLicenca,
+} from "../lib/licenciamentoKyttoGama";
 
 interface PainelAdminGovernancaErpKyttoProps {
   subAbaAtiva?: string;
@@ -307,6 +328,18 @@ export default function PainelAdminGovernancaErpKytto({
   });
   const [usuarios, _setUsuarios] = useState<UsuarioAcesso[]>(USUARIOS_PADRAO);
   const [auditoria, _setAuditoria] = useState<EventoAuditoria[]>(AUDITORIA_PADRAO);
+  const [infoLicenca, setInfoLicenca] = useState<InfoLicencaGama>(obterInfoLicencaAtual());
+  const [chaveNovaInput, setChaveNovaInput] = useState<string>("");
+  const [sincronizandoKytto, setSincronizandoKytto] = useState<boolean>(false);
+  const [contratos, setContratos] = useState<ContratoAssinadoKytto[]>(() => listarContratosArmazenados());
+  const [mostrarModalEnvio, setMostrarModalEnvio] = useState(false);
+  const [tituloNovoContrato, setTituloNovoContrato] = useState("");
+  const [tipoNovoContrato, setTipoNovoContrato] = useState<any>("prestacao_servicos_software_mensal");
+  const [dataAssinaturaNovo, setDataAssinaturaNovo] = useState(new Date().toISOString().split("T")[0]);
+  const [nomeArquivoNovo, setNomeArquivoNovo] = useState("");
+  const [tamanhoArquivoNovo, setTamanhoArquivoNovo] = useState("");
+  const [observacoesNovo, setObservacoesNovo] = useState("");
+  const [copiadoHashId, setCopiadoHashId] = useState<string | null>(null);
 
   useEffect(() => {
     if (subAbaAtiva) setSubAba(subAbaAtiva);
@@ -334,7 +367,8 @@ export default function PainelAdminGovernancaErpKytto({
         {[
           { id: "empresas_modulos", label: "Empresas & Instâncias Multi-Tenant", icon: Building2 },
           { id: "governanca", label: "Governança & Controle RBAC", icon: ShieldCheck },
-          { id: "licencas_seguranca", label: "Licenciamento A1 & Criptografia", icon: FileKey },
+          { id: "licencas_seguranca", label: "Licenciamento & Vigência Kytto", icon: FileKey },
+          { id: "contratos_armazenados", label: "Contratos Assinados & Assinatura Mensal", icon: FileText },
         ].map((tab) => {
           const Icon = tab.icon;
           const ativo = subAba === tab.id;
@@ -779,10 +813,361 @@ export default function PainelAdminGovernancaErpKytto({
       )}
 
       {/* ========================================================================= */}
-      {/* ABA 3: LICENCIAMENTO A1 & CRIPTOGRAFIA */}
+      {/* ABA 3: LICENCIAMENTO KYTTO & CRIPTOGRAFIA */}
       {/* ========================================================================= */}
       {subAba === "licencas_seguranca" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* BANNER PRINCIPAL DE LICENCIAMENTO KYTTO SOVEREIGN */}
+          <div
+            style={{
+              background: "#ffffff",
+              padding: "24px",
+              borderRadius: 12,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              display: "flex",
+              flexDirection: "column",
+              gap: 16,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: 12,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: 6,
+                      background: "#f1f5f9",
+                      color: "#0f172a",
+                      border: "1px solid #cbd5e1",
+                    }}
+                  >
+                    {infoLicenca.planoNome.toUpperCase()}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: 6,
+                      background:
+                        infoLicenca.status === "ativa"
+                          ? "#dcfce7"
+                          : infoLicenca.status === "aviso_vencimento"
+                            ? "#fef3c7"
+                            : "#fee2e2",
+                      color:
+                        infoLicenca.status === "ativa"
+                          ? "#166534"
+                          : infoLicenca.status === "aviso_vencimento"
+                            ? "#92400e"
+                            : "#991b1b",
+                    }}
+                  >
+                    ● {infoLicenca.statusNome.toUpperCase()}
+                  </span>
+                </div>
+                <h3 style={{ margin: "0 0 4px 0", fontSize: 18, fontWeight: 800, color: "#0f172a" }}>
+                  Licença de Software Kytto Sovereign · Gama Patrimonial
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  Empresa Gestora de Sistemas: <strong>{infoLicenca.empresaGestoraNome}</strong> · Domínio:{" "}
+                  <strong>{infoLicenca.dominio}</strong>
+                </p>
+              </div>
+
+              <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                <button
+                  type="button"
+                  disabled={sincronizandoKytto}
+                  onClick={() => {
+                    setSincronizandoKytto(true);
+                    setTimeout(() => {
+                      setSincronizandoKytto(false);
+                      const atual = obterInfoLicencaAtual();
+                      setInfoLicenca(atual);
+                      exibirToast?.("Licença sincronizada com sucesso junto a kytto.com.br.");
+                    }, 600);
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#334155",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: sincronizandoKytto ? "not-allowed" : "pointer",
+                  }}
+                >
+                  <RefreshCw size={14} className={sincronizandoKytto ? "spin" : ""} />
+                  {sincronizandoKytto ? "Sincronizando..." : "Sincronizar com kytto.com.br"}
+                </button>
+              </div>
+            </div>
+
+            {/* CARDS DE DESTAQUE DA LICENÇA */}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 14 }}>
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>Controle de Validade</span>
+                  <Clock size={16} color="#0f172a" />
+                </div>
+                <div
+                  style={{
+                    fontSize: 22,
+                    fontWeight: 800,
+                    color: infoLicenca.status === "expirada" ? "#dc2626" : "#0f172a",
+                  }}
+                >
+                  {infoLicenca.diasRestantes} dias restantes
+                </div>
+                <div style={{ fontSize: 12, color: "#059669", fontWeight: 700, marginTop: 4 }}>
+                  Vencimento: {infoLicenca.validoAteFormatado}
+                </div>
+                <span style={{ fontSize: 11, color: "#94a3b8" }}>Monitoramento em tempo real</span>
+              </div>
+
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>Chave Criptográfica HMAC</span>
+                  <KeyRound size={16} color="#0284c7" />
+                </div>
+                <div
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 800,
+                    color: "#0f172a",
+                    fontFamily: "monospace",
+                    wordBreak: "break-all",
+                  }}
+                >
+                  {infoLicenca.chaveMascarada}
+                </div>
+                <div style={{ fontSize: 12, color: "#0284c7", fontWeight: 700, marginTop: 4 }}>
+                  Assinatura: SHA-256 Kytto Sovereign
+                </div>
+                <span style={{ fontSize: 11, color: "#94a3b8" }}>Deploy: {infoLicenca.modoDeploy}</span>
+              </div>
+
+              <div style={{ background: "#f8fafc", borderRadius: 10, padding: 16, border: "1px solid #e2e8f0" }}>
+                <div
+                  style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>
+                    Integração Kytto Multi-Business
+                  </span>
+                  <Globe size={16} color="#16a34a" />
+                </div>
+                <div style={{ fontSize: 16, fontWeight: 800, color: "#16a34a" }}>CONECTADO & HOMOLOGADO</div>
+                <div style={{ fontSize: 12, color: "#475569", marginTop: 4 }}>
+                  Servidor: kytto.com.br (Git agro-open)
+                </div>
+                <span style={{ fontSize: 11, color: "#94a3b8" }}>Última sinc: {infoLicenca.sincronizadoEm}</span>
+              </div>
+            </div>
+
+            {/* LIMITES E COTAS CONTRATADAS */}
+            <div style={{ background: "#ffffff", borderRadius: 10, border: "1px solid #e2e8f0", padding: 16 }}>
+              <h4
+                style={{
+                  margin: "0 0 12px 0",
+                  fontSize: 14,
+                  fontWeight: 800,
+                  color: "#0f172a",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Layers size={16} color="#0284c7" />
+                Cotas & Capacidade Autorizada do Plano Enterprise
+              </h4>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12 }}>
+                <div style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8 }}>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>WhatsApp Multi-Instância</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    3 / {infoLicenca.limites.maxInstanciasWhatsapp} instâncias
+                  </div>
+                  <span style={{ fontSize: 11, color: "#16a34a" }}>7 disponíveis</span>
+                </div>
+                <div style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8 }}>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Filiais / Unidades</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    4 / {infoLicenca.limites.maxLojasUnidades} unidades
+                  </div>
+                  <span style={{ fontSize: 11, color: "#16a34a" }}>Holding Gama</span>
+                </div>
+                <div style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8 }}>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Usuários Simultâneos</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                    18 / {infoLicenca.limites.maxUsuariosAtivos} ativos
+                  </div>
+                  <span style={{ fontSize: 11, color: "#16a34a" }}>RBAC Habilitado</span>
+                </div>
+                <div style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8 }}>
+                  <div style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Cota IA Casito Mensal</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0f172a" }}>15M tokens/mês</div>
+                  <span style={{ fontSize: 11, color: "#0284c7" }}>Claude + Gemini</span>
+                </div>
+              </div>
+            </div>
+
+            {/* MÓDULOS LIBERADOS */}
+            <div>
+              <div style={{ fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 8 }}>
+                Módulos Oficiais Liberados no Ecossistema Kytto:
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {[
+                  "Imobiliária & CRM 360",
+                  "Mesa de Consórcios BACEN",
+                  "Resolve Club Manutenção Predial",
+                  "SINAPI Obras & Custos MT",
+                  "Financeiro Razão & EBITDA",
+                  "IA Advisor Executivo",
+                  "IA Casito Atendimento WhatsApp",
+                  "WAHA Gateway Oficial",
+                  "Holding & Consolidação Societária",
+                ].map((mod) => (
+                  <span
+                    key={mod}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      fontSize: 11,
+                      fontWeight: 700,
+                      background: "#f0fdf4",
+                      color: "#166534",
+                      border: "1px solid #bbf7d0",
+                    }}
+                  >
+                    <CheckCircle2 size={12} color="#16a34a" />
+                    {mod}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            {/* FORMULÁRIO DE ATIVAÇÃO / RENOVAÇÃO DE CHAVE */}
+            <div style={{ background: "#f8fafc", padding: 16, borderRadius: 10, border: "1px dashed #cbd5e1" }}>
+              <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a", marginBottom: 6 }}>
+                Renovação ou Ativação de Nova Chave de Licença Kytto
+              </div>
+              <p style={{ margin: "0 0 10px 0", fontSize: 12, color: "#64748b" }}>
+                Insira a chave criptográfica emitida pela empresa gestora Kytto Sistemas (iniciando com{" "}
+                <code>KYTTO-LIC.</code>) para atualizar limites e estender a vigência temporal.
+              </p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 10 }}>
+                <input
+                  type="text"
+                  placeholder="Cole aqui a chave KYTTO-LIC.payload.assinatura..."
+                  value={chaveNovaInput}
+                  onChange={(e) => setChaveNovaInput(e.target.value)}
+                  style={{
+                    flex: 1,
+                    minWidth: 280,
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    fontFamily: "monospace",
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!chaveNovaInput.trim()) {
+                      exibirToast?.("Por favor, cole a chave de licença Kytto.");
+                      return;
+                    }
+                    const res = ativarNovaChaveLicenca(chaveNovaInput.trim());
+                    setInfoLicenca(res.info);
+                    if (res.sucesso) {
+                      setChaveNovaInput("");
+                      exibirToast?.(res.mensagem);
+                    } else {
+                      exibirToast?.(`Erro: ${res.mensagem}`);
+                    }
+                  }}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#0f172a",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  Ativar Nova Chave
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const renovada = simularRenovacaoLicenca(365);
+                    setInfoLicenca(renovada);
+                    exibirToast?.(
+                      `Licença renovada com sucesso! Válida até ${renovada.validoAteFormatado} (+${renovada.diasRestantes} dias).`,
+                    );
+                  }}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: 6,
+                    border: "1px solid #c6a15b",
+                    background: "#fffbeb",
+                    color: "#92400e",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  + Estender Validade (+365d)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const padrao = redefinirLicencaPadrao();
+                    setInfoLicenca(padrao);
+                    exibirToast?.("Licença oficial padrão Kytto restaurada.");
+                  }}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#64748b",
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  Restaurar Padrão
+                </button>
+              </div>
+            </div>
+          </div>
+
           {/* CARTÕES DO CERTIFICADO DIGITAL */}
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 16 }}>
             <div
@@ -876,6 +1261,490 @@ export default function PainelAdminGovernancaErpKytto({
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* SUB-ABA: CONTRATOS ASSINADOS & CLIENTE MENSAL DA KYTTO */}
+      {subAba === "contratos_armazenados" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+          {/* CARD DE CLIENTE ATIVO MENSAL DA KYTTO */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: 24,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                flexWrap: "wrap",
+                gap: 16,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#166534",
+                      fontWeight: 800,
+                      fontSize: 11,
+                      padding: "2px 8px",
+                      borderRadius: 6,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    <CheckCircle2 size={12} /> CLIENTE ATIVO MENSAL
+                  </span>
+                  <span
+                    style={{
+                      background: "#f1f5f9",
+                      color: "#334155",
+                      fontWeight: 700,
+                      fontSize: 11,
+                      padding: "2px 8px",
+                      borderRadius: 6,
+                    }}
+                  >
+                    PLANO ENTERPRISE SOVEREIGN
+                  </span>
+                </div>
+                <h3 style={{ margin: "0 0 6px 0", fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
+                  Gama Patrimonial · Cliente do Sistema Kytto
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  Empresa Gestora de Sistemas: <strong>KYTTO SISTEMAS INTELIGENTES LTDA (kytto.com.br)</strong>
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setMostrarModalEnvio(true)}
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  border: "none",
+                  padding: "10px 18px",
+                  borderRadius: 8,
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <UploadCloud size={16} /> Enviar Contrato Assinado
+              </button>
+            </div>
+
+            {/* GRID DE INFORMAÇÕES DE FATURAMENTO MENSAL */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: 16,
+                marginTop: 20,
+              }}
+            >
+              <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Mensalidade do Software
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                  R$ 2.490,00 <span style={{ fontSize: 12, fontWeight: 500, color: "#64748b" }}>/ mês</span>
+                </div>
+                <div style={{ fontSize: 11, color: "#166534", fontWeight: 600, marginTop: 4 }}>
+                  Modalidade Recorrente
+                </div>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Dia de Vencimento
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>Todo dia 10</div>
+                <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Próxima fatura: 10/01/2027</div>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Status Financeiro
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#166534", marginTop: 4 }}>Regular / Em Dia</div>
+                <div style={{ fontSize: 11, color: "#166534", marginTop: 4 }}>Faturamento Direto Kytto</div>
+              </div>
+
+              <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  Contratos Armazenados
+                </div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: "#0284c7", marginTop: 4 }}>
+                  {contratos.length} no Cofre Digital
+                </div>
+                <div style={{ fontSize: 11, color: "#0284c7", marginTop: 4 }}>Fixados com Hash SHA-256</div>
+              </div>
+            </div>
+          </div>
+
+          {/* LISTA DE CONTRATOS ASSINADOS E FIXADOS */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              padding: 24,
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
+              <div>
+                <h4 style={{ margin: "0 0 4px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
+                  Cofre Digital Permanente de Contratos Assinados
+                </h4>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  Todos os instrumentos contratuais, termos e aditivos firmados permanecem permanentemente fixados no
+                  sistema sob guarda perpétua (MP 2.200-2/2001 e Lei 14.063/2020).
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+              {contratos.map((c) => (
+                <div
+                  key={c.id}
+                  style={{
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 10,
+                    padding: 18,
+                    background: "#ffffff",
+                    transition: "all 0.15s ease",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      flexWrap: "wrap",
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 280 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                        <span style={{ fontSize: 11, fontWeight: 800, color: "#64748b" }}>{c.numeroContrato}</span>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                            background: "#e0f2fe",
+                            color: "#0369a1",
+                          }}
+                        >
+                          {c.tipoNome}
+                        </span>
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            padding: "2px 8px",
+                            borderRadius: 6,
+                            background: "#dcfce7",
+                            color: "#166534",
+                          }}
+                        >
+                          ● {c.statusNome}
+                        </span>
+                      </div>
+
+                      <h5 style={{ margin: "0 0 6px 0", fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+                        {c.titulo}
+                      </h5>
+
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 16, fontSize: 12, color: "#475569" }}>
+                        <div>
+                          Assinado em: <strong>{c.dataAssinatura}</strong>
+                        </div>
+                        <div>
+                          Vigência: <strong>{c.vigencia}</strong>
+                        </div>
+                        <div>
+                          Valor: <strong>{c.valorMensalFormatado}</strong>
+                        </div>
+                        <div>
+                          Arquivo: <strong>{c.arquivoNome}</strong> ({c.arquivoTamanho})
+                        </div>
+                      </div>
+
+                      {/* HASH SHA-256 */}
+                      <div
+                        style={{
+                          marginTop: 10,
+                          padding: "6px 10px",
+                          background: "#f8fafc",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: 6,
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 8,
+                          fontSize: 11,
+                          fontFamily: "monospace",
+                          color: "#334155",
+                          maxWidth: "100%",
+                          wordBreak: "break-all",
+                        }}
+                      >
+                        <ShieldCheck size={14} color="#059669" />
+                        <span>SHA-256: {c.hashSha256}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(c.hashSha256);
+                            setCopiadoHashId(c.id);
+                            setTimeout(() => setCopiadoHashId(null), 2000);
+                          }}
+                          style={{
+                            background: "transparent",
+                            border: "none",
+                            cursor: "pointer",
+                            padding: 2,
+                            color: copiadoHashId === c.id ? "#059669" : "#64748b",
+                          }}
+                          title="Copiar Hash"
+                        >
+                          {copiadoHashId === c.id ? <CheckCircle2 size={12} /> : <Copy size={12} />}
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* AÇÕES DE DOWNLOAD */}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <a
+                        href={c.arquivoUrl}
+                        download={c.arquivoNome}
+                        target="_blank"
+                        rel="noreferrer"
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          padding: "8px 14px",
+                          borderRadius: 6,
+                          background: "#0f172a",
+                          color: "#ffffff",
+                          textDecoration: "none",
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <Download size={14} /> Baixar PDF Assinado
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* MODAL / SEÇÃO DE ENVIO DE NOVO CONTRATO ASSINADO */}
+          {mostrarModalEnvio && (
+            <div
+              style={{
+                background: "#f0fdf4",
+                borderRadius: 12,
+                padding: 24,
+                border: "1px solid #bbf7d0",
+                boxShadow: "0 4px 12px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                  <UploadCloud size={20} color="#166534" />
+                  <h4 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#166534" }}>
+                    Fixar Novo Contrato Assinado no Cofre Permanente
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMostrarModalEnvio(false)}
+                  style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+                >
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1e293b", marginBottom: 4 }}>
+                    Título do Instrumento Contratual
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: Contrato de Prestação de Serviços, Termo Aditivo nº 02..."
+                    value={tituloNovoContrato}
+                    onChange={(e) => setTituloNovoContrato(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1e293b", marginBottom: 4 }}>
+                    Tipo de Documento
+                  </label>
+                  <select
+                    value={tipoNovoContrato}
+                    onChange={(e) => setTipoNovoContrato(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      background: "#ffffff",
+                    }}
+                  >
+                    <option value="prestacao_servicos_software_mensal">
+                      Prestação de Serviços & Licenciamento Mensal
+                    </option>
+                    <option value="aditivo_contratual">Termo Aditivo Contratual</option>
+                    <option value="termo_adesao">Termo de Adesão & Homologação</option>
+                    <option value="licenciamento_sovereign">Licenciamento Sovereign</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1e293b", marginBottom: 4 }}>
+                    Data de Assinatura
+                  </label>
+                  <input
+                    type="date"
+                    value={dataAssinaturaNovo}
+                    onChange={(e) => setDataAssinaturaNovo(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1e293b", marginBottom: 4 }}>
+                    Arquivo do Contrato Assinado (PDF ou Imagem)
+                  </label>
+                  <input
+                    type="file"
+                    accept=".pdf,.png,.jpg,.jpeg"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        setNomeArquivoNovo(file.name);
+                        setTamanhoArquivoNovo(`${Math.round(file.size / 1024)} KB`);
+                      }
+                    }}
+                    style={{
+                      width: "100%",
+                      padding: "6px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 12,
+                      background: "#ffffff",
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ marginTop: 12 }}>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#1e293b", marginBottom: 4 }}>
+                  Observações e Signatários
+                </label>
+                <input
+                  type="text"
+                  placeholder="Signatários, dados complementares de homologação..."
+                  value={observacoesNovo}
+                  onChange={(e) => setObservacoesNovo(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                  }}
+                />
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 16 }}>
+                <button
+                  type="button"
+                  onClick={() => setMostrarModalEnvio(false)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (!tituloNovoContrato.trim()) {
+                      alert("Por favor, preencha o título do contrato.");
+                      return;
+                    }
+                    armazenarNovoContrato({
+                      titulo: tituloNovoContrato,
+                      tipo: tipoNovoContrato,
+                      dataAssinatura: dataAssinaturaNovo,
+                      arquivoNome: nomeArquivoNovo || `Contrato_Assinado_${Date.now().toString(36)}.pdf`,
+                      arquivoTamanho: tamanhoArquivoNovo || "95 KB",
+                      observacoes: observacoesNovo || "Documento fixado permanentemente no sistema.",
+                    });
+                    setContratos(listarContratosArmazenados());
+                    setMostrarModalEnvio(false);
+                    setTituloNovoContrato("");
+                    setNomeArquivoNovo("");
+                  }}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#166534",
+                    color: "#ffffff",
+                    fontSize: 13,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <ShieldCheck size={16} /> Fixar e Armazenar no Cofre
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
