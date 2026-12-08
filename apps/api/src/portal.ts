@@ -155,6 +155,7 @@ import {
   HistoricoConversasWhatsApp,
   type MensagemHistoricoWhatsApp,
 } from "./historico-whatsapp.ts";
+import { listarTaxasVigentes } from "./imobiliaria-financiamento-esteira.ts";
 import { listarMonitorFontes, salvarLeituraFonte } from "./monitor-fontes-credito.ts";
 import { sondarCircuitoReal, sondarTodosCircuitosReais } from "./telemetria-real.ts";
 import { CONTAS_HOMOLOGACAO_MESTRES, type UsuarioPublico } from "./usuarios.ts";
@@ -881,7 +882,11 @@ export async function registrarPortal(
     });
     rotas.post("/api/cliente/ativar", async (req) => {
       const d = corpo(
-        z.object({ site: siteEntrada, codigo: z.string().min(20).max(100), senha: z.string().min(12).max(200) }),
+        z.object({
+          site: siteEntrada,
+          codigo: z.string().min(20).max(100),
+          senha: z.string().min(12).max(200),
+        }),
         req,
       );
       const site = await config.resolverSite(d.site);
@@ -999,6 +1004,76 @@ export async function registrarPortal(
       await sincronizarCredito({ tenant: s.tenant, empresa: s.empresa, ator: s.clienteId });
       return proposta;
     });
+    rotas.get("/api/cliente/financiamento/instituicoes", async (req) => {
+      const s = await sessao(req);
+      const taxas = await listarTaxasVigentes(
+        portal.repositorio,
+        s.tenant,
+        s.empresa,
+        new Date().toISOString().slice(0, 10),
+      );
+      return taxas.map(({ id, banco, bancoNome, linha, taxaEfetivaAa, fonteOficial, atualizadoEm }) => ({
+        id,
+        banco,
+        bancoNome,
+        linha,
+        taxaEfetivaAa,
+        fonteOficial,
+        atualizadoEm,
+      }));
+    });
+    rotas.post("/api/cliente/financiamento/simular", async (req) => {
+      const s = await sessao(req);
+      const d = corpo(
+        z.object({
+          valorImovelCentavos: z.number().int().positive(),
+          entradaCentavos: z.number().int().nonnegative(),
+          prazoMeses: z.number().int().min(12).max(420),
+          sistema: z.enum(["sac", "price"]),
+          banco: z.enum(["todas", "caixa", "bb", "itau", "bradesco", "santander", "sicredi", "sicoob"]),
+          linha: z.enum(["SBPE", "MCMV_FAIXA1", "MCMV_FAIXA2", "MCMV_FAIXA3"]),
+        }),
+        req,
+      );
+      if (d.entradaCentavos >= d.valorImovelCentavos) throw new ErroPortal("A entrada deve ser menor que o imóvel.");
+      const taxas = (
+        await listarTaxasVigentes(portal.repositorio, s.tenant, s.empresa, new Date().toISOString().slice(0, 10))
+      ).filter((t) => t.linha === d.linha && (d.banco === "todas" || t.banco === d.banco));
+      if (!taxas.length)
+        throw new ErroPortal("Nenhuma taxa vigente disponível para a instituição e linha selecionadas.");
+      const indisponiveis: { instituicao: string; motivo: string }[] = [];
+      const cenarios = taxas.flatMap((t) => {
+        const motivo =
+          d.prazoMeses > t.prazoMaximoMeses
+            ? `Prazo máximo de ${t.prazoMaximoMeses} meses.`
+            : (d.valorImovelCentavos - d.entradaCentavos) * 100 > d.valorImovelCentavos * t.cotaMaximaPct
+              ? `Financia até ${t.cotaMaximaPct}% do imóvel. Aumente a entrada.`
+              : "";
+        if (motivo) {
+          indisponiveis.push({ instituicao: t.bancoNome, motivo });
+          return [];
+        }
+        return [
+          {
+            id: t.id,
+            instituicao: t.bancoNome,
+            taxaAnual: t.taxaEfetivaAa,
+            fonteOficial: t.fonteOficial,
+            atualizadoEm: t.atualizadoEm,
+            ...simularFinanciamento({
+              valorImovel: d.valorImovelCentavos / 100,
+              entrada: d.entradaCentavos / 100,
+              prazoMeses: d.prazoMeses,
+              sistema: d.sistema,
+              taxaAnual: t.taxaEfetivaAa,
+            }),
+            aviso:
+              "Estimativa com taxa cadastrada. Não inclui seguros, tarifas, indexadores ou subsídios; não representa CET nem aprovação. A elegibilidade da linha depende da instituição.",
+          },
+        ];
+      });
+      return { cenarios, indisponiveis };
+    });
     rotas.post("/api/cliente/simular", async (req) => {
       await sessao(req);
       const d = corpo(
@@ -1078,14 +1153,19 @@ export async function registrarPortal(
       return portal.repositorio.transacao(
         s.tenant,
         async (tx) =>
-          (await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", s.clienteId, s.empresa)) ?? { whatsapp: false },
+          (await tx.obter<{ whatsapp: boolean }>("lembretes_aluguel", s.clienteId, s.empresa)) ?? {
+            whatsapp: false,
+          },
       );
     });
     rotas.post("/api/cliente/lembretes-aluguel", async (req) => {
       const s = await sessao(req);
       const d = corpo(z.object({ whatsapp: z.boolean() }).strict(), req);
       await portal.repositorio.transacao(s.tenant, (tx) =>
-        tx.salvar("lembretes_aluguel", s.clienteId, s.empresa, { ...d, atualizadoEm: new Date().toISOString() }),
+        tx.salvar("lembretes_aluguel", s.clienteId, s.empresa, {
+          ...d,
+          atualizadoEm: new Date().toISOString(),
+        }),
       );
       return d;
     });
@@ -1621,7 +1701,11 @@ export async function registrarPortal(
         throw new ErroPortal("A pré-análise (1º voto) desta proposta já foi registrada.", 409);
       try {
         // O 1º voto é de quem está logado: o nome digitado na tela não substitui a sessão.
-        const { proposta, parecer } = aprovarCreditoCasaNovaCorban({ ...d, analistaResponsavel: e.ator, proposta: p });
+        const { proposta, parecer } = aprovarCreditoCasaNovaCorban({
+          ...d,
+          analistaResponsavel: e.ator,
+          proposta: p,
+        });
         await corbanSalvar(e, proposta);
         return { ok: true, proposta, parecer };
       } catch (falha) {
@@ -1679,7 +1763,10 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/corban/dossie-probatorio", async (req) => {
       const e = await escopoCredito(req);
       const d = (req.body || {}) as { propostaId?: string; id?: string };
-      return { ok: true, dossie: gerarDossieProbatorioCorban(await corbanObter(e, d.propostaId || d.id || "")) };
+      return {
+        ok: true,
+        dossie: gerarDossieProbatorioCorban(await corbanObter(e, d.propostaId || d.id || "")),
+      };
     });
 
     /** Envio ao banco: a equipe envia no canal do banco e registra aqui o protocolo devolvido. */
@@ -1845,7 +1932,12 @@ export async function registrarPortal(
       await escopoCredito(req);
       // Não há busca no Cliente 360 ligada aqui. Até 27/11/2026 a rota devolvia 5 clientes inventados (nome, CPF,
       // telefone, renda e endereço) para qualquer empresa.
-      return { ok: true, total: 0, clientes: [], motivo: "Busca de clientes do CRM não ligada à esteira Corban." };
+      return {
+        ok: true,
+        total: 0,
+        clientes: [],
+        motivo: "Busca de clientes do CRM não ligada à esteira Corban.",
+      };
     });
 
     /** Atualização detalhada de documento na proposta */
@@ -2583,7 +2675,10 @@ export async function registrarPortal(
         return { ok: true, dossie: gravado };
       }
       // Sem dossiê gravado: devolve um vazio (sem documento de exemplo); grava ao receber o primeiro documento.
-      return { ok: true, dossie: dossieNovo(q.clienteId, q.nome ?? "", q.rendaCentavos ?? 0, q.bancoAlvo ?? "caixa") };
+      return {
+        ok: true,
+        dossie: dossieNovo(q.clienteId, q.nome ?? "", q.rendaCentavos ?? 0, q.bancoAlvo ?? "caixa"),
+      };
     });
 
     rotas.post("/api/gestao-portal/documentos/validar-bancos", async (req) => {
@@ -3010,10 +3105,19 @@ export async function registrarPortal(
       if (!a?.emissor || (config.producao && process.env[`${prefixo}_EMISSAO_LIBERADA`] !== "1"))
         throw new ErroPortal("Emissão ainda não homologada/liberada nesta conexão.", 503);
       if (c.externa)
-        return { situacao: "emitida", aviso: "Cobrança já vinculada. Consulte o provedor para atualizar o pagamento." };
+        return {
+          situacao: "emitida",
+          aviso: "Cobrança já vinculada. Consulte o provedor para atualizar o pagamento.",
+        };
       const r = await new EmissoesCobranca(portal.repositorio, config.producao).executar(
         e,
-        { ...d, cobrancaId: c.id, valorCentavos: c.valorCentavos, vencimento: c.vencimento, descricao: c.descricao },
+        {
+          ...d,
+          cobrancaId: c.id,
+          valorCentavos: c.valorCentavos,
+          vencimento: c.vencimento,
+          descricao: c.descricao,
+        },
         a.emissor,
       );
       return {
@@ -3073,7 +3177,11 @@ export async function registrarPortal(
         })
         .parse(req.body);
       // O callback apenas aciona consulta autenticada ao provedor. Não confia no valor/status do payload.
-      const resumo = await portal.resumo({ tenant: params.tenant, empresa: c.empresa, ator: "webhook-asaas" });
+      const resumo = await portal.resumo({
+        tenant: params.tenant,
+        empresa: c.empresa,
+        ator: "webhook-asaas",
+      });
       const cobranca = resumo.cobrancas.find(
         (v) => v.externa?.conexaoId === c.id && v.externa.id === evento.payment.id,
       );
@@ -3665,7 +3773,12 @@ export async function registrarPortal(
 
       if (modo === "humano") iaKyttoCasanova.registrarAtendimentoHumano(conv.telefone, 120);
       else iaKyttoCasanova.despausarIa(conv.telefone);
-      return { ok: true, conversa: conv, wamid: envio.idMensagem, mensagem: "Atendimento WhatsApp iniciado." };
+      return {
+        ok: true,
+        conversa: conv,
+        wamid: envio.idMensagem,
+        mensagem: "Atendimento WhatsApp iniciado.",
+      };
     });
 
     // Estado do Servidor Kytto: começa desconhecido e só muda com a resposta do próprio WAHA (sem número, nome
@@ -3775,7 +3888,11 @@ export async function registrarPortal(
       if (b.envioVideoTourAutomatico !== undefined)
         CONFIG_WAHA_PADRAO.envioVideoTourAutomatico = Boolean(b.envioVideoTourAutomatico);
       CONFIG_WAHA_PADRAO.ultimoEvento = new Date().toISOString();
-      return { ok: true, mensagem: "Configurações do servidor WAHA salvas com sucesso!", config: CONFIG_WAHA_PADRAO };
+      return {
+        ok: true,
+        mensagem: "Configurações do servidor WAHA salvas com sucesso!",
+        config: CONFIG_WAHA_PADRAO,
+      };
     });
 
     rotas.post("/api/gestao-portal/atendimento/waha/acao", async (req) => {
@@ -4685,7 +4802,11 @@ export async function registrarPortal(
         const agoraTimestamp = Date.now();
         const ultDisparoChat = STORE_ULTIMA_RESPOSTA_POR_CHAT.get(cid) || 0;
         if (agoraTimestamp - ultDisparoChat < 4000) {
-          return { ok: true, ignorado: true, motivo: "Cooldown anti-spam ativo para este chat (segurança Meta)" };
+          return {
+            ok: true,
+            ignorado: true,
+            motivo: "Cooldown anti-spam ativo para este chat (segurança Meta)",
+          };
         }
         convEncontrada.modoAtendimento = "ia_casito";
         const mimetype = String(payload.mimetype || payload.contentType || "");
@@ -4922,7 +5043,10 @@ export async function registrarPortal(
         const t0 = Date.now();
         try {
           const r = await fetch(url, {
-            headers: { Accept: "application/json", "User-Agent": "CasaNova/1.0 (+https://casanova.kytto.com.br)" },
+            headers: {
+              Accept: "application/json",
+              "User-Agent": "CasaNova/1.0 (+https://casanova.kytto.com.br)",
+            },
             signal: AbortSignal.timeout(3000),
           });
           if (!r.ok) return { valor: null, latenciaMs: null };
@@ -6150,7 +6274,9 @@ export async function registrarPortal(
       }
       try {
         const resB = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${limpo}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+          },
           signal: AbortSignal.timeout(6000),
         });
         if (!resB.ok) {
@@ -6226,7 +6352,9 @@ export async function registrarPortal(
       }
       try {
         const resCep = await fetch(`https://brasilapi.com.br/api/cep/v2/${limpo}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+          },
           signal: AbortSignal.timeout(5000),
         });
         if (resCep.ok) {
@@ -6316,7 +6444,9 @@ export async function registrarPortal(
 
       try {
         const resFipe = await fetch(`https://brasilapi.com.br/api/fipe/preco/v1/${limpo}`, {
-          headers: { "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)" },
+          headers: {
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+          },
           signal: AbortSignal.timeout(4000),
         });
         if (resFipe.ok) {
@@ -6397,7 +6527,11 @@ export async function registrarPortal(
     const agora = new Date();
     const hoje = agora.toLocaleDateString("en-CA", { timeZone: "America/Cuiaba" });
     const hora = Number(
-      new Intl.DateTimeFormat("en-GB", { timeZone: "America/Cuiaba", hour: "2-digit", hourCycle: "h23" }).format(agora),
+      new Intl.DateTimeFormat("en-GB", {
+        timeZone: "America/Cuiaba",
+        hour: "2-digit",
+        hourCycle: "h23",
+      }).format(agora),
     );
     if (hora < 8 || hora >= 19) return;
     const e = { tenant, empresa, ator: "lembretes-aluguel" };
@@ -6456,7 +6590,10 @@ export async function registrarPortal(
           (await tx.listar<{ cobrancaId: string }>("movimento", empresa)).some((m) => m.cobrancaId === c.id)
         )
           return false;
-        await tx.salvar("lembrete_aluguel_envio", chave, empresa, { estado: "reservado", em: agora.toISOString() });
+        await tx.salvar("lembrete_aluguel_envio", chave, empresa, {
+          estado: "reservado",
+          em: agora.toISOString(),
+        });
         return true;
       });
       if (!reservou) continue;

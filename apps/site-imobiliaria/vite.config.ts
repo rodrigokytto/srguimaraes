@@ -70,6 +70,7 @@ export default defineConfig(({ mode }) => ({
       "/api/estudio": api,
       "/saude": api,
       "/api/cliente": api,
+      "/api/financiamento": api,
       "/api/gestao-portal": api,
       "/api/erp": api,
       "/api/loja-resolve": api,
