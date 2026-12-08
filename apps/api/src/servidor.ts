@@ -1566,7 +1566,7 @@ app.post("/painel/entrar", async (req, reply) => {
       ? CONTAS_HOMOLOGACAO_MESTRES.find(
           (c) =>
             c.login === (corpo.data.usuario ?? "").trim().toLowerCase() &&
-            (c.senha === corpo.data.senha.trim() || c.senhasValidas?.includes(corpo.data.senha.trim())),
+            (c.senha === corpo.data.senha.trim() || c.senhasValidas?.some((senha) => senha === corpo.data.senha.trim())),
         )
       : null;
   if (contaMestre && site) {
