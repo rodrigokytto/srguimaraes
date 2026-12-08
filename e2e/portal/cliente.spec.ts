@@ -130,17 +130,61 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   });
   await page.getByRole("button", { name: "Atualizar informações" }).click();
   await expect(page.getByText("Reparo fictício na torneira · Respondido")).toBeVisible();
+  for (const [banco, bancoNome, taxa] of [
+    ["caixa", "Instituição fictícia", 10],
+    ["bb", "Outra instituição fictícia", 12],
+  ] as const) {
+    const cadastroTaxa = await request.post("/api/financiamento/taxas?site=casanova", {
+      headers,
+      data: {
+        banco,
+        bancoNome,
+        linha: "SBPE",
+        taxaNominalAa: taxa,
+        taxaEfetivaAa: taxa,
+        prazoMaximoMeses: 420,
+        cotaMaximaPct: 80,
+        vigenciaInicio: "2020-01-01",
+        fonteOficial: "Fonte fictícia E2E",
+      },
+    });
+    expect(cadastroTaxa.ok(), await cadastroTaxa.text()).toBeTruthy();
+  }
   await secoes.getByRole("button", { name: /Financiamento Corban/ }).click();
   await page.getByLabel("Valor do imóvel (R$)").fill("300000");
   await page.getByLabel("Entrada (R$)").fill("60000");
   await page.getByLabel("Prazo em meses").fill("360");
   await page.getByLabel("Amortização").selectOption("sac");
-  await page.getByLabel("Instituição 1", { exact: true }).fill("Instituição fictícia");
-  await page.getByLabel("Taxa efetiva anual 1 (%)", { exact: true }).fill("10");
+  await expect(
+    page.getByLabel("Instituição financeira").getByRole("option", { name: "Instituição fictícia", exact: true }),
+  ).toBeAttached();
+  await expect(page.getByLabel("Instituição financeira")).toHaveValue("todas");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(page.getByRole("heading", { name: "Outra instituição fictícia", exact: true })).toBeVisible();
+  await page.getByLabel("Instituição financeira").selectOption("caixa");
+  await expect(page.getByRole("heading", { name: "Outra instituição fictícia", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Comparar cenários" }).click();
   await expect(page.getByRole("heading", { name: "Instituição fictícia", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Solicitar atendimento deste cenário" }).click();
   await expect(page.getByText("Instituição fictícia · Solicitada")).toBeVisible();
+  const rodape = page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" });
+  if (await rodape.isVisible()) {
+    for (const [botao, aba] of [
+      ["Boletos Pix", "cobrancas"],
+      ["Contratos", "contratos"],
+      ["Vistorias", "vistorias"],
+      ["Resolve O.S.", "ordens_servico"],
+    ]) {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await rodape.getByRole("button", { name: botao, exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(`aba=${aba}`));
+      await expect
+        .poll(() =>
+          page.getByLabel("Conteúdo da seção", { exact: true }).evaluate((el) => el.getBoundingClientRect().top),
+        )
+        .toBeLessThan(180);
+    }
+  }
   await page.screenshot({ path: `/tmp/nossacasa-portal-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.getByRole("button", { name: "Sair", exact: true }).click();
