@@ -176,7 +176,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
       ["Resolve O.S.", "ordens_servico"],
     ]) {
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-      await rodape.getByRole("button", { name: botao, exact: true }).click();
+      await rodape.getByRole("button", { name: new RegExp(botao.replaceAll(".", "\\.")) }).click();
       await expect(page).toHaveURL(new RegExp(`aba=${aba}`));
       await expect
         .poll(() =>
