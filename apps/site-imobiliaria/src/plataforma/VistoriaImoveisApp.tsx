@@ -5,6 +5,7 @@ import {
   type RegistroAssinaturaLaudo,
   rotuloAssinaturaLaudo,
 } from "../components/AssinaturaLaudoVistoria";
+import { VideosVistoria } from "../components/VideosVistoria";
 import { lerTokenPainel } from "../lib/api";
 import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaTouchModal } from "./operacao/AssinaturaTouchModal";
@@ -650,6 +651,12 @@ export function VistoriaImoveisApp() {
 
       {aberta && (
         <section className="op-cartao">
+          <VideosVistoria
+            key={aberta.id}
+            vistoriaId={aberta.id}
+            comodos={aberta.comodos.map((c) => c.nome)}
+            token={lerTokenPainel}
+          />
           {/* Barra de Ferramentas da Vistoria Aberta */}
           <div className="op-acoes" style={{ justifyContent: "space-between", alignItems: "center" }}>
             <div className="op-acoes">
