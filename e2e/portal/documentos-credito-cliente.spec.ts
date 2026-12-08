@@ -84,6 +84,15 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
       ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
       sessaoEquipe,
     );
+    // Um dossiê legado sem prazo não pode impedir a equipe de preparar novas solicitações.
+    await mesa.route("**/api/gestao-portal/credito?*", async (route) => {
+      const resposta = await route.fetch();
+      const dossies = await resposta.json();
+      await route.fulfill({
+        response: resposta,
+        json: dossies.map((item: { id: string }) => (item.id === d.id ? { ...item, prazo: null } : item)),
+      });
+    });
     const respostaFila = mesa.waitForResponse((r) => r.url().includes("/api/gestao-portal/credito/fila-unificada?"));
     const respostaResumo = mesa.waitForResponse((r) => r.url().includes("/api/gestao-portal/resumo?"));
     await mesa.goto("/plataforma/credito");
@@ -97,6 +106,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     expect((await resumoHttp.json()).propostas).toEqual(
       expect.arrayContaining([expect.objectContaining({ id: (await proposta.json()).id, situacao: "solicitada" })]),
     );
+    await expect(mesa.getByRole("button").filter({ hasText: d.referencia })).toContainText("Data não informada");
     const fila = mesa.getByRole("region", { name: "Fila unificada de crédito" });
     await fila
       .getByRole("article")

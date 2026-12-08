@@ -22,7 +22,7 @@ import DiagnosticoCredito from "./DiagnosticoCredito";
 import EmprestimosCredito from "./EmprestimosCredito";
 import InteligenciaCredito from "./InteligenciaCredito";
 import MercadoCreditoPublico from "./MercadoCreditoPublico";
-import { acompanhamento, etapaOperacional, hojeMesa } from "./mesa-prioridades";
+import { acompanhamento, compararPrazos, etapaOperacional, hojeMesa } from "./mesa-prioridades";
 import { amortizacoes, indexadores, QuadroPropostasCredito } from "./QuadroPropostasCredito";
 
 const rotulos: Record<string, string> = {
@@ -180,7 +180,7 @@ export default function MesaCredito() {
     .sort(
       (a, b) =>
         Number(etapaOperacional(a) === "encerrado") - Number(etapaOperacional(b) === "encerrado") ||
-        a.prazo.localeCompare(b.prazo),
+        compararPrazos(a.prazo, b.prazo),
     );
   const dossieAberto = d?.id;
   useEffect(() => {
@@ -438,6 +438,7 @@ export default function MesaCredito() {
                   <option value="vencido">Prazo vencido</option>
                   <option value="vence_hoje">Vence hoje</option>
                   <option value="em_dia">Em dia</option>
+                  <option value="sem_prazo">Sem prazo cadastrado</option>
                   <option value="encerrado">Encerrado</option>
                 </select>
               </label>

@@ -1,6 +1,6 @@
 import type { DossieCredito } from "@plataforma/api/catalogo";
 import { expect, it } from "vitest";
-import { acompanhamento, etapaOperacional, hojeMesa } from "./mesa-prioridades";
+import { acompanhamento, compararPrazos, etapaOperacional, hojeMesa } from "./mesa-prioridades";
 
 type Operacao = Pick<DossieCredito, "situacao" | "documentos" | "instituicoes" | "prazo">;
 const pendente: Operacao = {
@@ -40,4 +40,13 @@ it("usa o próximo trabalho permitido pelo estado já registrado", () => {
   };
   expect(etapaOperacional(liberada)).toBe("encerrado");
   expect(acompanhamento(liberada, hoje)).toBe("encerrado");
+});
+
+it("ordena prazos ausentes após datas conhecidas e não os apresenta como em dia", () => {
+  const prazos = [undefined, "2026-11-10", null, "2026-11-08", ""];
+  expect(prazos.sort(compararPrazos)).toEqual(["2026-11-08", "2026-11-10", null, "", undefined]);
+  expect(compararPrazos(undefined, null)).toBe(0);
+  expect(compararPrazos(undefined, "2026-11-08")).toBeGreaterThan(0);
+  expect(compararPrazos("2026-11-08", undefined)).toBeLessThan(0);
+  expect(acompanhamento({ ...pendente, prazo: "" }, hoje)).toBe("sem_prazo");
 });

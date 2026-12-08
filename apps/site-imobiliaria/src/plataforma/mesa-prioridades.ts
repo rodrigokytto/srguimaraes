@@ -30,6 +30,14 @@ export function etapaOperacional(dossie: Operacao) {
 
 export function acompanhamento(dossie: Operacao, hoje: string) {
   if (etapaOperacional(dossie) === "encerrado") return "encerrado";
+  if (!dossie.prazo?.trim()) return "sem_prazo";
   if (dossie.prazo < hoje) return "vencido";
   return dossie.prazo === hoje ? "vence_hoje" : "em_dia";
+}
+
+/** Registros legados sem prazo ficam após os prazos conhecidos, sem inventar uma data. */
+export function compararPrazos(a: string | null | undefined, b: string | null | undefined) {
+  const primeiro = a?.trim() ?? "";
+  const segundo = b?.trim() ?? "";
+  return Number(!primeiro) - Number(!segundo) || primeiro.localeCompare(segundo);
 }
