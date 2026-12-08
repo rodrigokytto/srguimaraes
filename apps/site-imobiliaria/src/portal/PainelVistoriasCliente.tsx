@@ -4,6 +4,7 @@ import {
   type RegistroAssinaturaLaudo,
   rotuloAssinaturaLaudo,
 } from "../components/AssinaturaLaudoVistoria";
+import { VideosVistoria } from "../components/VideosVistoria";
 import { emAppNativo } from "../lib/app-nativo";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import "../plataforma/operacao/operacao.css";
@@ -801,6 +802,13 @@ export function PainelVistoriasCliente() {
               boxShadow: "0 6px 24px rgba(15, 23, 42, 0.05)",
             }}
           >
+            <VideosVistoria
+              key={v.id}
+              vistoriaId={v.id}
+              comodos={v.comodos.map((c) => c.nome)}
+              cliente
+              token={lerTokenCliente}
+            />
             {/* Cabeçalho do Card da Vistoria */}
             <div
               style={{
