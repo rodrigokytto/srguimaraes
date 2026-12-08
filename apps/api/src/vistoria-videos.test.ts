@@ -11,6 +11,7 @@ it("vídeos de vistoria não mantêm transação durante storage e revalidam ass
     id = randomUUID();
   let transacoes = 0;
   const portal: RepositorioRegistros = {
+    modo: "memoria",
     transacao: (t, executar) =>
       memoria.transacao(t, async (tx) => {
         transacoes++;
