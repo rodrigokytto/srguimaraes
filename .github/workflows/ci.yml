@@ -90,7 +90,7 @@ jobs:
       - name: Jornada do cliente em computador, Android, iPhone e iPad
         env:
           E2E_PORTAL_WEBKIT: "1"
-        run: pnpm e2e:portal cliente.spec.ts --grep 'jornada real do portal'
+        run: pnpm e2e:portal cliente.spec.ts
       - name: Ponta a ponta do site
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e
@@ -284,7 +284,7 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Regressão da API de financiamento do cliente
         run: pnpm --filter @plataforma/api exec vitest run src/portal.test.ts -t 'financiamento do cliente com taxas cadastradas' --maxWorkers=1
-      - run: pnpm e2e:portal cliente.spec.ts --grep 'jornada real do portal'
+      - run: pnpm e2e:portal cliente.spec.ts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:

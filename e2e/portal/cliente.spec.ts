@@ -165,6 +165,48 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await expect(page.getByRole("heading", { name: "Outra instituição fictícia", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Comparar cenários" }).click();
   await expect(page.getByRole("heading", { name: "Instituição fictícia", exact: true })).toBeVisible();
+  // Confere o cálculo retornado pela API real após o envio pela interface.
+  const principal = 240000;
+  const meses = 360;
+  const juros = 1.1 ** (1 / 12) - 1;
+  for (const sistema of ["price", "sac"] as const) {
+    await page.getByLabel("Amortização").selectOption(sistema);
+    const retorno = page.waitForResponse(
+      (r) => r.url().includes("/api/cliente/financiamento/simular") && r.request().method() === "POST",
+    );
+    await page.getByRole("button", { name: "Comparar cenários" }).click();
+    const respostaSimulacao = await retorno;
+    expect(respostaSimulacao.ok()).toBe(true);
+    const { cenarios } = await respostaSimulacao.json();
+    expect(cenarios).toHaveLength(1);
+    const parcelaPrice = (principal * juros) / (1 - (1 + juros) ** -meses);
+    const primeira = sistema === "sac" ? principal / meses + principal * juros : parcelaPrice;
+    const ultima = sistema === "sac" ? (principal / meses) * (1 + juros) : parcelaPrice;
+    expect(cenarios[0].primeiraParcela).toBeCloseTo(primeira, 2);
+    expect(cenarios[0].ultimaParcela).toBeCloseTo(ultima, 2);
+    expect(cenarios[0].totalPago).toBeGreaterThan(principal);
+    const cartao = page.getByRole("article").filter({
+      has: page.getByRole("heading", { name: "Instituição fictícia", exact: true }),
+    });
+    await expect(cartao).toContainText("Primeira parcela:");
+    await expect(cartao).toContainText("Fonte fictícia E2E");
+  }
+  await page.getByLabel("Entrada (R$)").fill("0");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(page.getByText(/Financia até 80% do imóvel. Aumente a entrada./)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Solicitar atendimento deste cenário" })).toHaveCount(0);
+  await page.getByLabel("Entrada (R$)").fill("300000");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(page.getByText("A entrada deve ser menor que o imóvel.", { exact: true })).toBeVisible();
+  await page.getByLabel("Entrada (R$)").fill("60000");
+  await page.getByLabel("Linha de financiamento").selectOption("MCMV_FAIXA1");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(
+    page.getByText("Nenhuma taxa vigente disponível para a instituição e linha selecionadas.", { exact: true }),
+  ).toBeVisible();
+  await page.getByLabel("Linha de financiamento").selectOption("SBPE");
+  await page.getByRole("button", { name: "Comparar cenários" }).click();
+  await expect(page.getByRole("heading", { name: "Instituição fictícia", exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Solicitar atendimento deste cenário" }).click();
   await expect(page.getByText("Instituição fictícia · Solicitada")).toBeVisible();
   const rodape = page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" });
