@@ -86,6 +86,7 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
     );
     // Um dossiê legado sem prazo não pode impedir a equipe de preparar novas solicitações.
     await mesa.route("**/api/gestao-portal/credito?*", async (route) => {
+      if (route.request().method() !== "GET") return route.continue();
       const resposta = await route.fetch();
       const dossies = await resposta.json();
       await route.fulfill({

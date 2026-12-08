@@ -1,6 +1,22 @@
 import { randomUUID } from "node:crypto";
 import { expect, type Locator, test } from "@playwright/test";
 
+test.afterEach(async ({ page }, info) => {
+  if (info.status === info.expectedStatus) return;
+  console.log("Diagnóstico de tela:", {
+    alertas: await page.getByRole("alert").allTextContents(),
+    titulos: await page.getByRole("heading").allTextContents(),
+    resumos: await page.locator("details.portal-documento").allTextContents(),
+    invalidos: await page
+      .locator(":invalid")
+      .evaluateAll((elementos) =>
+        elementos
+          .filter((e): e is HTMLInputElement => e instanceof HTMLInputElement)
+          .map((e) => ({ campo: e.name, motivo: e.validationMessage })),
+      ),
+  });
+});
+
 test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado e crédito", async ({
   page,
   request,
@@ -120,7 +136,12 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await page
     .getByLabel("Descreva sua solicitação")
     .fill("Solicito análise de um reparo fictício para validar o atendimento.");
+  const envioChamado = page.waitForResponse(
+    (r) => r.url().endsWith("/api/cliente/chamados") && r.request().method() === "POST",
+  );
   await page.getByRole("button", { name: "Enviar solicitação", exact: true }).click();
+  const chamadoHttp = await envioChamado;
+  expect(chamadoHttp.ok(), await chamadoHttp.text()).toBeTruthy();
   await expect(page.getByText("Reparo fictício na torneira · Aberto")).toBeVisible();
   const resumo = await request.get("/api/gestao-portal/resumo?site=casanova", { headers });
   const ch = (await resumo.json()).chamados.find((x: { clienteId: string }) => x.clienteId === c.cliente.id);
@@ -302,7 +323,12 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await nav.getByRole("button", { name: "Contratos", exact: true }).click();
   await expect(page.getByText(`PROP-${chave} · Administração fictícia`)).toBeVisible();
   await page.getByText(`PROP-${chave} · Administração fictícia`, { exact: true }).click();
-  await expect(page.getByText(`${nome} · Data não informada`, { exact: true })).toBeVisible();
+  const contratoLegado = page.locator("details.portal-documento").filter({
+    has: page.getByText(`PROP-${chave} · Administração fictícia`, { exact: true }),
+  });
+  await expect(contratoLegado).toHaveAttribute("open", "");
+  await expect(contratoLegado).toContainText(nome);
+  await expect(contratoLegado.getByText(/Data não informada/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Não foi possível abrir esta tela" })).toHaveCount(0);
   await page.screenshot({ path: `/tmp/nossacasa-gestao-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

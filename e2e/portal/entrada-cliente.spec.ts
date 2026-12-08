@@ -48,8 +48,15 @@ test("app iOS: sem links de APK/PWA nem saída para o site, e o login abre o por
   await page.getByLabel("Login", { exact: true }).fill(login);
   await page.getByLabel("Senha", { exact: true }).fill(senha);
   await page.getByRole("button", { name: "Entrar", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Seu portal", exact: true })).toBeVisible();
-  await expect(page.getByText("Olá, Cliente fictício entrada")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Autovistoria Digital & Comparativo Antes x Depois" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Acesse sua conta" })).toHaveCount(0);
+  await page.getByRole("button", { name: "Abrir menu lateral completo" }).click();
+  await expect(page.getByRole("dialog", { name: "Menu Lateral do Cliente" })).toContainText("Cliente fictício entrada");
+  await page
+    .getByRole("dialog", { name: "Menu Lateral do Cliente" })
+    .getByRole("button", { name: /Consultar boletos e Pix/ })
+    .click();
+  await expect(page.getByRole("heading", { name: "Boletos e pagamentos" })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "Navegação rápida do App do Cliente" })).toBeVisible();
   await expect(page.getByText(/APK/)).toHaveCount(0);
 });
