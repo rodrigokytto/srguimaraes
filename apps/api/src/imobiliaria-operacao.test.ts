@@ -1158,6 +1158,83 @@ describe("vistorias", () => {
     ...extra,
   });
 
+  it("vídeos de vistoria: cliente e corretor enviam, retomam e compartilham apenas a vistoria autorizada", async () => {
+    const m = await montar();
+    try {
+      await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "VID1"));
+      const contratoId = randomUUID();
+      await m.portal.transacao(TENANT_A, (tx) =>
+        tx.salvar("contrato", contratoId, EMPRESA_A, { id: contratoId, clienteId: "c1" }),
+      );
+      const criada = await m.app.inject({
+        method: "POST",
+        url: "/api/locacao/vistorias",
+        headers: como("anaA"),
+        payload: corpoVistoria("VID1", { contratoId }),
+      });
+      expect(criada.statusCode).toBe(200);
+      const id = criada.json().vistoria.id;
+      const cliente = `/api/cliente/vistorias/${id}/videos`;
+      const equipe = `/api/locacao/vistorias/${id}/videos`;
+      const bytes = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypisom00000000")]);
+      const dados = {
+        modo: "completa",
+        item: "geral",
+        titulo: "Percurso completo",
+        observacoes: "Vídeo fictício de teste",
+        mime: "video/mp4",
+        tamanho: bytes.length,
+        duracaoSegundos: 1,
+      };
+      const post = (url: string, payload: unknown, headers = { "x-cliente": "c1" } as Record<string, string>) =>
+        m.app.inject({ method: "POST", url, headers, payload });
+      expect((await m.app.inject({ url: cliente })).statusCode).toBe(401);
+      expect((await m.app.inject({ url: equipe, headers: como("gestorB") })).statusCode).toBe(404);
+      expect((await post(cliente, { ...dados, modo: "parte", comodoNome: "Inexistente" })).statusCode).toBe(400);
+      expect((await post(cliente, { ...dados, tamanho: 101 * 1024 * 1024 })).statusCode).toBe(400);
+      const inicio = await post(cliente, dados);
+      expect(inicio.statusCode).toBe(200);
+      const videoId = inicio.json().id;
+      expect((await post(`${cliente}/${videoId}/concluir`, {})).statusCode).toBe(409);
+      const parte = { base64: bytes.toString("base64") };
+      expect((await post(`${cliente}/${videoId}/partes/0`, parte)).statusCode).toBe(200);
+      expect((await post(`${cliente}/${videoId}/partes/0`, parte)).statusCode).toBe(200);
+      expect((await post(`${equipe}/${videoId}/partes/0`, parte, como("anaA"))).statusCode).toBe(404);
+      expect((await post(`${cliente}/${videoId}/concluir`, {})).statusCode).toBe(200);
+      expect((await post(`${cliente}/${videoId}/concluir`, {})).statusCode).toBe(200);
+      const lista = (await m.app.inject({ url: equipe, headers: como("anaA") })).json();
+      expect(lista.videos).toHaveLength(1);
+      expect(lista.videos[0].hashSha256).toBe(createHash("sha256").update(bytes).digest("hex"));
+      expect(lista.videos[0]).not.toHaveProperty("arquivo");
+      const arquivo = await m.app.inject({ url: `${equipe}/${videoId}/arquivo`, headers: como("anaA") });
+      expect(arquivo.rawPayload).toEqual(bytes);
+      expect(arquivo.headers["cache-control"]).toContain("no-store");
+      expect((await m.app.inject({ url: `${equipe}/${videoId}/arquivo`, headers: como("gestorB") })).statusCode).toBe(
+        404,
+      );
+      const outro = await post(equipe, { ...dados, modo: "parte", comodoNome: "Sala", item: "piso" }, como("anaA"));
+      const outroId = outro.json().id;
+      await post(`${equipe}/${outroId}/partes/0`, parte, como("anaA"));
+      expect((await post(`${equipe}/${outroId}/concluir`, {}, como("anaA"))).statusCode).toBe(200);
+      expect((await m.app.inject({ url: cliente, headers: { "x-cliente": "c1" } })).json().videos).toHaveLength(2);
+      const invalido = (await post(cliente, dados)).json().id;
+      await post(`${cliente}/${invalido}/partes/0`, { base64: Buffer.alloc(bytes.length).toString("base64") });
+      expect((await post(`${cliente}/${invalido}/concluir`, {})).statusCode).toBe(400);
+      const html = await m.app.inject({ url: `/api/locacao/vistorias/${id}/laudo-a4`, headers: como("anaA") });
+      expect(html.body).toContain("Vídeos anexados");
+      expect(html.body).toContain(lista.videos[0].hashSha256);
+      await m.portal.transacao(TENANT_A, async (tx) => {
+        const v = await tx.obter<Record<string, unknown>>("vistoria", id, EMPRESA_A);
+        await tx.salvar("vistoria", id, EMPRESA_A, { ...v, assinaturas: [{ papel: "locatario" }] });
+      });
+      expect((await post(cliente, dados)).statusCode).toBe(409);
+      expect((await post(`${cliente}/${invalido}/concluir`, {})).statusCode).toBe(409);
+      expect((await m.app.inject({ url: cliente, headers: { "x-cliente": "c1" } })).json().editavel).toBe(false);
+    } finally {
+      await m.app.close();
+    }
+  });
+
   it("grava com protocolo sequencial, foto com hash do servidor e assinatura com hash do conteúdo", async () => {
     const m = await montar();
     await m.repo.salvarImovel(imovel(TENANT_A, EMPRESA_A, "LOC1"));
