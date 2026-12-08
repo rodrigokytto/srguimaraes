@@ -59,9 +59,13 @@
         <string>UIInterfaceOrientationLandscapeRight</string>
     </array>
     <key>NSCameraUsageDescription</key>
-    <string>O aplicativo Casa Nova necessita de acesso à câmera para fotografar os cômodos durante a realização da Autovistoria com hash SHA-256 e análise de IA.</string>
+    <string>A câmera permite fotografar e gravar vídeos completos ou por ambiente durante a vistoria.</string>
     <key>NSLocationWhenInUseUsageDescription</key>
     <string>Sua localização é utilizada para validar a presença física no imóvel durante a vistoria e roteirizar visitas a imóveis.</string>
+    <key>NSMicrophoneUsageDescription</key>
+    <string>O microfone permite narrar as condições e os detalhes do imóvel nos vídeos de vistoria.</string>
+    <key>NSPhotoLibraryUsageDescription</key>
+    <string>Permite selecionar fotos e vídeos da sua galeria para anexar à vistoria.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
     <string>Permite salvar laudos de vistoria em PDF A4 e comprovantes de quitação Pix no seu dispositivo.</string>
     <key>NSFaceIDUsageDescription</key>
