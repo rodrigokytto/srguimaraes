@@ -4,7 +4,7 @@ import {
   type RegistroAssinaturaLaudo,
   rotuloAssinaturaLaudo,
 } from "../components/AssinaturaLaudoVistoria";
-import { VideosVistoria } from "../components/VideosVistoria";
+import { VideosVistoria, type VideoVistoriaResumo } from "../components/VideosVistoria";
 import { emAppNativo } from "../lib/app-nativo";
 import { AssinaturaTouchModal } from "../plataforma/operacao/AssinaturaTouchModal";
 import "../plataforma/operacao/operacao.css";
@@ -86,6 +86,7 @@ interface ContratoResumo {
 }
 
 interface Vistoria {
+  videos?: VideoVistoriaResumo[];
   id: string;
   protocolo: string;
   imovelCodigo: string;
@@ -808,6 +809,7 @@ export function PainelVistoriasCliente() {
               comodos={v.comodos.map((c) => c.nome)}
               cliente
               token={lerTokenCliente}
+              aoSalvar={carregar}
             />
             {/* Cabeçalho do Card da Vistoria */}
             <div
@@ -1847,6 +1849,25 @@ export function PainelVistoriasCliente() {
               </div>
             </div>
 
+            {!!modalLaudoA4.videos?.length && (
+              <section>
+                <h3>Vídeos anexados à vistoria</h3>
+                <p>Os arquivos podem ser reproduzidos na vistoria mediante acesso autorizado.</p>
+                {modalLaudoA4.videos.map((video) => (
+                  <div key={video.id} style={{ overflowWrap: "anywhere" }}>
+                    <strong>{video.titulo}</strong>
+                    <p>
+                      {video.modo === "completa" ? "Vistoria completa" : video.comodoNome} · {video.item}
+                    </p>
+                    <p>{video.observacoes}</p>
+                    <p>
+                      {video.dataHora} · {video.enviadoPor}
+                    </p>
+                    <small>SHA-256: {video.hashSha256}</small>
+                  </div>
+                ))}
+              </section>
+            )}
             <table className="op-tabela" style={{ marginBottom: "16px" }}>
               <thead>
                 <tr>
