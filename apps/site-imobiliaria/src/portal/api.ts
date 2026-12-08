@@ -71,7 +71,15 @@ export function fetchEquipe(caminho: string, init: RequestInit = {}) {
   });
 }
 export const moeda = formatarReais;
-export const dia = (v: string) => new Date(`${v.slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR");
+export function dia(v: unknown): string {
+  if (typeof v !== "string" || !v.trim()) return "Data não informada";
+  const data = v.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return "Data inválida";
+  const instante = new Date(`${data}T12:00:00Z`);
+  if (Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data)
+    return "Data inválida";
+  return instante.toLocaleDateString("pt-BR", { timeZone: "UTC" });
+}
 export const nomes: Record<string, string> = {
   receber: "Cobrança",
   repasse: "Repasse",

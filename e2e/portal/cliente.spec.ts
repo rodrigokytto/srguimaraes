@@ -289,6 +289,20 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await page.getByRole("button", { name: "Cadastrar conexão" }).click();
   await expect(page.getByRole("heading", { name: `Conta fictícia ${chave}` })).toBeVisible();
   await expect(page.getByText("Aguardando adaptador/credencial vinculada à empresa").last()).toBeVisible();
+  // Registro legado sem início não pode derrubar a lista inteira (regressão observada em produção).
+  await page.route("**/api/gestao-portal/resumo?*", async (route) => {
+    const respostaResumo = await route.fetch();
+    const resumo = await respostaResumo.json();
+    resumo.contratos = resumo.contratos.map((c: { referencia: string; inicio?: string }) =>
+      c.referencia === `PROP-${chave}` ? { ...c, inicio: null } : c,
+    );
+    await route.fulfill({ response: respostaResumo, json: resumo });
+  });
+  await page.reload();
+  await nav.getByRole("button", { name: "Contratos", exact: true }).click();
+  await expect(page.getByText(`PROP-${chave} · Administração fictícia`)).toBeVisible();
+  await expect(page.getByText(/Data não informada/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Não foi possível abrir esta tela" })).toHaveCount(0);
   await page.screenshot({ path: `/tmp/nossacasa-gestao-${testInfo.project.name}.png`, fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
