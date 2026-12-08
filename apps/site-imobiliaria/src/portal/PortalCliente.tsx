@@ -16,7 +16,7 @@ import {
   Phone,
   UploadCloud,
 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
 import { MODO_ESTATICO, SITE } from "../lib/api";
@@ -59,7 +59,11 @@ const abas = [
   ["acesso", "Meu acesso"],
 ] as const;
 type Aba = (typeof abas)[number][0];
+type TaxaDisponivel = { banco: string; bancoNome: string; linha: string };
 type Cenario = {
+  id?: string;
+  fonteOficial?: string;
+  atualizadoEm?: string;
   instituicao: string;
   taxaAnual: number;
   primeiraParcela: number;
@@ -96,6 +100,42 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [menuLateralAberto, setMenuLateralAberto] = useState(false),
     [buscaMenu, setBuscaMenu] = useState(""),
     [pixCopiado, setPixCopiado] = useState(false);
+
+  const conteudoSecao = useRef<HTMLElement>(null);
+  const [taxasDisponiveis, setTaxasDisponiveis] = useState<TaxaDisponivel[]>([]);
+  const [erroTaxas, setErroTaxas] = useState("");
+  const [carregandoTaxas, setCarregandoTaxas] = useState(false);
+  const [indisponiveis, setIndisponiveis] = useState<{ instituicao: string; motivo: string }[]>([]);
+  const [tentativaTaxas, setTentativaTaxas] = useState(0);
+  useEffect(() => {
+    if (!painel || aba !== "credito") return;
+    const c = new AbortController();
+    setCarregandoTaxas(true);
+    setErroTaxas("");
+    requisicao<TaxaDisponivel[]>("/financiamento/instituicoes", undefined, false, c.signal)
+      .then(setTaxasDisponiveis)
+      .catch((e) => {
+        if (!c.signal.aborted) setErroTaxas(e.message);
+      })
+      .finally(() => {
+        if (!c.signal.aborted) setCarregandoTaxas(false);
+      });
+    return () => c.abort();
+  }, [painel, aba, tentativaTaxas]);
+  function abrirSecao(destino: Aba) {
+    setAba(destino);
+    setMenuLateralAberto(false);
+    setMostrarPwasIphone(false);
+    setInstrumento(null);
+    setErro("");
+    const url = new URL(window.location.href);
+    url.searchParams.set("aba", destino);
+    window.history.replaceState(window.history.state, "", url);
+    requestAnimationFrame(() => {
+      conteudoSecao.current?.scrollIntoView({ block: "start", behavior: "instant" });
+      conteudoSecao.current?.focus({ preventScroll: true });
+    });
+  }
 
   const copiarPixChave = () => {
     const chavePix = "14285912000180";
@@ -564,9 +604,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     type="button"
                     className="portal-drawer-imovel-btn"
                     onClick={() => {
-                      setAba("vistorias");
+                      abrirSecao("vistorias");
                       setMenuLateralAberto(false);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
                     📋 Autovistoria
@@ -575,9 +614,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     type="button"
                     className="portal-drawer-imovel-btn"
                     onClick={() => {
-                      setAba("contratos");
+                      abrirSecao("contratos");
                       setMenuLateralAberto(false);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                   >
                     📄 Ver Contrato
@@ -593,9 +631,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   type="button"
                   className="portal-drawer-atalho-btn"
                   onClick={() => {
-                    setAba("vistorias");
+                    abrirSecao("vistorias");
                     setMenuLateralAberto(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   title="Ir para Vistorias e Fotos"
                 >
@@ -607,11 +644,10 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   type="button"
                   className="portal-drawer-atalho-btn"
                   onClick={() => {
-                    setAba("cobrancas");
+                    abrirSecao("cobrancas");
                     setInstrumento(null);
                     setErro("");
                     setMenuLateralAberto(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                 >
                   <span className="portal-drawer-atalho-icone" aria-hidden="true">
@@ -625,9 +661,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     type="button"
                     className="portal-drawer-atalho-btn"
                     onClick={() => {
-                      setAba("ordens_servico");
+                      abrirSecao("ordens_servico");
                       setMenuLateralAberto(false);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
                     }}
                     title="Abrir chamado de manutenção Resolve 360"
                   >
@@ -668,9 +703,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   type="button"
                   className="portal-drawer-atalho-btn"
                   onClick={() => {
-                    setAba("irpf");
+                    abrirSecao("irpf");
                     setMenuLateralAberto(false);
-                    window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                   title="Informe de Rendimentos IRPF 2026"
                 >
@@ -711,9 +745,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                                 setMenuLateralAberto(false);
                                 window.scrollTo({ top: 0, behavior: "smooth" });
                               } else {
-                                setAba(item.id);
+                                abrirSecao(item.id);
                                 setMenuLateralAberto(false);
-                                window.scrollTo({ top: 0, behavior: "smooth" });
                               }
                             }}
                           >
@@ -926,13 +959,22 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                         ]
                       : [
                           { nome: "login", rotulo: "Login", max: 100, autocompletar: "username" },
-                          { nome: "senha", rotulo: "Senha", tipo: "password", autocompletar: "current-password" },
+                          {
+                            nome: "senha",
+                            rotulo: "Senha",
+                            tipo: "password",
+                            autocompletar: "current-password",
+                          },
                         ]
                   }
                   botao={ativar ? "Ativar meu acesso" : "Entrar"}
                   enviar={async (f) => {
                     if (ativar) {
-                      await requisicao("/ativar", { site: SITE, codigo: f.get("codigo"), senha: f.get("senha") });
+                      await requisicao("/ativar", {
+                        site: SITE,
+                        codigo: f.get("codigo"),
+                        senha: f.get("senha"),
+                      });
                       setAtivar(false);
                       setAviso("Acesso ativado. Entre com seu login e senha.");
                     } else {
@@ -974,8 +1016,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       className="portal-botao"
                       style={{ backgroundColor: corPrimaria, color: "#ffffff", fontWeight: 700 }}
                       onClick={() => {
-                        setAba("vistorias");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
+                        abrirSecao("vistorias");
                       }}
                     >
                       📋 Abrir Vistorias & Autovistoria
@@ -1035,10 +1076,9 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       className={`portal-chip-aba ${ehAtivo ? "ativo" : ""}`}
                       aria-current={ehAtivo ? "page" : undefined}
                       onClick={() => {
-                        setAba(id);
+                        abrirSecao(id);
                         setInstrumento(null);
                         setErro("");
-                        window.scrollTo({ top: 0, behavior: "smooth" });
                       }}
                     >
                       <span className="portal-chip-icone">{icone}</span>
@@ -1048,6 +1088,12 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 })}
               </nav>
             </div>
+            <section
+              ref={conteudoSecao}
+              tabIndex={-1}
+              aria-label="Conteúdo da seção"
+              style={{ scrollMarginTop: "90px", outline: "none" }}
+            />
             {aba === "cobrancas" && (
               <section className="portal-card">
                 {/* Destaque Pix Sicredi 24h Oficial */}
@@ -1086,7 +1132,12 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                         <span
-                          style={{ fontSize: "12px", fontWeight: 800, color: "#059669", textTransform: "uppercase" }}
+                          style={{
+                            fontSize: "12px",
+                            fontWeight: 800,
+                            color: "#059669",
+                            textTransform: "uppercase",
+                          }}
                         >
                           Sicredi · Liquidação Instantânea 24/7
                         </span>
@@ -1247,7 +1298,14 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                               : "Sem contrato vinculado"}
                           </small>
                         </div>
-                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: "6px" }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                            gap: "6px",
+                          }}
+                        >
                           <strong>{moeda(c.saldoCentavos)}</strong>
                           <small>Valor original {moeda(c.valorCentavos)}</small>
                           <div className="portal-acoes">
@@ -1287,7 +1345,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                                         mensagem: `Solicito Pix ou boleto atualizado para a cobrança ${c.id}.`,
                                       });
                                       await carregar();
-                                      setAba("atendimento");
+                                      abrirSecao("atendimento");
                                       setAviso("Solicitação enviada ao financeiro. Acompanhe pelo Atendimento.");
                                     })
                                   }
@@ -1302,7 +1360,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                                 className="portal-botao secundario"
                                 onClick={() => {
                                   setContrato(c.contratoId ?? "");
-                                  setAba("extrato");
+                                  abrirSecao("extrato");
                                 }}
                               >
                                 Ver pagamentos registrados
@@ -1576,7 +1634,13 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                               }[v] ?? v,
                           })),
                         },
-                        { nome: "mensagem", rotulo: "Descreva sua solicitação", tipo: "textarea", min: 10, max: 5000 },
+                        {
+                          nome: "mensagem",
+                          rotulo: "Descreva sua solicitação",
+                          tipo: "textarea",
+                          min: 10,
+                          max: 5000,
+                        },
                       ]}
                       botao="Enviar solicitação"
                       enviar={async (f) => {
@@ -1602,10 +1666,20 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                           </div>
                         ))}
                         <Formulario
-                          campos={[{ nome: "mensagem", rotulo: "Sua resposta", tipo: "textarea", min: 2, max: 5000 }]}
+                          campos={[
+                            {
+                              nome: "mensagem",
+                              rotulo: "Sua resposta",
+                              tipo: "textarea",
+                              min: 2,
+                              max: 5000,
+                            },
+                          ]}
                           botao="Responder"
                           enviar={async (f) => {
-                            await requisicao(`/chamados/${c.id}/responder`, { mensagem: f.get("mensagem") });
+                            await requisicao(`/chamados/${c.id}/responder`, {
+                              mensagem: f.get("mensagem"),
+                            });
                             await carregar();
                           }}
                         />
@@ -1646,12 +1720,24 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
                           <Landmark size={20} color="#065f46" />
                           <span
-                            style={{ fontSize: "12px", fontWeight: 800, color: "#065f46", textTransform: "uppercase" }}
+                            style={{
+                              fontSize: "12px",
+                              fontWeight: 800,
+                              color: "#065f46",
+                              textTransform: "uppercase",
+                            }}
                           >
                             Correspondente Bancário Oficial · {ehGama ? "Gama Corban" : nomeCorban}
                           </span>
                         </div>
-                        <h2 style={{ fontSize: "20px", fontWeight: 800, color: "#0f172a", margin: "0 0 4px 0" }}>
+                        <h2
+                          style={{
+                            fontSize: "20px",
+                            fontWeight: 800,
+                            color: "#0f172a",
+                            margin: "0 0 4px 0",
+                          }}
+                        >
                           {propostaCorbanAtiva.tituloImovel}
                         </h2>
                         <p style={{ margin: 0, fontSize: "13px", color: "#64748b" }}>
@@ -1746,7 +1832,14 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                         }}
                       >
                         <div>
-                          <div style={{ display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px" }}>
+                          <div
+                            style={{
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "6px",
+                              marginBottom: "4px",
+                            }}
+                          >
                             <Award size={18} color="#15803d" />
                             <strong style={{ fontSize: "15px", color: "#14532d", textTransform: "uppercase" }}>
                               Crédito Habitacional Aprovado!
@@ -1923,7 +2016,14 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                         }}
                       >
                         <div>
-                          <h3 style={{ fontSize: "16px", fontWeight: 700, margin: "0 0 2px 0", color: "#0f172a" }}>
+                          <h3
+                            style={{
+                              fontSize: "16px",
+                              fontWeight: 700,
+                              margin: "0 0 2px 0",
+                              color: "#0f172a",
+                            }}
+                          >
                             Documentos do seu Processo
                           </h3>
                           <p style={{ margin: 0, fontSize: "12px", color: "#64748b" }}>
@@ -1978,7 +2078,14 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                               }}
                             >
                               <div style={{ flex: 1, minWidth: "240px" }}>
-                                <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "2px" }}>
+                                <div
+                                  style={{
+                                    display: "flex",
+                                    alignItems: "center",
+                                    gap: "8px",
+                                    marginBottom: "2px",
+                                  }}
+                                >
                                   <strong style={{ fontSize: "13px", color: "#0f172a" }}>{doc.titulo}</strong>
                                   <span
                                     style={{
@@ -2061,64 +2168,120 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   <div className="portal-card">
                     <h2>Compare cenários de financiamento</h2>
                     <p>
-                      Informe taxas obtidas nas instituições. A estimativa não inclui seguros, tarifas, indexadores nem
-                      representa CET ou aprovação.
+                      Selecione uma instituição ou compare todas com taxas vigentes cadastradas. A estimativa não inclui
+                      seguros, tarifas, indexadores, subsídios nem representa CET ou aprovação.
                     </p>
-                    <Formulario
-                      campos={[
-                        { nome: "valor", rotulo: "Valor do imóvel (R$)", tipo: "number", min: 1, passo: "0.01" },
-                        { nome: "entrada", rotulo: "Entrada (R$)", tipo: "number", min: 0, passo: "0.01" },
-                        { nome: "prazo", rotulo: "Prazo em meses", tipo: "number", min: 12, max: 420 },
-                        {
-                          nome: "sistema",
-                          rotulo: "Amortização",
-                          tipo: "select",
-                          opcoes: [
-                            { valor: "sac", rotulo: "SAC" },
-                            { valor: "price", rotulo: "Price" },
-                          ],
-                        },
-                        ...Array.from({ length: 3 }, (_, i) => [
-                          { nome: `banco${i}`, rotulo: `Instituição ${i + 1}`, opcional: i > 0, max: 100 },
-                          {
-                            nome: `taxa${i}`,
-                            rotulo: `Taxa efetiva anual ${i + 1} (%)`,
-                            tipo: "number" as const,
-                            min: 0,
-                            max: 40,
-                            passo: "0.01",
-                            opcional: i > 0,
-                          },
-                        ]).flat(),
-                      ]}
-                      limparAoEnviar={false}
-                      className="portal-form-financiamento"
-                      botao="Comparar cenários"
-                      enviar={async (f) => {
-                        const b = {
-                          valorImovelCentavos: centavos(f.get("valor")),
-                          entradaCentavos: centavos(f.get("entrada")),
-                          prazoMeses: Number(f.get("prazo")),
-                          sistema: f.get("sistema") as "sac" | "price",
-                        };
-                        for (let i = 0; i < 3; i++) {
-                          const banco = String(f.get(`banco${i}`) ?? "").trim();
-                          const taxa = String(f.get(`taxa${i}`) ?? "").trim();
-                          if (!!banco !== !!taxa)
-                            throw new Error("Informe instituição e taxa para cada cenário preenchido.");
-                        }
-                        const cs = Array.from({ length: 3 }, (_, i) => ({
-                          instituicao: String(f.get(`banco${i}`) ?? "").trim(),
-                          taxaAnual: Number(f.get(`taxa${i}`)),
-                        })).filter((c) => c.instituicao);
-                        setCenarios(await requisicao<Cenario[]>("/simular", { ...b, cenarios: cs }));
-                        setBase(b);
+                    <div
+                      onChange={() => {
+                        setCenarios([]);
+                        setIndisponiveis([]);
+                        setBase(null);
                       }}
-                    />
+                    >
+                      <Formulario
+                        campos={[
+                          {
+                            nome: "valor",
+                            rotulo: "Valor do imóvel (R$)",
+                            tipo: "number",
+                            min: 1,
+                            passo: "0.01",
+                          },
+                          {
+                            nome: "entrada",
+                            rotulo: "Entrada (R$)",
+                            tipo: "number",
+                            min: 0,
+                            passo: "0.01",
+                          },
+                          { nome: "prazo", rotulo: "Prazo em meses", tipo: "number", min: 12, max: 420 },
+                          {
+                            nome: "sistema",
+                            rotulo: "Amortização",
+                            tipo: "select",
+                            opcoes: [
+                              { valor: "sac", rotulo: "SAC" },
+                              { valor: "price", rotulo: "Price" },
+                            ],
+                          },
+                          {
+                            nome: "banco",
+                            rotulo: "Instituição financeira",
+                            tipo: "select",
+                            valor: "todas",
+                            opcoes: [
+                              { valor: "todas", rotulo: "Todas as disponíveis" },
+                              ...Array.from(
+                                new Map(
+                                  taxasDisponiveis.map((t) => [t.banco, { valor: t.banco, rotulo: t.bancoNome }]),
+                                ).values(),
+                              ),
+                            ],
+                          },
+                          {
+                            nome: "linha",
+                            rotulo: "Linha de financiamento",
+                            tipo: "select",
+                            valor: "SBPE",
+                            opcoes: ["SBPE", "MCMV_FAIXA1", "MCMV_FAIXA2", "MCMV_FAIXA3"].map((linha) => ({
+                              valor: linha,
+                              rotulo: linha.replaceAll("_", " "),
+                            })),
+                          },
+                        ]}
+                        limparAoEnviar={false}
+                        className="portal-form-financiamento"
+                        botao="Comparar cenários"
+                        enviar={async (f) => {
+                          const b = {
+                            valorImovelCentavos: centavos(f.get("valor")),
+                            entradaCentavos: centavos(f.get("entrada")),
+                            prazoMeses: Number(f.get("prazo")),
+                            sistema: f.get("sistema") as "sac" | "price",
+                          };
+                          setCenarios([]);
+                          setIndisponiveis([]);
+                          if (carregandoTaxas || erroTaxas || !taxasDisponiveis.length)
+                            throw new Error("Aguarde as taxas disponíveis ou tente carregá-las novamente.");
+                          const resultado = await requisicao<{
+                            cenarios: Cenario[];
+                            indisponiveis: { instituicao: string; motivo: string }[];
+                          }>("/financiamento/simular", {
+                            ...b,
+                            banco: f.get("banco"),
+                            linha: f.get("linha"),
+                          });
+                          setCenarios(resultado.cenarios);
+                          setIndisponiveis(resultado.indisponiveis);
+                          setBase(b);
+                        }}
+                      />
+                    </div>
+                    {carregandoTaxas && <p role="status">Carregando instituições disponíveis…</p>}
+                    {erroTaxas && <p role="alert">{erroTaxas}</p>}
+                    {!carregandoTaxas && !erroTaxas && !taxasDisponiveis.length && (
+                      <p role="status">
+                        Nenhuma taxa vigente cadastrada. Solicite à equipe a atualização das instituições.
+                      </p>
+                    )}
+                    {(erroTaxas || !taxasDisponiveis.length) && (
+                      <button type="button" className="portal-botao" onClick={() => setTentativaTaxas((n) => n + 1)}>
+                        Atualizar instituições
+                      </button>
+                    )}
+                    {indisponiveis.map((c) => (
+                      <p key={c.instituicao} role="status">
+                        {c.instituicao}: {c.motivo}
+                      </p>
+                    ))}
                     {cenarios.map((c) => (
-                      <article className="portal-documento" key={c.instituicao}>
+                      <article className="portal-documento" key={c.id ?? c.instituicao}>
                         <h3>{c.instituicao}</h3>
-                        <p>Taxa informada: {c.taxaAnual}% a.a.</p>
+                        <p>Taxa cadastrada: {c.taxaAnual}% a.a.</p>
+                        <p>
+                          Fonte: {c.fonteOficial} · Atualizada em {c.atualizadoEm ? dia(c.atualizadoEm) : "—"}
+                        </p>
+                        <p>{c.aviso}</p>
                         <p>
                           Primeira parcela: {moeda(Math.round(c.primeiraParcela * 100))}
                           <br />
@@ -2222,7 +2385,12 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 </p>
                 <Formulario
                   campos={[
-                    { nome: "atual", rotulo: "Senha atual", tipo: "password", autocompletar: "current-password" },
+                    {
+                      nome: "atual",
+                      rotulo: "Senha atual",
+                      tipo: "password",
+                      autocompletar: "current-password",
+                    },
                     {
                       nome: "nova",
                       rotulo: "Nova senha",
@@ -2250,7 +2418,12 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   </p>
                   <Formulario
                     campos={[
-                      { nome: "senha", rotulo: "Senha atual", tipo: "password", autocompletar: "current-password" },
+                      {
+                        nome: "senha",
+                        rotulo: "Senha atual",
+                        tipo: "password",
+                        autocompletar: "current-password",
+                      },
                       { nome: "confirmacao", rotulo: "Digite EXCLUIR para confirmar", min: 7, max: 7 },
                     ]}
                     botao="Excluir minha conta"
@@ -2291,8 +2464,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           <button
             type="button"
             onClick={() => {
-              setAba("vistorias");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              abrirSecao("vistorias");
             }}
             className={`portal-nav-mobile-btn ${aba === "vistorias" ? "ativo" : ""}`}
             title="Vistorias de Locação"
@@ -2303,8 +2475,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           <button
             type="button"
             onClick={() => {
-              setAba("cobrancas");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              abrirSecao("cobrancas");
             }}
             className={`portal-nav-mobile-btn ${aba === "cobrancas" ? "ativo" : ""}`}
             title="Boletos e Pix"
@@ -2315,8 +2486,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
           <button
             type="button"
             onClick={() => {
-              setAba("contratos");
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              abrirSecao("contratos");
             }}
             className={`portal-nav-mobile-btn ${aba === "contratos" ? "ativo" : ""}`}
             title="Contratos Assinados"
@@ -2328,8 +2498,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             <button
               type="button"
               onClick={() => {
-                setAba("ordens_servico");
-                window.scrollTo({ top: 0, behavior: "smooth" });
+                abrirSecao("ordens_servico");
               }}
               className={`portal-nav-mobile-btn ${aba === "ordens_servico" ? "ativo" : ""}`}
               title="Resolve 360 O.S."
