@@ -222,6 +222,8 @@ export function registrarVideosVistoria(
           if (deps.agora().getTime() - Date.parse(envio.criadoEm) > 86400000)
             throw new ErroHttp(409, "Envio expirado.");
           if ((v.videos?.length ?? 0) >= 100) throw new ErroHttp(409, "Limite de vídeos atingido.");
+          if (envio.dados.comodoNome && !v.comodos.some((c) => c.nome === envio.dados.comodoNome))
+            throw new ErroHttp(409, "O ambiente mudou durante o envio. Inicie um novo envio.");
           if (envio.partes.length !== Math.ceil(envio.dados.tamanho / BLOCO))
             throw new ErroHttp(409, "Envio incompleto. Reenvie as partes restantes.");
           const partes = envio.partes.sort((x, y) => x.numero - y.numero);
