@@ -27,7 +27,7 @@ const itens = {
 const base64 = (b: Blob) =>
   new Promise<string>((resolve, reject) => {
     const leitor = new FileReader();
-    leitor.onload = () => resolve(String(leitor.result).split(",")[1]);
+    leitor.onload = () => resolve(String(leitor.result).replace(/^data:[^,]*,/, ""));
     leitor.onerror = () => reject(new Error("Não foi possível ler o vídeo."));
     leitor.readAsDataURL(b);
   });
