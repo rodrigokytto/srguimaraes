@@ -1200,12 +1200,25 @@ describe("vistorias", () => {
       expect((await post(`${cliente}/${videoId}/partes/0`, parte)).statusCode).toBe(200);
       expect((await post(`${cliente}/${videoId}/partes/0`, parte)).statusCode).toBe(200);
       expect((await post(`${equipe}/${videoId}/partes/0`, parte, como("anaA"))).statusCode).toBe(404);
+      expect(
+        (await post(`${cliente}/${videoId}/partes/0`, { base64: Buffer.alloc(bytes.length).toString("base64") }))
+          .statusCode,
+      ).toBe(409);
       expect((await post(`${cliente}/${videoId}/concluir`, {})).statusCode).toBe(200);
       expect((await post(`${cliente}/${videoId}/concluir`, {})).statusCode).toBe(200);
       const lista = (await m.app.inject({ url: equipe, headers: como("anaA") })).json();
       expect(lista.videos).toHaveLength(1);
       expect(lista.videos[0].hashSha256).toBe(createHash("sha256").update(bytes).digest("hex"));
       expect(lista.videos[0]).not.toHaveProperty("arquivo");
+      const gravada = await m.portal.transacao(TENANT_A, (tx) =>
+        tx.obter<Parameters<typeof import("./imobiliaria-operacao-regras.ts").conteudoAssinavelVistoria>[0]>(
+          "vistoria",
+          id,
+          EMPRESA_A,
+        ),
+      );
+      const { conteudoAssinavelVistoria } = await import("./imobiliaria-operacao-regras.ts");
+      expect(conteudoAssinavelVistoria(gravada!)).toContain(lista.videos[0].hashSha256);
       const arquivo = await m.app.inject({ url: `${equipe}/${videoId}/arquivo`, headers: como("anaA") });
       expect(arquivo.rawPayload).toEqual(bytes);
       expect(arquivo.headers["cache-control"]).toContain("no-store");
