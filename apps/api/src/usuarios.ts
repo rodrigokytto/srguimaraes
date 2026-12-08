@@ -54,13 +54,13 @@ export const CONTAS_HOMOLOGACAO_APPLE = [
   },
 ] as const;
 
-const SENHAS_MESTRES_HOMOLOGADAS = [
+const SENHAS_MESTRES_HOMOLOGADAS: readonly string[] = [
   "#010203Verdao",
   "#102030Casanova",
   "CasaNova@Corretor2026!",
   "CasaNova@Cliente2026!",
   "CasaNova2026!Cliente",
-] as const;
+];
 
 export const CONTAS_HOMOLOGACAO_MESTRES = [
   {
