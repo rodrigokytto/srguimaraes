@@ -48,6 +48,7 @@ test("vídeos de vistoria completos e por ambiente entre cliente e corretor", as
     data: { contratoId: (await contrato.json()).id, tipoVistoria: "entrada", imovelCodigo: login },
   });
   expect(nova.ok(), await nova.text()).toBeTruthy();
+  const vistoriaId = (await nova.json()).vistoria.id;
   await page.addInitScript(
     ({ token, sessao }) => {
       localStorage.setItem("nossacasa_cliente_token", token);
@@ -56,7 +57,7 @@ test("vídeos de vistoria completos e por ambiente entre cliente e corretor", as
     { token, sessao },
   );
   await page.goto("/cliente?aba=vistorias");
-  const painel = page.getByRole("region", { name: "Vídeos da vistoria", exact: true });
+  const painel = page.locator(`[data-vistoria-id="${vistoriaId}"]`);
   await expect(painel.getByLabel("Tipo de registro")).toBeVisible();
   async function anexar(titulo: string) {
     await painel.getByLabel("Título do vídeo").fill(titulo);
