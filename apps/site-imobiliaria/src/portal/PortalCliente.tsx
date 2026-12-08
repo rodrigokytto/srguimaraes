@@ -1093,8 +1093,8 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               ref={conteudoSecao}
               tabIndex={-1}
               aria-label="Conteúdo da seção"
-              style={{ scrollMarginTop: "90px", outline: "none" }}
-            />
+              style={{ scrollMarginTop: "90px", outline: "none", minHeight: "calc(100dvh - 90px)" }}
+            >
             {aba === "cobrancas" && (
               <section className="portal-card">
                 {/* Destaque Pix Sicredi 24h Oficial */}
@@ -2449,6 +2449,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 </section>
               </section>
             )}
+            </section>
           </>
         )}
       </main>
