@@ -256,7 +256,16 @@ public class MainActivity extends Activity {
     private void abrirSeletorPendente() {
         if (seletorPendente == null) return;
         try {
-            startActivityForResult(seletorPendente.createIntent(), PEDIDO_ARQUIVO);
+            boolean video = false;
+            for (String tipo : seletorPendente.getAcceptTypes()) {
+                if (tipo != null && tipo.startsWith("video/")) video = true;
+            }
+            Intent intent = seletorPendente.isCaptureEnabled() && video
+                ? new Intent(android.provider.MediaStore.ACTION_VIDEO_CAPTURE)
+                    .putExtra(android.provider.MediaStore.EXTRA_VIDEO_QUALITY, 0)
+                    .putExtra(android.provider.MediaStore.EXTRA_SIZE_LIMIT, 100L * 1024 * 1024)
+                : seletorPendente.createIntent();
+            startActivityForResult(intent, PEDIDO_ARQUIVO);
         } catch (ActivityNotFoundException | SecurityException e) {
             concluirSeletor(null);
             Toast.makeText(this, "Não foi possível abrir o seletor de arquivos.", Toast.LENGTH_LONG).show();
