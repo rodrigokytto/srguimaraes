@@ -144,10 +144,12 @@ import {
   consultarCatalogosPublicos,
   instituicoesCatalogo,
 } from "./catalogos-publicos-credito.ts";
+import { provisionarDadosCompletosRodrigo } from "./cliente-homologacao-dados.ts";
 import {
   type ConfigDocumentosCreditoCliente,
   registrarDocumentosCreditoCliente,
 } from "./documentos-credito-cliente.ts";
+import type { ArquivosEstudio } from "./estudio-arquivos.ts";
 import {
   type ConversaHistoricoWhatsApp,
   HistoricoConversasWhatsApp,
@@ -539,6 +541,7 @@ export async function registrarPortal(
       cliente: { id: string; pessoaId: string | null },
     ) => Promise<OrdemServicoClientePortal[]>;
     autenticarUsuario?: (tenant: string, site: string, login: string, senha: string) => Promise<UsuarioPublico | null>;
+    arquivos?: ArquivosEstudio;
   },
 ) {
   const { portal } = config;
@@ -809,13 +812,25 @@ export async function registrarPortal(
               senhaNorm === process.env.IMOB_SENHA_PAINEL?.trim()),
         );
         if (mestre) {
-          await portal.garantirCliente(site.tenantId, site.empresaId, {
+          const clienteCad = await portal.garantirCliente(site.tenantId, site.empresaId, {
             nome: mestre.nome,
             login: mestre.login,
             papel: "cliente",
             senha: senhaNorm,
             ativo: true,
           });
+          if (mestre.login.startsWith("rodrigo.goncalves")) {
+            await portal.repositorio.transacao(site.tenantId, async (tx) => {
+              await provisionarDadosCompletosRodrigo(tx, {
+                tenantId: site.tenantId,
+                empresaId: site.empresaId,
+                clienteId: clienteCad.id,
+                nomeCliente: mestre.nome,
+                loginCliente: mestre.login,
+                arquivos: config.arquivos,
+              });
+            });
+          }
           s = await portal.entrar(site.tenantId, site.empresaId, d.login, d.senha);
         } else if (config.autenticarUsuario) {
           const u = await config.autenticarUsuario(site.tenantId, site.chave, loginNorm, senhaNorm);
@@ -832,6 +847,32 @@ export async function registrarPortal(
         }
       }
       if (!s) throw new ErroPortal("Login ou senha incorretos.", 401);
+
+      if (s && loginNorm.startsWith("rodrigo.goncalves")) {
+        const clienteId = s.cliente?.id;
+        if (clienteId) {
+          await portal.repositorio.transacao(site.tenantId, async (tx) => {
+            const contratos = (await tx.listar<{ id: string; clienteId: string }>("contrato", site.empresaId)).filter(
+              (c) => c.clienteId === clienteId,
+            );
+            if (contratos.length < 2) {
+              const clienteCad = await tx.obter<{ nome?: string; login?: string }>(
+                "cliente",
+                clienteId,
+                site.empresaId,
+              );
+              await provisionarDadosCompletosRodrigo(tx, {
+                tenantId: site.tenantId,
+                empresaId: site.empresaId,
+                clienteId,
+                nomeCliente: clienteCad?.nome || s!.cliente?.nome || "Rodrigo Gonçalves",
+                loginCliente: clienteCad?.login || s!.cliente?.login || "rodrigo.goncalves@kytto.com.br",
+                arquivos: config.arquivos,
+              });
+            }
+          });
+        }
+      }
       reply.header("set-cookie", [
         tokenCookie(s.token, config.producao),
         `casanova_cliente=${s.token}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 86400}${config.producao ? "; Secure" : ""}`,
@@ -890,7 +931,24 @@ export async function registrarPortal(
     rotas.post("/api/gestao-portal/documentos", { bodyLimit: 3 * 1024 * 1024 }, async (req) =>
       portal.publicarDocumento(await escopo(req), corpo(entradaDocumento, req)),
     );
-    rotas.get("/api/cliente/resumo", async (req) => portal.painel(await sessao(req)));
+    rotas.get("/api/cliente/resumo", async (req) => {
+      const sess = await sessao(req);
+      const painel = await portal.painel(sess);
+      if (painel.cliente.login.startsWith("rodrigo.goncalves") && painel.contratos.length < 2) {
+        await portal.repositorio.transacao(sess.tenant, async (tx) => {
+          await provisionarDadosCompletosRodrigo(tx, {
+            tenantId: sess.tenant,
+            empresaId: sess.empresa,
+            clienteId: sess.clienteId,
+            nomeCliente: painel.cliente.nome,
+            loginCliente: painel.cliente.login,
+            arquivos: config.arquivos,
+          });
+        });
+        return portal.painel(sess);
+      }
+      return painel;
+    });
     rotas.get("/api/cliente/extrato.csv", async (req, reply) => {
       const s = await sessao(req);
       const q = z

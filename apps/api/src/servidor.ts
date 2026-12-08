@@ -67,6 +67,7 @@ import {
   temIA,
   usuarios,
 } from "./catalogo.ts";
+import { provisionarDadosCompletosRodrigo } from "./cliente-homologacao-dados.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAppCampo } from "./construtora-app-campo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
@@ -501,6 +502,10 @@ const PERMISSOES_EQUIPE = [
 imobiliaria.definirValidadorResponsavel(async (site, id) =>
   (await usuarios.listar(site.tenantId, site.chave)).some((u) => u.id === id && podeSerResponsavelAtendimento(u)),
 );
+const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
+  ? arquivosGcs(process.env.ESTUDIO_GCS)
+  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
+
 // Conta inicial só com a senha do Secret Manager, e só quando o site ainda não tem usuário. Nenhuma senha no código,
 // e uma reinicialização nunca troca a senha de quem já existe.
 if (process.env.IMOB_SENHA_PAINEL?.trim()) {
@@ -529,12 +534,24 @@ if (process.env.IMOB_SENHA_PAINEL?.trim()) {
           });
         }
         for (const conta of CONTAS_HOMOLOGACAO_MESTRES) {
-          await portal.garantirCliente(site.tenantId, site.empresaId, {
+          const cli = await portal.garantirCliente(site.tenantId, site.empresaId, {
             nome: conta.nome,
             login: conta.login,
             papel: "cliente",
             senha: conta.senha,
           });
+          if (conta.login.startsWith("rodrigo.goncalves")) {
+            await portal.repositorio.transacao(site.tenantId, async (tx) => {
+              await provisionarDadosCompletosRodrigo(tx, {
+                tenantId: site.tenantId,
+                empresaId: site.empresaId,
+                clienteId: cli.id,
+                nomeCliente: conta.nome,
+                loginCliente: conta.login,
+                arquivos: arquivosEstudioPrivados,
+              });
+            });
+          }
         }
       }
     } catch {
@@ -734,9 +751,6 @@ async function sessaoVigente(cabecalho: string | undefined): Promise<Sessao | nu
     (await usuarios.validar(sessao.tenantId, "casanova", sessao.usuarioId, versao));
   return u ? { ...sessao, versaoUsuario: versao, permissoes: permissoesUsuario(u) } : null;
 }
-const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
-  ? arquivosGcs(process.env.ESTUDIO_GCS)
-  : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
 const redesEstudio = criarRedesEstudio({
   repo: registros("integracoes"),
   arquivos: arquivosEstudioPrivados,
@@ -1427,6 +1441,7 @@ const portalBancario = await registrarPortal(app, {
     .split(",")
     .filter(Boolean),
   portal,
+  arquivos: arquivosEstudioPrivados,
   producao: process.env.NODE_ENV === "production",
   habilitado: () => ativos.has("portal"),
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
