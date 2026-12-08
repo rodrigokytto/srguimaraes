@@ -5,7 +5,9 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   timeout: 60000,
-  use: { baseURL: "http://localhost:5188", locale: "pt-BR", trace: "retain-on-failure" },
+  // As regressões de dados legados interceptam respostas; o worker não pode contornar essas rotas.
+  // As jornadas próprias de PWA continuam exercitando o service worker em sua configuração separada.
+  use: { baseURL: "http://localhost:5188", locale: "pt-BR", trace: "retain-on-failure", serviceWorkers: "block" },
   projects: [
     { name: "portal-desktop", use: { ...devices["Desktop Chrome"] } },
     { name: "portal-celular", use: { ...devices["Pixel 7"] } },

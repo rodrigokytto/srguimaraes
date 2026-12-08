@@ -6,7 +6,7 @@ test.afterEach(async ({ page }, info) => {
   console.log("Diagnóstico de tela:", {
     alertas: await page.getByRole("alert").allTextContents(),
     titulos: await page.getByRole("heading").allTextContents(),
-    resumos: await page.locator("details.portal-documento").allTextContents(),
+    resumos: await page.locator("details.portal-documento > summary").allTextContents(),
     invalidos: await page
       .locator(":invalid")
       .evaluateAll((elementos) =>
@@ -311,7 +311,7 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
   await expect(page.getByRole("heading", { name: `Conta fictícia ${chave}` })).toBeVisible();
   await expect(page.getByText("Aguardando adaptador/credencial vinculada à empresa").last()).toBeVisible();
   // Registro legado sem início não pode derrubar a lista inteira (regressão observada em produção).
-  await page.route("**/api/gestao-portal/resumo?*", async (route) => {
+  await page.context().route("**/api/gestao-portal/resumo?*", async (route) => {
     const respostaResumo = await route.fetch();
     const resumo = await respostaResumo.json();
     resumo.contratos = resumo.contratos.map((c: { referencia: string; inicio?: string }) =>
@@ -319,7 +319,12 @@ test("gestão cria cliente, contrato, cobrança e conexão sem simular banco ati
     );
     await route.fulfill({ response: respostaResumo, json: resumo });
   });
+  const respostaLegada = page.waitForResponse((r) => r.url().includes("/api/gestao-portal/resumo?"));
   await page.reload();
+  const resumoLegado = await (await respostaLegada).json();
+  expect(
+    resumoLegado.contratos.find((c: { referencia: string }) => c.referencia === `PROP-${chave}`).inicio,
+  ).toBeNull();
   await nav.getByRole("button", { name: "Contratos", exact: true }).click();
   await expect(page.getByText(`PROP-${chave} · Administração fictícia`)).toBeVisible();
   await page.getByText(`PROP-${chave} · Administração fictícia`, { exact: true }).click();
