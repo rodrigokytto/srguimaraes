@@ -76,8 +76,7 @@ export function dia(v: unknown): string {
   const data = v.slice(0, 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return "Data inválida";
   const instante = new Date(`${data}T12:00:00Z`);
-  if (Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data)
-    return "Data inválida";
+  if (Number.isNaN(instante.getTime()) || instante.toISOString().slice(0, 10) !== data) return "Data inválida";
   return instante.toLocaleDateString("pt-BR", { timeZone: "UTC" });
 }
 export const nomes: Record<string, string> = {
