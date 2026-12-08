@@ -94,7 +94,7 @@ export function registrarVideosVistoria(
   async function limparArquivos(chaves: string[]) {
     if (deps.arquivos?.apagar) await Promise.allSettled(chaves.map((chave) => deps.arquivos!.apagar!(chave)));
   }
-  const indiceAutor = (a: Acesso) => `${a.papel}:${a.autorId}`;
+  const indiceAutor = (a: Acesso) => `${a.empresa}:${a.papel}:${a.autorId}`;
   for (const cliente of [false, true]) {
     const base = `/api/${cliente ? "cliente" : "locacao"}/vistorias/:id/videos`;
     async function contexto(req: FastifyRequest, escrita = false) {
