@@ -13,12 +13,12 @@ export default defineConfig({
       ? [
           {
             name: "portal-iphone",
-            testMatch: "cliente.spec.ts",
+            testMatch: ["cliente.spec.ts", "vistoria-videos.spec.ts"],
             use: { ...devices["iPhone 13"] },
           },
           {
             name: "portal-ipad",
-            testMatch: "cliente.spec.ts",
+            testMatch: ["cliente.spec.ts", "vistoria-videos.spec.ts"],
             use: { ...devices["iPad Pro 11"] },
           },
         ]
