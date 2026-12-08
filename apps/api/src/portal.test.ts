@@ -96,7 +96,11 @@ async function preparar(emissao = false, referenciaFalha = false, creditoAtivo =
     }),
     webhookToken: () => "webhook-ficticio-teste",
   });
-  const c = await portal.convidar(escopo, { nome: "Cliente fictício HTTP", login: "cliente-http", papel: "locatario" });
+  const c = await portal.convidar(escopo, {
+    nome: "Cliente fictício HTTP",
+    login: "cliente-http",
+    papel: "locatario",
+  });
   await portal.ativar(tenant, empresa, c.codigo, senha);
   const login = await app.inject({
     method: "POST",
@@ -169,7 +173,12 @@ describe("HTTP do portal", () => {
           method: "POST",
           url: "/api/gestao-portal/bancos?site=casanova",
           headers: cabecalhos,
-          payload: { nome: ambiente, instituicao: "asaas", ambiente, credencialRef: "PORTAL_BANCO_TESTE_TOKEN" },
+          payload: {
+            nome: ambiente,
+            instituicao: "asaas",
+            ambiente,
+            credencialRef: "PORTAL_BANCO_TESTE_TOKEN",
+          },
         });
         expect(conexao.statusCode).toBe(200);
         const cobranca = await portal.cobrar(escopo, {
@@ -279,7 +288,11 @@ describe("HTTP do portal", () => {
         })
       ).statusCode,
     ).toBe(403);
-    const sair = await app.inject({ method: "POST", url: "/api/cliente/sair", headers: { ...cabecalhos, cookie } });
+    const sair = await app.inject({
+      method: "POST",
+      url: "/api/cliente/sair",
+      headers: { ...cabecalhos, cookie },
+    });
     expect(sair.statusCode).toBe(200);
     const setCookieStr = Array.isArray(sair.headers["set-cookie"])
       ? sair.headers["set-cookie"].join("; ")
@@ -353,12 +366,20 @@ describe("HTTP do portal", () => {
       const telefone = "65000000000";
       expect((await app.inject({ url })).statusCode).toBe(401);
       expect(
-        (await app.inject({ url, headers: { authorization: `Bearer casanova.whatsapp-${telefone}-inventado` } }))
-          .statusCode,
+        (
+          await app.inject({
+            url,
+            headers: { authorization: `Bearer casanova.whatsapp-${telefone}-inventado` },
+          })
+        ).statusCode,
       ).toBe(401);
       expect(
-        (await app.inject({ url, headers: { cookie: `casanova_cliente=casanova.whatsapp-${telefone}-inventado` } }))
-          .statusCode,
+        (
+          await app.inject({
+            url,
+            headers: { cookie: `casanova_cliente=casanova.whatsapp-${telefone}-inventado` },
+          })
+        ).statusCode,
       ).toBe(401);
       const propostas = await app.inject({ url: `${url}?telefone=${telefone}`, headers: { cookie } });
       expect(propostas.statusCode).toBe(200);
@@ -434,7 +455,11 @@ describe("HTTP do portal", () => {
       ).toBe(200);
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(1);
     expect((await app.inject({ url, headers: { cookie } })).statusCode).toBe(409);
-    const b = await portal.convidar(escopo, { nome: "Cliente fictício B", login: "outro-http", papel: "cliente" });
+    const b = await portal.convidar(escopo, {
+      nome: "Cliente fictício B",
+      login: "outro-http",
+      papel: "cliente",
+    });
     await portal.ativar(tenant, empresa, b.codigo, senha);
     const login = await app.inject({
       method: "POST",
@@ -481,8 +506,14 @@ describe("HTTP do portal", () => {
     };
     expect((await app.inject({ method: "POST", url, payload })).statusCode).toBe(401);
     expect(
-      (await app.inject({ method: "POST", url, payload, headers: { "asaas-access-token": "webhook-ficticio-teste" } }))
-        .statusCode,
+      (
+        await app.inject({
+          method: "POST",
+          url,
+          payload,
+          headers: { "asaas-access-token": "webhook-ficticio-teste" },
+        })
+      ).statusCode,
     ).toBe(200);
     expect((await app.inject({ url: "/api/cliente/resumo", headers: { cookie } })).json().movimentos).toHaveLength(0);
     pagamento.situacao = "paga";
@@ -571,8 +602,12 @@ describe("HTTP do portal", () => {
     expect(csv.headers["cache-control"]).toBe("no-store");
     expect(csv.body).toContain("'=HYPERLINK");
     expect(
-      (await app.inject({ url: "/api/cliente/extrato.csv?inicio=2026-11-01&fim=2026-10-01", headers: { cookie } }))
-        .statusCode,
+      (
+        await app.inject({
+          url: "/api/cliente/extrato.csv?inicio=2026-11-01&fim=2026-10-01",
+          headers: { cookie },
+        })
+      ).statusCode,
     ).toBe(400);
     await app.close();
   });
@@ -686,12 +721,22 @@ describe("HTTP da inteligência de crédito", () => {
       expect(r.json().alternativas).toHaveLength(2);
       expect(r.json().cenarios).toHaveLength(3);
       expect(
-        (await app.inject({ method: "POST", url, headers: cabecalhos, payload: { ...payload, cpf: "nao-permitido" } }))
-          .statusCode,
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: cabecalhos,
+            payload: { ...payload, cpf: "nao-permitido" },
+          })
+        ).statusCode,
       ).toBe(400);
       expect(
         (
-          await app.inject({ method: "GET", url: "/api/gestao-portal/credito?site=casanova", headers: cabecalhos })
+          await app.inject({
+            method: "GET",
+            url: "/api/gestao-portal/credito?site=casanova",
+            headers: cabecalhos,
+          })
         ).json(),
       ).toEqual([]);
       expect((await portal.resumo(escopo)).clientes).toHaveLength(1);
@@ -807,12 +852,22 @@ describe("HTTP de empréstimos e diagnóstico", () => {
       expect(r.json().parcelaCentavos).toBe(100000);
       expect(r.json().concessaoAutomatica).toBe(false);
       expect(
-        (await app.inject({ method: "POST", url, headers: cabecalhos, payload: { ...payload, cpf: "dado-proibido" } }))
-          .statusCode,
+        (
+          await app.inject({
+            method: "POST",
+            url,
+            headers: cabecalhos,
+            payload: { ...payload, cpf: "dado-proibido" },
+          })
+        ).statusCode,
       ).toBe(400);
       expect(
         (
-          await app.inject({ method: "GET", url: "/api/gestao-portal/credito?site=casanova", headers: cabecalhos })
+          await app.inject({
+            method: "GET",
+            url: "/api/gestao-portal/credito?site=casanova",
+            headers: cabecalhos,
+          })
         ).json(),
       ).toEqual([]);
     } finally {
@@ -950,7 +1005,10 @@ it("proposta entra automaticamente no dossiê integrado e a fila exige permissã
     headers: cabecalhos,
   });
   expect(fila.statusCode).toBe(200);
-  expect(fila.json().entradas[0]).toMatchObject({ sincronizado: true, situacao: "aguardando_vinculo_pessoa" });
+  expect(fila.json().entradas[0]).toMatchObject({
+    sincronizado: true,
+    situacao: "aguardando_vinculo_pessoa",
+  });
   const sync = await app.inject({
     method: "POST",
     url: "/api/gestao-portal/credito/sincronizar-fila?site=casanova",
@@ -1136,8 +1194,14 @@ it("mensalidades exigem sessão/origem, isolam site e repetem sem emissão exter
       (await app.inject({ method: "POST", url, payload, headers: { authorization: "Bearer equipe" } })).statusCode,
     ).toBe(403);
     expect(
-      (await app.inject({ method: "POST", url: url.replace("casanova", "outra"), payload, headers: cabecalhos }))
-        .statusCode,
+      (
+        await app.inject({
+          method: "POST",
+          url: url.replace("casanova", "outra"),
+          payload,
+          headers: cabecalhos,
+        })
+      ).statusCode,
     ).toBeGreaterThanOrEqual(400);
     const previa = await app.inject({
       method: "POST",
@@ -1236,7 +1300,11 @@ it("atendimento e WhatsApp exigem login da equipe e o webhook exige o segredo", 
         await app.inject({
           method: "POST",
           url: "/api/gestao-portal/corban/propostas",
-          headers: { "x-portal-request": "1", origin: "https://evilkytto.com.br", host: "nossacasa.kytto.com.br" },
+          headers: {
+            "x-portal-request": "1",
+            origin: "https://evilkytto.com.br",
+            host: "nossacasa.kytto.com.br",
+          },
           payload: {},
         })
       ).statusCode,
@@ -1274,4 +1342,74 @@ it("não fabrica dossiê ou conformidade bancária em produção", async () => {
   } finally {
     await app.close();
   }
+});
+
+describe("financiamento do cliente com taxas cadastradas", () => {
+  it("seleciona uma ou todas, respeita vigência, empresa, prazo e cota e ignora taxa enviada pelo cliente", async () => {
+    const { app, portal, cookie } = await preparar();
+    try {
+      const taxa = {
+        banco: "caixa",
+        bancoNome: "Banco A de teste",
+        linha: "SBPE",
+        taxaEfetivaAa: 12,
+        taxaNominalAa: 11,
+        prazoMaximoMeses: 420,
+        cotaMaximaPct: 80,
+        vigenciaInicio: "2020-01-01",
+        fonteOficial: "Fonte fictícia de teste",
+        atualizadoEm: "2026-12-08T12:00:00Z",
+        atualizadoPor: "admin",
+      };
+      await portal.repositorio.transacao(tenant, async (tx) => {
+        await tx.salvar("taxa_financiamento", "a", empresa, { ...taxa, id: "a" });
+        await tx.salvar("taxa_financiamento", "b", empresa, {
+          ...taxa,
+          id: "b",
+          banco: "bb",
+          bancoNome: "Banco B de teste",
+          taxaEfetivaAa: 10,
+        });
+        await tx.salvar("taxa_financiamento", "vencida", empresa, {
+          ...taxa,
+          id: "vencida",
+          vigenciaFim: "2020-02-01",
+        });
+        await tx.salvar("taxa_financiamento", "outra", "outra-empresa", { ...taxa, id: "outra" });
+      });
+      expect((await app.inject({ url: "/api/cliente/financiamento/instituicoes" })).statusCode).toBe(401);
+      const lista = await app.inject({ url: "/api/cliente/financiamento/instituicoes", headers: { cookie } });
+      expect(lista.json()).toHaveLength(2);
+      expect(lista.json()[0]).not.toHaveProperty("atualizadoPor");
+      const payload = {
+        valorImovelCentavos: 30000000,
+        entradaCentavos: 6000000,
+        prazoMeses: 360,
+        sistema: "sac",
+        banco: "todas",
+        linha: "SBPE",
+        taxaAnual: 0,
+      };
+      const simular = (dados = {}) =>
+        app.inject({
+          method: "POST",
+          url: "/api/cliente/financiamento/simular",
+          headers: { ...cabecalhos, cookie },
+          payload: { ...payload, ...dados },
+        });
+      const todas = await simular();
+      expect(todas.statusCode).toBe(200);
+      expect(todas.json().cenarios).toHaveLength(2);
+      expect(todas.json().cenarios[0].taxaAnual).toBe(12);
+      expect(todas.json().cenarios[0].primeiraParcela).toBeGreaterThan(todas.json().cenarios[1].primeiraParcela);
+      expect((await simular({ banco: "bb", sistema: "price" })).json().cenarios).toHaveLength(1);
+      const limite = (await simular({ entradaCentavos: 100 })).json();
+      expect(limite.cenarios).toHaveLength(0);
+      expect(limite.indisponiveis).toHaveLength(2);
+      expect((await simular({ entradaCentavos: 30000000 })).statusCode).toBe(400);
+      expect((await simular({ linha: "MCMV_FAIXA1" })).statusCode).toBe(400);
+    } finally {
+      await app.close();
+    }
+  });
 });
