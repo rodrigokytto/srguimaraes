@@ -2,7 +2,7 @@ name: Vistorias em vídeo
 on:
   pull_request:
     paths:
-      - "apps/api/src/vistoria-videos.ts"
+      - "apps/api/src/vistoria-videos*"
       - "apps/api/src/imobiliaria-operacao*"
       - "apps/site-imobiliaria/src/components/VideosVistoria.tsx"
       - "apps/site-imobiliaria/src/portal/PainelVistoriasCliente.tsx"
@@ -32,7 +32,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - name: API, acesso, integridade, retomada e assinatura
-        run: pnpm --filter @plataforma/api exec vitest run src/imobiliaria-operacao.test.ts -t 'vídeos de vistoria' --maxWorkers=1
+        run: pnpm --filter @plataforma/api exec vitest run src/imobiliaria-operacao.test.ts src/vistoria-videos.test.ts -t 'vídeos de vistoria' --maxWorkers=1
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Vídeo real entre cliente e corretor nos quatro formatos
         run: pnpm e2e:portal vistoria-videos.spec.ts
