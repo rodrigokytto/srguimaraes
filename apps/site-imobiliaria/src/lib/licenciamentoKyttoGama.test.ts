@@ -102,7 +102,7 @@ describe("Módulo de Licenciamento Kytto para gamapatrimonial.com.br", () => {
 
   it("9. Valida cofre digital de contratos assinados, permanência e hash SHA-256", () => {
     const contratos = listarContratosArmazenados();
-    expect(contratos.length).toBeGreaterThanOrEqual(1);
+    expect(contratos.length).toBeGreaterThanOrEqual(3);
 
     const master = contratos[0];
     expect(master.id).toBe("ctr-kytto-gama-2026-001");
@@ -112,6 +112,18 @@ describe("Módulo de Licenciamento Kytto para gamapatrimonial.com.br", () => {
     expect(master.diaVencimento).toBe(10);
     expect(master.fixadoPermanente).toBe(true);
     expect(master.arquivoUrl).toContain(".pdf");
+
+    // Contrato SaaS Guilherme
+    const saas = contratos.find((c) => c.id === "ctr-kytto-gama-saas-002");
+    expect(saas).toBeDefined();
+    expect(saas?.arquivoNome).toBe("Contrato_SaaS_Guilherme_assinado.pdf");
+    expect(saas?.hashSha256).toBe("b79d7c7c498a0f2843b0ce0c4fb2ce94e7c17558c579ac6c6e83cc8e23a7f9e6");
+
+    // Contrato Representação Comercial Guilherme
+    const rep = contratos.find((c) => c.id === "ctr-kytto-gama-rep-003");
+    expect(rep).toBeDefined();
+    expect(rep?.arquivoNome).toBe("Contrato_Representacao_Comercial_Guilherme.pdf");
+    expect(rep?.hashSha256).toBe("fdbc34ce7eb8d1d4cddb91defbe82f94671777fda8bbc02bab792fb2a1b8f1aa");
 
     // Novo contrato assinado
     const novo = armazenarNovoContrato({

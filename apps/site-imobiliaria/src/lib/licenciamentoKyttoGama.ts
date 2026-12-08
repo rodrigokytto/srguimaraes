@@ -299,7 +299,7 @@ export function obterInfoLicencaAtual(): InfoLicencaGama {
     proximoVencimento: "2027-01-10",
     statusAssinatura: "ativo",
     statusFinanceiro: "em_dia",
-    contratosArmazenadosTotal: 1,
+    contratosArmazenadosTotal: 3,
   };
 }
 

@@ -99,6 +99,104 @@ export const CONTRATO_MASTER_PADRAO: ContratoAssinadoKytto = {
     "Instrumento contratual bilateral assinado digitalmente, com guarda física e lógica permanente no cofre Kytto.",
 };
 
+export const CONTRATO_SAAS_GUILHERME: ContratoAssinadoKytto = {
+  id: "ctr-kytto-gama-saas-002",
+  numeroContrato: "CTR-KYTTO-SAAS-2026/002-GHG",
+  titulo: "Contrato de Licenciamento de Uso e Prestação de Serviços de Software na Modalidade SaaS",
+  tipo: "licenciamento_sovereign",
+  tipoNome: "Licenciamento SaaS & Módulos ERP",
+  clienteNome: "Guilherme Henrique Gama de Souza / Gama Patrimonial",
+  clienteCnpj: "52.184.920/0001-00",
+  empresaGestora: "PATRICIA FERRARI PAULINO GONCALVES (Kytto)",
+  gestoraCnpj: "53.338.003/0001-04",
+  dominio: "gamapatrimonial.com.br",
+  dataAssinatura: "2026-11-30",
+  dataAdesao: "2026-12-01",
+  vigencia: "12 meses com renovação automática sucessiva",
+  plano: "Enterprise Sovereign Multi-Módulo (com Anexos I a V)",
+  valorMensalBRL: 2490.0,
+  valorMensalFormatado: "R$ 2.490,00",
+  diaVencimento: 10,
+  proximoVencimento: "2027-01-10",
+  status: "assinado_armazenado",
+  statusNome: "Assinado & Fixado no Cofre",
+  statusAssinatura: "ativo",
+  arquivoNome: "Contrato_SaaS_Guilherme_assinado.pdf",
+  arquivoTamanho: "323 KB",
+  arquivoUrl: "/contratos/Contrato_SaaS_Guilherme_assinado.pdf",
+  hashSha256: "b79d7c7c498a0f2843b0ce0c4fb2ce94e7c17558c579ac6c6e83cc8e23a7f9e6",
+  signatarios: [
+    {
+      nome: "Patricia Ferrari Paulino Goncalves (Titular Kytto)",
+      papel: "Contratada (KYTTO)",
+      assinadoDigitalmente: true,
+      dataHora: "2026-11-30T17:03:19.000Z",
+    },
+    {
+      nome: "Guilherme Henrique Gama de Souza (CPF 731.125.181-87, CRECI 21475)",
+      papel: "Contratante (Gama Patrimonial)",
+      assinadoDigitalmente: true,
+      dataHora: "2026-11-30T17:03:19.000Z",
+    },
+  ],
+  fixadoPermanente: true,
+  armazenadoEm: "2026-11-30T17:30:00.000Z",
+  observacoes:
+    "Contrato bilateral oficial com Anexo I (Descrição dos Serviços), Anexo II (Termo de Aceite e Contratação), Anexo III (SLA), Anexo IV (DPA / Proteção de Dados LGPD) e Anexo V (Plano de Saída e Devolução de Dados).",
+};
+
+export const CONTRATO_REPRESENTACAO_GUILHERME: ContratoAssinadoKytto = {
+  id: "ctr-kytto-gama-rep-003",
+  numeroContrato: "CTR-KYTTO-REP-2026/003-GHG",
+  titulo: "Contrato de Representação Comercial Autônoma",
+  tipo: "prestacao_servicos_software_mensal",
+  tipoNome: "Representação Comercial Autônoma (Lei 4.886/65)",
+  clienteNome: "Guilherme Henrique Gama de Souza",
+  clienteCnpj: "52.184.920/0001-00",
+  empresaGestora: "PATRICIA FERRARI PAULINO GONCALVES (Kytto)",
+  gestoraCnpj: "53.338.003/0001-04",
+  dominio: "gamapatrimonial.com.br",
+  dataAssinatura: "2026-11-30",
+  dataAdesao: "2026-12-01",
+  vigencia: "Prazo indeterminado (Cláusula 10)",
+  plano: "Representação Comercial Soluções Kytto",
+  valorMensalBRL: 0.0,
+  valorMensalFormatado: "Comissionamento Conforme Anexo I",
+  diaVencimento: 15,
+  proximoVencimento: "2027-01-15",
+  status: "assinado_armazenado",
+  statusNome: "Assinado & Fixado no Cofre",
+  statusAssinatura: "ativo",
+  arquivoNome: "Contrato_Representacao_Comercial_Guilherme.pdf",
+  arquivoTamanho: "186 KB",
+  arquivoUrl: "/contratos/Contrato_Representacao_Comercial_Guilherme.pdf",
+  hashSha256: "fdbc34ce7eb8d1d4cddb91defbe82f94671777fda8bbc02bab792fb2a1b8f1aa",
+  signatarios: [
+    {
+      nome: "Patricia Ferrari Paulino Goncalves (Titular Kytto)",
+      papel: "Representada (KYTTO)",
+      assinadoDigitalmente: true,
+      dataHora: "2026-11-30T17:03:19.000Z",
+    },
+    {
+      nome: "Guilherme Henrique Gama de Souza (CPF 731.125.181-87, CRECI 21475)",
+      papel: "Representante Comercial Autônomo",
+      assinadoDigitalmente: true,
+      dataHora: "2026-11-30T17:03:19.000Z",
+    },
+  ],
+  fixadoPermanente: true,
+  armazenadoEm: "2026-11-30T17:30:00.000Z",
+  observacoes:
+    "Regido pela Lei nº 4.886/1965 e Código Civil. Abrange representação comercial autônoma das Soluções Kytto na modalidade SaaS com comissões de implantação e mensalidade.",
+};
+
+export const CONTRATOS_CANONICOS_INICIAIS: ContratoAssinadoKytto[] = [
+  CONTRATO_MASTER_PADRAO,
+  CONTRATO_SAAS_GUILHERME,
+  CONTRATO_REPRESENTACAO_GUILHERME,
+];
+
 const STORAGE_KEY = "kytto_contratos_assinados_gama_v1";
 
 let memoryContratos: ContratoAssinadoKytto[] | null = null;
@@ -122,7 +220,7 @@ function carregarDoStorage(): ContratoAssinadoKytto[] {
     return memoryContratos;
   }
 
-  return [CONTRATO_MASTER_PADRAO];
+  return CONTRATOS_CANONICOS_INICIAIS;
 }
 
 function salvarNoStorage(lista: ContratoAssinadoKytto[]): void {
