@@ -102,6 +102,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     [pixCopiado, setPixCopiado] = useState(false);
 
   const conteudoSecao = useRef<HTMLElement>(null);
+  const versaoSimulacao = useRef(0);
   const [taxasDisponiveis, setTaxasDisponiveis] = useState<TaxaDisponivel[]>([]);
   const [erroTaxas, setErroTaxas] = useState("");
   const [carregandoTaxas, setCarregandoTaxas] = useState(false);
@@ -112,7 +113,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     const c = new AbortController();
     setCarregandoTaxas(true);
     setErroTaxas("");
-    requisicao<TaxaDisponivel[]>("/financiamento/instituicoes", undefined, false, c.signal)
+    requisicao<TaxaDisponivel[]>(`/financiamento/instituicoes?tentativa=${tentativaTaxas}`, undefined, false, c.signal)
       .then(setTaxasDisponiveis)
       .catch((e) => {
         if (!c.signal.aborted) setErroTaxas(e.message);
@@ -2173,6 +2174,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                     </p>
                     <div
                       onChange={() => {
+                        versaoSimulacao.current++;
                         setCenarios([]);
                         setIndisponiveis([]);
                         setBase(null);
@@ -2243,6 +2245,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                           setIndisponiveis([]);
                           if (carregandoTaxas || erroTaxas || !taxasDisponiveis.length)
                             throw new Error("Aguarde as taxas disponíveis ou tente carregá-las novamente.");
+                          const versao = ++versaoSimulacao.current;
                           const resultado = await requisicao<{
                             cenarios: Cenario[];
                             indisponiveis: { instituicao: string; motivo: string }[];
@@ -2251,6 +2254,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                             banco: f.get("banco"),
                             linha: f.get("linha"),
                           });
+                          if (versao !== versaoSimulacao.current) return;
                           setCenarios(resultado.cenarios);
                           setIndisponiveis(resultado.indisponiveis);
                           setBase(b);
