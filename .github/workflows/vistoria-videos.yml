@@ -2,15 +2,15 @@ name: Vistorias em vídeo
 on:
   pull_request:
     paths:
-      - 'apps/api/src/vistoria-videos.ts'
-      - 'apps/api/src/imobiliaria-operacao*'
-      - 'apps/site-imobiliaria/src/components/VideosVistoria.tsx'
-      - 'apps/site-imobiliaria/src/portal/PainelVistoriasCliente.tsx'
-      - 'apps/site-imobiliaria/src/plataforma/VistoriaImoveisApp.tsx'
-      - 'apps/site-imobiliaria/src/components/ModalVistoriaImovel.tsx'
-      - 'e2e/portal/vistoria-videos.spec.ts'
-      - 'playwright.portal.config.ts'
-      - '.github/workflows/vistoria-videos.yml'
+      - "apps/api/src/vistoria-videos.ts"
+      - "apps/api/src/imobiliaria-operacao*"
+      - "apps/site-imobiliaria/src/components/VideosVistoria.tsx"
+      - "apps/site-imobiliaria/src/portal/PainelVistoriasCliente.tsx"
+      - "apps/site-imobiliaria/src/plataforma/VistoriaImoveisApp.tsx"
+      - "apps/site-imobiliaria/src/components/ModalVistoriaImovel.tsx"
+      - "e2e/portal/vistoria-videos.spec.ts"
+      - "playwright.portal.config.ts"
+      - ".github/workflows/vistoria-videos.yml"
 permissions:
   contents: read
 concurrency:
@@ -22,7 +22,7 @@ jobs:
     timeout-minutes: 15
     env:
       NODE_OPTIONS: --max-old-space-size=4096
-      E2E_PORTAL_WEBKIT: '1'
+      E2E_PORTAL_WEBKIT: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413
