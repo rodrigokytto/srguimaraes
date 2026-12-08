@@ -84,7 +84,19 @@ test("cliente autenticado envia documento privado ao próprio dossiê e acompanh
       ({ token, expiraEm }) => sessionStorage.setItem("painel-token", JSON.stringify({ token, expiraEm })),
       sessaoEquipe,
     );
+    const respostaFila = mesa.waitForResponse((r) => r.url().includes("/api/gestao-portal/credito/fila-unificada?"));
+    const respostaResumo = mesa.waitForResponse((r) => r.url().includes("/api/gestao-portal/resumo?"));
     await mesa.goto("/plataforma/credito");
+    const filaHttp = await respostaFila;
+    expect(filaHttp.ok(), await filaHttp.text()).toBeTruthy();
+    expect((await filaHttp.json()).entradas).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: (await proposta.json()).id })]),
+    );
+    const resumoHttp = await respostaResumo;
+    expect(resumoHttp.ok(), await resumoHttp.text()).toBeTruthy();
+    expect((await resumoHttp.json()).propostas).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: (await proposta.json()).id, situacao: "solicitada" })]),
+    );
     const fila = mesa.getByRole("region", { name: "Fila unificada de crédito" });
     await fila
       .getByRole("article")

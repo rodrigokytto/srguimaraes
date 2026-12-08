@@ -90,7 +90,12 @@ jobs:
       - name: Jornada do cliente em computador, Android, iPhone e iPad
         env:
           E2E_PORTAL_WEBKIT: "1"
-        run: pnpm e2e:portal cliente.spec.ts
+        run: |
+          status=0
+          for projeto in portal-desktop portal-celular portal-iphone portal-ipad; do
+            pnpm e2e:portal cliente.spec.ts --project="$projeto" || status=1
+          done
+          exit "$status"
       - name: Ponta a ponta do site
         if: ${{ !cancelled() && steps.navegadores.outcome == 'success' }}
         run: pnpm e2e
@@ -266,7 +271,11 @@ jobs:
           retention-days: 7
 
   cliente-financiamento:
-    name: Cliente · financiamento e atalhos
+    name: Cliente · financiamento e atalhos (${{ matrix.projeto }})
+    strategy:
+      fail-fast: false
+      matrix:
+        projeto: [portal-desktop, portal-celular, portal-iphone, portal-ipad]
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -284,10 +293,11 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium webkit
       - name: Regressão da API de financiamento do cliente
         run: pnpm --filter @plataforma/api exec vitest run src/portal.test.ts -t 'financiamento do cliente com taxas cadastradas' --maxWorkers=1
-      - run: pnpm e2e:portal cliente.spec.ts
+      # Cada formato inicia sua própria API, sem acumular tentativas de login dos demais.
+      - run: pnpm e2e:portal cliente.spec.ts --project=${{ matrix.projeto }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: failure()
         with:
-          name: cliente-financiamento-atalhos
+          name: cliente-financiamento-atalhos-${{ matrix.projeto }}
           path: test-results/
           retention-days: 7
