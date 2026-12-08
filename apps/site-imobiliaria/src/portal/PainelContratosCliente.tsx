@@ -1,4 +1,5 @@
-import { Clock, ShieldCheck } from "lucide-react";
+import { Clock, Download, FileCheck2, ShieldCheck } from "lucide-react";
+import { listarContratosArmazenados } from "../lib/contratosArmazenamentoKytto";
 import { dia, type PainelCliente } from "./api";
 
 type Props = Partial<Pick<PainelCliente, "contratos" | "documentos">>;
@@ -12,11 +13,100 @@ function dataExibida(valor: unknown): string | null {
 export function PainelContratosCliente({ contratos, documentos }: Props) {
   const contratosDisponiveis = Array.isArray(contratos) ? contratos.filter((c) => typeof c?.id === "string") : [];
   const documentosDisponiveis = Array.isArray(documentos) ? documentos.filter((d) => typeof d?.id === "string") : [];
+  const contratosArmazenados = listarContratosArmazenados();
 
   return (
     <section className="portal-card">
       <h2>Seus contratos e documentos</h2>
       <p>Consulte os contratos e PDFs disponibilizados pela equipe.</p>
+
+      {/* CONTRATOS ASSINADOS FIXADOS NO COFRE DIGITAL KYTTO */}
+      <div
+        style={{
+          marginBottom: "20px",
+          padding: "16px 18px",
+          background: "#f0fdf4",
+          border: "1px solid #bbf7d0",
+          borderRadius: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "8px" }}>
+          <FileCheck2 size={20} color="#16a34a" />
+          <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#166534" }}>
+            Contratos Assinados em Cofre Digital Permanente (MP 2.200-2/2001 & Lei 14.063/2020)
+          </h3>
+        </div>
+        <p style={{ margin: "0 0 12px", fontSize: "12px", color: "#15803d" }}>
+          Documentos com assinatura eletrônica avançada, hash SHA-256 de não-repúdio e custódia digital auditada.
+        </p>
+
+        <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
+          {contratosArmazenados.map((c) => (
+            <div
+              key={c.id}
+              style={{
+                background: "#ffffff",
+                border: "1px solid #dcfce7",
+                borderRadius: "8px",
+                padding: "12px 14px",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
+                  <span style={{ fontSize: "11px", fontWeight: 800, color: "#64748b" }}>{c.numeroContrato}</span>
+                  <strong style={{ fontSize: "13px", color: "#0f172a" }}>{c.titulo}</strong>
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      fontWeight: 700,
+                      background: "#dcfce7",
+                      color: "#166534",
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    Assinado
+                  </span>
+                </div>
+                <div style={{ fontSize: "11px", color: "#64748b", marginTop: "3px" }}>
+                  Vigência: {c.vigencia} · Valor: {c.valorMensalFormatado} · Signatários:{" "}
+                  {c.signatarios.map((s) => s.nome).join(", ")}
+                </div>
+                <div style={{ fontSize: "10px", fontFamily: "monospace", color: "#475569", marginTop: "2px" }}>
+                  SHA-256: {c.hashSha256.slice(0, 32)}...
+                </div>
+              </div>
+
+              <a
+                href={c.arquivoUrl}
+                download={c.arquivoNome}
+                target="_blank"
+                rel="noreferrer"
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  padding: "6px 12px",
+                  background: "#166534",
+                  color: "#ffffff",
+                  borderRadius: "6px",
+                  fontSize: "11px",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                }}
+              >
+                <Download size={13} /> Baixar PDF
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+
       {contratosDisponiveis.map((contrato) => {
         const inicio = dataExibida(contrato.inicio);
         const fim = dataExibida(contrato.fim);

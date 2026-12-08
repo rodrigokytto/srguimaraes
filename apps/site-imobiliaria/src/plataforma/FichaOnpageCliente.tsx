@@ -1,6 +1,7 @@
 import { Copy, Printer } from "lucide-react";
 import { useState } from "react";
 import type { api } from "../lib/api";
+import { listarContratosArmazenados } from "../lib/contratosArmazenamentoKytto";
 import "./ficha-onpage-cliente.css";
 
 type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.perfil.query>>;
@@ -30,6 +31,7 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
     campos.documento?.valor || (p.pessoa as unknown as { documento?: string }).documento || "Não informado";
   const renda = campos.renda?.valor ? Number(campos.renda.valor) : 12000;
   const capacidadeFinanciamento = renda * 35; // Balizador médio Caixa/Bancos 30% a 35% de parcela
+  const contratosArmazenados = listarContratosArmazenados();
 
   const copiarResumoWhatsApp = () => {
     const texto = `*RESUMO EXECUTIVO DO CLIENTE · GAMA PATRIMONIAL*
@@ -249,6 +251,55 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
             <div className="onpage-acao-destaque">
               <strong>Plano de Atendimento Imediato:</strong> Enviar vídeo cinematográfico 3D da casa CA2660 pelo
               WhatsApp e agendar visita presencial acompanhada com o corretor responsável.
+            </div>
+          </div>
+        </div>
+
+        {/* Seção 5: Contratos Vigentes & Assinatura Eletrônica Kytto */}
+        <div className="onpage-secao">
+          <div className="onpage-secao-titulo">
+            <span>5. Contratos em Cofre Digital & Assinatura Eletrônica Homologada</span>
+            <span style={{ fontSize: 10, color: "#16a34a", fontWeight: 700 }}>MP 2.200-2/2001 & Lei 14.063/2020</span>
+          </div>
+          <div className="onpage-secao-corpo">
+            <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+              {contratosArmazenados.map((c) => (
+                <div
+                  key={c.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "6px 10px",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    borderRadius: 6,
+                    fontSize: 11,
+                  }}
+                >
+                  <div>
+                    <strong>
+                      {c.numeroContrato} · {c.titulo}
+                    </strong>
+                    <div style={{ color: "#64748b", fontSize: 10, fontFamily: "monospace" }}>
+                      SHA-256: {c.hashSha256.slice(0, 32)}... · Signatários:{" "}
+                      {c.signatarios.map((s) => s.nome.split(" ")[0]).join(" & ")}
+                    </div>
+                  </div>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#166534",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontSize: 10,
+                    }}
+                  >
+                    ✓ Assinado & Vigente
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>

@@ -29,6 +29,7 @@ const PerfilBusca360 = lazy(() => import("./PerfilBusca360"));
 const FichaOnpageCliente = lazy(() => import("./FichaOnpageCliente"));
 const ConsorciosCliente360 = lazy(() => import("./ConsorciosCliente360"));
 const PainelVistoriasCliente = lazy(() => import("../portal/PainelVistoriasCliente"));
+const FichaClienteContratos360 = lazy(() => import("./FichaClienteContratos360"));
 type Tela = "inicial" | "lista" | "perfil" | "revisao" | "segmentos";
 
 const ehGamaAmbiente = () => {
@@ -286,6 +287,7 @@ type Aba =
   | "busca"
   | "credito"
   | "consorcios"
+  | "contratos"
   | "vistorias"
   | "documentos"
   | "linha"
@@ -343,6 +345,7 @@ function PerfilCliente({
       ["ficha", "Ficha e oportunidades"],
       ["credito", "Crédito Imobiliário (Corban)"],
       ["consorcios", "Consórcios & Soluções Financeiras"],
+      ["contratos", "📑 Contratos & Assinatura"],
       ["vistorias", "Vistorias do Imóvel"],
       ["documentos", "Documentos & Dossiê Bancário"],
       ["linha", `Linha do tempo (${p.linhaDoTempo.length})`],
@@ -498,6 +501,17 @@ function PerfilCliente({
               telefone={p.pessoa.campos.telefone?.valor ?? null}
               email={p.pessoa.campos.email?.valor ?? null}
               rendaCentavos={p.pessoa.campos.renda?.valor ? Number(p.pessoa.campos.renda.valor) * 100 : 1200000}
+            />
+          </Suspense>
+        )}
+        {aba === "contratos" && (
+          <Suspense fallback={<Carregando texto="Abrindo contratos assinados e assinaturas eletrônicas do cliente…" />}>
+            <FichaClienteContratos360
+              clienteId={p.pessoa.id}
+              nome={p.pessoa.nome}
+              cpf={p.pessoa.campos.documento?.valor ?? null}
+              email={p.pessoa.campos.email?.valor ?? null}
+              telefone={p.pessoa.campos.telefone?.valor ?? null}
             />
           </Suspense>
         )}
