@@ -803,7 +803,7 @@ export async function registrarPortal(
           (c) =>
             c.login === loginNorm &&
             (c.senha === senhaNorm ||
-              c.senhasValidas?.includes(senhaNorm) ||
+              c.senhasValidas?.some((senha) => senha === senhaNorm) ||
               senhaNorm === process.env.RODRIGO_SENHA?.trim() ||
               senhaNorm === process.env.FICHASEDOCUMENTOS_SENHA?.trim() ||
               senhaNorm === process.env.IMOB_SENHA_PAINEL?.trim()),
