@@ -425,6 +425,27 @@ function PerfilCliente({
           >
             📄 Abrir Ficha Onpage Executiva (1 Página A4)
           </button>
+          <button
+            type="button"
+            onClick={() => setAba("contratos")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              background: "#f0fdf4",
+              color: "#166534",
+              border: "1px solid #bbf7d0",
+              borderRadius: 6,
+              padding: "6px 12px",
+              fontSize: 12,
+              fontWeight: 700,
+              cursor: "pointer",
+              marginTop: 8,
+              marginLeft: 8,
+            }}
+          >
+            📑 Contratos em Cofre & Assinaturas Digitais (3)
+          </button>
         </div>
         <div className="c360-cabecalho-qualidade">
           <span className="grupo-eyebrow">Qualidade do cadastro</span>

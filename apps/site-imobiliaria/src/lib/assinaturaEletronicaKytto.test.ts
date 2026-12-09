@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  assinarContratoEletronicamente,
   gerarOtp,
   listarCertificadosAssinatura,
   obterCertificadoAssinatura,
@@ -44,6 +45,9 @@ describe("Cofre Permanente de Contratos Kytto x Gama Patrimonial", () => {
       "0000000000000000000000000000000000000000000000000000000000000000",
     );
     expect(adulterado).toBe(false);
+
+    const inexistente = verificarIntegridadeContrato("contrato-inexistente", "abc1234");
+    expect(inexistente).toBe(false);
   });
 });
 
@@ -65,7 +69,7 @@ describe("Motor de Assinatura Eletrônica Kytto (MP 2.200-2/2001 & Lei 14.063/20
     expect(certSaas?.signatarios.some((s) => s.nome.includes("Patricia"))).toBe(true);
   });
 
-  it("deve registrar nova assinatura eletrônica com trilha de auditoria e rubrica manuscrita", () => {
+  it("deve registrar nova assinatura eletrônica síncrona com trilha de auditoria", () => {
     const cert = registrarAssinaturaEletronica({
       contratoId: "ctr-kytto-gama-2026-001",
       signatario: {
@@ -88,6 +92,31 @@ describe("Motor de Assinatura Eletrônica Kytto (MP 2.200-2/2001 & Lei 14.063/20
     expect(cert.contratoId).toBe("ctr-kytto-gama-2026-001");
     expect(cert.protocolo).toMatch(/^KYTTO-AUTH-/);
     expect(cert.signatarios.length).toBeGreaterThanOrEqual(1);
+    expect(cert.status).toBe("assinado_valido");
+  });
+
+  it("deve executar assinarContratoEletronicamente assíncrono com hashing de evidências", async () => {
+    const cert = await assinarContratoEletronicamente({
+      contratoId: "ctr-kytto-gama-saas-002",
+      tituloContrato: "Contrato de Licenciamento de Uso e Prestação de Serviços de Software SaaS",
+      numeroContrato: "CTR-KYTTO-SAAS-2026/002-GHG",
+      hashDocumentoOriginal: "b79d7c7c498a0f2843b0ce0c4fb2ce94e7c17558c579ac6c6e83cc8e23a7f9e6",
+      signatario: {
+        nome: "Guilherme Henrique Gama de Souza",
+        cpfCnpj: "731.125.181-87",
+        email: "contato@gamapatrimonial.com.br",
+        telefone: "(65) 99988-1200",
+        papel: "Contratante Licenciado",
+      },
+      tipoAssinatura: "rubrica_manuscrita",
+      rubricaBase64:
+        "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
+    });
+
+    expect(cert).toBeDefined();
+    expect(cert.protocolo).toMatch(/^KYTTO-SIGN-/);
+    expect(cert.hashDocumentoOriginalSha256).toBe("b79d7c7c498a0f2843b0ce0c4fb2ce94e7c17558c579ac6c6e83cc8e23a7f9e6");
+    expect(cert.hashEvidenciasSha256.length).toBe(64);
     expect(cert.status).toBe("assinado_valido");
   });
 });

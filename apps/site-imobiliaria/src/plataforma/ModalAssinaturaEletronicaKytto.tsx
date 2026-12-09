@@ -369,6 +369,23 @@ export default function ModalAssinaturaEletronicaKytto({
                       Data/Hora: <strong>{s.assinadoEm}</strong> · IP: <strong>{s.ipOrigem}</strong>
                       {s.geolocalizacao && ` · Local: ${s.geolocalizacao}`}
                     </div>
+
+                    {s.rubricaBase64 && (
+                      <div style={{ marginTop: 6, display: "flex", alignItems: "center", gap: 10 }}>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>Rubrica Digitalizada:</span>
+                        <img
+                          src={s.rubricaBase64}
+                          alt="Rubrica Manuscrita"
+                          style={{
+                            maxHeight: 36,
+                            border: "1px solid #cbd5e1",
+                            borderRadius: 4,
+                            background: "#ffffff",
+                            padding: 2,
+                          }}
+                        />
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
