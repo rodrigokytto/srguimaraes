@@ -5,6 +5,7 @@ import {
   Copy,
   DollarSign,
   Download,
+  Eye,
   FileCheck2,
   FileSearch,
   Lock,
@@ -15,6 +16,7 @@ import { useState } from "react";
 import { obterCertificadoAssinatura, verificarIntegridadeContrato } from "../lib/assinaturaEletronicaKytto";
 import { type ContratoAssinadoKytto, listarContratosArmazenados } from "../lib/contratosArmazenamentoKytto";
 import ModalAssinaturaEletronicaKytto from "./ModalAssinaturaEletronicaKytto";
+import ModalVisualizadorContratoPdf from "./ModalVisualizadorContratoPdf";
 import VerificadorAssinaturaKytto from "./VerificadorAssinaturaKytto";
 
 interface FichaClienteContratos360Props {
@@ -39,6 +41,7 @@ export default function FichaClienteContratos360({
   const [filtroTipo, setFiltroTipo] = useState<string>("todos");
   const [modalValidadorAberto, setModalValidadorAberto] = useState(false);
   const [verificadosStatus, setVerificadosStatus] = useState<Record<string, boolean>>({});
+  const [contratoVisualizarPdf, setContratoVisualizarPdf] = useState<ContratoAssinadoKytto | null>(null);
 
   const abrirModalAssinatura = (c: ContratoAssinadoKytto) => {
     setContratoSelecionado(c);
@@ -447,6 +450,27 @@ export default function FichaClienteContratos360({
 
                   {/* AÇÕES */}
                   <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 200 }}>
+                    <button
+                      type="button"
+                      onClick={() => setContratoVisualizarPdf(c)}
+                      style={{
+                        display: "inline-flex",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        gap: 6,
+                        padding: "8px 14px",
+                        borderRadius: 6,
+                        background: "#0369a1",
+                        color: "#ffffff",
+                        border: "none",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Eye size={14} /> Visualizar Contrato na Tela
+                    </button>
+
                     <a
                       href={c.arquivoUrl}
                       download={c.arquivoNome}
@@ -556,6 +580,15 @@ export default function FichaClienteContratos360({
           onAssinaturaConcluida={() => {
             setContratos(listarContratosArmazenados());
           }}
+        />
+      )}
+
+      {/* MODAL DE VISUALIZAÇÃO DE CONTRATO EM PDF */}
+      {contratoVisualizarPdf && (
+        <ModalVisualizadorContratoPdf
+          contrato={contratoVisualizarPdf}
+          aberto={!!contratoVisualizarPdf}
+          onFechar={() => setContratoVisualizarPdf(null)}
         />
       )}
     </div>
