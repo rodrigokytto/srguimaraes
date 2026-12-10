@@ -167,6 +167,14 @@ const PainelIaImobiliaria = lazy(() => import("./plataforma/PainelIaImobiliaria"
 const Consorcios = lazy(() => import("./pages/Consorcios"));
 const PainelConsorciosSite = lazy(() => import("./plataforma/PainelConsorciosSite"));
 
+function RotaConsorcios({ gestao = false }: { gestao?: boolean }) {
+  const site = useSite();
+  if (!ehGamaPatrimonial(site)) {
+    return <Navigate to={gestao ? "/plataforma/corban" : "/financiamento"} replace />;
+  }
+  return gestao ? <PainelConsorciosSite /> : <Consorcios />;
+}
+
 const espera = <span className="girando" aria-busy="true" />;
 
 function SitePublico() {
@@ -614,7 +622,7 @@ export function App() {
           path="consorcios"
           element={
             <Suspense fallback={espera}>
-              <PainelConsorciosSite />
+              <RotaConsorcios gestao />
             </Suspense>
           }
         />
@@ -1556,7 +1564,7 @@ export function App() {
           path="consorcios"
           element={
             <Suspense fallback={espera}>
-              <Consorcios />
+              <RotaConsorcios />
             </Suspense>
           }
         />

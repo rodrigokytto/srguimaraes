@@ -27,7 +27,15 @@ jobs:
           echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
           tar xzf gitleaks.tgz gitleaks
       - name: Procura segredos no histórico
-        run: ./gitleaks git --redact --no-banner --exit-code 1 .
+        run: |
+          relatorio="$(mktemp)"
+          trap 'rm -f "$relatorio"' EXIT
+          resultado=0
+          ./gitleaks git --redact=100 --no-banner --exit-code 1 --report-format json --report-path "$relatorio" . || resultado=$?
+          if [ "$resultado" -ne 0 ] && [ -s "$relatorio" ]; then
+            jq -c '.[] | {RuleID, File, StartLine, Commit}' "$relatorio"
+          fi
+          exit "$resultado"
 
   licencas:
     name: Licenças das dependências

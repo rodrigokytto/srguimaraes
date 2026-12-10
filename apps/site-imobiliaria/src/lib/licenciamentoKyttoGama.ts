@@ -140,7 +140,9 @@ export function decodificarPayloadLicenca(chave: string): LicencaKyttoPayload | 
   if (partes.length !== 3) {
     return null;
   }
-  const raw = decodificarBase64Url(partes[1]);
+  const payload = partes[1];
+  if (!payload) return null;
+  const raw = decodificarBase64Url(payload);
   if (!raw) return null;
   try {
     return JSON.parse(raw) as LicencaKyttoPayload;

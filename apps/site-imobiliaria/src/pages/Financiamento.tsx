@@ -4,7 +4,7 @@ import { FormularioPedido } from "../components/FormularioPedido";
 import { Simulador } from "../components/Simulador";
 import { SimuladorConsorcio } from "../components/SimuladorConsorcio";
 import type { Entradas, Saidas } from "../lib/api";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
 const DOCUMENTOS = [
@@ -17,6 +17,7 @@ const DOCUMENTOS = [
 
 export function Financiamento() {
   const site = useSite();
+  const ofereceConsorcio = ehGamaPatrimonial(site);
   useSeo({
     titulo: `Simular financiamento · ${site.marca.nomeCurto}`,
     descricao: "Simule a parcela do financiamento imobiliário pelo SAC ou Price e veja a renda necessária.",
@@ -48,52 +49,53 @@ export function Financiamento() {
             marginBottom: "8px",
           }}
         >
-          <span>🏦 Mensageiro Oficial dos Principais Bancos & Gama Corban</span>
+          <span>🏦 Mensageiro Oficial dos Principais Bancos & {site.marca.nomeCurto}</span>
         </div>
         <h1>Simulador Multi-Bancos & Financiamento Imobiliário</h1>
         <p>
-          A {site.marca.nomeCurto} oferece duas modalidades completas para conquista do seu patrimônio: Financiamento
-          Bancário Tradicional multi-bancos e Consórcio Patrimonial com zero juros bancários e 10 administradoras
-          autorizadas pelo BACEN.
+          {ofereceConsorcio
+            ? "Compare financiamento bancário e consórcio patrimonial."
+            : "Compare cenários de financiamento bancário e estime a entrada, a prestação e a renda necessária."}
         </p>
 
-        {/* SELETOR DUAL: FINANCIAMENTO VS CONSÓRCIO */}
-        <div style={{ display: "flex", gap: "12px", marginTop: "20px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={() => setModoCredito("financiamento")}
-            style={{
-              padding: "12px 20px",
-              borderRadius: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
-              background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
-              color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
-              cursor: "pointer",
-            }}
-          >
-            🏦 Financiamento Bancário Tradicional (SAC/PRICE)
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoCredito("consorcio")}
-            style={{
-              padding: "12px 20px",
-              borderRadius: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              border: modoCredito === "consorcio" ? "2px solid #059669" : "1px solid #cbd5e1",
-              background: modoCredito === "consorcio" ? "#d1fae5" : "#ffffff",
-              color: modoCredito === "consorcio" ? "#065f46" : "#475569",
-              cursor: "pointer",
-            }}
-          >
-            ✨ Consórcio Patrimonial (Zero Juros · Até 30% Lance Embutido)
-          </button>
-        </div>
+        {ofereceConsorcio && (
+          <div style={{ display: "flex", gap: "12px", marginTop: "20px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setModoCredito("financiamento")}
+              style={{
+                padding: "12px 20px",
+                borderRadius: "10px",
+                fontWeight: 700,
+                fontSize: "14px",
+                border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
+                color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
+                cursor: "pointer",
+              }}
+            >
+              🏦 Financiamento Bancário Tradicional (SAC/PRICE)
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoCredito("consorcio")}
+              style={{
+                padding: "12px 20px",
+                borderRadius: "10px",
+                fontWeight: 700,
+                fontSize: "14px",
+                border: modoCredito === "consorcio" ? "2px solid #059669" : "1px solid #cbd5e1",
+                background: modoCredito === "consorcio" ? "#d1fae5" : "#ffffff",
+                color: modoCredito === "consorcio" ? "#065f46" : "#475569",
+                cursor: "pointer",
+              }}
+            >
+              ✨ Consórcio Patrimonial (Zero Juros · Até 30% Lance Embutido)
+            </button>
+          </div>
+        )}
       </div>
-      {modoCredito === "consorcio" ? (
+      {ofereceConsorcio && modoCredito === "consorcio" ? (
         <div style={{ marginTop: "12px" }}>
           <SimuladorConsorcio />
           <div style={{ marginTop: "24px", textAlign: "center" }}>

@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   BarChart3,
   Building2,
   Camera,
@@ -43,7 +44,7 @@ import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
 import { obterInfoLicencaAtual } from "../lib/licenciamentoKyttoGama";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import {
   type AgendamentoOsResolve,
   type AssinaturaClub,
@@ -354,21 +355,11 @@ export default function ErpKyttoMultiModulo() {
   const location = useLocation();
   const eRotaResolve = location.pathname.includes("/resolve");
   const site = useSite();
-  const isGama =
-    site?.chave === "domus" ||
-    site?.chave === "gama" ||
-    site?.marca?.nome?.toLowerCase().includes("gama") ||
-    site?.marca?.nomeCurto?.toLowerCase().includes("gama") ||
-    SITE.includes("gama") ||
-    SITE.includes("domus") ||
-    (typeof window !== "undefined" &&
-      (window.location.hostname.includes("gama") ||
-        window.location.hostname.includes("domus") ||
-        window.location.pathname.startsWith("/plataforma/erp")));
+  const isGama = ehGamaPatrimonial(site);
   const [searchParams, setSearchParams] = useSearchParams();
   const [licencaKytto] = useState(() => obterInfoLicencaAtual());
   const areaUrl = (searchParams.get("area") as AreaErp) || (eRotaResolve ? "resolve_servicos" : "visao_geral");
-  const [areaAtiva, setAreaAtiva] = useState<AreaErp>(areaUrl);
+  const [areaAtiva, setAreaAtiva] = useState<AreaErp>(!isGama && areaUrl === "consorcios" ? "visao_geral" : areaUrl);
   const [subAba, setSubAba] = useState<string>(
     searchParams.get("tab") || searchParams.get("subAba") || (eRotaResolve ? "operacao_dia" : "dashboard_hoje"),
   );
@@ -1193,7 +1184,8 @@ export default function ErpKyttoMultiModulo() {
     }
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
-      if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras") norm = "consorcios";
+      if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras")
+        norm = isGama ? "consorcios" : "visao_geral";
       else if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao" || r === "controladoria_bi")
         norm = "gestao";
       else if (r === "fechamento" || r === "fechamento_diario" || r === "caixa") norm = "fechamento_diario";
@@ -1329,7 +1321,7 @@ export default function ErpKyttoMultiModulo() {
         };
       });
     }
-  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario]);
+  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario, isGama]);
 
   // Sincronização inicial com o backend da Torre de Despacho (/api/erp/resolve/quadro-dia)
   useEffect(() => {
@@ -1660,7 +1652,7 @@ export default function ErpKyttoMultiModulo() {
           style={{
             background: licencaKytto.status === "expirada" ? "#fee2e2" : "#fef3c7",
             color: licencaKytto.status === "expirada" ? "#991b1b" : "#92400e",
-            borderBottom: "1px solid " + (licencaKytto.status === "expirada" ? "#fca5a5" : "#fde68a"),
+            borderBottom: `1px solid ${licencaKytto.status === "expirada" ? "#fca5a5" : "#fde68a"}`,
             padding: "10px 24px",
             display: "flex",
             justifyContent: "space-between",
@@ -2321,7 +2313,7 @@ export default function ErpKyttoMultiModulo() {
             </span>
             <span style={{ color: "#cbd5e1" }}>/</span>
             <span style={{ fontWeight: 700, color: "#334155" }}>
-              {areaAtiva === "consorcios" && "Consórcios & Soluções Financeiras"}
+              {isGama && areaAtiva === "consorcios" && "Consórcios & Soluções Financeiras"}
               {areaAtiva === "fiscal" && "Fiscal & Tributário MT"}
               {areaAtiva === "visao_geral" && (isGama ? "Visão Geral & Negócios" : "Visão Geral & Hoje")}
               {areaAtiva === "resolve_servicos" &&
@@ -2342,7 +2334,8 @@ export default function ErpKyttoMultiModulo() {
 
           {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {areaAtiva === "consorcios" &&
+            {isGama &&
+              areaAtiva === "consorcios" &&
               [
                 { id: "geral", label: "Mesa de Consórcios & Leads" },
                 { id: "administradoras", label: "10 Administradoras BACEN" },
@@ -3515,7 +3508,7 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA CONSÓRCIOS & SOLUÇÕES FINANCEIRAS (GAMA PATRIMONIAL) */}
           {/* ========================================================================= */}
-          {areaAtiva === "consorcios" && (
+          {isGama && areaAtiva === "consorcios" && (
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <PainelConsorciosSite />
             </div>
@@ -5799,7 +5792,10 @@ export default function ErpKyttoMultiModulo() {
           {/* ========================================================================= */}
           {/* ABA 8: ADMINISTRAÇÃO & GOVERNANÇA MULTI-TENANT */}
           {/* ========================================================================= */}
-          {areaAtiva === "admin_plataforma" && subAba !== "conciliacao_bancaria" && (
+          {!isGama && areaAtiva === "admin_plataforma" && subAba !== "conciliacao_bancaria" && (
+            <p role="status">Consulte as empresas e permissões nos cadastros da plataforma.</p>
+          )}
+          {isGama && areaAtiva === "admin_plataforma" && subAba !== "conciliacao_bancaria" && (
             <PainelAdminGovernancaErpKytto
               subAbaAtiva={subAba}
               onMudarSubAba={(novaSubAba) => {
@@ -5827,7 +5823,10 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "patrimonio_ativos" && subAba === "frotas_oficina" && (
             <PainelFrotasOficinaErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
-          {areaAtiva === "patrimonio_ativos" && subAba !== "frotas_oficina" && (
+          {!isGama && areaAtiva === "patrimonio_ativos" && subAba !== "frotas_oficina" && (
+            <p role="status">O painel de ativos ainda não está configurado para esta empresa.</p>
+          )}
+          {isGama && areaAtiva === "patrimonio_ativos" && subAba !== "frotas_oficina" && (
             <PainelPatrimonioAtivosErpKytto
               empresaAtivaId={empresaSelecionada}
               subAbaAtiva={subAba}

@@ -107,7 +107,7 @@ export const CONTRATO_SAAS_GUILHERME: ContratoAssinadoKytto = {
   tipoNome: "Licenciamento SaaS & Módulos ERP",
   clienteNome: "Guilherme Henrique Gama de Souza / Gama Patrimonial",
   clienteCnpj: "52.184.920/0001-00",
-  empresaGestora: "PATRICIA FERRARI PAULINO GONCALVES (Kytto)",
+  empresaGestora: "Kytto Sistemas",
   gestoraCnpj: "53.338.003/0001-04",
   dominio: "gamapatrimonial.com.br",
   dataAssinatura: "2026-11-30",
@@ -127,7 +127,7 @@ export const CONTRATO_SAAS_GUILHERME: ContratoAssinadoKytto = {
   hashSha256: "b79d7c7c498a0f2843b0ce0c4fb2ce94e7c17558c579ac6c6e83cc8e23a7f9e6",
   signatarios: [
     {
-      nome: "Patricia Ferrari Paulino Goncalves (Titular Kytto)",
+      nome: "Identificação reservada",
       papel: "Contratada (KYTTO)",
       assinadoDigitalmente: true,
       dataHora: "2026-11-30T17:03:19.000Z",
@@ -153,7 +153,7 @@ export const CONTRATO_REPRESENTACAO_GUILHERME: ContratoAssinadoKytto = {
   tipoNome: "Representação Comercial Autônoma (Lei 4.886/65)",
   clienteNome: "Guilherme Henrique Gama de Souza",
   clienteCnpj: "52.184.920/0001-00",
-  empresaGestora: "PATRICIA FERRARI PAULINO GONCALVES (Kytto)",
+  empresaGestora: "Kytto Sistemas",
   gestoraCnpj: "53.338.003/0001-04",
   dominio: "gamapatrimonial.com.br",
   dataAssinatura: "2026-11-30",
@@ -173,7 +173,7 @@ export const CONTRATO_REPRESENTACAO_GUILHERME: ContratoAssinadoKytto = {
   hashSha256: "fdbc34ce7eb8d1d4cddb91defbe82f94671777fda8bbc02bab792fb2a1b8f1aa",
   signatarios: [
     {
-      nome: "Patricia Ferrari Paulino Goncalves (Titular Kytto)",
+      nome: "Identificação reservada",
       papel: "Representada (KYTTO)",
       assinadoDigitalmente: true,
       dataHora: "2026-11-30T17:03:19.000Z",
@@ -293,7 +293,7 @@ export function armazenarNovoContrato(
     empresaGestora: "KYTTO — SISTEMAS INTELIGENTES LTDA.",
     gestoraCnpj: "00.000.000/0001-99",
     dominio: "gamapatrimonial.com.br",
-    dataAssinatura: dados.dataAssinatura || new Date().toISOString().split("T")[0],
+    dataAssinatura: dados.dataAssinatura || new Date().toISOString().slice(0, 10),
     dataAdesao: dados.dataAdesao || "2026-12-01",
     vigencia: dados.vigencia || "Mensal com renovação automática",
     plano: dados.plano || "Enterprise Sovereign Mensal",

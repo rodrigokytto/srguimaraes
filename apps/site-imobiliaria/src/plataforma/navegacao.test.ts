@@ -233,13 +233,8 @@ describe("permissões e entrada", () => {
   });
 
   it("módulo desligado na instalação esconde as telas dele", () => {
-    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] });
-    expect(menu.modulos.map((m) => m.label)).toEqual([
-      "Imobiliária",
-      "Consórcios",
-      "Relacionamento",
-      "Administração e TI",
-    ]);
+    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] }, "casanova");
+    expect(menu.modulos.map((m) => m.label)).toEqual(["Imobiliária", "Relacionamento", "Administração e TI"]);
   });
 
   it("na Gama Patrimonial (domus) os módulos Ótica, Construtora e Resolve são removidos", () => {
@@ -289,10 +284,9 @@ describe("permissões e entrada", () => {
     const menu = montarMenu(acesso("fiscal.ler"));
     const m = menu.modulos.find((x) => x.label === "Crédito e financeiro");
     expect(m && telaInicial(m)).toBe("/plataforma/fiscal");
-    const admin = montarMenu(ADMIN).modulos.map((x) => telaInicial(x));
+    const admin = montarMenu(ADMIN, "casanova").modulos.map((x) => telaInicial(x));
     expect(admin).toEqual([
       "/plataforma/pedidos",
-      "/plataforma/consorcios",
       "/plataforma/cliente-360",
       "/plataforma/credito",
       "/plataforma/construtora",

@@ -3,7 +3,7 @@ import { type FormEvent, type KeyboardEvent, lazy, Suspense, useEffect, useRef, 
 import { Link, Navigate, NavLink, useParams, useSearchParams } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import type { DocumentoParaFicha } from "../lib/coleta-documento";
-import { useCarregar, useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useCarregar, useSite } from "../lib/marca";
 import { useArquivoPendente } from "../lib/use-arquivo-pendente";
 import AtendimentoCrmCliente from "./AtendimentoCrmCliente";
 import { Carregando, Erro } from "./comum";
@@ -147,7 +147,7 @@ export default function Clientes360({ tela }: { tela: Tela }) {
   );
   useArquivoPendente(!!originalPendente);
   const site = useSite();
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGama = ehGamaPatrimonial(site);
   const resumo = useCarregar(async () => {
     const dados = await api.pessoas.clientes.resumo.query();
     resumoEmMemoria = dados;
@@ -333,7 +333,7 @@ function PerfilCliente({
   if (perfil.erro) return <Erro mensagem={perfil.erro} tentar={perfil.recarregar} />;
   if (!perfil.dados) return <Carregando texto="Abrindo o perfil…" />;
   const p = perfil.dados;
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGama = ehGamaPatrimonial(site);
   // Pessoa unida a outra: o id antigo redireciona para o id que ficou.
   if (p.redirecionadoDe && p.pessoa.id !== id) return <Navigate to={`${BASE}/${p.pessoa.id}`} replace />;
   const empresas = [...new Map(p.cadastros.map((c) => [c.empresaId, c])).values()];
@@ -513,7 +513,7 @@ function PerfilCliente({
             />
           </Suspense>
         )}
-        {aba === "consorcios" && (
+        {ehGama && aba === "consorcios" && (
           <Suspense fallback={<Carregando texto="Consultando consórcios e cotas contempladas do cliente…" />}>
             <ConsorciosCliente360
               clienteId={p.pessoa.id}

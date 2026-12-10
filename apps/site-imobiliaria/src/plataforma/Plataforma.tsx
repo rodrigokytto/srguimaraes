@@ -12,7 +12,7 @@ import { Briefcase, Home, Menu, MessageCircle, Search, ShoppingBag, Users } from
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
@@ -63,7 +63,7 @@ function lerMenu(): boolean {
 export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
   const site = useSite();
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGama = ehGamaPatrimonial(site);
   const titulo = ehGama ? "Gama Patrimonial · Plataforma" : "Plataforma do grupo";
   useSeo({ titulo });
   if (!logado) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
@@ -76,16 +76,7 @@ export function Plataforma() {
 
 function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
-  const ehGama =
-    site.chave === "domus" ||
-    site.chave === "gama" ||
-    site.marca.nome.toLowerCase().includes("gama") ||
-    SITE.includes("gama") ||
-    SITE.includes("domus") ||
-    (typeof window !== "undefined" &&
-      (window.location.hostname.toLowerCase().includes("gama") ||
-        window.location.hostname.toLowerCase().includes("domus") ||
-        window.location.pathname.startsWith("/plataforma/erp")));
+  const ehGama = ehGamaPatrimonial(site);
   const logoIcone = ehGama ? "/marcas/gama/simbolo.svg" : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
@@ -399,7 +390,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
               : ativo?.label === "Resolve"
                 ? "Resolve · Serviços & Reformas"
                 : ativo?.label === "Construtora"
-                  ? "Gama Engenharia & Projetos"
+                  ? "Casa Nova Construtora"
                   : ativo?.label === "Ótica"
                     ? "Ótica Kytto"
                     : ativo?.label === "ERP"
@@ -465,7 +456,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                   : ativo?.label === "Resolve"
                     ? "Resolve · Serviços & Reformas"
                     : ativo?.label === "Construtora"
-                      ? "Gama Engenharia & Projetos"
+                      ? "Casa Nova Construtora"
                       : ativo?.label === "Ótica"
                         ? "Ótica Kytto"
                         : ativo?.label === "Consórcios"

@@ -105,6 +105,7 @@ describe("Módulo de Licenciamento Kytto para gamapatrimonial.com.br", () => {
     expect(contratos.length).toBeGreaterThanOrEqual(3);
 
     const master = contratos[0];
+    if (!master) throw new Error("Contrato principal ausente");
     expect(master.id).toBe("ctr-kytto-gama-2026-001");
     expect(master.numeroContrato).toContain("CTR-KYTTO");
     expect(master.hashSha256).toBe("6163fbcef8fa1910fe64dcc0bed4ff92cc5a7569a90dcc0e111dafc6c401f486");

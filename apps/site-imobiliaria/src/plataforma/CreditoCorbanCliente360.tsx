@@ -21,6 +21,7 @@ import {
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { requisicao } from "../portal/api";
 
 interface CreditoCorbanCliente360Props {
@@ -42,6 +43,7 @@ export default function CreditoCorbanCliente360({
   rendaCentavos = 1200000,
   aoAtualizar,
 }: CreditoCorbanCliente360Props) {
+  const ofereceConsorcio = ehGamaPatrimonial(useSite());
   const [propostas, setPropostas] = useState<PropostaFinanciamentoCorban[]>([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState("");
@@ -192,21 +194,23 @@ export default function CreditoCorbanCliente360({
           >
             <ExternalLink size={15} /> Abrir Esteira Corban
           </Link>
-          <Link
-            to="?aba=consorcios"
-            className="plat-botao sec"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "6px",
-              backgroundColor: "#ecfdf5",
-              color: "#065f46",
-              border: "1px solid #a7f3d0",
-              fontWeight: 700,
-            }}
-          >
-            <Sparkles size={15} color="#059669" /> Consórcio Sem Juros & Cotas
-          </Link>
+          {ofereceConsorcio && (
+            <Link
+              to="?aba=consorcios"
+              className="plat-botao sec"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                backgroundColor: "#ecfdf5",
+                color: "#065f46",
+                border: "1px solid #a7f3d0",
+                fontWeight: 700,
+              }}
+            >
+              <Sparkles size={15} color="#059669" /> Consórcio Sem Juros & Cotas
+            </Link>
+          )}
           <Link
             to="?aba=vistorias"
             className="plat-botao sec"

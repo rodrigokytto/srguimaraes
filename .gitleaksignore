@@ -69,3 +69,8 @@ d6577759c2b048f3ab3cc0356594ce18a2bfcd77:scripts/validar-telemetria-administraca
 0a2a598ae81005a118c07faae2c46eff841d0ad5:apps/api/src/imobiliaria-operacao.ts:generic-api-key:1586
 # rotacionar: chave privada VAPID (Web Push; fallback de VAPID_PRIVATE_KEY em apps/api/src/servidor.ts; gerar novo par)
 3bf9358ed14bcf19835d49deac19a20e1cd9bf22:apps/api/src/servidor.ts:generic-api-key:851
+
+# Nomes de entradas no armazenamento do navegador, sem valor de credencial.
+65f5f2d7faada2bfbbcad05ac6b41687a6d86a5f:apps/site-imobiliaria/src/lib/contratosArmazenamentoKytto.ts:generic-api-key:102
+bf748b5fa7a761804fa71db0a09ac997134bf3ea:apps/site-imobiliaria/src/lib/assinaturaEletronicaKytto.ts:generic-api-key:159
+65f5f2d7faada2bfbbcad05ac6b41687a6d86a5f:apps/site-imobiliaria/src/lib/licenciamentoKyttoGama.ts:generic-api-key:73
