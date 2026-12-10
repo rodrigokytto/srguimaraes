@@ -233,10 +233,9 @@ describe("permissões e entrada", () => {
   });
 
   it("módulo desligado na instalação esconde as telas dele", () => {
-    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] });
+    const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] }, "casanova");
     expect(menu.modulos.map((m) => m.label)).toEqual([
       "Imobiliária",
-      "Consórcios",
       "Relacionamento",
       "Administração e TI",
     ]);
