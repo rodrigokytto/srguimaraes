@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   BarChart3,
   Building2,
   Camera,
@@ -1183,7 +1184,8 @@ export default function ErpKyttoMultiModulo() {
     }
     if (areaParam) {
       const r = areaParam.toLowerCase().replace("-", "_");
-      if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras") norm = isGama ? "consorcios" : "visao_geral";
+      if (r === "consorcios" || r === "consorcio" || r === "solucoes_financeiras")
+        norm = isGama ? "consorcios" : "visao_geral";
       else if (r === "financeiro" || r === "razao" || r === "dre" || r === "gestao" || r === "controladoria_bi")
         norm = "gestao";
       else if (r === "fechamento" || r === "fechamento_diario" || r === "caixa") norm = "fechamento_diario";
@@ -1319,7 +1321,7 @@ export default function ErpKyttoMultiModulo() {
         };
       });
     }
-  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario]);
+  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario, isGama]);
 
   // Sincronização inicial com o backend da Torre de Despacho (/api/erp/resolve/quadro-dia)
   useEffect(() => {
@@ -1650,7 +1652,7 @@ export default function ErpKyttoMultiModulo() {
           style={{
             background: licencaKytto.status === "expirada" ? "#fee2e2" : "#fef3c7",
             color: licencaKytto.status === "expirada" ? "#991b1b" : "#92400e",
-            borderBottom: "1px solid " + (licencaKytto.status === "expirada" ? "#fca5a5" : "#fde68a"),
+            borderBottom: `1px solid ${licencaKytto.status === "expirada" ? "#fca5a5" : "#fde68a"}`,
             padding: "10px 24px",
             display: "flex",
             justifyContent: "space-between",
@@ -2332,7 +2334,8 @@ export default function ErpKyttoMultiModulo() {
 
           {/* Atalhos Rápidos das Sub-Abas do Módulo Ativo */}
           <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-            {isGama && areaAtiva === "consorcios" &&
+            {isGama &&
+              areaAtiva === "consorcios" &&
               [
                 { id: "geral", label: "Mesa de Consórcios & Leads" },
                 { id: "administradoras", label: "10 Administradoras BACEN" },

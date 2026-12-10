@@ -1,8 +1,8 @@
 import { Copy, Printer } from "lucide-react";
 import { useState } from "react";
 import type { api } from "../lib/api";
-import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { listarContratosArmazenados } from "../lib/contratosArmazenamentoKytto";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import "./ficha-onpage-cliente.css";
 
 type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.perfil.query>>;
@@ -80,7 +80,9 @@ ${ofereceConsorcio ? `⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheir
         <header className="onpage-cabecalho">
           <div className="onpage-marca-info">
             <h2>{marca.nome.toUpperCase()} · GESTÃO IMOBILIÁRIA & ERP</h2>
-            <p>{contatos.cidade} - {contatos.uf} • {marca.creci}</p>
+            <p>
+              {contatos.cidade} - {contatos.uf} • {marca.creci}
+            </p>
           </div>
           <div className="onpage-doc-tipo">
             <span className="onpage-doc-badge">Ficha Executiva On-Page</span>
@@ -171,12 +173,12 @@ ${ofereceConsorcio ? `⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheir
                 <strong style={{ color: "#16a34a" }}>Nada Consta (Conformidade 100%)</strong>
               </div>
               {ofereceConsorcio && (
-              <div className="onpage-dado-item">
-                <span>Planejamento em Consórcio (BACEN)</span>
-                <strong style={{ color: "#059669" }}>
-                  Elegível · Economia de até 45% em Juros (Porto/Rodobens/Caixa)
-                </strong>
-              </div>
+                <div className="onpage-dado-item">
+                  <span>Planejamento em Consórcio (BACEN)</span>
+                  <strong style={{ color: "#059669" }}>
+                    Elegível · Economia de até 45% em Juros (Porto/Rodobens/Caixa)
+                  </strong>
+                </div>
               )}
               <div className="onpage-dado-item">
                 <span>Vistorias & Laudos Periciais</span>
@@ -311,10 +313,10 @@ ${ofereceConsorcio ? `⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheir
 
         {/* Rodapé Institucional */}
         <footer className="onpage-rodape">
+          <span>{marca.nome} • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)</span>
           <span>
-            {marca.nome} • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)
+            {contatos.cidade} - {contatos.uf}
           </span>
-          <span>{contatos.cidade} - {contatos.uf}</span>
         </footer>
       </article>
     </div>

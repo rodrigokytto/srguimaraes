@@ -59,40 +59,40 @@ export function Financiamento() {
         </p>
 
         {ofereceConsorcio && (
-        <div style={{ display: "flex", gap: "12px", marginTop: "20px", flexWrap: "wrap" }}>
-          <button
-            type="button"
-            onClick={() => setModoCredito("financiamento")}
-            style={{
-              padding: "12px 20px",
-              borderRadius: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
-              background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
-              color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
-              cursor: "pointer",
-            }}
-          >
-            🏦 Financiamento Bancário Tradicional (SAC/PRICE)
-          </button>
-          <button
-            type="button"
-            onClick={() => setModoCredito("consorcio")}
-            style={{
-              padding: "12px 20px",
-              borderRadius: "10px",
-              fontWeight: 700,
-              fontSize: "14px",
-              border: modoCredito === "consorcio" ? "2px solid #059669" : "1px solid #cbd5e1",
-              background: modoCredito === "consorcio" ? "#d1fae5" : "#ffffff",
-              color: modoCredito === "consorcio" ? "#065f46" : "#475569",
-              cursor: "pointer",
-            }}
-          >
-            ✨ Consórcio Patrimonial (Zero Juros · Até 30% Lance Embutido)
-          </button>
-        </div>
+          <div style={{ display: "flex", gap: "12px", marginTop: "20px", flexWrap: "wrap" }}>
+            <button
+              type="button"
+              onClick={() => setModoCredito("financiamento")}
+              style={{
+                padding: "12px 20px",
+                borderRadius: "10px",
+                fontWeight: 700,
+                fontSize: "14px",
+                border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
+                background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
+                color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
+                cursor: "pointer",
+              }}
+            >
+              🏦 Financiamento Bancário Tradicional (SAC/PRICE)
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoCredito("consorcio")}
+              style={{
+                padding: "12px 20px",
+                borderRadius: "10px",
+                fontWeight: 700,
+                fontSize: "14px",
+                border: modoCredito === "consorcio" ? "2px solid #059669" : "1px solid #cbd5e1",
+                background: modoCredito === "consorcio" ? "#d1fae5" : "#ffffff",
+                color: modoCredito === "consorcio" ? "#065f46" : "#475569",
+                cursor: "pointer",
+              }}
+            >
+              ✨ Consórcio Patrimonial (Zero Juros · Até 30% Lance Embutido)
+            </button>
+          </div>
         )}
       </div>
       {ofereceConsorcio && modoCredito === "consorcio" ? (

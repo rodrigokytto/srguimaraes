@@ -70,8 +70,10 @@ export default function ModalAssinaturaEletronicaKytto({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const rect = canvas.getBoundingClientRect();
-    const x = "touches" in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = "touches" in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+    const ponto = "touches" in e ? e.touches[0] : e;
+    if (!ponto) return;
+    const x = ponto.clientX - rect.left;
+    const y = ponto.clientY - rect.top;
     ctx.beginPath();
     ctx.moveTo(x, y);
     setDesenhando(true);
@@ -85,8 +87,10 @@ export default function ModalAssinaturaEletronicaKytto({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     const rect = canvas.getBoundingClientRect();
-    const x = "touches" in e ? e.touches[0].clientX - rect.left : e.clientX - rect.left;
-    const y = "touches" in e ? e.touches[0].clientY - rect.top : e.clientY - rect.top;
+    const ponto = "touches" in e ? e.touches[0] : e;
+    if (!ponto) return;
+    const x = ponto.clientX - rect.left;
+    const y = ponto.clientY - rect.top;
     ctx.lineTo(x, y);
     ctx.stroke();
   };

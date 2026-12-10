@@ -293,7 +293,7 @@ export function armazenarNovoContrato(
     empresaGestora: "KYTTO — SISTEMAS INTELIGENTES LTDA.",
     gestoraCnpj: "00.000.000/0001-99",
     dominio: "gamapatrimonial.com.br",
-    dataAssinatura: dados.dataAssinatura || new Date().toISOString().split("T")[0],
+    dataAssinatura: dados.dataAssinatura || new Date().toISOString().slice(0, 10),
     dataAdesao: dados.dataAdesao || "2026-12-01",
     vigencia: dados.vigencia || "Mensal com renovação automática",
     plano: dados.plano || "Enterprise Sovereign Mensal",

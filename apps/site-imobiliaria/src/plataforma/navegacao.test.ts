@@ -234,11 +234,7 @@ describe("permissões e entrada", () => {
 
   it("módulo desligado na instalação esconde as telas dele", () => {
     const menu = montarMenu({ permissoes: ["*"], modulos: ["imobiliaria", "pessoas"] }, "casanova");
-    expect(menu.modulos.map((m) => m.label)).toEqual([
-      "Imobiliária",
-      "Relacionamento",
-      "Administração e TI",
-    ]);
+    expect(menu.modulos.map((m) => m.label)).toEqual(["Imobiliária", "Relacionamento", "Administração e TI"]);
   });
 
   it("na Gama Patrimonial (domus) os módulos Ótica, Construtora e Resolve são removidos", () => {

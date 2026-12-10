@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { api, mensagemErro, HOST_CASA_NOVA, SITE, type SitePublico } from "./api";
+import { api, HOST_CASA_NOVA, mensagemErro, SITE, type SitePublico } from "./api";
 
 export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
   chave: "casanova",
