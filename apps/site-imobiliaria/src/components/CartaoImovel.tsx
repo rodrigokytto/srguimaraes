@@ -4,7 +4,7 @@ import type { ImovelPublico } from "../lib/api";
 import { parcelaEstimada, precoMaximo, useBolso } from "../lib/bolso";
 import { useFavoritos } from "../lib/favoritos";
 import { area, haQuanto, num, precos, reais, TIPOS } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { noBairro } from "../lib/texto";
 import { videosDoImovel } from "../lib/videos";
 import { Foto } from "./Foto";
@@ -104,7 +104,7 @@ export function CartaoImovel({
                 <strong>{p.valor}</strong>
               </p>
             ))}
-            {imovel.precoVenda ? (
+            {ehGamaPatrimonial(site) && imovel.precoVenda ? (
               <p style={{ margin: "2px 0 0 0", fontSize: "11px", color: "#059669", fontWeight: 600 }}>
                 ✨ Consórcio disponível sem juros
               </p>

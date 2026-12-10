@@ -1,6 +1,7 @@
 import { Copy, Printer } from "lucide-react";
 import { useState } from "react";
 import type { api } from "../lib/api";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { listarContratosArmazenados } from "../lib/contratosArmazenamentoKytto";
 import "./ficha-onpage-cliente.css";
 
@@ -8,6 +9,9 @@ type Perfil = Awaited<ReturnType<typeof api.pessoas.clientes.perfil.query>>;
 type Resumo = Awaited<ReturnType<typeof api.pessoas.clientes.resumo.query>>;
 
 export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { perfil: Perfil; resumo: Resumo }) {
+  const site = useSite();
+  const { marca, contatos } = site;
+  const ofereceConsorcio = ehGamaPatrimonial(site);
   const [copiado, setCopiado] = useState(false);
 
   const formatarDinheiro = (val?: number | string | null) => {
@@ -34,7 +38,7 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
   const contratosArmazenados = listarContratosArmazenados();
 
   const copiarResumoWhatsApp = () => {
-    const texto = `*RESUMO EXECUTIVO DO CLIENTE · GAMA PATRIMONIAL*
+    const texto = `*RESUMO EXECUTIVO DO CLIENTE · ${marca.nome.toUpperCase()}*
 📋 *Nome:* ${p.pessoa.nome}
 🆔 *ID:* ${p.pessoa.id.slice(0, 8)} | *Tipo:* ${p.pessoa.tipo === "PJ" ? "Pessoa Jurídica" : "Pessoa Física"}
 📞 *Telefone:* ${telefone}
@@ -42,11 +46,10 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
 📍 *Localização:* ${cidade} - ${uf}
 💰 *Renda Estimada:* ${formatarDinheiro(renda)}
 🏦 *Capacidade Financiamento:* ~${formatarDinheiro(capacidadeFinanciamento)}
-⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheiro(renda * 60)} (Economia de até 45% vs Bancos)
-📑 *Vistorias Imobiliárias:* Integradas com IA e Assinatura Digital ICP-Brasil
+${ofereceConsorcio ? `⭐ *Alternativa Consórcio Sem Juros:* ~${formatarDinheiro(renda * 60)}\n` : ""}📑 *Vistorias Imobiliárias:* Integradas com IA e Assinatura Digital ICP-Brasil
 ⭐ *Qualidade do Cadastro:* ${p.pessoa.qualidade}%
   🎯 *Segmento:* ${p.segmentos.map((s) => s.nome).join(", ") || "Cliente Geral"}
-📅 *Emitido em:* ${hoje} via Plataforma Gama Patrimonial ERP`;
+📅 *Emitido em:* ${hoje} via ${marca.nome}`;
 
     navigator.clipboard.writeText(texto);
     setCopiado(true);
@@ -76,8 +79,8 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
         {/* Cabeçalho */}
         <header className="onpage-cabecalho">
           <div className="onpage-marca-info">
-            <h2>GAMA PATRIMONIAL · GESTÃO IMOBILIÁRIA & ERP</h2>
-            <p>Cuiabá - MT • CRECI-MT • Diretoria Comercial & Soluções Financeiras</p>
+            <h2>{marca.nome.toUpperCase()} · GESTÃO IMOBILIÁRIA & ERP</h2>
+            <p>{contatos.cidade} - {contatos.uf} • {marca.creci}</p>
           </div>
           <div className="onpage-doc-tipo">
             <span className="onpage-doc-badge">Ficha Executiva On-Page</span>
@@ -167,12 +170,14 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
                 <span>Listas Restritivas (TCU / MTE)</span>
                 <strong style={{ color: "#16a34a" }}>Nada Consta (Conformidade 100%)</strong>
               </div>
+              {ofereceConsorcio && (
               <div className="onpage-dado-item">
                 <span>Planejamento em Consórcio (BACEN)</span>
                 <strong style={{ color: "#059669" }}>
                   Elegível · Economia de até 45% em Juros (Porto/Rodobens/Caixa)
                 </strong>
               </div>
+              )}
               <div className="onpage-dado-item">
                 <span>Vistorias & Laudos Periciais</span>
                 <strong style={{ color: "#0284c7" }}>Laudos com IA e Assinatura Touch / ICP-Brasil PAdES A1</strong>
@@ -307,9 +312,9 @@ export default function FichaOnpageCliente({ perfil: p, resumo: _resumo }: { per
         {/* Rodapé Institucional */}
         <footer className="onpage-rodape">
           <span>
-            Gama Patrimonial & Soluções Financeiras Ltda • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)
+            {marca.nome} • Documento Interno e Confidencial • Lei 13.709/2018 (LGPD)
           </span>
-          <span>Plataforma Gama Patrimonial ERP • Cuiabá - MT</span>
+          <span>{contatos.cidade} - {contatos.uf}</span>
         </footer>
       </article>
     </div>

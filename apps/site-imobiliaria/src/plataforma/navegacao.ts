@@ -137,6 +137,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
   ]);
 
   const visiveis = NAV_SECTIONS.filter((s) => {
+    if (!ehGama && (s.path?.startsWith("/consorcios") || s.path === "/erp?area=consorcios")) return false;
     if (ehGama) {
       if (s.permissao.startsWith("otica.") || s.permissao.startsWith("construtora.")) return false;
       const l = s.label.toLowerCase();

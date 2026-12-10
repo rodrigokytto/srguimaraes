@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { api, mensagemErro, SITE, type SitePublico } from "./api";
+import { api, mensagemErro, HOST_CASA_NOVA, SITE, type SitePublico } from "./api";
 
 export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
   chave: "casanova",
@@ -92,6 +92,7 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
 };
 
 export function obterMarcaPadrao(): SitePublico {
+  if (HOST_CASA_NOVA) return MARCA_CASA_NOVA_PADRAO;
   if (
     SITE.includes("gama") ||
     SITE.includes("domus") ||
@@ -168,6 +169,7 @@ export function ProvedorMarca({ children }: { children: ReactNode }) {
       .query({ site: SITE })
       .then((s) => {
         if (!ativo || !s?.marca?.cores) return;
+        if (HOST_CASA_NOVA && (s.chave !== "casanova" || s.marca.nome.toLowerCase().includes("gama"))) return;
         aplicarVariaveisCores(s);
         setSite(s);
       })
@@ -191,6 +193,7 @@ export function useSite(): SitePublico {
 }
 
 export function ehGamaPatrimonial(site?: SitePublico | null): boolean {
+  if (HOST_CASA_NOVA) return false;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("gamapatrimonial") || h.includes("domus")) return true;
@@ -201,6 +204,7 @@ export function ehGamaPatrimonial(site?: SitePublico | null): boolean {
 }
 
 export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
+  if (HOST_CASA_NOVA) return false;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("gamapatrimonial") || h.includes("domus")) return true;

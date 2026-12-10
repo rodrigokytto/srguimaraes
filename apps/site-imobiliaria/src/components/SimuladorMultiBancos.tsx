@@ -18,7 +18,7 @@ import {
 } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
 import { calcularSimulacaoConsorcio } from "../lib/consorcios/motor-consorcios";
 import { reais } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGamaPatrimonial, useSite } from "../lib/marca";
 
 interface SimuladorMultiBancosProps {
   valorInicial?: number;
@@ -658,7 +658,7 @@ export function SimuladorMultiBancos({
           )}
 
           {/* Card Comparativo de Consórcio Imobiliário Domus */}
-          {consorcioSimulado && (
+          {ehGamaPatrimonial(site) && consorcioSimulado && (
             <div
               style={{
                 background: "linear-gradient(135deg, #094739 0%, #0e6b57 100%)",
