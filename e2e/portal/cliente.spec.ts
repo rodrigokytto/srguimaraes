@@ -45,7 +45,7 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     fim: "2027-09-30",
     texto: "Condições de contrato fictício para teste de ponta a ponta.",
   });
-  await admin("/documentos", {
+  const documento = await admin("/documentos", {
     clienteId: c.cliente.id,
     contratoId: contrato.id,
     nome: "documento-ficticio-e2e.pdf",
@@ -99,7 +99,9 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
   await page.getByText(`LOC-${login} · Locação fictícia E2E`).click();
   await expect(page.getByText("Condições de contrato fictício para teste de ponta a ponta.")).toBeVisible();
   await conferirAnexo(
-    page.getByRole("link", { name: "Baixar PDF", exact: true }),
+    page
+      .getByRole("link", { name: "Baixar PDF", exact: true })
+      .and(page.locator(`a[href="/api/cliente/documentos/${documento.id}"]`)),
     "documento-ficticio-e2e.pdf",
     "application/pdf",
     "%PDF-1.4",

@@ -58,8 +58,8 @@ export const CERTIFICADOS_OFICIAIS_PADRAO: Record<string, CertificadoAssinaturaE
     conformidadeLegal: "MP nº 2.200-2/2001 (Art. 10, §2º) e Lei Federal nº 14.063/2020",
     signatarios: [
       {
-        nome: "Patricia Ferrari Paulino Goncalves",
-        cpfCnpj: "322.855.228-43 (CNPJ 53.338.003/0001-04)",
+        nome: "Identificação reservada",
+        cpfCnpj: "",
         email: "contato@kytto.com.br",
         papel: "Contratada (KYTTO)",
         tipoAssinatura: "certificado_digital",
@@ -95,8 +95,8 @@ export const CERTIFICADOS_OFICIAIS_PADRAO: Record<string, CertificadoAssinaturaE
     conformidadeLegal: "Lei nº 4.886/1965, MP nº 2.200-2/2001 e Lei Federal nº 14.063/2020",
     signatarios: [
       {
-        nome: "Patricia Ferrari Paulino Goncalves",
-        cpfCnpj: "322.855.228-43 (CNPJ 53.338.003/0001-04)",
+        nome: "Identificação reservada",
+        cpfCnpj: "",
         email: "contato@kytto.com.br",
         papel: "Representada (KYTTO)",
         tipoAssinatura: "certificado_digital",
@@ -263,8 +263,8 @@ export function registrarAssinaturaEletronica(params: {
     ? [...existente.signatarios.filter((s) => s.cpfCnpj !== params.signatario.cpf), evidencia]
     : [
         {
-          nome: "Patricia Ferrari Paulino Goncalves (Kytto)",
-          cpfCnpj: "322.855.228-43 (CNPJ 53.338.003/0001-04)",
+          nome: "Identificação reservada",
+          cpfCnpj: "",
           email: "contato@kytto.com.br",
           papel: "Contratada (KYTTO)",
           tipoAssinatura: "certificado_digital" as const,
@@ -341,8 +341,8 @@ export async function assinarContratoEletronicamente(params: {
     ? [...existente.signatarios.filter((s) => s.cpfCnpj !== params.signatario.cpfCnpj), novaEvidencia]
     : [
         {
-          nome: "Patricia Ferrari Paulino Goncalves (Titular Kytto)",
-          cpfCnpj: "322.855.228-43 (CNPJ 53.338.003/0001-04)",
+          nome: "Identificação reservada",
+          cpfCnpj: "",
           email: "contato@kytto.com.br",
           papel: "Contratada / Representada (KYTTO)",
           tipoAssinatura: "certificado_digital" as const,

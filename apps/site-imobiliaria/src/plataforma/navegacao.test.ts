@@ -284,10 +284,9 @@ describe("permissões e entrada", () => {
     const menu = montarMenu(acesso("fiscal.ler"));
     const m = menu.modulos.find((x) => x.label === "Crédito e financeiro");
     expect(m && telaInicial(m)).toBe("/plataforma/fiscal");
-    const admin = montarMenu(ADMIN).modulos.map((x) => telaInicial(x));
+    const admin = montarMenu(ADMIN, "casanova").modulos.map((x) => telaInicial(x));
     expect(admin).toEqual([
       "/plataforma/pedidos",
-      "/plataforma/consorcios",
       "/plataforma/cliente-360",
       "/plataforma/credito",
       "/plataforma/construtora",
