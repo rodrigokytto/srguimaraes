@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import { z } from "zod";
 import { UNIDADES_SUPRIMENTO } from "./pedidos-compra.ts";
-import { normalizarTenantUuid, reservarNumeroCompra } from "./repositorio-helper.ts";
+import { normalizarEmpresaUuid, normalizarTenantUuid, reservarNumeroCompra } from "./repositorio-helper.ts";
 
 export const PRIORIDADES_REQUISICAO = ["baixa", "normal", "urgente", "parada_obra"] as const;
 export type PrioridadeRequisicao = (typeof PRIORIDADES_REQUISICAO)[number];
@@ -97,7 +97,7 @@ export class RepositorioRequisicoesCompra {
     const iniciais = RepositorioRequisicoesCompra.gerarIniciais(tenantId);
     await RepositorioRequisicoesCompra.repo.transacao(tUuid, async (tx) => {
       for (const item of iniciais) {
-        await tx.salvar("compras_requisicao", item.id, item.empresaId, item);
+        await tx.salvar("compras_requisicao", item.id, normalizarEmpresaUuid(item.empresaId), item);
       }
     });
     return iniciais;
@@ -153,7 +153,8 @@ export class RepositorioRequisicoesCompra {
         criadoEm: agora,
         atualizadoEm: agora,
       };
-      await tx.salvar("compras_requisicao", nova.id, empresaId, nova);
+      const eUuid = normalizarEmpresaUuid(empresaId);
+      await tx.salvar("compras_requisicao", nova.id, eUuid, nova);
       return nova;
     });
   }
