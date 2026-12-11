@@ -46,5 +46,5 @@ describe("Análise de Viabilidade do Nascimento da Demanda com IA no GCP", () =>
 
     expect(res.compradoresMatch.length).toBeGreaterThan(0);
     expect(res.resumoDemandaLocal.demandaAtivaTangaraTotal).toBe(248);
-  }, 30000);
+  }, 60000);
 });

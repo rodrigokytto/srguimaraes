@@ -61,6 +61,7 @@ import { formatarMoedaCentavos } from "../lib/formatadores.ts";
 import { ehGamaPatrimonial, useSite } from "../lib/marca";
 import { AssinaturaIcpContrato } from "./AssinaturaIcpContrato";
 import { PainelConferenciaTresVias } from "./ConstrutoraObraRegistrada";
+import KyttoIaImportarProjetoDetalhamento from "./KyttoIaImportarProjetoDetalhamento";
 import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
 
@@ -120,6 +121,7 @@ export default function CompradorInteligenteCasaNova({
     | "dossie_executivo"
     | "compras_reais_mcp"
     | "takeoff_leilao_3way"
+    | "kytto_ia_projetos"
   >(abaInicial || (itemPreSelecionado ? "cotacao" : "mesa"));
   const [pedidos, setPedidos] = useState<Pedido[]>([]);
   const [requisicoes, setRequisicoes] = useState<Requisicao[]>([]);
@@ -1988,6 +1990,14 @@ export default function CompradorInteligenteCasaNova({
         >
           <Layers size={16} />
           Takeoff BIM/CAD, Leilão & 3-Way Match
+        </button>
+        <button
+          type="button"
+          className={`ci-aba-btn destaque ${abaAtiva === "kytto_ia_projetos" ? "ativa" : ""}`}
+          onClick={() => setAbaAtiva("kytto_ia_projetos")}
+        >
+          <Sparkles size={16} />
+          KyttoIA Importar Projetos & Cotação
         </button>
       </div>
 
@@ -8360,6 +8370,13 @@ export default function CompradorInteligenteCasaNova({
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Aba 15: KyttoIA Importação de Projetos, Detalhamento e Cotações */}
+      {abaAtiva === "kytto_ia_projetos" && (
+        <div style={{ marginTop: 12 }}>
+          <KyttoIaImportarProjetoDetalhamento />
         </div>
       )}
 

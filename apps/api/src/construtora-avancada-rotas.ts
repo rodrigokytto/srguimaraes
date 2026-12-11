@@ -1,9 +1,17 @@
 import {
+  aplicarPadraoGlobalObra,
+  atualizarMarcaModeloItemProjeto,
   auditarMinutaContratual,
   calcularAvancoGlobalObra,
   calcularLinhaBalanco,
+  executarDetalhamentoCotacaoKyttoIa,
   gerarPlanoVendaPlanta,
+  gerarRequisicoesComprasDeProjetoKyttoIa,
+  listarProjetosDetalhamentoAsync,
+  obterProjetoDetalhamentoAsync,
+  PROJETOS_PREDEFINIDOS_KYTTO_IA,
   processarArquivoIfcTexto,
+  salvarProjetoDetalhamentoAsync,
 } from "@plataforma/mod-construtora";
 import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -300,4 +308,129 @@ END-ISO-10303-21;`;
 
   // 9. Financeiro de obras por centro de custo: lido do razão do ERP em construtora-obra-financeiro.ts
   //    (o painel fixo com obras, valores e curva S inventados foi removido).
+
+  // --------------------------------------------------------------------------
+  // 10. KYTTO-IA: IMPORTAÇÃO DE PROJETOS, DETALHAMENTO & COTAÇÃO DE MATERIAIS E FRETES
+  // --------------------------------------------------------------------------
+  app.get("/api/construtora/kytto-ia/predefinidos", async (_req, reply) => {
+    return reply.send({
+      ok: true,
+      projetos: PROJETOS_PREDEFINIDOS_KYTTO_IA,
+    });
+  });
+
+  app.get("/api/construtora/kytto-ia/projetos", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const lista = await listarProjetosDetalhamentoAsync(sessao.tenantId, empresaId);
+    return reply.send({ ok: true, projetos: lista });
+  });
+
+  app.get("/api/construtora/kytto-ia/projetos/:id", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const { id } = req.params as { id: string };
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, id);
+    if (!projeto) {
+      return reply.status(404).send({ ok: false, erro: "Projeto KyttoIA não encontrado." });
+    }
+    return reply.send({ ok: true, projeto });
+  });
+
+  app.post("/api/construtora/kytto-ia/importar-detalhar", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const schema = z.object({
+      nomeProjeto: z.string().min(2),
+      obraDestino: z.string().optional(),
+      cidadeDestino: z.string().optional(),
+      ufDestino: z.string().optional(),
+      distanciaKmHubTangara: z.number().nonnegative().optional(),
+      areaConstruidaM2: z.number().positive().optional(),
+      padraoConstrucao: z.enum(["economico", "padrao", "premium"]).optional(),
+      numeroPavimentos: z.number().int().positive().optional(),
+      formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
+      nomeArquivoOrigem: z.string().optional(),
+      conteudoArquivoTexto: z.string().max(2_000_000).optional(),
+      tamanhoBytes: z.number().nonnegative().optional(),
+      responsavelTecnico: z.string().optional(),
+      artRrtNumero: z.string().optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply
+        .status(400)
+        .send({ ok: false, erro: "Dados inválidos para importação de projeto", detalhes: parsed.error });
+    }
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const projeto = executarDetalhamentoCotacaoKyttoIa(parsed.data);
+    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, projeto);
+    return reply.send({ ok: true, projeto });
+  });
+
+  app.post("/api/construtora/kytto-ia/ajustar-marca-modelo", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const schema = z.object({
+      projetoId: z.string(),
+      itemId: z.string(),
+      novaOpcaoId: z.string(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para ajuste de marca/modelo." });
+    }
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
+    if (!projeto) {
+      return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+    }
+    const atualizado = atualizarMarcaModeloItemProjeto(projeto, parsed.data.itemId, parsed.data.novaOpcaoId);
+    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
+    return reply.send({ ok: true, projeto: atualizado });
+  });
+
+  app.post("/api/construtora/kytto-ia/aplicar-padrao-global", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const schema = z.object({
+      projetoId: z.string(),
+      novoPadrao: z.enum(["economico", "padrao", "premium"]),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para aplicação de padrão global." });
+    }
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
+    if (!projeto) {
+      return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+    }
+    const atualizado = aplicarPadraoGlobalObra(projeto, parsed.data.novoPadrao);
+    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
+    return reply.send({ ok: true, projeto: atualizado });
+  });
+
+  app.post("/api/construtora/kytto-ia/gerar-requisicoes", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+    const schema = z.object({
+      projetoId: z.string(),
+      itensIds: z.array(z.string()).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para geração de requisições." });
+    }
+    const empresaId = sessao.empresaId || "empresa-construtora";
+    const resultado = await gerarRequisicoesComprasDeProjetoKyttoIa(
+      sessao.tenantId,
+      empresaId,
+      parsed.data.projetoId,
+      parsed.data.itensIds,
+    );
+    return reply.send({ ok: true, ...resultado });
+  });
 }

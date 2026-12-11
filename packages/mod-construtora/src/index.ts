@@ -98,6 +98,17 @@ import {
   POLOS_REGIONAIS_MT,
   validarChaveNfeSefazMt,
 } from "./inteligencia-fiscal-logistica-mt.ts";
+import {
+  aplicarPadraoGlobalObra,
+  atualizarMarcaModeloItemProjeto,
+  configurarRepositorioKyttoIaDetalhamento,
+  executarDetalhamentoCotacaoKyttoIa,
+  gerarRequisicoesComprasDeProjetoKyttoIa,
+  listarProjetosDetalhamentoAsync,
+  obterProjetoDetalhamentoAsync,
+  PROJETOS_PREDEFINIDOS_KYTTO_IA,
+  salvarProjetoDetalhamentoAsync,
+} from "./kytto-ia-detalhamento-cotacao.ts";
 import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
@@ -224,6 +235,7 @@ export {
   ServicoIndicesConstrucao,
 } from "./indices-construcao.ts";
 export * from "./integracao-marketplaces-regionais.ts";
+export * from "./kytto-ia-detalhamento-cotacao.ts";
 export * from "./motor-viabilidade-financeira.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
@@ -333,6 +345,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   AvaliadorFornecedores.configurarRepositorio(config.repositorio);
   configurarRepositorioComprasMcpLlm(config.repositorio);
   configurarRepositorioTakeoffLeilao(config.repositorio);
+  configurarRepositorioKyttoIaDetalhamento(config.repositorio);
   ServicoSincronizacaoEventosInternos.configurar(config.repositorio, null);
   ArmazenamentoSeguroArquivos.configurar(config.repositorio, null);
   PipelineVideosEngenharia.configurarRepositorio(config.repositorio);
@@ -2682,6 +2695,85 @@ Gere um parecer executivo de alto nível profissional contendo:
             valorCentavos: input.valorParcelaOriginalCentavos,
             detalhe: input.detalhe,
           });
+        }),
+    }),
+    kyttoIaProjetos: router({
+      predefinidos: procedimentoComPermissao("construtora.ler").query(() => PROJETOS_PREDEFINIDOS_KYTTO_IA),
+      listar: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        const e = await empresa(ctx.tenantId);
+        return listarProjetosDetalhamentoAsync(ctx.tenantId, e.id);
+      }),
+      obter: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ projetoId: z.string() }))
+        .query(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const p = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto KyttoIA não encontrado." });
+          return p;
+        }),
+      importarEDetalhar: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            nomeProjeto: z.string().min(2),
+            obraDestino: z.string().optional(),
+            cidadeDestino: z.string().optional(),
+            ufDestino: z.string().optional(),
+            distanciaKmHubTangara: z.number().nonnegative().optional(),
+            areaConstruidaM2: z.number().positive().optional(),
+            padraoConstrucao: z.enum(["economico", "padrao", "premium"]).optional(),
+            numeroPavimentos: z.number().int().positive().optional(),
+            formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
+            nomeArquivoOrigem: z.string().optional(),
+            conteudoArquivoTexto: z.string().max(2_000_000).optional(),
+            tamanhoBytes: z.number().nonnegative().optional(),
+            responsavelTecnico: z.string().optional(),
+            artRrtNumero: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const projeto = executarDetalhamentoCotacaoKyttoIa(input);
+          return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, projeto);
+        }),
+      ajustarMarcaModelo: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            projetoId: z.string(),
+            itemId: z.string(),
+            novaOpcaoId: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const p = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado." });
+          const atualizado = atualizarMarcaModeloItemProjeto(p, input.itemId, input.novaOpcaoId);
+          return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, atualizado);
+        }),
+      aplicarPadraoGlobal: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            projetoId: z.string(),
+            novoPadrao: z.enum(["economico", "padrao", "premium"]),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const p = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado." });
+          const atualizado = aplicarPadraoGlobalObra(p, input.novoPadrao);
+          return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, atualizado);
+        }),
+      gerarRequisicoesCompras: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            projetoId: z.string(),
+            itensIds: z.array(z.string()).optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return gerarRequisicoesComprasDeProjetoKyttoIa(ctx.tenantId, e.id, input.projetoId, input.itensIds);
         }),
     }),
   });

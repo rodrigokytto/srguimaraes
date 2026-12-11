@@ -20,6 +20,7 @@ import CadernoCotacoes from "./CadernoCotacoes";
 import CatalogoMateriaisMt, { type ItemCatalogoMt } from "./CatalogoMateriaisMt";
 import CompradorInteligenteOperacional, { type PropsCompradorInteligente } from "./CompradorInteligenteOperacional";
 import InteligenciaCompras from "./InteligenciaCompras";
+import KyttoIaImportarProjetoDetalhamento from "./KyttoIaImportarProjetoDetalhamento";
 import MarketplacesSuprimentos from "./MarketplacesSuprimentos";
 import "./comprador-inteligente.css";
 import "./grupo.css";
@@ -45,7 +46,7 @@ const hoje = () =>
   }).format(new Date());
 
 interface AbaItem {
-  id: "catalogo" | "comprador_ia" | "comparador" | "caderno" | "marketplaces" | "inteligencia";
+  id: "catalogo" | "comprador_ia" | "kytto_ia_projetos" | "comparador" | "caderno" | "marketplaces" | "inteligencia";
   titulo: string;
   // biome-ignore lint/suspicious/noExplicitAny: Componente de ícone dinâmico do Lucide
   icone: any;
@@ -55,6 +56,7 @@ interface AbaItem {
 const abas: AbaItem[] = [
   { id: "catalogo", titulo: "Catálogo & Base Fiscal MT", icone: Database, badge: "7.500" },
   { id: "comprador_ia", titulo: "Comprador Inteligente IA", icone: Bot },
+  { id: "kytto_ia_projetos", titulo: "KyttoIA Importar Projetos & Cotação", icone: FileSpreadsheet, badge: "KyttoIA" },
   { id: "comparador", titulo: "Comparador de Cotações & Marcas", icone: Scale },
   { id: "caderno", titulo: "Caderno de cotações", icone: BookOpen },
   { id: "marketplaces", titulo: "Marketplaces Regionais MT", icone: Store },
@@ -739,6 +741,16 @@ export default function SuprimentosConstrutora() {
           <div style={{ marginTop: 24 }}>
             <ReferenciasSuprimentos />
           </div>
+        </div>
+      )}
+
+      {/* ABA 6: KyttoIA Importação de Projetos, Detalhamento e Cotações */}
+      {abaAtiva === "kytto_ia_projetos" && (
+        <div
+          className="sup-card-bloco"
+          style={{ padding: 0, background: "transparent", border: "none", boxShadow: "none" }}
+        >
+          <KyttoIaImportarProjetoDetalhamento />
         </div>
       )}
 

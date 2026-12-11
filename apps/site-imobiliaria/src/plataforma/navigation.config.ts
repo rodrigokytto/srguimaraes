@@ -879,6 +879,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   // Construtora › Mercado e suprimentos
   {
+    label: "Importar Projeto & KyttoIA",
+    icon: Sparkles,
+    path: "/construtora/importar-projeto-ia",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/importar-projeto", "/kytto-ia", "/plataforma/construtora/importar-projeto-ia"],
+  },
+  {
     label: "Inteligência da construtora",
     icon: TrendingUp,
     path: "/construtora/inteligencia",
@@ -1294,6 +1301,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Mercado e suprimentos",
     icon: Truck,
     sections: [
+      "Importar Projeto & KyttoIA",
       "Inteligência da construtora",
       "Suprimentos",
       "Comprador Inteligente",

@@ -114,6 +114,7 @@ const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaCons
 const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
+const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/KyttoIaImportarProjetoDetalhamento"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
@@ -331,6 +332,12 @@ export function App() {
       <Route path="/ti" element={<Navigate to="/plataforma/integracoes" replace />} />
       <Route path="/inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
       <Route path="/suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+      <Route
+        path="/construtora/importar-projeto-ia"
+        element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />}
+      />
+      <Route path="/importar-projeto" element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />} />
+      <Route path="/kytto-ia" element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
       <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
       <Route path="/mercado" element={<Navigate to="/plataforma/mercado" replace />} />
@@ -703,6 +710,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <SuprimentosConstrutora />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/importar-projeto-ia"
+          element={
+            <Suspense fallback={espera}>
+              <KyttoIaImportarProjetoDetalhamento />
             </Suspense>
           }
         />

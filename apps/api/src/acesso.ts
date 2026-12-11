@@ -7,6 +7,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
  */
 export interface Sessao {
   tenantId: string;
+  empresaId?: string;
   usuarioId: string;
   permissoes: string[];
   site: string;
