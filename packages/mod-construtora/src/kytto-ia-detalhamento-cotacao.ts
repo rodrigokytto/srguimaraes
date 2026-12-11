@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { RegistrosMemoria, type RepositorioRegistros } from "@plataforma/db";
 import type { UnidadeSuprimento } from "./pedidos-compra.ts";
-import { normalizarTenantUuid } from "./repositorio-helper.ts";
+import { normalizarEmpresaUuid, normalizarTenantUuid } from "./repositorio-helper.ts";
 import { RepositorioRequisicoesCompra, type RequisicaoCompra } from "./requisicoes-compra.ts";
 
 let repoKyttoIaDetalhamento: RepositorioRegistros = new RegistrosMemoria();
@@ -1696,8 +1696,9 @@ export async function salvarProjetoDetalhamentoAsync(
   projeto: ProjetoDetalhamentoKyttoIa,
 ): Promise<ProjetoDetalhamentoKyttoIa> {
   const tUuid = normalizarTenantUuid(tenantId);
+  const eUuid = normalizarEmpresaUuid(empresaId);
   await repoKyttoIaDetalhamento.transacao(tUuid, async (tx) => {
-    await tx.salvar("kytto_ia_projetos_detalhamento", projeto.id, empresaId || null, projeto);
+    await tx.salvar("kytto_ia_projetos_detalhamento", projeto.id, eUuid, projeto);
   });
   return projeto;
 }
@@ -1708,11 +1709,12 @@ export async function obterProjetoDetalhamentoAsync(
   projetoId: string,
 ): Promise<ProjetoDetalhamentoKyttoIa | null> {
   const tUuid = normalizarTenantUuid(tenantId);
+  const eUuid = normalizarEmpresaUuid(empresaId);
   return repoKyttoIaDetalhamento.transacao(tUuid, async (tx) => {
     const salvo = await tx.obter<ProjetoDetalhamentoKyttoIa>(
       "kytto_ia_projetos_detalhamento",
       projetoId,
-      empresaId || undefined,
+      eUuid || undefined,
     );
     return salvo || null;
   });
@@ -1723,8 +1725,9 @@ export async function listarProjetosDetalhamentoAsync(
   empresaId: string,
 ): Promise<ProjetoDetalhamentoKyttoIa[]> {
   const tUuid = normalizarTenantUuid(tenantId);
+  const eUuid = normalizarEmpresaUuid(empresaId);
   return repoKyttoIaDetalhamento.transacao(tUuid, async (tx) => {
-    const lista = await tx.listar<ProjetoDetalhamentoKyttoIa>("kytto_ia_projetos_detalhamento", empresaId || undefined);
+    const lista = await tx.listar<ProjetoDetalhamentoKyttoIa>("kytto_ia_projetos_detalhamento", eUuid || undefined);
     if (lista.length > 0) return lista;
 
     // Se o banco estiver vazio, semeia o projeto padrão da casa térrea de Tangará da Serra
@@ -1740,7 +1743,7 @@ export async function listarProjetosDetalhamentoAsync(
       artRrtNumero: PROJETOS_PREDEFINIDOS_KYTTO_IA[0]!.art,
     });
     padraoTangara.id = PROJETOS_PREDEFINIDOS_KYTTO_IA[0]!.id;
-    await tx.salvar("kytto_ia_projetos_detalhamento", padraoTangara.id, empresaId || null, padraoTangara);
+    await tx.salvar("kytto_ia_projetos_detalhamento", padraoTangara.id, eUuid, padraoTangara);
     return [padraoTangara];
   });
 }

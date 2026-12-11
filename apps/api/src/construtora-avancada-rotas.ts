@@ -1,9 +1,11 @@
+import type { RepositorioRegistros } from "@plataforma/db";
 import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
   auditarMinutaContratual,
   calcularAvancoGlobalObra,
   calcularLinhaBalanco,
+  configurarRepositorioKyttoIaDetalhamento,
   executarDetalhamentoCotacaoKyttoIa,
   gerarPlanoVendaPlanta,
   gerarRequisicoesComprasDeProjetoKyttoIa,
@@ -11,6 +13,7 @@ import {
   obterProjetoDetalhamentoAsync,
   PROJETOS_PREDEFINIDOS_KYTTO_IA,
   processarArquivoIfcTexto,
+  RepositorioRequisicoesCompra,
   salvarProjetoDetalhamentoAsync,
 } from "@plataforma/mod-construtora";
 import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
@@ -21,7 +24,12 @@ import type { Sessao } from "./acesso.ts";
 export async function registrarConstrutoraAvancadaRotas(
   app: FastifyInstance,
   obterSessao: (req: FastifyRequest) => Promise<Sessao | null | undefined>,
+  repositorio?: RepositorioRegistros,
 ) {
+  if (repositorio) {
+    configurarRepositorioKyttoIaDetalhamento(repositorio);
+    RepositorioRequisicoesCompra.configurarRepositorio(repositorio);
+  }
   // Middleware de autorização para equipe da construtora
   const exigirAutenticacao = async (req: FastifyRequest, reply: FastifyReply) => {
     const sessao = await obterSessao(req);
@@ -364,10 +372,16 @@ END-ISO-10303-21;`;
         .status(400)
         .send({ ok: false, erro: "Dados inválidos para importação de projeto", detalhes: parsed.error });
     }
-    const empresaId = sessao.empresaId || "empresa-construtora";
-    const projeto = executarDetalhamentoCotacaoKyttoIa(parsed.data);
-    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, projeto);
-    return reply.send({ ok: true, projeto });
+    try {
+      const empresaId = sessao.empresaId || "empresa-construtora";
+      const projeto = executarDetalhamentoCotacaoKyttoIa(parsed.data);
+      await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, projeto);
+      return reply.send({ ok: true, projeto });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      app.log.error(`[KyttoIA] Erro ao importar e detalhar: ${msg}`);
+      return reply.status(500).send({ ok: false, erro: `Falha no detalhamento KyttoIA: ${msg}` });
+    }
   });
 
   app.post("/api/construtora/kytto-ia/ajustar-marca-modelo", async (req, reply) => {
@@ -382,14 +396,20 @@ END-ISO-10303-21;`;
     if (!parsed.success) {
       return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para ajuste de marca/modelo." });
     }
-    const empresaId = sessao.empresaId || "empresa-construtora";
-    const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
-    if (!projeto) {
-      return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+    try {
+      const empresaId = sessao.empresaId || "empresa-construtora";
+      const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
+      if (!projeto) {
+        return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+      }
+      const atualizado = atualizarMarcaModeloItemProjeto(projeto, parsed.data.itemId, parsed.data.novaOpcaoId);
+      await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
+      return reply.send({ ok: true, projeto: atualizado });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      app.log.error(`[KyttoIA] Erro ao ajustar marca/modelo: ${msg}`);
+      return reply.status(500).send({ ok: false, erro: `Falha ao ajustar marca/modelo: ${msg}` });
     }
-    const atualizado = atualizarMarcaModeloItemProjeto(projeto, parsed.data.itemId, parsed.data.novaOpcaoId);
-    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
-    return reply.send({ ok: true, projeto: atualizado });
   });
 
   app.post("/api/construtora/kytto-ia/aplicar-padrao-global", async (req, reply) => {
@@ -403,14 +423,20 @@ END-ISO-10303-21;`;
     if (!parsed.success) {
       return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para aplicação de padrão global." });
     }
-    const empresaId = sessao.empresaId || "empresa-construtora";
-    const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
-    if (!projeto) {
-      return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+    try {
+      const empresaId = sessao.empresaId || "empresa-construtora";
+      const projeto = await obterProjetoDetalhamentoAsync(sessao.tenantId, empresaId, parsed.data.projetoId);
+      if (!projeto) {
+        return reply.status(404).send({ ok: false, erro: "Projeto não encontrado." });
+      }
+      const atualizado = aplicarPadraoGlobalObra(projeto, parsed.data.novoPadrao);
+      await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
+      return reply.send({ ok: true, projeto: atualizado });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      app.log.error(`[KyttoIA] Erro ao aplicar padrão global: ${msg}`);
+      return reply.status(500).send({ ok: false, erro: `Falha ao aplicar padrão global: ${msg}` });
     }
-    const atualizado = aplicarPadraoGlobalObra(projeto, parsed.data.novoPadrao);
-    await salvarProjetoDetalhamentoAsync(sessao.tenantId, empresaId, atualizado);
-    return reply.send({ ok: true, projeto: atualizado });
   });
 
   app.post("/api/construtora/kytto-ia/gerar-requisicoes", async (req, reply) => {
@@ -424,13 +450,19 @@ END-ISO-10303-21;`;
     if (!parsed.success) {
       return reply.status(400).send({ ok: false, erro: "Parâmetros inválidos para geração de requisições." });
     }
-    const empresaId = sessao.empresaId || "empresa-construtora";
-    const resultado = await gerarRequisicoesComprasDeProjetoKyttoIa(
-      sessao.tenantId,
-      empresaId,
-      parsed.data.projetoId,
-      parsed.data.itensIds,
-    );
-    return reply.send({ ok: true, ...resultado });
+    try {
+      const empresaId = sessao.empresaId || "empresa-construtora";
+      const resultado = await gerarRequisicoesComprasDeProjetoKyttoIa(
+        sessao.tenantId,
+        empresaId,
+        parsed.data.projetoId,
+        parsed.data.itensIds,
+      );
+      return reply.send({ ok: true, ...resultado });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      app.log.error(`[KyttoIA] Erro ao gerar requisições de compra: ${msg}`);
+      return reply.status(500).send({ ok: false, erro: `Falha ao gerar requisições: ${msg}` });
+    }
   });
 }

@@ -1687,7 +1687,11 @@ await registrarCadastrosMestresRotas(app, { sessao: sessaoVigente, repositorio: 
 await registrarBarramentoEventosEdaRotas(app, { sessaoEquipe: sessaoVigente });
 await registrarConsultaCpf360Rotas(app, { sessaoEquipe: sessaoVigente });
 registrarConsulta360Rotas(app);
-await registrarConstrutoraAvancadaRotas(app, async (req) => sessaoVigente(req.headers.authorization));
+await registrarConstrutoraAvancadaRotas(
+  app,
+  async (req) => sessaoVigente(req.headers.authorization),
+  registros("construtora"),
+);
 await registrarConstrutoraIndicesFiscal(app, {
   sessao: sessaoVigente,
   empresa: construtora.comercial.empresa,

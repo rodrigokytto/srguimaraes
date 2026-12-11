@@ -19,6 +19,21 @@ export function normalizarTenantUuid(tenantId: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/**
+ * Converte identificadores textuais de empresa (ex.: "empresa-construtora") em UUID determinístico
+ * válido para PostgreSQL, ou retorna null se vazio.
+ */
+export function normalizarEmpresaUuid(empresaId?: string | null): string | null {
+  if (!empresaId || typeof empresaId !== "string" || !empresaId.trim()) {
+    return null;
+  }
+  if (PADRAO_UUID.test(empresaId)) {
+    return empresaId;
+  }
+  const h = createHash("sha256").update(`empresa:${empresaId}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-8${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
 export { calcularHashSha256Canonico, jsonCanonico } from "./hash-canonico.ts";
 
 export function gerarProtocoloDeterministico(prefixo: string, semente: string): string {
