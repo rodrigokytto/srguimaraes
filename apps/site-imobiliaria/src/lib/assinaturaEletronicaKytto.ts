@@ -203,7 +203,13 @@ export function listarCertificadosAssinatura(): CertificadoAssinaturaEletronica[
  * Gera um código numérico de 6 dígitos para autenticação OTP (SMS/WhatsApp)
  */
 export function gerarOtp(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString();
+  const amostra = new Uint32Array(1);
+  const intervalo = 900_000;
+  const limite = 2 ** 32 - (2 ** 32 % intervalo);
+  do {
+    crypto.getRandomValues(amostra);
+  } while (amostra[0] >= limite);
+  return String(100_000 + (amostra[0] % intervalo));
 }
 
 /**
@@ -240,7 +246,7 @@ export function registrarAssinaturaEletronica(params: {
   const mapa = carregarCertificadosStorage();
   const existente = mapa[params.contratoId];
 
-  const protocolo = `KYTTO-AUTH-${Date.now().toString(36).toUpperCase()}-${Math.floor(1000 + Math.random() * 9000)}`;
+  const protocolo = `KYTTO-AUTH-${crypto.randomUUID().toUpperCase()}`;
   const agoraIso = new Date().toISOString();
   const agoraBrt = new Date().toLocaleString("pt-BR", { timeZone: "America/Cuiaba" });
 
