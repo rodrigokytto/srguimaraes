@@ -8,9 +8,22 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-mono/500.css";
 import "./plataforma.css";
 import "./ux-movel.css";
-import { Briefcase, Home, Menu, MessageCircle, Search, ShoppingBag, Users } from "lucide-react";
+import {
+  Briefcase,
+  Calculator,
+  ClipboardCheck,
+  HardHat,
+  Home,
+  Menu,
+  MessageCircle,
+  Search,
+  ShoppingBag,
+  Sparkles,
+  Users,
+} from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { AssistenteFlutuanteIaGuimaraes } from "../components/AssistenteFlutuanteIaGuimaraes";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
 import { ehGamaPatrimonial, ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
@@ -657,6 +670,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             <Outlet />
           </ProtecaoInterface>
         )}
+        <AssistenteFlutuanteIaGuimaraes />
         {celular && (
           <nav className="plat-bottom-nav" aria-label="Navegação móvel rápida para iPhone">
             <Link
@@ -667,38 +681,77 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
               <Home size={19} />
               <span>Hoje</span>
             </Link>
-            <Link
-              to="/plataforma/pedidos"
-              className={`plat-bottom-item ${local.pathname.includes("pedidos") ? "ativo" : ""}`}
-              title="Pedidos"
-            >
-              <ShoppingBag size={19} />
-              <span>Pedidos</span>
-            </Link>
-            <Link
-              to="/plataforma/cadastros-base"
-              className={`plat-bottom-item ${local.pathname.includes("cadastros-base") ? "ativo" : ""}`}
-              title="Cadastros"
-            >
-              <Users size={19} />
-              <span>Cadastros</span>
-            </Link>
-            <Link
-              to="/plataforma/erp"
-              className={`plat-bottom-item ${local.pathname.includes("erp") ? "ativo" : ""}`}
-              title="ERP Kytto"
-            >
-              <Briefcase size={19} />
-              <span>ERP Gestão</span>
-            </Link>
-            <Link
-              to="/plataforma/atendimento"
-              className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
-              title={ehGama ? "Atendimento" : "Casito"}
-            >
-              <MessageCircle size={19} />
-              <span>{ehGama ? "Atendimento" : "Casito"}</span>
-            </Link>
+            {ehGuimaraes ? (
+              <>
+                <Link
+                  to="/construtora"
+                  className={`plat-bottom-item ${local.pathname.includes("construtora") && !local.pathname.includes("rdo") && !local.pathname.includes("ia-hub") ? "ativo" : ""}`}
+                  title="Obras"
+                >
+                  <HardHat size={19} />
+                  <span>Obras</span>
+                </Link>
+                <Link
+                  to="/plataforma/propostas-orcamentos-erp"
+                  className={`plat-bottom-item ${local.pathname.includes("orcamentos") ? "ativo" : ""}`}
+                  title="Orçamentos"
+                >
+                  <Calculator size={19} />
+                  <span>Orçamentos</span>
+                </Link>
+                <Link
+                  to="/construtora/ia-hub"
+                  className={`plat-bottom-item ${local.pathname.includes("ia-hub") ? "ativo" : ""}`}
+                  title="IA Hub"
+                >
+                  <Sparkles size={19} />
+                  <span>IA Hub</span>
+                </Link>
+                <Link
+                  to="/plataforma/construtora/rdo"
+                  className={`plat-bottom-item ${local.pathname.includes("rdo") ? "ativo" : ""}`}
+                  title="RDO"
+                >
+                  <ClipboardCheck size={19} />
+                  <span>RDO</span>
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link
+                  to="/plataforma/pedidos"
+                  className={`plat-bottom-item ${local.pathname.includes("pedidos") ? "ativo" : ""}`}
+                  title="Pedidos"
+                >
+                  <ShoppingBag size={19} />
+                  <span>Pedidos</span>
+                </Link>
+                <Link
+                  to="/plataforma/cadastros-base"
+                  className={`plat-bottom-item ${local.pathname.includes("cadastros-base") ? "ativo" : ""}`}
+                  title="Cadastros"
+                >
+                  <Users size={19} />
+                  <span>Cadastros</span>
+                </Link>
+                <Link
+                  to="/plataforma/erp"
+                  className={`plat-bottom-item ${local.pathname.includes("erp") ? "ativo" : ""}`}
+                  title="ERP Kytto"
+                >
+                  <Briefcase size={19} />
+                  <span>ERP Gestão</span>
+                </Link>
+                <Link
+                  to="/plataforma/atendimento"
+                  className={`plat-bottom-item ${local.pathname.includes("atendimento") ? "ativo" : ""}`}
+                  title={ehGama ? "Atendimento" : "Casito"}
+                >
+                  <MessageCircle size={19} />
+                  <span>{ehGama ? "Atendimento" : "Casito"}</span>
+                </Link>
+              </>
+            )}
             <button
               type="button"
               className={`plat-bottom-item ${abertoCelular ? "ativo" : ""}`}

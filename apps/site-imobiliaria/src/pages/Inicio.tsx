@@ -2,6 +2,7 @@ import {
   ArrowRight,
   ArrowUpRight,
   BellRing,
+  Building2,
   Calculator,
   Compass,
   KeyRound,
@@ -171,44 +172,300 @@ export function Inicio() {
           </div>
         </div>
       </section>
-      <section className="conteudo inicio-inteligencia" aria-label="Inteligência para sua próxima escolha">
-        <div className="inicio-inteligencia-titulo">
-          <span className="inicio-sobretitulo">TECNOLOGIA QUE AJUDA A DECIDIR</span>
-          <h2>
-            Menos dúvida.
-            <br />
-            Mais direção.
-          </h2>
-          <p>Ferramentas para dar o próximo passo com informação.</p>
-        </div>
-        <Link to="/descobrir">
-          <Sparkles aria-hidden="true" />
-          <span>01 · DESCOBRIR</span>
-          <h3>Uma seleção que faz sentido</h3>
-          <p>Orçamento, bairro e prioridades cruzados com o acervo. Com apoio de IA quando disponível.</p>
-          <strong>
-            Montar minha seleção <ArrowUpRight size={16} aria-hidden="true" />
-          </strong>
-        </Link>
-        <Link to="/favoritos">
-          <SearchCheck aria-hidden="true" />
-          <span>02 · COMPARAR</span>
-          <h3>Olhe além da foto</h3>
-          <p>Guarde favoritos e compare área, preço por m² e despesas informadas, com as lacunas à vista.</p>
-          <strong>
-            Comparar minhas escolhas <ArrowUpRight size={16} aria-hidden="true" />
-          </strong>
-        </Link>
-        <Link to="/financiamento">
-          <ShieldCheck aria-hidden="true" />
-          <span>03 · PLANEJAR</span>
-          <h3>Decida com os pés no chão</h3>
-          <p>Explore entrada e parcelas estimadas. A análise e a aprovação continuam com a instituição financeira.</p>
-          <strong>
-            Planejar meu próximo passo <ArrowUpRight size={16} aria-hidden="true" />
-          </strong>
-        </Link>
-      </section>
+      {ehGuimaraes ? (
+        <section
+          className="conteudo"
+          style={{
+            margin: "40px auto",
+            padding: "36px 32px",
+            background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+            borderRadius: "20px",
+            color: "#ffffff",
+            boxShadow: "0 15px 35px rgba(11, 25, 44, 0.25)",
+            border: "1.5px solid rgba(224, 83, 26, 0.35)",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              flexWrap: "wrap",
+              gap: "16px",
+              marginBottom: "28px",
+            }}
+          >
+            <div>
+              <span
+                style={{
+                  background: "#E0531A",
+                  color: "#ffffff",
+                  padding: "4px 12px",
+                  borderRadius: "6px",
+                  fontSize: "12px",
+                  fontWeight: 800,
+                  letterSpacing: "0.5px",
+                  textTransform: "uppercase",
+                  display: "inline-block",
+                  marginBottom: "8px",
+                }}
+              >
+                Guimarães Construtora & Engenharia
+              </span>
+              <h2
+                style={{
+                  fontSize: "clamp(22px, 3vw, 32px)",
+                  fontWeight: 900,
+                  margin: "0 0 6px 0",
+                  letterSpacing: "-0.5px",
+                  color: "#ffffff",
+                }}
+              >
+                Solidez que constrói. Confiança que realiza.
+              </h2>
+              <p style={{ margin: 0, fontSize: "15px", color: "#cbd5e1", maxWidth: "680px", lineHeight: 1.5 }}>
+                Do projeto executivo à entrega das chaves. Tecnologia de ponta, 24 CPUs analíticas de engenharia,
+                índices oficiais CUB-MT / SINAPI e inteligência artificial ao vivo para o seu empreendimento.
+              </p>
+            </div>
+            <Link
+              to="/simulador-obra"
+              style={{
+                background: "#E0531A",
+                color: "#ffffff",
+                padding: "12px 24px",
+                borderRadius: "10px",
+                fontWeight: 800,
+                fontSize: "14px",
+                textDecoration: "none",
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "8px",
+                boxShadow: "0 4px 15px rgba(224, 83, 26, 0.4)",
+              }}
+            >
+              <Calculator size={18} /> Simular Custos de Obra <ArrowRight size={18} />
+            </Link>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))", gap: "18px" }}>
+            <Link
+              to="/simulador-obra"
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                borderRadius: "14px",
+                padding: "20px",
+                textDecoration: "none",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    background: "rgba(224, 83, 26, 0.2)",
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <Calculator size={22} color="#E0531A" />
+                </div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
+                  Simulador de Custos Online
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.5 }}>
+                  Calcule o investimento por m² da sua casa, sobrado ou edifício com base no CUB-MT oficial.
+                </p>
+              </div>
+              <strong
+                style={{ fontSize: "13px", color: "#fb923c", display: "inline-flex", alignItems: "center", gap: "4px" }}
+              >
+                Fazer simulação <ArrowUpRight size={14} />
+              </strong>
+            </Link>
+
+            <Link
+              to="/portal"
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                borderRadius: "14px",
+                padding: "20px",
+                textDecoration: "none",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    background: "rgba(30, 58, 138, 0.4)",
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <Building2 size={22} color="#60a5fa" />
+                </div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
+                  Portal do Cliente em Tempo Real
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.5 }}>
+                  Acompanhe sua obra diariamente com fotos em alta resolução, Curva S, medições e RDO.
+                </p>
+              </div>
+              <strong
+                style={{ fontSize: "13px", color: "#60a5fa", display: "inline-flex", alignItems: "center", gap: "4px" }}
+              >
+                Acessar portal <ArrowUpRight size={14} />
+              </strong>
+            </Link>
+
+            <Link
+              to="/construtora/ia-hub"
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                borderRadius: "14px",
+                padding: "20px",
+                textDecoration: "none",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    background: "rgba(124, 58, 237, 0.3)",
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <Sparkles size={22} color="#c084fc" />
+                </div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
+                  Copiloto de IA & Consultoria
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.5 }}>
+                  Modelos Gemini 2.5 Flash e DeepSeek-R1 para tirar dúvidas de normas ABNT e cálculos de traço.
+                </p>
+              </div>
+              <strong
+                style={{ fontSize: "13px", color: "#c084fc", display: "inline-flex", alignItems: "center", gap: "4px" }}
+              >
+                Abrir Copiloto IA <ArrowUpRight size={14} />
+              </strong>
+            </Link>
+
+            <Link
+              to="/plataforma/propostas-orcamentos-erp"
+              style={{
+                background: "rgba(255, 255, 255, 0.05)",
+                border: "1px solid rgba(255, 255, 255, 0.12)",
+                borderRadius: "14px",
+                padding: "20px",
+                textDecoration: "none",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    background: "rgba(34, 197, 94, 0.25)",
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <ShieldCheck size={22} color="#4ade80" />
+                </div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
+                  Orçamentos & 24 CPUs Analíticas
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.5 }}>
+                  Composições de preço unitário detalhadas com materiais, mão de obra e insumos SINAPI-MT.
+                </p>
+              </div>
+              <strong
+                style={{ fontSize: "13px", color: "#4ade80", display: "inline-flex", alignItems: "center", gap: "4px" }}
+              >
+                Ver Composições <ArrowUpRight size={14} />
+              </strong>
+            </Link>
+          </div>
+        </section>
+      ) : (
+        <section className="conteudo inicio-inteligencia" aria-label="Inteligência para sua próxima escolha">
+          <div className="inicio-inteligencia-titulo">
+            <span className="inicio-sobretitulo">TECNOLOGIA QUE AJUDA A DECIDIR</span>
+            <h2>
+              Menos dúvida.
+              <br />
+              Mais direção.
+            </h2>
+            <p>Ferramentas para dar o próximo passo com informação.</p>
+          </div>
+          <Link to="/descobrir">
+            <Sparkles aria-hidden="true" />
+            <span>01 · DESCOBRIR</span>
+            <h3>Uma seleção que faz sentido</h3>
+            <p>Orçamento, bairro e prioridades cruzados com o acervo. Com apoio de IA quando disponível.</p>
+            <strong>
+              Montar minha seleção <ArrowUpRight size={16} aria-hidden="true" />
+            </strong>
+          </Link>
+          <Link to="/favoritos">
+            <SearchCheck aria-hidden="true" />
+            <span>02 · COMPARAR</span>
+            <h3>Olhe além da foto</h3>
+            <p>Guarde favoritos e compare área, preço por m² e despesas informadas, com as lacunas à vista.</p>
+            <strong>
+              Comparar minhas escolhas <ArrowUpRight size={16} aria-hidden="true" />
+            </strong>
+          </Link>
+          <Link to="/financiamento">
+            <ShieldCheck aria-hidden="true" />
+            <span>03 · PLANEJAR</span>
+            <h3>Decida com os pés no chão</h3>
+            <p>Explore entrada e parcelas estimadas. A análise e a aprovação continuam com a instituição financeira.</p>
+            <strong>
+              Planejar meu próximo passo <ArrowUpRight size={16} aria-hidden="true" />
+            </strong>
+          </Link>
+        </section>
+      )}
 
       <section className="secao conteudo">
         <h2>Comece por aqui</h2>

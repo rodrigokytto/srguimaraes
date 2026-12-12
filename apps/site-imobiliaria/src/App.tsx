@@ -116,6 +116,12 @@ const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/KyttoIaImportarProjetoDetalhamento"));
 const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
+const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
+const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
+const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
+
+import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
+
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
@@ -210,6 +216,7 @@ function SitePublico() {
         </a>
       )}
       <Assistente />
+      <AssistenteFlutuanteIaGuimaraes />
       <AvisoLgpd />
       <BarraNavegacaoMobile />
     </>
@@ -357,6 +364,16 @@ export function App() {
       <Route path="/construtora/ia-hub" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
       <Route path="/ia-hub" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
       <Route path="/guimaraes-ia" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
+      <Route path="/construtora/rdo" element={<Navigate to="/plataforma/construtora/rdo" replace />} />
+      <Route path="/rdo" element={<Navigate to="/plataforma/construtora/rdo" replace />} />
+      <Route path="/diario-obras" element={<Navigate to="/plataforma/construtora/rdo" replace />} />
+      <Route
+        path="/construtora/calculadora-bdi-tcu"
+        element={<Navigate to="/plataforma/construtora/calculadora-bdi-tcu" replace />}
+      />
+      <Route path="/calculadora-bdi" element={<Navigate to="/plataforma/construtora/calculadora-bdi-tcu" replace />} />
+      <Route path="/bdi" element={<Navigate to="/plataforma/construtora/calculadora-bdi-tcu" replace />} />
+      <Route path="/simulador" element={<Navigate to="/simulador-obra" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
       <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
       <Route path="/mercado" element={<Navigate to="/plataforma/mercado" replace />} />
@@ -805,6 +822,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PainelIntegracoesCanteiroConstrutora />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/rdo"
+          element={
+            <Suspense fallback={espera}>
+              <PainelDiarioObrasGuimaraes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/calculadora-bdi-tcu"
+          element={
+            <Suspense fallback={espera}>
+              <PainelCalculadoraBdiTcu />
             </Suspense>
           }
         />
@@ -1611,6 +1644,14 @@ export function App() {
       <Route path="/plataforma/*" element={<Navigate to="/plataforma" replace />} />
       <Route element={<SitePublico />}>
         <Route index element={<Inicio />} />
+        <Route
+          path="simulador-obra"
+          element={
+            <Suspense fallback={espera}>
+              <SimuladorObraPublico />
+            </Suspense>
+          }
+        />
         <Route
           path="descobrir"
           element={

@@ -8,7 +8,6 @@ import {
   Compass,
   CreditCard,
   Database,
-  Glasses,
   KeyRound,
   PieChart,
   Printer,
@@ -21,7 +20,123 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { Link, useLocation } from "react-router-dom";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
+
+export const MODULOS_ESTRATEGICOS_GUIMARAES = [
+  {
+    slug: "/construtora/ia-hub",
+    curto: "Hub de IA & Copiloto Engenharia",
+    area: "Inteligência Artificial",
+    descricao:
+      "Copiloto ao vivo com Gemini 2.5 Flash, DeepSeek-R1 com raciocínio matemático e auditoria tributária SEFAZ-MT.",
+    cor: "#E0531A",
+    bg: "#fff7ed",
+    borda: "#fed7aa",
+    icone: Sparkles,
+  },
+  {
+    slug: "/plataforma/propostas-orcamentos-erp",
+    curto: "Orçamentos, CPUs & Curva S",
+    area: "Engenharia & Custos",
+    descricao:
+      "Elaboração de orçamentos com 24 CPUs analíticas, 7.549 insumos SINAPI-MT, BDI canônico e Curva S dinâmica.",
+    cor: "#E0531A",
+    bg: "#fff7ed",
+    borda: "#fed7aa",
+    icone: Calculator,
+  },
+  {
+    slug: "/plataforma/obras-cronograma-sinapi",
+    curto: "Cronograma de Obras & EVM",
+    area: "Gestão de Obras",
+    descricao:
+      "Curva S e Análise de Valor Agregado (BAC, VP, VA, CR, IDP, IDC, EAC) e Portal do Cliente em tempo real.",
+    cor: "#1e3a8a",
+    bg: "#eff6ff",
+    borda: "#bfdbfe",
+    icone: Building2,
+  },
+  {
+    slug: "/plataforma/construtora/rdo",
+    curto: "Diário de Obras Digital (RDO)",
+    area: "Canteiro & Campo",
+    descricao: "RDO diário com clima MT, efetivo, fotos georreferenciadas, ocorrências e assinatura digital do RT.",
+    cor: "#0284c7",
+    bg: "#f0f9ff",
+    borda: "#bae6fd",
+    icone: ClipboardCheck,
+  },
+  {
+    slug: "/plataforma/construtora/calculadora-bdi-tcu",
+    curto: "Calculadora BDI & Desoneração TCU",
+    area: "Engenharia Econômica",
+    descricao: "Cálculo canônico Acórdão 2622/2013-TCU com CPRB desonerada 4,5% vs. 20% patronal e ISSQN.",
+    cor: "#059669",
+    bg: "#ecfdf5",
+    borda: "#a7f3d0",
+    icone: PieChart,
+  },
+  {
+    slug: "/plataforma/viabilidade-curva-abc",
+    curto: "Viabilidade & Curva ABC",
+    area: "Engenharia Econômica",
+    descricao: "Curva ABC de insumos da obra (80-15-5), fluxo de caixa descontado e TIR do empreendimento.",
+    cor: "#0891b2",
+    bg: "#ecfeff",
+    borda: "#a5f3fc",
+    icone: Search,
+  },
+  {
+    slug: "/plataforma/construtora/suprimentos",
+    curto: "Suprimentos & Ordens de Compra",
+    area: "Compras & Insumos",
+    descricao: "Catálogo Brasil com 18.780 itens, 288 marcas e cotação multi-locais em redes de MT.",
+    cor: "#d97706",
+    bg: "#fffbeb",
+    borda: "#fde68a",
+    icone: Database,
+  },
+  {
+    slug: "/plataforma/laboratorio-concreto",
+    curto: "Laboratório & Usina Concreto",
+    area: "Controle Tecnológico",
+    descricao: "Rastreabilidade de corpos de prova (7, 14, 28 dias), traços fck 20 a 40 MPa e slump test.",
+    cor: "#4f46e5",
+    bg: "#eef2ff",
+    borda: "#c7d2fe",
+    icone: ShieldCheck,
+  },
+  {
+    slug: "/plataforma/sketchup-video-obras",
+    curto: "Vídeo 3D & Animações",
+    area: "Visualização & Marketing",
+    descricao: "Geração de renders cinematográficos e vídeos do canteiro para investidores e clientes.",
+    cor: "#ea580c",
+    bg: "#fff7ed",
+    borda: "#ffedd5",
+    icone: Video,
+  },
+  {
+    slug: "/plataforma/construtora/sincronizacao-ultra",
+    curto: "Canteiro Offline & Sync",
+    area: "Infraestrutura de Obra",
+    descricao: "Sincronização bidirecional de dados da obra mesmo sem internet no canteiro.",
+    cor: "#2563eb",
+    bg: "#eff6ff",
+    borda: "#bfdbfe",
+    icone: Radio,
+  },
+  {
+    slug: "/plataforma/mcp-dados-ia",
+    curto: "Servidor MCP & Pergunte aos Dados",
+    area: "Dados & IA",
+    descricao: "Exposição de ferramentas MCP (Model Context Protocol) e consultas inteligentes em linguagem natural.",
+    cor: "#7c3aed",
+    bg: "#f5f3ff",
+    borda: "#ddd6fe",
+    icone: Database,
+  },
+];
 
 export const MODULOS_ESTRATEGICOS_360 = [
   {
@@ -37,8 +152,8 @@ export const MODULOS_ESTRATEGICOS_360 = [
   },
   {
     slug: "/plataforma/vistorias",
-    curto: "Vistorias de Locação & Laudo A4",
-    area: "Locação & Campo",
+    curto: "Vistorias de Obra & Laudo A4",
+    area: "Obras & Campo",
     descricao: "Vistoria cômodo a cômodo, leitura Energisa/SAMAE, fotos com GPS, contestação 48h e assinatura PAdES.",
     cor: "#0284c7",
     bg: "#f0f9ff",
@@ -64,16 +179,6 @@ export const MODULOS_ESTRATEGICOS_360 = [
     bg: "#fefce8",
     borda: "#fef08a",
     icone: Users,
-  },
-  {
-    slug: "/plataforma/locacao-regua-dimob",
-    curto: "Régua Locação D-5..D+30 & DIMOB",
-    area: "Locação",
-    descricao: "Cobrança preventiva WhatsApp/Pix, repasse ao proprietário com NSU real e exportador oficial DIMOB RFB.",
-    cor: "#0369a1",
-    bg: "#f0f9ff",
-    borda: "#FED7AA",
-    icone: Building2,
   },
   {
     slug: "/plataforma/cadastro-imovel-ia",
@@ -125,16 +230,6 @@ export const MODULOS_ESTRATEGICOS_360 = [
     bg: "#fffbeb",
     borda: "#fde68a",
     icone: Video,
-  },
-  {
-    slug: "/plataforma/otica",
-    curto: "Ótica: receita, OS e estoque",
-    area: "Ótica",
-    descricao: "Receita lida pela foto com conferência, OS com laboratório e estoque real das lojas.",
-    cor: "#9333ea",
-    bg: "#faf5ff",
-    borda: "#e9d5ff",
-    icone: Glasses,
   },
   {
     slug: "/plataforma/cofre-a1-auditoria",
@@ -203,7 +298,10 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
   const local = useLocation();
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
-  const modulosVisiveis = MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const modulosVisiveis = ehGuimaraes
+    ? MODULOS_ESTRATEGICOS_GUIMARAES
+    : MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
 
   return (
     <div
@@ -244,7 +342,7 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
               gap: "4px",
             }}
           >
-            <CheckCircle2 size={12} /> ECOSSISTEMA 360 EM PRODUÇÃO
+            <CheckCircle2 size={12} /> {ehGuimaraes ? "ENGENHARIA & OBRAS GUIMARÃES" : "ECOSSISTEMA 360 EM PRODUÇÃO"}
           </span>
           <strong style={{ fontSize: "13px", color: "#0f172a" }}>
             {tituloModulo || "Navegação Rápida entre Módulos Homologados"}
@@ -324,7 +422,11 @@ export const BarraNavegacaoRapidaModulos360: React.FC<{ tituloModulo?: string }>
 export const PainelAtalhosExecutivo360: React.FC = () => {
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
-  const modulosVisiveis = MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const modulosVisiveis = ehGuimaraes
+    ? MODULOS_ESTRATEGICOS_GUIMARAES
+    : MODULOS_ESTRATEGICOS_360.filter((m) => ehGama || m.slug !== "/plataforma/consorcios");
+
   return (
     <section
       style={{
@@ -353,15 +455,19 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
               fontWeight: 800,
               textTransform: "uppercase",
               letterSpacing: "0.08em",
-              color: "#059669",
+              color: ehGuimaraes ? "#E0531A" : "#059669",
               display: "block",
               marginBottom: "2px",
             }}
           >
-            Auditoria 100% Concluída • IA Soberana GCP • Open Finance • Construtora • Ótica • ERP
+            {ehGuimaraes
+              ? "Guimarães Construtora · Solidez que constrói. Confiança que realiza."
+              : "Auditoria 100% Concluída • IA Soberana GCP • Open Finance • ERP"}
           </span>
           <h2 style={{ margin: 0, fontSize: "18px", color: "#0f172a" }}>
-            Suíte Executiva de Módulos Avançados (Acesso Direto 1-Clique)
+            {ehGuimaraes
+              ? "Suíte de Engenharia, Obras e Inteligência Artificial"
+              : "Suíte Executiva de Módulos Avançados (Acesso Direto 1-Clique)"}
           </h2>
         </div>
         <span
@@ -374,7 +480,7 @@ export const PainelAtalhosExecutivo360: React.FC = () => {
             fontWeight: 800,
           }}
         >
-          {modulosVisiveis.length} Motores Operacionais Ativos em Produção
+          {modulosVisiveis.length} Módulos Técnicos Operacionais
         </span>
       </div>
       <div
