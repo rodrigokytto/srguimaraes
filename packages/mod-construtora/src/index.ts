@@ -27,6 +27,7 @@ import {
   verificarCarimboTempoEAssinatura,
 } from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
+import { buscarCatalogoBrasil, obterEstatisticasCatalogoBrasil, obterItemCatalogoBrasil } from "./catalogo-nacional.ts";
 import {
   businessAprovacaoSchema,
   CentralAprovacoesService,
@@ -38,6 +39,7 @@ import {
   entradaAprovacaoVersoes,
   entradaComparacaoVersoes,
 } from "./comparacao-versoes-propostas.ts";
+import { CompradorSemiAutonomoNacional, entradaCotacaoSemiAutonoma } from "./comprador-semi-autonomo.ts";
 import {
   aprovacaoDecisaoRegional,
   criarDecisaoPropostasRegionais,
@@ -110,6 +112,7 @@ import {
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
 import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
+import { entradaGerarListaTipologia, RepositorioListaMateriais } from "./lista-materiais.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
@@ -212,7 +215,9 @@ export * from "./armazenamento-seguro-dados.ts";
 export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
 export { lerConfiguracaoCarimboTempo, solicitarCarimboTempo } from "./carimbo-tempo-icp.ts";
+export * from "./catalogo-nacional.ts";
 export * from "./central-aprovacoes.ts";
+export * from "./comprador-semi-autonomo.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -236,6 +241,7 @@ export {
 } from "./indices-construcao.ts";
 export * from "./integracao-marketplaces-regionais.ts";
 export * from "./kytto-ia-detalhamento-cotacao.ts";
+export * from "./lista-materiais.ts";
 export * from "./motor-viabilidade-financeira.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
@@ -819,6 +825,81 @@ Gere um parecer executivo de alto nível profissional contendo:
           return servico.importarSinapi(ctx.tenantId, conteudo, opcoes);
         }),
     }),
+    catalogoBrasil: router({
+      buscar: procedimentoComPermissao("construtora.ler")
+        .input(
+          z.object({
+            termo: z.string().optional(),
+            categoria: z.string().optional(),
+            tipo: z.enum(["todos", "material", "servico"]).optional(),
+            uf: z.string().optional(),
+            politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+            sujeitoIcmsSt: z.boolean().optional(),
+            pagina: z.number().int().min(1).default(1),
+            limite: z.number().int().min(1).max(100).default(30),
+          }),
+        )
+        .query(({ input }) => buscarCatalogoBrasil(input)),
+      obter: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ codigo: z.string(), uf: z.string().default("SP") }))
+        .query(({ input }) => obterItemCatalogoBrasil(input.codigo, input.uf)),
+      estatisticas: procedimentoComPermissao("construtora.ler").query(() => obterEstatisticasCatalogoBrasil()),
+    }),
+    listaMateriais: router({
+      listarPorObra: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ obraId: z.string() }))
+        .query(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.listarPorObra(ctx.tenantId, input.obraId);
+        }),
+      obter: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ listaId: z.string() }))
+        .query(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.obterPorId(ctx.tenantId, input.listaId);
+        }),
+      salvar: procedimentoComPermissao("construtora.orcar")
+        .input(z.any())
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.salvar(ctx.tenantId, input);
+        }),
+      gerarPorTipologia: procedimentoComPermissao("construtora.orcar")
+        .input(entradaGerarListaTipologia)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const lista = await RepositorioListaMateriais.gerarPorTipologia(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.lista_materiais.gerada", ctx.tenantId, {
+            listaId: lista.id,
+            obraId: lista.obraId,
+            tipologia: lista.tipologia,
+            totalItens: lista.itens.length,
+            custoTotalCentavos: lista.totais.custoTotalPrevistoCentavos,
+          });
+          return lista;
+        }),
+      converterParaRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            listaId: z.string(),
+            itemIds: z.array(z.string()).min(1),
+            prioridade: z.enum(["normal", "urgente", "parada_obra"]).optional(),
+            dataNecessidadeCanteiro: z.string().optional(),
+            justificativa: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await RepositorioListaMateriais.converterParaRequisicao(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.compras.requisicao_criada", ctx.tenantId, {
+            requisicaoId: res.requisicao.id,
+            numero: res.requisicao.numero,
+            obraId: res.requisicao.obraId,
+            totalItens: res.requisicao.itens.length,
+          });
+          return res;
+        }),
+    }),
     orcamento: router({
       listar: procedimentoComPermissao("construtora.ler")
         .input(obraId)
@@ -1242,6 +1323,14 @@ Gere um parecer executivo de alto nível profissional contendo:
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return AgenteCompradorAutonomo.executarCotacao(ctx.tenantId, e.id, input, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
+      cotacaoSemiAutonoma: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCotacaoSemiAutonoma)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return CompradorSemiAutonomoNacional.executar(ctx.tenantId, e.id, input, (tipo, tId, dados) =>
             ctx.eventos.publicar(tipo, tId, dados),
           );
         }),

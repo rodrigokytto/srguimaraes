@@ -4,9 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import CatalogoMateriaisBrasil from "./CatalogoMateriaisBrasil";
+import CompradorSemiAutonomoPainel from "./CompradorSemiAutonomoPainel";
 import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModulosAvancados";
 import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
+import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
@@ -36,7 +39,10 @@ type Aba =
   | "linhaBalanco"
   | "estoqueKardex"
   | "bimSinapi"
-  | "tributarioIndices";
+  | "tributarioIndices"
+  | "listaMateriais"
+  | "compradorSemiAutonomo"
+  | "catalogoBrasil";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string | null | undefined) =>
@@ -461,6 +467,9 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["cronograma", "Cronograma"],
     ["diario", "Diário"],
     ["medicoes", "Medições"],
+    ["listaMateriais", "Lista de Materiais (BOM & Curva ABC)"],
+    ["compradorSemiAutonomo", "Comprador Semi-Autônomo IA"],
+    ["catalogoBrasil", "Catálogo Nacional (7.508 Itens)"],
     ["compras", "Compras"],
     ["financeiro", "Pagar e receber"],
     ["ret", "RET e DARF"],
@@ -561,6 +570,24 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "estoqueKardex" && <PainelAlmoxarifadoObra obraId={obra.id} />}
         {aba === "bimSinapi" && <PainelBimSinapiQto />}
         {aba === "tributarioIndices" && <PainelTributarioIndicesMt />}
+        {aba === "listaMateriais" && (
+          <ListaMateriaisObraPainel
+            obraId={obra.id}
+            obraNome={obra.nome}
+            ufObra={obra.endereco.uf}
+            cidadeObra={obra.endereco.cidade}
+            aoAbrirCompradorSemiAutonomo={() => setAba("compradorSemiAutonomo")}
+          />
+        )}
+        {aba === "compradorSemiAutonomo" && (
+          <CompradorSemiAutonomoPainel
+            obraIdPadrao={obra.id}
+            obraNomePadrao={obra.nome}
+            ufDestinoPadrao={obra.endereco.uf}
+            cidadeDestinoPadrao={obra.endereco.cidade}
+          />
+        )}
+        {aba === "catalogoBrasil" && <CatalogoMateriaisBrasil ufInicial={obra.endereco.uf} />}
       </section>
     </>
   );
