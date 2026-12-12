@@ -604,7 +604,7 @@ export default function FinanceiroRazao({
                 fontSize: 13,
                 fontWeight: 800,
                 cursor: "pointer",
-                boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
+                boxShadow: "0 2px 8px rgba(224, 83, 26,0.25)",
               }}
             >
               <Plus size={16} /> Novo Lançamento
@@ -1704,7 +1704,7 @@ export default function FinanceiroRazao({
                                   borderRadius: 6,
                                   fontSize: 11,
                                   fontWeight: 700,
-                                  background: "#e0f2fe",
+                                  background: "#FFF7ED",
                                   color: "#0369a1",
                                 }}
                               >
@@ -2043,7 +2043,7 @@ export default function FinanceiroRazao({
                 fontSize: 12,
                 fontWeight: 800,
                 cursor: "pointer",
-                boxShadow: "0 2px 4px rgba(5,150,105,0.25)",
+                boxShadow: "0 2px 4px rgba(224, 83, 26,0.25)",
               }}
             >
               <Plus size={14} /> + Novo Contas a Receber
@@ -2148,7 +2148,7 @@ export default function FinanceiroRazao({
                                   borderRadius: 6,
                                   fontSize: 11,
                                   fontWeight: 700,
-                                  background: "#e0f2fe",
+                                  background: "#FFF7ED",
                                   color: "#0369a1",
                                 }}
                               >
@@ -2901,7 +2901,7 @@ export default function FinanceiroRazao({
                     fontWeight: 700,
                     cursor: "pointer",
                     fontSize: 13,
-                    boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                    boxShadow: "0 2px 6px rgba(224, 83, 26,0.25)",
                   }}
                 >
                   Gravar no Razão Único

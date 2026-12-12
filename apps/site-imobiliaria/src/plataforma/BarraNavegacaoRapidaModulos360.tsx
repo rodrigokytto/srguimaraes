@@ -42,7 +42,7 @@ export const MODULOS_ESTRATEGICOS_360 = [
     descricao: "Vistoria cômodo a cômodo, leitura Energisa/SAMAE, fotos com GPS, contestação 48h e assinatura PAdES.",
     cor: "#0284c7",
     bg: "#f0f9ff",
-    borda: "#bae6fd",
+    borda: "#FED7AA",
     icone: ClipboardCheck,
   },
   {
@@ -72,7 +72,7 @@ export const MODULOS_ESTRATEGICOS_360 = [
     descricao: "Cobrança preventiva WhatsApp/Pix, repasse ao proprietário com NSU real e exportador oficial DIMOB RFB.",
     cor: "#0369a1",
     bg: "#f0f9ff",
-    borda: "#bae6fd",
+    borda: "#FED7AA",
     icone: Building2,
   },
   {
@@ -172,7 +172,7 @@ export const MODULOS_ESTRATEGICOS_360 = [
     area: "Crédito & Finanças",
     descricao: "Conciliação multi-banco com extrato OFX e pré-aprovação de crédito Caixa via Open Finance e SERPRO.",
     cor: "#0d9488",
-    bg: "#f0fdfa",
+    bg: "#FFF7ED",
     borda: "#99f6e4",
     icone: CreditCard,
   },

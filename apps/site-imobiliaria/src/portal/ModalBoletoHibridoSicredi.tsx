@@ -237,7 +237,7 @@ export default function ModalBoletoHibridoSicredi({ boleto, aoFechar }: Props) {
                     fontSize: 12,
                     fontWeight: 800,
                     cursor: "pointer",
-                    boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                    boxShadow: "0 2px 6px rgba(224, 83, 26,0.25)",
                   }}
                 >
                   {copiouPix ? <Check size={14} /> : <Copy size={14} />}

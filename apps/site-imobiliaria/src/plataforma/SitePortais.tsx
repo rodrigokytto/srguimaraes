@@ -274,7 +274,7 @@ export function SitePortais() {
               <span
                 style={{
                   background: "rgba(56, 189, 248, 0.2)",
-                  color: "#bae6fd",
+                  color: "#FED7AA",
                   padding: "4px 12px",
                   borderRadius: "999px",
                   fontSize: "12px",
@@ -543,7 +543,7 @@ export function SitePortais() {
               {tab.destaque && (
                 <span
                   style={{
-                    background: ativa ? "rgba(255,255,255,0.2)" : "#e0f2fe",
+                    background: ativa ? "rgba(255,255,255,0.2)" : "#FFF7ED",
                     color: ativa ? "#ffffff" : "#0284c7",
                     fontSize: "10px",
                     fontWeight: "800",
@@ -734,7 +734,7 @@ export function SitePortais() {
                     <div style={{ fontWeight: "800", fontSize: "15px", color: "#0f172a" }}>{fonte.nome}</div>
                     <span
                       style={{
-                        background: fonte.status === "ATIVO_ONLINE" ? "#dcfce7" : "#e0f2fe",
+                        background: fonte.status === "ATIVO_ONLINE" ? "#dcfce7" : "#FFF7ED",
                         color: fonte.status === "ATIVO_ONLINE" ? "#166534" : "#0369a1",
                         fontSize: "11px",
                         fontWeight: "700",
@@ -848,7 +848,7 @@ export function SitePortais() {
                     <td style={{ padding: "12px 14px" }}>
                       <span
                         style={{
-                          background: (m.status || "VANTAGEM_ABSOLUTA") === "VANTAGEM_ABSOLUTA" ? "#dcfce7" : "#e0f2fe",
+                          background: (m.status || "VANTAGEM_ABSOLUTA") === "VANTAGEM_ABSOLUTA" ? "#dcfce7" : "#FFF7ED",
                           color: (m.status || "VANTAGEM_ABSOLUTA") === "VANTAGEM_ABSOLUTA" ? "#166534" : "#0369a1",
                           fontSize: "11px",
                           fontWeight: "800",

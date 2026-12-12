@@ -286,7 +286,7 @@ export function RoletaLeadsPage() {
                       fontSize: "12px",
                       fontWeight: "600",
                       border: "1px solid #cbd5e1",
-                      background: c.status === "online" ? "#dcfce7" : c.status === "em_visita" ? "#e0f2fe" : "#fef3c7",
+                      background: c.status === "online" ? "#dcfce7" : c.status === "em_visita" ? "#FFF7ED" : "#fef3c7",
                       color: c.status === "online" ? "#166534" : c.status === "em_visita" ? "#0369a1" : "#92400e",
                       cursor: "pointer",
                     }}

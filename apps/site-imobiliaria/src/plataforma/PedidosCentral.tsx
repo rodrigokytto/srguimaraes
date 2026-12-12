@@ -135,7 +135,7 @@ export function PedidosCentral() {
   const getBadgeNegocio = (negocio: string) => {
     switch (negocio) {
       case "imobiliaria":
-        return { label: "Imobiliária", bg: "#e0f2fe", text: "#0369a1", icon: <Building2 size={12} /> };
+        return { label: "Imobiliária", bg: "#FFF7ED", text: "#0369a1", icon: <Building2 size={12} /> };
       case "construtora":
         return { label: "Construtora", bg: "#ffedd5", text: "#c2410c", icon: <HardHat size={12} /> };
       case "otica":
@@ -181,7 +181,7 @@ export function PedidosCentral() {
                 fontWeight: 700,
                 textTransform: "uppercase",
                 letterSpacing: "0.1em",
-                color: "#e0f2fe",
+                color: "#FFF7ED",
                 display: "flex",
                 alignItems: "center",
                 gap: 6,
@@ -193,7 +193,7 @@ export function PedidosCentral() {
             <h1 style={{ fontSize: 26, fontWeight: 800, margin: 0, color: "#ffffff" }}>
               Pedidos Unificados Cross-Business
             </h1>
-            <p style={{ margin: "6px 0 0", color: "#bae6fd", fontSize: 14, maxWidth: 800 }}>
+            <p style={{ margin: "6px 0 0", color: "#FED7AA", fontSize: 14, maxWidth: 800 }}>
               Controle integral de pedidos de compras, suprimentos de obras, propostas imobiliárias, ordens
               laboratoriais ópticas e comandas de serviços. Todas as demandas sincronizadas com NF-e e WhatsApp.
             </p>
@@ -252,24 +252,24 @@ export function PedidosCentral() {
           }}
         >
           <div style={{ background: "rgba(255,255,255,0.1)", padding: "12px 16px", borderRadius: 10 }}>
-            <span style={{ fontSize: 12, color: "#e0f2fe" }}>Total de Pedidos</span>
+            <span style={{ fontSize: 12, color: "#FFF7ED" }}>Total de Pedidos</span>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginTop: 2 }}>{pedidos.length}</div>
-            <span style={{ fontSize: 11, color: "#bae6fd" }}>Em todas as 5 verticais</span>
+            <span style={{ fontSize: 11, color: "#FED7AA" }}>Em todas as 5 verticais</span>
           </div>
           <div style={{ background: "rgba(255,255,255,0.1)", padding: "12px 16px", borderRadius: 10 }}>
-            <span style={{ fontSize: 12, color: "#e0f2fe" }}>Volume Financeiro</span>
+            <span style={{ fontSize: 12, color: "#FFF7ED" }}>Volume Financeiro</span>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#ffffff", marginTop: 2 }}>{reais(totalGasto)}</div>
-            <span style={{ fontSize: 11, color: "#bae6fd" }}>Pedidos filtrados</span>
+            <span style={{ fontSize: 11, color: "#FED7AA" }}>Pedidos filtrados</span>
           </div>
           <div style={{ background: "rgba(255,255,255,0.1)", padding: "12px 16px", borderRadius: 10 }}>
-            <span style={{ fontSize: 12, color: "#e0f2fe" }}>Em Atendimento</span>
+            <span style={{ fontSize: 12, color: "#FFF7ED" }}>Em Atendimento</span>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#fef08a", marginTop: 2 }}>{emAbertoCount}</div>
-            <span style={{ fontSize: 11, color: "#bae6fd" }}>Aguardando entrega/conclusão</span>
+            <span style={{ fontSize: 11, color: "#FED7AA" }}>Aguardando entrega/conclusão</span>
           </div>
           <div style={{ background: "rgba(255,255,255,0.1)", padding: "12px 16px", borderRadius: 10 }}>
-            <span style={{ fontSize: 12, color: "#e0f2fe" }}>Concluídos & Entregues</span>
+            <span style={{ fontSize: 12, color: "#FFF7ED" }}>Concluídos & Entregues</span>
             <div style={{ fontSize: 24, fontWeight: 800, color: "#86efac", marginTop: 2 }}>{concluidosCount}</div>
-            <span style={{ fontSize: 11, color: "#bae6fd" }}>Comprovados com NF-e</span>
+            <span style={{ fontSize: 11, color: "#FED7AA" }}>Comprovados com NF-e</span>
           </div>
         </div>
       </div>
@@ -312,7 +312,7 @@ export function PedidosCentral() {
             borderRadius: 8,
             border: "1px solid",
             borderColor: filtroNegocio === "todos" ? "#0284c7" : "#cbd5e1",
-            background: filtroNegocio === "todos" ? "#e0f2fe" : "#fff",
+            background: filtroNegocio === "todos" ? "#FFF7ED" : "#fff",
             color: filtroNegocio === "todos" ? "#0369a1" : "#475569",
             fontWeight: 700,
             fontSize: 13,
@@ -332,7 +332,7 @@ export function PedidosCentral() {
             borderRadius: 8,
             border: "1px solid",
             borderColor: filtroNegocio === "imobiliaria" ? "#0284c7" : "#cbd5e1",
-            background: filtroNegocio === "imobiliaria" ? "#e0f2fe" : "#fff",
+            background: filtroNegocio === "imobiliaria" ? "#FFF7ED" : "#fff",
             color: filtroNegocio === "imobiliaria" ? "#0369a1" : "#475569",
             fontWeight: 700,
             fontSize: 13,

@@ -85,7 +85,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
   const nomeMarca = site.marca?.nome || "Casa Nova Imóveis";
-  const corPrimaria = ehGama ? "#065f46" : "#0080A9";
+  const corPrimaria = ehGama ? "#065f46" : "#E0531A";
   const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
   const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
@@ -1537,7 +1537,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   <div
                     style={{
                       background: "linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)",
-                      border: "1.5px solid #bae6fd",
+                      border: "1.5px solid #FED7AA",
                       borderRadius: "14px",
                       padding: "20px 24px",
                       marginBottom: "20px",

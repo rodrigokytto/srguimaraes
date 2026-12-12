@@ -197,7 +197,7 @@ export function Imoveis() {
             className="botao"
             to="/plataforma/vistorias"
             style={{
-              background: ehGama ? "#c6a15b" : "#0080A9",
+              background: ehGama ? "#c6a15b" : "#E0531A",
               color: ehGama ? "#121212" : "#ffffff",
               borderColor: ehGama ? "#a88440" : "#006687",
               fontWeight: 700,
@@ -633,7 +633,7 @@ export function obterColunasImoveis(
                 gap: "5px",
                 fontSize: "11px",
                 fontWeight: 700,
-                boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(0, 128, 169, 0.15)",
+                boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(224, 83, 26, 0.15)",
                 whiteSpace: "nowrap",
               }}
             >
@@ -717,7 +717,7 @@ export function obterColunasImoveis(
                     gap: "5px",
                     fontSize: "11px",
                     fontWeight: 700,
-                    boxShadow: "0 1px 2px rgba(5, 150, 105, 0.08)",
+                    boxShadow: "0 1px 2px rgba(224, 83, 26, 0.08)",
                     whiteSpace: "nowrap",
                   }}
                 >
@@ -898,7 +898,7 @@ function ListaMovel({
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
-                    boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(0, 128, 169, 0.15)",
+                    boxShadow: ehGama ? "0 1px 2px rgba(198, 161, 91, 0.12)" : "0 1px 2px rgba(224, 83, 26, 0.15)",
                   }}
                 >
                   <ClipboardCheck size={13} /> Vistoria
@@ -979,7 +979,7 @@ function ListaMovel({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "4px",
-                        boxShadow: "0 1px 2px rgba(5, 150, 105, 0.08)",
+                        boxShadow: "0 1px 2px rgba(224, 83, 26, 0.08)",
                       }}
                     >
                       <QrCode size={13} /> QR Code

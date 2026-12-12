@@ -1,31 +1,31 @@
 /* Plataforma do grupo: visual do protótipo (IBM Plex, menu escuro, painéis recolhíveis). */
 .plat {
-  --p-fundo: #f4f5f2;
+  --p-fundo: #f8fafc;
   --p-cartao: #ffffff;
-  --p-tinta: #17201b;
-  --p-texto2: #3b4540;
-  --p-texto3: #56605a;
-  --p-borda: #dde1da;
-  --p-borda2: #e9ece6;
-  --p-verde: #0e6b57;
-  --p-verde-escuro: #0a4f40;
-  --p-verde-claro: #e3f1ec;
-  --p-alerta: #8a3510;
-  --p-alerta-fundo: #fbede3;
-  --p-aviso: #7a4a00;
-  --p-aviso-fundo: #fdf3dc;
-  --p-menu: #17201b;
-  --p-menu-ativo: #2a3630;
-  --p-menu-texto: #e8ece7;
-  --p-menu-texto2: #a9b3ac;
-  --p-menu-hover: #222d27;
-  --p-menu-cartao: #202a25;
-  --p-menu-borda: #33403a;
-  --p-menu-texto3: #8b968f;
-  --p-menu-destaque: #5cc39e;
-  --p-selo: #f2c46b;
-  --p-selo-texto: #3b2600;
-  --p-sombra: 0 12px 32px rgb(0 0 0 / 0.28);
+  --p-tinta: #0b192c;
+  --p-texto2: #334155;
+  --p-texto3: #64748b;
+  --p-borda: #e2e8f0;
+  --p-borda2: #cbd5e1;
+  --p-verde: #e0531a;
+  --p-verde-escuro: #b83d0d;
+  --p-verde-claro: #fff7ed;
+  --p-alerta: #b4232c;
+  --p-alerta-fundo: #fef2f2;
+  --p-aviso: #c5a059;
+  --p-aviso-fundo: #faf6ee;
+  --p-menu: #0b192c;
+  --p-menu-ativo: #1e293b;
+  --p-menu-texto: #f8fafc;
+  --p-menu-texto2: #94a3b8;
+  --p-menu-hover: #132238;
+  --p-menu-cartao: #0f2038;
+  --p-menu-borda: #233854;
+  --p-menu-texto3: #64748b;
+  --p-menu-destaque: #e0531a;
+  --p-selo: #c5a059;
+  --p-selo-texto: #0b192c;
+  --p-sombra: 0 12px 32px rgb(11 25 44 / 0.16);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: var(--p-tinta);
   background: var(--p-fundo);
@@ -46,7 +46,7 @@
   color: var(--p-verde-escuro);
 }
 .plat :focus-visible {
-  outline: 3px solid #5cc39e;
+  outline: 3px solid #e0531a;
   outline-offset: 2px;
 }
 .plat .mono {
@@ -157,12 +157,13 @@
 }
 .plat-menu a:hover,
 .plat-menu button.plat-item:hover {
-  background: #222d27;
+  background: var(--p-menu-hover);
   color: #fff;
 }
 .plat-menu a.ativo {
   background: var(--p-menu-ativo);
-  color: #fff;
+  color: #ff7a45;
+  border-left: 3px solid #e0531a;
   font-weight: 500;
 }
 .plat-menu svg {
@@ -1746,7 +1747,7 @@ form[hidden] {
   touch-action: manipulation;
 }
 .plat-busca-campo input:focus-visible {
-  outline: 2px solid #5cc39e;
+  outline: 2px solid #e0531a;
   outline-offset: 3px;
 }
 @media (max-width: 1100px), (any-pointer: coarse) {
@@ -1850,7 +1851,41 @@ body.marca-guimaraes .plat,
 
 body.marca-guimaraes .plat a,
 [data-marca="guimaraes"] .plat a {
+  color: inherit;
+}
+
+body.marca-guimaraes .plat-conteudo a,
+body.marca-guimaraes .plat-painel a,
+[data-marca="guimaraes"] .plat-conteudo a,
+[data-marca="guimaraes"] .plat-painel a {
   color: #e0531a;
+}
+
+body.marca-guimaraes .plat-conteudo a:hover,
+body.marca-guimaraes .plat-painel a:hover,
+[data-marca="guimaraes"] .plat-conteudo a:hover,
+[data-marca="guimaraes"] .plat-painel a:hover {
+  color: #b83d0d;
+}
+
+body.marca-guimaraes .plat-marca,
+[data-marca="guimaraes"] .plat-marca {
+  color: #f8fafc;
+}
+
+body.marca-guimaraes .plat-menu a,
+[data-marca="guimaraes"] .plat-menu a,
+body.marca-guimaraes .plat-menu button.plat-item,
+[data-marca="guimaraes"] .plat-menu button.plat-item {
+  color: #cbd5e1;
+}
+
+body.marca-guimaraes .plat-menu a:hover,
+[data-marca="guimaraes"] .plat-menu a:hover,
+body.marca-guimaraes .plat-menu button.plat-item:hover,
+[data-marca="guimaraes"] .plat-menu button.plat-item:hover {
+  background: #132238;
+  color: #ffffff;
 }
 
 body.marca-guimaraes .plat a:hover,
@@ -1908,6 +1943,21 @@ body.marca-guimaraes .plat-menu a.ativo,
   color: #ff7a45;
   font-weight: 600;
   border-left: 3px solid #e0531a;
+}
+
+body.marca-guimaraes .plat-menu a svg,
+[data-marca="guimaraes"] .plat-menu a svg {
+  color: #94a3b8;
+}
+
+body.marca-guimaraes .plat-menu a:hover svg,
+[data-marca="guimaraes"] .plat-menu a:hover svg {
+  color: #ffffff;
+}
+
+body.marca-guimaraes .plat-menu a.ativo svg,
+[data-marca="guimaraes"] .plat-menu a.ativo svg {
+  color: #e0531a;
 }
 
 body.marca-guimaraes .plat-menu button.plat-modulo-cartao,

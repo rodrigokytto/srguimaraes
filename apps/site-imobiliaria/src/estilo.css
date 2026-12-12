@@ -221,18 +221,18 @@ textarea {
 }
 
 .botao-captacao-esmeralda {
-  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  background: linear-gradient(135deg, #e0531a 0%, #b83d0d 100%) !important;
   color: #ffffff !important;
-  border: 1px solid #059669 !important;
-  box-shadow: 0 2px 8px rgba(5, 150, 105, 0.4) !important;
+  border: 1px solid #b83d0d !important;
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.35) !important;
   font-weight: 700 !important;
 }
 
 .botao-captacao-esmeralda:hover {
-  background: linear-gradient(135deg, #047857 0%, #065f46 100%) !important;
+  background: linear-gradient(135deg, #b83d0d 0%, #8f2f0a 100%) !important;
   color: #ffffff !important;
-  border-color: #047857 !important;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.5) !important;
+  border-color: #8f2f0a !important;
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.5) !important;
 }
 
 .botao-captacao-esmeralda * {

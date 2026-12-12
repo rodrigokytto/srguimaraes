@@ -1702,7 +1702,7 @@ export default function CompradorInteligenteCasaNova({
               padding: "7px 12px",
               borderRadius: 8,
               border: "1px solid #0284c7",
-              background: "#e0f2fe",
+              background: "#FFF7ED",
               color: "#0369a1",
               fontSize: 12.5,
               fontWeight: 700,
@@ -1794,7 +1794,7 @@ export default function CompradorInteligenteCasaNova({
       <div className="ci-header">
         <div className="ci-titulo-bloco">
           <h1>
-            <Bot size={28} color="#0080a9" />
+            <Bot size={28} color="#E0531A" />
             Comprador Inteligente Casa Nova
           </h1>
           <p>
@@ -2052,12 +2052,12 @@ export default function CompradorInteligenteCasaNova({
                 }}
               >
                 <strong style={{ fontSize: 14, color: "#1e293b", display: "flex", alignItems: "center", gap: 6 }}>
-                  <ClipboardList size={16} color="#0080a9" />
+                  <ClipboardList size={16} color="#E0531A" />
                   Requisições de Canteiro Pendentes
                 </strong>
                 <span
                   style={{
-                    background: "#0080a9",
+                    background: "#E0531A",
                     color: "white",
                     padding: "2px 8px",
                     borderRadius: 12,
@@ -2083,7 +2083,7 @@ export default function CompradorInteligenteCasaNova({
                   }}
                 >
                   <div>
-                    <span style={{ fontFamily: "monospace", fontSize: 11, color: "#0080a9", fontWeight: 700 }}>
+                    <span style={{ fontFamily: "monospace", fontSize: 11, color: "#E0531A", fontWeight: 700 }}>
                       {r.numero}
                     </span>
                     <strong style={{ display: "block", fontSize: 13, color: "#1e293b" }}>{r.obraNome}</strong>
@@ -2233,7 +2233,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: m.status === "PAGO_FINANCEIRO" ? "#e0f2fe" : "#dcfce7",
+                            background: m.status === "PAGO_FINANCEIRO" ? "#FFF7ED" : "#dcfce7",
                             color: m.status === "PAGO_FINANCEIRO" ? "#0369a1" : "#166534",
                             padding: "1px 6px",
                             borderRadius: 4,
@@ -3719,7 +3719,7 @@ export default function CompradorInteligenteCasaNova({
                                     statusEfetivo === "concluido"
                                       ? "#dcfce7"
                                       : statusEfetivo === "em_andamento"
-                                        ? "#e0f2fe"
+                                        ? "#FFF7ED"
                                         : "#f1f5f9",
                                   color:
                                     statusEfetivo === "concluido"
@@ -4100,7 +4100,7 @@ export default function CompradorInteligenteCasaNova({
                 <div className="ci-campo">
                   <label htmlFor="req-data">
                     Data de Uso no Canteiro / Aplicação da Obra
-                    <span style={{ fontSize: 11, color: "#0080a9", marginLeft: 6 }}>
+                    <span style={{ fontSize: 11, color: "#E0531A", marginLeft: 6 }}>
                       (Filtro IA: entrega deve ocorrer antes do uso)
                     </span>
                   </label>
@@ -4210,7 +4210,7 @@ export default function CompradorInteligenteCasaNova({
                     </div>
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Data de Uso no Canteiro:</span>
-                      <strong style={{ color: "#0080a9" }}>📅 {r.dataNecessidadeCanteiro}</strong>
+                      <strong style={{ color: "#E0531A" }}>📅 {r.dataNecessidadeCanteiro}</strong>
                     </div>
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Destino:</span>
@@ -4298,7 +4298,7 @@ export default function CompradorInteligenteCasaNova({
               }}
             >
               <strong style={{ fontSize: 13, color: "#334155", display: "flex", alignItems: "center", gap: 6 }}>
-                <Layers size={16} color="#0080a9" />
+                <Layers size={16} color="#E0531A" />
                 Canais Conectados: Marketplaces e Empresas Regionais de Mato Grosso
               </strong>
               <div className="ci-catalogo-grid">
@@ -4328,7 +4328,7 @@ export default function CompradorInteligenteCasaNova({
               onSubmit={handleCriarRfq}
               style={{
                 background: "#f0f9ff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: 10,
                 padding: 20,
                 marginBottom: 20,
@@ -4420,7 +4420,7 @@ export default function CompradorInteligenteCasaNova({
                         key={canal.id}
                         style={{
                           fontSize: 12,
-                          background: selecionado ? "#e0f2fe" : "#ffffff",
+                          background: selecionado ? "#FFF7ED" : "#ffffff",
                           border: `1px solid ${selecionado ? "#0284c7" : "#cbd5e1"}`,
                           padding: "6px 12px",
                           borderRadius: 8,
@@ -4471,7 +4471,7 @@ export default function CompradorInteligenteCasaNova({
                 gap: 8,
               }}
             >
-              <Award size={18} color="#0080a9" />
+              <Award size={18} color="#E0531A" />
               Propostas Comerciais Analisadas com Inteligência Artificial ({propostas.length})
             </h3>
 
@@ -4887,7 +4887,7 @@ export default function CompradorInteligenteCasaNova({
                               {of.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(of.freteItemCentavos)}
                             </span>
                           </td>
-                          <td style={{ color: "#0080a9", fontWeight: 700, fontSize: 14 }}>
+                          <td style={{ color: "#E0531A", fontWeight: 700, fontSize: 14 }}>
                             {centavosParaReais(of.tcoUnitarioCentavos)}
                           </td>
                           <td>
@@ -5067,7 +5067,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 11,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "2px 8px",
                             borderRadius: 4,
@@ -5195,7 +5195,7 @@ export default function CompradorInteligenteCasaNova({
                     <div className="ci-pedido-opcoes-bloco">
                       <div className="ci-pedido-opcoes-header">
                         <span className="ci-pedido-opcoes-titulo">
-                          <Clock size={14} color="#0080a9" />
+                          <Clock size={14} color="#E0531A" />
                           Opções de Compras & Prazos de Entrega Avaliados pela IA ({p.opcoesCotadas.length} canais)
                         </span>
                         <span style={{ fontSize: 11, color: "#64748b" }}>
@@ -5897,7 +5897,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5923,7 +5923,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5955,7 +5955,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5983,7 +5983,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -6014,7 +6014,7 @@ export default function CompradorInteligenteCasaNova({
                       <span
                         style={{
                           fontSize: 10,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: 4,
@@ -6044,7 +6044,7 @@ export default function CompradorInteligenteCasaNova({
                       <span
                         style={{
                           fontSize: 10,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: 4,
@@ -7817,7 +7817,7 @@ export default function CompradorInteligenteCasaNova({
                   fontSize: 11,
                   fontWeight: 800,
                   color: "#0284c7",
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   padding: "3px 8px",
                   borderRadius: 4,
                   display: "inline-block",
@@ -8408,7 +8408,7 @@ export default function CompradorInteligenteCasaNova({
               </div>
               <span
                 style={{
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
                   padding: "4px 10px",
                   borderRadius: 999,
@@ -8929,7 +8929,7 @@ export default function CompradorInteligenteCasaNova({
                   </div>
                   <div className="ci-decomposicao-item">
                     <span className="ci-decomposicao-label">(=) TCO Unitário Equalizado</span>
-                    <span className="ci-decomposicao-valor" style={{ color: "#0080a9" }}>
+                    <span className="ci-decomposicao-valor" style={{ color: "#E0531A" }}>
                       {centavosParaReais(fornecedorModal.tcoUnitarioCentavos)}
                     </span>
                   </div>
@@ -8973,7 +8973,7 @@ export default function CompradorInteligenteCasaNova({
                       marginBottom: 8,
                     }}
                   >
-                    <MapPin size={15} color="#0080a9" /> Procedência & Origem do Despacho
+                    <MapPin size={15} color="#E0531A" /> Procedência & Origem do Despacho
                   </strong>
                   <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.6 }}>
                     <div>

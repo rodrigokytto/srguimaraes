@@ -209,7 +209,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
               </h2>
               <span
                 style={{
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
                   fontSize: "11px",
                   fontWeight: 800,
@@ -523,7 +523,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                         {p.certificacoes?.nr35 && (
                           <span
                             style={{
-                              background: "#e0f2fe",
+                              background: "#FFF7ED",
                               color: "#0369a1",
                               fontSize: "10px",
                               fontWeight: 800,
@@ -600,7 +600,7 @@ export default function PainelParceirosPrestadoresErpKytto({ exibirToast }: Pain
                                 ? "#fef3c7"
                                 : p.status === "bloqueado"
                                   ? "#fee2e2"
-                                  : "#e0f2fe",
+                                  : "#FFF7ED",
                           color:
                             p.status === "homologado_ativo"
                               ? "#15803d"

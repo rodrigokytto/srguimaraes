@@ -206,14 +206,14 @@ export default function ConstrutoraGrupo() {
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/comprador-inteligente"
-                style={{ fontWeight: 600, color: "#0080a9" }}
+                style={{ fontWeight: 600, color: "#E0531A" }}
               >
                 🤖 Comprador Inteligente: Compras Autônomas em Marketplaces
               </Link>
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/contratos-minutas"
-                style={{ fontWeight: 600, color: "#0080a9" }}
+                style={{ fontWeight: 600, color: "#E0531A" }}
               >
                 📜 Central de Contratos & Minutas em Minutos
               </Link>

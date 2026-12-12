@@ -332,7 +332,7 @@ export default function ModalAgendamentoAtendente({ aberto, aoFechar, aoSucesso 
               <h2 style={{ fontSize: "17px", fontWeight: 900, margin: 0 }}>
                 <span style={{ color: "#ffffff" }}>Agendamento Completo por Atendente · Balcão Resolve</span>
               </h2>
-              <div style={{ fontSize: "12px", color: "#e0f2fe", marginTop: 2 }}>
+              <div style={{ fontSize: "12px", color: "#FFF7ED", marginTop: 2 }}>
                 Atendente: <strong>{atendenteNome}</strong> · Tangará da Serra (MT)
               </div>
             </div>

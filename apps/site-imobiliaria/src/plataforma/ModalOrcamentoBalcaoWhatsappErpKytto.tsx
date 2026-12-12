@@ -291,7 +291,7 @@ Para aprovar e agendar o deslocamento imediato da viatura, responda com *SIM*!`;
             <div
               style={{
                 background: "#f0f9ff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "10px",
                 padding: "14px 18px",
               }}

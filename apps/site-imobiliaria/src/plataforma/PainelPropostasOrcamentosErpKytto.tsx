@@ -557,7 +557,7 @@ export default function PainelPropostasOrcamentosErpKytto({
             p.status === "aprovada"
               ? "#dcfce7"
               : p.status === "faturada"
-                ? "#e0f2fe"
+                ? "#FFF7ED"
                 : p.status === "enviada"
                   ? "#fef3c7"
                   : p.status === "rascunho"
@@ -942,7 +942,7 @@ export default function PainelPropostasOrcamentosErpKytto({
                       padding: "4px 10px",
                       borderRadius: 6,
                       border: "none",
-                      background: "#e0f2fe",
+                      background: "#FFF7ED",
                       color: "#0284c7",
                       fontSize: 12,
                       fontWeight: 700,

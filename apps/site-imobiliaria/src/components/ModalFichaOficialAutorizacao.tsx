@@ -399,7 +399,7 @@ export function ModalFichaOficialAutorizacao({
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
-                boxShadow: "0 4px 6px -1px rgba(5, 150, 105, 0.4)",
+                boxShadow: "0 4px 6px -1px rgba(224, 83, 26, 0.4)",
               }}
             >
               <Sparkles size={16} /> Gerar PDF & Link de Assinatura

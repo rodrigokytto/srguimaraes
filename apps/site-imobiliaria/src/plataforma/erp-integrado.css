@@ -52,7 +52,7 @@
   background: transparent;
   font-size: 14px;
   font-weight: 600;
-  color: var(--p-verde, #0e6b57);
+  color: var(--p-verde, #e0531a);
   outline: none;
   cursor: pointer;
 }
@@ -84,7 +84,7 @@
   left: 0;
   width: 4px;
   height: 100%;
-  background: var(--kpi-cor, #0e6b57);
+  background: var(--kpi-cor, #e0531a);
 }
 
 .erp-kpi-header {
@@ -135,15 +135,15 @@
 }
 
 .erp-tab-btn:hover {
-  color: var(--p-verde, #0e6b57);
-  background: rgba(14, 107, 87, 0.04);
+  color: var(--p-verde, #e0531a);
+  background: rgba(224, 83, 26, 0.04);
   border-radius: 6px 6px 0 0;
 }
 
 .erp-tab-btn.active {
-  color: var(--p-verde, #0e6b57);
-  border-bottom-color: var(--p-verde, #0e6b57);
-  background: rgba(14, 107, 87, 0.08);
+  color: var(--p-verde, #e0531a);
+  border-bottom-color: var(--p-verde, #e0531a);
+  background: rgba(224, 83, 26, 0.08);
   border-radius: 6px 6px 0 0;
 }
 
@@ -176,7 +176,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  background: var(--p-verde, #0e6b57);
+  background: var(--p-verde, #e0531a);
   color: #ffffff;
   border: none;
   padding: 9px 18px;
@@ -188,7 +188,7 @@
 }
 
 .erp-btn-primary:hover {
-  background: var(--p-verde-escuro, #0a4f40);
+  background: var(--p-verde-escuro, #b83d0d);
 }
 
 .erp-btn-outline {
@@ -196,8 +196,8 @@
   align-items: center;
   gap: 8px;
   background: transparent;
-  color: var(--p-verde, #0e6b57);
-  border: 1px solid var(--p-verde, #0e6b57);
+  color: var(--p-verde, #e0531a);
+  border: 1px solid var(--p-verde, #e0531a);
   padding: 8px 16px;
   border-radius: 8px;
   font-size: 14px;
@@ -207,7 +207,7 @@
 }
 
 .erp-btn-outline:hover {
-  background: var(--p-verde-claro, #e3f1ec);
+  background: var(--p-verde-claro, #fff7ed);
 }
 
 /* Tabela Genérica do ERP */
@@ -284,7 +284,7 @@
 }
 
 .erp-dre-table th {
-  background: #0e6b57;
+  background: #e0531a;
   color: #ffffff;
   padding: 12px 16px;
   font-weight: 700;
@@ -332,7 +332,7 @@
   margin: 0;
   font-size: 16px;
   font-weight: 700;
-  color: var(--p-verde-escuro, #0a4f40);
+  color: var(--p-verde-escuro, #b83d0d);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -396,6 +396,6 @@
 .erp-form-group input:focus,
 .erp-form-group select:focus,
 .erp-form-group textarea:focus {
-  border-color: var(--p-verde, #0e6b57);
-  box-shadow: 0 0 0 3px rgba(14, 107, 87, 0.15);
+  border-color: var(--p-verde, #e0531a);
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }

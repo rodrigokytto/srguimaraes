@@ -354,7 +354,7 @@ export function MercadoDiario() {
               alignItems: "center",
               justifyContent: "center",
               flexShrink: 0,
-              boxShadow: "0 4px 6px -1px rgba(5, 150, 105, 0.2)",
+              boxShadow: "0 4px 6px -1px rgba(224, 83, 26, 0.2)",
             }}
           >
             <Activity size={22} />

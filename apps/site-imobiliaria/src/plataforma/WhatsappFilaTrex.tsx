@@ -1275,7 +1275,7 @@ export function WhatsappFilaTrex() {
                             display: "inline-block",
                             fontSize: "10.5px",
                             fontWeight: 800,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             padding: "1px 6px",
                             borderRadius: "4px",
@@ -1441,7 +1441,7 @@ export function WhatsappFilaTrex() {
                     : `🤖 Com ${empresaSelecionada === "resolve" ? "Casito (Resolve)" : empresaSelecionada === "construtora" ? "Casito (Construtora)" : "Casito"}`}
                 </div>
                 {conversaAberta.handoffLabel && (
-                  <div style={{ fontSize: "11px", color: "#0080a9", marginTop: "2px", fontWeight: 600 }}>
+                  <div style={{ fontSize: "11px", color: "#E0531A", marginTop: "2px", fontWeight: 600 }}>
                     🎯 {conversaAberta.handoffLabel}
                   </div>
                 )}
@@ -1502,7 +1502,7 @@ export function WhatsappFilaTrex() {
                     padding: "4px 10px",
                     fontSize: "12px",
                     background: "#f0f9ff",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     color: "#0369a1",
                     fontWeight: 700,
                   }}
@@ -2799,7 +2799,7 @@ export function WhatsappFilaTrex() {
                                   ? "#fef3c7"
                                   : cli.empresa === "resolve"
                                     ? "#ede9fe"
-                                    : "#e0f2fe",
+                                    : "#FFF7ED",
                               color:
                                 cli.empresa === "construtora"
                                   ? "#b45309"

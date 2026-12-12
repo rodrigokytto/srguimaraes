@@ -261,7 +261,7 @@ Qualquer dúvida, estamos à disposição no plantão!`;
               <h2 style={{ margin: 0, fontSize: "17px", fontWeight: 800 }}>
                 Checkout & Meios de Pagamento · Resolve Casa Nova
               </h2>
-              <p style={{ margin: 0, fontSize: "12px", color: "#bae6fd" }}>
+              <p style={{ margin: 0, fontSize: "12px", color: "#FED7AA" }}>
                 {numeroOs} · {clienteNome} · {reais(valorTotal)}
               </p>
               <p style={{ margin: "4px 0 0", fontSize: "12px", fontWeight: 800, color: "#fde68a" }}>
@@ -457,7 +457,7 @@ Qualquer dúvida, estamos à disposição no plantão!`;
                         padding: "10px 12px",
                         borderRadius: "8px",
                         border: ativo ? "2px solid #0284c7" : "1px solid transparent",
-                        background: ativo ? "#e0f2fe" : "transparent",
+                        background: ativo ? "#FFF7ED" : "transparent",
                         color: ativo ? "#0369a1" : "#334155",
                         fontWeight: ativo ? 800 : 600,
                         fontSize: "12px",
@@ -1053,7 +1053,7 @@ Qualquer dúvida, estamos à disposição no plantão!`;
                               padding: "8px",
                               borderRadius: "6px",
                               border: prazoFaturado === opt.id ? "2px solid #0284c7" : "1px solid #cbd5e1",
-                              background: prazoFaturado === opt.id ? "#e0f2fe" : "#ffffff",
+                              background: prazoFaturado === opt.id ? "#FFF7ED" : "#ffffff",
                               fontSize: "11px",
                               fontWeight: 700,
                               cursor: "pointer",

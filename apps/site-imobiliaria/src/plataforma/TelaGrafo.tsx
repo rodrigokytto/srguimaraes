@@ -124,7 +124,7 @@ export default function TelaGrafo(props: {
             return { ...attr, hidden: true };
           if (e.selecionado && a !== e.selecionado && b !== e.selecionado) return { ...attr, hidden: true };
           if (e.selecionado)
-            return { ...attr, color: attr.sugerida ? "#A86600" : "#0E6B57", size: attr.sugerida ? 2.2 : 1.4 };
+            return { ...attr, color: attr.sugerida ? "#A86600" : "#E0531A", size: attr.sugerida ? 2.2 : 1.4 };
           return attr;
         },
       });

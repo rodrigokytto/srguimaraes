@@ -66,8 +66,8 @@
 }
 
 .cm-aba-btn.ativa {
-  color: #0080a9;
-  border-bottom-color: #0080a9;
+  color: #e0531a;
+  border-bottom-color: #e0531a;
   background: white;
   font-weight: 600;
 }
@@ -111,8 +111,8 @@
 
 .cm-campo input:focus,
 .cm-campo select:focus {
-  border-color: #0080a9;
-  box-shadow: 0 0 0 2px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 2px rgba(224, 83, 26, 0.15);
 }
 
 /* Visualizador de Minuta */
@@ -195,7 +195,7 @@
 }
 
 .cm-btn-pdf {
-  background: #0080a9;
+  background: #e0531a;
   color: white;
   margin-top: 8px;
 }
@@ -223,7 +223,7 @@
 }
 
 .cm-contrato-item:hover {
-  border-color: #0080a9;
+  border-color: #e0531a;
 }
 
 /* Estilos de Unidades Independentes e Ciclo de 4 Etapas de Minutas */
@@ -257,9 +257,9 @@
 }
 
 .cm-unidade-btn.ativo-imob {
-  background: #0080a9;
+  background: #e0531a;
   color: white;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.3);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.3);
 }
 
 .cm-unidade-btn.ativo-const {
@@ -334,7 +334,7 @@
 /* Quadro de Guardrails */
 .cm-guardrail-card {
   background: #f8fafc;
-  border-left: 4px solid #0080a9;
+  border-left: 4px solid #e0531a;
   border-radius: 6px;
   padding: 10px 14px;
   margin-bottom: 8px;

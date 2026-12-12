@@ -2643,7 +2643,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
                         background: c.tributacao.includes("ST")
                           ? "#ffedd5"
                           : c.tributacao.includes("FETHAB")
-                            ? "#e0f2fe"
+                            ? "#FFF7ED"
                             : c.tributacao.includes("Desonerados")
                               ? "#f0fdf4"
                               : "#f1f5f9",

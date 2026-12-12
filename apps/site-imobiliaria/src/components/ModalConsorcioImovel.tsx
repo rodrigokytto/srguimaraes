@@ -111,7 +111,7 @@ Consulte condições de contemplação e grupos abertos com nossos especialistas
                 alignItems: "center",
                 gap: "6px",
                 background: "#e6f4f1",
-                color: "#0e6b57",
+                color: "#E0531A",
                 padding: "4px 10px",
                 borderRadius: "20px",
                 fontSize: "12px",
@@ -249,7 +249,7 @@ Consulte condições de contemplação e grupos abertos com nossos especialistas
         {/* Destaque da Economia Real */}
         <div
           style={{
-            background: "#0e6b57",
+            background: "#E0531A",
             color: "#ffffff",
             borderRadius: "12px",
             padding: "14px 18px",

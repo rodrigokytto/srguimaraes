@@ -337,14 +337,14 @@ export default function PainelFechamentoCaixaResolveErpKytto({
                 width: 52,
                 height: 52,
                 borderRadius: "50%",
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
                 color: "#0284c7",
                 fontWeight: 900,
                 fontSize: 22,
-                border: "2px solid #bae6fd",
+                border: "2px solid #FED7AA",
               }}
             >
               <User size={26} />
@@ -934,7 +934,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
                   <td style={{ padding: "10px 12px", textAlign: "center" }}>
                     <span
                       style={{
-                        background: "#e0f2fe",
+                        background: "#FFF7ED",
                         color: "#0369a1",
                         padding: "2px 8px",
                         borderRadius: 6,
@@ -1086,7 +1086,7 @@ export default function PainelFechamentoCaixaResolveErpKytto({
                             <span
                               style={{
                                 marginLeft: 8,
-                                background: "#e0f2fe",
+                                background: "#FFF7ED",
                                 color: "#0284c7",
                                 padding: "2px 6px",
                                 borderRadius: 4,

@@ -2681,7 +2681,7 @@ export function CadastroImovelIa() {
                         </a>
                         <span
                           style={{
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                             fontSize: "11px",
                             fontWeight: "600",

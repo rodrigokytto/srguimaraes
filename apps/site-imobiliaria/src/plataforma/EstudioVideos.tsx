@@ -1521,13 +1521,13 @@ export default function EstudioVideos() {
                     alignItems: "center",
                     gap: "6px",
                     padding: "8px 14px",
-                    background: "linear-gradient(135deg, #0e6b57 0%, #059669 100%)",
+                    background: "linear-gradient(135deg, #E0531A 0%, #059669 100%)",
                     color: "#fff",
                     borderRadius: "6px",
                     fontWeight: 700,
                     fontSize: "13px",
                     textDecoration: "none",
-                    boxShadow: "0 2px 10px rgba(14, 107, 87, 0.4)",
+                    boxShadow: "0 2px 10px rgba(224, 83, 26, 0.4)",
                   }}
                   title="Baixar pacote completo com Renders 3D 4K, Vídeos nos 3 formatos com VFX Azul, Narração, Modelo GLB e Prancha de Conformidade"
                 >
@@ -1737,7 +1737,7 @@ export default function EstudioVideos() {
                           fontWeight: 600,
                           borderRadius: "6px",
                           background: "rgba(56, 189, 248, 0.12)",
-                          color: "#e0f2fe",
+                          color: "#FFF7ED",
                           border: "1px solid rgba(56, 189, 248, 0.3)",
                           cursor: "pointer",
                         }}
@@ -2298,16 +2298,16 @@ export default function EstudioVideos() {
                 <div className="ev-drop">
                   <div
                     style={{
-                      background: "linear-gradient(135deg, rgba(14, 107, 87, 0.1) 0%, rgba(2, 132, 199, 0.1) 100%)",
-                      border: "2px dashed #0e6b57",
+                      background: "linear-gradient(135deg, rgba(224, 83, 26, 0.1) 0%, rgba(2, 132, 199, 0.1) 100%)",
+                      border: "2px dashed #E0531A",
                       borderRadius: "10px",
                       padding: "16px",
                       marginBottom: "14px",
                       textAlign: "center",
                     }}
                   >
-                    <FileText size={28} color="#0e6b57" style={{ margin: "0 auto 6px" }} />
-                    <strong style={{ display: "block", fontSize: "15px", color: "#0e6b57", marginBottom: "4px" }}>
+                    <FileText size={28} color="#E0531A" style={{ margin: "0 auto 6px" }} />
+                    <strong style={{ display: "block", fontSize: "15px", color: "#E0531A", marginBottom: "4px" }}>
                       Evoluir Estudo Arquitetônico (PDF / Anexo)
                     </strong>
                     <p style={{ fontSize: "12px", color: "#475569", margin: "0 0 10px" }}>
@@ -2317,7 +2317,7 @@ export default function EstudioVideos() {
                     <button
                       type="button"
                       style={{
-                        background: "#0e6b57",
+                        background: "#E0531A",
                         color: "#fff",
                         border: "none",
                         padding: "8px 16px",

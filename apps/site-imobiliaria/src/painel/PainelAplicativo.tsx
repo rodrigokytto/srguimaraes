@@ -260,7 +260,7 @@ export default function PainelAplicativo() {
               </div>
               <span
                 style={{
-                  background: pwaInstalado ? "#d1fae5" : "#e0f2fe",
+                  background: pwaInstalado ? "#d1fae5" : "#FFF7ED",
                   color: pwaInstalado ? "#065f46" : "#0369a1",
                   padding: "3px 8px",
                   borderRadius: "6px",

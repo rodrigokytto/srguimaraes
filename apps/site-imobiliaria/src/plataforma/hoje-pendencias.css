@@ -28,7 +28,7 @@
   min-height: 44px;
 }
 .hoje-pendencias :is(a, button, summary):focus-visible {
-  outline: 3px solid var(--p-verde, #0e6b57);
+  outline: 3px solid var(--p-verde, #e0531a);
   outline-offset: 3px;
 }
 .hoje-pendencias .plat-filtros {

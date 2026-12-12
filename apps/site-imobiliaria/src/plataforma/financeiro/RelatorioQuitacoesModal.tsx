@@ -165,8 +165,8 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
           <title>Espelho de Lançamentos Quitados com NSU e Evidências · Gama Negócios Imobiliários</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 25px; color: #0f172a; line-height: 1.4; font-size: 11px; }
-            .cabecalho { border-bottom: 2px solid #0080A9; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
-            .titulo { font-size: 18px; font-weight: 800; color: #0080A9; margin: 0; }
+            .cabecalho { border-bottom: 2px solid #E0531A; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+            .titulo { font-size: 18px; font-weight: 800; color: #E0531A; margin: 0; }
             .subtitulo { font-size: 11px; color: #64748b; margin-top: 2px; }
             .cards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
             .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 10px; }
@@ -439,7 +439,7 @@ export default function RelatorioQuitacoesModal({ aberto, aoFechar, lancamentos,
                 fontSize: 13,
                 fontWeight: 700,
                 cursor: "pointer",
-                boxShadow: "0 2px 4px rgba(5,150,105,0.2)",
+                boxShadow: "0 2px 4px rgba(224, 83, 26,0.2)",
               }}
             >
               <FileSpreadsheet size={16} /> Exportar Excel (.csv)

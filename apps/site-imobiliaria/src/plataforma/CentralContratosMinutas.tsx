@@ -838,7 +838,7 @@ export default function CentralContratosMinutas() {
           <div className="bg-white border border-slate-200 rounded-xl p-5 shadow-sm">
             <div className="flex items-center justify-between border-b pb-3 mb-4">
               <h3 className="text-sm font-bold text-slate-800 uppercase flex items-center gap-2">
-                <Users className="w-4 h-4 text-[#0080a9]" />
+                <Users className="w-4 h-4 text-[#E0531A]" />
                 Quadro de Signatários do Instrumento ({minutaAtiva.signatarios.length} Envolvidos no Processo)
               </h3>
               <span className="text-xs text-slate-500 font-mono">
@@ -1000,7 +1000,7 @@ export default function CentralContratosMinutas() {
                     <td className="py-3 px-4">
                       <span
                         className={`text-[10px] font-bold px-2 py-0.5 rounded text-white ${
-                          m.unidade === "imobiliaria" ? "bg-[#0080a9]" : "bg-[#0f766e]"
+                          m.unidade === "imobiliaria" ? "bg-[#E0531A]" : "bg-[#0f766e]"
                         }`}
                       >
                         {m.unidade.toUpperCase()}
@@ -1033,7 +1033,7 @@ export default function CentralContratosMinutas() {
                           setMinutaAtiva(m);
                           setAbaAtiva("visualizar");
                         }}
-                        className="text-[#0080a9] hover:text-[#005e7c] font-semibold text-xs flex items-center gap-1"
+                        className="text-[#E0531A] hover:text-[#005e7c] font-semibold text-xs flex items-center gap-1"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         Abrir

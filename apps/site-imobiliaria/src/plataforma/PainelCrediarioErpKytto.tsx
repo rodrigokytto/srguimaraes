@@ -368,7 +368,7 @@ export default function PainelCrediarioErpKytto({
                           fontSize: 10,
                           fontWeight: 800,
                           background:
-                            c.status === "liquidado" ? "#dcfce7" : c.status === "inadimplente" ? "#fee2e2" : "#e0f2fe",
+                            c.status === "liquidado" ? "#dcfce7" : c.status === "inadimplente" ? "#fee2e2" : "#FFF7ED",
                           color:
                             c.status === "liquidado" ? "#166534" : c.status === "inadimplente" ? "#991b1b" : "#0369a1",
                           textTransform: "uppercase",

@@ -109,7 +109,7 @@ export default function HistoricoImobiliario() {
                 cx={p.x}
                 cy={p.y}
                 r={n.tipo === "municipio" ? 18 : 10}
-                fill={n.tipo === "contrato" ? "#366693" : "#0e6b57"}
+                fill={n.tipo === "contrato" ? "#366693" : "#E0531A"}
               />
               <text x={p.x} y={p.y + 32} textAnchor="middle" fontSize="10">
                 {n.rotulo.slice(0, 22)}

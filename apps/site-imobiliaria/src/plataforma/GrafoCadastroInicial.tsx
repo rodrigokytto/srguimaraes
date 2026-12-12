@@ -4,7 +4,7 @@ import TelaGrafo, { type NoInterativo } from "./TelaGrafo";
 
 type Registros = Awaited<ReturnType<typeof api.leiloes.mercado.cadastroInicial.listar.query>>["registros"];
 const categorias = {
-  empresa: { nome: "Empresas pesquisadas", cor: "#0E6B57" },
+  empresa: { nome: "Empresas pesquisadas", cor: "#E0531A" },
   cidade: { nome: "Cidades", cor: "#2F6FDB" },
 };
 export default function GrafoCadastroInicial({ registros }: { registros: Registros }) {

@@ -676,7 +676,7 @@ export function AgendaVisitasPainel() {
             display: "flex",
             alignItems: "center",
             gap: "8px",
-            boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
+            boxShadow: "0 4px 12px rgba(224, 83, 26, 0.25)",
           }}
         >
           <CheckCircle2 size={16} />
@@ -1497,7 +1497,7 @@ export function AgendaVisitasPainel() {
                     color: "#ffffff",
                     fontWeight: 800,
                     cursor: "pointer",
-                    boxShadow: "0 2px 8px rgba(5,150,105,0.3)",
+                    boxShadow: "0 2px 8px rgba(224, 83, 26,0.3)",
                   }}
                 >
                   Confirmar Agendamento

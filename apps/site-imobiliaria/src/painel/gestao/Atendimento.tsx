@@ -1648,7 +1648,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <div style={{ background: "#e0f2f5", padding: "6px", borderRadius: "8px", color: "#0080a9" }}>
+                    <div style={{ background: "#e0f2f5", padding: "6px", borderRadius: "8px", color: "#E0531A" }}>
                       <Bot size={20} />
                     </div>
                     <div>
@@ -1671,7 +1671,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                   disabled={disparandoCasito}
                   onClick={() => executarAcaoCasito(modalCasitoLead, "followup")}
                 >
-                  <MessageCircle size={20} color="#0080a9" style={{ marginTop: "2px", flexShrink: 0 }} />
+                  <MessageCircle size={20} color="#E0531A" style={{ marginTop: "2px", flexShrink: 0 }} />
                   <div>
                     <strong style={{ display: "block", fontSize: "0.88rem", color: "#183b3d" }}>
                       Enviar Follow-up de Qualificação
@@ -1722,7 +1722,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     style={{
                       textAlign: "center",
                       fontSize: "0.82rem",
-                      color: "#0080a9",
+                      color: "#E0531A",
                       marginTop: "12px",
                       fontWeight: 600,
                     }}
@@ -6731,7 +6731,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                     marginTop: "4px",
                     padding: "6px 8px",
                     borderRadius: "6px",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     fontSize: "11px",
                     fontWeight: 600,
                     background: "#ffffff",

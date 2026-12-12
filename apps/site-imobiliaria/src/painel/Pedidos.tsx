@@ -956,7 +956,7 @@ function CartaoPedidoResolve({
         ) : (
           <span
             style={{
-              background: "#e0f2fe",
+              background: "#FFF7ED",
               color: "#0369a1",
               padding: "3px 8px",
               borderRadius: 6,

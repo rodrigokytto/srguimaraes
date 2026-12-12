@@ -437,7 +437,7 @@ export default function PainelAuditoriaDimpErpKytto({
                         style={{
                           fontSize: 10,
                           fontWeight: 800,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 5px",
                           borderRadius: 4,

@@ -1286,7 +1286,7 @@ export function FotografoIaAcervoPage() {
                         type="button"
                         onClick={() => setEstudioPipeline(pipe.id as typeof estudioPipeline)}
                         style={{
-                          background: ativo ? "#f0fdfa" : "#ffffff",
+                          background: ativo ? "#FFF7ED" : "#ffffff",
                           border: ativo ? "2px solid #0d9488" : "1px solid #cbd5e1",
                           borderRadius: 10,
                           padding: "10px 12px",

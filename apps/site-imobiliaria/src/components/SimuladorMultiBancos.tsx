@@ -661,12 +661,12 @@ export function SimuladorMultiBancos({
           {ehGamaPatrimonial(site) && consorcioSimulado && (
             <div
               style={{
-                background: "linear-gradient(135deg, #094739 0%, #0e6b57 100%)",
+                background: "linear-gradient(135deg, #094739 0%, #E0531A 100%)",
                 borderRadius: "14px",
                 padding: "20px",
                 marginBottom: "20px",
                 color: "#FFFFFF",
-                boxShadow: "0 8px 20px -4px rgba(14, 107, 87, 0.3)",
+                boxShadow: "0 8px 20px -4px rgba(224, 83, 26, 0.3)",
               }}
             >
               <div

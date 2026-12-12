@@ -1035,9 +1035,9 @@
 }
 
 .badge-ia-autonomo.visita {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
-  border-color: #bae6fd;
+  border-color: #fed7aa;
 }
 
 .btn-acionar-casito {
@@ -1057,9 +1057,9 @@
 }
 
 .btn-acionar-casito:hover {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  border-color: #0080a9;
+  border-color: #e0531a;
 }
 
 /* CHAT DE CONVERSA DO CASITO NO DRAWER */
@@ -1102,7 +1102,7 @@
 }
 
 .balao-conversa.corretor {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
   align-self: flex-end;
   border-bottom-right-radius: 2px;
@@ -1159,7 +1159,7 @@
 }
 
 .opcao-casito-card:hover {
-  border-color: #0080a9;
+  border-color: #e0531a;
   background: #f4fafb;
 }
 

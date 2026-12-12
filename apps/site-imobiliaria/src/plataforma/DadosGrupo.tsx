@@ -227,7 +227,7 @@ export default function DadosGrupo() {
               cx="420"
               cy="190"
               r="33"
-              fill={alertaVermelhoAtivo(centro.propriedades.alertaMercado, agora) ? "#B42318" : "#0e6b57"}
+              fill={alertaVermelhoAtivo(centro.propriedades.alertaMercado, agora) ? "#B42318" : "#E0531A"}
             />
             <text x="420" y="194" fill="white" textAnchor="middle" fontSize="10">
               {centro.tipo}

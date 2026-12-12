@@ -69,7 +69,7 @@ export function Financiamento() {
                 fontWeight: 700,
                 fontSize: "14px",
                 border: modoCredito === "financiamento" ? "2px solid #0284c7" : "1px solid #cbd5e1",
-                background: modoCredito === "financiamento" ? "#e0f2fe" : "#ffffff",
+                background: modoCredito === "financiamento" ? "#FFF7ED" : "#ffffff",
                 color: modoCredito === "financiamento" ? "#0369a1" : "#475569",
                 cursor: "pointer",
               }}

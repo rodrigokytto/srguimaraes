@@ -531,7 +531,7 @@ export function MercadoRegiao() {
               alignItems: "center",
               gap: "6px",
               textDecoration: "none",
-              boxShadow: "0 2px 8px rgba(5, 150, 105, 0.35)",
+              boxShadow: "0 2px 8px rgba(224, 83, 26, 0.35)",
             }}
           >
             <Plus size={16} strokeWidth={2.5} />
@@ -2075,7 +2075,7 @@ export function MercadoRegiao() {
                     alignItems: "center",
                     gap: "6px",
                     textDecoration: "none",
-                    boxShadow: "0 2px 6px rgba(5, 150, 105, 0.35)",
+                    boxShadow: "0 2px 6px rgba(224, 83, 26, 0.35)",
                   }}
                 >
                   <Plus size={15} strokeWidth={2.5} />
@@ -2251,7 +2251,7 @@ export function MercadoRegiao() {
                               fontWeight: 800,
                               padding: "2px 6px",
                               borderRadius: "4px",
-                              background: "#e0f2fe",
+                              background: "#FFF7ED",
                               color: "#0369a1",
                               display: "inline-flex",
                               alignItems: "center",
@@ -2512,7 +2512,7 @@ export function MercadoRegiao() {
                         right: "8px",
                         padding: "3px 8px",
                         borderRadius: "6px",
-                        background: eAntigo ? "#dc2626" : "rgba(5, 150, 105, 0.9)",
+                        background: eAntigo ? "#dc2626" : "rgba(224, 83, 26, 0.9)",
                         color: "#ffffff",
                         fontSize: "10px",
                         fontWeight: 800,

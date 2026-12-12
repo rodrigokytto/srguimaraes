@@ -93,8 +93,8 @@
 .gag-fuso-badge {
   font-size: 0.72rem;
   font-weight: 600;
-  color: #0080a9;
-  background: #e0f2fe;
+  color: #e0531a;
+  background: #fff7ed;
   padding: 0.2rem 0.5rem;
   border-radius: 12px;
 }
@@ -128,7 +128,7 @@
 
 .gag-modo-btn.ativo {
   background: #ffffff;
-  color: #0080a9;
+  color: #e0531a;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
@@ -146,7 +146,7 @@
 }
 
 .gag-btn--novo {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
 }
 
@@ -211,8 +211,8 @@
 }
 
 .gag-btn-biz--imob.ativo {
-  background: #0080a9;
-  border-color: #0080a9;
+  background: #e0531a;
+  border-color: #e0531a;
 }
 
 .gag-btn-biz--const.ativo {
@@ -253,7 +253,7 @@
 }
 
 .gag-badge--imobiliaria {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
 }
 
@@ -287,7 +287,7 @@
 .gag-dia-semana-nome {
   font-size: 0.9rem;
   font-weight: 700;
-  color: #0080a9;
+  color: #e0531a;
   text-transform: uppercase;
 }
 
@@ -329,7 +329,7 @@
 .gag-card-compromisso {
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  border-left: 4px solid #0080a9;
+  border-left: 4px solid #e0531a;
   border-radius: 6px;
   padding: 0.65rem 0.85rem;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
@@ -345,8 +345,8 @@
 }
 
 .gag-card-compromisso--imobiliaria {
-  border-left-color: #0080a9;
-  background: #f0fdfa;
+  border-left-color: #e0531a;
+  background: #fff7ed;
 }
 
 .gag-card-compromisso--construtora {
@@ -438,11 +438,11 @@
 }
 
 .gag-semana-dia-col.hoje {
-  background: #e0f2fe;
+  background: #fff7ed;
 }
 
 .gag-semana-dia-col.hoje strong {
-  color: #0080a9;
+  color: #e0531a;
 }
 
 .gag-semana-colunas-conteudo {
@@ -476,7 +476,7 @@
 }
 
 .gag-card-mini--imobiliaria {
-  border-left: 3px solid #0080a9;
+  border-left: 3px solid #e0531a;
 }
 
 .gag-card-mini--construtora {
@@ -547,7 +547,7 @@
 }
 
 .gag-mes-celula.hoje {
-  background: #f0fdfa;
+  background: #fff7ed;
 }
 
 .gag-mes-celula-num {
@@ -559,7 +559,7 @@
 }
 
 .gag-mes-celula.hoje .gag-mes-celula-num {
-  color: #0080a9;
+  color: #e0531a;
 }
 
 .gag-mes-badges {
@@ -579,7 +579,7 @@
 }
 
 .gag-mes-badge--imobiliaria {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
 }
 
@@ -636,7 +636,7 @@
 }
 
 .gag-equipe-header--imob {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
 }
 

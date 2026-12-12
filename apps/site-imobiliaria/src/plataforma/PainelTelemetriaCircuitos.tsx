@@ -1620,14 +1620,14 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               width: 44,
               height: 44,
               borderRadius: 10,
-              background: "#e3f1ec",
+              background: "#FFF7ED",
               border: "1px solid #c8e5dc",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
             }}
           >
-            <Activity size={24} color="#0e6b57" />
+            <Activity size={24} color="#E0531A" />
           </div>
           <div>
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -1638,8 +1638,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 style={{
                   fontSize: 11,
                   fontWeight: 700,
-                  background: totalDesconectados > 0 ? "#fef2f2" : "#e3f1ec",
-                  color: totalDesconectados > 0 ? "#991b1b" : "#0e6b57",
+                  background: totalDesconectados > 0 ? "#fef2f2" : "#FFF7ED",
+                  color: totalDesconectados > 0 ? "#991b1b" : "#E0531A",
                   border: totalDesconectados > 0 ? "1px solid #fecaca" : "1px solid #a7f3d0",
                   padding: "3px 9px",
                   borderRadius: 14,
@@ -1680,8 +1680,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               alignItems: "center",
               gap: 6,
               padding: "8px 14px",
-              background: memoriaModulo11Aberta ? "#0e6b57" : "#ffffff",
-              border: memoriaModulo11Aberta ? "1px solid #0e6b57" : "1px solid #dde1da",
+              background: memoriaModulo11Aberta ? "#E0531A" : "#ffffff",
+              border: memoriaModulo11Aberta ? "1px solid #E0531A" : "1px solid #dde1da",
               borderRadius: 8,
               color: memoriaModulo11Aberta ? "#ffffff" : "#3b4540",
               fontSize: 12,
@@ -1703,14 +1703,14 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               alignItems: "center",
               gap: 8,
               padding: "8px 18px",
-              background: "#0e6b57",
-              border: "1px solid #0e6b57",
+              background: "#E0531A",
+              border: "1px solid #E0531A",
               borderRadius: 8,
               color: "#ffffff",
               fontSize: 12,
               fontWeight: 600,
               cursor: sondandoGlobal ? "wait" : "pointer",
-              boxShadow: "0 2px 6px rgba(14, 107, 87, 0.2)",
+              boxShadow: "0 2px 6px rgba(224, 83, 26, 0.2)",
               transition: "all 0.15s ease",
             }}
           >
@@ -1742,13 +1742,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             gap: 8,
             padding: "8px 16px",
             borderRadius: 8,
-            border: abaAtiva === "circuitos" ? "1px solid #0e6b57" : "1px solid #e2e8f0",
+            border: abaAtiva === "circuitos" ? "1px solid #E0531A" : "1px solid #e2e8f0",
             fontSize: 13,
             fontWeight: 600,
             cursor: "pointer",
-            background: abaAtiva === "circuitos" ? "#0e6b57" : "#f8fafc",
+            background: abaAtiva === "circuitos" ? "#E0531A" : "#f8fafc",
             color: abaAtiva === "circuitos" ? "#ffffff" : "#475569",
-            boxShadow: abaAtiva === "circuitos" ? "0 2px 6px rgba(14, 107, 87, 0.2)" : "none",
+            boxShadow: abaAtiva === "circuitos" ? "0 2px 6px rgba(224, 83, 26, 0.2)" : "none",
             transition: "all 0.15s ease",
           }}
         >
@@ -1760,8 +1760,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               padding: "2px 6px",
               borderRadius: 10,
               background:
-                abaAtiva === "circuitos" ? "rgba(255,255,255,0.25)" : totalDesconectados > 0 ? "#fef2f2" : "#e3f1ec",
-              color: abaAtiva === "circuitos" ? "#ffffff" : totalDesconectados > 0 ? "#991b1b" : "#0e6b57",
+                abaAtiva === "circuitos" ? "rgba(255,255,255,0.25)" : totalDesconectados > 0 ? "#fef2f2" : "#FFF7ED",
+              color: abaAtiva === "circuitos" ? "#ffffff" : totalDesconectados > 0 ? "#991b1b" : "#E0531A",
               fontWeight: 700,
             }}
           >
@@ -1795,8 +1795,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               fontSize: 10,
               padding: "2px 6px",
               borderRadius: 10,
-              background: abaAtiva === "eda_bus" ? "rgba(255,255,255,0.25)" : "#e3f1ec",
-              color: abaAtiva === "eda_bus" ? "#ffffff" : "#0e6b57",
+              background: abaAtiva === "eda_bus" ? "rgba(255,255,255,0.25)" : "#FFF7ED",
+              color: abaAtiva === "eda_bus" ? "#ffffff" : "#E0531A",
               fontWeight: 700,
             }}
           >
@@ -1813,13 +1813,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             gap: 8,
             padding: "8px 16px",
             borderRadius: 8,
-            border: abaAtiva === "bases_dados" ? "1px solid #0e6b57" : "1px solid #e2e8f0",
+            border: abaAtiva === "bases_dados" ? "1px solid #E0531A" : "1px solid #e2e8f0",
             fontSize: 13,
             fontWeight: 600,
             cursor: "pointer",
-            background: abaAtiva === "bases_dados" ? "#0e6b57" : "#f8fafc",
+            background: abaAtiva === "bases_dados" ? "#E0531A" : "#f8fafc",
             color: abaAtiva === "bases_dados" ? "#ffffff" : "#475569",
-            boxShadow: abaAtiva === "bases_dados" ? "0 2px 6px rgba(14, 107, 87, 0.2)" : "none",
+            boxShadow: abaAtiva === "bases_dados" ? "0 2px 6px rgba(224, 83, 26, 0.2)" : "none",
             transition: "all 0.15s ease",
           }}
         >
@@ -1870,8 +1870,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             marginBottom: 16,
             padding: "10px 16px",
             borderRadius: 8,
-            background: notificacao.tipo === "sucesso" ? "#e3f1ec" : "#fef2f2",
-            color: notificacao.tipo === "sucesso" ? "#0e6b57" : "#991b1b",
+            background: notificacao.tipo === "sucesso" ? "#FFF7ED" : "#fef2f2",
+            color: notificacao.tipo === "sucesso" ? "#E0531A" : "#991b1b",
             border: notificacao.tipo === "sucesso" ? "1px solid #a7f3d0" : "1px solid #fecaca",
             fontSize: 13,
             fontWeight: 600,
@@ -1910,7 +1910,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
               <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
                 Circuitos Conectados
               </span>
-              <div style={{ fontSize: 24, fontWeight: 800, color: "#0e6b57", marginTop: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 800, color: "#E0531A", marginTop: 4 }}>
                 {totalConectados}{" "}
                 <span style={{ fontSize: 13, fontWeight: 600, color: "#94a3b8" }}>/ {totalCircuitos}</span>
               </div>
@@ -1984,10 +1984,10 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 style={{
                   padding: "6px 14px",
                   borderRadius: 6,
-                  border: filtroConexao === "todos" ? "1px solid #0e6b57" : "1px solid #cbd5e1",
+                  border: filtroConexao === "todos" ? "1px solid #E0531A" : "1px solid #cbd5e1",
                   fontSize: 12,
                   fontWeight: 600,
-                  background: filtroConexao === "todos" ? "#0e6b57" : "#ffffff",
+                  background: filtroConexao === "todos" ? "#E0531A" : "#ffffff",
                   color: filtroConexao === "todos" ? "#ffffff" : "#475569",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
@@ -2001,11 +2001,11 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 style={{
                   padding: "6px 14px",
                   borderRadius: 6,
-                  border: filtroConexao === "conectados" ? "1px solid #0e6b57" : "1px solid #cbd5e1",
+                  border: filtroConexao === "conectados" ? "1px solid #E0531A" : "1px solid #cbd5e1",
                   fontSize: 12,
                   fontWeight: 600,
-                  background: filtroConexao === "conectados" ? "#0e6b57" : "#ffffff",
-                  color: filtroConexao === "conectados" ? "#ffffff" : "#0e6b57",
+                  background: filtroConexao === "conectados" ? "#E0531A" : "#ffffff",
+                  color: filtroConexao === "conectados" ? "#ffffff" : "#E0531A",
                   cursor: "pointer",
                   transition: "all 0.15s ease",
                 }}
@@ -2079,7 +2079,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     background: conectado ? (selecionado ? "#f0fdf4" : "#ffffff") : selecionado ? "#fef2f2" : "#fffafa",
                     border: conectado
                       ? selecionado
-                        ? "2px solid #0e6b57"
+                        ? "2px solid #E0531A"
                         : "1px solid #e2e8f0"
                       : selecionado
                         ? "2px solid #dc2626"
@@ -2092,7 +2092,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     cursor: "pointer",
                     position: "relative",
                     transition: "all 0.15s ease",
-                    boxShadow: selecionado ? "0 4px 14px rgba(14, 107, 87, 0.12)" : "0 1px 3px rgba(0, 0, 0, 0.04)",
+                    boxShadow: selecionado ? "0 4px 14px rgba(224, 83, 26, 0.12)" : "0 1px 3px rgba(0, 0, 0, 0.04)",
                   }}
                 >
                   {/* LINHA SUPERIOR COM NOME, SIGLA E BADGE VERDE/VERMELHO */}
@@ -2155,7 +2155,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     }}
                   >
                     <span>Latência:</span>
-                    <span style={{ fontWeight: 700, color: conectado ? "#0e6b57" : "#dc2626" }}>
+                    <span style={{ fontWeight: 700, color: conectado ? "#E0531A" : "#dc2626" }}>
                       {conectado ? `${est.latenciaMs} ms` : "Timeout (Offline)"}
                     </span>
                   </div>
@@ -2198,7 +2198,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         justifyContent: "center",
                         gap: 6,
                         padding: "6px 12px",
-                        background: conectado ? "#0e6b57" : "#dc2626",
+                        background: conectado ? "#E0531A" : "#dc2626",
                         border: "none",
                         borderRadius: 6,
                         color: "#ffffff",
@@ -2281,8 +2281,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       fontWeight: 700,
                       padding: "2px 8px",
                       borderRadius: 10,
-                      background: estados[circuitoSelecionado.id]?.conectado ? "#e3f1ec" : "#fef2f2",
-                      color: estados[circuitoSelecionado.id]?.conectado ? "#0e6b57" : "#991b1b",
+                      background: estados[circuitoSelecionado.id]?.conectado ? "#FFF7ED" : "#fef2f2",
+                      color: estados[circuitoSelecionado.id]?.conectado ? "#E0531A" : "#991b1b",
                       border: estados[circuitoSelecionado.id]?.conectado ? "1px solid #a7f3d0" : "1px solid #fecaca",
                     }}
                   >
@@ -2300,7 +2300,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       alignItems: "center",
                       gap: 6,
                       padding: "6px 14px",
-                      background: "#0e6b57",
+                      background: "#E0531A",
                       border: "none",
                       borderRadius: 6,
                       color: "#ffffff",
@@ -2407,7 +2407,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                   justifyContent: "space-between",
                   alignItems: "center",
                   marginBottom: 12,
-                  color: "#0e6b57",
+                  color: "#E0531A",
                   fontWeight: 800,
                 }}
               >
@@ -2432,7 +2432,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     border: "1px solid #e2e8f0",
                   }}
                 >
-                  <div style={{ fontWeight: 700, color: "#0e6b57", marginBottom: 6, fontSize: 12 }}>
+                  <div style={{ fontWeight: 700, color: "#E0531A", marginBottom: 6, fontSize: 12 }}>
                     1º Dígito Verificador (DV1): Ponderação Decrescente 10 a 2
                   </div>
                   <div style={{ fontFamily: "monospace", fontSize: 11, color: "#334155", lineHeight: 1.6 }}>
@@ -2442,7 +2442,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     <br />
                     Se resto == 10, DV1 = 0; senão DV1 = resto.
                     <br />
-                    <span style={{ color: "#0e6b57", fontWeight: 700 }}>
+                    <span style={{ color: "#E0531A", fontWeight: 700 }}>
                       ✓ Motor matemático ativo no Cloud Run sem dependência externa.
                     </span>
                   </div>
@@ -2565,7 +2565,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     alignItems: "center",
                     gap: 6,
                     padding: "8px 14px",
-                    background: "#0e6b57",
+                    background: "#E0531A",
                     border: "none",
                     borderRadius: 8,
                     color: "#ffffff",
@@ -2601,18 +2601,18 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    background: "#e3f1ec",
+                    background: "#FFF7ED",
                     border: "1px solid #a7f3d0",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                   }}
                 >
-                  <Users size={18} color="#0e6b57" />
+                  <Users size={18} color="#E0531A" />
                 </div>
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>Nossa Gente (RH)</div>
-                  <div style={{ fontSize: 10, color: "#0e6b57", fontWeight: 600 }}>384 Colab · 215 Crédito Hab.</div>
+                  <div style={{ fontSize: 10, color: "#E0531A", fontWeight: 600 }}>384 Colab · 215 Crédito Hab.</div>
                 </div>
               </div>
 
@@ -2671,8 +2671,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     width: 34,
                     height: 34,
                     borderRadius: 8,
-                    background: "#e0f2fe",
-                    border: "1px solid #bae6fd",
+                    background: "#FFF7ED",
+                    border: "1px solid #FED7AA",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -2774,7 +2774,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 alignItems: "center",
                 gap: 6,
                 padding: "7px 16px",
-                background: "#0e6b57",
+                background: "#E0531A",
                 border: "none",
                 borderRadius: 6,
                 color: "#ffffff",
@@ -2809,7 +2809,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
             >
               <div>
                 <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                  <Activity size={18} color={auditoriaResilienciaAtiva ? "#dc2626" : "#0e6b57"} />
+                  <Activity size={18} color={auditoriaResilienciaAtiva ? "#dc2626" : "#E0531A"} />
                   <h4 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
                     Resiliência de Rede & Barramento de Eventos Internos (EDA) · simulação em memória (não é a
                     integração real)
@@ -2820,8 +2820,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       fontWeight: 800,
                       padding: "2px 8px",
                       borderRadius: 10,
-                      background: "#e3f1ec",
-                      color: "#0e6b57",
+                      background: "#FFF7ED",
+                      color: "#E0531A",
                       border: "1px solid #a7f3d0",
                     }}
                   >
@@ -2844,7 +2844,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     alignItems: "center",
                     gap: 6,
                     padding: "7px 14px",
-                    background: "#0e6b57",
+                    background: "#E0531A",
                     border: "none",
                     borderRadius: 6,
                     color: "#ffffff",
@@ -2938,7 +2938,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                     alignItems: "center",
                     gap: 6,
                     padding: "7px 14px",
-                    background: circuitBreakerEda?.estado === "FECHADO" ? "#f1f5f9" : "#0e6b57",
+                    background: circuitBreakerEda?.estado === "FECHADO" ? "#f1f5f9" : "#E0531A",
                     border: "1px solid #cbd5e1",
                     borderRadius: 6,
                     color: circuitBreakerEda?.estado === "FECHADO" ? "#94a3b8" : "#ffffff",
@@ -3006,7 +3006,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                 <span style={{ fontSize: 10, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
                   Recuperados / Redrivados
                 </span>
-                <div style={{ fontSize: 18, fontWeight: 800, color: "#0e6b57", marginTop: 4 }}>
+                <div style={{ fontSize: 18, fontWeight: 800, color: "#E0531A", marginTop: 4 }}>
                   {listaDlq.filter((d) => d.statusDlq === "reprocessado").length}{" "}
                   <span style={{ fontSize: 11, fontWeight: 600, color: "#94a3b8" }}>com ACK</span>
                 </div>
@@ -3032,13 +3032,13 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       borderRadius: 10,
                       background:
                         circuitBreakerEda?.estado === "FECHADO"
-                          ? "#e3f1ec"
+                          ? "#FFF7ED"
                           : circuitBreakerEda?.estado === "MEIO_ABERTO"
                             ? "#fef3c7"
                             : "#fef2f2",
                       color:
                         circuitBreakerEda?.estado === "FECHADO"
-                          ? "#0e6b57"
+                          ? "#E0531A"
                           : circuitBreakerEda?.estado === "MEIO_ABERTO"
                             ? "#92400e"
                             : "#991b1b",
@@ -3133,7 +3133,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         <span style={{ color: "#0f172a" }}>
                           Fase {f.fase}: {f.nome}
                         </span>
-                        <span style={{ color: "#0e6b57", fontSize: 10 }}>{f.status}</span>
+                        <span style={{ color: "#E0531A", fontSize: 10 }}>{f.status}</span>
                       </div>
                       <div style={{ color: "#64748b", fontSize: 10, marginTop: 4 }}>
                         {Object.entries(f.detalhes || {})
@@ -3202,7 +3202,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                       </td>
                       <td style={{ padding: "10px", fontWeight: 700, color: "#0f172a" }}>{ev.tipo}</td>
                       <td style={{ padding: "10px" }}>
-                        <span style={{ color: "#0e6b57", fontWeight: 700 }}>{ev.origem}</span>
+                        <span style={{ color: "#E0531A", fontWeight: 700 }}>{ev.origem}</span>
                         <span style={{ color: "#94a3b8" }}> ➔ </span>
                         <span style={{ color: "#0284c7", fontWeight: 700 }}>{ev.destino}</span>
                       </td>
@@ -3217,8 +3217,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                               fontWeight: 800,
                               padding: "2px 8px",
                               borderRadius: 10,
-                              background: "#e3f1ec",
-                              color: "#0e6b57",
+                              background: "#FFF7ED",
+                              color: "#E0531A",
                               border: "1px solid #a7f3d0",
                             }}
                           >
@@ -3276,7 +3276,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                               onClick={() => handleReprocessarEventoIndividual(ev.id)}
                               style={{
                                 padding: "4px 8px",
-                                background: "#0e6b57",
+                                background: "#E0531A",
                                 border: "none",
                                 borderRadius: 4,
                                 color: "#ffffff",
@@ -3422,8 +3422,8 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
                         fontWeight: 800,
                         padding: "2px 6px",
                         borderRadius: 8,
-                        background: base.statusConexao === "CONSULTA_PUBLICA" ? "#e3f1ec" : "#f1f5f9",
-                        color: base.statusConexao === "CONSULTA_PUBLICA" ? "#0e6b57" : "#475569",
+                        background: base.statusConexao === "CONSULTA_PUBLICA" ? "#FFF7ED" : "#f1f5f9",
+                        color: base.statusConexao === "CONSULTA_PUBLICA" ? "#E0531A" : "#475569",
                         border: "1px solid #cbd5e1",
                       }}
                     >
@@ -3488,7 +3488,7 @@ export const PainelTelemetriaCircuitos: React.FC<PainelTelemetriaCircuitosProps>
       >
         <div style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8 }}>
           <span style={{ color: "#64748b", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: 5 }}>
-            <Activity size={13} color="#0e6b57" /> Indicadores Econômicos & Redes Oficiais ao Vivo:
+            <Activity size={13} color="#E0531A" /> Indicadores Econômicos & Redes Oficiais ao Vivo:
           </span>
 
           <span

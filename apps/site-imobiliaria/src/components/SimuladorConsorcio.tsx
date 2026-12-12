@@ -149,7 +149,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
   return (
     <div style={{ background: "#ffffff", borderRadius: "16px", padding: "32px", border: "1px solid #e2e8f0" }}>
       <div style={{ textAlign: "center", marginBottom: "32px" }}>
-        <h2 style={{ fontSize: "28px", fontWeight: "700", color: "#0e6b57", margin: "0 0 8px 0" }}>
+        <h2 style={{ fontSize: "28px", fontWeight: "700", color: "#E0531A", margin: "0 0 8px 0" }}>
           Simulador Inteligente Gama Consórcios
         </h2>
         <p style={{ color: "#4a5568", fontSize: "16px", margin: 0 }}>
@@ -179,14 +179,14 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
                 alignItems: "center",
                 padding: "16px 12px",
                 borderRadius: "12px",
-                border: ativo ? "2px solid #0e6b57" : "1px solid #cbd5e1",
+                border: ativo ? "2px solid #E0531A" : "1px solid #cbd5e1",
                 background: ativo ? "#e6f4f1" : "#f8fafc",
                 cursor: "pointer",
                 transition: "all 0.2s ease",
               }}
             >
               <span style={{ fontSize: "28px", marginBottom: "6px" }}>{cat.icone}</span>
-              <span style={{ fontWeight: "700", color: ativo ? "#0e6b57" : "#1e293b", fontSize: "15px" }}>
+              <span style={{ fontWeight: "700", color: ativo ? "#E0531A" : "#1e293b", fontSize: "15px" }}>
                 {cat.titulo}
               </span>
               <span style={{ fontSize: "11px", color: "#64748b", textAlign: "center", marginTop: "4px" }}>
@@ -213,7 +213,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
           >
             Valor do Crédito Desejado
           </label>
-          <div style={{ fontSize: "32px", fontWeight: "800", color: "#0e6b57", marginBottom: "12px" }}>
+          <div style={{ fontSize: "32px", fontWeight: "800", color: "#E0531A", marginBottom: "12px" }}>
             {formatarMoeda(valorCredito)}
           </div>
           <input
@@ -223,7 +223,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
             step={configCat.passo}
             value={valorCredito}
             onChange={(e) => setValorCredito(Number(e.target.value))}
-            style={{ width: "100%", accentColor: "#0e6b57", cursor: "pointer" }}
+            style={{ width: "100%", accentColor: "#E0531A", cursor: "pointer" }}
           />
           <div
             style={{
@@ -257,8 +257,8 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
                   style={{
                     padding: "8px 16px",
                     borderRadius: "8px",
-                    border: selecionado ? "2px solid #0e6b57" : "1px solid #cbd5e1",
-                    background: selecionado ? "#0e6b57" : "#ffffff",
+                    border: selecionado ? "2px solid #E0531A" : "1px solid #cbd5e1",
+                    background: selecionado ? "#E0531A" : "#ffffff",
                     color: selecionado ? "#ffffff" : "#334155",
                     fontWeight: "600",
                     fontSize: "14px",
@@ -283,9 +283,9 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
                   fontSize: "12px",
                   fontWeight: "600",
                   cursor: "pointer",
-                  border: modalidade === "integral" ? "1px solid #0e6b57" : "1px solid #cbd5e1",
+                  border: modalidade === "integral" ? "1px solid #E0531A" : "1px solid #cbd5e1",
                   background: modalidade === "integral" ? "#e6f4f1" : "#ffffff",
-                  color: modalidade === "integral" ? "#0e6b57" : "#64748b",
+                  color: modalidade === "integral" ? "#E0531A" : "#64748b",
                 }}
               >
                 100% Integral
@@ -299,9 +299,9 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
                   fontSize: "12px",
                   fontWeight: "600",
                   cursor: "pointer",
-                  border: modalidade === "reduzida_70" ? "1px solid #0e6b57" : "1px solid #cbd5e1",
+                  border: modalidade === "reduzida_70" ? "1px solid #E0531A" : "1px solid #cbd5e1",
                   background: modalidade === "reduzida_70" ? "#e6f4f1" : "#ffffff",
-                  color: modalidade === "reduzida_70" ? "#0e6b57" : "#64748b",
+                  color: modalidade === "reduzida_70" ? "#E0531A" : "#64748b",
                 }}
               >
                 70% até contemplar
@@ -314,7 +314,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
       {/* Resultados e Comparativo Financeiro */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0e6b57 0%, #08493b 100%)",
+          background: "linear-gradient(135deg, #E0531A 0%, #08493b 100%)",
           borderRadius: "16px",
           padding: "28px",
           color: "#ffffff",
@@ -448,7 +448,7 @@ export const SimuladorConsorcio: React.FC<SimuladorProps> = ({
             <button
               type="submit"
               style={{
-                background: "#0e6b57",
+                background: "#E0531A",
                 color: "#ffffff",
                 padding: "12px 24px",
                 borderRadius: "8px",

@@ -1880,7 +1880,7 @@ function Regional({
                     type="button"
                     className="lei-uf"
                     style={{
-                      background: t ? `rgba(14, 107, 87, ${forca})` : "#eef0ec",
+                      background: t ? `rgba(224, 83, 26, ${forca})` : "#eef0ec",
                       color: forca > 0.55 ? "#fff" : "var(--p-tinta)",
                     }}
                     onClick={() => verNaBusca({ ufs: [uf] })}

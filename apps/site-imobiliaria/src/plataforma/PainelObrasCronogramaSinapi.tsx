@@ -1840,7 +1840,7 @@ export default function PainelObrasCronogramaSinapi() {
                     <span
                       style={{
                         fontSize: 11,
-                        background: "#e0f2fe",
+                        background: "#FFF7ED",
                         color: "#0369a1",
                         padding: "2px 6px",
                         borderRadius: 4,

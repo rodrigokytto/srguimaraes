@@ -9,7 +9,7 @@ const categorias = {
   projeto_privado: { nome: "Projetos privados", cor: "#168B88" },
   documento_projeto: { nome: "Documentos de projetos", cor: "#64748B" },
   custo_projeto: { nome: "Custos documentados", cor: "#BD8530" },
-  construtora: { nome: "Empresas na fonte", cor: "#0E6B57" },
+  construtora: { nome: "Empresas na fonte", cor: "#E0531A" },
   empreendimento: { nome: "Empreendimentos", cor: "#8FB0F2" },
   cidade: { nome: "Cidades", cor: "#2F6FDB" },
   obra: { nome: "Nossas obras", cor: "#E0892E" },

@@ -1,14 +1,14 @@
 /* ==========================================================================
    ECOSSISTEMA SAMSUNG GALAXY TAB & PWAs IPHONE · PADRÃO CASA NOVA IMÓVEIS
    casanova.kytto.com.br/aplicativos
-   Paleta Oficial: #0080A9 (Azul Petróleo), #183e4c (Azul Petróleo Profundo),
-   #005f7e (Azul Médio), #f4f7f8 (Névoa Suave), #ffffff (Superfície Limpa),
+   Paleta Oficial: #E0531A (Azul Petróleo), #0B192C (Azul Petróleo Profundo),
+   #0B192C (Azul Médio), #f4f7f8 (Névoa Suave), #ffffff (Superfície Limpa),
    #15803d (Verde Confirmação), #dce6e9 / #e2e8f0 (Linhas Neutras).
    ========================================================================== */
 
 .samsung-page-wrap {
   background-color: #f4f7f8;
-  color: #183e4c;
+  color: #0b192c;
   min-height: 100vh;
   padding: 32px 16px 80px 16px;
   font-family: var(
@@ -40,8 +40,8 @@
   gap: 8px;
   padding: 6px 16px;
   border-radius: 9999px;
-  background: #e0f2fe;
-  border: 1px solid #bae6fd;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
   color: #007094;
   font-size: 11.5px;
   font-weight: 700;
@@ -57,11 +57,11 @@
   letter-spacing: -0.03em;
   line-height: 1.15;
   margin: 0 0 12px 0;
-  color: #183e4c;
+  color: #0b192c;
 }
 
 .samsung-gradient-text {
-  color: #0080a9;
+  color: #e0531a;
   font-weight: 800;
 }
 
@@ -99,16 +99,16 @@
 }
 
 .samsung-tab-btn:hover {
-  color: #183e4c;
-  border-color: #0080a9;
+  color: #0b192c;
+  border-color: #e0531a;
   background: #f8fafc;
 }
 
 .samsung-tab-btn.active {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 4px 14px rgba(0, 128, 169, 0.28);
+  border-color: #e0531a;
+  box-shadow: 0 4px 14px rgba(224, 83, 26, 0.28);
 }
 
 /* --- Barra de Controle do Emulador --- */
@@ -123,7 +123,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  box-shadow: 0 2px 10px rgba(24, 62, 76, 0.05);
+  box-shadow: 0 2px 10px rgba(11, 25, 44, 0.05);
 }
 
 .emulator-control-group {
@@ -159,29 +159,29 @@
 
 .btn-app-selector:hover {
   border-color: #cbd5e1;
-  color: #183e4c;
+  color: #0b192c;
   background: #ffffff;
 }
 
 .btn-app-selector.selected {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 2px 8px rgba(0, 128, 169, 0.25);
+  border-color: #e0531a;
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.25);
 }
 
 .btn-app-selector.tecnico.selected {
-  background: #005f7e;
+  background: #0b192c;
   color: #ffffff;
-  border-color: #005f7e;
+  border-color: #0b192c;
   box-shadow: 0 2px 8px rgba(0, 95, 126, 0.25);
 }
 
 .btn-app-selector.corretor.selected {
-  background: #183e4c;
+  background: #0b192c;
   color: #ffffff;
-  border-color: #183e4c;
-  box-shadow: 0 2px 8px rgba(24, 62, 76, 0.25);
+  border-color: #0b192c;
+  box-shadow: 0 2px 8px rgba(11, 25, 44, 0.25);
 }
 
 .btn-action-tool {
@@ -201,14 +201,14 @@
 
 .btn-action-tool:hover {
   border-color: #cbd5e1;
-  color: #183e4c;
+  color: #0b192c;
   background: #ffffff;
 }
 
 .btn-action-tool.active-minimal {
-  background: #183e4c;
+  background: #0b192c;
   color: #ffffff;
-  border-color: #183e4c;
+  border-color: #0b192c;
   font-weight: 700;
 }
 
@@ -227,7 +227,7 @@
   padding: 12px;
   position: relative;
   box-shadow:
-    0 20px 45px -10px rgba(0, 128, 169, 0.12),
+    0 20px 45px -10px rgba(224, 83, 26, 0.12),
     0 0 0 1px #cbd5e1;
   transition: all 0.25s ease;
   width: 100%;
@@ -271,7 +271,7 @@
   flex-direction: column;
   border: 1px solid #e2e8f0;
   min-height: 580px;
-  color: #183e4c;
+  color: #0b192c;
 }
 
 /* Status Bar Limpa e Clara */
@@ -311,16 +311,16 @@
   flex-wrap: wrap;
   gap: 12px;
   color: #ffffff;
-  background: linear-gradient(135deg, #0080a9 0%, #005f7e 60%, #183e4c 100%);
-  border-bottom: 1px solid rgba(0, 128, 169, 0.2);
+  background: linear-gradient(135deg, #e0531a 0%, #0b192c 60%, #0b192c 100%);
+  border-bottom: 1px solid rgba(224, 83, 26, 0.2);
 }
 
 .app-internal-header.tecnico {
-  background: linear-gradient(135deg, #005f7e 0%, #183e4c 100%);
+  background: linear-gradient(135deg, #0b192c 0%, #0b192c 100%);
 }
 
 .app-internal-header.corretor {
-  background: linear-gradient(135deg, #0080a9 0%, #005f7e 60%, #183e4c 100%);
+  background: linear-gradient(135deg, #e0531a 0%, #0b192c 60%, #0b192c 100%);
 }
 
 .app-brand-info h2 {
@@ -336,7 +336,7 @@
 
 .app-brand-info p {
   font-size: 12.5px;
-  color: #e0f2fe;
+  color: #fff7ed;
   margin: 3px 0 0 0;
   line-height: 1.45;
 }
@@ -373,30 +373,30 @@
 }
 
 .app-subtab-btn:hover {
-  color: #183e4c;
+  color: #0b192c;
   background: #e2e8f0;
   border-color: #cbd5e1;
 }
 
 .app-subtab-btn.active {
   color: #ffffff;
-  background: #0080a9;
-  border-color: #0080a9;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.25);
+  background: #e0531a;
+  border-color: #e0531a;
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.25);
 }
 
 .app-subtab-btn.active.tecnico {
   color: #ffffff;
-  background: #005f7e;
-  border-color: #005f7e;
+  background: #0b192c;
+  border-color: #0b192c;
   box-shadow: 0 2px 6px rgba(0, 95, 126, 0.25);
 }
 
 .app-subtab-btn.active.corretor {
   color: #ffffff;
-  background: #183e4c;
-  border-color: #183e4c;
-  box-shadow: 0 2px 6px rgba(24, 62, 76, 0.25);
+  background: #0b192c;
+  border-color: #0b192c;
+  box-shadow: 0 2px 6px rgba(11, 25, 44, 0.25);
 }
 
 /* Corpo do Aplicativo no Tablet */
@@ -405,7 +405,7 @@
   overflow-y: auto;
   padding: 22px;
   background: #f8fafc;
-  color: #183e4c;
+  color: #0b192c;
 }
 
 .samsung-nav-bottom-bar {
@@ -431,13 +431,13 @@
   border-radius: 14px;
   padding: 18px;
   margin-bottom: 14px;
-  box-shadow: 0 2px 8px rgba(24, 62, 76, 0.05);
+  box-shadow: 0 2px 8px rgba(11, 25, 44, 0.05);
   transition: all 0.18s ease;
 }
 
 .emul-card:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 4px 14px rgba(24, 62, 76, 0.08);
+  box-shadow: 0 4px 14px rgba(11, 25, 44, 0.08);
 }
 
 .emul-card-header {
@@ -451,7 +451,7 @@
 .emul-card-title {
   font-size: 14.5px;
   font-weight: 700;
-  color: #183e4c;
+  color: #0b192c;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -483,13 +483,13 @@
 }
 
 .emul-btn-primary {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.2);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.2);
 }
 
 .emul-btn-primary:hover {
-  background: #005f7e;
+  background: #0b192c;
 }
 
 .emul-btn-success {
@@ -503,18 +503,18 @@
 }
 
 .emul-btn-ai {
-  background: linear-gradient(135deg, #0080a9 0%, #005f7e 100%);
+  background: linear-gradient(135deg, #e0531a 0%, #0b192c 100%);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.25);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.25);
 }
 
 .emul-btn-ai:hover {
-  background: linear-gradient(135deg, #005f7e 0%, #183e4c 100%);
+  background: linear-gradient(135deg, #0b192c 0%, #0b192c 100%);
 }
 
 .emul-btn-ai-emerald {
-  background: linear-gradient(135deg, #15803d 0%, #0080a9 100%);
+  background: linear-gradient(135deg, #15803d 0%, #e0531a 100%);
   color: #ffffff;
   font-weight: 700;
   box-shadow: 0 2px 6px rgba(21, 128, 61, 0.25);
@@ -523,7 +523,7 @@
 .emul-btn-secondary {
   background: #ffffff;
   border: 1px solid #dce6e9;
-  color: #183e4c;
+  color: #0b192c;
 }
 
 .emul-btn-secondary:hover {
@@ -534,11 +534,11 @@
 /* Painel Casito IA Claro */
 .casito-ai-box {
   background: #f0f9ff;
-  border: 1px solid #bae6fd;
+  border: 1px solid #fed7aa;
   border-radius: 14px;
   padding: 18px;
   margin-bottom: 16px;
-  color: #183e4c;
+  color: #0b192c;
 }
 
 .casito-ai-box.emerald {
@@ -551,7 +551,7 @@
   width: 100%;
   background: #ffffff;
   border: 1px solid #cbd5e1;
-  color: #183e4c;
+  color: #0b192c;
   padding: 10px 14px;
   border-radius: 10px;
   font-size: 13px;
@@ -560,8 +560,8 @@
 }
 
 .minimal-input:focus {
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }
 
 /* S-Pen Canvas Touch */
@@ -599,7 +599,7 @@
   border: 1px solid #e2e8f0;
   border-radius: 14px;
   padding: 20px;
-  box-shadow: 0 2px 8px rgba(24, 62, 76, 0.05);
+  box-shadow: 0 2px 8px rgba(11, 25, 44, 0.05);
 }
 
 .caixa-slider-group {
@@ -616,7 +616,7 @@
 }
 
 .caixa-slider-group span.val {
-  color: #0080a9;
+  color: #e0531a;
   font-weight: 700;
 }
 
@@ -626,7 +626,7 @@
   border-radius: 3px;
   background: #e2e8f0;
   outline: none;
-  accent-color: #0080a9;
+  accent-color: #e0531a;
 }
 
 .caixa-result-card {
@@ -671,13 +671,13 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 4px 18px rgba(24, 62, 76, 0.06);
+  box-shadow: 0 4px 18px rgba(11, 25, 44, 0.06);
   transition: all 0.2s ease;
 }
 
 .apk-download-card:hover {
   border-color: #cbd5e1;
-  box-shadow: 0 8px 26px rgba(24, 62, 76, 0.1);
+  box-shadow: 0 8px 26px rgba(11, 25, 44, 0.1);
 }
 
 .apk-card-top {
@@ -695,18 +695,18 @@
   align-items: center;
   justify-content: center;
   color: #ffffff;
-  background: #0080a9;
-  box-shadow: 0 4px 12px rgba(0, 128, 169, 0.25);
+  background: #e0531a;
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.25);
 }
 
 .apk-app-icon.tecnico {
-  background: #005f7e;
+  background: #0b192c;
   box-shadow: 0 4px 12px rgba(0, 95, 126, 0.25);
 }
 
 .apk-app-icon.corretor {
-  background: #183e4c;
-  box-shadow: 0 4px 12px rgba(24, 62, 76, 0.25);
+  background: #0b192c;
+  box-shadow: 0 4px 12px rgba(11, 25, 44, 0.25);
 }
 
 .apk-qr-container {
@@ -734,7 +734,7 @@
 }
 
 .apk-meta-table td.val {
-  color: #183e4c;
+  color: #0b192c;
   text-align: right;
   font-weight: 600;
 }
@@ -753,31 +753,31 @@
   gap: 8px;
   text-decoration: none;
   transition: all 0.18s ease;
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 128, 169, 0.25);
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.25);
 }
 
 .btn-download-big:hover {
-  background: #005f7e;
+  background: #0b192c;
 }
 
 .btn-download-big.tecnico {
-  background: #005f7e;
+  background: #0b192c;
   color: #ffffff;
 }
 
 .btn-download-big.tecnico:hover {
-  background: #183e4c;
+  background: #0b192c;
 }
 
 .btn-download-big.corretor {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
 }
 
 .btn-download-big.corretor:hover {
-  background: #005f7e;
+  background: #0b192c;
 }
 
 /* --- Manuais Oficiais ABNT A4 --- */
@@ -796,13 +796,13 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  box-shadow: 0 4px 16px rgba(0, 128, 169, 0.05);
+  box-shadow: 0 4px 16px rgba(224, 83, 26, 0.05);
   transition: all 0.2s ease;
 }
 
 .manual-abnt-card:hover {
-  border-color: #0080a9;
-  box-shadow: 0 8px 24px rgba(0, 128, 169, 0.12);
+  border-color: #e0531a;
+  box-shadow: 0 8px 24px rgba(224, 83, 26, 0.12);
   transform: translateY(-2px);
 }
 
@@ -820,13 +820,13 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: #e0f2fe;
-  color: #0080a9;
+  background: #fff7ed;
+  color: #e0531a;
 }
 
 .manual-abnt-icon.corretor {
   background: #e6f4f7;
-  color: #005f7e;
+  color: #0b192c;
 }
 
 @media (max-width: 768px) {
@@ -890,7 +890,7 @@
 .apps-oficiais-cartao h3 {
   margin: 0;
   font-size: 17px;
-  color: #005f7e;
+  color: #0b192c;
 }
 .apps-oficiais-cartao p {
   margin: 0;

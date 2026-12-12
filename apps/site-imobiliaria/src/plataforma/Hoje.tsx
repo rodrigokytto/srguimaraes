@@ -244,7 +244,7 @@ export function Hoje() {
             <div
               style={{
                 background: "#f0f9ff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "10px",
                 padding: "16px",
                 display: "flex",
@@ -672,7 +672,7 @@ export function Processos({ processos }: { processos: Processo[] }) {
           Agente
         </span>
         <span>
-          <i style={{ background: "#fff", border: "2px solid #0E6B57" }} />
+          <i style={{ background: "#fff", border: "2px solid #E0531A" }} />
           Pessoa da equipe
         </span>
         <span>

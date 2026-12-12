@@ -798,7 +798,7 @@ export function HubNovasBasesDados() {
       Ficha: { bg: "#eff6ff", text: "#1e40af", border: "#bfdbfe" },
       Hub: { bg: "#f5f3ff", text: "#5b21b6", border: "#ddd6fe" },
       Território: { bg: "#fffbeb", text: "#92400e", border: "#fde68a" },
-      "Multi-Módulo": { bg: "#f0fdfa", text: "#115e59", border: "#99f6e4" },
+      "Multi-Módulo": { bg: "#FFF7ED", text: "#115e59", border: "#99f6e4" },
       "SFN / Tesouraria": { bg: "#ecfdf5", text: "#065f46", border: "#a7f3d0" },
     };
     const c = cores[destino] || { bg: "#f8fafc", text: "#334155", border: "#cbd5e1" };
@@ -1262,7 +1262,7 @@ export function HubNovasBasesDados() {
 
           <div
             style={{
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               background: "#f0f9ff",
               borderRadius: 8,
               padding: 14,

@@ -568,7 +568,7 @@ export default function PainelPatrimonioAtivosErpKytto({
                         borderRadius: 6,
                         fontSize: 11,
                         fontWeight: 700,
-                        background: m.tipo === "preventiva" ? "#e0f2fe" : "#fee2e2",
+                        background: m.tipo === "preventiva" ? "#FFF7ED" : "#fee2e2",
                         color: m.tipo === "preventiva" ? "#0369a1" : "#b91c1c",
                       }}
                     >

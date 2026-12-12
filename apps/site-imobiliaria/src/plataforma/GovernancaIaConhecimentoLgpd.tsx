@@ -831,7 +831,7 @@ export function GovernancaIaConhecimentoLgpd() {
                         style={{
                           fontSize: "11px",
                           fontWeight: "bold",
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: "4px",
@@ -1488,7 +1488,7 @@ export function GovernancaIaConhecimentoLgpd() {
                     <span
                       style={{
                         fontWeight: "bold",
-                        background: "#e0f2fe",
+                        background: "#FFF7ED",
                         color: "#0369a1",
                         padding: "2px 6px",
                         borderRadius: "4px",

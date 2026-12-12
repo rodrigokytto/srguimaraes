@@ -567,7 +567,7 @@ export default function FiscalRetencoesPanel({ toast }: Props) {
                           item.statusGuia === "recolhida"
                             ? "#dcfce7"
                             : item.statusGuia === "gerada"
-                              ? "#e0f2fe"
+                              ? "#FFF7ED"
                               : "#fef3c7",
                         color:
                           item.statusGuia === "recolhida"

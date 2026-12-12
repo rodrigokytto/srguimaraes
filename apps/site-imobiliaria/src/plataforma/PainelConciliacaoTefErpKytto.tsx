@@ -502,7 +502,7 @@ export default function PainelConciliacaoTefErpKytto({
                         padding: "8px",
                         borderRadius: 6,
                         border: `1px solid ${simModalidade === m.id ? "#0284c7" : "#cbd5e1"}`,
-                        background: simModalidade === m.id ? "#e0f2fe" : "#ffffff",
+                        background: simModalidade === m.id ? "#FFF7ED" : "#ffffff",
                         color: simModalidade === m.id ? "#0369a1" : "#475569",
                         fontWeight: 700,
                         fontSize: 11,

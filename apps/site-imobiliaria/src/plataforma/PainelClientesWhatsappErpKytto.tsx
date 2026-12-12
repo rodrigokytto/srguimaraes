@@ -868,7 +868,7 @@ export default function PainelClientesWhatsappErpKytto({
                       width: 50,
                       height: 50,
                       borderRadius: 10,
-                      background: "#e0f2fe",
+                      background: "#FFF7ED",
                       display: "flex",
                       alignItems: "center",
                       justifyContent: "center",

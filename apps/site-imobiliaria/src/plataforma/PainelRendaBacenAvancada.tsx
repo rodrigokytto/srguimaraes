@@ -485,7 +485,7 @@ export const PainelRendaBacenAvancada: React.FC<PainelRendaBacenAvancadaProps> =
             style={{
               fontSize: 11,
               fontWeight: 700,
-              background: "#f0fdfa",
+              background: "#FFF7ED",
               color: "#0f766e",
               border: "1px solid #99f6e4",
               padding: "4px 10px",
@@ -513,7 +513,7 @@ export const PainelRendaBacenAvancada: React.FC<PainelRendaBacenAvancadaProps> =
                 type="button"
                 onClick={() => setBancoSelecionado(banco.id)}
                 style={{
-                  background: selecionado ? "#f0fdfa" : "#ffffff",
+                  background: selecionado ? "#FFF7ED" : "#ffffff",
                   border: selecionado ? "2px solid #0d9488" : "1px solid #e2e8f0",
                   borderRadius: 8,
                   padding: "10px 12px",
