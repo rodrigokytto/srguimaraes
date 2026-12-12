@@ -79,6 +79,7 @@ export interface FiltroCatalogoBrasil {
   categoria?: string;
   tipo?: "todos" | "material" | "servico";
   uf?: string; // Ex: "SP", "RJ", "MG", "MT", "BA", etc.
+  marca?: string; // Filtro por marca homologada ou sugerida
   politicaMarca?: "todas" | "sem_marca" | "marcas_homologadas" | "marca_obrigatoria";
   sujeitoIcmsSt?: boolean;
   pagina?: number;
@@ -155,6 +156,13 @@ export function buscarCatalogoBrasil(filtro: FiltroCatalogoBrasil = {}): Resulta
     if (cat && it.categoria !== cat) return false;
     if (filtro.sujeitoIcmsSt !== undefined && it.sujeitoIcmsSt !== filtro.sujeitoIcmsSt) return false;
     if (pol && it.politicaMarca !== pol) return false;
+    if (filtro.marca) {
+      const mNorm = normalizar(filtro.marca);
+      const temMarca =
+        (it.marcasHomologadas || []).some((m) => normalizar(m).includes(mNorm)) ||
+        normalizar(it.marcaSugerida || "").includes(mNorm);
+      if (!temMarca) return false;
+    }
     if (termo) {
       const desc = normalizar(it.descricao);
       const cod = normalizar(it.codigo);
@@ -219,21 +227,41 @@ export function obterItemCatalogoBrasil(idOuCodigo: string, uf = "SP"): ItemCata
 export function obterEstatisticasCatalogoBrasil() {
   const todos = carregarCatalogoBrasil();
   const porCategoria: Record<string, number> = {};
+  const marcasSet = new Set<string>();
   let totalMateriais = 0;
   let totalServicos = 0;
   for (const it of todos) {
     porCategoria[it.categoria] = (porCategoria[it.categoria] || 0) + 1;
     if (it.tipo === "servico") totalServicos++;
     else totalMateriais++;
+    for (const m of it.marcasHomologadas || []) {
+      if (m && m.length > 1) marcasSet.add(m);
+    }
   }
   return {
     totalItens: todos.length,
     totalMateriais,
     totalServicos,
     totalCategorias: Object.keys(porCategoria).length,
+    totalMarcasHomologadas: marcasSet.size,
     porCategoria,
     ufsSuportadas: Object.keys(FATORES_REGIONAL_UF),
     mesReferencia: "12/2026",
     fonte: "SINAPI / Caixa Econômica Federal / IBGE / Guimarães Construtora",
   };
+}
+
+export function listarMarcasHomologadasCatalogo(): { marca: string; totalItens: number }[] {
+  const todos = carregarCatalogoBrasil();
+  const contagem: Record<string, number> = {};
+  for (const it of todos) {
+    for (const m of it.marcasHomologadas || []) {
+      if (m && m.length > 1) {
+        contagem[m] = (contagem[m] || 0) + 1;
+      }
+    }
+  }
+  return Object.entries(contagem)
+    .map(([marca, totalItens]) => ({ marca, totalItens }))
+    .sort((a, b) => b.totalItens - a.totalItens);
 }

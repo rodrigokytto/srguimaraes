@@ -118,6 +118,7 @@ const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/Kytto
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
+const PainelCotacaoMultiLocais = lazy(() => import("./plataforma/PainelCotacaoMultiLocais"));
 const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
 const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
 const PainelIntegracoesCanteiroConstrutora = lazy(() => import("./plataforma/PainelIntegracoesCanteiroConstrutora"));
@@ -337,6 +338,10 @@ export function App() {
       <Route path="/inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
       <Route path="/suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
       <Route path="/catalogo-brasil" element={<Navigate to="/plataforma/construtora/catalogo-brasil" replace />} />
+      <Route
+        path="/cotacao-multi-locais"
+        element={<Navigate to="/plataforma/construtora/cotacao-multi-locais" replace />}
+      />
       <Route path="/lista-materiais" element={<Navigate to="/plataforma/construtora/lista-materiais" replace />} />
       <Route
         path="/comprador-semi-autonomo"
@@ -756,6 +761,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CatalogoMateriaisBrasil />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/cotacao-multi-locais"
+          element={
+            <Suspense fallback={espera}>
+              <PainelCotacaoMultiLocais />
             </Suspense>
           }
         />

@@ -27,7 +27,12 @@ import {
   verificarCarimboTempoEAssinatura,
 } from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
-import { buscarCatalogoBrasil, obterEstatisticasCatalogoBrasil, obterItemCatalogoBrasil } from "./catalogo-nacional.ts";
+import {
+  buscarCatalogoBrasil,
+  listarMarcasHomologadasCatalogo,
+  obterEstatisticasCatalogoBrasil,
+  obterItemCatalogoBrasil,
+} from "./catalogo-nacional.ts";
 import {
   businessAprovacaoSchema,
   CentralAprovacoesService,
@@ -40,6 +45,13 @@ import {
   entradaComparacaoVersoes,
 } from "./comparacao-versoes-propostas.ts";
 import { CompradorSemiAutonomoNacional, entradaCotacaoSemiAutonoma } from "./comprador-semi-autonomo.ts";
+import {
+  cotarLoteMateriaisMultiLocais,
+  cotarMultiLocaisSchema,
+  listarLocaisCotacao,
+  obterEstatisticasLocaisCotacao,
+  simularCestaPadraoObrasTangara,
+} from "./cotador-precos-multi-locais.ts";
 import {
   aprovacaoDecisaoRegional,
   criarDecisaoPropostasRegionais,
@@ -833,6 +845,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           z.object({
             termo: z.string().optional(),
             categoria: z.string().optional(),
+            marca: z.string().optional(),
             tipo: z.enum(["todos", "material", "servico"]).optional(),
             uf: z.string().optional(),
             politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
@@ -846,6 +859,26 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(z.object({ codigo: z.string(), uf: z.string().default("SP") }))
         .query(({ input }) => obterItemCatalogoBrasil(input.codigo, input.uf)),
       estatisticas: procedimentoComPermissao("construtora.ler").query(() => obterEstatisticasCatalogoBrasil()),
+      marcas: procedimentoComPermissao("construtora.ler").query(() => listarMarcasHomologadasCatalogo()),
+    }),
+    cotadorMultiLocais: router({
+      listarLocais: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              categoria: z
+                .enum(["marketplace", "fabricante_direto", "regional_mt", "governamental_oficial"])
+                .optional(),
+              apenasAtivos: z.boolean().optional(),
+            })
+            .optional(),
+        )
+        .query(({ input }) => listarLocaisCotacao(input)),
+      estatisticas: procedimentoComPermissao("construtora.ler").query(() => obterEstatisticasLocaisCotacao()),
+      cotarLote: procedimentoComPermissao("construtora.orcar")
+        .input(cotarMultiLocaisSchema)
+        .mutation(({ input }) => cotarLoteMateriaisMultiLocais(input)),
+      simularPadraoTangara: procedimentoComPermissao("construtora.ler").query(() => simularCestaPadraoObrasTangara()),
     }),
     listaMateriais: router({
       listarPorObra: procedimentoComPermissao("construtora.ler")
@@ -3243,6 +3276,7 @@ export * from "./carimbo-tempo-rfc3161.ts";
 export * from "./comercial-vendas-planta.ts";
 export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";
+export * from "./cotador-precos-multi-locais.ts";
 export * from "./diario-obra.ts";
 export * from "./diario-obra.ts";
 export {

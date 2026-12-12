@@ -61,6 +61,7 @@ import {
   ShoppingBag,
   Smartphone,
   Sparkles,
+  Store,
   Sun,
   Tags,
   TrendingUp,
@@ -915,11 +916,18 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/comprador-semi-autonomo", "/plataforma/construtora/comprador-semi-autonomo"],
   },
   {
-    label: "Catálogo Nacional (7.508 Itens)",
+    label: "Catálogo Brasil (18.780+ Itens · 288+ Marcas)",
     icon: Boxes,
     path: "/construtora/catalogo-brasil",
     permissao: "construtora.ler",
     outrosCaminhos: ["/catalogo-brasil", "/plataforma/construtora/catalogo-brasil"],
+  },
+  {
+    label: "Cotação Multi-Locais (34 Redes)",
+    icon: Store,
+    path: "/construtora/cotacao-multi-locais",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/cotacao-multi-locais", "/plataforma/construtora/cotacao-multi-locais"],
   },
   {
     label: "Suprimentos",
@@ -1331,6 +1339,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     sections: [
       "Obras",
       "Lista de Materiais (BOM)",
+      "Cotação Multi-Locais (34 Redes)",
       "Sincronização & Canteiro Ultra",
       "Cronograma & SINAPI-MT",
       "Vídeo 3D SketchUp & Índices",
@@ -1341,7 +1350,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: Truck,
     sections: [
       "Comprador Semi-Autônomo",
-      "Catálogo Nacional (7.508 Itens)",
+      "Catálogo Brasil (18.780+ Itens · 288+ Marcas)",
       "Importar Projeto & KyttoIA",
       "Inteligência da construtora",
       "Suprimentos",

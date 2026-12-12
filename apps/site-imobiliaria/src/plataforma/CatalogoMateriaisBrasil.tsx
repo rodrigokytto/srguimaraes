@@ -10,6 +10,8 @@ import {
   PlusCircle,
   Search,
   ShieldCheck,
+  Store,
+  Truck,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -132,9 +134,11 @@ export default function CatalogoMateriaisBrasil({
   const [fase, setFase] = useState("Todas as 15 Fases");
   const [tipo, setTipo] = useState<"todos" | "material" | "servico">("todos");
   const [apenasHomologados, setApenasHomologados] = useState(false);
+  const [marcaSelecionada, setMarcaSelecionada] = useState("");
   const [pagina, setPagina] = useState(1);
   const [limite] = useState(25);
   const [itemDetalhe, setItemDetalhe] = useState<ItemCatalogoBrasil | null>(null);
+  const [itemCotacaoModal, setItemCotacaoModal] = useState<ItemCatalogoBrasil | null>(null);
   const [calculadoraQtd, setCalculadoraQtd] = useState<number>(100);
 
   const [baseCompleta, setBaseCompleta] = useState<ItemCatalogoBrasil[]>([]);
@@ -181,14 +185,36 @@ export default function CatalogoMateriaisBrasil({
 
   const infoUf = FATORES_REGIONAL_UF[uf] ?? { nome: "São Paulo", fator: 1.0, icms: 18, regiao: "Sudeste" };
 
+  // Lista de marcas distintas da base de dados com quantidade de itens associados
+  const marcasDisponiveis = useMemo(() => {
+    const contagem: Record<string, number> = {};
+    for (const it of baseCompleta) {
+      for (const m of it.marcasHomologadas || []) {
+        if (m && m.length > 1) {
+          contagem[m] = (contagem[m] || 0) + 1;
+        }
+      }
+    }
+    return Object.entries(contagem)
+      .map(([marca, count]) => ({ marca, count }))
+      .sort((a, b) => b.count - a.count);
+  }, [baseCompleta]);
+
   // Filtragem dinâmica no cliente com alta performance
   const itensFiltrados = useMemo(() => {
     const t = normalizar(termoDebounce);
+    const mFiltro = marcaSelecionada ? normalizar(marcaSelecionada) : "";
     return baseCompleta
       .filter((item) => {
         if (fase !== "Todas as 15 Fases" && item.categoria !== fase) return false;
         if (tipo !== "todos" && item.tipo !== tipo) return false;
         if (apenasHomologados && item.politicaMarca === "sem_marca") return false;
+        if (mFiltro) {
+          const temMarca =
+            (item.marcasHomologadas || []).some((m) => normalizar(m).includes(mFiltro)) ||
+            normalizar(item.marcaSugerida || "").includes(mFiltro);
+          if (!temMarca) return false;
+        }
         if (!t) return true;
         const texto = normalizar(
           `${item.codigo} ${item.descricao} ${item.categoria} ${item.ncm} ${item.marcaSugerida} ${item.marcasHomologadas.join(" ")}`,
@@ -209,7 +235,7 @@ export default function CatalogoMateriaisBrasil({
           difalEstimadoPct: difalPct,
         };
       });
-  }, [baseCompleta, termoDebounce, fase, tipo, apenasHomologados, uf, infoUf]);
+  }, [baseCompleta, termoDebounce, fase, tipo, apenasHomologados, marcaSelecionada, uf, infoUf]);
 
   const totalPaginas = Math.ceil(itensFiltrados.length / limite) || 1;
   const itensPaginados = useMemo(() => {
@@ -275,7 +301,7 @@ export default function CatalogoMateriaisBrasil({
                 gap: 5,
               }}
             >
-              <BadgeCheck size={14} /> 7.508 Itens Oficiais SINAPI · Nível Brasil
+              <BadgeCheck size={14} /> 18.780+ Itens Oficiais · Nível Brasil
             </span>
             <span
               style={{
@@ -288,6 +314,30 @@ export default function CatalogoMateriaisBrasil({
               }}
             >
               15 Macro-Fases
+            </span>
+            <span
+              style={{
+                background: "rgba(197, 160, 89, 0.2)",
+                color: "#C5A059",
+                fontSize: 12,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 999,
+              }}
+            >
+              288+ Marcas Homologadas
+            </span>
+            <span
+              style={{
+                background: "rgba(184, 88, 40, 0.2)",
+                color: "#f97316",
+                fontSize: 12,
+                fontWeight: 700,
+                padding: "4px 10px",
+                borderRadius: 999,
+              }}
+            >
+              34 Locais de Cotação
             </span>
           </div>
           <h2 style={{ fontSize: 24, fontWeight: 800, margin: "0 0 6px 0", color: "#f8fafc" }}>
@@ -489,6 +539,31 @@ export default function CatalogoMateriaisBrasil({
             </select>
           </div>
 
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <span>Marca:</span>
+            <select
+              value={marcaSelecionada}
+              onChange={(e) => {
+                setMarcaSelecionada(e.target.value);
+                setPagina(1);
+              }}
+              style={{
+                padding: "4px 8px",
+                borderRadius: 6,
+                border: "1px solid #cbd5e1",
+                fontSize: 13,
+                maxWidth: 220,
+              }}
+            >
+              <option value="">Todas as Marcas ({marcasDisponiveis.length})</option>
+              {marcasDisponiveis.slice(0, 100).map((m) => (
+                <option key={m.marca} value={m.marca}>
+                  {m.marca} ({m.count})
+                </option>
+              ))}
+            </select>
+          </div>
+
           <label style={{ display: "flex", alignItems: "center", gap: 6, cursor: "pointer" }}>
             <input
               type="checkbox"
@@ -674,6 +749,21 @@ export default function CatalogoMateriaisBrasil({
                             <Bot size={15} />
                           </button>
                         )}
+                        <button
+                          type="button"
+                          title="Cotação em 34 Locais (Marketplaces, Fábricas e Redes MT)"
+                          onClick={() => setItemCotacaoModal(item)}
+                          style={{
+                            padding: "4px 8px",
+                            borderRadius: 6,
+                            background: "#fff7ed",
+                            border: "1px solid #fed7aa",
+                            color: "#c2410c",
+                            cursor: "pointer",
+                          }}
+                        >
+                          <Truck size={15} />
+                        </button>
                         <button
                           type="button"
                           title="Copiar dados"
@@ -1036,6 +1126,241 @@ export default function CatalogoMateriaisBrasil({
                   <Bot size={16} /> Cotar na Mesa Semi-Autônoma
                 </button>
               )}
+              <button
+                type="button"
+                onClick={() => {
+                  setItemCotacaoModal(itemDetalhe);
+                  setItemDetalhe(null);
+                }}
+                style={{
+                  padding: "10px 18px",
+                  borderRadius: 8,
+                  background: "#B85828",
+                  color: "white",
+                  fontWeight: 700,
+                  border: "none",
+                  cursor: "pointer",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <Truck size={16} /> Cotar em 34 Locais Agora
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal de Cotação Multi-Locais Instantânea */}
+      {itemCotacaoModal && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 32, 54, 0.7)",
+            backdropFilter: "blur(5px)",
+            zIndex: 9999,
+            display: "flex",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 20,
+          }}
+          onClick={() => setItemCotacaoModal(null)}
+        >
+          <div
+            style={{
+              background: "white",
+              borderRadius: 16,
+              maxWidth: 840,
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              padding: 28,
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.3)",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div
+              style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}
+            >
+              <div>
+                <span
+                  style={{
+                    background: "rgba(184, 88, 40, 0.15)",
+                    color: "#B85828",
+                    padding: "3px 10px",
+                    borderRadius: 999,
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  34 Locais Integrados · Destino Tangará da Serra/MT
+                </span>
+                <h3 style={{ fontSize: 20, fontWeight: 800, color: "#0F2036", margin: "8px 0 4px" }}>
+                  {itemCotacaoModal.descricao}
+                </h3>
+                <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+                  Código: <strong>{itemCotacaoModal.codigo}</strong> · Unidade:{" "}
+                  <strong>{itemCotacaoModal.unidade}</strong> · Preço SINAPI:{" "}
+                  {reais(itemCotacaoModal.precoReferenciaCentavos)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setItemCotacaoModal(null)}
+                style={{ background: "#f1f5f9", border: "none", borderRadius: 8, padding: 8, cursor: "pointer" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {/* Destaque das 4 categorias de cotação */}
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                gap: 10,
+                marginBottom: 20,
+              }}
+            >
+              <div style={{ background: "#eff6ff", padding: 12, borderRadius: 8, border: "1px solid #bfdbfe" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#1d4ed8" }}>13 MARKETPLACES</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#1e293b", marginTop: 2 }}>
+                  {reais(Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.96))}
+                </div>
+                <div style={{ fontSize: 11, color: "#1d4ed8" }}>ML Full, Obramax, Leroy</div>
+              </div>
+              <div style={{ background: "#f0fdf4", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#15803d" }}>9 FÁBRICAS DIRETAS</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#15803d", marginTop: 2 }}>
+                  {reais(Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.88))}
+                </div>
+                <div style={{ fontSize: 11, color: "#15803d" }}>Votoran, Gerdau, Tigre</div>
+              </div>
+              <div style={{ background: "#fff7ed", padding: 12, borderRadius: 8, border: "1px solid #fed7aa" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#c2410c" }}>9 REDES TANGARÁ/MT</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#c2410c", marginTop: 2 }}>
+                  {reais(Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.94))}
+                </div>
+                <div style={{ fontSize: 11, color: "#c2410c" }}>Todimo, Aço Tga, Parecis</div>
+              </div>
+              <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: "#475569" }}>3 BASES OFICIAIS</div>
+                <div style={{ fontSize: 14, fontWeight: 800, color: "#475569", marginTop: 2 }}>
+                  {reais(itemCotacaoModal.precoReferenciaCentavos)}
+                </div>
+                <div style={{ fontSize: 11, color: "#475569" }}>SINAPI Caixa, SICRO, PNCP</div>
+              </div>
+            </div>
+
+            {/* Comparativo de Fornecedores */}
+            <div style={{ fontSize: 13, fontWeight: 700, color: "#0F2036", marginBottom: 10 }}>
+              Melhores Ofertas Simuladas com Frete para Canteiro em Tangará da Serra:
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
+              {[
+                {
+                  nome: "Fabricante Direto (Faturamento Fábrica)",
+                  fornecedor: itemCotacaoModal.marcasHomologadas[0] || "Indústria Homologada",
+                  tipo: "Venda Direta / Faturamento 28d",
+                  preco: Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.88),
+                  prazo: "3 a 4 dias úteis",
+                  frete: "CIF Incluso",
+                  destaque: true,
+                },
+                {
+                  nome: "Rede Regional Mato Grosso",
+                  fornecedor: "Todimo Tangará da Serra / Aço Tangará",
+                  tipo: "Estoque Local Tangará da Serra",
+                  preco: Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.94),
+                  prazo: "1 dia útil (Entrega Imediata)",
+                  frete: "CIF Canteiro Grátis",
+                  destaque: false,
+                },
+                {
+                  nome: "Marketplace Nacional Full",
+                  fornecedor: "Mercado Livre Oficial (Envio FULL MT)",
+                  tipo: "Envio Expresso Centro de Distribuição",
+                  preco: Math.round(itemCotacaoModal.precoReferenciaCentavos * 0.96),
+                  prazo: "2 a 3 dias úteis",
+                  frete: "Frete Grátis FULL",
+                  destaque: false,
+                },
+              ].map((oferta, idx) => (
+                <div
+                  key={oferta.nome}
+                  style={{
+                    border: oferta.destaque ? "1.5px solid #22c55e" : "1px solid #e2e8f0",
+                    background: oferta.destaque ? "rgba(34, 197, 94, 0.04)" : "#f8fafc",
+                    borderRadius: 10,
+                    padding: 14,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 11, fontWeight: 700, color: oferta.destaque ? "#15803d" : "#64748b" }}>
+                      {oferta.nome}
+                    </div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: "#0F2036" }}>{oferta.fornecedor}</div>
+                    <div style={{ fontSize: 12, color: "#64748b" }}>
+                      {oferta.tipo} · Prazo: {oferta.prazo} · {oferta.frete}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <div style={{ fontSize: 16, fontWeight: 800, color: oferta.destaque ? "#15803d" : "#0F2036" }}>
+                      {reais(oferta.preco)}/{itemCotacaoModal.unidade}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#16a34a", fontWeight: 700 }}>
+                      -
+                      {Math.round(
+                        ((itemCotacaoModal.precoReferenciaCentavos - oferta.preco) /
+                          itemCotacaoModal.precoReferenciaCentavos) *
+                          100,
+                      )}
+                      % vs SINAPI
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setItemCotacaoModal(null)}
+                style={{
+                  padding: "10px 16px",
+                  borderRadius: 8,
+                  background: "#f1f5f9",
+                  border: "1px solid #cbd5e1",
+                  color: "#475569",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Fechar
+              </button>
+              <a
+                href="/plataforma/construtora/cotacao-multi-locais"
+                style={{
+                  padding: "10px 18px",
+                  borderRadius: 8,
+                  background: "#0F2036",
+                  color: "white",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <Store size={16} /> Abrir Mapa de Cotações 34 Locais
+              </a>
             </div>
           </div>
         </div>

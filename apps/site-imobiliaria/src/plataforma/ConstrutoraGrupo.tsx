@@ -13,6 +13,7 @@ import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
+import PainelCotacaoMultiLocais from "./PainelCotacaoMultiLocais";
 import PainelIntegracoesCanteiroConstrutora from "./PainelIntegracoesCanteiroConstrutora";
 import "./grupo.css";
 import "./otica.css";
@@ -44,6 +45,7 @@ type Aba =
   | "listaMateriais"
   | "compradorSemiAutonomo"
   | "catalogoBrasil"
+  | "cotacaoMultiLocais"
   | "sincronizacaoUltra";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -244,7 +246,14 @@ export default function ConstrutoraGrupo() {
                 to="/plataforma/construtora/catalogo-brasil"
                 style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
               >
-                📦 Catálogo Brasil (7.508 Itens)
+                📦 Catálogo Brasil (18.780+ Itens · 288+ Marcas)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/cotacao-multi-locais"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                🏬 Cotação Multi-Locais (34 Redes & Fábricas)
               </Link>
               <Link
                 className="grupo-link"
@@ -499,7 +508,8 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["medicoes", "Medições"],
     ["listaMateriais", "Lista de Materiais (BOM & Curva ABC)"],
     ["compradorSemiAutonomo", "Comprador Semi-Autônomo IA"],
-    ["catalogoBrasil", "Catálogo Nacional (7.508 Itens)"],
+    ["catalogoBrasil", "Catálogo Brasil (18.780+ Itens · 288+ Marcas)"],
+    ["cotacaoMultiLocais", "Cotação Multi-Locais (34 Provedores)"],
     ["sincronizacaoUltra", "Sincronização Canteiro & Ultra"],
     ["compras", "Compras"],
     ["financeiro", "Pagar e receber"],
@@ -619,6 +629,7 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
           />
         )}
         {aba === "catalogoBrasil" && <CatalogoMateriaisBrasil ufInicial={obra.endereco.uf} />}
+        {aba === "cotacaoMultiLocais" && <PainelCotacaoMultiLocais />}
         {aba === "sincronizacaoUltra" && (
           <PainelIntegracoesCanteiroConstrutora
             obraIdPadrao={obra.id}
