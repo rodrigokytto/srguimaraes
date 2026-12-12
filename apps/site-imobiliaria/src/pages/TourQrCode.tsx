@@ -496,7 +496,7 @@ export function TourQrCode() {
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
-            boxShadow: "0 4px 12px rgba(5,150,105,0.25)",
+            boxShadow: "0 4px 12px rgba(224, 83, 26,0.25)",
           }}
         >
           Ver outros imóveis disponíveis
@@ -707,7 +707,7 @@ export function TourQrCode() {
                 border: "none",
                 background: modo === "tour-auto" ? "#059669" : "#ffffff",
                 color: modo === "tour-auto" ? "#ffffff" : "#475569",
-                boxShadow: modo === "tour-auto" ? "0 2px 6px rgba(5,150,105,0.3)" : "0 1px 3px rgba(0,0,0,0.05)",
+                boxShadow: modo === "tour-auto" ? "0 2px 6px rgba(224, 83, 26,0.3)" : "0 1px 3px rgba(0,0,0,0.05)",
                 fontSize: "12px",
                 fontWeight: 700,
                 cursor: "pointer",
@@ -731,7 +731,7 @@ export function TourQrCode() {
                   border: "none",
                   background: modo === "360" ? "#059669" : "#ffffff",
                   color: modo === "360" ? "#ffffff" : "#475569",
-                  boxShadow: modo === "360" ? "0 2px 6px rgba(5,150,105,0.3)" : "0 1px 3px rgba(0,0,0,0.05)",
+                  boxShadow: modo === "360" ? "0 2px 6px rgba(224, 83, 26,0.3)" : "0 1px 3px rgba(0,0,0,0.05)",
                   fontSize: "12px",
                   fontWeight: 700,
                   cursor: "pointer",
@@ -1173,7 +1173,7 @@ export function TourQrCode() {
                   cursor: "pointer",
                   position: "relative",
                   background: "#e2e8f0",
-                  boxShadow: k === indiceFoto ? "0 2px 8px rgba(5,150,105,0.3)" : "none",
+                  boxShadow: k === indiceFoto ? "0 2px 8px rgba(224, 83, 26,0.3)" : "none",
                   transition: "all 0.2s",
                 }}
               >

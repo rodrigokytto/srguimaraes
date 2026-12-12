@@ -1,31 +1,31 @@
 /* Plataforma do grupo: visual do protótipo (IBM Plex, menu escuro, painéis recolhíveis). */
 .plat {
-  --p-fundo: #f4f5f2;
+  --p-fundo: #f8fafc;
   --p-cartao: #ffffff;
-  --p-tinta: #17201b;
-  --p-texto2: #3b4540;
-  --p-texto3: #56605a;
-  --p-borda: #dde1da;
-  --p-borda2: #e9ece6;
-  --p-verde: #0e6b57;
-  --p-verde-escuro: #0a4f40;
-  --p-verde-claro: #e3f1ec;
-  --p-alerta: #8a3510;
-  --p-alerta-fundo: #fbede3;
-  --p-aviso: #7a4a00;
-  --p-aviso-fundo: #fdf3dc;
-  --p-menu: #17201b;
-  --p-menu-ativo: #2a3630;
-  --p-menu-texto: #e8ece7;
-  --p-menu-texto2: #a9b3ac;
-  --p-menu-hover: #222d27;
-  --p-menu-cartao: #202a25;
-  --p-menu-borda: #33403a;
-  --p-menu-texto3: #8b968f;
-  --p-menu-destaque: #5cc39e;
-  --p-selo: #f2c46b;
-  --p-selo-texto: #3b2600;
-  --p-sombra: 0 12px 32px rgb(0 0 0 / 0.28);
+  --p-tinta: #0b192c;
+  --p-texto2: #334155;
+  --p-texto3: #64748b;
+  --p-borda: #e2e8f0;
+  --p-borda2: #cbd5e1;
+  --p-verde: #e0531a;
+  --p-verde-escuro: #b83d0d;
+  --p-verde-claro: #fff7ed;
+  --p-alerta: #b4232c;
+  --p-alerta-fundo: #fef2f2;
+  --p-aviso: #c5a059;
+  --p-aviso-fundo: #faf6ee;
+  --p-menu: #0b192c;
+  --p-menu-ativo: #1e293b;
+  --p-menu-texto: #f8fafc;
+  --p-menu-texto2: #94a3b8;
+  --p-menu-hover: #132238;
+  --p-menu-cartao: #0f2038;
+  --p-menu-borda: #233854;
+  --p-menu-texto3: #64748b;
+  --p-menu-destaque: #e0531a;
+  --p-selo: #c5a059;
+  --p-selo-texto: #0b192c;
+  --p-sombra: 0 12px 32px rgb(11 25 44 / 0.16);
   font-family: "IBM Plex Sans", system-ui, sans-serif;
   color: var(--p-tinta);
   background: var(--p-fundo);
@@ -46,7 +46,7 @@
   color: var(--p-verde-escuro);
 }
 .plat :focus-visible {
-  outline: 3px solid #5cc39e;
+  outline: 3px solid #e0531a;
   outline-offset: 2px;
 }
 .plat .mono {
@@ -157,12 +157,13 @@
 }
 .plat-menu a:hover,
 .plat-menu button.plat-item:hover {
-  background: #222d27;
+  background: var(--p-menu-hover);
   color: #fff;
 }
 .plat-menu a.ativo {
   background: var(--p-menu-ativo);
-  color: #fff;
+  color: #ff7a45;
+  border-left: 3px solid #e0531a;
   font-weight: 500;
 }
 .plat-menu svg {
@@ -1746,7 +1747,7 @@ form[hidden] {
   touch-action: manipulation;
 }
 .plat-busca-campo input:focus-visible {
-  outline: 2px solid #5cc39e;
+  outline: 2px solid #e0531a;
   outline-offset: 3px;
 }
 @media (max-width: 1100px), (any-pointer: coarse) {
@@ -1811,6 +1812,195 @@ form[hidden] {
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
+}
+
+/* =========================================================================
+   IDENTIDADE VISUAL OFICIAL GUIMARÃES CONSTRUTORA
+   (LARANJA TERRACOTA #E0531A, AZUL NOTURNO #0B192C, OURO CHAMPAGNE #C5A059, CONCRETO #F8FAFC)
+   ========================================================================= */
+[data-marca="guimaraes"],
+body.marca-guimaraes,
+body.marca-guimaraes .plat,
+[data-marca="guimaraes"] .plat,
+.plat[data-site="guimaraes"],
+.plat[data-marca="guimaraes"] {
+  --p-fundo: #f8fafc;
+  --p-cartao: #ffffff;
+  --p-tinta: #0b192c;
+  --p-texto2: #334155;
+  --p-texto3: #64748b;
+  --p-borda: #e2e8f0;
+  --p-borda2: #cbd5e1;
+  --p-verde: #e0531a;
+  --p-verde-escuro: #b83d0d;
+  --p-verde-claro: #fff7ed;
+  --p-menu: #0b192c;
+  --p-menu-ativo: #1e293b;
+  --p-menu-hover: #132238;
+  --p-menu-cartao: #0f2038;
+  --p-menu-borda: #233854;
+  --p-menu-texto: #f8fafc;
+  --p-menu-texto2: #94a3b8;
+  --p-menu-texto3: #64748b;
+  --p-menu-destaque: #e0531a;
+  --p-selo: #c5a059;
+  --p-selo-texto: #0b192c;
+  background: #f8fafc !important;
+  color: #0b192c;
+}
+
+body.marca-guimaraes .plat a,
+[data-marca="guimaraes"] .plat a {
+  color: inherit;
+}
+
+body.marca-guimaraes .plat-conteudo a,
+body.marca-guimaraes .plat-painel a,
+[data-marca="guimaraes"] .plat-conteudo a,
+[data-marca="guimaraes"] .plat-painel a {
+  color: #e0531a;
+}
+
+body.marca-guimaraes .plat-conteudo a:hover,
+body.marca-guimaraes .plat-painel a:hover,
+[data-marca="guimaraes"] .plat-conteudo a:hover,
+[data-marca="guimaraes"] .plat-painel a:hover {
+  color: #b83d0d;
+}
+
+body.marca-guimaraes .plat-marca,
+[data-marca="guimaraes"] .plat-marca {
+  color: #f8fafc;
+}
+
+body.marca-guimaraes .plat-menu a,
+[data-marca="guimaraes"] .plat-menu a,
+body.marca-guimaraes .plat-menu button.plat-item,
+[data-marca="guimaraes"] .plat-menu button.plat-item {
+  color: #cbd5e1;
+}
+
+body.marca-guimaraes .plat-menu a:hover,
+[data-marca="guimaraes"] .plat-menu a:hover,
+body.marca-guimaraes .plat-menu button.plat-item:hover,
+[data-marca="guimaraes"] .plat-menu button.plat-item:hover {
+  background: #132238;
+  color: #ffffff;
+}
+
+body.marca-guimaraes .plat a:hover,
+[data-marca="guimaraes"] .plat a:hover {
+  color: #b83d0d;
+}
+
+body.marca-guimaraes .plat :focus-visible,
+[data-marca="guimaraes"] .plat :focus-visible {
+  outline: 3px solid #e0531a;
+  outline-offset: 2px;
+}
+
+body.marca-guimaraes .plat-botao,
+[data-marca="guimaraes"] .plat-botao,
+body.marca-guimaraes .botao,
+[data-marca="guimaraes"] .botao {
+  border: 1px solid #b83d0d;
+  background: #e0531a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+body.marca-guimaraes .plat-botao:hover,
+[data-marca="guimaraes"] .plat-botao:hover,
+body.marca-guimaraes .botao:hover,
+[data-marca="guimaraes"] .botao:hover {
+  background: #b83d0d;
+  border-color: #9c2e06;
+  color: #ffffff;
+}
+
+body.marca-guimaraes .plat-botao.sec,
+[data-marca="guimaraes"] .plat-botao.sec,
+body.marca-guimaraes .botao.sec,
+[data-marca="guimaraes"] .botao.sec {
+  background: #ffffff;
+  color: #0b192c;
+  border-color: #cbd5e1;
+  font-weight: 600;
+}
+
+body.marca-guimaraes .plat-botao.sec:hover,
+[data-marca="guimaraes"] .plat-botao.sec:hover,
+body.marca-guimaraes .botao.sec:hover,
+[data-marca="guimaraes"] .botao.sec:hover {
+  background: #fff7ed;
+  border-color: #e0531a;
+  color: #e0531a;
+}
+
+body.marca-guimaraes .plat-menu a.ativo,
+[data-marca="guimaraes"] .plat-menu a.ativo {
+  background: #1e293b;
+  color: #ff7a45;
+  font-weight: 600;
+  border-left: 3px solid #e0531a;
+}
+
+body.marca-guimaraes .plat-menu a svg,
+[data-marca="guimaraes"] .plat-menu a svg {
+  color: #94a3b8;
+}
+
+body.marca-guimaraes .plat-menu a:hover svg,
+[data-marca="guimaraes"] .plat-menu a:hover svg {
+  color: #ffffff;
+}
+
+body.marca-guimaraes .plat-menu a.ativo svg,
+[data-marca="guimaraes"] .plat-menu a.ativo svg {
+  color: #e0531a;
+}
+
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao,
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao {
+  background: #0f2038;
+  border-color: #233854;
+}
+
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao:hover,
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao[aria-expanded="true"],
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao:hover,
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao[aria-expanded="true"] {
+  background: #1e293b;
+  border-color: #e0531a;
+}
+
+body.marca-guimaraes .plat-modulo-icone,
+[data-marca="guimaraes"] .plat-modulo-icone {
+  background: #1e293b;
+  color: #ff7a45;
+}
+
+body.marca-guimaraes .plat-bottom-nav,
+[data-marca="guimaraes"] .plat-bottom-nav {
+  background: #0b192c;
+  border-top: 1px solid #233854;
+}
+
+body.marca-guimaraes .plat-bottom-item,
+[data-marca="guimaraes"] .plat-bottom-item {
+  color: #94a3b8;
+}
+
+body.marca-guimaraes .plat-bottom-item.ativo,
+[data-marca="guimaraes"] .plat-bottom-item.ativo {
+  color: #ff7a45;
+}
+
+body.marca-guimaraes .plat-marca-icone,
+[data-marca="guimaraes"] .plat-marca-icone {
+  background: linear-gradient(135deg, #0b192c 0%, #1e293b 100%);
+  border: 1.5px solid rgba(224, 83, 26, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
 }
 
 /* =========================================================================

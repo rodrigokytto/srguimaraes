@@ -509,7 +509,7 @@ export function ModalBoletoPix({ fatura, aoFechar, aoAbrirBaixa }: ModalBoletoPi
                   backgroundColor: "#ffffff",
                   border: "2px solid #059669",
                   borderRadius: "16px",
-                  boxShadow: "0 10px 25px -5px rgba(5, 150, 105, 0.15)",
+                  boxShadow: "0 10px 25px -5px rgba(224, 83, 26, 0.15)",
                   marginBottom: "16px",
                 }}
               >

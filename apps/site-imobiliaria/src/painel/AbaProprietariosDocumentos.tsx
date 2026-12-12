@@ -948,13 +948,13 @@ export function AbaProprietariosDocumentos({
             }}
           >
             <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <QrCode size={20} color="#0080a9" />
+              <QrCode size={20} color="#E0531A" />
               <h2 style={{ fontSize: "16px", margin: 0, color: "#0f172a" }}>Placa com QR Code (Fachada & Vitrine)</h2>
             </div>
             <span
               style={{
                 fontSize: "11px",
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 color: "#0369a1",
                 padding: "3px 8px",
                 borderRadius: "6px",
@@ -979,14 +979,14 @@ export function AbaProprietariosDocumentos({
               margin: "0 auto",
               borderRadius: "12px",
               overflow: "hidden",
-              border: "2px solid #0080a9",
+              border: "2px solid #E0531A",
               boxShadow: "0 6px 18px rgba(0,0,0,0.08)",
               background: "#ffffff",
             }}
           >
             <div
               style={{
-                background: "#0080a9",
+                background: "#E0531A",
                 padding: "12px 18px",
                 display: "flex",
                 justifyContent: "space-between",
@@ -1078,7 +1078,7 @@ export function AbaProprietariosDocumentos({
                 padding: "8px 14px",
                 background: "#f8fafc",
                 color: "#0369a1",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "8px",
                 fontSize: "12px",
                 fontWeight: 600,

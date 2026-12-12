@@ -136,7 +136,7 @@ export default function Central() {
               fontWeight: 700,
               fontSize: "13px",
               textDecoration: "none",
-              boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
+              boxShadow: "0 2px 8px rgba(224, 83, 26,0.25)",
             }}
           >
             <Plus size={16} />
@@ -1037,7 +1037,7 @@ export default function Central() {
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",
-            boxShadow: "0 4px 14px rgba(5,150,105,0.25)",
+            boxShadow: "0 4px 14px rgba(224, 83, 26,0.25)",
           }}
         >
           <div>

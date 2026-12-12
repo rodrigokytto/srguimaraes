@@ -101,7 +101,7 @@ export default function FichaClienteContratos360({
               </span>
               <span
                 style={{
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
                   fontWeight: 700,
                   fontSize: 11,
@@ -143,7 +143,7 @@ export default function FichaClienteContratos360({
                 background: "#f0f9ff",
                 padding: "8px 14px",
                 borderRadius: 8,
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: 6,
@@ -298,7 +298,7 @@ export default function FichaClienteContratos360({
                           fontWeight: 700,
                           padding: "2px 8px",
                           borderRadius: 6,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                         }}
                       >

@@ -144,7 +144,13 @@ export class RepositorioMemoria implements RepositorioImobiliaria {
     if (alvo.includes("gama") || alvo.includes("domus")) {
       return this.sites.get("domus") ?? null;
     }
-    if (alvo.includes("nossacasa") || alvo.includes("casanova")) {
+    if (
+      alvo.includes("guimaraes") ||
+      alvo.includes("srguimaraes") ||
+      alvo.includes("nossacasa") ||
+      alvo.includes("casanova") ||
+      alvo.includes("kytto")
+    ) {
       return this.sites.get("casanova") ?? null;
     }
     return null;

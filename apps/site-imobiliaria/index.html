@@ -7,10 +7,10 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-title" content="Casa Nova" />
+    <meta name="apple-mobile-web-app-title" content="Guimarães" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="theme-color" content="#0080A9" />
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#E0531A" />
+    <link rel="icon" href="/marcas/guimaraes/favicon.svg" type="image/svg+xml" />
     <script>
       (function () {
         var h = window.location.hostname.toLowerCase();
@@ -68,11 +68,25 @@
           if (a) a.setAttribute("href", "/marcas/gama/apple-touch-icon.png");
           if (titleMeta) titleMeta.setAttribute("content", "Gama Patrimonial");
           if (themeMeta) themeMeta.setAttribute("content", "#121212");
+        } else if (h.indexOf("casanova") !== -1) {
+          document.title = "Casa Nova Imóveis · Tangará da Serra";
+          var fc = document.querySelector('link[rel="icon"]');
+          if (fc) fc.setAttribute("href", "/marcas/casanova/favicon.svg");
+          if (titleMeta) titleMeta.setAttribute("content", "Casa Nova");
+          if (themeMeta) themeMeta.setAttribute("content", "#0080A9");
+        } else {
+          document.title = "Guimarães Construtora · Engenharia e Construções de Alto Padrão";
+          var fg = document.querySelector('link[rel="icon"]');
+          if (fg) fg.setAttribute("href", "/marcas/guimaraes/favicon.svg");
+          var ag = document.querySelector('link[rel="apple-touch-icon"]');
+          if (ag) ag.setAttribute("href", "/marcas/guimaraes/apple-touch-icon.png");
+          if (titleMeta) titleMeta.setAttribute("content", "Guimarães");
+          if (themeMeta) themeMeta.setAttribute("content", "#E0531A");
         }
       })();
     </script>
-    <title>Casa Nova Imóveis · Tangará da Serra</title>
-    <meta name="description" content="Casas, apartamentos, terrenos e salas comerciais para comprar ou alugar em Tangará da Serra - MT." />
+    <title>Guimarães Construtora · Engenharia e Construções de Alto Padrão</title>
+    <meta name="description" content="Guimarães Construtora: Engenharia civil, incorporação imobiliária e arquitetura de alto padrão com solidez técnica e excelência." />
   </head>
   <body>
     <div id="raiz"></div>

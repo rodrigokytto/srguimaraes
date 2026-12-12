@@ -237,7 +237,7 @@ Quer agendar uma visita ao canteiro de obras e ao lote neste fim de semana?`;
             style={{
               padding: "8px 14px",
               borderRadius: "8px",
-              background: "#e0f2fe",
+              background: "#FFF7ED",
               color: "#0369a1",
               border: "1px solid #7dd3fc",
               fontSize: "12px",

@@ -1309,7 +1309,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                           fontWeight: 800,
                           padding: "3px 8px",
                           borderRadius: "6px",
-                          background: r.Prioridade === "P0" ? "#fee2e2" : r.Prioridade === "P1" ? "#ffedd5" : "#e0f2fe",
+                          background: r.Prioridade === "P0" ? "#fee2e2" : r.Prioridade === "P1" ? "#ffedd5" : "#FFF7ED",
                           color: r.Prioridade === "P0" ? "#991b1b" : r.Prioridade === "P1" ? "#9a3412" : "#075985",
                         }}
                       >
@@ -1546,7 +1546,7 @@ _Consulta orientativa baseada no Plano Diretor Municipal de Tangará da Serra - 
                             padding: "3px 8px",
                             borderRadius: "6px",
                             background:
-                              p.Prioridade === "P0" ? "#fee2e2" : p.Prioridade === "P1" ? "#ffedd5" : "#e0f2fe",
+                              p.Prioridade === "P0" ? "#fee2e2" : p.Prioridade === "P1" ? "#ffedd5" : "#FFF7ED",
                             color: p.Prioridade === "P0" ? "#991b1b" : p.Prioridade === "P1" ? "#9a3412" : "#075985",
                           }}
                         >

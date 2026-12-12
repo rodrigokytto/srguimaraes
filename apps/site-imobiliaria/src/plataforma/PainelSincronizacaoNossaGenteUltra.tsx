@@ -46,7 +46,7 @@ const CATEGORIAS_CONFIG: Record<CategoriaCopiaSegura, { rotulo: string; cor: str
     rotulo: "Canhoto de Entrega NF-e",
     cor: "#0369a1",
     bg: "#f0f9ff",
-    borda: "#bae6fd",
+    borda: "#FED7AA",
   },
   foto_canteiro: {
     rotulo: "Foto do Canteiro de Obras",
@@ -63,7 +63,7 @@ const CATEGORIAS_CONFIG: Record<CategoriaCopiaSegura, { rotulo: string; cor: str
   documento_fiscal: {
     rotulo: "Documento Fiscal SEFAZ-MT",
     cor: "#0f766e",
-    bg: "#f0fdfa",
+    bg: "#FFF7ED",
     borda: "#99f6e4",
   },
 };
@@ -317,7 +317,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "4px",
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 color: "#0369a1",
                 padding: "3px 8px",
                 borderRadius: "6px",
@@ -592,9 +592,9 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 disabled={disparando}
                 style={{
                   padding: "7px 12px",
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "6px",
                   fontSize: "12px",
                   fontWeight: "600",
@@ -627,9 +627,9 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 disabled={disparando}
                 style={{
                   padding: "7px 12px",
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "6px",
                   fontSize: "12px",
                   fontWeight: "600",
@@ -792,7 +792,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 disabled={disparando}
                 style={{
                   padding: "7px 12px",
-                  background: "#f0fdfa",
+                  background: "#FFF7ED",
                   color: "#0f766e",
                   border: "1px solid #99f6e4",
                   borderRadius: "6px",
@@ -810,7 +810,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
           <div
             style={{
               background: "#f0f9ff",
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               borderRadius: "10px",
               padding: "16px",
             }}
@@ -848,7 +848,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     width: "100%",
                     padding: "7px 10px",
                     borderRadius: "6px",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     background: "white",
                     fontSize: "12px",
                   }}
@@ -893,7 +893,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     width: "100%",
                     padding: "7px 10px",
                     borderRadius: "6px",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     background: "white",
                     fontSize: "12px",
                   }}
@@ -927,7 +927,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     width: "100%",
                     padding: "7px 10px",
                     borderRadius: "6px",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     background: "white",
                     fontSize: "12px",
                   }}
@@ -960,7 +960,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     width: "100%",
                     padding: "7px 10px",
                     borderRadius: "6px",
-                    border: "1px solid #bae6fd",
+                    border: "1px solid #FED7AA",
                     background: "white",
                     fontSize: "12px",
                     boxSizing: "border-box",
@@ -1503,7 +1503,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         style={{
                           padding: "4px 8px",
                           borderRadius: "4px",
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           border: "none",
                           fontSize: "11px",
@@ -1683,7 +1683,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                         style={{
                           padding: "4px 8px",
                           borderRadius: "4px",
-                          background: "#f0fdfa",
+                          background: "#FFF7ED",
                           color: "#0f766e",
                           border: "none",
                           fontSize: "11px",

@@ -44,7 +44,7 @@ const cidades = [
 const categorias: Record<string, { nome: string; cor: string }> = {
   demanda: { nome: "Demanda observada", cor: "#E0892E" },
   cidade: { nome: "Municípios", cor: "#2F6FDB" },
-  imovel: { nome: "Oferta compatível", cor: "#0E6B57" },
+  imovel: { nome: "Oferta compatível", cor: "#E0531A" },
   construtora: { nome: "Empresas na fonte", cor: "#186F83" },
   empreendimento: { nome: "Empreendimentos", cor: "#8FB0F2" },
   obra: { nome: "Obras próprias", cor: "#9C613C" },

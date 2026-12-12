@@ -544,7 +544,7 @@ export default function PainelRetencoesReinfErpKytto({
                           fontWeight: 800,
                           padding: "2px 6px",
                           borderRadius: 4,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                         }}
                       >

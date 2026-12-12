@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useFavoritos } from "../lib/favoritos";
 import { linkWhatsApp, telefone } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { Logo } from "./Logo";
 
 /**
@@ -25,7 +25,8 @@ const LINKS: { para: string; texto: string; soMenuCelular?: boolean }[] = [
 
 export function Cabecalho() {
   const site = useSite();
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const ehGama = !ehGuimaraes && (site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama"));
   const { lista } = useFavoritos();
   const [aberto, setAberto] = useState(false);
   const local = useLocation();
@@ -37,10 +38,17 @@ export function Cabecalho() {
     return local.pathname === caminho && (!busca || local.search.includes(busca));
   };
 
-  const linksVisiveis = LINKS.filter(
-    (l) =>
-      !(ehGama && (l.para.includes("resolve") || l.texto === "Serviços")) && !(!ehGama && l.para.includes("consorcio")),
-  );
+  const linksVisiveis = LINKS.filter((l) => {
+    if (ehGuimaraes && l.para.includes("aluguel")) return false;
+    if (ehGama && (l.para.includes("resolve") || l.texto === "Serviços")) return false;
+    if (!ehGama && l.para.includes("consorcio")) return false;
+    return true;
+  }).map((l) => {
+    if (ehGuimaraes && l.para === "/a-imobiliaria") {
+      return { ...l, texto: "A construtora" };
+    }
+    return l;
+  });
 
   return (
     <header className="cabecalho">
@@ -48,7 +56,12 @@ export function Cabecalho() {
         <div className="conteudo faixa-topo-linha">
           <span>{site.marca.creci}</span>
           <span className="so-desktop">
-            Vendas {telefone(site.contatos.telefoneFixo)} · Locação {telefone(site.contatos.whatsappLocacao)}
+            Vendas {telefone(site.contatos.telefoneFixo || site.contatos.whatsappVendas)}
+            {site.contatos.whatsappLocacao
+              ? ` · Locação ${telefone(site.contatos.whatsappLocacao)}`
+              : ehGuimaraes
+                ? ` · Construção & Obras ${telefone(site.contatos.whatsappPlantao)}`
+                : ""}
           </span>
         </div>
       </div>

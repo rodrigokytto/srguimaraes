@@ -49,6 +49,6 @@
   padding-inline-start: 1.2rem;
 }
 .ci-comparacao :is(summary, button, .ci-comparacao-rolagem):focus-visible {
-  outline: 3px solid #0080a9;
+  outline: 3px solid #e0531a;
   outline-offset: 3px;
 }

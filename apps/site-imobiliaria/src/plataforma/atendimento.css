@@ -96,7 +96,7 @@
   color: #78500d;
 }
 .atd-estado.em_atendimento {
-  background: #e3f1ec;
+  background: #fff7ed;
   color: #0e5a49;
 }
 .atd-estado.bot {
@@ -114,7 +114,7 @@
 }
 .atd-janela.aberta,
 .atd-sla.cumprido {
-  background: #e3f1ec;
+  background: #fff7ed;
   color: #0e5a49;
 }
 .atd-detalhe {
@@ -265,7 +265,7 @@
   font-size: 13px;
 }
 .atd-ok {
-  background: #e3f1ec;
+  background: #fff7ed;
   color: #0e5a49;
   padding: 10px 14px;
   border-radius: 8px;

@@ -540,7 +540,7 @@ export function MatrizLiquidezYieldBairros({ onSelecionarBairro }: PropsMatriz) 
                   background: expandido ? "#ffffff" : "transparent",
                   padding: expandido ? "8px 10px" : "0",
                   borderRadius: "6px",
-                  border: expandido ? "1px dashed #bae6fd" : "none",
+                  border: expandido ? "1px dashed #FED7AA" : "none",
                 }}
               >
                 <strong>Parecer da IA:</strong> {bairro.parecerIa}

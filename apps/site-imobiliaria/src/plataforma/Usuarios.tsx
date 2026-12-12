@@ -657,7 +657,7 @@ Ambas as contas são operacionais e mantidas ativas de forma permanente para hom
                                 <div className="user-avatar">{getIniciais(u.nome)}</div>
                                 <div className="user-info">
                                   <span className="user-nome">
-                                    {u.nome} {ehProprio && <strong style={{ color: "#0080a9" }}>(Você)</strong>}
+                                    {u.nome} {ehProprio && <strong style={{ color: "#E0531A" }}>(Você)</strong>}
                                     {u.login.includes("apple") && (
                                       <span
                                         style={{

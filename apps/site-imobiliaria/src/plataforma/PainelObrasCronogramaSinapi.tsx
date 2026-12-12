@@ -117,7 +117,7 @@ export interface ObraConstrucao {
   anexos?: AnexoObra[];
 }
 
-const STORAGE_KEY = "casanova_obras_sinapi_v2";
+const STORAGE_KEY = "guimaraes_obras_sinapi_v2";
 
 const OBRAS_CADASTRO: ObraConstrucao[] = [
   {
@@ -1211,7 +1211,7 @@ export default function PainelObrasCronogramaSinapi() {
                 }}
               >
                 <span>Orçado: {(o.custoOrcadoSinapi / 1000).toFixed(0)}k</span>
-                <span style={{ color: "#0284c7", fontWeight: 600 }}>{o.anexos ? o.anexos.length : 0} docs</span>
+                <span style={{ color: "#E0531A", fontWeight: 600 }}>{o.anexos ? o.anexos.length : 0} docs</span>
               </div>
             </button>
           );
@@ -1306,7 +1306,7 @@ export default function PainelObrasCronogramaSinapi() {
               cursor: "pointer",
             }}
           >
-            <Paperclip size={14} color="#0284c7" />
+            <Paperclip size={14} color="#E0531A" />
             Documentos ({obraAtiva.anexos ? obraAtiva.anexos.length : 0})
           </button>
 
@@ -1367,7 +1367,7 @@ export default function PainelObrasCronogramaSinapi() {
 
             <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 18 }}>
               <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>Custo Financeiro Realizado</span>
-              <div style={{ fontSize: 24, fontWeight: 900, color: "#0284c7", marginTop: 4 }}>
+              <div style={{ fontSize: 24, fontWeight: 900, color: "#E0531A", marginTop: 4 }}>
                 {obraAtiva.custoRealizado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </div>
               <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
@@ -1743,7 +1743,7 @@ export default function PainelObrasCronogramaSinapi() {
                   padding: "8px 14px",
                   borderRadius: 6,
                   border: "none",
-                  background: "#0284c7",
+                  background: "#E0531A",
                   fontSize: 12,
                   fontWeight: 700,
                   color: "#ffffff",
@@ -1794,7 +1794,7 @@ export default function PainelObrasCronogramaSinapi() {
             </div>
 
             <div style={{ background: "#f8fafc", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#0284c7" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#E0531A" }}>
                 <HardHat size={18} />
                 <strong style={{ fontSize: 13 }}>Efetivo Total em Canteiro</strong>
               </div>
@@ -1840,7 +1840,7 @@ export default function PainelObrasCronogramaSinapi() {
                     <span
                       style={{
                         fontSize: 11,
-                        background: "#e0f2fe",
+                        background: "#FFF7ED",
                         color: "#0369a1",
                         padding: "2px 6px",
                         borderRadius: 4,
@@ -2145,7 +2145,7 @@ export default function PainelObrasCronogramaSinapi() {
 
                 <div style={{ background: "#ffffff", padding: 12, borderRadius: 8, border: "1px solid #bbf7d0" }}>
                   <span style={{ fontSize: 11, color: "#64748b" }}>Agregados (Areia + Brita 1)</span>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: "#0284c7" }}>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: "#E0531A" }}>
                     {resultadoConcreto.consumoTotalMateriais.areiaM3} m³ areia ·{" "}
                     {resultadoConcreto.consumoTotalMateriais.britaM3} m³ brita
                   </div>
@@ -2359,7 +2359,7 @@ export default function PainelObrasCronogramaSinapi() {
                     <td style={{ padding: "10px 12px", textAlign: "right", color: "#7c3aed" }}>
                       {m.retencaoInssValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </td>
-                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#0284c7" }}>
+                    <td style={{ padding: "10px 12px", textAlign: "right", color: "#E0531A" }}>
                       {m.retencaoIssValor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                     </td>
                     <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800, color: "#16a34a" }}>
@@ -3431,7 +3431,7 @@ export default function PainelObrasCronogramaSinapi() {
                 </div>
                 <div>
                   <span style={{ fontSize: 11, color: "#64748b" }}>ISSQN Tangará (1.2%)</span>
-                  <div style={{ fontWeight: 700, color: "#0284c7", fontSize: 13 }}>
+                  <div style={{ fontWeight: 700, color: "#E0531A", fontSize: 13 }}>
                     R${" "}
                     {(Number(formMedicao.valorBruto) * 0.012 || 0).toLocaleString("pt-BR", {
                       minimumFractionDigits: 2,
@@ -3531,7 +3531,7 @@ export default function PainelObrasCronogramaSinapi() {
           >
             <div
               style={{
-                background: "#0284c7",
+                background: "#E0531A",
                 color: "#ffffff",
                 padding: "16px 20px",
                 display: "flex",
@@ -3750,7 +3750,7 @@ export default function PainelObrasCronogramaSinapi() {
                     padding: "8px 20px",
                     borderRadius: 6,
                     border: "none",
-                    background: "#0284c7",
+                    background: "#E0531A",
                     color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 13,

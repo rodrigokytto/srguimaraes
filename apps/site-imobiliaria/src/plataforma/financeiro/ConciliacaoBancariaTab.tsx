@@ -289,7 +289,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
                 padding: "16px 20px",
                 cursor: "pointer",
                 transition: "all 0.2s",
-                boxShadow: selecionada ? "0 4px 14px rgba(5,150,105,0.14)" : "none",
+                boxShadow: selecionada ? "0 4px 14px rgba(224, 83, 26,0.14)" : "none",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
@@ -443,7 +443,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
             alignItems: "center",
             flexWrap: "wrap",
             gap: 14,
-            boxShadow: "0 4px 12px rgba(5,150,105,0.15)",
+            boxShadow: "0 4px 12px rgba(224, 83, 26,0.15)",
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -488,7 +488,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
               fontSize: 14,
               fontWeight: 800,
               cursor: "pointer",
-              boxShadow: "0 2px 6px rgba(5,150,105,0.3)",
+              boxShadow: "0 2px 6px rgba(224, 83, 26,0.3)",
             }}
           >
             <Sparkles size={18} />
@@ -587,7 +587,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
               fontSize: 13,
               fontWeight: 800,
               cursor: "pointer",
-              boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+              boxShadow: "0 2px 6px rgba(224, 83, 26,0.25)",
             }}
           >
             <FileUp size={16} />
@@ -622,7 +622,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
               style={{
                 fontSize: 12,
                 fontWeight: 700,
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 color: "#0369a1",
                 padding: "4px 10px",
                 borderRadius: 8,
@@ -706,7 +706,7 @@ export default function ConciliacaoBancariaTab({ toast, onMudou, lancamentosInic
                           <div
                             style={{
                               background: "#f0f9ff",
-                              border: "1px solid #bae6fd",
+                              border: "1px solid #FED7AA",
                               borderRadius: 6,
                               padding: "4px 8px",
                               color: "#0369a1",

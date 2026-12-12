@@ -443,7 +443,7 @@ export default function PainelCatalogoGeralObrasErpKytto({
                             borderRadius: 4,
                             fontSize: 10,
                             fontWeight: 700,
-                            background: isServico ? "#e0f2fe" : "#dcfce7",
+                            background: isServico ? "#FFF7ED" : "#dcfce7",
                             color: isServico ? "#0369a1" : "#15803d",
                           }}
                         >
@@ -627,7 +627,7 @@ export default function PainelCatalogoGeralObrasErpKytto({
                     borderRadius: 4,
                     fontSize: 10,
                     fontWeight: 800,
-                    background: itemPromovendo.tipo === "servico" ? "#e0f2fe" : "#dcfce7",
+                    background: itemPromovendo.tipo === "servico" ? "#FFF7ED" : "#dcfce7",
                     color: itemPromovendo.tipo === "servico" ? "#0369a1" : "#15803d",
                     marginBottom: 6,
                   }}

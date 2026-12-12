@@ -115,7 +115,7 @@ const STATUS: Record<Vistoria["status"], string> = {
 export function VistoriaImoveisApp() {
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
-  const corPrimaria = ehGama ? "#C6A15B" : "#0080A9";
+  const corPrimaria = ehGama ? "#C6A15B" : "#E0531A";
   const nomeMarca = ehGama ? "GAMA PATRIMONIAL" : "CASA NOVA IMÓVEIS";
   const [lista, setLista] = useState<Vistoria[]>([]);
   const [imoveis, setImoveis] = useState<{ codigo: string; titulo: string }[]>([]);

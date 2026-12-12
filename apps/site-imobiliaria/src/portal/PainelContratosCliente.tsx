@@ -153,7 +153,7 @@ export function PainelContratosCliente({ contratos, documentos }: Props) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px" }}>
-          <ShieldCheck size={20} color="#0080A9" />
+          <ShieldCheck size={20} color="#E0531A" />
           <h4 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
             Garantias Locatícias Oficiais (Diretriz Homologada)
           </h4>
@@ -168,19 +168,19 @@ export function PainelContratosCliente({ contratos, documentos }: Props) {
           }}
         >
           <div style={{ background: "#ffffff", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ color: "#0080A9" }}>CredPago Digital</strong>
+            <strong style={{ color: "#E0531A" }}>CredPago Digital</strong>
             <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
               Sem fiador e sem burocracia via limite de cartão de crédito. Aprovação em minutos.
             </p>
           </div>
           <div style={{ background: "#ffffff", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ color: "#0080A9" }}>Caução Depósito</strong>
+            <strong style={{ color: "#E0531A" }}>Caução Depósito</strong>
             <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
               Equivalente a até 3 aluguéis depositados em conta vinculada remunerada, resgatável ao término.
             </p>
           </div>
           <div style={{ background: "#ffffff", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}>
-            <strong style={{ color: "#0080A9" }}>Fiador Tradicional</strong>
+            <strong style={{ color: "#E0531A" }}>Fiador Tradicional</strong>
             <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#64748b" }}>
               Pessoa física com renda comprovada (3× valor da locação) e imóvel escriturado em Mato Grosso.
             </p>

@@ -54,7 +54,7 @@
   display: inline-block;
   font-size: 0.75rem;
   font-weight: 700;
-  color: #0080a9;
+  color: #e0531a;
   letter-spacing: 0.08em;
   margin-bottom: 0.25rem;
 }
@@ -70,7 +70,7 @@
 }
 
 .apv-icon-h1 {
-  color: #0080a9;
+  color: #e0531a;
 }
 
 .apv-subtitle {
@@ -130,7 +130,7 @@
 }
 
 .apv-icon-zap {
-  color: #0080a9;
+  color: #e0531a;
 }
 
 .apv-icon-shield {
@@ -189,8 +189,8 @@
 }
 
 .apv-filtro-btn.ativo {
-  background: #0080a9;
-  border-color: #0080a9;
+  background: #e0531a;
+  border-color: #e0531a;
   color: #ffffff;
 }
 
@@ -254,18 +254,18 @@
 
 .apv-btn--outline {
   background: transparent;
-  border-color: #0080a9;
-  color: #0080a9;
+  border-color: #e0531a;
+  color: #e0531a;
 }
 
 .apv-btn--outline:hover {
-  background: #f0fdfa;
+  background: #fff7ed;
 }
 
 .apv-btn--lote {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  box-shadow: 0 2px 4px rgba(0, 128, 169, 0.2);
+  box-shadow: 0 2px 4px rgba(224, 83, 26, 0.2);
 }
 
 .apv-btn--lote:hover {
@@ -319,7 +319,7 @@
 }
 
 .apv-linha--selecionada {
-  background: #f0fdfa !important;
+  background: #fff7ed !important;
 }
 
 .apv-linha--concluida {
@@ -342,7 +342,7 @@
 }
 
 .apv-badge--imobiliaria {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
 }
 
@@ -394,7 +394,7 @@
 .apv-local {
   display: block;
   font-size: 0.72rem;
-  color: #0080a9;
+  color: #e0531a;
   font-weight: 600;
 }
 
@@ -689,7 +689,7 @@
 }
 
 .apv-anexo-hash {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
   font-size: 0.7rem;
   padding: 0.15rem 0.4rem;

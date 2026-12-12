@@ -133,7 +133,7 @@ export default function AgendaGoogleGrupo({
             nome: "Mariana Lemos",
             cargo: "Corretora de Alto Padrão",
             equipe: "corretores",
-            cor: "#0080A9",
+            cor: "#E0531A",
           },
           clienteOuFornecedor: {
             nome: "Dr. Marcelo Castilho",
@@ -143,7 +143,7 @@ export default function AgendaGoogleGrupo({
           local: "Residencial Tarumã - Casa 12, Tangará da Serra - MT",
           status: "confirmado",
           observacoes: "Cliente interessado no financiamento direto com a construtora.",
-          corTag: "#0080A9",
+          corTag: "#E0531A",
         },
         {
           id: "AG-2026-002",

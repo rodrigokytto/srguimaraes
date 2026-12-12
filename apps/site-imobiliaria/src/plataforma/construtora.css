@@ -138,8 +138,8 @@
 }
 .obra-gantt .feito,
 .obra-legenda .amostra.feito {
-  fill: #0e6b57;
-  background: #0e6b57;
+  fill: #e0531a;
+  background: #e0531a;
   opacity: 0.85;
 }
 .obra-gantt .base,
@@ -197,8 +197,8 @@
 }
 .obra-curva .previsto,
 .obra-legenda .linha.previsto {
-  stroke: #0a4f40;
-  border-color: #0a4f40;
+  stroke: #b83d0d;
+  border-color: #b83d0d;
 }
 .obra-curva .realizado,
 .obra-legenda .linha.realizado {

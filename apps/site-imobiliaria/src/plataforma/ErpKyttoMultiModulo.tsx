@@ -3337,7 +3337,7 @@ export default function ErpKyttoMultiModulo() {
                                   fontSize: 11,
                                   fontWeight: 800,
                                   color: "#0284c7",
-                                  background: "#e0f2fe",
+                                  background: "#FFF7ED",
                                   padding: "2px 6px",
                                   borderRadius: 4,
                                 }}
@@ -3374,7 +3374,7 @@ export default function ErpKyttoMultiModulo() {
                                     ? "#dcfce7"
                                     : os.status === "em_execucao"
                                       ? "#fef3c7"
-                                      : "#e0f2fe",
+                                      : "#FFF7ED",
                                 color:
                                   os.status === "concluido"
                                     ? "#15803d"
@@ -3484,7 +3484,7 @@ export default function ErpKyttoMultiModulo() {
                                     ? "#dcfce7"
                                     : ped.status === "em_rota"
                                       ? "#fef3c7"
-                                      : "#e0f2fe",
+                                      : "#FFF7ED",
                                 color:
                                   ped.status === "entregue"
                                     ? "#15803d"
@@ -3805,7 +3805,7 @@ export default function ErpKyttoMultiModulo() {
                     <div
                       style={{
                         background: "#f0f9ff",
-                        border: "1px solid #bae6fd",
+                        border: "1px solid #FED7AA",
                         borderRadius: 10,
                         padding: "14px 16px",
                       }}
@@ -3956,7 +3956,7 @@ export default function ErpKyttoMultiModulo() {
                                       v.statusGps === "disponivel_base"
                                         ? "#dcfce7"
                                         : v.statusGps === "em_deslocamento"
-                                          ? "#e0f2fe"
+                                          ? "#FFF7ED"
                                           : "#fef3c7",
                                     color:
                                       v.statusGps === "disponivel_base"
@@ -4295,7 +4295,7 @@ export default function ErpKyttoMultiModulo() {
                                       borderRadius: 4,
                                       background:
                                         os.statusWhatsappCliente === "confirmado_servidor_kytto"
-                                          ? "#e0f2fe"
+                                          ? "#FFF7ED"
                                           : "#f1f5f9",
                                       color:
                                         os.statusWhatsappCliente === "confirmado_servidor_kytto"
@@ -4994,7 +4994,7 @@ export default function ErpKyttoMultiModulo() {
                               style={{
                                 fontSize: 10,
                                 fontWeight: 700,
-                                background: "#e0f2fe",
+                                background: "#FFF7ED",
                                 color: "#0369a1",
                                 padding: "2px 6px",
                                 borderRadius: 4,
@@ -5121,7 +5121,7 @@ export default function ErpKyttoMultiModulo() {
                   </p>
                   <div
                     style={{
-                      background: "#e0f2fe",
+                      background: "#FFF7ED",
                       borderRadius: 8,
                       padding: "10px 14px",
                       fontSize: 12,
@@ -5407,7 +5407,7 @@ export default function ErpKyttoMultiModulo() {
                                         ? "#dcfce7"
                                         : p.status === "em_rota"
                                           ? "#fef3c7"
-                                          : "#e0f2fe",
+                                          : "#FFF7ED",
                                     color:
                                       p.status === "entregue"
                                         ? "#15803d"
@@ -5572,7 +5572,7 @@ export default function ErpKyttoMultiModulo() {
                       </div>
                     </div>
                     <div
-                      style={{ border: "1px solid #bae6fd", background: "#f0f9ff", borderRadius: 10, padding: "16px" }}
+                      style={{ border: "1px solid #FED7AA", background: "#f0f9ff", borderRadius: 10, padding: "16px" }}
                     >
                       <div style={{ fontSize: 12, fontWeight: 700, color: "#0369a1" }}>CARTÃO DE CRÉDITO ATÉ 12X</div>
                       <div style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>R$ 19.450,00</div>
@@ -5626,7 +5626,7 @@ export default function ErpKyttoMultiModulo() {
                                     fontWeight: 800,
                                     padding: "2px 8px",
                                     borderRadius: 4,
-                                    background: idx < 3 ? "#dcfce7" : idx < 6 ? "#e0f2fe" : "#f1f5f9",
+                                    background: idx < 3 ? "#dcfce7" : idx < 6 ? "#FFF7ED" : "#f1f5f9",
                                     color: idx < 3 ? "#15803d" : idx < 6 ? "#0369a1" : "#475569",
                                   }}
                                 >
@@ -6597,7 +6597,7 @@ export default function ErpKyttoMultiModulo() {
                     style={{
                       fontSize: 11,
                       color: "#0369a1",
-                      background: "#e0f2fe",
+                      background: "#FFF7ED",
                       padding: "4px 8px",
                       borderRadius: 4,
                       marginTop: 10,

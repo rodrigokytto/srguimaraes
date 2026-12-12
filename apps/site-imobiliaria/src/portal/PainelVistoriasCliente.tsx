@@ -119,7 +119,7 @@ export const CATALOGO_PWAS_IPHONE = [
     urlRelativa: "/cliente?aba=vistorias",
     atalhoCurto: "/pwa/cliente",
     manifesto: "/manifest-cliente.webmanifest",
-    cor: "#0080A9",
+    cor: "#E0531A",
   },
   {
     nome: "Autovistoria Direta Casa Nova (Atalho Rápido iPhone)",
@@ -135,7 +135,7 @@ export const CATALOGO_PWAS_IPHONE = [
     urlRelativa: "/cliente",
     atalhoCurto: "/portal",
     manifesto: "/manifest-cliente.webmanifest",
-    cor: "#183e4c",
+    cor: "#0B192C",
   },
   {
     nome: "Central de Vistorias (Vistoriador & Backoffice)",
@@ -151,7 +151,7 @@ export const CATALOGO_PWAS_IPHONE = [
     urlRelativa: "/campo/tablet",
     atalhoCurto: "/pwa/corretor",
     manifesto: "/manifest-corretor.webmanifest",
-    cor: "#0080A9",
+    cor: "#E0531A",
   },
   {
     nome: "Resolve Casa Nova · App do Técnico de Campo (iPhone & Tablet)",
@@ -469,16 +469,16 @@ export function PainelVistoriasCliente() {
   const origemUrl = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
 
   return (
-    <div className="op-pagina" style={{ color: "#183e4c" }}>
-      {/* Hero Banner no Padrão Visual Casa Nova Imóveis (#0080A9 / #183e4c) */}
+    <div className="op-pagina" style={{ color: "#0B192C" }}>
+      {/* Hero Banner no Padrão Visual Casa Nova Imóveis (#E0531A / #0B192C) */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0080A9 0%, #005f7d 55%, #183e4c 100%)",
+          background: "linear-gradient(135deg, #E0531A 0%, #0B192C 55%, #0B192C 100%)",
           color: "#ffffff",
           borderRadius: "16px",
           padding: "22px 24px",
           marginBottom: "18px",
-          boxShadow: "0 10px 28px rgba(0, 128, 169, 0.22)",
+          boxShadow: "0 10px 28px rgba(224, 83, 26, 0.22)",
         }}
       >
         <div
@@ -511,7 +511,7 @@ export function PainelVistoriasCliente() {
             <h1 style={{ color: "#ffffff", margin: "0 0 8px 0", fontSize: "clamp(22px, 3vw, 30px)" }}>
               Autovistoria Digital & Comparativo Antes x Depois
             </h1>
-            <p style={{ color: "#e0f2fe", margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
+            <p style={{ color: "#FFF7ED", margin: 0, fontSize: "0.92rem", lineHeight: 1.55 }}>
               Fotografe cada cômodo pelo celular, compare as imagens de Entrada (Antes) x Saída (Depois) com sugestão de
               classificação por regras (a confirmar pelo vistoriador), assine na tela e baixe o laudo em A4.
             </p>
@@ -626,8 +626,8 @@ export function PainelVistoriasCliente() {
         <section
           className="op-cartao"
           style={{
-            background: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)",
-            border: "2px solid #0080A9",
+            background: "linear-gradient(135deg, #f0f9ff 0%, #FFF7ED 100%)",
+            border: "2px solid #E0531A",
             marginBottom: "18px",
           }}
         >
@@ -637,7 +637,7 @@ export function PainelVistoriasCliente() {
             </h2>
             <span
               className="op-selo"
-              style={{ background: "#0080A9", color: "#ffffff", fontWeight: 700, padding: "4px 10px" }}
+              style={{ background: "#E0531A", color: "#ffffff", fontWeight: 700, padding: "4px 10px" }}
             >
               Safari iOS e Android
             </span>
@@ -654,12 +654,12 @@ export function PainelVistoriasCliente() {
             <div
               style={{
                 background: "#ffffff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "10px",
                 padding: "14px",
               }}
             >
-              <strong style={{ color: "#183e4c", fontSize: "0.95rem" }}>
+              <strong style={{ color: "#0B192C", fontSize: "0.95rem" }}>
                 🍏 Como instalar no iPhone ou iPad (PWA Nativo iOS)
               </strong>
               <ol style={{ margin: "8px 0 0 18px", fontSize: "0.85rem", color: "#334155", lineHeight: 1.6 }}>
@@ -680,12 +680,12 @@ export function PainelVistoriasCliente() {
             <div
               style={{
                 background: "#ffffff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "10px",
                 padding: "14px",
               }}
             >
-              <strong style={{ color: "#183e4c", fontSize: "0.95rem" }}>
+              <strong style={{ color: "#0B192C", fontSize: "0.95rem" }}>
                 🤖 Como instalar o APK no Celular Android ou Tablet Samsung Galaxy
               </strong>
               <p style={{ margin: "8px 0 10px", fontSize: "0.85rem", color: "#334155", lineHeight: 1.55 }}>
@@ -697,14 +697,14 @@ export function PainelVistoriasCliente() {
                   href="/downloads/CasaNovaCliente.apk"
                   download="CasaNovaCliente.apk"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9", textDecoration: "none", fontSize: "0.82rem" }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A", textDecoration: "none", fontSize: "0.82rem" }}
                 >
                   ⬇️ Baixar app do Cliente (Android)
                 </a>
                 <a
                   href="/aplicativos"
                   className="op-botao sec"
-                  style={{ textDecoration: "none", fontSize: "0.82rem", color: "#006f8e", borderColor: "#0080A9" }}
+                  style={{ textDecoration: "none", fontSize: "0.82rem", color: "#006f8e", borderColor: "#E0531A" }}
                 >
                   Ver Central Completa de APKs (/aplicativos)
                 </a>
@@ -818,7 +818,7 @@ export function PainelVistoriasCliente() {
                 <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
                   <span
                     style={{
-                      background: "#0080A9",
+                      background: "#E0531A",
                       color: "#ffffff",
                       padding: "3px 10px",
                       borderRadius: "6px",
@@ -833,7 +833,7 @@ export function PainelVistoriasCliente() {
                   <span className="op-selo">{STATUS[v.status] ?? v.status}</span>
                   {v.assinaturaIcp && <span className="op-badge-icp">{rotuloAssinaturaLaudo(v.assinaturaIcp)}</span>}
                 </div>
-                <h2 style={{ margin: "6px 0 4px 0", color: "#183e4c", fontSize: "20px" }}>
+                <h2 style={{ margin: "6px 0 4px 0", color: "#0B192C", fontSize: "20px" }}>
                   {v.imovelCodigo} — {v.imovelTitulo}
                 </h2>
                 <div style={{ color: "#475569", fontSize: "0.86rem" }}>
@@ -848,7 +848,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="button"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9", fontWeight: 700 }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A", fontWeight: 700 }}
                   onClick={() =>
                     setModalFoto({
                       vistoriaId: v.id,
@@ -864,7 +864,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="button"
                   className="op-botao sec"
-                  style={{ borderColor: "#0080A9", color: "#006f8e", fontWeight: 700 }}
+                  style={{ borderColor: "#E0531A", color: "#006f8e", fontWeight: 700 }}
                   onClick={() =>
                     setModalComodo({
                       vistoriaId: v.id,
@@ -894,7 +894,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="button"
                   className="op-botao"
-                  style={{ background: "#183e4c", borderColor: "#183e4c", fontWeight: 700 }}
+                  style={{ background: "#0B192C", borderColor: "#0B192C", fontWeight: 700 }}
                   onClick={() => setModalLaudoA4(v)}
                 >
                   📄 Abrir Laudo de Vistoria Casa Nova (PDF A4)
@@ -914,7 +914,7 @@ export function PainelVistoriasCliente() {
               <div
                 style={{
                   background: "#f0f9ff",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "10px",
                   padding: "12px 14px",
                 }}
@@ -922,7 +922,7 @@ export function PainelVistoriasCliente() {
                 <span style={{ fontSize: "11px", color: "#0369a1", fontWeight: 700, textTransform: "uppercase" }}>
                   Ambientes Vistoriados
                 </span>
-                <div style={{ fontSize: "22px", fontWeight: 800, color: "#183e4c", marginTop: "2px" }}>
+                <div style={{ fontSize: "22px", fontWeight: 800, color: "#0B192C", marginTop: "2px" }}>
                   {v.comodos.length} Cômodos
                 </div>
                 <small style={{ color: "#475569", fontSize: "11px" }}>
@@ -1011,7 +1011,7 @@ export function PainelVistoriasCliente() {
               <div
                 style={{
                   background: "#f8fafc",
-                  border: "2px solid #bae6fd",
+                  border: "2px solid #FED7AA",
                   borderRadius: "14px",
                   padding: "18px",
                   marginBottom: "18px",
@@ -1040,9 +1040,9 @@ export function PainelVistoriasCliente() {
                       type="button"
                       className="op-botao sec"
                       style={{
-                        background: modoComparacaoVisual === "slider" ? "#0080A9" : "#ffffff",
-                        color: modoComparacaoVisual === "slider" ? "#ffffff" : "#183e4c",
-                        borderColor: "#0080A9",
+                        background: modoComparacaoVisual === "slider" ? "#E0531A" : "#ffffff",
+                        color: modoComparacaoVisual === "slider" ? "#ffffff" : "#0B192C",
+                        borderColor: "#E0531A",
                         fontSize: "12px",
                         padding: "6px 12px",
                       }}
@@ -1054,9 +1054,9 @@ export function PainelVistoriasCliente() {
                       type="button"
                       className="op-botao sec"
                       style={{
-                        background: modoComparacaoVisual === "lado_a_lado" ? "#0080A9" : "#ffffff",
-                        color: modoComparacaoVisual === "lado_a_lado" ? "#ffffff" : "#183e4c",
-                        borderColor: "#0080A9",
+                        background: modoComparacaoVisual === "lado_a_lado" ? "#E0531A" : "#ffffff",
+                        color: modoComparacaoVisual === "lado_a_lado" ? "#ffffff" : "#0B192C",
+                        borderColor: "#E0531A",
                         fontSize: "12px",
                         padding: "6px 12px",
                       }}
@@ -1077,9 +1077,9 @@ export function PainelVistoriasCliente() {
                       style={{
                         padding: "6px 12px",
                         borderRadius: "8px",
-                        border: comodoSliderIndex === idx ? "2px solid #0080A9" : "1px solid #cbd5e1",
-                        background: comodoSliderIndex === idx ? "#e0f2fe" : "#ffffff",
-                        color: comodoSliderIndex === idx ? "#005f7d" : "#334155",
+                        border: comodoSliderIndex === idx ? "2px solid #E0531A" : "1px solid #cbd5e1",
+                        background: comodoSliderIndex === idx ? "#FFF7ED" : "#ffffff",
+                        color: comodoSliderIndex === idx ? "#0B192C" : "#334155",
                         fontWeight: comodoSliderIndex === idx ? 800 : 600,
                         fontSize: "12px",
                         cursor: "pointer",
@@ -1140,7 +1140,7 @@ export function PainelVistoriasCliente() {
                           position: "absolute",
                           top: "12px",
                           left: "12px",
-                          background: "rgba(24, 62, 76, 0.88)",
+                          background: "rgba(11, 25, 44, 0.88)",
                           color: "#ffffff",
                           padding: "4px 10px",
                           borderRadius: "6px",
@@ -1155,7 +1155,7 @@ export function PainelVistoriasCliente() {
                           position: "absolute",
                           top: "12px",
                           right: "12px",
-                          background: "rgba(0, 128, 169, 0.92)",
+                          background: "rgba(224, 83, 26, 0.92)",
                           color: "#ffffff",
                           padding: "4px 10px",
                           borderRadius: "6px",
@@ -1178,7 +1178,7 @@ export function PainelVistoriasCliente() {
                         border: "1px solid #cbd5e1",
                       }}
                     >
-                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#183e4c" }}>Antes (0%)</span>
+                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#0B192C" }}>Antes (0%)</span>
                       <input
                         type="range"
                         min={5}
@@ -1188,7 +1188,7 @@ export function PainelVistoriasCliente() {
                         style={{ flex: 1, cursor: "pointer" }}
                         aria-label="Controle deslizante de comparação Antes e Depois"
                       />
-                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#0080A9" }}>
+                      <span style={{ fontSize: "12px", fontWeight: 700, color: "#E0531A" }}>
                         Depois ({posicaoSlider}%)
                       </span>
                     </div>
@@ -1212,7 +1212,7 @@ export function PainelVistoriasCliente() {
                     >
                       <div
                         style={{
-                          background: "#183e4c",
+                          background: "#0B192C",
                           color: "#ffffff",
                           padding: "6px 12px",
                           fontSize: "12px",
@@ -1233,14 +1233,14 @@ export function PainelVistoriasCliente() {
                     <div
                       style={{
                         background: "#ffffff",
-                        border: "2px solid #0080A9",
+                        border: "2px solid #E0531A",
                         borderRadius: "10px",
                         overflow: "hidden",
                       }}
                     >
                       <div
                         style={{
-                          background: "#0080A9",
+                          background: "#E0531A",
                           color: "#ffffff",
                           padding: "6px 12px",
                           fontSize: "12px",
@@ -1280,7 +1280,7 @@ export function PainelVistoriasCliente() {
                         marginBottom: "8px",
                       }}
                     >
-                      <strong style={{ color: "#183e4c", fontSize: "0.92rem" }}>
+                      <strong style={{ color: "#0B192C", fontSize: "0.92rem" }}>
                         Sugestão de classificação por cômodo (regras: estado na entrada x na saída; a confirmar pelo
                         vistoriador):
                       </strong>
@@ -1303,9 +1303,9 @@ export function PainelVistoriasCliente() {
                             style={{
                               padding: "4px 10px",
                               fontSize: "0.75rem",
-                              background: filtroComparativo === chave ? "#0080A9" : "#ffffff",
-                              color: filtroComparativo === chave ? "#ffffff" : "#183e4c",
-                              borderColor: "#0080A9",
+                              background: filtroComparativo === chave ? "#E0531A" : "#ffffff",
+                              color: filtroComparativo === chave ? "#ffffff" : "#0B192C",
+                              borderColor: "#E0531A",
                             }}
                             onClick={() => setFiltroComparativo(chave)}
                           >
@@ -1397,7 +1397,7 @@ export function PainelVistoriasCliente() {
                   </strong>
                   <span
                     style={{
-                      background: v.laudoIa.escoreGeral >= 8.0 ? "#0080A9" : "#dc2626",
+                      background: v.laudoIa.escoreGeral >= 8.0 ? "#E0531A" : "#dc2626",
                       color: "#ffffff",
                       padding: "4px 12px",
                       borderRadius: "999px",
@@ -1424,14 +1424,14 @@ export function PainelVistoriasCliente() {
                       style={{
                         padding: "10px 12px",
                         background: "#ffffff",
-                        border: "1px solid #bae6fd",
+                        border: "1px solid #FED7AA",
                         borderRadius: "8px",
                         fontSize: "0.82rem",
                       }}
                     >
                       <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
-                        <strong style={{ color: "#183e4c" }}>{amb.comodo}</strong>
-                        <span style={{ fontWeight: 800, color: "#0080A9" }}>Nota {amb.nota.toFixed(1)}</span>
+                        <strong style={{ color: "#0B192C" }}>{amb.comodo}</strong>
+                        <span style={{ fontWeight: 800, color: "#E0531A" }}>Nota {amb.nota.toFixed(1)}</span>
                       </div>
                       <div style={{ color: "#475569", fontSize: "0.78rem" }}>{amb.parecer}</div>
                     </div>
@@ -1460,7 +1460,7 @@ export function PainelVistoriasCliente() {
                       {v.comodos.map((c) => (
                         <tr key={c.nome}>
                           <td>
-                            <strong style={{ color: "#183e4c" }}>{c.nome}</strong>
+                            <strong style={{ color: "#0B192C" }}>{c.nome}</strong>
                           </td>
                           <td>
                             <span
@@ -1495,8 +1495,8 @@ export function PainelVistoriasCliente() {
                                     style={{
                                       padding: "4px 10px",
                                       fontSize: "0.78rem",
-                                      background: "#0080A9",
-                                      borderColor: "#0080A9",
+                                      background: "#E0531A",
+                                      borderColor: "#E0531A",
                                     }}
                                     onClick={() =>
                                       setModalFoto({
@@ -1556,14 +1556,14 @@ export function PainelVistoriasCliente() {
                 {/* Galeria de Fotos com Observações e Hashes SHA-256 */}
                 {v.comodos.some((c) => c.fotos.length > 0) && (
                   <div style={{ marginTop: "14px" }}>
-                    <strong style={{ fontSize: "0.92rem", color: "#183e4c" }}>
+                    <strong style={{ fontSize: "0.92rem", color: "#0B192C" }}>
                       📸 Fotos anexadas (observação, GPS quando informado e SHA-256 do arquivo, registrado na
                       plataforma):
                     </strong>
                     <div className="op-galeria-fotos" style={{ marginTop: "8px" }}>
                       {v.comodos.flatMap((c) =>
                         c.fotos.map((f) => (
-                          <div key={f.id} className="op-foto-card" style={{ borderColor: "#bae6fd" }}>
+                          <div key={f.id} className="op-foto-card" style={{ borderColor: "#FED7AA" }}>
                             <img
                               src={f.url || `/api/cliente/vistorias/${v.id}/fotos/${f.id}`}
                               alt={f.legenda || `Foto ${c.nome}`}
@@ -1575,7 +1575,7 @@ export function PainelVistoriasCliente() {
                             />
                             <div className="op-foto-info">
                               <div style={{ display: "flex", justifyContent: "space-between" }}>
-                                <span style={{ fontWeight: 700, color: "#0080A9" }}>{c.nome}</span>
+                                <span style={{ fontWeight: 700, color: "#E0531A" }}>{c.nome}</span>
                                 {f.avariaDetectada && <span className="op-selo ruim">Avaria</span>}
                               </div>
                               <div style={{ color: "#1e293b" }}>{f.legenda || "Sem observação"}</div>
@@ -1631,7 +1631,7 @@ export function PainelVistoriasCliente() {
                   />
                 </label>
                 <div className="op-acoes">
-                  <button type="submit" className="op-botao" style={{ background: "#0080A9", borderColor: "#0080A9" }}>
+                  <button type="submit" className="op-botao" style={{ background: "#E0531A", borderColor: "#E0531A" }}>
                     Protocolar Contestação
                   </button>
                   <button type="button" className="op-botao sec" onClick={() => setContestar(null)}>
@@ -1669,7 +1669,7 @@ export function PainelVistoriasCliente() {
                   marginTop: "16px",
                   padding: "16px",
                   background: "linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%)",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "12px",
                 }}
               >
@@ -1683,7 +1683,7 @@ export function PainelVistoriasCliente() {
                   }}
                 >
                   <div>
-                    <strong style={{ color: "#183e4c", fontSize: "0.98rem", display: "block" }}>
+                    <strong style={{ color: "#0B192C", fontSize: "0.98rem", display: "block" }}>
                       ✍️ Assinatura Digital na Tela Touch (iPhone / Android / Tablet) & Laudo A4
                     </strong>
                     <span style={{ fontSize: "0.83rem", color: "#475569" }}>
@@ -1695,14 +1695,14 @@ export function PainelVistoriasCliente() {
                       type="button"
                       className="op-botao"
                       onClick={() => setModalAssinatura(v)}
-                      style={{ background: "#0080A9", borderColor: "#0080A9", fontWeight: 700 }}
+                      style={{ background: "#E0531A", borderColor: "#E0531A", fontWeight: 700 }}
                     >
                       ✍️ {jaAssinei ? "Atualizar Minha Assinatura Touch" : "Assinar na Tela do Celular / Tablet (Touch)"}
                     </button>
                     <button
                       type="button"
                       className="op-botao sec"
-                      style={{ borderColor: "#183e4c", color: "#183e4c", fontWeight: 700 }}
+                      style={{ borderColor: "#0B192C", color: "#0B192C", fontWeight: 700 }}
                       onClick={() => setModalLaudoA4(v)}
                     >
                       🖨️ Visualizar / Baixar Laudo A4 (PDF)
@@ -1780,7 +1780,7 @@ export function PainelVistoriasCliente() {
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
-                borderBottom: "3px solid #0080A9",
+                borderBottom: "3px solid #E0531A",
                 paddingBottom: "14px",
                 marginBottom: "16px",
                 flexWrap: "wrap",
@@ -1788,10 +1788,10 @@ export function PainelVistoriasCliente() {
               }}
             >
               <div>
-                <div style={{ fontSize: "11px", fontWeight: 800, color: "#0080A9", textTransform: "uppercase" }}>
+                <div style={{ fontSize: "11px", fontWeight: 800, color: "#E0531A", textTransform: "uppercase" }}>
                   CASA NOVA IMÓVEIS LTDA · CRECI J 6949 · TANGARÁ DA SERRA - MT
                 </div>
-                <h2 style={{ margin: "4px 0 0", color: "#183e4c", fontSize: "20px" }}>
+                <h2 style={{ margin: "4px 0 0", color: "#0B192C", fontSize: "20px" }}>
                   LAUDO DE VISTORIA IMOBILIÁRIA · {modalLaudoA4.protocolo}
                 </h2>
               </div>
@@ -1799,7 +1799,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="button"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9" }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A" }}
                   onClick={() => window.print()}
                 >
                   🖨️ Imprimir / Salvar PDF A4
@@ -1870,7 +1870,7 @@ export function PainelVistoriasCliente() {
               style={{
                 padding: "12px",
                 background: "#f0f9ff",
-                border: "1px solid #bae6fd",
+                border: "1px solid #FED7AA",
                 borderRadius: "8px",
                 fontSize: "12px",
                 marginBottom: "16px",
@@ -1910,7 +1910,7 @@ export function PainelVistoriasCliente() {
               </div>
               <div>
                 <div style={{ height: "48px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  <span style={{ color: "#0080A9", fontWeight: 800 }}>ASSINATURA ELETRÔNICA SIMPLES · SHA-256</span>
+                  <span style={{ color: "#E0531A", fontWeight: 800 }}>ASSINATURA ELETRÔNICA SIMPLES · SHA-256</span>
                 </div>
                 <div style={{ borderTop: "1px solid #334155", paddingTop: "6px" }}>
                   <strong>Casa Nova Imóveis · CRECI J 6949</strong>
@@ -1943,7 +1943,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "520px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#0080A9" }}>Iniciar Nova Autovistoria Casa Nova</h2>
+              <h2 style={{ color: "#E0531A" }}>Iniciar Nova Autovistoria Casa Nova</h2>
               <button
                 type="button"
                 onClick={() => setModalNovaAutovistoria(null)}
@@ -2015,7 +2015,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="submit"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9" }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A" }}
                   disabled={criandoAutovistoria}
                 >
                   {criandoAutovistoria ? "Criando autovistoria…" : "Criar Autovistoria & Abrir Checklist"}
@@ -2048,7 +2048,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "480px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#0080A9" }}>Registrar Estado do Cômodo</h2>
+              <h2 style={{ color: "#E0531A" }}>Registrar Estado do Cômodo</h2>
               <button
                 type="button"
                 onClick={() => setModalComodo(null)}
@@ -2114,7 +2114,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="submit"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9" }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A" }}
                   disabled={salvandoComodo}
                 >
                   {salvandoComodo ? "Salvando…" : "Salvar Cômodo"}
@@ -2147,7 +2147,7 @@ export function PainelVistoriasCliente() {
             style={{ width: "100%", maxWidth: "480px", background: "#fff", maxHeight: "90vh", overflowY: "auto" }}
           >
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
-              <h2 style={{ color: "#0080A9" }}>Anexar Foto na Vistoria Casa Nova</h2>
+              <h2 style={{ color: "#E0531A" }}>Anexar Foto na Vistoria Casa Nova</h2>
               <button
                 type="button"
                 onClick={() => setModalFoto(null)}
@@ -2244,7 +2244,7 @@ export function PainelVistoriasCliente() {
                 <button
                   type="submit"
                   className="op-botao"
-                  style={{ background: "#0080A9", borderColor: "#0080A9" }}
+                  style={{ background: "#E0531A", borderColor: "#E0531A" }}
                   disabled={enviandoFoto}
                 >
                   {enviandoFoto ? "Enviando foto…" : "Salvar Foto com Hash SHA-256"}

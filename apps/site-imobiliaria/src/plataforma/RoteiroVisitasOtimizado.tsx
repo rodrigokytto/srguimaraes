@@ -752,7 +752,7 @@ export function RoteiroVisitasOtimizado() {
               color: "#0f172a",
             }}
           >
-            <Navigation style={{ color: "#0080A9" }} />
+            <Navigation style={{ color: "#E0531A" }} />
             Roteiro de Visitas Otimizado & Opinião do Cliente 360
           </h1>
           <p style={{ color: "#64748b", margin: "4px 0 0 0", fontSize: "14px" }}>
@@ -770,7 +770,7 @@ export function RoteiroVisitasOtimizado() {
               color: "#006687",
               padding: "10px 14px",
               borderRadius: "8px",
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               fontWeight: 700,
               fontSize: "13px",
               display: "flex",
@@ -786,7 +786,7 @@ export function RoteiroVisitasOtimizado() {
             onClick={() => gerarRoteiro()}
             disabled={carregando}
             style={{
-              background: "#0080A9",
+              background: "#E0531A",
               color: "#ffffff",
               padding: "10px 16px",
               borderRadius: "8px",
@@ -903,9 +903,9 @@ export function RoteiroVisitasOtimizado() {
           style={{
             padding: "10px 18px",
             border: "none",
-            borderBottom: abaAtiva === "mapa_roteiro" ? "3px solid #0080A9" : "3px solid transparent",
+            borderBottom: abaAtiva === "mapa_roteiro" ? "3px solid #E0531A" : "3px solid transparent",
             background: "none",
-            color: abaAtiva === "mapa_roteiro" ? "#0080A9" : "#64748b",
+            color: abaAtiva === "mapa_roteiro" ? "#E0531A" : "#64748b",
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
@@ -922,9 +922,9 @@ export function RoteiroVisitasOtimizado() {
           style={{
             padding: "10px 18px",
             border: "none",
-            borderBottom: abaAtiva === "opiniao_360" ? "3px solid #0080A9" : "3px solid transparent",
+            borderBottom: abaAtiva === "opiniao_360" ? "3px solid #E0531A" : "3px solid transparent",
             background: "none",
-            color: abaAtiva === "opiniao_360" ? "#0080A9" : "#64748b",
+            color: abaAtiva === "opiniao_360" ? "#E0531A" : "#64748b",
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
@@ -941,9 +941,9 @@ export function RoteiroVisitasOtimizado() {
           style={{
             padding: "10px 18px",
             border: "none",
-            borderBottom: abaAtiva === "ficha_a4" ? "3px solid #0080A9" : "3px solid transparent",
+            borderBottom: abaAtiva === "ficha_a4" ? "3px solid #E0531A" : "3px solid transparent",
             background: "none",
-            color: abaAtiva === "ficha_a4" ? "#0080A9" : "#64748b",
+            color: abaAtiva === "ficha_a4" ? "#E0531A" : "#64748b",
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
@@ -960,9 +960,9 @@ export function RoteiroVisitasOtimizado() {
           style={{
             padding: "10px 18px",
             border: "none",
-            borderBottom: abaAtiva === "whatsapp" ? "3px solid #0080A9" : "3px solid transparent",
+            borderBottom: abaAtiva === "whatsapp" ? "3px solid #E0531A" : "3px solid transparent",
             background: "none",
-            color: abaAtiva === "whatsapp" ? "#0080A9" : "#64748b",
+            color: abaAtiva === "whatsapp" ? "#E0531A" : "#64748b",
             fontWeight: 700,
             fontSize: "14px",
             cursor: "pointer",
@@ -1019,7 +1019,7 @@ export function RoteiroVisitasOtimizado() {
                   type="button"
                   onClick={abrirGoogleMaps}
                   style={{
-                    background: "#0080A9",
+                    background: "#E0531A",
                     color: "#ffffff",
                     border: "none",
                     borderRadius: "6px",
@@ -1208,7 +1208,7 @@ export function RoteiroVisitasOtimizado() {
                               width: "24px",
                               height: "24px",
                               borderRadius: "50%",
-                              background: "#0080A9",
+                              background: "#E0531A",
                               color: "#ffffff",
                               display: "inline-flex",
                               alignItems: "center",
@@ -1223,7 +1223,7 @@ export function RoteiroVisitasOtimizado() {
                             style={{
                               fontSize: "11px",
                               fontWeight: 800,
-                              background: "#e0f2fe",
+                              background: "#FFF7ED",
                               color: "#0369a1",
                               padding: "2px 6px",
                               borderRadius: "4px",
@@ -1488,7 +1488,7 @@ export function RoteiroVisitasOtimizado() {
                             padding: "5px 10px",
                             background: "#f0f9ff",
                             color: "#006687",
-                            border: "1px solid #bae6fd",
+                            border: "1px solid #FED7AA",
                             borderRadius: "4px",
                             fontSize: "11px",
                             fontWeight: "700",
@@ -1533,7 +1533,7 @@ export function RoteiroVisitasOtimizado() {
                         }}
                         style={{
                           padding: "5px 12px",
-                          background: "#0080A9",
+                          background: "#E0531A",
                           color: "#ffffff",
                           border: "none",
                           borderRadius: "4px",
@@ -1582,7 +1582,7 @@ export function RoteiroVisitasOtimizado() {
               </div>
             </div>
 
-            <div style={{ background: "#f0f9ff", borderRadius: "10px", border: "1px solid #bae6fd", padding: "18px" }}>
+            <div style={{ background: "#f0f9ff", borderRadius: "10px", border: "1px solid #FED7AA", padding: "18px" }}>
               <h3
                 style={{
                   fontSize: "14px",
@@ -1989,7 +1989,7 @@ export function RoteiroVisitasOtimizado() {
                         style={{
                           fontSize: "11px",
                           fontWeight: 800,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: "4px",
@@ -2052,7 +2052,7 @@ export function RoteiroVisitasOtimizado() {
               type="button"
               onClick={() => window.print()}
               style={{
-                background: "#0080A9",
+                background: "#E0531A",
                 color: "#ffffff",
                 padding: "8px 14px",
                 borderRadius: "6px",
@@ -2340,7 +2340,7 @@ export function RoteiroVisitasOtimizado() {
                     >
                       <span
                         style={{
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: "4px",
@@ -2583,7 +2583,7 @@ export function RoteiroVisitasOtimizado() {
                             style={{
                               fontSize: "10px",
                               fontWeight: 800,
-                              background: "#e0f2fe",
+                              background: "#FFF7ED",
                               color: "#0369a1",
                               padding: "2px 6px",
                               borderRadius: "4px",
@@ -2610,7 +2610,7 @@ export function RoteiroVisitasOtimizado() {
                       disabled={jaEstaNaRota}
                       style={{
                         padding: "8px 14px",
-                        background: jaEstaNaRota ? "#94a3b8" : "#0080A9",
+                        background: jaEstaNaRota ? "#94a3b8" : "#E0531A",
                         color: "#ffffff",
                         border: "none",
                         borderRadius: "6px",

@@ -1,7 +1,7 @@
 .portal-cliente,
 .portal-gestao {
   --portal-azul: #007b9e;
-  --portal-escuro: #183e4c;
+  --portal-escuro: #0b192c;
   --portal-borda: #dce6e9;
   color: #233b45;
   font-family: "Public Sans Variable", sans-serif;
@@ -54,7 +54,7 @@
   padding: 6px 12px;
   border-radius: 999px;
   font-size: 13px;
-  color: #183e4c;
+  color: #0b192c;
 }
 .portal-avatar-letra {
   display: inline-flex;
@@ -63,7 +63,7 @@
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
   font-weight: 700;
   font-size: 12px;
@@ -91,7 +91,7 @@
   background: #fee2e2;
 }
 .portal-link-voltar {
-  color: #0080a9;
+  color: #e0531a;
   font-size: 13px;
   font-weight: 600;
   text-decoration: none;
@@ -327,16 +327,16 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
 }
 .portal-chip-aba:hover {
-  background: #f0f7f9;
-  border-color: #0080a9;
-  color: #0080a9;
+  background: #fff7ed;
+  border-color: #e0531a;
+  color: #e0531a;
 }
 .portal-chip-aba.ativo {
-  background: #0080a9;
-  border-color: #0080a9;
+  background: #e0531a;
+  border-color: #e0531a;
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(0, 128, 169, 0.28);
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.28);
 }
 .portal-chip-icone {
   font-size: 15px;
@@ -835,7 +835,7 @@
 .portal-drawer-marca strong {
   display: block;
   font-size: 15px;
-  color: #183e4c;
+  color: #0b192c;
   line-height: 1.2;
 }
 .portal-drawer-marca span {
@@ -844,7 +844,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #0080a9;
+  color: #e0531a;
 }
 .portal-drawer-fechar {
   background: #f1f5f9;
@@ -870,21 +870,21 @@
   align-items: center;
   gap: 12px;
   padding: 16px 20px;
-  background: #f0f9fc;
-  border-bottom: 1px solid #e0f2fe;
+  background: #fff7ed;
+  border-bottom: 1px solid #fff7ed;
 }
 .portal-drawer-avatar {
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
   font-size: 18px;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.25);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.25);
   flex-shrink: 0;
 }
 .portal-drawer-usuario-info {
@@ -894,7 +894,7 @@
 .portal-drawer-usuario-info strong {
   display: block;
   font-size: 14px;
-  color: #183e4c;
+  color: #0b192c;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -937,8 +937,8 @@
 }
 .portal-drawer-busca-input:focus {
   background: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }
 .portal-drawer-busca-limpar {
   position: absolute;
@@ -965,8 +965,8 @@
 .portal-drawer-imovel-card {
   margin: 6px 14px 4px;
   padding: 12px 14px;
-  background: linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%);
-  border: 1.5px solid #bae6fd;
+  background: linear-gradient(135deg, #f0f9ff 0%, #fff7ed 100%);
+  border: 1.5px solid #fed7aa;
   border-radius: 12px;
   display: flex;
   flex-direction: column;
@@ -1015,7 +1015,7 @@
   font-weight: 600;
   color: #0369a1;
   padding-top: 4px;
-  border-top: 1px dashed #bae6fd;
+  border-top: 1px dashed #fed7aa;
 }
 .portal-drawer-imovel-acoes {
   display: grid;
@@ -1036,9 +1036,9 @@
   transition: all 0.15s ease;
 }
 .portal-drawer-imovel-btn:hover {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  border-color: #0080a9;
+  border-color: #e0531a;
 }
 
 /* Grid de Atalhos Rápidos de 1 Toque */
@@ -1065,8 +1065,8 @@
 }
 .portal-drawer-atalho-btn:hover,
 .portal-drawer-atalho-btn:active {
-  background: #f0f9fc;
-  border-color: #0080a9;
+  background: #fff7ed;
+  border-color: #e0531a;
   transform: translateY(-1px);
 }
 .portal-drawer-atalho-icone {
@@ -1165,7 +1165,7 @@
   background: #f8fafc;
 }
 .portal-drawer-item.ativo {
-  background: #e0f2fe;
+  background: #fff7ed;
   color: #0369a1;
   font-weight: 700;
 }
@@ -1182,7 +1182,7 @@
 }
 .portal-drawer-item.ativo .portal-drawer-item-icone {
   background: #ffffff;
-  box-shadow: 0 2px 5px rgba(0, 128, 169, 0.15);
+  box-shadow: 0 2px 5px rgba(224, 83, 26, 0.15);
 }
 .portal-drawer-item-conteudo {
   flex: 1;
@@ -1205,7 +1205,7 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
   flex-shrink: 0;
 }
@@ -1277,7 +1277,7 @@
   min-width: 58px;
 }
 .portal-nav-mobile-btn.ativo {
-  color: #0080a9;
+  color: #e0531a;
   font-weight: 800;
 }
 .portal-nav-mobile-btn:active {
@@ -1289,19 +1289,19 @@
 }
 /* Botão Menu Canto Inferior Direito: Exclusivo, Destacado e Estiloso */
 .portal-nav-btn-menu {
-  background: #f0f9fc;
-  border: 1.5px solid #bae6fd;
+  background: #fff7ed;
+  border: 1.5px solid #fed7aa;
   border-radius: 10px;
-  color: #0080a9;
+  color: #e0531a;
   font-weight: 800;
   padding: 5px 12px;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.12);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.12);
 }
 .portal-nav-btn-menu.ativo {
-  background: #0080a9;
-  border-color: #0080a9;
+  background: #e0531a;
+  border-color: #e0531a;
   color: #ffffff;
-  box-shadow: 0 2px 8px rgba(0, 128, 169, 0.3);
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.3);
 }
 .portal-nav-btn-menu:active {
   transform: scale(0.95);

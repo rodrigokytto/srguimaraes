@@ -126,7 +126,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
               width: "42px",
               height: "42px",
               borderRadius: "10px",
-              background: "#e0f2fe",
+              background: "#FFF7ED",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
@@ -351,7 +351,7 @@ export default function PainelAgendamentosBackofficeErpKytto({
                         style={{
                           fontSize: "10px",
                           fontWeight: 800,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: "4px",

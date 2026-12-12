@@ -247,12 +247,12 @@
   }
 
   .plat-bottom-item.ativo {
-    color: #0080a9;
+    color: #e0531a;
     font-weight: 700;
   }
 
   .plat-bottom-item.ativo svg {
-    stroke: #0080a9;
+    stroke: #e0531a;
     stroke-width: 2.3px;
   }
 

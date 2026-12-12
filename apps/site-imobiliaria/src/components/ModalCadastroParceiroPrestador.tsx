@@ -163,7 +163,7 @@ export default function ModalCadastroParceiroPrestador({
               <h2 style={{ fontSize: "17px", fontWeight: 900, margin: 0 }}>
                 <span style={{ color: "#ffffff" }}>Cadastro de Prestador Parceiro · Resolve Casa Nova</span>
               </h2>
-              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#e0f2fe" }}>
+              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#FFF7ED" }}>
                 Preste serviços para o Grupo Casa Nova em Tangará da Serra (MT) · Repasses pontuais via Pix e demanda
                 garantida
               </p>
@@ -383,7 +383,7 @@ export default function ModalCadastroParceiroPrestador({
               {/* BENEFÍCIOS DO PARCEIRO */}
               <div
                 style={{
-                  background: "linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)",
+                  background: "linear-gradient(135deg, #f0fdf4 0%, #FFF7ED 100%)",
                   border: "1px solid #bbf7d0",
                   padding: "14px 18px",
                   borderRadius: "12px",
@@ -449,7 +449,7 @@ export default function ModalCadastroParceiroPrestador({
                         fontSize: "12px",
                         fontWeight: 700,
                         cursor: "pointer",
-                        background: tipoPessoa === item.id ? "#e0f2fe" : "#ffffff",
+                        background: tipoPessoa === item.id ? "#FFF7ED" : "#ffffff",
                         padding: "6px 12px",
                         borderRadius: "8px",
                         border: `1px solid ${tipoPessoa === item.id ? "#0284c7" : "#cbd5e1"}`,

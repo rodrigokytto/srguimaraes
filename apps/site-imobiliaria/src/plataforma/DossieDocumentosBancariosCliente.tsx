@@ -444,7 +444,7 @@ export default function DossieDocumentosBancariosCliente({
             <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "6px" }}>
               <span
                 style={{
-                  background: "#0080A9",
+                  background: "#E0531A",
                   color: "#fff",
                   fontSize: "11px",
                   fontWeight: 700,
@@ -481,14 +481,14 @@ export default function DossieDocumentosBancariosCliente({
                 alignItems: "center",
                 gap: "8px",
                 padding: "8px 16px",
-                background: "linear-gradient(135deg, #0080A9 0%, #005F7F 100%)",
+                background: "linear-gradient(135deg, #E0531A 0%, #005F7F 100%)",
                 color: "#fff",
                 border: "none",
                 borderRadius: "6px",
                 fontWeight: 700,
                 fontSize: "13px",
                 cursor: "pointer",
-                boxShadow: "0 2px 4px rgba(0,128,169,0.3)",
+                boxShadow: "0 2px 4px rgba(224, 83, 26,0.3)",
               }}
             >
               <Sparkles size={16} style={{ animation: importando ? "spin 1s linear infinite" : "none" }} />
@@ -534,7 +534,7 @@ export default function DossieDocumentosBancariosCliente({
                 cursor: "pointer",
               }}
             >
-              <FileCheck size={15} color="#0080A9" />
+              <FileCheck size={15} color="#E0531A" />
               Ver Dossiê Unificado (A4)
             </button>
 
@@ -573,7 +573,7 @@ export default function DossieDocumentosBancariosCliente({
           }}
         >
           <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "12px" }}>
-            <User size={18} color="#0080A9" />
+            <User size={18} color="#E0531A" />
             <strong style={{ fontSize: "14px", color: "#1E293B" }}>
               Cadastro Completo, Qualificação Conjugal & Terreno Vinculado (Tangará da Serra - MT)
             </strong>
@@ -599,7 +599,7 @@ export default function DossieDocumentosBancariosCliente({
               <span style={{ color: "#64748B", display: "block", fontSize: "11px" }}>
                 Cônjuge Outorgante (Outorga Uxória)
               </span>
-              <strong style={{ color: "#0080A9" }}>Cônjuge Teste Homologação</strong>
+              <strong style={{ color: "#E0531A" }}>Cônjuge Teste Homologação</strong>
               <div style={{ fontSize: "12px", color: "#64748B" }}>
                 CPF: 000.000.012-44 · RG: 00.000.000-0 SSP/MT · Casamento Com. Parcial
               </div>
@@ -663,7 +663,7 @@ export default function DossieDocumentosBancariosCliente({
               Conformidade Geral
             </span>
             <div style={{ display: "flex", alignItems: "baseline", gap: "8px" }}>
-              <strong style={{ fontSize: "20px", color: "#0080A9" }}>{d?.percentualGeral ?? 0}%</strong>
+              <strong style={{ fontSize: "20px", color: "#E0531A" }}>{d?.percentualGeral ?? 0}%</strong>
               <span style={{ fontSize: "12px", color: "#64748B" }}>
                 ({docsAprovados} de {docs.length} docs aprovados)
               </span>
@@ -789,7 +789,7 @@ export default function DossieDocumentosBancariosCliente({
               <div
                 key={v.codigoBanco}
                 style={{
-                  border: selecionado ? "2px solid #0080A9" : "1px solid #E2E8F0",
+                  border: selecionado ? "2px solid #E0531A" : "1px solid #E2E8F0",
                   background: selecionado ? "#F0F9FF" : "#F8FAFC",
                   borderRadius: "8px",
                   padding: "14px",
@@ -802,7 +802,7 @@ export default function DossieDocumentosBancariosCliente({
                       position: "absolute",
                       top: "-8px",
                       right: "10px",
-                      background: "#0080A9",
+                      background: "#E0531A",
                       color: "#fff",
                       fontSize: "10px",
                       fontWeight: 700,
@@ -833,7 +833,7 @@ export default function DossieDocumentosBancariosCliente({
                     Linha: <strong style={{ color: "#1E293B" }}>{v.linhaCredito}</strong>
                   </div>
                   <div>
-                    Taxa Referência: <strong style={{ color: "#0080A9" }}>{v.taxaJurosAnual}</strong>
+                    Taxa Referência: <strong style={{ color: "#E0531A" }}>{v.taxaJurosAnual}</strong>
                   </div>
                   <div>
                     Prazo Máximo: <strong>{v.prazoMaximoMeses} meses</strong> ({v.prazoMaximoMeses / 12} anos)
@@ -950,7 +950,7 @@ export default function DossieDocumentosBancariosCliente({
                   >
                     <td style={{ padding: "12px" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                        <FileText size={18} color={isOutorga ? "#9333EA" : "#0080A9"} />
+                        <FileText size={18} color={isOutorga ? "#9333EA" : "#E0531A"} />
                         <div>
                           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                             <strong style={{ color: "#1E293B" }}>{doc.titulo}</strong>
@@ -999,7 +999,7 @@ export default function DossieDocumentosBancariosCliente({
                           </div>
                           <span style={{ fontSize: "11px", color: "#64748B" }}>
                             Exigência na {BANCOS_NOMES[bancoAlvo] ?? bancoAlvo}:{" "}
-                            <strong style={{ color: "#0080A9" }}>
+                            <strong style={{ color: "#E0531A" }}>
                               {doc.exigenciasBancarias[bancoAlvo] ?? "obrigatorio"}
                             </strong>
                           </span>
@@ -1077,7 +1077,7 @@ export default function DossieDocumentosBancariosCliente({
                           background: "none",
                           border: "none",
                           cursor: "pointer",
-                          color: isOutorga ? "#9333EA" : "#0080A9",
+                          color: isOutorga ? "#9333EA" : "#E0531A",
                           padding: "4px",
                         }}
                         title="Visualizar documento"
@@ -1264,7 +1264,7 @@ export default function DossieDocumentosBancariosCliente({
                 onClick={() => setModalOutorgaAberto(false)}
                 style={{
                   padding: "8px 16px",
-                  background: "#0080A9",
+                  background: "#E0531A",
                   color: "#fff",
                   border: "none",
                   borderRadius: "6px",
@@ -1321,7 +1321,7 @@ export default function DossieDocumentosBancariosCliente({
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                <FileCheck size={20} color="#0080A9" />
+                <FileCheck size={20} color="#E0531A" />
                 <h3 style={{ margin: 0, fontSize: "16px", color: "#1E293B" }}>
                   Dossiê Habitacional Unificado Febraban · {d.dossieUnificado.numeroDossie}
                 </h3>
@@ -1336,7 +1336,7 @@ export default function DossieDocumentosBancariosCliente({
             </div>
 
             <div style={{ padding: "24px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "20px" }}>
-              <div style={{ borderBottom: "2px solid #0080A9", paddingBottom: "12px" }}>
+              <div style={{ borderBottom: "2px solid #E0531A", paddingBottom: "12px" }}>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <div>
                     <h2 style={{ margin: 0, fontSize: "18px", color: "#1E293B" }}>CASA NOVA IMÓVEIS & CORBAN</h2>
@@ -1483,7 +1483,7 @@ export default function DossieDocumentosBancariosCliente({
                     alignItems: "center",
                     gap: "6px",
                     padding: "8px 14px",
-                    background: "#0080A9",
+                    background: "#E0531A",
                     color: "#fff",
                     border: "none",
                     borderRadius: "6px",
@@ -1570,7 +1570,7 @@ export default function DossieDocumentosBancariosCliente({
                 onClick={() => setDocumentoVisualizando(null)}
                 style={{
                   padding: "8px 16px",
-                  background: "#0080A9",
+                  background: "#E0531A",
                   color: "#fff",
                   border: "none",
                   borderRadius: "6px",
@@ -1768,7 +1768,7 @@ export default function DossieDocumentosBancariosCliente({
                   type="submit"
                   style={{
                     padding: "8px 16px",
-                    background: "#0080A9",
+                    background: "#E0531A",
                     color: "#fff",
                     border: "none",
                     borderRadius: "6px",

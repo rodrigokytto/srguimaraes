@@ -7,7 +7,7 @@ import { CartaoEsqueleto, CartaoImovel } from "../components/CartaoImovel";
 import { api, type Filtros, SITE } from "../lib/api";
 import { filtrosDaUrl, urlDosFiltros } from "../lib/filtrosUrl";
 import { reaisCurto, TIPOS } from "../lib/formato";
-import { useCarregar, useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
 const MapaResultados = lazy(() => import("../components/MapaResultados"));
@@ -36,6 +36,7 @@ const ORDENS = [
 
 export function Busca() {
   const site = useSite();
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
   const [params, setParams] = useSearchParams();
   const filtros = filtrosDaUrl(params);
   const chave = JSON.stringify(filtros);
@@ -106,8 +107,9 @@ export function Busca() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chave]);
 
-  const rotulo =
-    filtros.finalidade === "venda"
+  const rotulo = ehGuimaraes
+    ? "à venda e projetos em construção"
+    : filtros.finalidade === "venda"
       ? "à venda"
       : filtros.finalidade === "aluguel"
         ? "para alugar"
@@ -180,11 +182,17 @@ export function Busca() {
           )}
         </div>
         <fieldset className="alternar alternar-finalidade" aria-label="Finalidade">
-          {[
-            { v: undefined, t: "Todos" },
-            { v: "venda" as const, t: "Comprar" },
-            { v: "aluguel" as const, t: "Alugar" },
-          ].map((o) => (
+          {(ehGuimaraes
+            ? [
+                { v: undefined, t: "Todos" },
+                { v: "venda" as const, t: "Comprar" },
+              ]
+            : [
+                { v: undefined, t: "Todos" },
+                { v: "venda" as const, t: "Comprar" },
+                { v: "aluguel" as const, t: "Alugar" },
+              ]
+          ).map((o) => (
             <button
               key={o.t}
               type="button"

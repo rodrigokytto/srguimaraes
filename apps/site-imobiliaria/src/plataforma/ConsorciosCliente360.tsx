@@ -504,7 +504,7 @@ export default function ConsorciosCliente360({
             border: "2px solid #059669",
             borderRadius: "12px",
             padding: "20px",
-            boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+            boxShadow: "0 4px 12px rgba(224, 83, 26, 0.08)",
             display: "flex",
             flexDirection: "column",
             justifyContent: "space-between",

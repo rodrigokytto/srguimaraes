@@ -388,7 +388,7 @@ export const PainelDreGerencialAvancadaErpKytto: React.FC<PainelDreGerencialAvan
             ))}
 
             {/* 3. RECEITA OPERACIONAL LÍQUIDA */}
-            <tr style={{ background: "#f0f9ff", fontWeight: 800, borderTop: "2px solid #bae6fd" }}>
+            <tr style={{ background: "#f0f9ff", fontWeight: 800, borderTop: "2px solid #FED7AA" }}>
               <td style={{ padding: "12px 16px", color: "#0369a1" }}>3. (=) RECEITA OPERACIONAL LÍQUIDA (ROL)</td>
               <td style={{ padding: "12px 16px", textAlign: "right", color: "#0369a1", fontSize: 15 }}>
                 R$ {dadosDre.receitaLiquida.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
@@ -452,7 +452,7 @@ export const PainelDreGerencialAvancadaErpKytto: React.FC<PainelDreGerencialAvan
             ))}
 
             {/* 7. EBITDA */}
-            <tr style={{ background: "#e0f2fe", fontWeight: 800, borderTop: "2px solid #7dd3fc" }}>
+            <tr style={{ background: "#FFF7ED", fontWeight: 800, borderTop: "2px solid #7dd3fc" }}>
               <td style={{ padding: "12px 16px", color: "#0369a1" }}>
                 7. (=) EBITDA / LAJIDA (Margem EBITDA: {dadosDre.margemEbitdaPct}%)
               </td>

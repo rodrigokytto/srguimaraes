@@ -40,9 +40,17 @@ export function ModalPaperPdfImovel({ imovel, aoFechar }: Props) {
       site.chave === "domus" ||
       site.marca.nome.toLowerCase().includes("gama"));
 
+  const isGuimaraes =
+    !isGama &&
+    (site.chave === "guimaraes" ||
+      site.marca.nome.toLowerCase().includes("guimar") ||
+      (typeof window !== "undefined" &&
+        (window.location.hostname.includes("guimaraes") || window.location.hostname.includes("srguimaraes"))));
+
   const nomeMarca = isGama ? "Gama Patrimonial" : site.marca.nome;
   const sloganMarca = isGama ? "Decisões que viram patrimônio" : site.marca.slogan;
-  const logoUrl = (isGama ? "/marcas/gama/logo.svg" : site.marca.logoUrl) || undefined;
+  const logoUrl =
+    (isGuimaraes ? "/marcas/guimaraes/logo.svg" : isGama ? "/marcas/gama/logo.svg" : site.marca.logoUrl) || undefined;
   const _logoBrancoUrl = (isGama ? "/marcas/gama/logo-branco.svg" : site.marca.logoClaroUrl) || undefined;
   const _corPrimaria = isGama ? "#121212" : site.marca.cores.primaria;
   const _corDestaque = isGama ? "#C6A15B" : site.marca.cores.destaque;
@@ -50,9 +58,11 @@ export function ModalPaperPdfImovel({ imovel, aoFechar }: Props) {
   const origem =
     typeof window !== "undefined"
       ? window.location.origin
-      : isGama
-        ? "https://gamapatrimonial.com.br"
-        : "https://casanova.kytto.com.br";
+      : isGuimaraes
+        ? "https://srguimaraes.com.br"
+        : isGama
+          ? "https://gamapatrimonial.com.br"
+          : "https://casanova.kytto.com.br";
 
   const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
   const urlImovel = `${origem}/imoveis/${imovel.slug || codLimpo}`;

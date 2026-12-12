@@ -1272,7 +1272,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
-                    boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+                    boxShadow: "0 4px 12px rgba(224, 83, 26, 0.08)",
                   }}
                 >
                   <div

@@ -1512,7 +1512,7 @@ export default function CorbanEsteira() {
                       fontSize: "0.84rem",
                       fontWeight: 700,
                       cursor: "pointer",
-                      boxShadow: "0 1px 2px rgba(5, 150, 105, 0.3)",
+                      boxShadow: "0 1px 2px rgba(224, 83, 26, 0.3)",
                     }}
                     onClick={() => executarAprovacaoAutonoma(propostaSelecionada)}
                     disabled={carregandoAprovacaoAutonoma}
@@ -2127,7 +2127,7 @@ export default function CorbanEsteira() {
                         style={{
                           marginBottom: 12,
                           padding: 12,
-                          border: "1px solid #bae6fd",
+                          border: "1px solid #FED7AA",
                           borderRadius: 8,
                           background: "#f0f9ff",
                           display: "grid",
@@ -3119,7 +3119,7 @@ export default function CorbanEsteira() {
               <div
                 style={{
                   background: "#f0f9ff",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "8px",
                   padding: "14px",
                   margin: "16px 20px 0",
@@ -3674,7 +3674,7 @@ export default function CorbanEsteira() {
                                 d.status === "excelente"
                                   ? "#dcfce7"
                                   : d.status === "adequado"
-                                    ? "#e0f2fe"
+                                    ? "#FFF7ED"
                                     : d.status === "atencao"
                                       ? "#fef3c7"
                                       : "#fee2e2",
@@ -4645,7 +4645,7 @@ export default function CorbanEsteira() {
               <div
                 style={{
                   background: "#f0f9ff",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   padding: "14px",
                   borderRadius: "8px",
                   marginBottom: "14px",
@@ -5693,7 +5693,7 @@ export default function CorbanEsteira() {
         }
         .banner-conteudo.transmitido {
           background: #F0F9FF;
-          border-color: #BAE6FD;
+          border-color: #FED7AA;
         }
         .banner-conteudo.pendente {
           background: #FFFBEB;
@@ -6072,7 +6072,7 @@ export default function CorbanEsteira() {
         }
         .card-proposta-item.selecionado {
           border-color: #059669;
-          box-shadow: 0 0 0 2px rgba(5, 150, 105, 0.2);
+          box-shadow: 0 0 0 2px rgba(224, 83, 26, 0.2);
         }
         .card-proposta-item.borda-aprovada {
           border-left: 4px solid #059669;
@@ -6086,7 +6086,7 @@ export default function CorbanEsteira() {
           font-size: 0.75rem;
           font-weight: 700;
           color: #0369A1;
-          background: #E0F2FE;
+          background: #FFF7ED;
           padding: 2px 8px;
           border-radius: 4px;
         }
@@ -6178,7 +6178,7 @@ export default function CorbanEsteira() {
           font-size: 0.8rem;
           font-weight: 800;
           color: #0284C7;
-          background: #E0F2FE;
+          background: #FFF7ED;
           padding: 4px 10px;
           border-radius: 6px;
         }
@@ -6303,7 +6303,7 @@ export default function CorbanEsteira() {
           border-color: #059669;
           color: #FFFFFF;
           font-weight: 700;
-          box-shadow: 0 2px 6px rgba(5,150,105,0.3);
+          box-shadow: 0 2px 6px rgba(224, 83, 26,0.3);
         }
         .step-num {
           font-size: 0.7rem;

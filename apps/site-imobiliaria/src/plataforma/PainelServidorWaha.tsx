@@ -2044,7 +2044,7 @@ export default function PainelServidorWaha() {
                               display: "flex",
                               alignItems: "center",
                               gap: "6px",
-                              boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
+                              boxShadow: "0 2px 4px rgba(224, 83, 26, 0.25)",
                             }}
                           >
                             <Bot size={14} />🤖 Devolver para IA Casito
@@ -2269,7 +2269,7 @@ export default function PainelServidorWaha() {
                           display: "flex",
                           alignItems: "center",
                           gap: "8px",
-                          boxShadow: "0 2px 4px rgba(5, 150, 105, 0.25)",
+                          boxShadow: "0 2px 4px rgba(224, 83, 26, 0.25)",
                           opacity: enviandoManual || !textoRespostaManual.trim() ? 0.6 : 1,
                         }}
                       >
@@ -2915,7 +2915,7 @@ export default function PainelServidorWaha() {
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              boxShadow: "0 2px 4px rgba(5, 150, 105, 0.2)",
+              boxShadow: "0 2px 4px rgba(224, 83, 26, 0.2)",
             }}
           >
             {enviando ? (
@@ -2968,7 +2968,7 @@ export default function PainelServidorWaha() {
           border: "2px solid #059669",
           borderRadius: "16px",
           padding: "24px",
-          boxShadow: "0 4px 12px rgba(5, 150, 105, 0.08)",
+          boxShadow: "0 4px 12px rgba(224, 83, 26, 0.08)",
           display: "flex",
           flexDirection: "column",
           gap: "20px",
@@ -3213,7 +3213,7 @@ export default function PainelServidorWaha() {
                 alignItems: "center",
                 justifyContent: "center",
                 gap: "8px",
-                boxShadow: "0 2px 6px rgba(5, 150, 105, 0.25)",
+                boxShadow: "0 2px 6px rgba(224, 83, 26, 0.25)",
               }}
             >
               {disparandoAgendamento ? (

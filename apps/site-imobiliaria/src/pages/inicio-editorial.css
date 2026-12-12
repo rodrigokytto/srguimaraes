@@ -1,6 +1,6 @@
 .abertura.abertura-editorial {
-  background: #f2f3ec;
-  color: #173e45;
+  background: #f8fafc;
+  color: #0b192c;
   padding-block: clamp(30px, 4vw, 64px);
 }
 .abertura.abertura-editorial .abertura-grade {
@@ -11,7 +11,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  color: #365952;
+  color: #0b192c;
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.09em;
@@ -22,11 +22,11 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #ca8b48;
-  box-shadow: 0 0 0 4px #ca8b4818;
+  background: #e0531a;
+  box-shadow: 0 0 0 4px rgba(224, 83, 26, 0.18);
 }
 .abertura.abertura-editorial h1 {
-  color: #173e45;
+  color: #0b192c;
   font-size: clamp(2.25rem, 3.7vw, 3.9rem);
   line-height: 1.05;
   letter-spacing: -0.045em;
@@ -35,13 +35,13 @@
 }
 .abertura.abertura-editorial h1 em {
   font-style: normal;
-  color: #51796b;
+  color: #e0531a;
 }
 .inicio-introducao {
   font-size: 1rem;
   line-height: 1.65;
   max-width: 49ch;
-  color: #50675e;
+  color: #334155;
   margin-bottom: 20px;
 }
 .inicio-caminhos {
@@ -54,17 +54,19 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  background: #fff9;
+  background: #ffffff;
   padding: 8px 13px;
-  border: 1px solid #cbd8ca;
+  border: 1px solid #cbd5e1;
   border-radius: 999px;
   font-size: 0.78rem;
   font-weight: 650;
-  color: #234e46;
+  color: #0b192c;
+  transition: all 0.2s ease;
 }
 .inicio-caminhos a:hover {
-  border-color: #285a50;
-  background: white;
+  border-color: #e0531a;
+  color: #e0531a;
+  background: #fff7ed;
 }
 .inicio-selecao {
   display: flex;
@@ -76,26 +78,36 @@
   display: inline-flex;
   align-items: center;
   gap: 9px;
-  background: #173e45;
+  background: #e0531a;
+  color: #ffffff;
+  border: 1px solid #b83d0d;
   padding: 15px 18px;
   font-size: 0.88rem;
   border-radius: 11px;
+  font-weight: 700;
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.25);
+  transition: all 0.2s ease;
+}
+.inicio-selecao .botao:hover {
+  background: #b83d0d;
+  border-color: #9c2e06;
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.35);
 }
 .inicio-selecao > span {
   font-size: 0.72rem;
   line-height: 1.5;
-  color: #526d60;
+  color: #64748b;
 }
 .inicio-busca-rotulo {
   display: block;
   font-size: 0.75rem;
   font-weight: 650;
-  color: #3b5c50;
+  color: #334155;
   margin-bottom: 10px;
 }
 .abertura.abertura-editorial .busca-natural-campo {
-  box-shadow: 0 5px 22px #183e4410;
-  border: 1px solid #cedbce;
+  box-shadow: 0 5px 22px rgba(11, 25, 44, 0.08);
+  border: 1px solid #e2e8f0;
   border-radius: 12px;
 }
 .abertura.abertura-editorial .busca-natural-campo input {
@@ -103,7 +115,7 @@
 }
 .abertura.abertura-editorial .entendido-dica,
 .abertura.abertura-editorial .abertura-total {
-  color: #546f60;
+  color: #64748b;
   font-size: 0.74rem;
 }
 .abertura.abertura-editorial .abertura-total {
@@ -131,12 +143,12 @@
   right: 14px;
   left: 14px;
   border-radius: 10px;
-  background: #fffc;
+  background: rgba(255, 255, 255, 0.85);
   backdrop-filter: blur(8px);
 }
 .abertura.abertura-editorial .mosaico-legenda strong {
   font-size: 1.2rem;
-  color: #173e45;
+  color: #0b192c;
 }
 .inicio-vitrine-nota {
   position: absolute;
@@ -147,14 +159,15 @@
   align-items: center;
   gap: 12px;
   padding: 17px 18px;
-  border: 1px solid #d8e1d4;
+  border: 1px solid #e2e8f0;
   border-radius: 14px;
-  background: #fff;
-  box-shadow: 0 10px 30px #173e4510;
-  color: #315a4f;
+  background: #ffffff;
+  box-shadow: 0 10px 30px rgba(11, 25, 44, 0.08);
+  color: #0b192c;
 }
 .inicio-vitrine-nota > svg {
   flex-shrink: 0;
+  color: #e0531a;
 }
 .inicio-vitrine-nota strong,
 .inicio-vitrine-nota span {
@@ -162,10 +175,11 @@
 }
 .inicio-vitrine-nota strong {
   font-size: 0.85rem;
+  color: #0b192c;
 }
 .inicio-vitrine-nota span {
   font-size: 0.7rem;
-  color: #64776c;
+  color: #64748b;
   margin-top: 3px;
 }
 .inicio-inteligencia {
@@ -179,58 +193,60 @@
   font-size: 0.64rem;
   letter-spacing: 0.12em;
   font-weight: 750;
-  color: #637c6b;
+  color: #c5a059;
 }
 .inicio-inteligencia-titulo h2 {
   font-size: 2rem;
-  color: #173e45;
+  color: #0b192c;
   line-height: 1.1;
   margin: 13px 0;
   letter-spacing: -0.03em;
 }
 .inicio-inteligencia-titulo p {
   font-size: 0.85rem;
-  color: #5f7467;
+  color: #475569;
   max-width: 25ch;
 }
 .inicio-inteligencia > a {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  border: 1px solid #dce5d8;
+  border: 1px solid #e2e8f0;
   border-radius: 16px;
   padding: 22px;
-  background: #fafbf7;
+  background: #ffffff;
   text-decoration: none;
-  color: #254d42;
+  color: #0b192c;
   transition:
     transform 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 .inicio-inteligencia > a:hover {
   transform: translateY(-3px);
-  border-color: #809c87;
+  border-color: #e0531a;
+  box-shadow: 0 8px 24px rgba(224, 83, 26, 0.12);
 }
 .inicio-inteligencia > a > svg {
   margin-bottom: 18px;
   width: 24px;
-  color: #56816b;
+  color: #e0531a;
 }
 .inicio-inteligencia > a > span {
   font-size: 0.6rem;
   font-weight: 750;
   letter-spacing: 0.1em;
-  color: #697f6f;
+  color: #c5a059;
 }
 .inicio-inteligencia h3 {
   font-size: 1.08rem;
   line-height: 1.25;
   margin: 10px 0;
-  color: #173e45;
+  color: #0b192c;
 }
 .inicio-inteligencia > a > p {
   font-size: 0.78rem;
-  color: #526b5d;
+  color: #475569;
   line-height: 1.65;
   margin: 0 0 18px;
 }
@@ -240,6 +256,7 @@
   align-items: center;
   font-size: 0.7rem;
   margin-top: auto;
+  color: #e0531a;
 }
 @media (max-width: 1100px) {
   .inicio-inteligencia {
@@ -349,31 +366,5 @@
   }
   .inicio-inteligencia {
     grid-template-columns: 1fr;
-    gap: 12px;
-    padding-block: 32px 8px;
-  }
-  .inicio-inteligencia-titulo h2 {
-    font-size: 1.7rem;
-  }
-  .inicio-inteligencia > a {
-    padding: 20px;
-  }
-  .inicio-inteligencia > a > svg {
-    margin-bottom: 10px;
-  }
-  .inicio-inteligencia > a > p {
-    margin-bottom: 14px;
-    font-size: 0.85rem;
-  }
-  .inicio-inteligencia > a > strong {
-    font-size: 0.78rem;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .inicio-inteligencia > a {
-    transition: none;
-  }
-  .inicio-inteligencia > a:hover {
-    transform: none;
   }
 }

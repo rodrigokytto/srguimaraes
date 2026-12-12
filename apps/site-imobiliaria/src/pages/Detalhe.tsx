@@ -153,7 +153,9 @@ function DetalheImovel({ imovel: i, similares }: { imovel: ImovelPublico; simila
   }, [tela, passar]);
 
   const whats = linkWhatsApp(
-    i.finalidades.includes("venda") ? site.contatos.whatsappVendas : site.contatos.whatsappLocacao,
+    i.finalidades.includes("venda")
+      ? site.contatos.whatsappVendas
+      : site.contatos.whatsappLocacao || site.contatos.whatsappVendas,
     `Olá! Tenho interesse no imóvel ${i.codigo} (${i.titulo}).`,
   );
   const compartilhar = async () => {

@@ -1021,7 +1021,7 @@ export default function PainelMateriaisReparoErpKytto({
                 fontWeight: 800,
                 padding: "2px 8px",
                 borderRadius: 4,
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 color: "#0284c7",
               }}
             >
@@ -1299,7 +1299,7 @@ export default function PainelMateriaisReparoErpKytto({
                       <span
                         key={it}
                         style={{
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: 4,
@@ -1515,7 +1515,7 @@ export default function PainelMateriaisReparoErpKytto({
                         mat.categoria === "Elétrica"
                           ? { bg: "#fef3c7", text: "#b45309" }
                           : mat.categoria === "Hidráulica"
-                            ? { bg: "#e0f2fe", text: "#0369a1" }
+                            ? { bg: "#FFF7ED", text: "#0369a1" }
                             : mat.categoria === "Climatização"
                               ? { bg: "#ecfeff", text: "#0e7490" }
                               : mat.categoria === "Pintura"
@@ -1692,7 +1692,7 @@ export default function PainelMateriaisReparoErpKytto({
                                   padding: "2px 6px",
                                   borderRadius: 4,
                                   background: "#f0f9ff",
-                                  border: "1px solid #bae6fd",
+                                  border: "1px solid #FED7AA",
                                   color: "#0369a1",
                                   cursor: "pointer",
                                 }}
@@ -2644,7 +2644,7 @@ export default function PainelMateriaisReparoErpKytto({
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    background: "#e0f2fe",
+                    background: "#FFF7ED",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
@@ -2921,7 +2921,7 @@ export default function PainelMateriaisReparoErpKytto({
                     width: 32,
                     height: 32,
                     borderRadius: 8,
-                    background: "#e0f2fe",
+                    background: "#FFF7ED",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",

@@ -559,7 +559,7 @@ export function ModalEvidenciaFinanceira({ lancamento, contas, onFechar, aoAtual
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "8px",
-                    boxShadow: "0 2px 6px rgba(5, 150, 105, 0.25)",
+                    boxShadow: "0 2px 6px rgba(224, 83, 26, 0.25)",
                   }}
                 >
                   <CheckCircle2 size={16} />

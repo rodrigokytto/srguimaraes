@@ -16,7 +16,7 @@
   border-radius: 16px;
   padding: 24px 28px;
   box-shadow:
-    0 4px 12px -2px rgba(0, 128, 169, 0.05),
+    0 4px 12px -2px rgba(224, 83, 26, 0.05),
     0 2px 6px -1px rgba(0, 0, 0, 0.02);
   display: flex;
   justify-content: space-between;
@@ -35,8 +35,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: #e6f4f8;
-  color: #0080a9;
+  background: #fff7ed;
+  color: #e0531a;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -44,7 +44,7 @@
   padding: 4px 10px;
   border-radius: 20px;
   width: fit-content;
-  border: 1px solid #bce1ec;
+  border: 1px solid #fed7aa;
 }
 
 .usuarios-header h1 {
@@ -73,7 +73,7 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff !important;
   font-size: 14px;
   font-weight: 600;
@@ -82,13 +82,13 @@
   border: none;
   cursor: pointer;
   transition: all 0.2s ease;
-  box-shadow: 0 2px 8px rgba(0, 128, 169, 0.25);
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.25);
 }
 
 .btn-casanova-primary:hover:not(:disabled) {
   background: #00688a;
   transform: translateY(-1px);
-  box-shadow: 0 4px 12px rgba(0, 128, 169, 0.35);
+  box-shadow: 0 4px 12px rgba(224, 83, 26, 0.35);
 }
 
 .btn-casanova-primary:disabled {
@@ -189,8 +189,8 @@
 }
 
 .kpi-icone.azul {
-  background: #e6f4f8;
-  color: #0080a9;
+  background: #fff7ed;
+  color: #e0531a;
 }
 
 .kpi-icone.verde {
@@ -294,8 +294,8 @@
 
 .usuarios-busca-input:focus {
   background: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }
 
 .usuarios-busca-icone {
@@ -329,8 +329,8 @@
 
 .usuarios-select:focus {
   background: #ffffff;
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }
 
 /* Tabela Moderna */
@@ -385,7 +385,7 @@
   width: 40px;
   height: 40px;
   border-radius: 10px;
-  background: linear-gradient(135deg, #0080a9, #005a77);
+  background: linear-gradient(135deg, #e0531a, #b83d0d);
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -393,7 +393,7 @@
   font-weight: 700;
   font-size: 15px;
   flex-shrink: 0;
-  box-shadow: 0 2px 6px rgba(0, 128, 169, 0.2);
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.2);
 }
 
 .user-info {
@@ -424,9 +424,9 @@
 }
 
 .badge-perfil.administrador {
-  background: #e6f4f8;
-  color: #0080a9;
-  border: 1px solid #bce1ec;
+  background: #fff7ed;
+  color: #e0531a;
+  border: 1px solid #fed7aa;
 }
 
 .badge-perfil.gerente {
@@ -664,8 +664,8 @@
 }
 
 .form-input:focus {
-  border-color: #0080a9;
-  box-shadow: 0 0 0 3px rgba(0, 128, 169, 0.15);
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
 }
 
 .senha-input-wrapper {
@@ -897,7 +897,7 @@
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 13px;
   font-weight: 600;
-  color: #0080a9;
+  color: #e0531a;
   background: #ffffff;
   padding: 3px 8px;
   border-radius: 6px;
@@ -917,9 +917,9 @@
 }
 
 .btn-copiar-mini:hover {
-  background: #0080a9;
+  background: #e0531a;
   color: #ffffff;
-  border-color: #0080a9;
+  border-color: #e0531a;
 }
 
 .apple-app-detalhe {

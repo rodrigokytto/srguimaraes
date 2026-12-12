@@ -254,11 +254,11 @@ export function Privacidade() {
           Encarregado pelo Tratamento de Dados Pessoais (DPO): Rodrigo Ribeiro Gonçalves
           <br />
           Canal Direto de Privacidade:{" "}
-          <a href="mailto:privacidade@casanovaimoveistga.com.br" style={{ color: "#0080a9" }}>
+          <a href="mailto:privacidade@casanovaimoveistga.com.br" style={{ color: "#E0531A" }}>
             privacidade@casanovaimoveistga.com.br
           </a>{" "}
           ou{" "}
-          <a href={`mailto:${site.contatos.email || "contato@casanovaimoveistga.com.br"}`} style={{ color: "#0080a9" }}>
+          <a href={`mailto:${site.contatos.email || "contato@casanovaimoveistga.com.br"}`} style={{ color: "#E0531A" }}>
             {site.contatos.email || "contato@casanovaimoveistga.com.br"}
           </a>
         </p>

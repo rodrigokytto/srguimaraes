@@ -140,7 +140,7 @@ export function ModalValidacaoXmlNfe({
                 borderRadius: 999,
                 fontSize: 11.5,
                 fontWeight: 700,
-                background: "#e0f2fe",
+                background: "#FFF7ED",
                 color: "#0369a1",
                 marginBottom: 6,
               }}

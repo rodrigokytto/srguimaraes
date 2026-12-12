@@ -333,7 +333,7 @@ export default function PainelCustoInadimplenciaPdd({ toast, onNavegarParaCobran
               fontSize: 13,
               fontWeight: 800,
               cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(5,150,105,0.25)",
+              boxShadow: "0 2px 8px rgba(224, 83, 26,0.25)",
             }}
           >
             <Send size={15} /> Réguas de Cobrança Ativa

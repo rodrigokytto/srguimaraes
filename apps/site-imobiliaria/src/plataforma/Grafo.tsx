@@ -15,7 +15,7 @@ type Tipo = No["tipo"];
 /** Cores por tipo de nó, com contraste no fundo claro. */
 const TIPOS: Record<Tipo, { nome: string; cor: string }> = {
   grupo: { nome: "Grupo", cor: "#17201B" },
-  empresa: { nome: "Empresas", cor: "#0E6B57" },
+  empresa: { nome: "Empresas", cor: "#E0531A" },
   bairro: { nome: "Bairros", cor: "#2F6FDB" },
   imovel: { nome: "Imóveis", cor: "#8FB0F2" },
   item: { nome: "Itens", cor: "#9AA59E" },

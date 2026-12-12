@@ -1,5 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="100%" height="100%">
   <defs>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&amp;family=Plus+Jakarta+Sans:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;family=Montserrat:wght@600;700;800&amp;family=JetBrains+Mono:wght@400;700&amp;display=swap');
+    text {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+    }
+</style>
     <style>
       .title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 26px; font-weight: 800; fill: #0F2036; }
       .subtitle { font-family: 'Inter', Arial, sans-serif; font-size: 14px; fill: #64748B; letter-spacing: 2px; }
@@ -30,16 +36,16 @@
     <text x="12" y="392" class="swatch-desc" fill="#059669">✓ WCAG AAA (14.2:1)</text>
   </g>
 
-  <!-- 2. Terracota Mineral -->
+  <!-- 2. Laranja Meandro -->
   <g transform="translate(255, 140)">
-    <rect width="175" height="220" rx="12" fill="#B85828" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect width="175" height="220" rx="12" fill="#E0531A" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
     <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
-    <text x="12" y="260" class="swatch-title" fill="#B85828">Terracota Mineral</text>
-    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Secundária de Destaque</text>
-    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #B85828</text>
-    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 184, 88, 40</text>
-    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 52, 78, 28</text>
-    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 7586 C</text>
+    <text x="12" y="260" class="swatch-title" fill="#E0531A">Laranja Meandro</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Oficial do Símbolo</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #E0531A</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 224, 83, 26</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 63, 88, 12</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 1655 C</text>
     <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Alvenaria &amp; Terra</text>
   </g>
 

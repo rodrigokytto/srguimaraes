@@ -1,15 +1,4 @@
-import {
-  CheckCircle2,
-  Download,
-  Eye,
-  FileSpreadsheet,
-  FileText,
-  Image,
-  Paperclip,
-  Trash2,
-  UploadCloud,
-  X,
-} from "lucide-react";
+import { Download, FileSpreadsheet, FileText, Image, Paperclip, Trash2, UploadCloud, X } from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import type { AnexoComprovante, Lancamento } from "./types";
@@ -240,7 +229,7 @@ export default function ModalGestaoAnexos({ lancamento, onFechar, aoAtualizar, e
                     <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                       <span
                         style={{
-                          background: anx.tipo === "pdf" ? "#fee2e2" : anx.tipo === "imagem" ? "#e0f2fe" : "#f1f5f9",
+                          background: anx.tipo === "pdf" ? "#fee2e2" : anx.tipo === "imagem" ? "#FFF7ED" : "#f1f5f9",
                           color: anx.tipo === "pdf" ? "#b91c1c" : anx.tipo === "imagem" ? "#0369a1" : "#475569",
                           padding: 6,
                           borderRadius: 6,

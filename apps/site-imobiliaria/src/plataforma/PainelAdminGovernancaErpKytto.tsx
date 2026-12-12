@@ -595,7 +595,7 @@ export default function PainelAdminGovernancaErpKytto({
                           borderRadius: 6,
                           fontSize: 11,
                           fontWeight: 600,
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                         }}
                       >
@@ -1446,7 +1446,7 @@ export default function PainelAdminGovernancaErpKytto({
                             fontWeight: 700,
                             padding: "2px 8px",
                             borderRadius: 6,
-                            background: "#e0f2fe",
+                            background: "#FFF7ED",
                             color: "#0369a1",
                           }}
                         >

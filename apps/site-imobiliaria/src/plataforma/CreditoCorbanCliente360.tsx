@@ -220,7 +220,7 @@ export default function CreditoCorbanCliente360({
               gap: "6px",
               backgroundColor: "#f0f9ff",
               color: "#0369a1",
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               fontWeight: 700,
             }}
           >
@@ -306,7 +306,7 @@ export default function CreditoCorbanCliente360({
                     {propostaPrincipal.protocoloBancoOficial && (
                       <span
                         style={{
-                          background: "#e0f2fe",
+                          background: "#FFF7ED",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: "4px",

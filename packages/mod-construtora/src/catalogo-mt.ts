@@ -67,6 +67,8 @@ export function carregarCatalogo(): ItemCatalogoMt[] {
       process.env.SITE_DIR ? join(process.env.SITE_DIR, "dados/catalogo-materiais-mt.json") : "",
       "/app/dados/catalogo-materiais-mt.json",
       "/app/site/dados/catalogo-materiais-mt.json",
+      "/home/ubuntu/srguimaraes/packages/mod-construtora/dados/catalogo-materiais-mt.json",
+      "/home/ubuntu/srguimaraes/apps/site-imobiliaria/public/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/Imob_facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/Imob_facil/apps/site-imobiliaria/public/dados/catalogo-materiais-mt.json",
       "/home/ubuntu/imob-facil/packages/mod-construtora/dados/catalogo-materiais-mt.json",

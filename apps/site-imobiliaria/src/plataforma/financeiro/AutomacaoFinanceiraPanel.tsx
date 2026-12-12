@@ -487,7 +487,7 @@ export default function AutomacaoFinanceiraPanel({ toast, onAtualizar }: Props) 
                         r.tipo === "liquidacao_automatica_pagar"
                           ? "#fee2e2"
                           : r.tipo === "regua_cobranca_receber"
-                            ? "#e0f2fe"
+                            ? "#FFF7ED"
                             : "#f3e8ff",
                       color:
                         r.tipo === "liquidacao_automatica_pagar"

@@ -431,7 +431,7 @@ export function MercadoRegiaoDetalhe() {
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
               <span
                 style={{
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
                   fontSize: 11,
                   fontWeight: 700,
@@ -604,7 +604,7 @@ export function MercadoRegiaoDetalhe() {
               padding: "9px 18px",
               borderRadius: 8,
               textDecoration: "none",
-              boxShadow: "0 2px 6px rgba(5,150,105,0.35)",
+              boxShadow: "0 2px 6px rgba(224, 83, 26,0.35)",
             }}
           >
             <Plus size={16} color="#ffffff" strokeWidth={2.5} />
@@ -659,7 +659,7 @@ export function MercadoRegiaoDetalhe() {
             fontWeight: 700,
             fontSize: 13,
             cursor: "pointer",
-            boxShadow: focoAtivo === "share" ? "0 1px 3px rgba(5,150,105,0.3)" : "none",
+            boxShadow: focoAtivo === "share" ? "0 1px 3px rgba(224, 83, 26,0.3)" : "none",
             display: "flex",
             alignItems: "center",
             gap: 6,
@@ -892,7 +892,7 @@ export function MercadoRegiaoDetalhe() {
                   fontSize: 11,
                   fontWeight: 700,
                   color: spreadPreco >= 0 ? "#0284c7" : "#059669",
-                  background: spreadPreco >= 0 ? "#e0f2fe" : "#ecfdf5",
+                  background: spreadPreco >= 0 ? "#FFF7ED" : "#ecfdf5",
                   padding: "2px 6px",
                   borderRadius: 4,
                 }}

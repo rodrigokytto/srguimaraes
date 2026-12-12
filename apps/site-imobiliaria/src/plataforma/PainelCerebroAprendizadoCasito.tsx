@@ -528,7 +528,7 @@ export default function PainelCerebroAprendizadoCasito() {
       return { rotulo: "📍 VENDAS & TERRENOS", bg: "#ecfdf5", color: "#047857", border: "#a7f3d0" };
     }
     if (cat === "credito" || id.includes("credito") || id.includes("corban")) {
-      return { rotulo: "🏦 MESA DE CRÉDITO CAIXA", bg: "#e0f2fe", color: "#0369a1", border: "#bae6fd" };
+      return { rotulo: "🏦 MESA DE CRÉDITO CAIXA", bg: "#FFF7ED", color: "#0369a1", border: "#FED7AA" };
     }
     if (cat === "financeiro" || id.includes("financeiro") || id.includes("boletos")) {
       return { rotulo: "💳 FINANCEIRO ERP", bg: "#f1f5f9", color: "#334155", border: "#cbd5e1" };
@@ -643,7 +643,7 @@ export default function PainelCerebroAprendizadoCasito() {
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              boxShadow: "0 4px 12px rgba(5, 150, 105, 0.3)",
+              boxShadow: "0 4px 12px rgba(224, 83, 26, 0.3)",
             }}
           >
             <Zap size={16} /> {otimizando ? "Auto-Aperfeiçoando…" : "Ciclo de Auto-Aperfeiçoamento"}
@@ -1030,7 +1030,7 @@ export default function PainelCerebroAprendizadoCasito() {
                                 ? "#fee2e2"
                                 : p.temperatura === "quente"
                                   ? "#fef3c7"
-                                  : "#e0f2fe",
+                                  : "#FFF7ED",
                             color:
                               p.temperatura === "super_quente"
                                 ? "#dc2626"

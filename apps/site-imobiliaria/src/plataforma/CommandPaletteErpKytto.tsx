@@ -364,7 +364,7 @@ export const CommandPaletteErpKytto: React.FC<CommandPaletteProps> = ({ aberto, 
                 >
                   <div
                     style={{
-                      background: "#e0f2fe",
+                      background: "#FFF7ED",
                       padding: 10,
                       borderRadius: 8,
                       display: "flex",

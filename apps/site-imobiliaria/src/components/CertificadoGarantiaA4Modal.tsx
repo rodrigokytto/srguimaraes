@@ -270,7 +270,7 @@ export default function CertificadoGarantiaA4Modal({
           <div
             style={{
               background: "#f0f9ff",
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               borderRadius: "8px",
               padding: "12px 16px",
               marginBottom: "18px",

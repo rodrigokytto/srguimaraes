@@ -1,0 +1,68 @@
+# Google Cloud Build para Guimarães Construtora
+# Projeto GCP: kytto | Conta: rodrigo.goncalves@uisa.com.br
+# Serviço Cloud Run: srguimaraes-prd | Região: us-central1
+steps:
+  # 1. Build da Imagem Docker com BuildKit
+  - name: gcr.io/cloud-builders/docker
+    env: ["DOCKER_BUILDKIT=1"]
+    args:
+      - build
+      - --build-arg
+      - REVISAO=$COMMIT_SHA
+      - --build-arg
+      - VITE_SITE=casanova
+      - --build-arg
+      - IMOB_SITE_PADRAO=casanova
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:$COMMIT_SHA
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:latest
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:v1.0.0
+      - .
+
+  # 2. Push das tags para o Artifact Registry
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - --all-tags
+      - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma
+
+  # 3. Deploy no Cloud Run (Produção)
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - srguimaraes-prd
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:$COMMIT_SHA
+      - --region=us-central1
+      - --platform=managed
+      - --allow-unauthenticated
+      - --port=8080
+      - --memory=2Gi
+      - --cpu=2
+      - --min-instances=0
+      - --max-instances=10
+      - --set-env-vars=NODE_ENV=production,RELEASE_SHA=$COMMIT_SHA,IMOB_SITE_PADRAO=casanova,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1
+      - --quiet
+
+  # 4. Promoção de tráfego 100% para a revisão mais recente
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - services
+      - update-traffic
+      - srguimaraes-prd
+      - --region=us-central1
+      - --to-latest
+      - --quiet
+
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:$COMMIT_SHA
+  - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:latest
+  - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:v1.0.0
+
+options:
+  logging: CLOUD_LOGGING_ONLY

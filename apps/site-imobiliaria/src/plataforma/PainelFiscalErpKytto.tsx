@@ -1476,7 +1476,7 @@ export default function PainelFiscalErpKytto({
                               style={{
                                 fontSize: 11,
                                 fontWeight: 800,
-                                background: isSt ? "#fef3c7" : isServico ? "#e0f2fe" : "#f1f5f9",
+                                background: isSt ? "#fef3c7" : isServico ? "#FFF7ED" : "#f1f5f9",
                                 color: isSt ? "#b45309" : isServico ? "#0369a1" : "#334155",
                                 padding: "2px 6px",
                                 borderRadius: 4,
@@ -1647,7 +1647,7 @@ export default function PainelFiscalErpKytto({
                   width: 36,
                   height: 36,
                   borderRadius: 8,
-                  background: "#e0f2fe",
+                  background: "#FFF7ED",
                   color: "#0369a1",
                   display: "flex",
                   alignItems: "center",
@@ -2356,7 +2356,7 @@ export default function PainelFiscalErpKytto({
                 IBS nas seguintes proporções constitucionais:
               </p>
               <div style={{ display: "flex", flexDirection: "column", gap: 10, marginTop: 14 }}>
-                <div style={{ background: "#f0f9ff", padding: "12px", borderRadius: 8, border: "1px solid #bae6fd" }}>
+                <div style={{ background: "#f0f9ff", padding: "12px", borderRadius: 8, border: "1px solid #FED7AA" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 700, color: "#0369a1" }}>
                     <span>Estado de Mato Grosso (SEFAZ-MT)</span>
                     <span>75,0% do IBS</span>
@@ -3069,7 +3069,7 @@ export default function PainelFiscalErpKytto({
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: "pointer",
-                  boxShadow: "0 4px 12px rgba(5, 150, 105, 0.25)",
+                  boxShadow: "0 4px 12px rgba(224, 83, 26, 0.25)",
                 }}
               >
                 <Plus size={16} /> Emitir Documento Fiscal

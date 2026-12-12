@@ -413,7 +413,7 @@ export default function PainelVistoriaLocacao() {
               alignItems: "center",
               gap: "6px",
               cursor: "pointer",
-              boxShadow: "0 2px 8px rgba(5, 150, 105, 0.3)",
+              boxShadow: "0 2px 8px rgba(224, 83, 26, 0.3)",
             }}
           >
             <CheckCircle2 size={16} />
@@ -499,7 +499,7 @@ export default function PainelVistoriaLocacao() {
               cursor: "pointer",
               background: tipoVistoria === "entrada" ? "#059669" : "transparent",
               color: tipoVistoria === "entrada" ? "#ffffff" : "#64748b",
-              boxShadow: tipoVistoria === "entrada" ? "0 2px 8px rgba(5,150,105,0.25)" : "none",
+              boxShadow: tipoVistoria === "entrada" ? "0 2px 8px rgba(224, 83, 26,0.25)" : "none",
               display: "flex",
               alignItems: "center",
               gap: "6px",
@@ -759,7 +759,7 @@ export default function PainelVistoriaLocacao() {
           <div
             style={{
               background: "#f0f9ff",
-              border: "1px solid #bae6fd",
+              border: "1px solid #FED7AA",
               borderRadius: "12px",
               padding: "16px",
             }}
@@ -1237,7 +1237,7 @@ export default function PainelVistoriaLocacao() {
             alignItems: "center",
             gap: "8px",
             cursor: "pointer",
-            boxShadow: "0 4px 14px rgba(5, 150, 105, 0.3)",
+            boxShadow: "0 4px 14px rgba(224, 83, 26, 0.3)",
           }}
         >
           <CheckCircle2 size={18} />

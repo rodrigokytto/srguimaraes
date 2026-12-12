@@ -221,7 +221,7 @@ export default function ModalCentralOrdensResolve({
                     {ordens.length} Registradas
                   </span>
                 </div>
-                <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#e0f2fe" }}>
+                <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#FFF7ED" }}>
                   Gestão integrada de atendimentos presenciais em Tangará da Serra (MT), automação de WhatsApp e
                   lembretes matinais
                 </p>
@@ -594,7 +594,7 @@ export default function ModalCentralOrdensResolve({
                                   ? "#dcfce7"
                                   : os.status === "em_execucao"
                                     ? "#fef9c3"
-                                    : "#e0f2fe",
+                                    : "#FFF7ED",
                               color:
                                 os.status === "concluido"
                                   ? "#166534"

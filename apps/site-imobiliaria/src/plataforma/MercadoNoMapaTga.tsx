@@ -490,7 +490,7 @@ export function MercadoNoMapaTga({ imoveis, concorrentes = [], bairroInicial = "
                 alignItems: "center",
                 gap: "6px",
                 textDecoration: "none",
-                boxShadow: "0 2px 6px rgba(5, 150, 105, 0.35)",
+                boxShadow: "0 2px 6px rgba(224, 83, 26, 0.35)",
                 border: "1px solid #059669",
               }}
             >

@@ -578,7 +578,7 @@ export function ParceriasImobiliarias() {
                 fontSize: "0.75rem",
                 padding: "3px 8px",
                 borderRadius: "12px",
-                backgroundColor: "#e0f2fe",
+                backgroundColor: "#FFF7ED",
                 color: "#0369a1",
                 fontWeight: 600,
               }}
@@ -683,7 +683,7 @@ export function ParceriasImobiliarias() {
             padding: "10px 16px",
             border: "none",
             borderBottom: aba === "rede" ? "3px solid #0f766e" : "3px solid transparent",
-            backgroundColor: aba === "rede" ? "#f0fdfa" : "transparent",
+            backgroundColor: aba === "rede" ? "#FFF7ED" : "transparent",
             color: aba === "rede" ? "#0f766e" : "#475569",
             fontWeight: 600,
             cursor: "pointer",

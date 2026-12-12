@@ -1926,7 +1926,7 @@ export default function LojaResolvePublica({
                                 style={{
                                   fontSize: "10px",
                                   fontWeight: 800,
-                                  background: "#e0f2fe",
+                                  background: "#FFF7ED",
                                   color: "#0369a1",
                                   padding: "2px 6px",
                                   borderRadius: "4px",
@@ -2479,7 +2479,7 @@ export default function LojaResolvePublica({
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                 <div
                   style={{
-                    background: "#e0f2fe",
+                    background: "#FFF7ED",
                     color: "#0369a1",
                     borderRadius: "8px",
                     padding: "8px",
@@ -2564,7 +2564,7 @@ export default function LojaResolvePublica({
                 marginBottom: 24,
                 padding: "12px 16px",
                 borderRadius: 10,
-                border: erroCatalogoErp ? "1px solid #fecaca" : "1px solid #bae6fd",
+                border: erroCatalogoErp ? "1px solid #fecaca" : "1px solid #FED7AA",
                 background: erroCatalogoErp ? "#fff1f2" : "#f0f9ff",
                 color: erroCatalogoErp ? "#9f1239" : "#075985",
                 fontSize: 13,
@@ -2721,7 +2721,7 @@ export default function LojaResolvePublica({
               <div
                 style={{
                   background: "#f0f9ff",
-                  border: "1px solid #bae6fd",
+                  border: "1px solid #FED7AA",
                   borderRadius: "14px",
                   padding: "16px 20px",
                   marginBottom: "28px",
@@ -2869,7 +2869,7 @@ export default function LojaResolvePublica({
                                   ? "#d1fae5"
                                   : srv.origemTipo === "sinapi_servico"
                                     ? "#ffedd5"
-                                    : "#e0f2fe",
+                                    : "#FFF7ED",
                             border:
                               srv.categoria === "outros"
                                 ? "1px solid #d8b4fe"
@@ -2877,7 +2877,7 @@ export default function LojaResolvePublica({
                                   ? "1px solid #a7f3d0"
                                   : srv.origemTipo === "sinapi_servico"
                                     ? "1px solid #fed7aa"
-                                    : "1px solid #bae6fd",
+                                    : "1px solid #FED7AA",
                             padding: "4px 10px",
                             borderRadius: "12px",
                           }}
@@ -4487,7 +4487,7 @@ export default function LojaResolvePublica({
                   <span style={{ color: "#ffffff" }}>Seja um Prestador Parceiro Homologado da Resolve Casa Nova</span>
                 </h2>
 
-                <p style={{ fontSize: "15px", color: "#e0f2fe", lineHeight: "1.6", margin: "0 0 24px" }}>
+                <p style={{ fontSize: "15px", color: "#FFF7ED", lineHeight: "1.6", margin: "0 0 24px" }}>
                   Você é eletricista, encanador, pedreiro, pintor, técnico de climatização ou montador? Venha prestar
                   serviços para a maior imobiliária e construtora de Tangará da Serra. Tenha fluxo contínuo de chamados,
                   receba repasses semanais pontuais via Pix e gerencie tudo pelo aplicativo de celular.
@@ -5412,7 +5412,7 @@ export default function LojaResolvePublica({
                     style={{
                       fontSize: "11px",
                       fontWeight: 800,
-                      color: infoCepBrasil ? (infoCepBrasil.atendidoPresencial ? "#059669" : "#b45309") : "#0080A9",
+                      color: infoCepBrasil ? (infoCepBrasil.atendidoPresencial ? "#059669" : "#b45309") : "#E0531A",
                       background: infoCepBrasil
                         ? infoCepBrasil.atendidoPresencial
                           ? "#ecfdf5"
@@ -5424,7 +5424,7 @@ export default function LojaResolvePublica({
                         ? infoCepBrasil.atendidoPresencial
                           ? "1px solid #a7f3d0"
                           : "1px solid #fde68a"
-                        : "1px solid #bae6fd",
+                        : "1px solid #FED7AA",
                     }}
                   >
                     {infoCepBrasil
@@ -5462,7 +5462,7 @@ export default function LojaResolvePublica({
                         gap: 6,
                       }}
                     >
-                      <MapPin size={15} color="#0080A9" />
+                      <MapPin size={15} color="#E0531A" />
                       <span>CEP do Imóvel (Qualquer lugar do Brasil ou MT) *</span>
                     </label>
                     <span style={{ fontSize: "11px", fontWeight: 600, color: "#64748b" }}>
@@ -5484,7 +5484,7 @@ export default function LojaResolvePublica({
                           width: "100%",
                           padding: "10px 12px",
                           borderRadius: "8px",
-                          border: cepValidoTga ? "2px solid #0080A9" : "2px solid #cbd5e1",
+                          border: cepValidoTga ? "2px solid #E0531A" : "2px solid #cbd5e1",
                           background: "#ffffff",
                           fontSize: "15px",
                           fontWeight: 700,
@@ -5501,7 +5501,7 @@ export default function LojaResolvePublica({
                       disabled={buscandoCep}
                       style={{
                         padding: "0 16px",
-                        background: "#0080A9",
+                        background: "#E0531A",
                         color: "#ffffff",
                         border: "none",
                         borderRadius: "8px",
@@ -5675,7 +5675,7 @@ export default function LojaResolvePublica({
                           }}
                           style={{
                             padding: "7px 12px",
-                            background: "#0080A9",
+                            background: "#E0531A",
                             color: "#ffffff",
                             border: "none",
                             borderRadius: 6,
@@ -5986,7 +5986,7 @@ export default function LojaResolvePublica({
                       style={{
                         padding: "12px 14px",
                         borderRadius: "10px",
-                        border: urgenciaAgendamento === "normal" ? "2px solid #0080A9" : "1px solid #cbd5e1",
+                        border: urgenciaAgendamento === "normal" ? "2px solid #E0531A" : "1px solid #cbd5e1",
                         background: urgenciaAgendamento === "normal" ? "#f0f9ff" : "#ffffff",
                         textAlign: "left",
                         cursor: "pointer",
@@ -5994,7 +5994,7 @@ export default function LojaResolvePublica({
                       }}
                     >
                       <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                        <Calendar size={16} color="#0080A9" />
+                        <Calendar size={16} color="#E0531A" />
                         <span style={{ fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>Agendamento Normal</span>
                       </div>
                       <p style={{ margin: 0, fontSize: "11px", color: "#64748b", lineHeight: 1.3 }}>

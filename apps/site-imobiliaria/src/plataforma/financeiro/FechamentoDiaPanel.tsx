@@ -288,8 +288,8 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
           <title>Termo de Fechamento Diário · Gama Negócios Imobiliários</title>
           <style>
             body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; padding: 30px; color: #1e293b; line-height: 1.5; font-size: 13px; }
-            .cabecalho { border-bottom: 2px solid #0080A9; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
-            .titulo { font-size: 20px; font-weight: 800; color: #0080A9; margin: 0; }
+            .cabecalho { border-bottom: 2px solid #E0531A; padding-bottom: 15px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; }
+            .titulo { font-size: 20px; font-weight: 800; color: #E0531A; margin: 0; }
             .protocolo { font-size: 13px; font-weight: 700; color: #64748b; }
             .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
             .card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 12px; }
@@ -621,7 +621,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                 fontSize: 13,
                 fontWeight: 800,
                 cursor: "pointer",
-                boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                boxShadow: "0 2px 6px rgba(224, 83, 26,0.25)",
               }}
             >
               <Lock size={16} /> Fechar Caixa do Dia
@@ -1340,7 +1340,7 @@ export default function FechamentoDiaPanel({ lancamentos = [], toast, onMudou, o
                     fontWeight: 800,
                     fontSize: 13,
                     cursor: "pointer",
-                    boxShadow: "0 2px 6px rgba(5,150,105,0.25)",
+                    boxShadow: "0 2px 6px rgba(224, 83, 26,0.25)",
                   }}
                 >
                   ✓ Aplicar Contagem ao Caixa

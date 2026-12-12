@@ -560,7 +560,7 @@ export const PainelPacoteContadorErpKytto: React.FC<PainelPacoteContadorProps> =
                           textTransform: "uppercase",
                           background:
                             arq.tipo === "sped"
-                              ? "#e0f2fe"
+                              ? "#FFF7ED"
                               : arq.tipo === "csv"
                                 ? "#dcfce7"
                                 : arq.tipo === "xml"

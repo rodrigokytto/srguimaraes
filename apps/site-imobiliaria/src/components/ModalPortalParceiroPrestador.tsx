@@ -645,7 +645,7 @@ export default function ModalPortalParceiroPrestador({
                   {sessao?.tipo === "admin" ? "Coordenação Admin" : "Tangará da Serra · MT"}
                 </span>
               </div>
-              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#e0f2fe" }}>
+              <p style={{ margin: "3px 0 0", fontSize: "12px", color: "#FFF7ED" }}>
                 Gestão integrada de Ordens de Serviço (OS), Faturamento a Receber, Débito de Peças e Agenda Completa
               </p>
             </div>
@@ -901,7 +901,7 @@ export default function ModalPortalParceiroPrestador({
                     onClick={() => handleEntrarAtalho("65999881122", "Marcos Vinicius")}
                     style={{
                       background: "#f0f9ff",
-                      border: "1px solid #bae6fd",
+                      border: "1px solid #FED7AA",
                       padding: "8px 12px",
                       borderRadius: "8px",
                       textAlign: "left",
@@ -1235,7 +1235,7 @@ export default function ModalPortalParceiroPrestador({
                                   item.status === "concluido"
                                     ? "#dcfce7"
                                     : item.status === "em_execucao"
-                                      ? "#e0f2fe"
+                                      ? "#FFF7ED"
                                       : item.status === "a_caminho"
                                         ? "#fef3c7"
                                         : "#f1f5f9",
@@ -1432,7 +1432,7 @@ export default function ModalPortalParceiroPrestador({
                     <span
                       key={esp}
                       style={{
-                        background: "#e0f2fe",
+                        background: "#FFF7ED",
                         color: "#0369a1",
                         fontSize: "11px",
                         fontWeight: 700,
@@ -1650,7 +1650,7 @@ export default function ModalPortalParceiroPrestador({
                 onClick={() => setModalDrilldownFinanceiro("saldo")}
                 onKeyDown={(e) => e.key === "Enter" && setModalDrilldownFinanceiro("saldo")}
                 style={{
-                  background: "linear-gradient(135deg, #f0f9ff 0%, #e0f2fe 100%)",
+                  background: "linear-gradient(135deg, #f0f9ff 0%, #FFF7ED 100%)",
                   border: "1.5px solid #7dd3fc",
                   borderRadius: "12px",
                   padding: "10px 16px",
@@ -2101,7 +2101,7 @@ export default function ModalPortalParceiroPrestador({
                                         ? "#fef3c7"
                                         : os.status === "aguardando_pecas"
                                           ? "#ffedd5"
-                                          : "#e0f2fe",
+                                          : "#FFF7ED",
                                   color:
                                     os.status === "concluida"
                                       ? "#166534"
@@ -2255,9 +2255,9 @@ export default function ModalPortalParceiroPrestador({
                                     )
                                   }
                                   style={{
-                                    background: "#e0f2fe",
+                                    background: "#FFF7ED",
                                     color: "#0369a1",
-                                    border: "1px solid #bae6fd",
+                                    border: "1px solid #FED7AA",
                                     padding: "6px 10px",
                                     borderRadius: "6px",
                                     fontSize: "12px",
@@ -3137,7 +3137,7 @@ export default function ModalPortalParceiroPrestador({
                             fontWeight: 700,
                             border: "1px solid",
                             borderColor: filtroPeriodoRapido === p.id ? "#0284c7" : "#cbd5e1",
-                            background: filtroPeriodoRapido === p.id ? "#e0f2fe" : "#ffffff",
+                            background: filtroPeriodoRapido === p.id ? "#FFF7ED" : "#ffffff",
                             color: filtroPeriodoRapido === p.id ? "#0369a1" : "#475569",
                             cursor: "pointer",
                           }}
@@ -3366,7 +3366,7 @@ export default function ModalPortalParceiroPrestador({
                               <td style={{ padding: "12px 14px", textAlign: "center" }}>
                                 <span
                                   style={{
-                                    background: "#e0f2fe",
+                                    background: "#FFF7ED",
                                     color: "#0369a1",
                                     padding: "2px 6px",
                                     borderRadius: "4px",
@@ -3646,7 +3646,7 @@ export default function ModalPortalParceiroPrestador({
                           </span>
                           <span
                             style={{
-                              background: "#e0f2fe",
+                              background: "#FFF7ED",
                               color: "#0369a1",
                               fontSize: "11px",
                               fontWeight: 700,
