@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 600" width="100%" height="100%">
+  <defs>
+    <style>
+      .title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 26px; font-weight: 800; fill: #0F2036; }
+      .subtitle { font-family: 'Inter', Arial, sans-serif; font-size: 14px; fill: #64748B; letter-spacing: 2px; }
+      .swatch-title { font-family: 'Plus Jakarta Sans', Arial, sans-serif; font-size: 16px; font-weight: 700; }
+      .swatch-code { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+      .swatch-desc { font-family: 'Inter', Arial, sans-serif; font-size: 11px; }
+    </style>
+  </defs>
+
+  <!-- Fundo -->
+  <rect width="1100" height="600" rx="16" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="2" />
+
+  <!-- Cabeçalho -->
+  <text x="60" y="65" class="title">GUIMARÃES CONSTRUTORA • PALETA CROMÁTICA OFICIAL</text>
+  <text x="60" y="95" class="subtitle">ESPECIFICAÇÃO DE CORES PRIMÁRIAS, COMPLEMENTARES E NEUTROS ARQUITETÔNICOS</text>
+  <line x1="60" y1="115" x2="1040" y2="115" stroke="#CBD5E1" stroke-width="1.5" />
+
+  <!-- 1. Azul Noturno Imperial -->
+  <g transform="translate(60, 140)">
+    <rect width="175" height="220" rx="12" fill="#0F2036" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <text x="12" y="260" class="swatch-title" fill="#0F2036">Azul Noturno</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Primária Institucional</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #0F2036</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 15, 32, 54</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 72, 41, 0, 79</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 533 C</text>
+    <text x="12" y="392" class="swatch-desc" fill="#059669">✓ WCAG AAA (14.2:1)</text>
+  </g>
+
+  <!-- 2. Terracota Mineral -->
+  <g transform="translate(255, 140)">
+    <rect width="175" height="220" rx="12" fill="#B85828" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <text x="12" y="260" class="swatch-title" fill="#B85828">Terracota Mineral</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Secundária de Destaque</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #B85828</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 184, 88, 40</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 52, 78, 28</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 7586 C</text>
+    <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Alvenaria &amp; Terra</text>
+  </g>
+
+  <!-- 3. Dourado Champagne -->
+  <g transform="translate(450, 140)">
+    <rect width="175" height="220" rx="12" fill="#C5A059" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <text x="12" y="260" class="swatch-title" fill="#8F702E">Ocre Champagne</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Acento Nobre &amp; Detalhes</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #C5A059</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 197, 160, 89</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 19, 55, 23</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 4515 C</text>
+    <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Requinte &amp; Valor</text>
+  </g>
+
+  <!-- 4. Grafite Titânio -->
+  <g transform="translate(645, 140)">
+    <rect width="175" height="220" rx="12" fill="#2B2F38" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <text x="12" y="260" class="swatch-title" fill="#2B2F38">Grafite Titânio</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Aço &amp; Estrutura Metálica</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #2B2F38</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 43, 47, 56</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 23, 16, 0, 78</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 432 C</text>
+    <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Alta Sobriedade</text>
+  </g>
+
+  <!-- 5. Concreto Claro Névoa -->
+  <g transform="translate(840, 140)">
+    <rect width="175" height="220" rx="12" fill="#EAECEF" stroke="#CBD5E1" stroke-width="1" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.05))" />
+    <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
+    <text x="12" y="260" class="swatch-title" fill="#475569">Concreto Névoa</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Superfície Neutra &amp; Fundo</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #EAECEF</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 234, 236, 239</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 2, 1, 0, 6</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: Cool Gray 1 C</text>
+    <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Equilíbrio Arquitetônico</text>
+  </g>
+</svg>
