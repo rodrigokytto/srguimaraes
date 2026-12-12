@@ -117,6 +117,7 @@ import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
   configurarRepositorioKyttoIaDetalhamento,
+  cotarProjetoEm34LocaisAsync,
   executarDetalhamentoCotacaoKyttoIa,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
@@ -2909,10 +2910,32 @@ Gere um parecer executivo de alto nível profissional contendo:
             ufDestino: z.string().optional(),
             distanciaKmHubTangara: z.number().nonnegative().optional(),
             areaConstruidaM2: z.number().positive().optional(),
-            padraoConstrucao: z.enum(["economico", "padrao", "premium"]).optional(),
+            areaTerrenoM2: z.number().positive().optional(),
+            padraoConstrucao: z.enum(["economico", "padrao", "premium", "comercial"]).optional(),
+            tipoImovel: z.string().optional(),
             numeroPavimentos: z.number().int().positive().optional(),
             formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
             nomeArquivoOrigem: z.string().optional(),
+            arquivosAnexos: z
+              .array(
+                z.object({
+                  id: z.string(),
+                  nomeArquivo: z.string(),
+                  tipoDisciplina: z.enum([
+                    "ARQUITETONICO",
+                    "ESTRUTURAL",
+                    "HIDRAULICO",
+                    "ELETRICO",
+                    "MEMORIAL_DESCRITIVO",
+                    "OUTRO",
+                  ]),
+                  tamanhoBytes: z.number(),
+                  formato: z.string(),
+                  dataUpload: z.string(),
+                  resumoExtracao: z.string().optional(),
+                }),
+              )
+              .optional(),
             conteudoArquivoTexto: z.string().max(2_000_000).optional(),
             tamanhoBytes: z.number().nonnegative().optional(),
             responsavelTecnico: z.string().optional(),
@@ -2943,7 +2966,7 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(
           z.object({
             projetoId: z.string(),
-            novoPadrao: z.enum(["economico", "padrao", "premium"]),
+            novoPadrao: z.enum(["economico", "padrao", "premium", "comercial"]),
           }),
         )
         .mutation(async ({ ctx, input }) => {
@@ -2963,6 +2986,18 @@ Gere um parecer executivo de alto nível profissional contendo:
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return gerarRequisicoesComprasDeProjetoKyttoIa(ctx.tenantId, e.id, input.projetoId, input.itensIds);
+        }),
+      cotarEm34Locais: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            projetoId: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const p = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado." });
+          return cotarProjetoEm34LocaisAsync(p);
         }),
     }),
   });

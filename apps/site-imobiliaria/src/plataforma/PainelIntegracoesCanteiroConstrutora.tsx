@@ -332,7 +332,7 @@ export default function PainelIntegracoesCanteiroConstrutora({
           </div>
           <h2>Integrações da Construtora & Sincronização Sistêmica</h2>
           <p>
-            Barramento de eventos internos conectando em tempo real <strong>Construtora (Casa Nova)</strong>,{" "}
+            Barramento de eventos internos conectando em tempo real <strong>Guimarães Construtora & Engenharia</strong>,{" "}
             <strong>Nossa Gente (RH & Engenharia)</strong> e <strong>Ultra (Logística & Almoxarifado)</strong> com
             governança SEFAZ-MT, CREA-MT, INMET e ABNT.
           </p>
@@ -605,7 +605,7 @@ export default function PainelIntegracoesCanteiroConstrutora({
               <label>Sistema Participante:</label>
               <select value={filtroSistema} onChange={(e) => setFiltroSistema(e.target.value)}>
                 <option value="todos">Todos os Subsistemas</option>
-                <option value="construtora">Construtora (Casa Nova)</option>
+                <option value="construtora">Guimarães Construtora & Engenharia</option>
                 <option value="nossagente">Nossa Gente (RH & Engenharia)</option>
                 <option value="ultra">Ultra (Logística & Canteiro)</option>
               </select>
@@ -1180,7 +1180,7 @@ export default function PainelIntegracoesCanteiroConstrutora({
                 <div className="filtro-campo">
                   <label>Origem:</label>
                   <select value={formOrigem} onChange={(e) => setFormOrigem(e.target.value as any)}>
-                    <option value="nossacasa_construtora">Construtora (Casa Nova)</option>
+                    <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
                     <option value="nossagente_rh">Nossa Gente (RH)</option>
                     <option value="ultra_operacoes">Ultra (Operações)</option>
                   </select>
@@ -1190,7 +1190,7 @@ export default function PainelIntegracoesCanteiroConstrutora({
                   <select value={formDestino} onChange={(e) => setFormDestino(e.target.value as any)}>
                     <option value="ultra_operacoes">Ultra (Operações)</option>
                     <option value="nossagente_rh">Nossa Gente (RH)</option>
-                    <option value="nossacasa_construtora">Construtora (Casa Nova)</option>
+                    <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
                     <option value="todos">Todos os Subsistemas</option>
                   </select>
                 </div>

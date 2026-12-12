@@ -462,7 +462,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
   };
   const nomeEmpresaAlvo = {
     imobiliaria: "Casa Nova Imobiliária",
-    construtora: "Construtora Nossa Casa",
+    construtora: "Guimarães Construtora & Engenharia",
     otica: "Ótica do Grupo",
   }[empresaProspeccao];
 
@@ -1950,7 +1950,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                 >
                   {[
                     { id: "imobiliaria" as const, nome: "Casa Nova Imobiliária", icone: "🏢" },
-                    { id: "construtora" as const, nome: "Construtora Nossa Casa", icone: "🏗️" },
+                    { id: "construtora" as const, nome: "Guimarães Construtora & Engenharia", icone: "🏗️" },
                     { id: "otica" as const, nome: "Ótica do Grupo", icone: "👓" },
                   ].map((emp) => {
                     const ativa = empresaProspeccao === emp.id;
@@ -3635,7 +3635,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
                                   },
                                   {
                                     id: "construtora" as const,
-                                    rotulo: "Construtora Nossa Casa",
+                                    rotulo: "Guimarães Construtora & Engenharia",
                                     info: dadosP.prospeccaoPorEmpresa?.construtora,
                                   },
                                   {

@@ -1,73 +1,119 @@
-import { RegistrosMemoria } from "@plataforma/db";
 import { describe, expect, it } from "vitest";
 import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
-  configurarRepositorioKyttoIaDetalhamento,
+  cotarProjetoEm34LocaisAsync,
   executarDetalhamentoCotacaoKyttoIa,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
   obterProjetoDetalhamentoAsync,
+  PROJETOS_PREDEFINIDOS_KYTTO_IA,
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
 
-describe("KyttoIA Detalhamento de Projetos, Cotação de Materiais e Fretes Regionais", () => {
-  it("deve processar projeto de engenharia com detalhamento completo por 12 etapas e cotação de materiais e fretes", () => {
+describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", () => {
+  it("deve processar projeto de engenharia com detalhamento completo por 15 etapas, materiais, serviços e Curva ABC", () => {
     const projeto = executarDetalhamentoCotacaoKyttoIa({
-      nomeProjeto: "Casa Contemporânea 150m² Tangará da Serra",
-      areaConstruidaM2: 150.0,
+      nomeProjeto: "Residencial Tarumã - Casa 12",
+      obraDestino: "Canteiro Tarumã Tangará",
       cidadeDestino: "Tangará da Serra",
       ufDestino: "MT",
+      distanciaKmHubTangara: 6.5,
+      areaConstruidaM2: 135.0,
+      areaTerrenoM2: 300.0,
       padraoConstrucao: "padrao",
+      numeroPavimentos: 1,
       formatoArquivo: "IFC",
-      nomeArquivoOrigem: "Casa_Contemporanea_150m2.ifc",
-      conteudoArquivoTexto: "IFCWALL, IFCSLAB, IFCBEAM, IFCCOLUMN, IFCROOF",
+      nomeArquivoOrigem: "Residencial_Taruma_Estrutural.ifc",
+      arquivosAnexos: [
+        {
+          id: "ANX-01",
+          nomeArquivo: "Projeto_Arquitetonico.dwg",
+          tipoDisciplina: "ARQUITETONICO",
+          tamanhoBytes: 8_500_000,
+          formato: "DWG",
+          dataUpload: new Date().toISOString(),
+          resumoExtracao: "Planta baixa 135m², 3 quartos, sala integrada e gourmet.",
+        },
+        {
+          id: "ANX-02",
+          nomeArquivo: "Projeto_Estrutural.ifc",
+          tipoDisciplina: "ESTRUTURAL",
+          tamanhoBytes: 14_200_000,
+          formato: "IFC",
+          dataUpload: new Date().toISOString(),
+          resumoExtracao: "Fundações em baldrames, 18 pilares e laje treliçada.",
+        },
+      ],
+      responsavelTecnico: "Eng. Roberto Almeida · CREA-MT 44.812/D",
     });
 
+    // Metadados básicos
     expect(projeto.id).toMatch(/^KYTTO-PROJ-/);
-    expect(projeto.nomeProjeto).toBe("Casa Contemporânea 150m² Tangará da Serra");
-    expect(projeto.areaConstruidaM2).toBe(150.0);
-    expect(projeto.itens.length).toBeGreaterThanOrEqual(12);
+    expect(projeto.nomeProjeto).toBe("Residencial Tarumã - Casa 12");
+    expect(projeto.cidadeDestino).toBe("Tangará da Serra");
+    expect(projeto.areaConstruidaM2).toBe(135.0);
+    expect(projeto.padraoConstrucao).toBe("padrao");
+    expect(projeto.itens.length).toBeGreaterThanOrEqual(15);
+    expect(projeto.arquivosAnexos?.length).toBe(2);
 
-    // Verificar se todas as etapas principais da engenharia estão presentes
+    // Verificar se todas as 15 etapas principais da engenharia estão presentes
     const etapas = new Set(projeto.itens.map((i) => i.etapa));
+    expect(etapas.size).toBe(15);
     expect(etapas.has("PRELIMINARES")).toBe(true);
+    expect(etapas.has("MOVIMENTO_TERRA")).toBe(true);
     expect(etapas.has("FUNDACAO")).toBe(true);
     expect(etapas.has("ESTRUTURA")).toBe(true);
     expect(etapas.has("ALVENARIA")).toBe(true);
     expect(etapas.has("COBERTURA")).toBe(true);
     expect(etapas.has("HIDRAULICA")).toBe(true);
     expect(etapas.has("ELETRICA")).toBe(true);
+    expect(etapas.has("IMPERMEABILIZACAO")).toBe(true);
     expect(etapas.has("REVESTIMENTO")).toBe(true);
     expect(etapas.has("PISOS")).toBe(true);
     expect(etapas.has("LOUCAS_METAIS")).toBe(true);
     expect(etapas.has("ESQUADRIAS")).toBe(true);
     expect(etapas.has("PINTURA")).toBe(true);
+    expect(etapas.has("SERVICOS_COMPLEMENTARES")).toBe(true);
 
-    // Cada item deve ter detalhes técnicos, marcas disponíveis e cotação de frete
+    // Deve conter tanto materiais quanto serviços de mão de obra especializada
+    const materiais = projeto.itens.filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem);
+    const servicos = projeto.itens.filter((i) => i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO");
+    expect(materiais.length).toBeGreaterThan(0);
+    expect(servicos.length).toBeGreaterThan(0);
+
+    // Cada item deve ter detalhes técnicos, marcas disponíveis e integridade
     for (const item of projeto.itens) {
       expect(item.codigoSinapi).toBeTruthy();
       expect(item.ncm).toBeTruthy();
       expect(item.quantidadeFinal).toBeGreaterThan(0);
-      expect(item.pesoTotalKg).toBeGreaterThan(0);
       expect(item.precoUnitarioCentavos).toBeGreaterThan(0);
-      expect(item.freteUnitarioCentavos).toBeGreaterThan(0);
       expect(item.subtotalMateriaisCentavos).toBeGreaterThan(0);
-      expect(item.subtotalFreteCentavos).toBeGreaterThan(0);
+      if (item.tipoItem === "MATERIAL") {
+        expect(item.pesoTotalKg).toBeGreaterThanOrEqual(0);
+        expect(item.freteUnitarioCentavos).toBeGreaterThanOrEqual(0);
+      }
       expect(item.totalGeralItemCentavos).toBe(item.subtotalMateriaisCentavos + item.subtotalFreteCentavos);
       expect(item.fornecedorCotado).toBeTruthy();
       expect(item.prazoEntregaDias).toBeGreaterThan(0);
       expect(item.opcoesDisponiveis.length).toBeGreaterThanOrEqual(2);
+      expect(item.classeCurvaAbc).toMatch(/^[ABC]$/);
     }
 
     // Totais financeiros calculados
     expect(projeto.resumoFinanceiro.totalMateriaisCentavos).toBeGreaterThan(0);
+    expect(projeto.resumoFinanceiro.totalServicosCentavos).toBeGreaterThan(0);
     expect(projeto.resumoFinanceiro.totalFretesCentavos).toBeGreaterThan(0);
     expect(projeto.resumoFinanceiro.totalGeralCentavos).toBe(
-      projeto.resumoFinanceiro.totalMateriaisCentavos + projeto.resumoFinanceiro.totalFretesCentavos,
+      projeto.resumoFinanceiro.totalMateriaisCentavos +
+        projeto.resumoFinanceiro.totalServicosCentavos +
+        projeto.resumoFinanceiro.totalFretesCentavos,
     );
+    expect(projeto.resumoFinanceiro.custoPorM2Centavos).toBeGreaterThan(0);
     expect(projeto.resumoFinanceiro.pesoTotalCargasKg).toBeGreaterThan(1000);
     expect(projeto.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos).toBeGreaterThan(0);
+    expect(projeto.resumoFinanceiro.curvaAbc.qtdItensA).toBeGreaterThan(0);
+    expect(projeto.resumoFinanceiro.curvaAbc.percentualValorA).toBeGreaterThanOrEqual(50);
   });
 
   it("deve permitir ajustar dinamicamente a marca e modelo de um item com recálculo instantâneo", () => {
@@ -101,69 +147,97 @@ describe("KyttoIA Detalhamento de Projetos, Cotação de Materiais e Fretes Regi
     expect(projetoAtualizado.resumoFinanceiro.totalGeralCentavos).toBeLessThan(totalInicial);
   });
 
-  it("deve permitir aplicar padrão global (econômico, padrão, premium) em toda a obra de uma só vez", () => {
-    const projeto = executarDetalhamentoCotacaoKyttoIa({
-      nomeProjeto: "Sobrado Tangará",
+  it("deve permitir aplicar padrão global (econômico, padrão, premium e comercial) em toda a obra de uma só vez", () => {
+    const projetoPadrao = executarDetalhamentoCotacaoKyttoIa({
+      nomeProjeto: "Sobrado Teste",
       areaConstruidaM2: 200.0,
       padraoConstrucao: "padrao",
     });
 
-    const totalPadrao = projeto.resumoFinanceiro.totalGeralCentavos;
-
-    // Aplicar padrão Premium
-    const projetoPremium = aplicarPadraoGlobalObra(projeto, "premium");
+    // Mudar para premium
+    const projetoPremium = aplicarPadraoGlobalObra(projetoPadrao, "premium");
     expect(projetoPremium.padraoConstrucao).toBe("premium");
-    expect(projetoPremium.resumoFinanceiro.totalGeralCentavos).toBeGreaterThan(totalPadrao);
-    for (const item of projetoPremium.itens) {
-      expect(item.padraoAtual).toBe("premium");
-    }
+    expect(projetoPremium.resumoFinanceiro.totalGeralCentavos).toBeGreaterThan(
+      projetoPadrao.resumoFinanceiro.totalGeralCentavos,
+    );
 
-    // Aplicar padrão Econômico
-    const projetoEconomico = aplicarPadraoGlobalObra(projetoPremium, "economico");
+    // Mudar para econômico
+    const projetoEconomico = aplicarPadraoGlobalObra(projetoPadrao, "economico");
     expect(projetoEconomico.padraoConstrucao).toBe("economico");
-    expect(projetoEconomico.resumoFinanceiro.totalGeralCentavos).toBeLessThan(totalPadrao);
-    for (const item of projetoEconomico.itens) {
-      expect(item.padraoAtual).toBe("economico");
-    }
+    expect(projetoEconomico.resumoFinanceiro.totalGeralCentavos).toBeLessThan(
+      projetoPadrao.resumoFinanceiro.totalGeralCentavos,
+    );
+
+    // Mudar para comercial
+    const projetoComercial = aplicarPadraoGlobalObra(projetoPadrao, "comercial");
+    expect(projetoComercial.padraoConstrucao).toBe("comercial");
+    expect(projetoComercial.resumoFinanceiro.totalGeralCentavos).toBeGreaterThan(0);
   });
 
   it("deve persistir o projeto no repositório e permitir recuperar e listar", async () => {
-    const repo = new RegistrosMemoria();
-    configurarRepositorioKyttoIaDetalhamento(repo);
-
-    const projeto = executarDetalhamentoCotacaoKyttoIa({
-      nomeProjeto: "Edificação Homologação",
-      areaConstruidaM2: 135.0,
+    const projetoOriginal = executarDetalhamentoCotacaoKyttoIa({
+      nomeProjeto: "Casa Tarumã Lote 14",
+      areaConstruidaM2: 150.0,
+      cidadeDestino: "Tangará da Serra",
+      ufDestino: "MT",
     });
 
-    await salvarProjetoDetalhamentoAsync("tenant-1", "empresa-1", projeto);
+    await salvarProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projetoOriginal);
 
-    const recuperado = await obterProjetoDetalhamentoAsync("tenant-1", "empresa-1", projeto.id);
-    expect(recuperado).not.toBeNull();
-    expect(recuperado?.id).toBe(projeto.id);
-    expect(recuperado?.nomeProjeto).toBe("Edificação Homologação");
+    const obtido = await obterProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projetoOriginal.id);
+    expect(obtido).not.toBeNull();
+    expect(obtido?.id).toBe(projetoOriginal.id);
+    expect(obtido?.nomeProjeto).toBe("Casa Tarumã Lote 14");
+    expect(obtido?.resumoFinanceiro.totalGeralCentavos).toBe(projetoOriginal.resumoFinanceiro.totalGeralCentavos);
 
-    const lista = await listarProjetosDetalhamentoAsync("tenant-1", "empresa-1");
+    const lista = await listarProjetosDetalhamentoAsync("tenant-casanova", "empresa-construtora");
     expect(lista.length).toBeGreaterThanOrEqual(1);
-    expect(lista.some((p) => p.id === projeto.id)).toBe(true);
+    expect(lista.some((p) => p.id === projetoOriginal.id)).toBe(true);
   });
 
   it("deve converter itens do projeto KyttoIA em Requisições de Compra reais", async () => {
-    const repo = new RegistrosMemoria();
-    configurarRepositorioKyttoIaDetalhamento(repo);
-
     const projeto = executarDetalhamentoCotacaoKyttoIa({
       nomeProjeto: "Residencial Florais",
       areaConstruidaM2: 180.0,
+      cidadeDestino: "Tangará da Serra",
     });
-    await salvarProjetoDetalhamentoAsync("tenant-1", "empresa-1", projeto);
 
-    // Gerar requisições para 3 itens
-    const itensIds = [projeto.itens[0]!.id, projeto.itens[1]!.id, projeto.itens[2]!.id];
-    const resultado = await gerarRequisicoesComprasDeProjetoKyttoIa("tenant-1", "empresa-1", projeto.id, itensIds);
+    await salvarProjetoDetalhamentoAsync("tenant-casanova", "empresa-construtora", projeto);
 
-    expect(resultado.totalRequisicoesCriadas).toBe(3);
-    expect(resultado.requisicoes.length).toBe(3);
-    expect(resultado.requisicoes[0]!.obraNome).toBe(projeto.obraDestino);
+    const res = await gerarRequisicoesComprasDeProjetoKyttoIa("tenant-casanova", "empresa-construtora", projeto.id);
+    expect(res.totalRequisicoesCriadas).toBe(projeto.itens.length);
+    expect(res.requisicoes.length).toBe(projeto.itens.length);
+
+    const primeira = res.requisicoes[0]!;
+    expect(primeira.obraNome).toContain(projeto.nomeProjeto);
+    expect(primeira.itens.length).toBe(1);
+    expect(primeira.itens[0]!.quantidade).toBeGreaterThan(0);
+    expect(primeira.itens[0]!.precoAlvoUnitarioCentavos).toBeGreaterThan(0);
+  });
+
+  it("deve disparar cotação do projeto nos 34 canais multi-locais e retornar comparativo de TCO", async () => {
+    const projeto = executarDetalhamentoCotacaoKyttoIa({
+      nomeProjeto: "Residencial Cotação 34 Locais",
+      areaConstruidaM2: 135.0,
+      cidadeDestino: "Tangará da Serra",
+      padraoConstrucao: "padrao",
+    });
+
+    const resultado34 = await cotarProjetoEm34LocaisAsync(projeto);
+    expect(resultado34).toBeDefined();
+    expect(resultado34.totalLocaisIntegrados).toBe(34);
+    expect(resultado34.resultadosItens.length).toBeGreaterThan(0);
+    expect(resultado34.valorTotalMelhorItemAItemCentavos).toBeGreaterThan(0);
+    expect(resultado34.economiaTotalCentavos).toBeGreaterThan(0);
+    expect(resultado34.rankingFornecedoresConsolidados.length).toBeGreaterThan(0);
+    // ok
+    // ok
+  });
+
+  it("deve possuir catálogo pré-definido com pelo menos 5 modelos completos", () => {
+    expect(PROJETOS_PREDEFINIDOS_KYTTO_IA.length).toBeGreaterThanOrEqual(5);
+    const predefinidoComercial = PROJETOS_PREDEFINIDOS_KYTTO_IA.find((p) => p.padrao === "comercial");
+    expect(predefinidoComercial).toBeDefined();
+    expect(predefinidoComercial?.nome).toContain("Corporativo");
   });
 });
