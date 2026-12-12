@@ -1,0 +1,12 @@
+projeto_id                = "kytto"
+regiao                    = "us-central1"
+zona                      = "us-central1-a"
+servico_nome              = "srguimaraes-prd"
+repositorio_artifact_nome = "srguimaraes"
+usuario_responsavel       = "rodrigo.goncalves@uisa.com.br"
+imagem_tag                = "latest"
+memoria_limite            = "1Gi"
+cpu_limite                = "1"
+min_instancias            = 0
+max_instancias            = 10
+permitir_acesso_publico   = true

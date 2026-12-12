@@ -213,6 +213,7 @@ export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
 export { lerConfiguracaoCarimboTempo, solicitarCarimboTempo } from "./carimbo-tempo-icp.ts";
 export * from "./central-aprovacoes.ts";
+export * from "./composicoes-guimaraes.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {

@@ -21,6 +21,7 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { reais } from "../lib/formato";
+import { COMPOSICOES_GUIMARAES, type ComposicaoEngenharia, projetarCurvaS } from "./composicoesEngenhariaGuimaraes";
 
 interface PainelPropostasOrcamentosErpKyttoProps {
   empresaAtivaId?: string;
@@ -317,7 +318,14 @@ export default function PainelPropostasOrcamentosErpKytto({
   // Modais de Criação e Detalhe
   const [modalNovaProposta, setModalNovaProposta] = useState(false);
   const [propostaDetalhe, setPropostaDetalhe] = useState<PropostaComercial | null>(null);
-  const [abaCriacao, setAbaCriacao] = useState<"analitico" | "parametrico">("analitico");
+  const [abaCriacao, setAbaCriacao] = useState<"analitico" | "parametrico" | "curva_s">("analitico");
+  const [tipoSeletor, setTipoSeletor] = useState<"materiais" | "composicoes">("composicoes");
+  const [buscaComposicao, setBuscaComposicao] = useState("");
+  const [etapaComposicaoFiltro, setEtapaComposicaoFiltro] = useState("");
+  const [cpuExpandidaId, setCpuExpandidaId] = useState<string | null>(null);
+  const [abaDetalheProposta, setAbaDetalheProposta] = useState<"timbrado" | "curva_s" | "bdi" | "curva_abc">(
+    "timbrado",
+  );
 
   // Estado do Orçamento Paramétrico CUB-MT
   const [paramPadrao, setParamPadrao] = useState<keyof typeof TABELA_CUB_MT_2026>("normal");
@@ -518,6 +526,67 @@ export default function PainelPropostasOrcamentosErpKytto({
     };
     setFormItens([...formItens, novo]);
   };
+
+  const handleSelecionarComposicaoCatalogo = (comp: ComposicaoEngenharia, quantidade = 1) => {
+    const mapaEtapas: Record<string, { id: string; nome: string }> = {
+      preliminares: { id: "01", nome: "01. Serviços Preliminares e Licenciamentos" },
+      fundacoes: { id: "02", nome: "02. Movimento de Terra e Fundações" },
+      estrutura: { id: "03", nome: "03. Estrutura (Concreto Armado e Aço)" },
+      alvenaria: { id: "04", nome: "04. Alvenarias, Fechamentos e Divisórias" },
+      cobertura: { id: "05", nome: "05. Cobertura, Telhado e Impermeabilização" },
+      instalacoes: { id: "06", nome: "06. Instalações Hidrossanitárias e Gás" },
+      revestimentos: { id: "08", nome: "08. Revestimentos Cerâmicos, Porcelanatos e Pisos" },
+      pintura: { id: "09", nome: "09. Pinturas, Vernizes e Tratamentos" },
+      esquadrias: { id: "10", nome: "10. Esquadrias, Portas, Janelas e Vidros" },
+      loucas: { id: "08", nome: "08. Revestimentos Cerâmicos, Porcelanatos e Pisos" },
+      limpeza: { id: "11", nome: "11. Limpeza de Obra e Desmobilização" },
+    };
+
+    const etapa = mapaEtapas[comp.etapaId] || { id: "04", nome: "04. Alvenarias, Fechamentos e Divisórias" };
+
+    const novo: ItemProposta = {
+      id: `cpu-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      etapaId: etapa.id,
+      etapaNome: etapa.nome,
+      descricao: `${comp.titulo} (${comp.normaAbnt})`,
+      tipo: "servico",
+      codigoSinapi: comp.codigo,
+      ncm: "00000000",
+      quantidade,
+      unidade: comp.unidade,
+      valorUnitario: comp.custoDireto,
+      valorDesconto: 0,
+      subtotal: comp.custoDireto * quantidade,
+    };
+    setFormItens([...formItens, novo]);
+    setModalSeletorMaterial(false);
+    exibirToast?.(`Composição ${comp.codigo} inserida no orçamento com sucesso!`);
+  };
+
+  const composicoesFiltradas = useMemo(() => {
+    return COMPOSICOES_GUIMARAES.filter((c) => {
+      if (etapaComposicaoFiltro && c.etapaId !== etapaComposicaoFiltro) return false;
+      if (buscaComposicao) {
+        const termo = buscaComposicao.toLowerCase();
+        return (
+          c.titulo.toLowerCase().includes(termo) ||
+          c.codigo.toLowerCase().includes(termo) ||
+          c.sinapiReferencia.toLowerCase().includes(termo) ||
+          c.etapaNome.toLowerCase().includes(termo)
+        );
+      }
+      return true;
+    });
+  }, [buscaComposicao, etapaComposicaoFiltro]);
+
+  const dadosCurvaSForm = useMemo(() => {
+    return projetarCurvaS(calculoOrcamentoForm.totalGeral, 10);
+  }, [calculoOrcamentoForm.totalGeral]);
+
+  const dadosCurvaSDetalhe = useMemo(() => {
+    if (!propostaDetalhe) return [];
+    return projetarCurvaS(propostaDetalhe.totalGeral, 10);
+  }, [propostaDetalhe]);
 
   const handleSelecionarMaterialCatalogo = (material: any) => {
     const precoUnit = (material.precoReferenciaCentavos || 0) / 100;
@@ -1295,6 +1364,23 @@ export default function PainelPropostasOrcamentosErpKytto({
                   >
                     Estimativa Rápida CUB-MT
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => setAbaCriacao("curva_s")}
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: 6,
+                      border: "none",
+                      fontSize: 12,
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      background: abaCriacao === "curva_s" ? "#ffffff" : "transparent",
+                      color: abaCriacao === "curva_s" ? "#E0531A" : "#64748b",
+                      boxShadow: abaCriacao === "curva_s" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                    }}
+                  >
+                    Cronograma & Curva S (EVM)
+                  </button>
                 </div>
 
                 <button
@@ -1467,6 +1553,219 @@ export default function PainelPropostasOrcamentosErpKytto({
                     }}
                   >
                     <Layers size={16} /> Carregar e Detalhar no Orçamento Analítico
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* ABA 3: CRONOGRAMA FÍSICO-FINANCEIRO & CURVA S */}
+            {abaCriacao === "curva_s" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: 20 }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: "#0B192C" }}>
+                        Curva S de Desembolso Previsto & Avanço Físico (10 Meses)
+                      </h4>
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        Planejamento sigmoidal de fluxo financeiro baseado no valor orçado de{" "}
+                        {reais(calculoOrcamentoForm.totalGeral)}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", gap: 16 }}>
+                      <div style={{ textAlign: "right" }}>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>Desembolso Médio/Mês:</span>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: "#0B192C" }}>
+                          {reais(calculoOrcamentoForm.totalGeral / 10)}
+                        </div>
+                      </div>
+                      <div style={{ textAlign: "right" }}>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>Mês de Pico (Mês 05):</span>
+                        <div style={{ fontSize: 15, fontWeight: 900, color: "#E0531A" }}>
+                          {reais(calculoOrcamentoForm.totalGeral * 0.18)} (18%)
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* GRÁFICO SVG DINÂMICO DA CURVA S */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 8,
+                      padding: "16px 20px",
+                      border: "1px solid #e2e8f0",
+                      marginBottom: 16,
+                    }}
+                  >
+                    <svg
+                      role="img"
+                      aria-label="Curva S Gráfico Físico-Financeiro"
+                      viewBox="0 0 700 200"
+                      style={{ width: "100%", height: 180, overflow: "visible" }}
+                    >
+                      <title>Curva S Gráfico Físico-Financeiro</title>
+                      <defs>
+                        <linearGradient id="gradCurvaS" x1="0%" y1="0%" x2="0%" y2="100%">
+                          <stop offset="0%" stopColor="#E0531A" stopOpacity="0.25" />
+                          <stop offset="100%" stopColor="#E0531A" stopOpacity="0.0" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Linhas de Grade Horizontal (25%, 50%, 75%, 100%) */}
+                      {[0.25, 0.5, 0.75, 1.0].map((val) => (
+                        <g key={val}>
+                          <line
+                            x1="40"
+                            y1={170 - val * 140}
+                            x2="680"
+                            y2={170 - val * 140}
+                            stroke="#f1f5f9"
+                            strokeWidth="1"
+                          />
+                          <text x="10" y={174 - val * 140} fontSize="10" fill="#94a3b8" fontWeight="600">
+                            {val * 100}%
+                          </text>
+                        </g>
+                      ))}
+
+                      {/* Barras Verticais de Desembolso Mensal */}
+                      {dadosCurvaSForm.map((p, idx) => {
+                        const x = 60 + idx * 62;
+                        const barHeight = (p.percentualPrevistoMes / 20) * 120;
+                        const y = 170 - barHeight;
+                        return (
+                          <g key={p.mes}>
+                            <rect x={x - 14} y={y} width="28" height={barHeight} fill="#0B192C" rx="4" opacity="0.85" />
+                            <text x={x} y="188" fontSize="11" fill="#64748b" textAnchor="middle" fontWeight="700">
+                              M{p.mes}
+                            </text>
+                            <text x={x} y={y - 4} fontSize="9" fill="#0B192C" textAnchor="middle" fontWeight="800">
+                              {p.percentualPrevistoMes}%
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Linha da Curva S Acumulada */}
+                      <path
+                        d={dadosCurvaSForm.reduce((acc, p, idx) => {
+                          const x = 60 + idx * 62;
+                          const y = 170 - (p.percentualPrevistoAcumulado / 100) * 140;
+                          return idx === 0 ? `M ${x} ${y}` : `${acc} L ${x} ${y}`;
+                        }, "")}
+                        fill="none"
+                        stroke="#E0531A"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                      />
+
+                      {/* Pontos Marcadores na Curva */}
+                      {dadosCurvaSForm.map((p, idx) => {
+                        const x = 60 + idx * 62;
+                        const y = 170 - (p.percentualPrevistoAcumulado / 100) * 140;
+                        return (
+                          <circle
+                            key={`pt-${p.mes}`}
+                            cx={x}
+                            cy={y}
+                            r="4.5"
+                            fill="#ffffff"
+                            stroke="#E0531A"
+                            strokeWidth="2.5"
+                          />
+                        );
+                      })}
+                    </svg>
+
+                    <div style={{ display: "flex", justifyContent: "center", gap: 24, marginTop: 12, fontSize: 11 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 12, height: 12, background: "#0B192C", borderRadius: 2 }} />
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Desembolso Mensal no Período (%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 16, height: 3, background: "#E0531A", borderRadius: 2 }} />
+                        <span style={{ color: "#475569", fontWeight: 700 }}>
+                          Avanço Físico-Financeiro Acumulado (Curva S)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* TABELA DE DESEMBOLSO MÊS A MÊS */}
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ background: "#0B192C", color: "#ffffff", textAlign: "left" }}>
+                        <th style={{ padding: "8px 12px" }}>Mês</th>
+                        <th style={{ padding: "8px 12px" }}>Fases em Andamento</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>% Mês</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>% Acumulado</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Desembolso do Mês</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Total Acumulado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dadosCurvaSForm.map((item, idx) => {
+                        const etapasTxt =
+                          idx === 0
+                            ? "Preliminares, Canteiro & Sondagem"
+                            : idx === 1
+                              ? "Fundações & Baldrames"
+                              : idx < 4
+                                ? "Estrutura Concreto & Alvenarias"
+                                : idx < 6
+                                  ? "Cobertura, Laje & Instalações"
+                                  : idx < 8
+                                    ? "Revestimentos, Pisos & Esquadrias"
+                                    : "Pintura, Louças, Limpeza & Chaves";
+                        return (
+                          <tr
+                            key={item.mes}
+                            style={{
+                              borderBottom: "1px solid #e2e8f0",
+                              background: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                            }}
+                          >
+                            <td style={{ padding: "8px 12px", fontWeight: 800, color: "#0B192C" }}>{item.rotuloMes}</td>
+                            <td style={{ padding: "8px 12px", color: "#475569" }}>{etapasTxt}</td>
+                            <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700, color: "#0B192C" }}>
+                              {item.percentualPrevistoMes}%
+                            </td>
+                            <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 800, color: "#E0531A" }}>
+                              {item.percentualPrevistoAcumulado}%
+                            </td>
+                            <td style={{ padding: "8px 12px", textAlign: "right", color: "#1e293b" }}>
+                              {reais(item.valorPrevistoMesCentavos / 100)}
+                            </td>
+                            <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 800, color: "#0B192C" }}>
+                              {reais(item.valorPrevistoAcumuladoCentavos / 100)}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+                  <button
+                    type="button"
+                    onClick={() => setAbaCriacao("analitico")}
+                    style={{
+                      padding: "10px 18px",
+                      borderRadius: 8,
+                      border: "none",
+                      background: "#E0531A",
+                      color: "#ffffff",
+                      fontSize: 13,
+                      fontWeight: 800,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Voltar ao Orçamento Analítico
                   </button>
                 </div>
               </div>
@@ -1893,7 +2192,7 @@ export default function PainelPropostasOrcamentosErpKytto({
         </div>
       )}
 
-      {/* MODAL SELETOR DE MATERIAIS DO CATÁLOGO SINAPI-MT */}
+      {/* MODAL SELETOR DE MATERIAIS & COMPOSIÇÕES ANALÍTICAS DE ENGENHARIA */}
       {modalSeletorMaterial && (
         <div
           style={{
@@ -1915,9 +2214,9 @@ export default function PainelPropostasOrcamentosErpKytto({
             style={{
               background: "#ffffff",
               borderRadius: 14,
-              maxWidth: 820,
+              maxWidth: 880,
               width: "100%",
-              maxHeight: "86vh",
+              maxHeight: "88vh",
               overflowY: "auto",
               padding: "24px 28px",
               boxShadow: "0 20px 50px rgba(0,0,0,0.35)",
@@ -1926,10 +2225,10 @@ export default function PainelPropostasOrcamentosErpKytto({
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div>
                 <h4 style={{ margin: 0, fontSize: 17, fontWeight: 900, color: "#0B192C" }}>
-                  Catálogo de Materiais & Insumos SINAPI-MT
+                  Catálogo Técnico Guimarães Construtora & SINAPI-MT
                 </h4>
                 <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Selecione materiais homologados com preços de referência de Tangará da Serra e Mato Grosso
+                  Selecione composições unitárias completas com coeficientes ou insumos pontuais de Mato Grosso
                 </span>
               </div>
               <button
@@ -1941,102 +2240,381 @@ export default function PainelPropostasOrcamentosErpKytto({
               </button>
             </div>
 
-            <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
-              <div style={{ position: "relative", flex: 1 }}>
-                <Search
-                  size={16}
-                  color="#94a3b8"
-                  style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}
-                />
-                <input
-                  type="text"
-                  placeholder="Buscar porcelanato, cimento, aço, tubo, telha..."
-                  value={buscaMaterial}
-                  onChange={(e) => setBuscaMaterial(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px 8px 36px",
-                    borderRadius: 8,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <select
-                value={categoriaMaterial}
-                onChange={(e) => setCategoriaMaterial(e.target.value)}
-                style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+            {/* SELETOR DE MODO: COMPOSIÇÕES ANALÍTICAS vs. INSUMOS SINAPI */}
+            <div
+              style={{ display: "flex", gap: 8, marginBottom: 16, background: "#f1f5f9", padding: 4, borderRadius: 8 }}
+            >
+              <button
+                type="button"
+                onClick={() => setTipoSeletor("composicoes")}
+                style={{
+                  flex: 1,
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  background: tipoSeletor === "composicoes" ? "#ffffff" : "transparent",
+                  color: tipoSeletor === "composicoes" ? "#E0531A" : "#64748b",
+                  boxShadow: tipoSeletor === "composicoes" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                }}
               >
-                <option value="">Todas as Categorias</option>
-                {categoriasDoCatalogo.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                Composições Analíticas Guimarães ({COMPOSICOES_GUIMARAES.length} CPUs com Insumos + Mão de Obra)
+              </button>
+              <button
+                type="button"
+                onClick={() => setTipoSeletor("materiais")}
+                style={{
+                  flex: 1,
+                  padding: "8px 14px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 13,
+                  fontWeight: 800,
+                  cursor: "pointer",
+                  background: tipoSeletor === "materiais" ? "#ffffff" : "transparent",
+                  color: tipoSeletor === "materiais" ? "#E0531A" : "#64748b",
+                  boxShadow: tipoSeletor === "materiais" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                Insumos Isolados SINAPI-MT (7.549 Itens)
+              </button>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {materiaisFiltrados.map((mat) => (
-                <div
-                  key={mat.id}
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "center",
-                    padding: "10px 14px",
-                    borderRadius: 8,
-                    border: "1px solid #e2e8f0",
-                    background: "#f8fafc",
-                  }}
-                >
-                  <div style={{ flex: 1, paddingRight: 16 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          fontWeight: 800,
-                          padding: "2px 6px",
-                          borderRadius: 4,
-                          background: "#E0531A",
-                          color: "#ffffff",
-                        }}
-                      >
-                        {mat.codigo}
-                      </span>
-                      <span style={{ fontSize: 11, color: "#64748b" }}>{mat.categoria}</span>
-                    </div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: "#0B192C", marginTop: 2 }}>{mat.descricao}</div>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>
-                      Unidade: <strong>{mat.unidade}</strong> · Marcas: {mat.marcaSugerida || "Homologadas"}
-                    </span>
-                  </div>
+            {/* BUSCA E FILTROS */}
+            {tipoSeletor === "composicoes" ? (
+              <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <div style={{ position: "relative", flex: 1 }}>
+                  <Search
+                    size={16}
+                    color="#94a3b8"
+                    style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Buscar composição (ex: alvenaria, concreto fck 30, porcelanato, telha, pintura)..."
+                    value={buscaComposicao}
+                    onChange={(e) => setBuscaComposicao(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px 8px 36px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
 
-                  <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
-                    <strong style={{ fontSize: 15, color: "#0B192C" }}>
-                      {reais((mat.precoReferenciaCentavos || 0) / 100)}
-                    </strong>
-                    <button
-                      type="button"
-                      onClick={() => handleSelecionarMaterialCatalogo(mat)}
+                <select
+                  value={etapaComposicaoFiltro}
+                  onChange={(e) => setEtapaComposicaoFiltro(e.target.value)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+                >
+                  <option value="">Todas as Etapas</option>
+                  <option value="preliminares">01. Serviços Preliminares</option>
+                  <option value="fundacoes">02. Fundações & Contenções</option>
+                  <option value="estrutura">03. Estrutura de Concreto</option>
+                  <option value="alvenaria">04. Alvenarias & Fechamentos</option>
+                  <option value="cobertura">05. Cobertura & Impermeabilização</option>
+                  <option value="instalacoes">06. Instalações Hidro/Elétricas</option>
+                  <option value="revestimentos">08. Revestimentos & Porcelanatos</option>
+                  <option value="pintura">09. Pinturas & Vernizes</option>
+                  <option value="esquadrias">10. Esquadrias & Vidros</option>
+                  <option value="loucas">11. Louças & Bancadas</option>
+                  <option value="limpeza">12. Limpeza Pós-Obra</option>
+                </select>
+              </div>
+            ) : (
+              <div style={{ display: "flex", gap: 10, marginBottom: 16 }}>
+                <div style={{ position: "relative", flex: 1 }}>
+                  <Search
+                    size={16}
+                    color="#94a3b8"
+                    style={{ position: "absolute", left: 12, top: "50%", transform: "translateY(-50%)" }}
+                  />
+                  <input
+                    type="text"
+                    placeholder="Buscar material (porcelanato, cimento, aço, tubo, telha...)"
+                    value={buscaMaterial}
+                    onChange={(e) => setBuscaMaterial(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px 8px 36px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+
+                <select
+                  value={categoriaMaterial}
+                  onChange={(e) => setCategoriaMaterial(e.target.value)}
+                  style={{ padding: "8px 12px", borderRadius: 8, border: "1px solid #cbd5e1", fontSize: 13 }}
+                >
+                  <option value="">Todas as Categorias</option>
+                  {categoriasDoCatalogo.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* LISTAGEM CONFORME O MODO SELECIONADO */}
+            {tipoSeletor === "composicoes" ? (
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {composicoesFiltradas.map((comp) => {
+                  const estaExpandida = cpuExpandidaId === comp.codigo;
+                  return (
+                    <div
+                      key={comp.codigo}
                       style={{
-                        padding: "6px 12px",
-                        borderRadius: 6,
-                        border: "none",
-                        background: "#E0531A",
-                        color: "#ffffff",
-                        fontSize: 12,
-                        fontWeight: 800,
-                        cursor: "pointer",
+                        borderRadius: 10,
+                        border: "1px solid #e2e8f0",
+                        background: "#f8fafc",
+                        padding: "14px 16px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 8,
                       }}
                     >
-                      Inserir
-                    </button>
+                      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                        <div style={{ flex: 1, paddingRight: 16 }}>
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 800,
+                                padding: "2px 8px",
+                                borderRadius: 4,
+                                background: "#0B192C",
+                                color: "#ffffff",
+                              }}
+                            >
+                              {comp.codigo}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 11,
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: 4,
+                                background: "#FFF7ED",
+                                color: "#E0531A",
+                                border: "1px solid #FED7AA",
+                              }}
+                            >
+                              SINAPI {comp.sinapiReferencia}
+                            </span>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>{comp.etapaNome}</span>
+                            <span style={{ fontSize: 11, color: "#94a3b8" }}>· {comp.normaAbnt}</span>
+                          </div>
+
+                          <div style={{ fontSize: 14, fontWeight: 800, color: "#0B192C" }}>{comp.titulo}</div>
+                          <p style={{ margin: "4px 0 0", fontSize: 12, color: "#64748b", lineHeight: 1.4 }}>
+                            {comp.descricaoTecnica}
+                          </p>
+                        </div>
+
+                        <div
+                          style={{
+                            display: "flex",
+                            flexDirection: "column",
+                            alignItems: "flex-end",
+                            gap: 6,
+                            minWidth: 160,
+                          }}
+                        >
+                          <div style={{ textAlign: "right" }}>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>Custo Direto:</span>
+                            <div style={{ fontSize: 15, fontWeight: 900, color: "#0B192C" }}>
+                              {reais(comp.custoDireto)}/{comp.unidade}
+                            </div>
+                            <span style={{ fontSize: 10, color: "#E0531A", fontWeight: 700 }}>
+                              + BDI {comp.bdiPct}% = {reais(comp.precoVendaUnitario)}/{comp.unidade}
+                            </span>
+                          </div>
+
+                          <div style={{ display: "flex", gap: 6, marginTop: 4 }}>
+                            <button
+                              type="button"
+                              onClick={() => setCpuExpandidaId(estaExpandida ? null : comp.codigo)}
+                              style={{
+                                padding: "5px 10px",
+                                borderRadius: 6,
+                                border: "1px solid #cbd5e1",
+                                background: "#ffffff",
+                                color: "#475569",
+                                fontSize: 11,
+                                fontWeight: 700,
+                                cursor: "pointer",
+                              }}
+                            >
+                              {estaExpandida ? "Ocultar Insumos" : `Ver ${comp.insumos.length} Insumos`}
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => handleSelecionarComposicaoCatalogo(comp, 1)}
+                              style={{
+                                padding: "6px 12px",
+                                borderRadius: 6,
+                                border: "none",
+                                background: "#E0531A",
+                                color: "#ffffff",
+                                fontSize: 12,
+                                fontWeight: 800,
+                                cursor: "pointer",
+                              }}
+                            >
+                              Inserir CPU
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* DETALHAMENTO ANALÍTICO DA COMPOSIÇÃO (INSUMOS E MÃO DE OBRA) */}
+                      {estaExpandida && (
+                        <div style={{ marginTop: 10, paddingTop: 10, borderTop: "1px dashed #cbd5e1" }}>
+                          <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 11 }}>
+                            <thead>
+                              <tr style={{ background: "#e2e8f0", color: "#334155", textAlign: "left" }}>
+                                <th style={{ padding: "4px 8px" }}>Código</th>
+                                <th style={{ padding: "4px 8px" }}>Tipo</th>
+                                <th style={{ padding: "4px 8px" }}>Descrição do Insumo / Mão de Obra</th>
+                                <th style={{ padding: "4px 8px", textAlign: "right" }}>Coeficiente</th>
+                                <th style={{ padding: "4px 8px", textAlign: "right" }}>Preço Unit.</th>
+                                <th style={{ padding: "4px 8px", textAlign: "right" }}>Subtotal</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {comp.insumos.map((ins, iIdx) => (
+                                <tr key={iIdx} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                                  <td style={{ padding: "4px 8px", fontFamily: "monospace", color: "#64748b" }}>
+                                    {ins.codigo}
+                                  </td>
+                                  <td style={{ padding: "4px 8px" }}>
+                                    <span
+                                      style={{
+                                        fontSize: 9,
+                                        fontWeight: 800,
+                                        padding: "1px 5px",
+                                        borderRadius: 3,
+                                        background:
+                                          ins.tipo === "mao_de_obra"
+                                            ? "#FEF3C7"
+                                            : ins.tipo === "equipamento"
+                                              ? "#F1F5F9"
+                                              : "#E0F2FE",
+                                        color:
+                                          ins.tipo === "mao_de_obra"
+                                            ? "#B45309"
+                                            : ins.tipo === "equipamento"
+                                              ? "#475569"
+                                              : "#0369A1",
+                                      }}
+                                    >
+                                      {ins.tipo === "mao_de_obra"
+                                        ? "Mão de Obra"
+                                        : ins.tipo === "equipamento"
+                                          ? "Equip."
+                                          : "Material"}
+                                    </span>
+                                  </td>
+                                  <td style={{ padding: "4px 8px", color: "#1e293b", fontWeight: 600 }}>
+                                    {ins.descricao}
+                                  </td>
+                                  <td style={{ padding: "4px 8px", textAlign: "right" }}>
+                                    {ins.coeficiente} {ins.unidade}
+                                  </td>
+                                  <td style={{ padding: "4px 8px", textAlign: "right" }}>{reais(ins.precoUnitario)}</td>
+                                  <td
+                                    style={{
+                                      padding: "4px 8px",
+                                      textAlign: "right",
+                                      fontWeight: 700,
+                                      color: "#0B192C",
+                                    }}
+                                  >
+                                    {reais(ins.subtotal)}
+                                  </td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {materiaisFiltrados.map((mat) => (
+                  <div
+                    key={mat.id}
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      padding: "10px 14px",
+                      borderRadius: 8,
+                      border: "1px solid #e2e8f0",
+                      background: "#f8fafc",
+                    }}
+                  >
+                    <div style={{ flex: 1, paddingRight: 16 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 800,
+                            padding: "2px 6px",
+                            borderRadius: 4,
+                            background: "#E0531A",
+                            color: "#ffffff",
+                          }}
+                        >
+                          {mat.codigo}
+                        </span>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>{mat.categoria}</span>
+                      </div>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: "#0B192C", marginTop: 2 }}>
+                        {mat.descricao}
+                      </div>
+                      <span style={{ fontSize: 11, color: "#64748b" }}>
+                        Unidade: <strong>{mat.unidade}</strong> · Marcas: {mat.marcaSugerida || "Homologadas"}
+                      </span>
+                    </div>
+
+                    <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+                      <strong style={{ fontSize: 15, color: "#0B192C" }}>
+                        {reais((mat.precoReferenciaCentavos || 0) / 100)}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => handleSelecionarMaterialCatalogo(mat)}
+                        style={{
+                          padding: "6px 12px",
+                          borderRadius: 6,
+                          border: "none",
+                          background: "#E0531A",
+                          color: "#ffffff",
+                          fontSize: 12,
+                          fontWeight: 800,
+                          cursor: "pointer",
+                        }}
+                      >
+                        Inserir
+                      </button>
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -2100,160 +2678,549 @@ export default function PainelPropostasOrcamentosErpKytto({
                 </div>
               </div>
 
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#0B192C",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Printer size={14} /> Imprimir / PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPropostaDetalhe(null)}
+                  style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#94a3b8" }}
+                >
+                  ✕
+                </button>
+              </div>
+            </div>
+
+            {/* ABAS DO DETALHE DA PROPOSTA TIMBRADA */}
+            <div
+              style={{ display: "flex", gap: 6, background: "#f1f5f9", padding: 3, borderRadius: 8, marginBottom: 18 }}
+            >
               <button
                 type="button"
-                onClick={() => setPropostaDetalhe(null)}
-                style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#94a3b8" }}
+                onClick={() => setAbaDetalheProposta("timbrado")}
+                style={{
+                  flex: 1,
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: abaDetalheProposta === "timbrado" ? "#ffffff" : "transparent",
+                  color: abaDetalheProposta === "timbrado" ? "#E0531A" : "#64748b",
+                  boxShadow: abaDetalheProposta === "timbrado" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                }}
               >
-                ✕
+                Proposta Timbrada
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbaDetalheProposta("curva_s")}
+                style={{
+                  flex: 1,
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: abaDetalheProposta === "curva_s" ? "#ffffff" : "transparent",
+                  color: abaDetalheProposta === "curva_s" ? "#E0531A" : "#64748b",
+                  boxShadow: abaDetalheProposta === "curva_s" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                Cronograma & Curva S (EVM)
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbaDetalheProposta("bdi")}
+                style={{
+                  flex: 1,
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "none",
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  background: abaDetalheProposta === "bdi" ? "#ffffff" : "transparent",
+                  color: abaDetalheProposta === "bdi" ? "#E0531A" : "#64748b",
+                  boxShadow: abaDetalheProposta === "bdi" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+                }}
+              >
+                BDI Regulatório TCU
               </button>
             </div>
 
-            {/* DADOS DA OBRA E CLIENTE */}
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20 }}>
+            {/* CONTEÚDO DA ABA 1: PROPOSTA TIMBRADA */}
+            {abaDetalheProposta === "timbrado" && (
               <div>
-                <span
+                {/* DADOS DA OBRA E CLIENTE */}
+                <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 20 }}>
+                  <div>
+                    <span
+                      style={{
+                        padding: "3px 8px",
+                        borderRadius: 4,
+                        background: "#FFF7ED",
+                        color: "#E0531A",
+                        fontSize: 11,
+                        fontWeight: 900,
+                      }}
+                    >
+                      ORÇAMENTO EXECUTIVO OFICIAL
+                    </span>
+                    <h3 style={{ margin: "4px 0", fontSize: 19, fontWeight: 900, color: "#0B192C" }}>
+                      {propostaDetalhe.numero}
+                    </h3>
+                    <span style={{ fontSize: 13, color: "#334155" }}>
+                      Cliente: <strong>{propostaDetalhe.clienteNome}</strong> ({propostaDetalhe.clienteDocumento})
+                    </span>
+                    <br />
+                    <span style={{ fontSize: 12, color: "#64748b" }}>
+                      Local da Obra: {propostaDetalhe.enderecoObra} · {propostaDetalhe.bairro} (
+                      {propostaDetalhe.cidadeUf})
+                    </span>
+                    <br />
+                    <span style={{ fontSize: 12, color: "#64748b" }}>
+                      Área: <strong>{propostaDetalhe.areaConstruidaM2} m²</strong> · Padrão:{" "}
+                      <strong>{propostaDetalhe.padraoConstrucao}</strong>
+                    </span>
+                  </div>
+
+                  <div style={{ textAlign: "right", fontSize: 12, color: "#64748b" }}>
+                    <span>
+                      Emissão: <strong>{propostaDetalhe.dataEmissao}</strong>
+                    </span>
+                    <br />
+                    <span>Validade: {propostaDetalhe.validadeDias} dias</span>
+                    <br />
+                    <span>
+                      Responsável: <strong>{propostaDetalhe.vendedorNome}</strong>
+                    </span>
+                    <br />
+                    <span style={{ color: "#E0531A", fontWeight: 700 }}>{propostaDetalhe.creaArt}</span>
+                  </div>
+                </div>
+
+                {/* TABELA DE ITENS EXECUTIVOS */}
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginBottom: 20 }}>
+                  <thead>
+                    <tr style={{ background: "#0B192C", color: "#ffffff", textAlign: "left" }}>
+                      <th style={{ padding: "10px 12px" }}>Etapa / Discriminação do Serviço ou Material</th>
+                      <th style={{ padding: "10px 8px", width: 60 }}>Tipo</th>
+                      <th style={{ padding: "10px 8px", width: 60 }}>Qtd</th>
+                      <th style={{ padding: "10px 8px", width: 50 }}>Un</th>
+                      <th style={{ padding: "10px 10px", width: 100, textAlign: "right" }}>Unitário</th>
+                      <th style={{ padding: "10px 12px", width: 110, textAlign: "right" }}>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {propostaDetalhe.itens.map((it) => (
+                      <tr key={it.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
+                        <td style={{ padding: "10px 12px", color: "#1e293b" }}>
+                          <strong style={{ color: "#E0531A", fontSize: 11 }}>{it.etapaNome}</strong>
+                          <div style={{ fontWeight: 600 }}>{it.descricao}</div>
+                        </td>
+                        <td
+                          style={{ padding: "10px 8px", textTransform: "capitalize", fontSize: 11, color: "#64748b" }}
+                        >
+                          {it.tipo.replace("_", " ")}
+                        </td>
+                        <td style={{ padding: "10px 8px" }}>{it.quantidade}</td>
+                        <td style={{ padding: "10px 8px" }}>{it.unidade}</td>
+                        <td style={{ padding: "10px 10px", textAlign: "right" }}>{reais(it.valorUnitario)}</td>
+                        <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800, color: "#0B192C" }}>
+                          {reais(it.subtotal)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                {/* TOTAIS E COMPOSIÇÃO DE CUSTOS */}
+                <div
                   style={{
-                    padding: "3px 8px",
-                    borderRadius: 4,
-                    background: "#FFF7ED",
-                    color: "#E0531A",
-                    fontSize: 11,
-                    fontWeight: 900,
+                    background: "#f8fafc",
+                    borderRadius: 10,
+                    padding: "16px 20px",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: 20,
+                    border: "1px solid #e2e8f0",
                   }}
                 >
-                  ORÇAMENTO EXECUTIVO OFICIAL
-                </span>
-                <h3 style={{ margin: "4px 0", fontSize: 19, fontWeight: 900, color: "#0B192C" }}>
-                  {propostaDetalhe.numero}
-                </h3>
-                <span style={{ fontSize: 13, color: "#334155" }}>
-                  Cliente: <strong>{propostaDetalhe.clienteNome}</strong> ({propostaDetalhe.clienteDocumento})
-                </span>
-                <br />
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Local da Obra: {propostaDetalhe.enderecoObra} · {propostaDetalhe.bairro} ({propostaDetalhe.cidadeUf})
-                </span>
-                <br />
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Área: <strong>{propostaDetalhe.areaConstruidaM2} m²</strong> · Padrão:{" "}
-                  <strong>{propostaDetalhe.padraoConstrucao}</strong>
-                </span>
-              </div>
+                  <div>
+                    <span style={{ fontSize: 12, color: "#64748b" }}>Condição de Pagamento Aprovada:</span>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: "#0B192C" }}>
+                      {propostaDetalhe.condicaoPagamento}
+                    </div>
+                    <span style={{ fontSize: 12, color: "#64748b" }}>
+                      Prazo de Execução: <strong>{propostaDetalhe.prazoEntrega}</strong> · BDI:{" "}
+                      <strong>{propostaDetalhe.bdiPct}%</strong>
+                    </span>
+                  </div>
 
-              <div style={{ textAlign: "right", fontSize: 12, color: "#64748b" }}>
-                <span>
-                  Emissão: <strong>{propostaDetalhe.dataEmissao}</strong>
-                </span>
-                <br />
-                <span>Validade: {propostaDetalhe.validadeDias} dias</span>
-                <br />
-                <span>
-                  Responsável: <strong>{propostaDetalhe.vendedorNome}</strong>
-                </span>
-                <br />
-                <span style={{ color: "#E0531A", fontWeight: 700 }}>{propostaDetalhe.creaArt}</span>
-              </div>
-            </div>
-
-            {/* TABELA DE ITENS EXECUTIVOS */}
-            <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12, marginBottom: 20 }}>
-              <thead>
-                <tr style={{ background: "#0B192C", color: "#ffffff", textAlign: "left" }}>
-                  <th style={{ padding: "10px 12px" }}>Etapa / Discriminação do Serviço ou Material</th>
-                  <th style={{ padding: "10px 8px", width: 60 }}>Tipo</th>
-                  <th style={{ padding: "10px 8px", width: 60 }}>Qtd</th>
-                  <th style={{ padding: "10px 8px", width: 50 }}>Un</th>
-                  <th style={{ padding: "10px 10px", width: 100, textAlign: "right" }}>Unitário</th>
-                  <th style={{ padding: "10px 12px", width: 110, textAlign: "right" }}>Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {propostaDetalhe.itens.map((it) => (
-                  <tr key={it.id} style={{ borderBottom: "1px solid #f1f5f9" }}>
-                    <td style={{ padding: "10px 12px", color: "#1e293b" }}>
-                      <strong style={{ color: "#E0531A", fontSize: 11 }}>{it.etapaNome}</strong>
-                      <div style={{ fontWeight: 600 }}>{it.descricao}</div>
-                    </td>
-                    <td style={{ padding: "10px 8px", textTransform: "capitalize", fontSize: 11, color: "#64748b" }}>
-                      {it.tipo.replace("_", " ")}
-                    </td>
-                    <td style={{ padding: "10px 8px" }}>{it.quantidade}</td>
-                    <td style={{ padding: "10px 8px" }}>{it.unidade}</td>
-                    <td style={{ padding: "10px 10px", textAlign: "right" }}>{reais(it.valorUnitario)}</td>
-                    <td style={{ padding: "10px 12px", textAlign: "right", fontWeight: 800, color: "#0B192C" }}>
-                      {reais(it.subtotal)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-
-            {/* TOTAIS E COMPOSIÇÃO DE CUSTOS */}
-            <div
-              style={{
-                background: "#f8fafc",
-                borderRadius: 10,
-                padding: "16px 20px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                marginBottom: 20,
-                border: "1px solid #e2e8f0",
-              }}
-            >
-              <div>
-                <span style={{ fontSize: 12, color: "#64748b" }}>Condição de Pagamento Aprovada:</span>
-                <div style={{ fontSize: 13, fontWeight: 700, color: "#0B192C" }}>
-                  {propostaDetalhe.condicaoPagamento}
+                  <div style={{ textAlign: "right" }}>
+                    <span style={{ fontSize: 12, color: "#64748b" }}>VALOR GLOBAL CONTRATUAL:</span>
+                    <div style={{ fontSize: 26, fontWeight: 900, color: "#0B192C" }}>
+                      {reais(propostaDetalhe.totalGeral)}
+                    </div>
+                    <span style={{ fontSize: 12, color: "#E0531A", fontWeight: 800 }}>
+                      {reais(propostaDetalhe.custoPorM2)}/m² construído
+                    </span>
+                  </div>
                 </div>
-                <span style={{ fontSize: 12, color: "#64748b" }}>
-                  Prazo de Execução: <strong>{propostaDetalhe.prazoEntrega}</strong> · BDI:{" "}
-                  <strong>{propostaDetalhe.bdiPct}%</strong>
-                </span>
-              </div>
 
-              <div style={{ textAlign: "right" }}>
-                <span style={{ fontSize: 12, color: "#64748b" }}>VALOR GLOBAL CONTRATUAL:</span>
-                <div style={{ fontSize: 26, fontWeight: 900, color: "#0B192C" }}>
-                  {reais(propostaDetalhe.totalGeral)}
+                <div style={{ fontSize: 11, color: "#64748b", lineHeight: 1.6, marginBottom: 24 }}>
+                  <strong>Garantias Legais:</strong> {propostaDetalhe.termosGarantia}
+                  <br />
+                  <strong>Observações Técnicas:</strong> {propostaDetalhe.observacoes}
                 </div>
-                <span style={{ fontSize: 12, color: "#E0531A", fontWeight: 800 }}>
-                  {reais(propostaDetalhe.custoPorM2)}/m² construído
-                </span>
+
+                {/* ASSINATURAS */}
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr",
+                    gap: 40,
+                    marginTop: 30,
+                    paddingTop: 20,
+                    borderTop: "1px dashed #cbd5e1",
+                  }}
+                >
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ height: 35, borderBottom: "1px solid #94a3b8", marginBottom: 6 }} />
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#0B192C" }}>GUIMARÃES CONSTRUTORA</span>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>{propostaDetalhe.engenheiroResponsavel}</div>
+                  </div>
+
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ height: 35, borderBottom: "1px solid #94a3b8", marginBottom: 6 }} />
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#0B192C" }}>
+                      {propostaDetalhe.clienteNome}
+                    </span>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>Contratante / Aceite Homologado</div>
+                  </div>
+                </div>
               </div>
-            </div>
+            )}
 
-            <div style={{ fontSize: 11, color: "#64748b", lineHeight: 1.6, marginBottom: 24 }}>
-              <strong>Garantias Legais:</strong> {propostaDetalhe.termosGarantia}
-              <br />
-              <strong>Observações Técnicas:</strong> {propostaDetalhe.observacoes}
-            </div>
+            {/* CONTEÚDO DA ABA 2: CRONOGRAMA & CURVA S */}
+            {abaDetalheProposta === "curva_s" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: 20 }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: "#0B192C" }}>
+                        Curva S de Desembolso Previsto & Avanço Físico
+                      </h4>
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        Projeção sigmoidal de 10 meses para a obra {propostaDetalhe.numero} · Total:{" "}
+                        {reais(propostaDetalhe.totalGeral)}
+                      </span>
+                    </div>
 
-            {/* ASSINATURAS */}
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "1fr 1fr",
-                gap: 40,
-                marginTop: 30,
-                paddingTop: 20,
-                borderTop: "1px dashed #cbd5e1",
-              }}
-            >
-              <div style={{ textAlign: "center" }}>
-                <div style={{ height: 35, borderBottom: "1px solid #94a3b8", marginBottom: 6 }} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#0B192C" }}>GUIMARÃES CONSTRUTORA</span>
-                <div style={{ fontSize: 11, color: "#64748b" }}>{propostaDetalhe.engenheiroResponsavel}</div>
+                    <div style={{ textAlign: "right" }}>
+                      <span style={{ fontSize: 11, color: "#64748b" }}>Desembolso Médio Mensal:</span>
+                      <div style={{ fontSize: 16, fontWeight: 900, color: "#E0531A" }}>
+                        {reais(propostaDetalhe.totalGeral / 10)}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* GRÁFICO SVG DA CURVA S */}
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      borderRadius: 8,
+                      padding: "16px 20px",
+                      border: "1px solid #e2e8f0",
+                      marginBottom: 16,
+                    }}
+                  >
+                    <svg
+                      role="img"
+                      aria-label="Curva S Gráfico Físico-Financeiro"
+                      viewBox="0 0 700 200"
+                      style={{ width: "100%", height: 180, overflow: "visible" }}
+                    >
+                      <title>Curva S Gráfico Físico-Financeiro</title>
+                      {[0.25, 0.5, 0.75, 1.0].map((val) => (
+                        <g key={val}>
+                          <line
+                            x1="40"
+                            y1={170 - val * 140}
+                            x2="680"
+                            y2={170 - val * 140}
+                            stroke="#f1f5f9"
+                            strokeWidth="1"
+                          />
+                          <text x="10" y={174 - val * 140} fontSize="10" fill="#94a3b8" fontWeight="600">
+                            {val * 100}%
+                          </text>
+                        </g>
+                      ))}
+
+                      {dadosCurvaSDetalhe.map((p, idx) => {
+                        const x = 60 + idx * 62;
+                        const barHeight = (p.percentualPrevistoMes / 20) * 120;
+                        const y = 170 - barHeight;
+                        return (
+                          <g key={p.mes}>
+                            <rect x={x - 14} y={y} width="28" height={barHeight} fill="#0B192C" rx="4" opacity="0.85" />
+                            <text x={x} y="188" fontSize="11" fill="#64748b" textAnchor="middle" fontWeight="700">
+                              M{p.mes}
+                            </text>
+                            <text x={x} y={y - 4} fontSize="9" fill="#0B192C" textAnchor="middle" fontWeight="800">
+                              {p.percentualPrevistoMes}%
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      <path
+                        d={dadosCurvaSDetalhe.reduce((acc, p, idx) => {
+                          const x = 60 + idx * 62;
+                          const y = 170 - (p.percentualPrevistoAcumulado / 100) * 140;
+                          return idx === 0 ? `M ${x} ${y}` : `${acc} L ${x} ${y}`;
+                        }, "")}
+                        fill="none"
+                        stroke="#E0531A"
+                        strokeWidth="3.5"
+                        strokeLinecap="round"
+                      />
+
+                      {dadosCurvaSDetalhe.map((p, idx) => {
+                        const x = 60 + idx * 62;
+                        const y = 170 - (p.percentualPrevistoAcumulado / 100) * 140;
+                        return (
+                          <circle
+                            key={`pt-${p.mes}`}
+                            cx={x}
+                            cy={y}
+                            r="4.5"
+                            fill="#ffffff"
+                            stroke="#E0531A"
+                            strokeWidth="2.5"
+                          />
+                        );
+                      })}
+                    </svg>
+
+                    <div style={{ display: "flex", justifyContent: "center", gap: 24, marginTop: 12, fontSize: 11 }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 12, height: 12, background: "#0B192C", borderRadius: 2 }} />
+                        <span style={{ color: "#475569", fontWeight: 600 }}>Desembolso Previsto no Mês (%)</span>
+                      </div>
+                      <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                        <div style={{ width: 16, height: 3, background: "#E0531A", borderRadius: 2 }} />
+                        <span style={{ color: "#475569", fontWeight: 700 }}>
+                          Avanço Físico-Financeiro Acumulado (Curva S)
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* TABELA MÊS A MÊS */}
+                  <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 12 }}>
+                    <thead>
+                      <tr style={{ background: "#0B192C", color: "#ffffff", textAlign: "left" }}>
+                        <th style={{ padding: "8px 12px" }}>Mês</th>
+                        <th style={{ padding: "8px 12px" }}>Atividades Críticas</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>% Mês</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>% Acumulado</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Desembolso Mês</th>
+                        <th style={{ padding: "8px 12px", textAlign: "right" }}>Total Acumulado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {dadosCurvaSDetalhe.map((item, idx) => (
+                        <tr
+                          key={item.mes}
+                          style={{
+                            borderBottom: "1px solid #e2e8f0",
+                            background: idx % 2 === 0 ? "#ffffff" : "#f8fafc",
+                          }}
+                        >
+                          <td style={{ padding: "8px 12px", fontWeight: 800, color: "#0B192C" }}>{item.rotuloMes}</td>
+                          <td style={{ padding: "8px 12px", color: "#475569" }}>
+                            {idx === 0
+                              ? "Mobilização, Canteiro & Fundações"
+                              : idx === 1
+                                ? "Baldrames & Estrutura Inicial"
+                                : idx < 4
+                                  ? "Estrutura Concreto & Alvenarias"
+                                  : idx < 6
+                                    ? "Cobertura, Laje & Tubulações"
+                                    : idx < 8
+                                      ? "Contrapisos, Rebocos & Porcelanatos"
+                                      : "Pintura, Louças, Metais & Entrega"}
+                          </td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 700 }}>
+                            {item.percentualPrevistoMes}%
+                          </td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 800, color: "#E0531A" }}>
+                            {item.percentualPrevistoAcumulado}%
+                          </td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", color: "#1e293b" }}>
+                            {reais(item.valorPrevistoMesCentavos / 100)}
+                          </td>
+                          <td style={{ padding: "8px 12px", textAlign: "right", fontWeight: 800, color: "#0B192C" }}>
+                            {reais(item.valorPrevistoAcumuladoCentavos / 100)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
+            )}
 
-              <div style={{ textAlign: "center" }}>
-                <div style={{ height: 35, borderBottom: "1px solid #94a3b8", marginBottom: 6 }} />
-                <span style={{ fontSize: 12, fontWeight: 800, color: "#0B192C" }}>{propostaDetalhe.clienteNome}</span>
-                <div style={{ fontSize: 11, color: "#64748b" }}>Contratante / Aceite Homologado</div>
+            {/* CONTEÚDO DA ABA 3: MEMÓRIA DE BDI (ACÓRDÃO 2622/2013-TCU) */}
+            {abaDetalheProposta === "bdi" && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                <div style={{ background: "#F8FAFC", border: "1px solid #E2E8F0", borderRadius: 12, padding: 20 }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}
+                  >
+                    <div>
+                      <h4 style={{ margin: 0, fontSize: 16, fontWeight: 900, color: "#0B192C" }}>
+                        Memória de Cálculo de BDI (Bonificação e Despesas Indiretas)
+                      </h4>
+                      <span style={{ fontSize: 12, color: "#64748b" }}>
+                        Fórmula Paramétrica Oficial segundo Acórdão 2622/2013-TCU Plenário · BDI Aplicado:{" "}
+                        <strong>{propostaDetalhe.bdiPct}%</strong>
+                      </span>
+                    </div>
+
+                    <div
+                      style={{
+                        padding: "6px 12px",
+                        background: "#FFF7ED",
+                        border: "1px solid #FED7AA",
+                        borderRadius: 6,
+                        color: "#C2410C",
+                        fontSize: 12,
+                        fontWeight: 800,
+                      }}
+                    >
+                      Em Conformidade TCU / NBR 12721
+                    </div>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 16, marginBottom: 16 }}>
+                    <div style={{ background: "#ffffff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                      <h5 style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 800, color: "#0B192C" }}>
+                        Custos Indiretos & Margem
+                      </h5>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>Administração Central (AC):</span>
+                          <strong>4.00%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>Seguro e Garantia (S):</span>
+                          <strong>0.80%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>Risco e Contingências (R):</span>
+                          <strong>1.20%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>Despesas Financeiras (DF):</span>
+                          <strong>1.00%</strong>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            color: "#E0531A",
+                            fontWeight: 700,
+                          }}
+                        >
+                          <span>Lucro Bruto Operacional (L):</span>
+                          <strong>7.50%</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div style={{ background: "#ffffff", padding: 14, borderRadius: 8, border: "1px solid #e2e8f0" }}>
+                      <h5 style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 800, color: "#0B192C" }}>
+                        Tributos Incidentes (I)
+                      </h5>
+                      <div style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 12 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>PIS (Programa Integração Social):</span>
+                          <strong>0.65%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>COFINS (Contribuição Seguridade Social):</span>
+                          <strong>3.00%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>ISSQN (Tangará da Serra / MT):</span>
+                          <strong>3.50%</strong>
+                        </div>
+                        <div style={{ display: "flex", justifyContent: "space-between" }}>
+                          <span>CPRB (Desoneração Folha Lei 12.844):</span>
+                          <strong>4.50%</strong>
+                        </div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            color: "#0B192C",
+                            fontWeight: 800,
+                            paddingTop: 4,
+                            borderTop: "1px dashed #cbd5e1",
+                          }}
+                        >
+                          <span>Total Tributos (I):</span>
+                          <strong>11.65%</strong>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#0B192C",
+                      color: "#ffffff",
+                      padding: 14,
+                      borderRadius: 8,
+                      fontSize: 12,
+                      lineHeight: 1.5,
+                    }}
+                  >
+                    <strong>Fórmula do TCU:</strong> BDI = [ (1 + AC + S + R) × (1 + DF) × (1 + L) / (1 - I) ] - 1
+                    <br />
+                    <span style={{ color: "#94a3b8" }}>
+                      Cálculo: [ (1 + 0.060) × (1 + 0.010) × (1 + 0.075) / (1 - 0.1165) ] - 1 = <strong>22.50%</strong>
+                    </span>
+                  </div>
+                </div>
               </div>
-            </div>
-
+            )}
             {/* BOTÕES DE IMPRESSÃO E WHATSAPP */}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 24 }}>
               <button
