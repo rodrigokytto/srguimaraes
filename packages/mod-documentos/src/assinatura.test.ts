@@ -521,7 +521,7 @@ describe("assinatura de contratos de outros módulos (serviço documentos.assina
     const criado = await servico.criar(h.ctx, {
       titulo: "CT-0001 - Fornecimento fictício de aço",
       texto: "Minuta fictícia de fornecimento para o ensaio, sem efeito jurídico. Cláusulas de teste.",
-      empresaNome: "Construtora Casa Nova",
+      empresaNome: "Guimarães Construtora & Engenharia",
       signatarios,
     });
     expect(criado.links).toHaveLength(2);

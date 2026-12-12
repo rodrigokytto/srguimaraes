@@ -501,7 +501,7 @@ export function SketchupVideoConstrutora() {
     const urlVideo = videoFinal?.videoUrl
       ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
       : "Aguardando geração pelo estúdio 3D";
-    const texto = `Olá! Confira o vídeo realista 3D da obra da Construtora Casa Nova: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras${videoFinal?.videoUrl ? `\n📥 Vídeo gerado: ${urlVideo}` : ""}`;
+    const texto = `Olá! Confira o vídeo realista 3D da obra da Guimarães Construtora & Engenharia: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras${videoFinal?.videoUrl ? `\n📥 Vídeo gerado: ${urlVideo}` : ""}`;
     return `https://wa.me/5565996604681?text=${encodeURIComponent(texto)}`;
   };
 
@@ -634,7 +634,7 @@ export function SketchupVideoConstrutora() {
             }}
           >
             <HardHat style={{ color: "#2563eb" }} />
-            Construtora Casa Nova: Estúdio 3D SketchUp, Suprimentos MT & Engenharia
+            Guimarães Construtora & Engenharia: Estúdio 3D SketchUp, Suprimentos MT & Engenharia
           </h1>
           <p style={{ color: "#64748b", margin: "4px 0 0 0", fontSize: "14px" }}>
             Vídeos 3D realistas de canteiro a partir de modelos SketchUp (.skp), simulador tributário SEFAZ-MT (DIFAL e
@@ -1437,7 +1437,7 @@ export function SketchupVideoConstrutora() {
                       checked={incluirSeloOficial}
                       onChange={(e) => setIncluirSeloOficial(e.target.checked)}
                     />
-                    <span>Selo Oficial Construtora Casa Nova (CRECI J 6949 / ART Tangará da Serra)</span>
+                    <span>Selo Oficial Guimarães Construtora & Engenharia (CRECI J 6949 / ART Tangará da Serra)</span>
                   </label>
                   <label style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer" }}>
                     <input
@@ -1445,7 +1445,7 @@ export function SketchupVideoConstrutora() {
                       checked={incluirEfeitosAzuis}
                       onChange={(e) => setIncluirEfeitosAzuis(e.target.checked)}
                     />
-                    <span>Efeitos Azuis Casa Nova em Neon & Traçado de Arestas SketchUp</span>
+                    <span>Efeitos Visuais de Destaque Terracota & Traçado de Arestas SketchUp</span>
                   </label>
                 </div>
               </div>

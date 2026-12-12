@@ -378,9 +378,14 @@ export class ServicoDiarioObra {
         climaTarde: "limpo",
         condicaoTrabalho: "praticavel",
         efetivo: [
-          { categoria: "proprio", funcao: "Encarregado Geral", quantidade: 1, empresa: "Casa Nova Construtora" },
-          { categoria: "proprio", funcao: "Pedreiro", quantidade: 6, empresa: "Casa Nova Construtora" },
-          { categoria: "proprio", funcao: "Servente", quantidade: 8, empresa: "Casa Nova Construtora" },
+          {
+            categoria: "proprio",
+            funcao: "Encarregado Geral",
+            quantidade: 1,
+            empresa: "Guimarães Construtora & Engenharia",
+          },
+          { categoria: "proprio", funcao: "Pedreiro", quantidade: 6, empresa: "Guimarães Construtora & Engenharia" },
+          { categoria: "proprio", funcao: "Servente", quantidade: 8, empresa: "Guimarães Construtora & Engenharia" },
           { categoria: "terceirizado", funcao: "Armador", quantidade: 4, empresa: "Aço & Forma Estruturas" },
         ],
         equipamentos: [
@@ -445,9 +450,14 @@ export class ServicoDiarioObra {
         climaTarde: "chuvoso",
         condicaoTrabalho: "parcial",
         efetivo: [
-          { categoria: "proprio", funcao: "Encarregado Geral", quantidade: 1, empresa: "Casa Nova Construtora" },
-          { categoria: "proprio", funcao: "Pedreiro", quantidade: 5, empresa: "Casa Nova Construtora" },
-          { categoria: "proprio", funcao: "Servente", quantidade: 6, empresa: "Casa Nova Construtora" },
+          {
+            categoria: "proprio",
+            funcao: "Encarregado Geral",
+            quantidade: 1,
+            empresa: "Guimarães Construtora & Engenharia",
+          },
+          { categoria: "proprio", funcao: "Pedreiro", quantidade: 5, empresa: "Guimarães Construtora & Engenharia" },
+          { categoria: "proprio", funcao: "Servente", quantidade: 6, empresa: "Guimarães Construtora & Engenharia" },
         ],
         equipamentos: [
           { equipamento: "Betoneira 400L", quantidade: 2, status: "ocioso" },

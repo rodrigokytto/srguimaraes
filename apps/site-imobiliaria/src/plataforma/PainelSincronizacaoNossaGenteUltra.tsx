@@ -190,7 +190,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
         aggregateId,
         payload: {
           aggregateId,
-          disparadoPor: "Diretoria de Engenharia Casa Nova",
+          disparadoPor: "Diretoria de Engenharia Guimarães Construtora",
           municipio: "Tangará da Serra",
           timestamp: new Date().toISOString(),
           dadosOperacao: {
@@ -236,7 +236,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
     }
     setSalvandoCopia(true);
     try {
-      const conteudoExemplo = `AUTORIZACAO_ARMAZENAMENTO_SEGURO_KYTTO_CASANOVA\nData: ${new Date().toISOString()}\nObra: ${novaObraId}\nPedido: ${novoPedidoId}\nArquivo: ${novoNomeArquivo}\nDiretriz: Armazenamento seguro de cópias de imagens e dados autorizado conforme governança corporativa Kytto / Casa Nova.\nHomologação Tangará da Serra MT.`;
+      const conteudoExemplo = `AUTORIZACAO_ARMAZENAMENTO_SEGURO_GUIMARAES_CONSTRUTORA\nData: ${new Date().toISOString()}\nObra: ${novaObraId}\nPedido: ${novoPedidoId}\nArquivo: ${novoNomeArquivo}\nDiretriz: Armazenamento seguro de cópias de imagens e dados autorizado conforme governança corporativa Guimarães Construtora & Engenharia.\nHomologação Tangará da Serra MT.`;
       const base64Exemplo = btoa(conteudoExemplo);
 
       await api.construtora.compras.salvarCopiaSegura.mutate({
@@ -247,7 +247,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
         obraId: novaObraId.trim(),
         pedidoId: novoPedidoId.trim(),
         metadados: {
-          registradoPor: "Painel Executivo Kytto Casa Nova",
+          registradoPor: "Painel Executivo Guimarães Construtora",
           origem: "Upload Seguro Homologado",
           timestamp: new Date().toISOString(),
           polo: "Tangará da Serra - MT",
@@ -367,8 +367,8 @@ export default function PainelSincronizacaoNossaGenteUltra() {
           <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
             Arquitetura orientada a eventos para integração nativa, idempotente e desacoplada entre a equipe técnica
             (Módulo RH & Gestão de Pessoas), o suprimento corporativo (Operações & Almoxarifado) e os canteiros de obra
-            (Casa Nova Construtora), com armazenamento seguro de cópias de dados e imagens com conformidade LGPD e
-            não-repúdio SHA-256.
+            (Guimarães Construtora & Engenharia), com armazenamento seguro de cópias de dados e imagens com conformidade
+            LGPD e não-repúdio SHA-256.
           </p>
         </div>
 
@@ -898,7 +898,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     fontSize: "12px",
                   }}
                 >
-                  <option value="nossacasa_construtora">Casa Nova (Construtora / Engenharia)</option>
+                  <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
                   <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
                   <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
                 </select>
@@ -934,7 +934,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                 >
                   <option value="ultra_operacoes">Suprimentos & Almoxarifado Central</option>
                   <option value="nossagente_rh">Módulo RH (Gestão de Pessoas & Equipes)</option>
-                  <option value="nossacasa_construtora">Casa Nova (Construtora / Engenharia)</option>
+                  <option value="nossacasa_construtora">Guimarães Construtora & Engenharia</option>
                   <option value="todos">Todos os Sistemas do Grupo</option>
                 </select>
               </div>
@@ -1068,7 +1068,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                   }}
                 >
                   <option value="todas">Todas as Origens</option>
-                  <option value="nossacasa_construtora">Casa Nova</option>
+                  <option value="nossacasa_construtora">Guimarães Construtora</option>
                   <option value="nossagente_rh">RH & Pessoas</option>
                   <option value="ultra_operacoes">Operações & Obras</option>
                 </select>
@@ -1383,7 +1383,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                   <Building2 size={16} color="#1d4ed8" />
-                  <strong style={{ fontSize: "14px", color: "#1e3a8a" }}>Casa Nova Construtora</strong>
+                  <strong style={{ fontSize: "14px", color: "#1e3a8a" }}>Guimarães Construtora & Engenharia</strong>
                 </div>
                 <span
                   style={{
@@ -1484,7 +1484,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     <td style={{ padding: "10px 12px" }}>
                       <code>ultra.estoque.transferencia_solicitada</code>
                     </td>
-                    <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
+                    <td style={{ padding: "10px 12px" }}>Guimarães Construtora</td>
                     <td style={{ padding: "10px 12px" }}>Ultra Operações</td>
                     <td style={{ padding: "10px 12px", color: "#0369a1" }}>Reserva em Estoque / Romaneio</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>4 ms</td>
@@ -1521,7 +1521,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                       <code>rh.colaborador.alocacao_canteiro</code>
                     </td>
                     <td style={{ padding: "10px 12px" }}>Módulo RH / Pessoas</td>
-                    <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
+                    <td style={{ padding: "10px 12px" }}>Guimarães Construtora</td>
                     <td style={{ padding: "10px 12px", color: "#6b21a8" }}>Composição SINAPI 88309/88316</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>3 ms</td>
                     <td style={{ padding: "10px 12px", textAlign: "center" }}>
@@ -1557,7 +1557,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                       <code>rh.gestor.aprovacao_concluida</code>
                     </td>
                     <td style={{ padding: "10px 12px" }}>Módulo RH / Pessoas</td>
-                    <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
+                    <td style={{ padding: "10px 12px" }}>Guimarães Construtora</td>
                     <td style={{ padding: "10px 12px", color: "#15803d" }}>Biometria Facial LGPD / SHA-256</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>2 ms</td>
                     <td style={{ padding: "10px 12px", textAlign: "center" }}>
@@ -1628,7 +1628,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     <td style={{ padding: "10px 12px" }}>
                       <code>construtora.bdo.diario_obra_registrado</code>
                     </td>
-                    <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
+                    <td style={{ padding: "10px 12px" }}>Guimarães Construtora</td>
                     <td style={{ padding: "10px 12px" }}>Todos os Sistemas</td>
                     <td style={{ padding: "10px 12px", color: "#c2410c" }}>Fotos no Cofre SHA-256</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>3 ms</td>
@@ -1664,7 +1664,7 @@ export default function PainelSincronizacaoNossaGenteUltra() {
                     <td style={{ padding: "10px 12px" }}>
                       <code>construtora.qualidade.laudo_rompimento_emitido</code>
                     </td>
-                    <td style={{ padding: "10px 12px" }}>Casa Nova Construtora</td>
+                    <td style={{ padding: "10px 12px" }}>Guimarães Construtora</td>
                     <td style={{ padding: "10px 12px" }}>Todos os Sistemas</td>
                     <td style={{ padding: "10px 12px", color: "#0f766e" }}>Laudo ABNT NBR 5739</td>
                     <td style={{ padding: "10px 12px", color: "#16a34a", fontWeight: "600" }}>4 ms</td>

@@ -968,7 +968,7 @@ export default function PainelObrasCronogramaSinapi() {
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <span
               style={{
-                background: "#d97706",
+                background: "#B85828",
                 color: "#ffffff",
                 padding: "4px 10px",
                 borderRadius: 6,
@@ -978,7 +978,7 @@ export default function PainelObrasCronogramaSinapi() {
                 letterSpacing: "0.05em",
               }}
             >
-              Construtora Casa Nova
+              Guimarães Construtora & Engenharia
             </span>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: "#0f172a", margin: 0 }}>
               Obras, Cronograma Físico-Financeiro (SINAPI-MT) & Reajuste INCC

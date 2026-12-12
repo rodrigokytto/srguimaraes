@@ -3,7 +3,7 @@ import { BarramentoMemoria, type ContextoPlataforma, RegistroServicos } from "@p
 import { describe, expect, it } from "vitest";
 import { criarModuloConstrutora, SinapiMemoria } from "./index.ts";
 
-describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
+describe("Novas Rotas Competitivas da Guimarães Construtora & Engenharia", () => {
   const eventos = new BarramentoMemoria();
   const servicos = new RegistroServicos();
   const repositorio = new RegistrosMemoria();
@@ -11,7 +11,10 @@ describe("Novas Rotas Competitivas da Construtora Casa Nova", () => {
   const mod = criarModuloConstrutora({
     repositorio,
     sinapi: new SinapiMemoria(),
-    resolverEmpresa: async () => ({ id: "00000000-0000-4000-8000-0000000000e1", nome: "Construtora Casa Nova" }),
+    resolverEmpresa: async () => ({
+      id: "00000000-0000-4000-8000-0000000000e1",
+      nome: "Guimarães Construtora & Engenharia",
+    }),
     exemplo: true,
   });
 

@@ -28,6 +28,12 @@ import {
 } from "./carimbo-tempo-icp.ts";
 import { buscarCatalogoMateriais, obterEstatisticasCatalogo, obterItemCatalogo } from "./catalogo-mt.ts";
 import {
+  buscarCatalogoBrasil,
+  listarMarcasHomologadasCatalogo,
+  obterEstatisticasCatalogoBrasil,
+  obterItemCatalogoBrasil,
+} from "./catalogo-nacional.ts";
+import {
   businessAprovacaoSchema,
   CentralAprovacoesService,
   statusAprovacaoSchema,
@@ -38,6 +44,14 @@ import {
   entradaAprovacaoVersoes,
   entradaComparacaoVersoes,
 } from "./comparacao-versoes-propostas.ts";
+import { CompradorSemiAutonomoNacional, entradaCotacaoSemiAutonoma } from "./comprador-semi-autonomo.ts";
+import {
+  cotarLoteMateriaisMultiLocais,
+  cotarMultiLocaisSchema,
+  listarLocaisCotacao,
+  obterEstatisticasLocaisCotacao,
+  simularCestaPadraoObrasTangara,
+} from "./cotador-precos-multi-locais.ts";
 import {
   aprovacaoDecisaoRegional,
   criarDecisaoPropostasRegionais,
@@ -77,6 +91,7 @@ import {
   rfqCriarSchema,
   TODOS_FORNECEDORES_CATALOGO,
 } from "./integracao-marketplaces-regionais.ts";
+import { ServicoIntegracoesConstrutora } from "./integracoes-canteiro.ts";
 import {
   CATALOGO_EXPANDIDO_LLMS,
   configurarRepositorioComprasMcpLlm,
@@ -102,6 +117,7 @@ import {
   aplicarPadraoGlobalObra,
   atualizarMarcaModeloItemProjeto,
   configurarRepositorioKyttoIaDetalhamento,
+  cotarProjetoEm34LocaisAsync,
   executarDetalhamentoCotacaoKyttoIa,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
@@ -110,6 +126,7 @@ import {
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
 import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
+import { entradaGerarListaTipologia, RepositorioListaMateriais } from "./lista-materiais.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
@@ -212,8 +229,10 @@ export * from "./armazenamento-seguro-dados.ts";
 export * from "./auditor-juridico-contratos.ts";
 export * from "./avaliador-fornecedores.ts";
 export { lerConfiguracaoCarimboTempo, solicitarCarimboTempo } from "./carimbo-tempo-icp.ts";
+export * from "./catalogo-nacional.ts";
 export * from "./central-aprovacoes.ts";
 export * from "./composicoes-guimaraes.ts";
+export * from "./comprador-semi-autonomo.ts";
 export { calcularCpm, ErroCronograma } from "./cpm.ts";
 export { calcularEvm, curvaS } from "./evm.ts";
 export {
@@ -236,7 +255,9 @@ export {
   ServicoIndicesConstrucao,
 } from "./indices-construcao.ts";
 export * from "./integracao-marketplaces-regionais.ts";
+export * from "./integracoes-canteiro.ts";
 export * from "./kytto-ia-detalhamento-cotacao.ts";
+export * from "./lista-materiais.ts";
 export * from "./motor-viabilidade-financeira.ts";
 export * from "./pedidos-compra.ts";
 export * from "./requisicoes-compra.ts";
@@ -706,7 +727,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         const obras = await servico.listarObras(ctx.tenantId, e.id);
         const stats = obterEstatisticasCatalogo();
 
-        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Construtora Casa Nova em Mato Grosso.
+        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Guimarães Construtora & Engenharia em Mato Grosso.
 Contexto Operacional:
 - Construtora: ${e.nome} (Operação principal: Tangará da Serra / MT)
 - Obras ativas cadastradas: ${obras.length} (${obras.map((o) => `${o.codigo} - ${o.nome} em ${o.endereco.cidade}`).join(", ") || "Obras padrão no município"})
@@ -818,6 +839,102 @@ Gere um parecer executivo de alto nível profissional contendo:
           await empresa(ctx.tenantId);
           const { conteudo, ...opcoes } = input;
           return servico.importarSinapi(ctx.tenantId, conteudo, opcoes);
+        }),
+    }),
+    catalogoBrasil: router({
+      buscar: procedimentoComPermissao("construtora.ler")
+        .input(
+          z.object({
+            termo: z.string().optional(),
+            categoria: z.string().optional(),
+            marca: z.string().optional(),
+            tipo: z.enum(["todos", "material", "servico"]).optional(),
+            uf: z.string().optional(),
+            politicaMarca: z.enum(["todas", "sem_marca", "marcas_homologadas", "marca_obrigatoria"]).optional(),
+            sujeitoIcmsSt: z.boolean().optional(),
+            pagina: z.number().int().min(1).default(1),
+            limite: z.number().int().min(1).max(100).default(30),
+          }),
+        )
+        .query(({ input }) => buscarCatalogoBrasil(input)),
+      obter: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ codigo: z.string(), uf: z.string().default("SP") }))
+        .query(({ input }) => obterItemCatalogoBrasil(input.codigo, input.uf)),
+      estatisticas: procedimentoComPermissao("construtora.ler").query(() => obterEstatisticasCatalogoBrasil()),
+      marcas: procedimentoComPermissao("construtora.ler").query(() => listarMarcasHomologadasCatalogo()),
+    }),
+    cotadorMultiLocais: router({
+      listarLocais: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              categoria: z
+                .enum(["marketplace", "fabricante_direto", "regional_mt", "governamental_oficial"])
+                .optional(),
+              apenasAtivos: z.boolean().optional(),
+            })
+            .optional(),
+        )
+        .query(({ input }) => listarLocaisCotacao(input)),
+      estatisticas: procedimentoComPermissao("construtora.ler").query(() => obterEstatisticasLocaisCotacao()),
+      cotarLote: procedimentoComPermissao("construtora.orcar")
+        .input(cotarMultiLocaisSchema)
+        .mutation(({ input }) => cotarLoteMateriaisMultiLocais(input)),
+      simularPadraoTangara: procedimentoComPermissao("construtora.ler").query(() => simularCestaPadraoObrasTangara()),
+    }),
+    listaMateriais: router({
+      listarPorObra: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ obraId: z.string() }))
+        .query(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.listarPorObra(ctx.tenantId, input.obraId);
+        }),
+      obter: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ listaId: z.string() }))
+        .query(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.obterPorId(ctx.tenantId, input.listaId);
+        }),
+      salvar: procedimentoComPermissao("construtora.orcar")
+        .input(z.any())
+        .mutation(async ({ ctx, input }) => {
+          await empresa(ctx.tenantId);
+          return RepositorioListaMateriais.salvar(ctx.tenantId, input);
+        }),
+      gerarPorTipologia: procedimentoComPermissao("construtora.orcar")
+        .input(entradaGerarListaTipologia)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const lista = await RepositorioListaMateriais.gerarPorTipologia(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.lista_materiais.gerada", ctx.tenantId, {
+            listaId: lista.id,
+            obraId: lista.obraId,
+            tipologia: lista.tipologia,
+            totalItens: lista.itens.length,
+            custoTotalCentavos: lista.totais.custoTotalPrevistoCentavos,
+          });
+          return lista;
+        }),
+      converterParaRequisicao: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            listaId: z.string(),
+            itemIds: z.array(z.string()).min(1),
+            prioridade: z.enum(["normal", "urgente", "parada_obra"]).optional(),
+            dataNecessidadeCanteiro: z.string().optional(),
+            justificativa: z.string().optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const res = await RepositorioListaMateriais.converterParaRequisicao(ctx.tenantId, e.id, input);
+          await ctx.eventos.publicar("construtora.compras.requisicao_criada", ctx.tenantId, {
+            requisicaoId: res.requisicao.id,
+            numero: res.requisicao.numero,
+            obraId: res.requisicao.obraId,
+            totalItens: res.requisicao.itens.length,
+          });
+          return res;
         }),
     }),
     orcamento: router({
@@ -1246,6 +1363,14 @@ Gere um parecer executivo de alto nível profissional contendo:
             ctx.eventos.publicar(tipo, tId, dados),
           );
         }),
+      cotacaoSemiAutonoma: procedimentoComPermissao("construtora.orcar")
+        .input(entradaCotacaoSemiAutonoma)
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          return CompradorSemiAutonomoNacional.executar(ctx.tenantId, e.id, input, (tipo, tId, dados) =>
+            ctx.eventos.publicar(tipo, tId, dados),
+          );
+        }),
       requisicoes: procedimentoDemonstracao("construtora.ler").query(({ ctx }) =>
         RepositorioRequisicoesCompra.listar(ctx.tenantId),
       ),
@@ -1671,7 +1796,7 @@ Gere um parecer executivo de alto nível profissional contendo:
               }>("documentos.assinaturas");
               const docCriado = await servicoAssinaturas.criarEAssinarDireto(ctx.tenantId, usuarioDaSessao(ctx), {
                 titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
-                empresaNome: "Construtora Casa Nova",
+                empresaNome: "Guimarães Construtora & Engenharia",
                 texto: input.conteudoMinuta.slice(0, 240_000),
                 ordem: "paralela",
                 prazoDias: 15,
@@ -1758,7 +1883,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           const r = await ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS).criar(ctx, {
             titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
             texto: input.conteudoMinuta,
-            empresaNome: "Construtora Casa Nova",
+            empresaNome: "Guimarães Construtora & Engenharia",
             prazoDias: 15,
             signatarios: input.signatarios.map((s) => ({ ...s, email: s.email ?? null })),
           });
@@ -1956,6 +2081,71 @@ Gere um parecer executivo de alto nível profissional contendo:
               dataSolicitacao: new Date().toISOString(),
             },
           });
+        }),
+      integracoesCanteiroStatus: procedimentoComPermissao("construtora.ler").query(({ ctx }) => {
+        ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+        return ServicoIntegracoesConstrutora.obterStatusIntegracoes(ctx.tenantId);
+      }),
+      consultarClimaCanteiro: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ municipio: z.string().optional(), uf: z.string().optional() }).optional())
+        .query(({ input }) => ServicoIntegracoesConstrutora.obterTelemetriaClimatica(input?.municipio, input?.uf)),
+      registrarLaudoFck: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            obraId: z.string(),
+            obraNome: z.string(),
+            elementoEstrutural: z.string(),
+            notaFiscalConcreto: z.string(),
+            usinaFornecedora: z.string(),
+            traçoConcreto: z.string(),
+            fckProjetoMpa: z.number().positive(),
+            slumpTestMedidoCm: z.number().positive(),
+            slumpTestEspecificadoCm: z.string(),
+            dataMoldagem: z.string(),
+            fck7diasMpa: z.number().positive(),
+            fck14diasMpa: z.number().positive().optional(),
+            fck28diasMpa: z.number().positive().optional(),
+            responsavelTecnicoCrea: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.registrarLaudoFck(ctx.tenantId, input);
+        }),
+      registrarEntradaNfeUltra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            chaveNfeSefaz: z.string().length(44),
+            numeroNfe: z.string(),
+            fornecedorNome: z.string(),
+            fornecedorCnpj: z.string(),
+            pedidoCompraId: z.string(),
+            pedidoCompraNumero: z.string(),
+            obraId: z.string(),
+            dataEmissao: z.string(),
+            valorTotalCentavos: z.number().int().positive(),
+            itens: z.array(
+              z.object({
+                sku: z.string(),
+                descricao: z.string(),
+                quantidadePedido: z.number().positive(),
+                quantidadeNfe: z.number().positive(),
+                quantidadeEntregue: z.number().positive(),
+                unidade: z.string(),
+              }),
+            ),
+            conferidoPorColaboradorNossaGente: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.registrarEntradaNfeUltra(ctx.tenantId, input);
+        }),
+      executarSondaIntegracao: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ integracaoId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.executarSonda(ctx.tenantId, input.integracaoId);
         }),
       listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelos(),
@@ -2721,10 +2911,32 @@ Gere um parecer executivo de alto nível profissional contendo:
             ufDestino: z.string().optional(),
             distanciaKmHubTangara: z.number().nonnegative().optional(),
             areaConstruidaM2: z.number().positive().optional(),
-            padraoConstrucao: z.enum(["economico", "padrao", "premium"]).optional(),
+            areaTerrenoM2: z.number().positive().optional(),
+            padraoConstrucao: z.enum(["economico", "padrao", "premium", "comercial"]).optional(),
+            tipoImovel: z.string().optional(),
             numeroPavimentos: z.number().int().positive().optional(),
             formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
             nomeArquivoOrigem: z.string().optional(),
+            arquivosAnexos: z
+              .array(
+                z.object({
+                  id: z.string(),
+                  nomeArquivo: z.string(),
+                  tipoDisciplina: z.enum([
+                    "ARQUITETONICO",
+                    "ESTRUTURAL",
+                    "HIDRAULICO",
+                    "ELETRICO",
+                    "MEMORIAL_DESCRITIVO",
+                    "OUTRO",
+                  ]),
+                  tamanhoBytes: z.number(),
+                  formato: z.string(),
+                  dataUpload: z.string(),
+                  resumoExtracao: z.string().optional(),
+                }),
+              )
+              .optional(),
             conteudoArquivoTexto: z.string().max(2_000_000).optional(),
             tamanhoBytes: z.number().nonnegative().optional(),
             responsavelTecnico: z.string().optional(),
@@ -2755,7 +2967,7 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(
           z.object({
             projetoId: z.string(),
-            novoPadrao: z.enum(["economico", "padrao", "premium"]),
+            novoPadrao: z.enum(["economico", "padrao", "premium", "comercial"]),
           }),
         )
         .mutation(async ({ ctx, input }) => {
@@ -2775,6 +2987,18 @@ Gere um parecer executivo de alto nível profissional contendo:
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           return gerarRequisicoesComprasDeProjetoKyttoIa(ctx.tenantId, e.id, input.projetoId, input.itensIds);
+        }),
+      cotarEm34Locais: procedimentoEvidenciaDemonstrativa("construtora.orcar")
+        .input(
+          z.object({
+            projetoId: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          const p = await obterProjetoDetalhamentoAsync(ctx.tenantId, e.id, input.projetoId);
+          if (!p) throw new TRPCError({ code: "NOT_FOUND", message: "Projeto não encontrado." });
+          return cotarProjetoEm34LocaisAsync(p);
         }),
     }),
   });
@@ -3088,6 +3312,7 @@ export * from "./carimbo-tempo-rfc3161.ts";
 export * from "./comercial-vendas-planta.ts";
 export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";
+export * from "./cotador-precos-multi-locais.ts";
 export * from "./diario-obra.ts";
 export * from "./diario-obra.ts";
 export {

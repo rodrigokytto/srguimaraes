@@ -32,7 +32,7 @@ function validarCnpj(cnpj: string): boolean {
   return parseInt(c[13] || "0", 10) === dv2;
 }
 
-describe("Auditoria Executiva Construtora Casa Nova · Elevação para Placar 100/100", () => {
+describe("Auditoria Executiva Guimarães Construtora & Engenharia · Elevação para Placar 100/100", () => {
   const tenantId = "a0000000-0000-4000-a000-000000000099";
 
   it("1. Ondas 7 e 10 possuem serviços de backend reais (Medições, Retenção 5%, CNDs, Curva S, Resumo Financeiro)", async () => {

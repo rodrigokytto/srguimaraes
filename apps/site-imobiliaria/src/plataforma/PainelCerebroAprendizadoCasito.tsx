@@ -793,7 +793,7 @@ export default function PainelCerebroAprendizadoCasito() {
           <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>Serviços com garantia formal de 90 dias</div>
         </div>
 
-        {/* KPI 5: Construtora Casa Nova */}
+        {/* KPI 5: Guimarães Construtora & Engenharia */}
         <div
           style={{
             background: "#ffffff",
@@ -805,7 +805,7 @@ export default function PainelCerebroAprendizadoCasito() {
         >
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
             <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
-              Construtora Casa Nova
+              Guimarães Construtora & Engenharia
             </span>
             <Building2 size={18} color="#b45309" />
           </div>
@@ -940,7 +940,7 @@ export default function PainelCerebroAprendizadoCasito() {
             gap: 8,
           }}
         >
-          <Building2 size={15} /> Construtora Casa Nova (3)
+          <Building2 size={15} /> Guimarães Construtora & Engenharia (3)
         </button>
 
         <button
@@ -2097,7 +2097,7 @@ export default function PainelCerebroAprendizadoCasito() {
           >
             <div>
               <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800 }}>
-                🏗️ Catálogo de Engenharia & Projetos · Construtora Casa Nova (CRECI-MT J 6949)
+                🏗️ Catálogo de Engenharia & Projetos · Guimarães Construtora & Engenharia (CRECI-MT J 6949)
               </h3>
               <p style={{ margin: "4px 0 0", fontSize: 13, color: "#92400e" }}>
                 Construção civil financiada Caixa (SBPE/MCMV) com unificação de lote + obra em até 420 meses, desembolso
@@ -2580,7 +2580,7 @@ export default function PainelCerebroAprendizadoCasito() {
                 {/* Memorial Descritivo */}
                 <div>
                   <div style={{ fontSize: 12, fontWeight: 700, color: "#0f172a", marginBottom: 6 }}>
-                    📋 Memorial Descritivo Padrão Construtora Casa Nova:
+                    📋 Memorial Descritivo Padrão Guimarães Construtora & Engenharia:
                   </div>
                   <ul style={{ margin: 0, paddingLeft: 18, fontSize: 12, color: "#334155", lineHeight: 1.5 }}>
                     {p.memorialDescritivo.map((item, idx) => (

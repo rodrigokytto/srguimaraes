@@ -102,7 +102,7 @@ export const CLIENTES_BASE_KYTTO: ClienteBaseWhatsapp[] = [
     telefoneFormatado: "+55 (65) 99982-2430",
     empresa: "construtora",
     perfil: "Investidor / Médico • Busca Imóveis de Alto Padrão / Obras em Condomínio",
-    origem: "Casa Nova Construtora / Investimentos",
+    origem: "Guimarães Construtora & Engenharia / Investimentos",
   },
   {
     id: "cli-mariana",
@@ -178,7 +178,7 @@ export const TEMPLATES_MENSAGENS = [
   {
     titulo: "🏗️ Obras & Lançamentos Construtora",
     gerar: (nome: string) =>
-      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Casa Nova Construtora. Temos novas opções de projetos residenciais e a modalidade Terreno + Construção financiada pela Caixa em Tangará da Serra. Gostaria de receber nossas plantas e memorial descritivo?`,
+      `Olá ${nome || "Cliente"}! Tudo bem? Aqui é da Guimarães Construtora & Engenharia. Temos novas opções de projetos residenciais e a modalidade Terreno + Construção financiada pela Caixa em Tangará da Serra. Gostaria de receber nossas plantas e memorial descritivo?`,
   },
   {
     titulo: "💰 Simulação Financiamento Caixa",
@@ -213,14 +213,14 @@ const CONVERSAS_INICIAIS_PADRAO: ItemFilaTrex[] = [
       {
         id: "m-c1",
         remetente: "cliente",
-        texto: "Olá! Vi as obras da Construtora Casa Nova no condomínio Reserva do Parque em Tangará.",
+        texto: "Olá! Vi as obras da Guimarães Construtora & Engenharia no condomínio Reserva do Parque em Tangará.",
         horario: "10:14",
       },
       {
         id: "m-c2",
         remetente: "trex",
         texto:
-          "Olá Rodrigo! Que honra atendê-lo na Construtora Casa Nova. Temos projetos exclusivos de alto padrão e Terreno + Construção financiado pela Caixa.",
+          "Olá Rodrigo! Que honra atendê-lo na Guimarães Construtora & Engenharia. Temos projetos exclusivos de alto padrão e Terreno + Construção financiado pela Caixa.",
         horario: "10:15",
       },
       {
@@ -914,7 +914,7 @@ export function WhatsappFilaTrex() {
           ) : empresaSelecionada === "construtora" ? (
             <img
               src="/marcas/construtora-logo.svg"
-              alt="Construtora Casa Nova"
+              alt="Guimarães Construtora & Engenharia"
               style={{ height: "52px", objectFit: "contain" }}
             />
           ) : empresaSelecionada === "resolve" ? (
@@ -937,7 +937,7 @@ export function WhatsappFilaTrex() {
               {empresaSelecionada === "casanova"
                 ? "Fila de Atendimento WhatsApp · Casa Nova Imóveis"
                 : empresaSelecionada === "construtora"
-                  ? "Fila de Atendimento WhatsApp · Construtora Casa Nova"
+                  ? "Fila de Atendimento WhatsApp · Guimarães Construtora & Engenharia"
                   : empresaSelecionada === "resolve"
                     ? "Fila de Atendimento WhatsApp · Resolve Casa Nova"
                     : empresaSelecionada === "otica"
@@ -983,7 +983,7 @@ export function WhatsappFilaTrex() {
                 alt=""
                 style={{ width: "20px", height: "20px", objectFit: "contain" }}
               />
-              Casa Nova Construtora
+              Guimarães Construtora
             </button>
             <button
               type="button"
@@ -1026,7 +1026,7 @@ export function WhatsappFilaTrex() {
               {empresaSelecionada === "casanova"
                 ? "Atendimento Oficial WhatsApp · Casa Nova Imóveis"
                 : empresaSelecionada === "construtora"
-                  ? "Atendimento Oficial WhatsApp · Construtora Casa Nova"
+                  ? "Atendimento Oficial WhatsApp · Guimarães Construtora & Engenharia"
                   : "Atendimento Oficial WhatsApp · Resolve Casa Nova"}
             </h2>
             <p className="wa-human-queue__intro">

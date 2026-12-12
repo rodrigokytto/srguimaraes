@@ -389,7 +389,7 @@ export class OrquestradorLlmMultimodal {
 
     // 3. Execução para DeepSeek-R1 Open Reasoning (com cadeia <think> real ao vivo)
     if (modeloId === "deepseek-r1-open") {
-      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Construtora Casa Nova & Casanova Imóveis (Tangará da Serra - MT).
+      const promptSistemaR1 = `Você é o modelo DeepSeek-R1 Open Reasoning rodando no GCP Vertex AI Model Garden para a Guimarães Construtora & Engenharia & Casanova Imóveis (Tangará da Serra - MT).
 Você deve raciocinar detalhadamente antes de responder.
 OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu pensamento passo a passo (analisando logística MT-358, fornecedores de Tangará da Serra/Cuiabá, alíquotas SEFAZ-MT, DIFAL 10%, prazos de canteiro e mitigação de riscos), feche com </think> e em seguida forneça o parecer executivo claro e fundamentado.`;
 
@@ -449,7 +449,7 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
     if (modeloId.includes("gemini")) {
       const promptSistemaGemini =
         entrada.sistema ||
-        "Você é o Google Gemini 2.5 Flash rodando na camada gratuita da GCP para automação de compras, suprimentos e engenharia civil da Construtora Casa Nova.";
+        "Você é o Google Gemini 2.5 Flash rodando na camada gratuita da GCP para automação de compras, suprimentos e engenharia civil da Guimarães Construtora & Engenharia.";
       const resultadoLive =
         (await chamarGeminiAoVivo(promptSistemaGemini, entrada.prompt, entrada.temperatura ?? 0.3)) ||
         (await chamarOpenAiAoVivo(promptSistemaGemini, entrada.prompt, "gemini-3.8-flash", 0.3));
@@ -528,7 +528,7 @@ OBRIGATÓRIO: Inicie sua resposta imediatamente com a tag <think> contendo seu p
     const modeloOpenAiAlvo = modeloId === "gpt-6-sol" ? "gpt-6-sol" : "gpt-6-luna";
     const promptSistemaComercial =
       entrada.sistema ||
-      "Você é um assistente executivo sênior de engenharia, compras e finanças da Construtora Casa Nova.";
+      "Você é um assistente executivo sênior de engenharia, compras e finanças da Guimarães Construtora & Engenharia.";
     const resultadoComercial =
       (await chamarOpenAiAoVivo(
         promptSistemaComercial,
@@ -639,7 +639,7 @@ Balanço quantitativo de materiais calculado: Curva ABC demonstra que 78% do dis
     insumosPrincipais: string[],
     formato: "16:9_landscape" | "9:16_reels_shorts" = "16:9_landscape",
   ): Promise<RoteiroCompletoVideo> {
-    const prompt = `Gere um roteiro cinematográfico para acompanhamento de obras da Construtora Casa Nova.
+    const prompt = `Gere um roteiro cinematográfico para acompanhamento de obras da Guimarães Construtora & Engenharia.
 Obra: ${obraNome}
 Estágio: ${estagio}
 Insumos: ${insumosPrincipais.join(", ")}
@@ -685,8 +685,8 @@ Cidade: Tangará da Serra - MT.`;
         tituloCena: "Encerramento Institucional Casa Nova",
         duracaoSegundos: 4,
         direcaoCamera: "Zoom out elegante revelando o horizonte de Tangará da Serra com logo e selo de qualidade",
-        promptVisualIa: `Wide aerial shot of modern finished residential building, sunset background, elegant graphic typography Casa Nova Construtora.`,
-        locucaoVozIa: `Casa Nova Construtora. O padrão de engenharia que Mato Grosso confia.`,
+        promptVisualIa: `Wide aerial shot of modern finished residential building, sunset background, elegant graphic typography Guimarães Construtora & Engenharia.`,
+        locucaoVozIa: `Guimarães Construtora & Engenharia. O padrão de engenharia que Mato Grosso confia.`,
         insumosDestaque: ["Selo ISO 9001", "Garantia Estrutural"],
       },
     ];
@@ -714,6 +714,6 @@ Cidade: Tangará da Serra - MT.`;
     if (promptBaixo.includes("contrato") || promptBaixo.includes("minuta")) {
       return "Parecer jurídico preventivo: As cláusulas de fornecimento e prazos de entrega estão em total conformidade com os artigos 481 a 504 do Código Civil e súmulas imobiliárias.";
     }
-    return "Análise de IA concluída com sucesso com base nas diretrizes técnicas de suprimentos e engenharia da Construtora Casa Nova através de modelos abertos no Google Cloud.";
+    return "Análise de IA concluída com sucesso com base nas diretrizes técnicas de suprimentos e engenharia da Guimarães Construtora & Engenharia através de modelos abertos no Google Cloud.";
   }
 }

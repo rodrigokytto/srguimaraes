@@ -352,3 +352,6 @@ export function useCarregar<T>(carregar: () => Promise<T>, deps: unknown[]) {
   const recarregar = useCallback(() => setVersao((v) => v + 1), []);
   return { ...estado, recarregar };
 }
+
+export const ehGuimaraes = ehGuimaraesConstrutora;
+export const ehGuimaraesPorChave = ehGuimaraesConstrutoraPorChave;

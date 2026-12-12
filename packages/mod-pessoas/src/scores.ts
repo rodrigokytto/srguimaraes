@@ -492,7 +492,7 @@ const EMPRESA_PADRAO_POR_TIPO: Record<TipoEmpresa, EmpresaConhecida> = {
   construtora: {
     empresaId: "00000000-0000-4000-8360-000000000003",
     empresaTipo: "construtora",
-    empresaNome: "Construtora Casa Nova",
+    empresaNome: "Guimarães Construtora & Engenharia",
   },
   outra: {
     empresaId: "00000000-0000-4000-8360-000000000004",

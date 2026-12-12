@@ -980,7 +980,7 @@ export const construtora = criarModuloConstrutora({
   },
   resolverEmpresa: async (tenant) => ({
     id: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(tenant),
-    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Construtora do grupo",
+    nome: process.env.CONSTRUTORA_EMPRESA_NOME ?? "Guimarães Construtora & Engenharia",
   }),
   exemplo:
     (process.env.NODE_ENV !== "production" && process.env.CONSTRUTORA_EXEMPLO !== "0") ||

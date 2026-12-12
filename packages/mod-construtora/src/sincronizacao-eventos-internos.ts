@@ -21,6 +21,12 @@ export const EVENTOS_SINCRONIZACAO_INTERNA = [
   "construtora.sincronizacao.evento_processado",
   "construtora.bdo.diario_obra_registrado",
   "construtora.qualidade.laudo_rompimento_emitido",
+  "construtora.compras.cotacao_concluida",
+  "construtora.compras.requisicao_aprovada",
+  "construtora.compras.pedido_emitido",
+  "construtora.bom.calculada",
+  "ultra.almoxarifado.nfe_recebida",
+  "nossagente.engenharia.art_emitida",
 ] as const;
 
 export type TipoEventoSincronizacao = (typeof EVENTOS_SINCRONIZACAO_INTERNA)[number];

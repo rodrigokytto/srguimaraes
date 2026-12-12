@@ -175,7 +175,7 @@ Responda em formato JSON com as seguintes chaves obrigatórias:
 }
 `;
 
-  const sistemaPrompt = `Você é o Engenheiro Especialista Chefe em Viabilidade Imobiliária e Engenharia Civil da Construtora Casa Nova em Tangará da Serra - MT. Avalie rigorosamente a demanda, custos e o mercado local sem inventar dados fakes. Responda em JSON puro.`;
+  const sistemaPrompt = `Você é o Engenheiro Especialista Chefe em Viabilidade Imobiliária e Engenharia Civil da Guimarães Construtora & Engenharia em Tangará da Serra - MT. Avalie rigorosamente a demanda, custos e o mercado local sem inventar dados fakes. Responda em JSON puro.`;
 
   // 2. Execução da IA no GCP
   let parecerIaExtraido: {

@@ -4,12 +4,17 @@ import { Link, useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
+import CatalogoMateriaisBrasil from "./CatalogoMateriaisBrasil";
+import CompradorSemiAutonomoPainel from "./CompradorSemiAutonomoPainel";
 import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModulosAvancados";
 import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
+import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
+import PainelCotacaoMultiLocais from "./PainelCotacaoMultiLocais";
+import PainelIntegracoesCanteiroConstrutora from "./PainelIntegracoesCanteiroConstrutora";
 import "./grupo.css";
 import "./otica.css";
 import "./construtora.css";
@@ -36,7 +41,12 @@ type Aba =
   | "linhaBalanco"
   | "estoqueKardex"
   | "bimSinapi"
-  | "tributarioIndices";
+  | "tributarioIndices"
+  | "listaMateriais"
+  | "compradorSemiAutonomo"
+  | "catalogoBrasil"
+  | "cotacaoMultiLocais"
+  | "sincronizacaoUltra";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string | null | undefined) =>
@@ -192,8 +202,8 @@ export default function ConstrutoraGrupo() {
     <div className="grupo-pagina">
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">{resumo.empresa.nome}</span>
-          <h1>Construtora</h1>
+          <span className="grupo-eyebrow">{resumo.empresa.nome || "Guimarães Construtora & Engenharia"}</span>
+          <h1>Guimarães Construtora & Engenharia</h1>
           <p>
             Obras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com
             curva S, compras e vendas na planta.
@@ -206,16 +216,51 @@ export default function ConstrutoraGrupo() {
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/comprador-inteligente"
-                style={{ fontWeight: 600, color: "#E0531A" }}
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
               >
                 🤖 Comprador Inteligente: Compras Autônomas em Marketplaces
               </Link>
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/contratos-minutas"
-                style={{ fontWeight: 600, color: "#E0531A" }}
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
               >
                 📜 Central de Contratos & Minutas em Minutos
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/comprador-semi-autonomo"
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
+              >
+                🧠 Comprador Semi-Autônomo (Alçadas & TCO)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/lista-materiais"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                📋 Lista de Materiais (BOM & Curva ABC)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/catalogo-brasil"
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
+              >
+                📦 Catálogo Brasil (18.780+ Itens · 288+ Marcas)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/cotacao-multi-locais"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                🏬 Cotação Multi-Locais (34 Redes & Fábricas)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/sincronizacao-ultra"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                🔄 Sincronização Canteiro & Ultra
               </Link>
             </div>
           )}
@@ -461,6 +506,11 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["cronograma", "Cronograma"],
     ["diario", "Diário"],
     ["medicoes", "Medições"],
+    ["listaMateriais", "Lista de Materiais (BOM & Curva ABC)"],
+    ["compradorSemiAutonomo", "Comprador Semi-Autônomo IA"],
+    ["catalogoBrasil", "Catálogo Brasil (18.780+ Itens · 288+ Marcas)"],
+    ["cotacaoMultiLocais", "Cotação Multi-Locais (34 Provedores)"],
+    ["sincronizacaoUltra", "Sincronização Canteiro & Ultra"],
     ["compras", "Compras"],
     ["financeiro", "Pagar e receber"],
     ["ret", "RET e DARF"],
@@ -561,6 +611,33 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         {aba === "estoqueKardex" && <PainelAlmoxarifadoObra obraId={obra.id} />}
         {aba === "bimSinapi" && <PainelBimSinapiQto />}
         {aba === "tributarioIndices" && <PainelTributarioIndicesMt />}
+        {aba === "listaMateriais" && (
+          <ListaMateriaisObraPainel
+            obraId={obra.id}
+            obraNome={obra.nome}
+            ufObra={obra.endereco.uf}
+            cidadeObra={obra.endereco.cidade}
+            aoAbrirCompradorSemiAutonomo={() => setAba("compradorSemiAutonomo")}
+          />
+        )}
+        {aba === "compradorSemiAutonomo" && (
+          <CompradorSemiAutonomoPainel
+            obraIdPadrao={obra.id}
+            obraNomePadrao={obra.nome}
+            ufDestinoPadrao={obra.endereco.uf}
+            cidadeDestinoPadrao={obra.endereco.cidade}
+          />
+        )}
+        {aba === "catalogoBrasil" && <CatalogoMateriaisBrasil ufInicial={obra.endereco.uf} />}
+        {aba === "cotacaoMultiLocais" && <PainelCotacaoMultiLocais />}
+        {aba === "sincronizacaoUltra" && (
+          <PainelIntegracoesCanteiroConstrutora
+            obraIdPadrao={obra.id}
+            obraNomePadrao={obra.nome}
+            ufPadrao={obra.endereco.uf}
+            cidadePadrao={obra.endereco.cidade}
+          />
+        )}
       </section>
     </>
   );

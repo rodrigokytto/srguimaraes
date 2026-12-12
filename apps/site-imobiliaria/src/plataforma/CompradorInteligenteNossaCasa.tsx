@@ -454,7 +454,7 @@ export default function CompradorInteligenteCasaNova({
   );
   const [copiadoStatus, setCopiadoStatus] = useState<string | null>(null);
 
-  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão Construtora Casa Nova)
+  // Sub-abas e Tipo de Contrato para Auditoria Jurídica & Minutas (Padrão Guimarães Construtora & Engenharia)
   const [subAbaJuridico, setSubAbaJuridico] = useState<"auditoria" | "minuta" | "checklist" | "governanca_autonoma">(
     "auditoria",
   );
@@ -829,7 +829,7 @@ export default function CompradorInteligenteCasaNova({
         : "Diretoria / Compras";
       const conteudoMinuta =
         resultadoAuditoria?.minutaCompletaTexto ||
-        "Contrato de Fornecimento de Materiais e Suprimentos - Construtora Casa Nova";
+        "Contrato de Fornecimento de Materiais e Suprimentos - Guimarães Construtora & Engenharia";
       const res = await api.construtora.compras.assinarContratoProducao.mutate({
         numeroContrato: resultadoAuditoria?.secoesMinuta?.[0]?.conteudo ? "CTR-2026-TGA-01" : "CTR-2026-TGA-01",
         tituloContrato: "Contrato de Fornecimento de Materiais e Suprimentos de Construção Civil",
@@ -948,7 +948,7 @@ export default function CompradorInteligenteCasaNova({
     if (!resultadoViabilidade) return;
     const relatorio = [
       "# DOSSIÊ DE VIABILIDADE FINANCEIRA & TCO",
-      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica Construtora Casa Nova`,
+      `## Projeto: ${resultadoViabilidade.obraNome} - Metodologia Canônica Guimarães Construtora & Engenharia`,
       `Data de Emissão: ${new Date(resultadoViabilidade.calculadoEm).toLocaleString("pt-BR")}`,
       `Responsável: ${resultadoViabilidade.responsavelEstudo}`,
       "",
@@ -1258,8 +1258,8 @@ export default function CompradorInteligenteCasaNova({
         duracaoSegundos: 4,
         direcaoCamera: "Zoom out elegante revelando o horizonte de Tangará da Serra com logo e selo de qualidade",
         promptVisualIa:
-          "Wide aerial shot of modern finished residential building, sunset background, elegant typography Casa Nova Construtora.",
-        locucaoVozIa: "Casa Nova Construtora. O padrão de engenharia que Mato Grosso confia.",
+          "Wide aerial shot of modern finished residential building, sunset background, elegant typography Guimarães Construtora & Engenharia.",
+        locucaoVozIa: "Guimarães Construtora & Engenharia. O padrão de engenharia que Mato Grosso confia.",
       },
     ],
   });
@@ -1284,7 +1284,7 @@ export default function CompradorInteligenteCasaNova({
         prompt: promptLlm,
         modeloId: modeloLlmSelecionado,
         sistema:
-          "Você é o especialista de suprimentos e inteligência artificial da Construtora Casa Nova em Mato Grosso.",
+          "Você é o especialista de suprimentos e inteligência artificial da Guimarães Construtora & Engenharia em Mato Grosso.",
         maxTokens: 500,
       });
       setResultadoLlm(res);
@@ -1443,7 +1443,7 @@ export default function CompradorInteligenteCasaNova({
     if (!printWindow) return;
     printWindow.document.write(`
       <html>
-      <head><title>Dossiê Executivo de Compras & TCO · Construtora Casa Nova</title></head>
+      <head><title>Dossiê Executivo de Compras & TCO · Guimarães Construtora & Engenharia</title></head>
       <body style="font-family: sans-serif; padding: 20px;">
         <h2 style="color: #059669;">DOSSIÊ EXECUTIVO DE COMPRAS & TCO · CONSTRUTORA NOSSACASA</h2>
         <p>Tangará da Serra / MT · Emissão: ${new Date().toLocaleDateString("pt-BR")}</p>
@@ -1702,7 +1702,7 @@ export default function CompradorInteligenteCasaNova({
               padding: "7px 12px",
               borderRadius: 8,
               border: "1px solid #0284c7",
-              background: "#FFF7ED",
+              background: "#e0f2fe",
               color: "#0369a1",
               fontSize: 12.5,
               fontWeight: 700,
@@ -1729,7 +1729,7 @@ export default function CompradorInteligenteCasaNova({
           </button>
           <ExportadorRelatorio
             titulo="Relatorio_Comprador_Inteligente_MT"
-            empresaNome="Construtora Casa Nova"
+            empresaNome="Guimarães Construtora & Engenharia"
             empresaCnpj="45.123.890/0001-12"
             usuarioNome={ambiente?.usuarioId || "Engenharia Suprimentos"}
             colunas={[
@@ -1794,8 +1794,8 @@ export default function CompradorInteligenteCasaNova({
       <div className="ci-header">
         <div className="ci-titulo-bloco">
           <h1>
-            <Bot size={28} color="#E0531A" />
-            Comprador Inteligente Casa Nova
+            <Bot size={28} color="#B85828" />
+            Comprador Inteligente Guimarães Construtora
           </h1>
           <p>
             Simulação de cotações e frete para Tangará da Serra, análise de propostas com IA e adjudicação instantânea
@@ -2052,12 +2052,12 @@ export default function CompradorInteligenteCasaNova({
                 }}
               >
                 <strong style={{ fontSize: 14, color: "#1e293b", display: "flex", alignItems: "center", gap: 6 }}>
-                  <ClipboardList size={16} color="#E0531A" />
+                  <ClipboardList size={16} color="#B85828" />
                   Requisições de Canteiro Pendentes
                 </strong>
                 <span
                   style={{
-                    background: "#E0531A",
+                    background: "#0080a9",
                     color: "white",
                     padding: "2px 8px",
                     borderRadius: 12,
@@ -2083,7 +2083,7 @@ export default function CompradorInteligenteCasaNova({
                   }}
                 >
                   <div>
-                    <span style={{ fontFamily: "monospace", fontSize: 11, color: "#E0531A", fontWeight: 700 }}>
+                    <span style={{ fontFamily: "monospace", fontSize: 11, color: "#0080a9", fontWeight: 700 }}>
                       {r.numero}
                     </span>
                     <strong style={{ display: "block", fontSize: 13, color: "#1e293b" }}>{r.obraNome}</strong>
@@ -2233,7 +2233,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: m.status === "PAGO_FINANCEIRO" ? "#FFF7ED" : "#dcfce7",
+                            background: m.status === "PAGO_FINANCEIRO" ? "#e0f2fe" : "#dcfce7",
                             color: m.status === "PAGO_FINANCEIRO" ? "#0369a1" : "#166534",
                             padding: "1px 6px",
                             borderRadius: 4,
@@ -2325,8 +2325,8 @@ export default function CompradorInteligenteCasaNova({
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
                 Avaliação econômico-financeira de Capex, aquisições de suprimentos e contratos com metodologia canônica
-                Construtora Casa Nova. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno (TIR), Payback
-                Descontado e compara o Custo Total de Posse (TCO) contra a tabela balcão.
+                Guimarães Construtora & Engenharia. Calcula o Valor Presente Líquido (VPL), Taxa Interna de Retorno
+                (TIR), Payback Descontado e compara o Custo Total de Posse (TCO) contra a tabela balcão.
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -2961,7 +2961,7 @@ export default function CompradorInteligenteCasaNova({
                   {/* Grid de Premissas Financeiras Detalhadas */}
                   <div>
                     <h4 style={{ fontSize: 14, margin: "0 0 10px 0", color: "#0f172a" }}>
-                      Premissas Econômico-Financeiras & Parâmetros Construtora Casa Nova
+                      Premissas Econômico-Financeiras & Parâmetros Guimarães Construtora & Engenharia
                     </h4>
                     <div className="ci-premissas-grid">
                       <div className="ci-premissa-card">
@@ -3236,10 +3236,10 @@ export default function CompradorInteligenteCasaNova({
                 Auditoria Jurídica & Minutas Contratuais (Camada LLM Judge)
               </h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "6px 0 0 0", maxWidth: 850 }}>
-                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Construtora Casa Nova
-                (Minutas Agent, Compliance Agent, Esteira Autônoma e LLM Judge). Valida 6 dimensões contratuais
-                críticas: Foro regional de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias, retenções de
-                garantia e signatários da diretoria.
+                Motor de conformidade jurídica autônoma baseado na arquitetura multi-agente Guimarães Construtora &
+                Engenharia (Minutas Agent, Compliance Agent, Esteira Autônoma e LLM Judge). Valida 6 dimensões
+                contratuais críticas: Foro regional de Tangará da Serra - MT, reajuste pelo INCC, multas moratórias,
+                retenções de garantia e signatários da diretoria.
               </p>
             </div>
             <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -3375,7 +3375,8 @@ export default function CompradorInteligenteCasaNova({
                           <p className="ci-dimensao-parecer">{dim.parecer}</p>
                           {dim.clausulaRecomendada && (
                             <div className="ci-dimensao-clausula">
-                              <strong>Redação Padrão Construtora Casa Nova:</strong> "{dim.clausulaRecomendada}"
+                              <strong>Redação Padrão Guimarães Construtora & Engenharia:</strong> "
+                              {dim.clausulaRecomendada}"
                             </div>
                           )}
                         </div>
@@ -3429,7 +3430,7 @@ export default function CompradorInteligenteCasaNova({
                         style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}
                       >
                         <span style={{ fontSize: 11, fontWeight: 700, color: "#047857", textTransform: "uppercase" }}>
-                          Testemunhas da Contratante (Construtora Casa Nova)
+                          Testemunhas da Contratante (Guimarães Construtora & Engenharia)
                         </span>
                         <ul style={{ margin: "6px 0 0 0", paddingLeft: 16, fontSize: 12, color: "#334155" }}>
                           {(
@@ -3463,7 +3464,8 @@ export default function CompradorInteligenteCasaNova({
                         marginBottom: 8,
                       }}
                     >
-                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão Autônomo Construtora Casa Nova):
+                      Selecionar Modelo de Minuta Contratual Padronizada (Padrão Autônomo Guimarães Construtora &
+                      Engenharia):
                     </span>
                     <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                       {[
@@ -3576,7 +3578,8 @@ export default function CompradorInteligenteCasaNova({
                             Representante Legal Homologado
                           </span>
                           <span style={{ display: "block", fontSize: 10, color: "#475569", marginTop: 4 }}>
-                            Assinatura Eletrônica Avançada Servidor Construtora Casa Nova (Lei nº 14.063/2020)
+                            Assinatura Eletrônica Avançada Servidor Guimarães Construtora & Engenharia (Lei nº
+                            14.063/2020)
                           </span>
                         </div>
                       </div>
@@ -3636,7 +3639,7 @@ export default function CompradorInteligenteCasaNova({
                         }}
                       >
                         <Cpu size={18} color="#4338ca" />
-                        Esteira Autônoma de Governança & Alçadas (Construtora Casa Nova)
+                        Esteira Autônoma de Governança & Alçadas (Guimarães Construtora & Engenharia)
                       </h3>
                       <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
                         Fluxo formal de governança corporativa integrado ao ERP Operacional Nativo Construtora Nossa
@@ -3687,7 +3690,7 @@ export default function CompradorInteligenteCasaNova({
                             : "");
                         const detalhesEfetivo =
                           minutaAssinadaPropria && etapa.ordem === 4
-                            ? "Alçada liberada e aprovada pela Diretoria Executiva no ERP Operacional Nativo Construtora Casa Nova."
+                            ? "Alçada liberada e aprovada pela Diretoria Executiva no ERP Operacional Nativo Guimarães Construtora & Engenharia."
                             : minutaAssinadaPropria && etapa.ordem === 5
                               ? `Envelope assinado digitalmente com Manifesto PDF (${envelopeDocNativo?.codigo || resultadoAuditoria?.signatariosHomologados?.contratante?.envelopeId || "VERIFICADO"}) e conferência pública ativa.`
                               : etapa.detalhes;
@@ -3719,7 +3722,7 @@ export default function CompradorInteligenteCasaNova({
                                     statusEfetivo === "concluido"
                                       ? "#dcfce7"
                                       : statusEfetivo === "em_andamento"
-                                        ? "#FFF7ED"
+                                        ? "#e0f2fe"
                                         : "#f1f5f9",
                                   color:
                                     statusEfetivo === "concluido"
@@ -4100,7 +4103,7 @@ export default function CompradorInteligenteCasaNova({
                 <div className="ci-campo">
                   <label htmlFor="req-data">
                     Data de Uso no Canteiro / Aplicação da Obra
-                    <span style={{ fontSize: 11, color: "#E0531A", marginLeft: 6 }}>
+                    <span style={{ fontSize: 11, color: "#0080a9", marginLeft: 6 }}>
                       (Filtro IA: entrega deve ocorrer antes do uso)
                     </span>
                   </label>
@@ -4210,7 +4213,7 @@ export default function CompradorInteligenteCasaNova({
                     </div>
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Data de Uso no Canteiro:</span>
-                      <strong style={{ color: "#E0531A" }}>📅 {r.dataNecessidadeCanteiro}</strong>
+                      <strong style={{ color: "#0080a9" }}>📅 {r.dataNecessidadeCanteiro}</strong>
                     </div>
                     <div>
                       <span style={{ color: "#94a3b8", display: "block" }}>Destino:</span>
@@ -4298,7 +4301,7 @@ export default function CompradorInteligenteCasaNova({
               }}
             >
               <strong style={{ fontSize: 13, color: "#334155", display: "flex", alignItems: "center", gap: 6 }}>
-                <Layers size={16} color="#E0531A" />
+                <Layers size={16} color="#B85828" />
                 Canais Conectados: Marketplaces e Empresas Regionais de Mato Grosso
               </strong>
               <div className="ci-catalogo-grid">
@@ -4328,7 +4331,7 @@ export default function CompradorInteligenteCasaNova({
               onSubmit={handleCriarRfq}
               style={{
                 background: "#f0f9ff",
-                border: "1px solid #FED7AA",
+                border: "1px solid #bae6fd",
                 borderRadius: 10,
                 padding: 20,
                 marginBottom: 20,
@@ -4349,7 +4352,7 @@ export default function CompradorInteligenteCasaNova({
               </h3>
               <div className="ci-grid-campos">
                 <div className="ci-campo">
-                  <label htmlFor="rfq-obra">Obra da Casa Nova</label>
+                  <label htmlFor="rfq-obra">Obra Guimarães Construtora</label>
                   <input id="rfq-obra" value={rfqObra} onChange={(e) => setRfqObra(e.target.value)} required />
                 </div>
                 <div className="ci-campo">
@@ -4420,7 +4423,7 @@ export default function CompradorInteligenteCasaNova({
                         key={canal.id}
                         style={{
                           fontSize: 12,
-                          background: selecionado ? "#FFF7ED" : "#ffffff",
+                          background: selecionado ? "#e0f2fe" : "#ffffff",
                           border: `1px solid ${selecionado ? "#0284c7" : "#cbd5e1"}`,
                           padding: "6px 12px",
                           borderRadius: 8,
@@ -4471,7 +4474,7 @@ export default function CompradorInteligenteCasaNova({
                 gap: 8,
               }}
             >
-              <Award size={18} color="#E0531A" />
+              <Award size={18} color="#B85828" />
               Propostas Comerciais Analisadas com Inteligência Artificial ({propostas.length})
             </h3>
 
@@ -4660,7 +4663,7 @@ export default function CompradorInteligenteCasaNova({
           <form onSubmit={executarCotacao} className="ci-form-cotacao">
             <div className="ci-grid-campos">
               <div className="ci-campo">
-                <label htmlFor="campo-obra">Obra da Casa Nova</label>
+                <label htmlFor="campo-obra">Obra Guimarães Construtora</label>
                 <input
                   id="campo-obra"
                   type="text"
@@ -4887,7 +4890,7 @@ export default function CompradorInteligenteCasaNova({
                               {of.freteItemCentavos === 0 ? "Grátis" : centavosParaReais(of.freteItemCentavos)}
                             </span>
                           </td>
-                          <td style={{ color: "#E0531A", fontWeight: 700, fontSize: 14 }}>
+                          <td style={{ color: "#0080a9", fontWeight: 700, fontSize: 14 }}>
                             {centavosParaReais(of.tcoUnitarioCentavos)}
                           </td>
                           <td>
@@ -4948,7 +4951,7 @@ export default function CompradorInteligenteCasaNova({
             <div>
               <h2 style={{ fontSize: 18, margin: 0, color: "#0f172a" }}>Pedidos de Compra Emitidos</h2>
               <p style={{ fontSize: 13, color: "#64748b", margin: "4px 0 0 0" }}>
-                Histórico auditável de ordens de fornecimento geradas para as obras da Casa Nova.
+                Histórico auditável de ordens de fornecimento geradas para as obras da Guimarães Construtora.
               </p>
             </div>
             <button
@@ -5067,7 +5070,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 11,
-                            background: "#FFF7ED",
+                            background: "#e0f2fe",
                             color: "#0369a1",
                             padding: "2px 8px",
                             borderRadius: 4,
@@ -5195,7 +5198,7 @@ export default function CompradorInteligenteCasaNova({
                     <div className="ci-pedido-opcoes-bloco">
                       <div className="ci-pedido-opcoes-header">
                         <span className="ci-pedido-opcoes-titulo">
-                          <Clock size={14} color="#E0531A" />
+                          <Clock size={14} color="#B85828" />
                           Opções de Compras & Prazos de Entrega Avaliados pela IA ({p.opcoesCotadas.length} canais)
                         </span>
                         <span style={{ fontSize: 11, color: "#64748b" }}>
@@ -5572,7 +5575,8 @@ export default function CompradorInteligenteCasaNova({
               <p>
                 Sincronização prioritária por eventos internos entre os sistemas <strong>Diretório Interno</strong>{" "}
                 (Gestão de Pessoas e Gestores), <strong>Ultra</strong> (Operações, Canteiro e Logística) e{" "}
-                <strong>Casa Nova Construtora</strong> com garantia de entrega, rastreabilidade e idempotência.
+                <strong>Guimarães Construtora & Engenharia</strong> com garantia de entrega, rastreabilidade e
+                idempotência.
               </p>
             </div>
             <button
@@ -5671,7 +5675,7 @@ export default function CompradorInteligenteCasaNova({
                             ? "Diretório Interno RH"
                             : ev.origem === "ultra_operacoes"
                               ? "Ultra Operações"
-                              : "Casa Nova Construtora"}
+                              : "Guimarães Construtora & Engenharia"}
                         </span>
                       </td>
                       <td>
@@ -5690,7 +5694,7 @@ export default function CompradorInteligenteCasaNova({
                               ? "Ultra Operações"
                               : ev.destino === "todos"
                                 ? "Broadcast Geral"
-                                : "Casa Nova Construtora"}
+                                : "Guimarães Construtora & Engenharia"}
                         </span>
                       </td>
                       <td>
@@ -5897,7 +5901,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#FFF7ED",
+                            background: "#e0f2fe",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5923,7 +5927,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#FFF7ED",
+                            background: "#e0f2fe",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5955,7 +5959,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#FFF7ED",
+                            background: "#e0f2fe",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -5983,7 +5987,7 @@ export default function CompradorInteligenteCasaNova({
                         <span
                           style={{
                             fontSize: 10,
-                            background: "#FFF7ED",
+                            background: "#e0f2fe",
                             color: "#0369a1",
                             padding: "2px 6px",
                             borderRadius: 4,
@@ -6014,7 +6018,7 @@ export default function CompradorInteligenteCasaNova({
                       <span
                         style={{
                           fontSize: 10,
-                          background: "#FFF7ED",
+                          background: "#e0f2fe",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: 4,
@@ -6044,7 +6048,7 @@ export default function CompradorInteligenteCasaNova({
                       <span
                         style={{
                           fontSize: 10,
-                          background: "#FFF7ED",
+                          background: "#e0f2fe",
                           color: "#0369a1",
                           padding: "2px 6px",
                           borderRadius: 4,
@@ -6882,7 +6886,7 @@ export default function CompradorInteligenteCasaNova({
                 onClick={() => {
                   setModeloLlmSelecionado("deepseek-r1-open");
                   setPromptLlm(
-                    "Revisar minuta de empreitada civil para a Construtora Casa Nova, verificando guardrails do Artigo 618 do Código Civil (garantia quinquenal de solidez), retenção técnica de 5% e exigência de ART CREA-MT.",
+                    "Revisar minuta de empreitada civil para a Guimarães Construtora & Engenharia, verificando guardrails do Artigo 618 do Código Civil (garantia quinquenal de solidez), retenção técnica de 5% e exigência de ART CREA-MT.",
                   );
                 }}
                 style={{
@@ -7737,7 +7741,7 @@ export default function CompradorInteligenteCasaNova({
                     DOSSIÊ EXECUTIVO DE COMPRAS & TCO
                   </h4>
                   <div style={{ fontSize: 12, color: "#64748b" }}>
-                    Casa Nova Imóveis & Construtora Casa Nova · Tangará da Serra / MT
+                    Casa Nova Imóveis & Guimarães Construtora & Engenharia · Tangará da Serra / MT
                   </div>
                 </div>
                 <div style={{ fontSize: 11, color: "#64748b", textAlign: "right" }}>
@@ -7817,7 +7821,7 @@ export default function CompradorInteligenteCasaNova({
                   fontSize: 11,
                   fontWeight: 800,
                   color: "#0284c7",
-                  background: "#FFF7ED",
+                  background: "#e0f2fe",
                   padding: "3px 8px",
                   borderRadius: 4,
                   display: "inline-block",
@@ -8408,7 +8412,7 @@ export default function CompradorInteligenteCasaNova({
               </div>
               <span
                 style={{
-                  background: "#FFF7ED",
+                  background: "#e0f2fe",
                   color: "#0369a1",
                   padding: "4px 10px",
                   borderRadius: 999,
@@ -8697,13 +8701,13 @@ export default function CompradorInteligenteCasaNova({
             </div>
           </div>
 
-          {/* 2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Casa Nova) */}
+          {/* 2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Guimarães Construtora) */}
           <div className="ci-card" style={{ marginBottom: 24 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 14 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
                 <Gavel size={22} color="#7c3aed" />
                 <h3 style={{ margin: 0, fontSize: "1.1rem", color: "#0f172a" }}>
-                  2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Casa Nova · Tangará da Serra)
+                  2. Mesa de Leilão Reverso Eletrônico (Pregão Privado Guimarães Construtora · Tangará da Serra)
                 </h3>
               </div>
               <span
@@ -8929,7 +8933,7 @@ export default function CompradorInteligenteCasaNova({
                   </div>
                   <div className="ci-decomposicao-item">
                     <span className="ci-decomposicao-label">(=) TCO Unitário Equalizado</span>
-                    <span className="ci-decomposicao-valor" style={{ color: "#E0531A" }}>
+                    <span className="ci-decomposicao-valor" style={{ color: "#0080a9" }}>
                       {centavosParaReais(fornecedorModal.tcoUnitarioCentavos)}
                     </span>
                   </div>
@@ -8973,7 +8977,7 @@ export default function CompradorInteligenteCasaNova({
                       marginBottom: 8,
                     }}
                   >
-                    <MapPin size={15} color="#E0531A" /> Procedência & Origem do Despacho
+                    <MapPin size={15} color="#B85828" /> Procedência & Origem do Despacho
                   </strong>
                   <div style={{ fontSize: 13, color: "#0f172a", lineHeight: 1.6 }}>
                     <div>

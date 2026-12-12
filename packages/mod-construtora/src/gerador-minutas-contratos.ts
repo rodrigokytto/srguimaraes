@@ -751,7 +751,7 @@ export class GeradorMinutasContratos {
         return [
           {
             titulo: "CLÁUSULA PRIMEIRA – DO FORNECIMENTO E QUALIDADE",
-            conteudo: `O presente contrato tem por objeto o fornecimento contínuo de materiais e insumos da construção civil (cimento, aço e agregados) para a obra ${entrada.obraNome || "Obra Casa Nova Construtora"}, com certificação de conformidade do Inmetro e garantia de fábrica para cada lote entregue.`,
+            conteudo: `O presente contrato tem por objeto o fornecimento contínuo de materiais e insumos da construção civil (cimento, aço e agregados) para a obra ${entrada.obraNome || "Obra Guimarães Construtora & Engenharia"}, com certificação de conformidade do Inmetro e garantia de fábrica para cada lote entregue.`,
           },
           {
             titulo: "CLÁUSULA SEGUNDA – DA LOGÍSTICA E DESCARGA NO CANTEIRO",

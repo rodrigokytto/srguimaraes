@@ -14,6 +14,8 @@ import "./comprador-inteligente.css";
 const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
 const CompradorInteligentePrototipo = lazy(() => import("./CompradorInteligenteNossaCasa"));
 const CatalogoMateriaisMt = lazy(() => import("./CatalogoMateriaisMt"));
+const CompradorSemiAutonomoPainel = lazy(() => import("./CompradorSemiAutonomoPainel"));
+const CatalogoMateriaisBrasil = lazy(() => import("./CatalogoMateriaisBrasil"));
 
 type Dados = Awaited<ReturnType<typeof api.construtora.compras.solicitacoesRegionais.query>>;
 type Fornecedor = Awaited<ReturnType<typeof api.construtora.compras.fornecedoresRegionais.query>>[number];
@@ -48,8 +50,16 @@ export default function CompradorInteligenteOperacional({
   const [erro, setErro] = useState("");
   const [mensagem, setMensagem] = useState("");
   const [aba, setAba] = useState<
-    "cotacoes" | "fornecedores" | "catalogo" | "viabilidade" | "assinatura" | "gcp" | "demonstracao"
-  >(abaInicial === "fornecedores" ? "fornecedores" : "cotacoes");
+    | "semi_autonomo"
+    | "catalogo_brasil"
+    | "cotacoes"
+    | "fornecedores"
+    | "catalogo"
+    | "viabilidade"
+    | "assinatura"
+    | "gcp"
+    | "demonstracao"
+  >(abaInicial === "fornecedores" ? "fornecedores" : "semi_autonomo");
   const [modalXmlAberto, setModalXmlAberto] = useState(false);
   const [viabilidadeOp, setViabilidadeOp] = useState<Awaited<
     ReturnType<typeof api.construtora.compras.calcularViabilidadeFinanceira.mutate>
@@ -146,6 +156,24 @@ export default function CompradorInteligenteOperacional({
         <button
           type="button"
           className="ci-aba-btn"
+          style={{ fontWeight: 800, color: aba === "semi_autonomo" ? "#16a34a" : undefined }}
+          aria-pressed={aba === "semi_autonomo"}
+          onClick={() => setAba("semi_autonomo")}
+        >
+          🤖 Comprador Semi-Autônomo (Brasil)
+        </button>
+        <button
+          type="button"
+          className="ci-aba-btn"
+          style={{ fontWeight: 700, color: aba === "catalogo_brasil" ? "#2563eb" : undefined }}
+          aria-pressed={aba === "catalogo_brasil"}
+          onClick={() => setAba("catalogo_brasil")}
+        >
+          🇧🇷 Catálogo Nacional (7.508 Itens)
+        </button>
+        <button
+          type="button"
+          className="ci-aba-btn"
           aria-pressed={aba === "cotacoes"}
           onClick={() => {
             setAba("cotacoes");
@@ -206,7 +234,15 @@ export default function CompradorInteligenteOperacional({
       <ModalValidacaoXmlNfe aberto={modalXmlAberto} aoFechar={() => setModalXmlAberto(false)} />
       {erro && <p role="alert">{erro}</p>}
       <p role="status">{mensagem || (carregando ? "Carregando registros…" : ocupado ? "Processando…" : "")}</p>
-      {aba === "demonstracao" ? (
+      {aba === "semi_autonomo" ? (
+        <Suspense fallback={<p role="status">Carregando comprador semi-autônomo…</p>}>
+          <CompradorSemiAutonomoPainel />
+        </Suspense>
+      ) : aba === "catalogo_brasil" ? (
+        <Suspense fallback={<p role="status">Carregando catálogo nacional de materiais…</p>}>
+          <CatalogoMateriaisBrasil />
+        </Suspense>
+      ) : aba === "demonstracao" ? (
         <section aria-label="Simulações sem validade operacional">
           <h2>Demonstração — sem validade operacional</h2>
           <p>
@@ -237,7 +273,7 @@ export default function CompradorInteligenteOperacional({
           <h2>Viabilidade Financeira & TCO (VPL, TIR e Payback Descontado)</h2>
           <p>
             Cálculo financeiro real processado no servidor considerando fluxo de caixa descontado em 24 meses, taxa
-            SELIC/TMA e economia real nas cotações da Construtora Casa Nova.
+            SELIC/TMA e economia real nas cotações de Guimarães Construtora & Engenharia.
           </p>
           <button
             type="button"

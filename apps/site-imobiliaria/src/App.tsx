@@ -117,6 +117,11 @@ const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstr
 const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/KyttoIaImportarProjetoDetalhamento"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
+const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
+const PainelCotacaoMultiLocais = lazy(() => import("./plataforma/PainelCotacaoMultiLocais"));
+const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
+const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
+const PainelIntegracoesCanteiroConstrutora = lazy(() => import("./plataforma/PainelIntegracoesCanteiroConstrutora"));
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -332,6 +337,16 @@ export function App() {
       <Route path="/ti" element={<Navigate to="/plataforma/integracoes" replace />} />
       <Route path="/inteligencia" element={<Navigate to="/plataforma/construtora/inteligencia" replace />} />
       <Route path="/suprimentos" element={<Navigate to="/plataforma/construtora/suprimentos" replace />} />
+      <Route path="/catalogo-brasil" element={<Navigate to="/plataforma/construtora/catalogo-brasil" replace />} />
+      <Route
+        path="/cotacao-multi-locais"
+        element={<Navigate to="/plataforma/construtora/cotacao-multi-locais" replace />}
+      />
+      <Route path="/lista-materiais" element={<Navigate to="/plataforma/construtora/lista-materiais" replace />} />
+      <Route
+        path="/comprador-semi-autonomo"
+        element={<Navigate to="/plataforma/construtora/comprador-semi-autonomo" replace />}
+      />
       <Route
         path="/construtora/importar-projeto-ia"
         element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />}
@@ -602,6 +617,10 @@ export function App() {
           element={<Navigate to="/plataforma/construtora/comprador-inteligente" replace />}
         />
         <Route
+          path="sincronizacao-ultra"
+          element={<Navigate to="/plataforma/construtora/sincronizacao-ultra" replace />}
+        />
+        <Route
           path="credito"
           element={
             <Suspense fallback={espera}>
@@ -734,6 +753,46 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CentralContratosMinutas />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/catalogo-brasil"
+          element={
+            <Suspense fallback={espera}>
+              <CatalogoMateriaisBrasil />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/cotacao-multi-locais"
+          element={
+            <Suspense fallback={espera}>
+              <PainelCotacaoMultiLocais />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/lista-materiais"
+          element={
+            <Suspense fallback={espera}>
+              <ListaMateriaisObraPainel obraId="obra-central" obraNome="Residencial Guimarães & Castro" />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/comprador-semi-autonomo"
+          element={
+            <Suspense fallback={espera}>
+              <CompradorSemiAutonomoPainel />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/sincronizacao-ultra"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesCanteiroConstrutora />
             </Suspense>
           }
         />

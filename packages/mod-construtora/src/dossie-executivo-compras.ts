@@ -2,7 +2,7 @@ import { z } from "zod";
 
 /**
  * Módulo de Dossiê Executivo de Compras, Extrator de Requisições por Voz/Texto IA
- * e Integração Físico-Financeira de Obras (Curva S / EVM) da Construtora Casa Nova.
+ * e Integração Físico-Financeira de Obras (Curva S / EVM) da Guimarães Construtora & Engenharia.
  */
 
 export const entradaExtracaoVozSchema = z.object({
@@ -264,7 +264,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
-  <title>Dossiê Executivo de Compras & TCO · Construtora Casa Nova</title>
+  <title>Dossiê Executivo de Compras & TCO · Guimarães Construtora & Engenharia</title>
   <style>
     @page { size: A4; margin: 15mm; }
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1e293b; line-height: 1.5; margin: 0; background: #fff; }
@@ -286,7 +286,7 @@ export function gerarDossieExecutivoHtml(dados: DadosDossieExecutivo): string {
   <div class="header">
     <div>
       <h1 class="title">DOSSIÊ EXECUTIVO DE COMPRAS & TCO</h1>
-      <div class="subtitle">Casa Nova Imóveis · Construtora Casa Nova · Tangará da Serra / MT</div>
+      <div class="subtitle">Casa Nova Imóveis · Guimarães Construtora & Engenharia · Tangará da Serra / MT</div>
     </div>
     <div style="text-align: right; font-size: 12px; color: #64748b;">
       <div>Período: <strong>${dados.periodo}</strong></div>
