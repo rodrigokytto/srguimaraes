@@ -2,14 +2,17 @@ import { Camera, FileCheck2, Megaphone } from "lucide-react";
 import { useState } from "react";
 import { FormularioPedido } from "../components/FormularioPedido";
 import { TIPOS } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 
 export function Anunciar() {
   const site = useSite();
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
   useSeo({
-    titulo: `Anuncie seu imóvel · ${site.marca.nomeCurto}`,
-    descricao: "Venda ou alugue seu imóvel com avaliação gratuita, fotos e anúncio nos principais portais.",
+    titulo: `${ehGuimaraes ? "Venda seu imóvel ou terreno" : "Anuncie seu imóvel"} · ${site.marca.nomeCurto}`,
+    descricao: ehGuimaraes
+      ? "Venda seu imóvel ou construa com a Guimarães Construtora. Avaliação técnica, assessoria jurídica e segurança."
+      : "Venda ou alugue seu imóvel com avaliação gratuita, fotos e anúncio nos principais portais.",
   });
   const [tipo, setTipo] = useState("casa");
   const [fin, setFin] = useState<"venda" | "aluguel">("venda");
@@ -18,7 +21,11 @@ export function Anunciar() {
   return (
     <div className="conteudo pagina dupla">
       <div className="pagina-cabeca">
-        <h1>Venda ou alugue seu imóvel com a {site.marca.nomeCurto}</h1>
+        <h1>
+          {ehGuimaraes
+            ? `Venda seu imóvel com a ${site.marca.nomeCurto}`
+            : `Venda ou alugue seu imóvel com a ${site.marca.nomeCurto}`}
+        </h1>
         <p>Conte o básico sobre o imóvel. Marcamos uma visita de avaliação sem custo e cuidamos do resto.</p>
         <ul className="passos">
           <li>
@@ -37,8 +44,10 @@ export function Anunciar() {
           <li>
             <FileCheck2 aria-hidden="true" />
             <span>
-              <strong>Negócio seguro</strong> Analisamos o comprador ou inquilino, cuidamos do contrato, da vistoria e
-              da documentação.
+              <strong>Negócio seguro</strong>{" "}
+              {ehGuimaraes
+                ? "Analisamos propostas de compra, cuidamos da engenharia, do contrato e de toda a segurança jurídica."
+                : "Analisamos o comprador ou inquilino, cuidamos do contrato, da vistoria e da documentação."}
             </span>
           </li>
         </ul>
@@ -60,6 +69,7 @@ export function Anunciar() {
           }
         >
           <div className="alternar" role="radiogroup" aria-label="Quero">
+            {/* biome-ignore lint/a11y/useSemanticElements: alternador estilizado de finalidade */}
             <button
               type="button"
               role="radio"
@@ -69,15 +79,18 @@ export function Anunciar() {
             >
               Quero vender
             </button>
-            <button
-              type="button"
-              role="radio"
-              aria-checked={fin === "aluguel"}
-              className={fin === "aluguel" ? "ativo" : ""}
-              onClick={() => setFin("aluguel")}
-            >
-              Quero alugar
-            </button>
+            {!ehGuimaraes && (
+              /* biome-ignore lint/a11y/useSemanticElements: alternador estilizado de finalidade */
+              <button
+                type="button"
+                role="radio"
+                aria-checked={fin === "aluguel"}
+                className={fin === "aluguel" ? "ativo" : ""}
+                onClick={() => setFin("aluguel")}
+              >
+                Quero alugar
+              </button>
+            )}
           </div>
           <div className="campos-dupla">
             <div className="campo">

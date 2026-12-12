@@ -292,6 +292,10 @@ html_content = f"""<!DOCTYPE html>
       <div class="hero-tag">Relatório de Governança, Marca &amp; Modelos Construtivos</div>
       <h1 class="hero-title">Guimarães Construtora<br><span>Identidade Visual &amp; Propostas de Negócio</span></h1>
       <p class="hero-desc">Diagnóstico anatômico do logotipo oficial atual (do anexo), desenvolvimento do redesign corporativo moderno e apresentação de 3 rotas estratégicas de expansão imobiliária.</p>
+      <div style="margin-top:14px; margin-bottom:22px; padding:12px 20px; background:rgba(224,83,26,0.12); border-left:4px solid #E0531A; border-radius:8px;">
+        <div style="font-family:'Plus Jakarta Sans', sans-serif; font-size:20px; font-weight:800; color:#FF7A45; letter-spacing:0.5px;">Slogan Oficial: "Solidez que constrói. Confiança que realiza."</div>
+        <div style="font-size:13.5px; color:#CBD5E1; margin-top:4px;">Escopo Operacional: Construção Civil, Obras de Engenharia e Compra &amp; Venda de Imóveis (Atuação estrita sem locação).</div>
+      </div>
       
       <div style="display:flex; gap:30px;">
         <div style="background:rgba(255,255,255,0.05); padding:16px 28px; border-radius:14px; border:1px solid rgba(255,255,255,0.1);">

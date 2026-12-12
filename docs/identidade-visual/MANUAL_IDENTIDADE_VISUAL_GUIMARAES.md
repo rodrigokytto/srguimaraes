@@ -124,4 +124,28 @@ Pastas de contratos com bolsa para pranchas ABNT dobradas, cartões com acabamen
 ![Papelaria Corporativa](/home/ubuntu/srguimaraes/docs/identidade-visual/assets/guimaraes_papelaria.png)
 
 ---
+
+## 7. Plataforma de Marca, Slogan Oficial e Escopo de Atuação
+
+### 7.1. Slogan Oficial Institucional
+
+> **"Solidez que constrói. Confiança que realiza."**
+
+Este slogan sintetiza os dois pilares inegociáveis da Guimarães Construtora:
+1. **"Solidez que constrói":** Evoca o rigor técnico da engenharia, fundações profundas, concreto certificado, conformidade técnica CREA/CAU e durabilidade perene.
+2. **"Confiança que realiza":** Conecta-se diretamente à entrega das chaves, à transparência nas medições de obra e à realização patrimonial dos proprietários e investidores.
+
+### 7.2. Taglines de Aplicação Segmentada
+- **Engenharia e Canteiro de Obras:** *"Engenharia de precisão, solidez para gerações."*
+- **Incorporação e Vendas:** *"Do projeto à chave na mão: seu melhor investimento em Tangará da Serra."*
+- **Assinatura Corporativa:** *"Construção Civil, Obras e Compra & Venda de Imóveis."*
+
+### 7.3. Diretriz Estratégica de Escopo Operacional
+
+A Guimarães Construtora atua com foco estrito e especializado em:
+- **Construção Civil & Engenharia:** Execução de obras residenciais, comerciais e industriais, laudos periciais, cálculo estrutural e gestão integrada de suprimentos.
+- **Compra e Venda de Imóveis & Incorporação:** Comercialização de casas, sobrados, apartamentos, terrenos selecionados e empreendimentos imobiliários com total segurança jurídica.
+- **Exclusão de Operação de Locação:** A construtora **não opera no segmento de locação / administração de aluguel**, preservando 100% de sua capacidade operacional para o desenvolvimento de engenharia, construção e incorporação patrimonial.
+
+---
 *Manual de Identidade Visual homologado para a Guimarães Construtora · Dezembro de 2026.*

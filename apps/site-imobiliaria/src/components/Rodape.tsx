@@ -1,12 +1,13 @@
 import { Clock, Facebook, Instagram, Mail, MapPin, Phone } from "lucide-react";
 import { Link } from "react-router-dom";
 import { telefone } from "../lib/formato";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { Logo } from "./Logo";
 
 export function Rodape() {
   const site = useSite();
-  const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const ehGama = !ehGuimaraes && (site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama"));
   const c = site.contatos;
   return (
     <footer className="rodape">
@@ -32,7 +33,7 @@ export function Rodape() {
             )}
             {c.whatsappPlantao && (
               <li>
-                <Phone aria-hidden="true" /> Plantão{" "}
+                <Phone aria-hidden="true" /> {ehGuimaraes ? "Construção & Obras " : "Plantão "}
                 <a href={`tel:${c.whatsappPlantao}`}>{telefone(c.whatsappPlantao)}</a>
               </li>
             )}
@@ -44,7 +45,7 @@ export function Rodape() {
           </ul>
         </div>
         <div>
-          <h2>Visite a imobiliária</h2>
+          <h2>{ehGuimaraes ? "Visite a construtora" : "Visite a imobiliária"}</h2>
           <ul className="rodape-lista">
             <li>
               <MapPin aria-hidden="true" />
@@ -81,9 +82,16 @@ export function Rodape() {
             <li>
               <Link to="/imoveis?finalidade=venda">Imóveis à venda</Link>
             </li>
-            <li>
-              <Link to="/imoveis?finalidade=aluguel">Imóveis para alugar</Link>
-            </li>
+            {!ehGuimaraes && (
+              <li>
+                <Link to="/imoveis?finalidade=aluguel">Imóveis para alugar</Link>
+              </li>
+            )}
+            {ehGuimaraes && (
+              <li>
+                <Link to="/imoveis?tipo=terreno">Terrenos & Lançamentos</Link>
+              </li>
+            )}
             <li>
               <Link to="/encomendar">Encomendar um imóvel</Link>
             </li>
@@ -99,7 +107,7 @@ export function Rodape() {
               <Link to="/anunciar">Anunciar meu imóvel</Link>
             </li>
             <li>
-              <Link to="/a-imobiliaria">A imobiliária</Link>
+              <Link to="/a-imobiliaria">{ehGuimaraes ? "A construtora" : "A imobiliária"}</Link>
             </li>
             <li>
               <Link to="/cliente">Área do cliente</Link>

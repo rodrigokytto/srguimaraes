@@ -19,7 +19,7 @@ import { Foto } from "../components/Foto";
 import { MapaBairrosInicio } from "../components/MapaBairrosInicio";
 import { api, SITE } from "../lib/api";
 import { precos } from "../lib/formato";
-import { useCarregar, useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useCarregar, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import { noBairro } from "../lib/texto";
 import { ultimaVisita } from "../lib/visita";
@@ -27,6 +27,7 @@ import "./inicio-editorial.css";
 
 export function Inicio() {
   const site = useSite();
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
   const navegar = useNavigate();
   useSeo({
     titulo: `${site.marca.nome} · Imóveis em ${site.contatos.cidade}`,
@@ -85,17 +86,29 @@ export function Inicio() {
               <span aria-hidden="true" /> {site.contatos.cidade} e região
             </span>
             <h1>
-              Encontre seu imóvel.
-              <br />
-              <em>Viva seu próximo capítulo.</em>
+              {ehGuimaraes ? (
+                <>
+                  Construção e imóveis.
+                  <br />
+                  <em>Solidez que realiza seus projetos.</em>
+                </>
+              ) : (
+                <>
+                  Encontre seu imóvel.
+                  <br />
+                  <em>Viva seu próximo capítulo.</em>
+                </>
+              )}
             </h1>
             <p className="inicio-introducao">
-              Mais do que ver anúncios. Descubra o que combina com seus planos, entenda os custos e escolha com a{" "}
-              {site.marca.nome} ao seu lado.
+              {ehGuimaraes
+                ? "Construção civil, engenharia de precisão e compra e venda de imóveis. Conheça nossos projetos e realize seus investimentos com a Guimarães Construtora."
+                : `Mais do que ver anúncios. Descubra o que combina com seus planos, entenda os custos e escolha com a ${site.marca.nome} ao seu lado.`}
             </p>
             <nav className="inicio-caminhos" aria-label="Como você quer começar">
               <Link to="/imoveis?finalidade=venda">Comprar</Link>
-              <Link to="/imoveis?finalidade=aluguel">Alugar</Link>
+              {!ehGuimaraes && <Link to="/imoveis?finalidade=aluguel">Alugar</Link>}
+              {ehGuimaraes && <Link to="/imoveis?tipo=terreno">Construir ou Lançamentos</Link>}
               <Link to="/anunciar">
                 Vender ou anunciar <ArrowUpRight size={14} aria-hidden="true" />
               </Link>
@@ -122,7 +135,11 @@ export function Inicio() {
               </Link>
             )}
             <p className="abertura-total">
-              {todos.dados ? `${todos.dados.total} anúncios do acervo próprio para consultar · venda e locação.` : " "}
+              {todos.dados
+                ? ehGuimaraes
+                  ? `${todos.dados.total} imóveis e oportunidades selecionadas · compra, venda e construção.`
+                  : `${todos.dados.total} anúncios do acervo próprio para consultar · venda e locação.`
+                : " "}
             </p>
           </div>
           <div className="inicio-vitrine">
@@ -243,7 +260,9 @@ export function Inicio() {
       <section className="secao faixa-proprietario">
         <div className="conteudo proprietario-grade">
           <div>
-            <span className="rotulo-claro">Para quem quer vender ou alugar</span>
+            <span className="rotulo-claro">
+              {ehGuimaraes ? "Para quem quer vender ou construir" : "Para quem quer vender ou alugar"}
+            </span>
             <h2>Quanto vale o seu imóvel? Descubra agora.</h2>
             <p>
               Estimativa na hora pelos imóveis parecidos do bairro. Se anunciar com a {site.marca.nomeCurto}, você ganha

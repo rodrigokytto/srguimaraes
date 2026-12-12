@@ -18,7 +18,7 @@ export function siteGuimaraesConstrutora(urlPublica = "http://localhost:5173"): 
       nome: "Guimarães Construtora",
       nomeCurto: "Guimarães",
       creci: "CREA-MT / CAU",
-      slogan: "Construções, Engenharia e Arquitetura de Alto Padrão",
+      slogan: "Solidez que constrói. Confiança que realiza.",
       logoUrl: "/marcas/guimaraes/logo.svg",
       logoClaroUrl: "/marcas/guimaraes/logo-branco.svg",
       cores: {
@@ -32,7 +32,7 @@ export function siteGuimaraesConstrutora(urlPublica = "http://localhost:5173"): 
     contatos: {
       telefoneFixo: "+556533251310",
       whatsappVendas: "+5565999025800",
-      whatsappLocacao: "+5565999871239",
+      whatsappLocacao: "",
       whatsappPlantao: "+5565999025800",
       email: "contato@srguimaraes.com.br",
       endereco: "Avenida Brasil, Centro Empresarial",
@@ -46,12 +46,12 @@ export function siteGuimaraesConstrutora(urlPublica = "http://localhost:5173"): 
     financiamento: { taxaReferenciaAnual: 10.5, prazoMaximoMeses: 420, entradaMinimaPct: 15 },
     institucional: {
       quemSomos:
-        "A Guimarães Construtora é referência em engenharia civil, incorporação imobiliária e arquitetura de alto padrão, aliando solidez técnica, inovação e acabamentos de máxima excelência.",
+        "A Guimarães Construtora atua com excelência em construção civil, obras de engenharia e compra e venda de imóveis em Tangará da Serra e região. Da concepção do projeto à entrega das chaves, entregamos solidez técnica, acabamento superior e total segurança para o seu patrimônio.",
       diferenciais: [
-        "Engenharia de precisão com projetos executivos e estruturais de alto padrão",
-        "Soluções completas: incorporação, construção e gestão de obras",
-        "Atendimento exclusivo e consultoria técnica do projeto à entrega das chaves",
-        "Garantia de solidez estrutural e conformidade rigorosa com normas técnicas",
+        "Construção civil e engenharia de precisão com acompanhamento de obras em tempo real",
+        "Compra e venda exclusiva de imóveis, terrenos e loteamentos com segurança jurídica total",
+        "Consultoria técnica especializada do projeto arquitetônico à entrega das chaves",
+        "Solidez estrutural comprovada e conformidade técnica rigorosa com CREA-MT e CAU",
       ],
     },
     tokenFeed: "demo-feed-guimaraes",

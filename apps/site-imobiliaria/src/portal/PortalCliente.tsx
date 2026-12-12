@@ -182,10 +182,14 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
 
   const contratosPublicados = Array.isArray(painel?.contratos) ? painel.contratos : [];
   const contratoPublicado = contratosPublicados.find((item) => typeof item?.titulo === "string" && item.titulo.trim());
-  const whatsappLocacao = site.contatos?.whatsappLocacao?.replace(/\D/g, "");
-  const urlWhatsappOficial = whatsappLocacao
-    ? `https://wa.me/${whatsappLocacao}?text=${encodeURIComponent(
-        `Olá, sou cliente da ${nomeMarca} e gostaria de tirar uma dúvida sobre meu contrato.`,
+  const telContato = (
+    site.contatos?.whatsappLocacao ||
+    site.contatos?.whatsappVendas ||
+    site.contatos?.whatsappPlantao
+  )?.replace(/\D/g, "");
+  const urlWhatsappOficial = telContato
+    ? `https://wa.me/${telContato}?text=${encodeURIComponent(
+        `Olá, sou cliente da ${nomeMarca} e gostaria de tirar uma dúvida sobre meu contrato ou obra.`,
       )}`
     : null;
   const urlGpsImobiliaria = site.contatos?.mapaUrl;
