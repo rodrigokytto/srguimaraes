@@ -36,16 +36,16 @@
     <text x="12" y="392" class="swatch-desc" fill="#059669">✓ WCAG AAA (14.2:1)</text>
   </g>
 
-  <!-- 2. Terracota Mineral -->
+  <!-- 2. Laranja Meandro -->
   <g transform="translate(255, 140)">
-    <rect width="175" height="220" rx="12" fill="#B85828" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
+    <rect width="175" height="220" rx="12" fill="#E0531A" filter="drop-shadow(0 4px 6px rgba(0,0,0,0.1))" />
     <rect x="0" y="235" width="175" height="170" rx="8" fill="#FFFFFF" stroke="#E2E8F0" />
-    <text x="12" y="260" class="swatch-title" fill="#B85828">Terracota Mineral</text>
-    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Secundária de Destaque</text>
-    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #B85828</text>
-    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 184, 88, 40</text>
-    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 52, 78, 28</text>
-    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 7586 C</text>
+    <text x="12" y="260" class="swatch-title" fill="#E0531A">Laranja Meandro</text>
+    <text x="12" y="280" class="swatch-desc" fill="#64748B">Cor Oficial do Símbolo</text>
+    <text x="12" y="310" class="swatch-code" fill="#0F2036">HEX: #E0531A</text>
+    <text x="12" y="330" class="swatch-code" fill="#64748B">RGB: 224, 83, 26</text>
+    <text x="12" y="350" class="swatch-code" fill="#64748B">CMYK: 0, 63, 88, 12</text>
+    <text x="12" y="370" class="swatch-code" fill="#64748B">Pantone: 1655 C</text>
     <text x="12" y="392" class="swatch-desc" fill="#059669">✓ Alvenaria &amp; Terra</text>
   </g>
 

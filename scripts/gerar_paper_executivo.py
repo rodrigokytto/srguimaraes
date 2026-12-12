@@ -13,10 +13,18 @@ def get_b64(fname):
         return f"data:{mime};base64,{data}"
     return ""
 
+# Imagens Oficiais e Redesign
+img_anexo_original = get_b64("logo_guimaraes_oficial_original.png")
+img_logo_oficial_v = get_b64("logo-guimaraes-oficial-atual.png")
+img_logo_oficial_h = get_b64("logo-guimaraes-oficial-horizontal.png")
+img_logo_mod_v = get_b64("logo-guimaraes-moderno.png")
+img_logo_mod_h = get_b64("logo-guimaraes-moderno-horizontal.png")
+img_logo_mod_dark = get_b64("logo-guimaraes-moderno-dark.png")
+img_mono_oficial = get_b64("monograma-g-oficial.png")
+img_mono_oficial_dark = get_b64("monograma-g-oficial-dark.png")
 img_comp = get_b64("comparativo-propostas-logos.png")
-img_logo_trad = get_b64("logo-guimaraes-tradicional.png")
-img_logo_mod = get_b64("logo-guimaraes-horizontal.png")
-img_logo_mod_light = get_b64("logo-guimaraes-horizontal-light.png")
+
+# Demais assets de aplicação e estratégia
 img_paleta = get_b64("paleta-cores-guimaraes.png")
 img_placa_trad = get_b64("guimaraes_placa_tradicional.png")
 img_placa_mod = get_b64("guimaraes_placa_obra.png")
@@ -25,8 +33,6 @@ img_papel_mod = get_b64("guimaraes_papelaria.png")
 img_epi = get_b64("guimaraes_epi_capacete.png")
 img_villa = get_b64("guimaraes_arquitetura_villa.png")
 img_brand_board = get_b64("guimaraes_brand_board.png")
-img_mono_trad = get_b64("monograma-g-tradicional.png")
-img_mono_mod = get_b64("monograma-g-construtora.png")
 
 html_content = f"""<!DOCTYPE html>
 <html lang="pt-BR">
@@ -35,7 +41,7 @@ html_content = f"""<!DOCTYPE html>
 <title>Paper Executivo — Guimarães Construtora & Engenharia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;700&family=Montserrat:wght@600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800;900&display=swap" rel="stylesheet">
 <style>
   @page {{
     size: 1920px 1080px;
@@ -64,12 +70,12 @@ html_content = f"""<!DOCTYPE html>
     justify-content: space-between;
     background: #0B1424;
   }}
-  
+
   /* Gradientes de fundo */
   .bg-dark {{ background: radial-gradient(circle at 85% 15%, #162C4E 0%, #0B1424 70%); }}
   .bg-navy {{ background: radial-gradient(circle at 15% 85%, #13243D 0%, #080F1D 80%); }}
   .bg-light {{ background: #F8FAFC; color: #0F172A; }}
-  
+
   /* Cabeçalhos de Slide */
   .slide-header {{
     display: flex;
@@ -79,62 +85,53 @@ html_content = f"""<!DOCTYPE html>
     border-bottom: 1px solid rgba(255,255,255,0.1);
     padding-bottom: 24px;
   }}
-  .slide-header.light {{
-    border-bottom: 1px solid #E2E8F0;
-  }}
   .slide-tag {{
     font-family: 'JetBrains Mono', monospace;
     font-size: 14px;
-    font-weight: 700;
-    letter-spacing: 3px;
-    color: #C5A059;
+    color: #E0531A;
     text-transform: uppercase;
+    letter-spacing: 2px;
     margin-bottom: 8px;
+    font-weight: 700;
   }}
   .slide-title {{
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 40px;
     font-weight: 800;
     color: #FFFFFF;
-    letter-spacing: -0.5px;
-  }}
-  .slide-title.light {{
-    color: #0F2036;
+    line-height: 1.15;
   }}
   .slide-sub {{
     font-size: 18px;
     color: #94A3B8;
     margin-top: 6px;
-  }}
-  .slide-sub.light {{
-    color: #64748B;
+    font-weight: 400;
   }}
   .slide-badge {{
-    background: rgba(197, 160, 89, 0.15);
-    border: 1px solid #C5A059;
-    color: #E5C77A;
+    background: rgba(224,83,26,0.15);
+    border: 1px solid #E0531A;
+    color: #FF7A45;
     padding: 8px 18px;
     border-radius: 20px;
-    font-size: 14px;
-    font-weight: 600;
-    letter-spacing: 1px;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
   }}
+
+  /* Rodapé do Slide */
   .slide-footer {{
     display: flex;
     justify-content: space-between;
     align-items: center;
     border-top: 1px solid rgba(255,255,255,0.1);
-    padding-top: 20px;
-    font-size: 14px;
-    color: #64748B;
+    padding-top: 18px;
     font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: #64748B;
   }}
-  .slide-footer.light {{
-    border-top: 1px solid #E2E8F0;
-    color: #94A3B8;
-  }}
-  
-  /* Cards e Grids */
+
+  /* Grids e Layouts */
   .grid-2 {{
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -145,107 +142,137 @@ html_content = f"""<!DOCTYPE html>
   .grid-3 {{
     display: grid;
     grid-template-columns: 1fr 1fr 1fr;
-    gap: 40px;
+    gap: 35px;
     flex: 1;
     align-items: stretch;
   }}
+  .grid-4 {{
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr 1fr;
+    gap: 25px;
+    flex: 1;
+  }}
+
+  /* Cards */
   .card {{
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(15, 23, 42, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 20px;
-    padding: 36px;
+    padding: 32px;
     display: flex;
     flex-direction: column;
     justify-content: space-between;
+    backdrop-filter: blur(10px);
   }}
-  .card.light {{
+  .card-light {{
     background: #FFFFFF;
     border: 1px solid #E2E8F0;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.04);
-  }}
-  .card.highlight {{
-    border: 1px solid #C5A059;
-    background: rgba(197, 160, 89, 0.04);
-  }}
-  .card-img {{
-    width: 100%;
-    border-radius: 12px;
-    object-fit: contain;
-    margin-bottom: 20px;
+    border-radius: 20px;
+    padding: 32px;
+    color: #0F172A;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.05);
   }}
   .card-title {{
     font-family: 'Plus Jakarta Sans', sans-serif;
     font-size: 24px;
     font-weight: 700;
-    margin-bottom: 12px;
     color: #FFFFFF;
-  }}
-  .card-title.light {{
-    color: #0F2036;
+    margin-bottom: 12px;
   }}
   .card-text {{
     font-size: 16px;
-    color: #94A3B8;
     line-height: 1.6;
+    color: #94A3B8;
   }}
-  .card-text.light {{
-    color: #475569;
+  .card-img {{
+    width: 100%;
+    border-radius: 14px;
+    margin-bottom: 20px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.3);
   }}
 
-  /* Capa Grande */
+  /* Tipografia Hero */
   .hero-container {{
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: flex-start;
     height: 100%;
-    max-width: 1300px;
+    max-width: 1200px;
   }}
   .hero-tag {{
     display: inline-block;
-    color: #C5A059;
+    background: rgba(224, 83, 26, 0.15);
+    border: 1px solid #E0531A;
+    color: #FF7A45;
+    padding: 8px 20px;
+    border-radius: 30px;
     font-family: 'JetBrains Mono', monospace;
-    font-size: 16px;
-    letter-spacing: 5px;
+    font-size: 14px;
     font-weight: 700;
+    letter-spacing: 2px;
     margin-bottom: 24px;
     text-transform: uppercase;
   }}
   .hero-title {{
     font-family: 'Plus Jakarta Sans', sans-serif;
-    font-size: 76px;
-    font-weight: 800;
+    font-size: 68px;
+    font-weight: 900;
     line-height: 1.1;
     color: #FFFFFF;
     margin-bottom: 24px;
-    letter-spacing: -1px;
   }}
   .hero-title span {{
-    color: #C5A059;
+    color: #FF7A45;
   }}
   .hero-desc {{
     font-size: 24px;
+    line-height: 1.5;
     color: #94A3B8;
-    line-height: 1.6;
     max-width: 900px;
     margin-bottom: 40px;
   }}
-  .hero-meta {{
-    display: flex;
-    gap: 40px;
-    padding-top: 30px;
-    border-top: 1px solid rgba(255,255,255,0.12);
+
+  /* Tabela Comparativa */
+  .comp-table {{
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
   }}
-  .meta-item h4 {{
-    font-size: 14px;
-    color: #64748B;
-    text-transform: uppercase;
-    letter-spacing: 2px;
+  .comp-table th {{
+    background: rgba(30, 41, 59, 0.9);
+    padding: 16px 20px;
+    text-align: left;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #FFFFFF;
+    border-bottom: 2px solid #E0531A;
+  }}
+  .comp-table td {{
+    padding: 18px 20px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 15px;
+    color: #CBD5E1;
+    vertical-align: top;
+  }}
+  .comp-table tr:hover td {{
+    background: rgba(255,255,255,0.02);
+  }}
+  .kpi-num {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 42px;
+    font-weight: 800;
+    color: #FFFFFF;
+    line-height: 1;
     margin-bottom: 6px;
   }}
-  .meta-item p {{
-    font-size: 18px;
+  .kpi-label {{
+    font-size: 13px;
     font-weight: 600;
-    color: #E2E8F0;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: #E0531A;
   }}
 </style>
 </head>
@@ -254,37 +281,36 @@ html_content = f"""<!DOCTYPE html>
   <!-- ==================== SLIDE 1: CAPA EXECUTIVA ==================== -->
   <div class="slide bg-dark">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div style="font-family:'Montserrat', sans-serif; font-size:24px; font-weight:800; color:#FF6B35; letter-spacing:1px;">kytto</div>
-      <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#C5A059; letter-spacing:3px;">CONFIDENCIAL · PROJETO SRGUIMARÃES</div>
+      <div style="display:flex; align-items:center; gap:16px;">
+        <img src="{img_mono_oficial}" style="width:48px; height:48px; border-radius:10px;" />
+        <span style="font-family:'Plus Jakarta Sans', sans-serif; font-weight:800; font-size:20px; letter-spacing:2px; color:#FFFFFF;">GUIMARÃES CONSTRUTORA</span>
+      </div>
+      <div class="slide-badge" style="background:rgba(224,83,26,0.15); border-color:#E0531A; color:#FF7A45;">PAPER EXECUTIVO ESTRATÉGICO · DEZ/2026</div>
     </div>
-    
+
     <div class="hero-container">
-      <div class="hero-tag">Tecnologia · Engenharia Civil · Mato Grosso</div>
-      <h1 class="hero-title">Guimarães <span>Construtora</span></h1>
-      <p class="hero-desc">Paper Executivo de Identidade Visual, Propostas Estratégicas de Posicionamento e Integração com o Cockpit de Engenharia Digital.</p>
+      <div class="hero-tag">Relatório de Governança, Marca &amp; Modelos Construtivos</div>
+      <h1 class="hero-title">Guimarães Construtora<br><span>Identidade Visual &amp; Propostas de Negócio</span></h1>
+      <p class="hero-desc">Diagnóstico anatômico do logotipo oficial atual (do anexo), desenvolvimento do redesign corporativo moderno e apresentação de 3 rotas estratégicas de expansão imobiliária.</p>
       
-      <div class="hero-meta">
-        <div class="meta-item">
-          <h4>Versão Oficial</h4>
-          <p>1.0 — Homologação</p>
+      <div style="display:flex; gap:30px;">
+        <div style="background:rgba(255,255,255,0.05); padding:16px 28px; border-radius:14px; border:1px solid rgba(255,255,255,0.1);">
+          <div class="kpi-num" style="color:#FF7A45;">100%</div>
+          <div class="kpi-label">Fidelidade ao Anexo Oficial</div>
         </div>
-        <div class="meta-item">
-          <h4>Data</h4>
-          <p>12 de Dezembro de 2026</p>
+        <div style="background:rgba(255,255,255,0.05); padding:16px 28px; border-radius:14px; border:1px solid rgba(255,255,255,0.1);">
+          <div class="kpi-num" style="color:#38BDF8;">3 Modelos</div>
+          <div class="kpi-label">Rotas de Expansão Construtiva</div>
         </div>
-        <div class="meta-item">
-          <h4>Escopo</h4>
-          <p>Identidade Tradicional vs. Moderna · 3 Propostas de Negócio · Mockups</p>
-        </div>
-        <div class="meta-item">
-          <h4>Repositório</h4>
-          <p>rodrigokytto/srguimaraes</p>
+        <div style="background:rgba(255,255,255,0.05); padding:16px 28px; border-radius:14px; border:1px solid rgba(255,255,255,0.1);">
+          <div class="kpi-num" style="color:#34D399;">40.558</div>
+          <div class="kpi-label">Objetos Migrados no Git</div>
         </div>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>GUIMARÃES CONSTRUTORA &amp; ENGENHARIA</div>
+      <div>GUIMARÃES CONSTRUTORA &amp; ENGENHARIA · PROJETO CORPORATIVO</div>
       <div>SLIDE 01 / 18</div>
     </div>
   </div>
@@ -293,48 +319,39 @@ html_content = f"""<!DOCTYPE html>
   <div class="slide bg-navy">
     <div class="slide-header">
       <div>
-        <div class="slide-tag">Pilares de Entrega</div>
-        <div class="slide-title">Do Canteiro de Obras ao Painel Digital</div>
-        <div class="slide-sub">A sinergia entre rigor técnico de engenharia civil e infraestrutura digital pericial</div>
+        <div class="slide-tag">Engenharia Digital &amp; ERP</div>
+        <div class="slide-title">Plataforma Tecnológica Guimarães</div>
+        <div class="slide-sub">Repositório `srguimaraes` configurado com governança, auditoria e gestão completa de obras</div>
       </div>
-      <div class="slide-badge">ECOSSISTEMA SRGUIMARÃES</div>
+      <div class="slide-badge">ECOSSISTEMA INTEGRADO</div>
     </div>
 
-    <div class="grid-2" style="grid-template-columns: repeat(4, 1fr); gap: 24px;">
+    <div class="grid-3">
       <div class="card">
         <div>
-          <div style="font-size:36px; margin-bottom:16px;">🏗️</div>
-          <div class="card-title" style="font-size:20px;">Gestão de Obras</div>
-          <div class="card-text" style="font-size:14px;">Boletim Diário de Obra (BDO) fotográfico georreferenciado, clima, equipe, ocorrências e assinatura eletrônica pericial.</div>
+          <div style="font-size:36px; margin-bottom:12px;">🏗️</div>
+          <div class="card-title" style="font-size:20px;">Gestão de Obras &amp; Canteiro</div>
+          <div class="card-text" style="font-size:14px;">Diário de obras digital, medições de campo com georreferenciamento, Curva S em tempo real e requisições de compra vinculadas a centros de custo por empreendimento.</div>
         </div>
-        <div style="color:#C5A059; font-weight:700; font-size:13px; margin-top:20px;">✓ NBR 5739 &amp; 15575</div>
+        <div style="color:#E0531A; font-weight:700; font-size:13px; margin-top:20px;">✓ Integração SINAPI &amp; Orçamentos</div>
       </div>
 
       <div class="card">
         <div>
-          <div style="font-size:36px; margin-bottom:16px;">📊</div>
-          <div class="card-title" style="font-size:20px;">Curva S &amp; EVM</div>
-          <div class="card-text" style="font-size:14px;">Valor Planejado (VP), Valor Agregado (VA) e Custo Real (CR) com IDC, IDP e EAC calculados sem dados inventados.</div>
+          <div style="font-size:36px; margin-bottom:12px;">📊</div>
+          <div class="card-title" style="font-size:20px;">Controladoria &amp; ERP Financeiro</div>
+          <div class="card-text" style="font-size:14px;">Conciliação bancária multi-contas, gestão de fluxo de caixa projetado com DRE automatizada e conformidade fiscal completa para SPEs da construção civil.</div>
         </div>
-        <div style="color:#C5A059; font-weight:700; font-size:13px; margin-top:20px;">✓ Caminho Crítico CPM</div>
+        <div style="color:#38BDF8; font-weight:700; font-size:13px; margin-top:20px;">✓ Multi-Empresas &amp; SPEs</div>
       </div>
 
       <div class="card">
         <div>
-          <div style="font-size:36px; margin-bottom:16px;">💰</div>
-          <div class="card-title" style="font-size:20px;">Orçamento SINAPI</div>
-          <div class="card-text" style="font-size:14px;">Catálogo oficial SINAPI/SICRO atualizado por UF, fórmula BDI oficial do TCU (Acórdão 2622) e cotação de insumos.</div>
+          <div style="font-size:36px; margin-bottom:12px;">🤝</div>
+          <div class="card-title" style="font-size:20px;">Comercial &amp; Relacionamento</div>
+          <div class="card-text" style="font-size:14px;">Simulador de financiamento SAC e Price, correção automática pelo INCC, esteira de contratos digitais e portal do proprietário com acompanhamento fotográfico da obra.</div>
         </div>
-        <div style="color:#C5A059; font-weight:700; font-size:13px; margin-top:20px;">✓ BDI Parametrizado</div>
-      </div>
-
-      <div class="card">
-        <div>
-          <div style="font-size:36px; margin-bottom:16px;">📱</div>
-          <div class="card-title" style="font-size:20px;">Vendas &amp; Clientes</div>
-          <div class="card-text" style="font-size:14px;">Simulador de financiamento SAC e Price, correção automática pelo INCC e portal do proprietário em tempo real.</div>
-        </div>
-        <div style="color:#C5A059; font-weight:700; font-size:13px; margin-top:20px;">✓ Vendas na Planta</div>
+        <div style="color:#34D399; font-weight:700; font-size:13px; margin-top:20px;">✓ Portal do Cliente &amp; INCC</div>
       </div>
     </div>
 
@@ -346,12 +363,12 @@ html_content = f"""<!DOCTYPE html>
 
   <!-- ==================== SLIDE 3: CAPA DA IDENTIDADE VISUAL ==================== -->
   <div class="slide bg-dark">
-    <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#C5A059; letter-spacing:3px;">SEÇÃO 01 · IDENTIDADE VISUAL</div>
-    
-    <div class="hero-container" style="max-width:1100px;">
+    <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#E0531A; letter-spacing:3px;">SEÇÃO 01 · IDENTIDADE VISUAL &amp; BRANDING</div>
+
+    <div class="hero-container" style="max-width:1150px;">
       <div class="hero-tag">Manual de Marca &amp; Posicionamento</div>
-      <h1 class="hero-title">Duas Propostas de Marca:<br><span>Tradicional</span> vs. <span>Moderna</span></h1>
-      <p class="hero-desc">Para atender à evolução da construtora, apresentamos uma rota pautada na solidez clássica da engenharia tradicional e uma rota arrojada contemporânea de alta precisão.</p>
+      <h1 class="hero-title">A Marca Guimarães:<br><span>Oficial Atual (Anexo)</span> vs. <span>Redesign Moderno</span></h1>
+      <p class="hero-desc">Partindo do logotipo oficial fornecido em anexo — caracterizado pelo símbolo icônico dos 4 meandros/gregas laranjas e lettering com contorno vazado —, realizamos a vetorização geométrica de alta fidelidade e estruturamos a proposta de evolução contemporânea da construtora.</p>
     </div>
 
     <div class="slide-footer">
@@ -360,111 +377,117 @@ html_content = f"""<!DOCTYPE html>
     </div>
   </div>
 
-  <!-- ==================== SLIDE 4: PROPOSTA A - TRADICIONAL ==================== -->
+  <!-- ==================== SLIDE 4: O LOGOTIPO OFICIAL ATUAL (DO ANEXO) ==================== -->
   <div class="slide bg-dark">
     <div class="slide-header">
       <div>
-        <div class="slide-tag">Proposta A · Linha Clássica</div>
-        <div class="slide-title">Logotipo Oficial Tradicional / Sólido</div>
-        <div class="slide-sub">Inspirado na solidez histórica, brasão de engenharia e prestígio patrimonial conservador</div>
+        <div class="slide-tag">Marca Oficial Atual · Registro Histórico</div>
+        <div class="slide-title">Logotipo Oficial Atual: Guimarães Construções</div>
+        <div class="slide-sub">Análise técnica e vetorização fidedigna do anexo fornecido: símbolo dos 4 meandros e lettering característico</div>
       </div>
-      <div class="slide-badge" style="background:#0B1B3D; border-color:#C5A059; color:#C5A059;">ROTA SÓLIDA</div>
+      <div class="slide-badge" style="background:#E0531A; border-color:#E0531A; color:#FFFFFF;">MARCA DO ANEXO</div>
     </div>
 
     <div class="grid-2" style="align-items:center;">
       <div>
-        <img src="{img_logo_trad}" style="width:100%; border-radius:16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); margin-bottom:30px;" />
-        <div style="display:flex; gap:20px; align-items:center;">
-          <img src="{img_mono_trad}" style="width:120px; height:120px; border-radius:12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4);" />
+        <div style="background:#FFFFFF; padding:24px; border-radius:18px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); margin-bottom:24px;">
+          <div style="font-size:12px; font-weight:800; color:#E0531A; letter-spacing:1.5px; margin-bottom:12px;">LOGOTIPO OFICIAL ATUAL VETORIZADO (ALTA DEFINIÇÃO)</div>
+          <img src="{img_logo_oficial_v}" style="width:100%; border-radius:12px;" />
+        </div>
+        
+        <div style="display:flex; gap:20px; align-items:center; background:rgba(255,255,255,0.05); padding:16px 20px; border-radius:14px; border:1px solid rgba(255,255,255,0.1);">
+          <img src="{img_anexo_original}" style="width:160px; height:80px; object-fit:contain; border-radius:8px; background:#FFFFFF; padding:6px;" />
           <div>
-            <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Monograma Heráldico "G"</div>
-            <div style="font-size:14px; color:#94A3B8; margin-top:4px;">Moldura octogonal chanfrada de fundação lapidada com a letra G em proporção romana lapidar solene.</div>
+            <div style="font-size:16px; font-weight:700; color:#FFFFFF;">Arquivo Original Anexado</div>
+            <div style="font-size:13px; color:#94A3B8; margin-top:2px;">Imagem base fornecida: símbolo laranja dos 4 meandros em G e lettering com contorno duplo vazado.</div>
           </div>
         </div>
       </div>
 
-      <div class="card" style="padding:40px;">
-        <div class="card-title" style="color:#C5A059;">Atributos da Linha Tradicional</div>
-        <ul style="color:#CBD5E1; font-size:17px; line-height:1.8; margin-left:24px; margin-bottom:24px;">
-          <li><strong>Arquétipo:</strong> O Soberano / Tradição Familiar de Alta Confiança.</li>
-          <li><strong>Paleta de Cores:</strong> Azul Oxford Real (<code>#0B1B3D</code>), Ouro Nobre Imperial (<code>#C5A059</code>), Grafite Chumbo (<code>#333A42</code>) e Pérola.</li>
-          <li><strong>Tipografia Oficial:</strong> <em>Cinzel / Georgia</em> (Romana lapidar com serifas monumentais) e <em>Montserrat</em> para textos.</li>
-          <li><strong>Sensação Transmitida:</strong> Perenidade, tradição, solidez patrimonial de gerações e segurança jurídica.</li>
-          <li><strong>Público-Alvo:</strong> Obras sob encomenda para famílias consolidadas, sedes corporativas tradicionais e obras de grande porte.</li>
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FF7A45;">Diagnóstico Técnico da Marca Oficial Atual</div>
+        <ul style="color:#CBD5E1; font-size:16px; line-height:1.75; margin-left:22px; margin-bottom:20px;">
+          <li><strong>Símbolo dos 4 Meandros:</strong> Quatro gregas geométricas concêntricas que remetem à letra "G" em espiral. Cor: Laranja Terracota (<code>#E0531A</code> / <code>#DD5119</code>). Grande força de reconhecimento e alusão a fundações e plantas baixas.</li>
+          <li><strong>Tipografia Oficial:</strong> Lettering "Guimarães Construções" em versalete estilizado com traço contornado duplo (outline cinza <code>#4A5568</code> com miolo vazado).</li>
+          <li><strong>Gargalos Técnicos Identificados:</strong>
+            <ul style="margin-left:18px; margin-top:6px; font-size:14.5px; color:#94A3B8;">
+              <li>Perda severa de legibilidade quando reduzido (mobile, crachás, cartões e favicons).</li>
+              <li>Dificuldade de reprodução em corte a laser, serigrafia, bordados de uniforme e chapas de aço escovado.</li>
+              <li>Ausência de versão horizontal oficial para cabeçalhos de pranchas CAD/BIM e navegação web.</li>
+            </ul>
+          </li>
         </ul>
-        <div style="background:rgba(197,160,89,0.1); border-left:4px solid #C5A059; padding:12px 18px; font-size:14px; color:#E5C77A;">
-          Ideal para posicionamento de alto prestígio conservador, onde o valor da marca está ancorado em solidez inabalável.
+        <div style="background:rgba(224,83,26,0.12); border-left:4px solid #E0531A; padding:12px 18px; font-size:14px; color:#FFA07A;">
+          <strong>Patrimônio Visual:</strong> O símbolo é icônico e consagrado. A modernização preserva o símbolo integralmente e aprimora a tipografia para o padrão das grandes construtoras.
         </div>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>PROPOSTA A · IDENTIDADE CLÁSSICA</div>
+      <div>MARCA OFICIAL ATUAL · ANÁLISE ANATÔMICA</div>
       <div>SLIDE 04 / 18</div>
     </div>
   </div>
 
-  <!-- ==================== SLIDE 5: PROPOSTA B - MODERNA ==================== -->
+  <!-- ==================== SLIDE 5: PROPOSTA DE REDESIGN MODERNO ==================== -->
   <div class="slide bg-dark">
     <div class="slide-header">
       <div>
-        <div class="slide-tag">Proposta B · Linha Contemporânea</div>
-        <div class="slide-title">Logotipo Moderno &amp; Arrojado</div>
-        <div class="slide-sub">Monograma ortogonal isométrico: pilares estruturais, vigas em balanço e esquadro de 45°</div>
+        <div class="slide-tag">Proposta de Redesign · Linha Contemporânea</div>
+        <div class="slide-title">Evolução Contemporânea da Marca Guimarães</div>
+        <div class="slide-sub">Preservação integral do DNA dos 4 meandros laranjas aliada à tipografia sólida de engenharia de precisão</div>
       </div>
-      <div class="slide-badge" style="background:#B85828; border-color:#B85828; color:#FFFFFF;">ROTA HIGH-TECH</div>
+      <div class="slide-badge" style="background:#10B981; border-color:#10B981; color:#FFFFFF;">EVOLUÇÃO RECOMENDADA</div>
     </div>
 
     <div class="grid-2" style="align-items:center;">
       <div>
-        <img src="{img_logo_mod}" style="width:100%; border-radius:16px; box-shadow: 0 15px 35px rgba(0,0,0,0.5); margin-bottom:30px;" />
+        <div style="margin-bottom:24px;">
+          <img src="{img_logo_mod_dark}" style="width:100%; border-radius:18px; box-shadow: 0 15px 35px rgba(0,0,0,0.5);" />
+        </div>
         <div style="display:flex; gap:20px; align-items:center;">
-          <img src="{img_mono_mod}" style="width:120px; height:120px; border-radius:12px; box-shadow: 0 10px 20px rgba(0,0,0,0.4);" />
-          <div>
-            <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Monograma Isométrico "G"</div>
-            <div style="font-size:14px; color:#94A3B8; margin-top:4px;">Pilares mestres, vigas em balanço contemporâneo e chanfros de 45° que evocam o esquadro de precisão milimétrica.</div>
-          </div>
+          <img src="{img_logo_mod_h}" style="width:100%; border-radius:14px; box-shadow: 0 10px 20px rgba(0,0,0,0.3);" />
         </div>
       </div>
 
-      <div class="card" style="padding:40px; border-color:#0F2036;">
-        <div class="card-title" style="color:#C5A059;">Atributos da Linha Moderna</div>
-        <ul style="color:#CBD5E1; font-size:17px; line-height:1.8; margin-left:24px; margin-bottom:24px;">
-          <li><strong>Arquétipo:</strong> O Criador / Vanguarda da Engenharia Inteligente.</li>
-          <li><strong>Paleta de Cores:</strong> Azul Noturno Imperial (<code>#0F2036</code>), Terracota Mineral (<code>#B85828</code>) e Dourado Champagne (<code>#C5A059</code>).</li>
-          <li><strong>Tipografia Oficial:</strong> <em>Plus Jakarta Sans</em> (geométrica contemporânea com kerning aberto) e <em>Inter</em> para leitura.</li>
-          <li><strong>Sensação Transmitida:</strong> Vanguarda, transparência executiva, precisão milimétrica, tecnologia e sustentabilidade.</li>
-          <li><strong>Público-Alvo:</strong> Condomínios contemporâneos fechados, jovens investidores, edificações de alto padrão e projetos biofílicos.</li>
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#34D399;">Atributos da Proposta Moderna</div>
+        <ul style="color:#CBD5E1; font-size:16px; line-height:1.75; margin-left:22px; margin-bottom:20px;">
+          <li><strong>Continuidade Histórica:</strong> O símbolo dos 4 meandros laranjas é mantido como núcleo da marca, garantindo 100% de reconhecimento imediato pelos clientes tradicionais.</li>
+          <li><strong>Tipografia Sólida Contemporânea:</strong> Substituição das letras vazadas por tipos geométricos sólidos (<em>Plus Jakarta Sans Bold</em> e <em>Inter</em>), eliminando ruídos visuais.</li>
+          <li><strong>Hierarquia Arquitetônica:</strong> "GUIMARÃES" em caixa alta imponente; "CONSTRUTORA" com tracking generoso (+14px), criando uma base estável como uma fundação de concreto armado.</li>
+          <li><strong>Paleta Corporativa Nobre:</strong> Laranja Terracota Mineral (<code>#E0531A</code>), Azul Noturno Profundo (<code>#0B192C</code> / <code>#0F172A</code>) e Cinza Grafite Estrutural (<code>#1E293B</code>).</li>
+          <li><strong>Eficiência Operacional:</strong> Legibilidade perfeita em canteiro, placas de ACM, bordados de uniforme, aplicativo móvel e projetos executivos CAD/BIM.</li>
         </ul>
-        <div style="background:rgba(184,88,40,0.15); border-left:4px solid #B85828; padding:12px 18px; font-size:14px; color:#FDBA74;">
-          Ideal para conectar a construtora à nova geração de compradores, aplicativos móveis e arquitetura contemporânea.
+        <div style="background:rgba(16,185,129,0.12); border-left:4px solid #10B981; padding:12px 18px; font-size:14px; color:#A7F3D0;">
+          <strong>Posicionamento de Valor:</strong> Alinha a imagem institucional da Guimarães Construtora ao patamar das principais incorporadoras e construtoras de alto padrão do Brasil.
         </div>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>PROPOSTA B · IDENTIDADE CONTEMPORÂNEA</div>
+      <div>REDESIGN CORPORATIVO · EVOLUÇÃO ESTRATÉGICA</div>
       <div>SLIDE 05 / 18</div>
     </div>
   </div>
 
   <!-- ==================== SLIDE 6: QUADRO COMPARATIVO LADO A LADO ==================== -->
-  <div class="slide bg-dark" style="padding: 40px 100px;">
-    <div class="slide-header" style="margin-bottom:20px;">
+  <div class="slide bg-light">
+    <div class="slide-header" style="border-bottom: 2px solid #CBD5E1; margin-bottom:24px; padding-bottom:18px;">
       <div>
-        <div class="slide-tag">Confronto Visual Direto</div>
-        <div class="slide-title">Comparativo das Duas Rotas Visuais</div>
-        <div class="slide-sub">Análise lado a lado de símbolo, lettering, cartela cromática, arquétipo e pontos de contato</div>
+        <div class="slide-tag" style="color:#E0531A;">Diagnóstico &amp; Decisão de Marca</div>
+        <div class="slide-title" style="color:#0F172A;">Quadro Comparativo: Oficial Atual vs. Redesign Moderno</div>
+        <div class="slide-sub" style="color:#64748B;">Análise direta das características visuais, viabilidade técnica de produção e impacto comercial</div>
       </div>
-      <div class="slide-badge">ANÁLISE DE DECISÃO</div>
+      <div class="slide-badge" style="background:#0F172A; border-color:#0F172A; color:#FFFFFF;">MATRIZ COMPARATIVA</div>
     </div>
 
-    <div style="display:flex; justify-content:center; align-items:center; flex:1;">
-      <img src="{img_comp}" style="width:100%; max-height:800px; object-fit:contain; border-radius:16px; box-shadow: 0 20px 45px rgba(0,0,0,0.6);" />
+    <div style="display:flex; justify-content:center; align-items:center; flex:1; margin-bottom:16px;">
+      <img src="{img_comp}" style="width:100%; max-height:720px; object-fit:contain; border-radius:18px; box-shadow: 0 15px 40px rgba(0,0,0,0.1);" />
     </div>
 
-    <div class="slide-footer">
-      <div>QUADRO COMPARATIVO HOMOLOGADO</div>
+    <div class="slide-footer" style="border-top:1px solid #CBD5E1; color:#64748B;">
+      <div>MATRIZ DE DECISÃO TÉCNICA · GUIMARÃES CONSTRUTORA</div>
       <div>SLIDE 06 / 18</div>
     </div>
   </div>
@@ -473,80 +496,103 @@ html_content = f"""<!DOCTYPE html>
   <div class="slide bg-dark">
     <div class="slide-header">
       <div>
-        <div class="slide-tag">Manual da Marca (1)</div>
-        <div class="slide-title">Paleta Cromática Oficial</div>
-        <div class="slide-sub">Especificações exatas com códigos HEX, RGB, CMYK, Pantone e conformidade WCAG de acessibilidade</div>
+        <div class="slide-tag">Cores Institucionais</div>
+        <div class="slide-title">Sistema de Cores da Marca Guimarães</div>
+        <div class="slide-sub">Paleta cromática balanceada entre calor da terracota mineral e sobriedade da engenharia civil</div>
       </div>
-      <div class="slide-badge">SISTEMA CROMÁTICO</div>
+      <div class="slide-badge">PADRÃO CROMÁTICO</div>
     </div>
 
-    <div style="display:flex; justify-content:center; align-items:center; flex:1;">
-      <img src="{img_paleta}" style="width:100%; max-height:760px; object-fit:contain; border-radius:16px; box-shadow: 0 20px 40px rgba(0,0,0,0.5);" />
+    <div class="grid-2" style="align-items:center;">
+      <img src="{img_paleta}" style="width:100%; border-radius:18px; box-shadow:0 15px 35px rgba(0,0,0,0.5);" />
+
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FF7A45;">Significado das Cores Institucionais</div>
+        
+        <div style="display:flex; flex-direction:column; gap:18px; margin-top:14px;">
+          <div style="display:flex; gap:16px; align-items:flex-start;">
+            <div style="width:36px; height:36px; border-radius:8px; background:#E0531A; flex-shrink:0; margin-top:3px; box-shadow:0 4px 10px rgba(224,83,26,0.4);"></div>
+            <div>
+              <div style="font-size:16px; font-weight:700; color:#FFFFFF;">Laranja Terracota Mineral (<code>#E0531A</code>)</div>
+              <div style="font-size:13.5px; color:#94A3B8; margin-top:2px;">Cor primária do símbolo oficial. Remete à terra vermelha, argila, tijolos nobres e energia construtiva. Grande calor e personalidade.</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:flex-start;">
+            <div style="width:36px; height:36px; border-radius:8px; background:#0B192C; border:1px solid #334155; flex-shrink:0; margin-top:3px;"></div>
+            <div>
+              <div style="font-size:16px; font-weight:700; color:#FFFFFF;">Azul Noturno Profundo (<code>#0B192C</code> / <code>#0F172A</code>)</div>
+              <div style="font-size:13.5px; color:#94A3B8; margin-top:2px;">Cor de contraste e base corporativa. Comunica rigor de engenharia, governança, segurança jurídica e solidez patrimonial.</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:flex-start;">
+            <div style="width:36px; height:36px; border-radius:8px; background:#C5A059; flex-shrink:0; margin-top:3px;"></div>
+            <div>
+              <div style="font-size:16px; font-weight:700; color:#FFFFFF;">Ouro Champagne / Nobre (<code>#C5A059</code>)</div>
+              <div style="font-size:13.5px; color:#94A3B8; margin-top:2px;">Acabamentos nobres, detalhes da Linha Signature e materiais promocionais de alto padrão para clientes VIP.</div>
+            </div>
+          </div>
+
+          <div style="display:flex; gap:16px; align-items:flex-start;">
+            <div style="width:36px; height:36px; border-radius:8px; background:#64748B; flex-shrink:0; margin-top:3px;"></div>
+            <div>
+              <div style="font-size:16px; font-weight:700; color:#FFFFFF;">Cinza Concreto &amp; Titânio (<code>#64748B</code> / <code>#1E293B</code>)</div>
+              <div style="font-size:13.5px; color:#94A3B8; margin-top:2px;">Cor de suporte para memoriais descritivos, linhas de cota em plantas baixas e tipografia secundária do ERP.</div>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="slide-footer">
-      <div>CÓDIGOS HEX / RGB / CMYK / PANTONE</div>
+      <div>ESPECIFICAÇÕES PANTONE / CMYK / RGB / HEX</div>
       <div>SLIDE 07 / 18</div>
     </div>
   </div>
 
   <!-- ==================== SLIDE 8: TIPOGRAFIA E REGRAS DE USO ==================== -->
-  <div class="slide bg-navy">
+  <div class="slide bg-dark">
     <div class="slide-header">
       <div>
-        <div class="slide-tag">Manual da Marca (2)</div>
-        <div class="slide-title">Sistema Tipográfico &amp; Regras de Aplicação</div>
-        <div class="slide-sub">Famílias tipográficas oficiais para títulos, textos de contratos, dados tabulares e regras de respiro</div>
+        <div class="slide-tag">Tipografia Institucional</div>
+        <div class="slide-title">Sistema Tipográfico de Engenharia</div>
+        <div class="slide-sub">Famílias tipográficas oficiais para títulos, contratos, memoriais descritivos e dados tabulados</div>
       </div>
       <div class="slide-badge">PADRONIZAÇÃO TÉCNICA</div>
     </div>
 
     <div class="grid-3">
       <div class="card">
-        <div style="color:#C5A059; font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:700; margin-bottom:12px;">DISPLAY &amp; TÍTULOS</div>
-        <div class="card-title" style="font-size:32px; font-family:'Plus Jakarta Sans', sans-serif;">Plus Jakarta Sans</div>
-        <div style="font-size:18px; color:#E2E8F0; margin-bottom:16px; font-weight:600;">Pesos: Bold 700 / ExtraBold 800</div>
-        <div class="card-text" style="font-size:15px;">
-          Tipografia geométrica moderna e imponente para capas de contratos, placas de canteiro, títulos de telas e propostas comerciais de alto padrão.
-        </div>
-        <div style="margin-top:20px; font-family:'Plus Jakarta Sans', sans-serif; font-size:24px; font-weight:800; color:#FFFFFF;">
-          GUIMARÃES CONSTRUTORA
+        <div class="slide-tag" style="color:#FF7A45;">TÍTULOS &amp; IDENTIDADE</div>
+        <div style="font-family:'Plus Jakarta Sans', sans-serif; font-size:42px; font-weight:900; color:#FFFFFF; margin:16px 0;">Plus Jakarta Sans</div>
+        <div class="card-text" style="font-size:14px; margin-bottom:16px;">Tipografia geométrica contemporânea com proporções perfeitas e cortes precisos. Utilizada na assinatura do logotipo moderno, títulos de propostas e placas de canteiro.</div>
+        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; font-size:13px; color:#FF7A45; font-family:'Plus Jakarta Sans'; font-weight:800;">
+          GUIMARÃES CONSTRUTORA · ENGENHARIA DE PRECISÃO
         </div>
       </div>
 
       <div class="card">
-        <div style="color:#C5A059; font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:700; margin-bottom:12px;">TEXTO &amp; LAUDOS</div>
-        <div class="card-title" style="font-size:32px; font-family:'Inter', sans-serif;">Inter</div>
-        <div style="font-size:18px; color:#E2E8F0; margin-bottom:16px; font-weight:600;">Pesos: Regular 400 / SemiBold 600</div>
-        <div class="card-text" style="font-size:15px;">
-          Desenhada para legibilidade máxima em documentos impressos e digitais. Utilizada em memoriais descritivos, relatórios de medição e cláusulas contratuais.
-        </div>
-        <div style="margin-top:20px; font-family:'Inter', sans-serif; font-size:16px; color:#CBD5E1; line-height:1.5;">
-          A construtora assegura a entrega rigorosa conforme memoriais e normas técnicas da ABNT.
+        <div class="slide-tag" style="color:#38BDF8;">TEXTOS &amp; CONTRATOS</div>
+        <div style="font-family:'Inter', sans-serif; font-size:42px; font-weight:700; color:#FFFFFF; margin:16px 0;">Inter</div>
+        <div class="card-text" style="font-size:14px; margin-bottom:16px;">Projetada para máxima legibilidade em telas e impressos técnicos. Adotada em cláusulas contratuais, memoriais descritivos, diários de obra e correspondências executivas.</div>
+        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; font-size:13px; color:#94A3B8; font-family:'Inter';">
+          O presente contrato estabelece as normas técnicas e prazos executivos da edificação.
         </div>
       </div>
 
       <div class="card">
-        <div style="color:#C5A059; font-family:'JetBrains Mono', monospace; font-size:13px; font-weight:700; margin-bottom:12px;">DADOS &amp; SINAPI</div>
-        <div class="card-title" style="font-size:32px; font-family:'JetBrains Mono', monospace;">JetBrains Mono</div>
-        <div style="font-size:18px; color:#E2E8F0; margin-bottom:16px; font-weight:600;">Pesos: Regular 400 / Bold 700</div>
-        <div class="card-text" style="font-size:15px;">
-          Monoespaçada para números tabulares alinhados em orçamentos, fórmulas BDI do TCU, Curva S, códigos de insumos SINAPI e datas de cronograma CPM.
-        </div>
-        <div style="margin-top:20px; font-family:'JetBrains Mono', monospace; font-size:15px; color:#C5A059;">
-          SINAPI 98504: R$ 1.842,50/m²<br>BDI: 25,00% · IDC: 1,04
+        <div class="slide-tag" style="color:#34D399;">DADOS &amp; SINAPI</div>
+        <div style="font-family:'JetBrains Mono', monospace; font-size:42px; font-weight:700; color:#FFFFFF; margin:16px 0;">JetBrains Mono</div>
+        <div class="card-text" style="font-size:14px; margin-bottom:16px;">Monoespaçada de engenharia com alinhamento vertical rigoroso. Empregada em tabelas orçamentárias SINAPI, Curva S, códigos de insumos e relatórios de medição pericial.</div>
+        <div style="background:rgba(255,255,255,0.05); padding:12px; border-radius:8px; font-size:12px; color:#34D399; font-family:'JetBrains Mono';">
+          ITEM 04.02 | CONCRETO USINADO FCK 30MPA | R$ 485,00/m³
         </div>
       </div>
-    </div>
-
-    <div class="card" style="margin-top:24px; padding:20px 30px; flex-direction:row; justify-content:space-between; align-items:center;">
-      <div style="font-size:15px; color:#E2E8F0;"><strong>Área de Respiro:</strong> Mínimo de 1,5X ao redor do símbolo.</div>
-      <div style="font-size:15px; color:#E2E8F0;"><strong>Redução Mínima:</strong> 35 mm (impresso) e 32 px (digital).</div>
-      <div style="font-size:15px; color:#EF4444;"><strong>Proibição:</strong> Não distorcer proporções, não alterar paleta e não aplicar sombras duras.</div>
     </div>
 
     <div class="slide-footer">
-      <div>ESCALA TIPOGRÁFICA &amp; NORMAS VISUAIS</div>
+      <div>HIERARQUIA TIPOGRÁFICA OFICIAL</div>
       <div>SLIDE 08 / 18</div>
     </div>
   </div>
@@ -556,8 +602,8 @@ html_content = f"""<!DOCTYPE html>
     <div class="slide-header">
       <div>
         <div class="slide-tag">Canteiro de Obras &amp; Fachadas</div>
-        <div class="slide-title">Placa Oficial de Obra: Tradicional vs. Moderna</div>
-        <div class="slide-sub">Simulação real da sinalização externa em chapa de alumínio composto conforme normas CREA/CAU</div>
+        <div class="slide-title">Placas Oficiais de Obra: Sinalização de Campo</div>
+        <div class="slide-sub">Simulação real da sinalização externa em chapa de alumínio composto (ACM) conforme normas do CREA/CAU</div>
       </div>
       <div class="slide-badge">APLICAÇÃO DE CAMPO</div>
     </div>
@@ -565,14 +611,14 @@ html_content = f"""<!DOCTYPE html>
     <div class="grid-2">
       <div class="card" style="padding:24px;">
         <img src="{img_placa_trad}" class="card-img" style="height:440px; object-fit:cover;" />
-        <div class="card-title" style="font-size:22px; color:#C5A059;">Placa Linha Tradicional</div>
-        <div class="card-text" style="font-size:14px;">Chapa moldurada em Azul Oxford com lettering clássico em ouro nobre, brasão heráldico e selo de responsabilidade técnica CREA/CAU.</div>
+        <div class="card-title" style="font-size:22px; color:#C5A059;">Placa Linha Clássica / Patrimonial</div>
+        <div class="card-text" style="font-size:14px;">Chapa moldurada em Azul Oxford com lettering em ouro nobre, selo CREA/CAU e moldura monumental para sedes tradicionais.</div>
       </div>
 
-      <div class="card" style="padding:24px; border-color:#0F2036;">
+      <div class="card" style="padding:24px; border-color:#E0531A;">
         <img src="{img_placa_mod}" class="card-img" style="height:440px; object-fit:cover;" />
-        <div class="card-title" style="font-size:22px; color:#38BDF8;">Placa Linha Moderna</div>
-        <div class="card-text" style="font-size:14px;">Chapa contemporânea em Azul Noturno e Champagne com QR Code dinâmico que direciona clientes e fiscais ao Diário de Obra e Curva S.</div>
+        <div class="card-title" style="font-size:22px; color:#FF7A45;">Placa Linha Moderna &amp; Sustentável</div>
+        <div class="card-text" style="font-size:14px;">Chapa contemporânea com QR Code dinâmico que direciona clientes e fiscais ao Diário de Obra e Curva S digital do ERP Guimarães.</div>
       </div>
     </div>
 
@@ -596,13 +642,13 @@ html_content = f"""<!DOCTYPE html>
     <div class="grid-2">
       <div class="card" style="padding:24px;">
         <img src="{img_papel_trad}" class="card-img" style="height:440px; object-fit:cover;" />
-        <div class="card-title" style="font-size:22px; color:#C5A059;">Papelaria Tradicional</div>
-        <div class="card-text" style="font-size:14px;">Pasta em couro legítimo azul marinho, papel linho com marca d'água heráldica, cartões com hot stamping dourado e caneta clássica.</div>
+        <div class="card-title" style="font-size:22px; color:#C5A059;">Papelaria Linha Clássica</div>
+        <div class="card-text" style="font-size:14px;">Pasta em couro legítimo azul marinho, papel linho com marca d'água, cartões com hot stamping e caneta executiva de metal.</div>
       </div>
 
       <div class="card" style="padding:24px; border-color:#0F2036;">
         <img src="{img_papel_mod}" class="card-img" style="height:440px; object-fit:cover;" />
-        <div class="card-title" style="font-size:22px; color:#38BDF8;">Papelaria Moderna</div>
+        <div class="card-title" style="font-size:22px; color:#38BDF8;">Papelaria Linha Moderna</div>
         <div class="card-text" style="font-size:14px;">Cartões de visita soft-touch em terracota e bronze, pasta contemporânea com bolsa interna para pranchas ABNT e papel timbrado pericial.</div>
       </div>
     </div>
@@ -630,15 +676,15 @@ html_content = f"""<!DOCTYPE html>
       </div>
 
       <div class="card" style="padding:40px;">
-        <div class="card-title" style="color:#C5A059; font-size:28px;">Padronização de Campo</div>
+        <div class="card-title" style="color:#FF7A45; font-size:28px;">Padronização de Campo</div>
         <div style="display:flex; flex-direction:column; gap:20px; margin-top:20px;">
           <div>
             <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Capacete Oficial de Engenharia</div>
-            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Capacete Classe A/B branco brilhante com suspensão tipo catraca e o monograma oficial Guimarães estampado na fronte em alta resolução.</div>
+            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Capacete Classe A/B branco com suspensão de catraca e o símbolo oficial Guimarães estampado na fronte em alta resolução.</div>
           </div>
           <div>
             <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Colete Refletivo de Fiscalização</div>
-            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Colete azul noturno com faixas fluorescentes retrorrefletivas padrão 3M, bolsos para trena laser, caderneta de campo e crachá funcional.</div>
+            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Colete azul noturno com faixas retrorrefletivas padrão 3M, bolsos para trena laser, caderneta de campo e crachá funcional.</div>
           </div>
           <div>
             <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Camisas Polo de Campo</div>
@@ -666,47 +712,37 @@ html_content = f"""<!DOCTYPE html>
     </div>
 
     <div class="grid-2" style="align-items:center;">
-      <div style="display:flex; justify-content:center;">
-        <img src="{img_villa}" style="width:100%; height:580px; border-radius:24px; object-fit:cover; box-shadow:0 20px 45px rgba(0,0,0,0.6);" />
-      </div>
+      <img src="{img_villa}" style="width:100%; border-radius:20px; box-shadow:0 20px 45px rgba(0,0,0,0.6);" />
 
       <div class="card" style="padding:40px;">
-        <div class="card-title" style="color:#C5A059; font-size:28px;">Excelência em Concreto &amp; Vidro</div>
-        <div style="display:flex; flex-direction:column; gap:20px; margin-top:20px;">
-          <div>
-            <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Vãos Livres com Vigas Protendidas</div>
-            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Engenharia arrojada permitindo grandes áreas sociais integradas, sem pilares centrais obstrutivos.</div>
-          </div>
-          <div>
-            <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Concreto Aparente &amp; Pedras Naturais</div>
-            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Harmonia entre o concreto usinado de alta densidade (fck ≥ 35 MPa), madeira cumaru tratada e fechamentos em lâminas de vidro piso-teto.</div>
-          </div>
-          <div>
-            <div style="font-size:18px; font-weight:700; color:#FFFFFF;">Eficiência Bioclimática &amp; Biofilia</div>
-            <div style="font-size:15px; color:#94A3B8; margin-top:4px;">Ventilação cruzada natural, isolamento térmico na cobertura e paisagismo integrado ao ambiente de convivência.</div>
-          </div>
-        </div>
+        <div class="card-title" style="color:#C5A059; font-size:28px;">Diretrizes Construtivas de Excelência</div>
+        <ul style="color:#CBD5E1; font-size:16px; line-height:1.8; margin-left:22px; margin-top:14px;">
+          <li><strong>Grandes Vãos Livres:</strong> Lajes protendidas que eliminam pilares intermediários, integrando salas, varandas gourmet e áreas externas.</li>
+          <li><strong>Eficiência Bio-climática:</strong> Esquadrias do piso ao teto com vidros de controle solar térmico e acústico, ventilação cruzada e brises metálicos.</li>
+          <li><strong>Materiais Nobres e Atemporais:</strong> Concreto aparente ripado, pedras naturais (travertino e quartzito), madeira teca certificada e painéis em alumínio ripado.</li>
+          <li><strong>Sustentabilidade Integrada:</strong> Geração solar fotovoltaica, reuso de águas pluviais para irrigação automatizada e infraestrutura para recarga veicular rápida.</li>
+        </ul>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>ARQUITETURA ASSINADA GUIMARÃES CONSTRUTORA</div>
+      <div>ARQUITETURA RESIDENCIAL DE ALTO PADRÃO</div>
       <div>SLIDE 12 / 18</div>
     </div>
   </div>
 
   <!-- ==================== SLIDE 13: CAPA DAS 3 PROPOSTAS ==================== -->
   <div class="slide bg-dark">
-    <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#C5A059; letter-spacing:3px;">SEÇÃO 02 · MODELOS DE NEGÓCIO</div>
-    
-    <div class="hero-container" style="max-width:1100px;">
-      <div class="hero-tag">Estratégia de Expansão Comercial</div>
-      <h1 class="hero-title">As Três Propostas de Negócio da <span>Guimarães</span></h1>
-      <p class="hero-desc">Três linhas estratégicas concebidas para maximizar margem, escala e tempo de retorno sobre o capital, totalmente suportadas pelos módulos do software SR Guimarães.</p>
+    <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#C5A059; letter-spacing:3px;">SEÇÃO 02 · MODELOS DE NEGÓCIO &amp; EXPANSÃO</div>
+
+    <div class="hero-container" style="max-width:1150px;">
+      <div class="hero-tag">Planejamento Estratégico de Construtora</div>
+      <h1 class="hero-title">3 Propostas Estratégicas<br>para a <span>Guimarães Construtora</span></h1>
+      <p class="hero-desc">Para alavancar o faturamento, posicionamento de mercado e governança de obras, estruturamos três rotas de negócio complementares com projeção de margens e público-alvo dedicado.</p>
     </div>
 
     <div class="slide-footer">
-      <div>ROTAS ESTRATÉGICAS DE MERCADO</div>
+      <div>MODELOS DE NEGÓCIO DA CONSTRUTORA</div>
       <div>SLIDE 13 / 18</div>
     </div>
   </div>
@@ -719,40 +755,40 @@ html_content = f"""<!DOCTYPE html>
         <div class="slide-title">Linha "Guimarães Signature · Alto Padrão"</div>
         <div class="slide-sub">Casas nobres sob medida e sedes corporativas boutique de altíssimo padrão</div>
       </div>
-      <div class="slide-badge" style="background:rgba(197,160,89,0.2); border-color:#C5A059; color:#E5C77A;">TICKET: R$ 1,8M - R$ 6,5M</div>
+      <div class="slide-badge" style="background:rgba(197,160,89,0.2); border-color:#C5A059; color:#E5C77A;">ALTO VALOR AGREGADO</div>
     </div>
 
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title" style="color:#C5A059;">Posicionamento</div>
-        <div class="card-text">
-          • <strong>Público:</strong> Famílias Classes A+/A, empresários e produtores rurais.<br><br>
-          • <strong>Tipologia:</strong> Mansões de 350m² a 1.500m² em condomínios fechados e sedes corporativas.<br><br>
-          • <strong>Diferencial:</strong> Exclusividade absoluta, acabamentos nobres, automação e arquitetura autoral.
+    <div class="grid-2">
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#C5A059;">Visão Geral do Modelo</div>
+        <div class="card-text" style="font-size:15px; margin-bottom:20px;">
+          Foco em clientes de alta renda que exigem projetos autorais assinados por arquitetos renomados, automação residencial de ponta, acabamento impecável e governança contratual blindada.
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#E5C77A; font-weight:700;">Ticket Médio por Obra:</span> R$ 2,5M a R$ 8,0M+
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#E5C77A; font-weight:700;">Margem Bruta Projetada:</span> 22% a 28%
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#E5C77A; font-weight:700;">Prazo Médio de Execução:</span> 14 a 22 meses
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title" style="color:#C5A059;">Engenharia Pericial</div>
-        <div class="card-text">
-          • Concreto armado e protendido fck ≥ 35 MPa com laudos NBR 5739.<br><br>
-          • Isolamento acústico e térmico certificado conforme NBR 15575.<br><br>
-          • Portal do Proprietário com Boletim Diário de Obra (BDO) fotográfico em tempo real.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title" style="color:#C5A059;">Modelo Financeiro</div>
-        <div class="card-text">
-          • <strong>Contrato:</strong> Administração a Preço de Custo (taxa de 18% a 22%) ou Empreitada com BDI (25%).<br><br>
-          • <strong>Margem Líquida:</strong> 16% a 22%.<br><br>
-          • <strong>Ciclo de Obra:</strong> 12 a 24 meses por projeto.
-        </div>
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FFFFFF;">Diferenciais Competitivos</div>
+        <ul style="color:#CBD5E1; font-size:15px; line-height:1.75; margin-left:22px;">
+          <li><strong>Contrato a Preço Fechado ou Administração:</strong> Flexibilidade contratual com taxa de administração de 14% a 18% sobre insumos e mão de obra.</li>
+          <li><strong>Engenheiro Residente Dedicado:</strong> Acompanhamento diário in loco com checklist digital de qualidade e relatórios fotográficos semanais no portal do cliente.</li>
+          <li><strong>Curadoria de Acabamentos Exclusivos:</strong> Parcerias estratégicas com fornecedores de mármores importados, esquadrias minimalistas e marcenaria premium.</li>
+        </ul>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>PROPOSTA 1 · ASSINATURA DE ALTO PADRÃO</div>
+      <div>LINHA GUIMARÃES SIGNATURE · LUXO E PRESTÍGIO</div>
       <div>SLIDE 14 / 18</div>
     </div>
   </div>
@@ -765,40 +801,40 @@ html_content = f"""<!DOCTYPE html>
         <div class="slide-title">Linha "Guimarães Biourbanismo · Eco-Living"</div>
         <div class="slide-sub">Condomínios horizontais planejados, sustentabilidade e vilas residenciais sustentáveis</div>
       </div>
-      <div class="slide-badge" style="background:rgba(16,185,129,0.2); border-color:#10B981; color:#34D399;">TICKET: R$ 480k - R$ 1,1M</div>
+      <div class="slide-badge" style="background:rgba(16,185,129,0.2); border-color:#10B981; color:#34D399;">SUSTENTABILIDADE &amp; ESCALA</div>
     </div>
 
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title" style="color:#34D399;">Posicionamento</div>
-        <div class="card-text">
-          • <strong>Público:</strong> Famílias em expansão, profissionais liberais e investidores de aluguel.<br><br>
-          • <strong>Tipologia:</strong> Vilas fechadas de 20 a 60 casas (120m² a 220m²) e sobrados contemporâneos.<br><br>
-          • <strong>Diferencial:</strong> Parques lineares, segurança perimetral, fiação semi-enterrada e praças verdes.
+    <div class="grid-2">
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#34D399;">Visão Geral do Modelo</div>
+        <div class="card-text" style="font-size:15px; margin-bottom:20px;">
+          Desenvolvimento de condomínios fechados ou vilas compactas com conceito biofílico: fiação subterrânea, praças com pomar nativo, energia solar compartilhada e clube esportivo privativo.
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#34D399; font-weight:700;">VGV por Empreendimento:</span> R$ 25M a R$ 80M
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#34D399; font-weight:700;">Margem Bruta Projetada:</span> 30% a 38%
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#34D399; font-weight:700;">Ciclo de Vendas e Obra:</span> 24 a 36 meses
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title" style="color:#34D399;">Sustentabilidade</div>
-        <div class="card-text">
-          • Microgeração solar fotovoltaica integrada em cada telhado.<br><br>
-          • Cisternas subterrâneas de água de chuva para irrigação de áreas comuns.<br><br>
-          • Pavimentação permeável intertravada e blocos cerâmicos de alto conforto térmico.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title" style="color:#34D399;">Modelo Financeiro</div>
-        <div class="card-text">
-          • <strong>Contrato:</strong> Incorporação Imobiliária com vendas na planta.<br><br>
-          • <strong>Simulador:</strong> Financiamento SAC e Price com correção oficial pelo INCC.<br><br>
-          • <strong>Margem Líquida:</strong> 24% a 32% (escala repetitiva).
-        </div>
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FFFFFF;">Diferenciais Competitivos</div>
+        <ul style="color:#CBD5E1; font-size:15px; line-height:1.75; margin-left:22px;">
+          <li><strong>Certificação Ambiental (EDGE / LEED):</strong> Redução comprovada de 20%+ no consumo de energia e água, viabilizando financiamento imobiliário verde com juros subsidiados.</li>
+          <li><strong>Lotes com Projeto Aprovado:</strong> Venda casada de terreno + casa construída pela própria Guimarães, garantindo padronização arquitetônica e margem dobrada.</li>
+          <li><strong>Apelo ao Bem-Estar e Família:</strong> Atrai famílias que buscam segurança, ar puro, home office estruturado e contato direto com a natureza.</li>
+        </ul>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>PROPOSTA 2 · COMUNIDADES PLANEJADAS &amp; ESCALA</div>
+      <div>LINHA GUIMARÃES BIOURBANISMO · DESENVOLVIMENTO URBANO</div>
       <div>SLIDE 15 / 18</div>
     </div>
   </div>
@@ -811,40 +847,40 @@ html_content = f"""<!DOCTYPE html>
         <div class="slide-title">Linha "Guimarães Smart Build · Modular"</div>
         <div class="slide-sub">Construção industrializada, off-site, montagem em até 90 dias e desperdício zero</div>
       </div>
-      <div class="slide-badge" style="background:rgba(245,158,11,0.2); border-color:#F59E0B; color:#FBBF24;">TICKET: R$ 320k - R$ 780k</div>
+      <div class="slide-badge" style="background:rgba(245,158,11,0.2); border-color:#F59E0B; color:#FBBF24;">VELOCIDADE &amp; INDUSTRIALIZAÇÃO</div>
     </div>
 
-    <div class="grid-3">
-      <div class="card">
-        <div class="card-title" style="color:#FBBF24;">Posicionamento</div>
-        <div class="card-text">
-          • <strong>Público:</strong> Clientes com urgência de mudança, franquias, centros comerciais de bairro e rentistas.<br><br>
-          • <strong>Tipologia:</strong> Módulos residenciais e comerciais turnkey de montagem rápida.<br><br>
-          • <strong>Diferencial:</strong> Obra entregue em 60 a 90 dias com orçamento fixo sem surpresas de custo.
+    <div class="grid-2">
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FBBF24;">Visão Geral do Modelo</div>
+        <div class="card-text" style="font-size:15px; margin-bottom:20px;">
+          Casas em Steel Frame ou Wood Frame e módulos volumétricos pré-fabricados em fábrica própria ou parceira homologada. A obra é montada no terreno em tempo recorde sem intempéries.
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px;">
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#FBBF24; font-weight:700;">Prazo de Entrega:</span> 60 a 120 dias
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#FBBF24; font-weight:700;">Margem Bruta Projetada:</span> 18% a 24%
+          </div>
+          <div style="background:rgba(255,255,255,0.03); padding:12px 16px; border-radius:10px;">
+            <span style="color:#FBBF24; font-weight:700;">Giro de Capital Anual:</span> 3x a 4x mais rápido
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-title" style="color:#FBBF24;">Método Industrial</div>
-        <div class="card-text">
-          • Light Steel Framing (LSF) de perfis galvanizados Z275 e painéis pré-moldados.<br><br>
-          • Isolamento termoacústico superior com lãs minerais e barreiras hidrófugas.<br><br>
-          • Caminho Crítico (CPM) com folga zero e cotação de fretes KyttoIA.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title" style="color:#FBBF24;">Modelo Financeiro</div>
-        <div class="card-text">
-          • <strong>Contrato:</strong> Empreitada com Prazo Blindado e bônus de antecipação.<br><br>
-          • <strong>Margem Líquida:</strong> 18% a 25%.<br><br>
-          • <strong>Giro de Capital:</strong> Até 3x mais rápido que a alvenaria convencional.
-        </div>
+      <div class="card" style="padding:36px;">
+        <div class="card-title" style="color:#FFFFFF;">Diferenciais Competitivos</div>
+        <ul style="color:#CBD5E1; font-size:15px; line-height:1.75; margin-left:22px;">
+          <li><strong>Previsibilidade Orçamentária Absoluta:</strong> Desvio de custo inferior a 2%, eliminando as tradicionais surpresas financeiras da alvenaria convencional.</li>
+          <li><strong>Isolamento Térmico e Acústico Superior:</strong> Paredes em multicamadas com lã de rocha e placas cimentícias que superam as normas da NBR 15575.</li>
+          <li><strong>Expansão para Pousadas e Airbnb:</strong> Atendimento imediato a investidores que buscam chalés de alto padrão na serra ou litoral com retorno rápido.</li>
+        </ul>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>PROPOSTA 3 · CONSTRUÇÃO OFF-SITE &amp; SPEED</div>
+      <div>LINHA GUIMARÃES SMART BUILD · CONSTRUÇÃO OFF-SITE</div>
       <div>SLIDE 16 / 18</div>
     </div>
   </div>
@@ -860,90 +896,110 @@ html_content = f"""<!DOCTYPE html>
       <div class="slide-badge">MATRIZ EXECUTIVA</div>
     </div>
 
-    <div class="card" style="padding:0; overflow:hidden;">
-      <table style="width:100%; border-collapse:collapse; text-align:left; font-size:16px;">
-        <thead>
-          <tr style="background:#0F2036; border-bottom:2px solid #C5A059; color:#FFFFFF;">
-            <th style="padding:20px 24px;">Critério de Comparação</th>
-            <th style="padding:20px 24px; color:#C5A059;">Proposta 1: Signature</th>
-            <th style="padding:20px 24px; color:#34D399;">Proposta 2: Biourbanismo</th>
-            <th style="padding:20px 24px; color:#FBBF24;">Proposta 3: Smart Build</th>
-          </tr>
-        </thead>
-        <tbody style="color:#E2E8F0;">
-          <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
-            <td style="padding:18px 24px; font-weight:700;">Público-Alvo</td>
-            <td style="padding:18px 24px;">Classes A+/A, Produtores, Obras Únicas</td>
-            <td style="padding:18px 24px;">Famílias Classes A/B, Investidores</td>
-            <td style="padding:18px 24px;">Clientes Ágeis, Franquias, Rentistas</td>
-          </tr>
-          <tr style="border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.02);">
-            <td style="padding:18px 24px; font-weight:700;">Tempo Médio de Obra</td>
-            <td style="padding:18px 24px;">12 a 24 meses</td>
-            <td style="padding:18px 24px;">18 a 30 meses (fases)</td>
-            <td style="padding:18px 24px; font-weight:700; color:#FBBF24;">2 a 4 meses (recorde)</td>
-          </tr>
-          <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
-            <td style="padding:18px 24px; font-weight:700;">Ticket Médio</td>
-            <td style="padding:18px 24px; font-weight:700; color:#C5A059;">R$ 1.800.000 a R$ 6.500.000</td>
-            <td style="padding:18px 24px;">R$ 480.000 a R$ 1.100.000</td>
-            <td style="padding:18px 24px;">R$ 320.000 a R$ 780.000</td>
-          </tr>
-          <tr style="border-bottom:1px solid rgba(255,255,255,0.08); background:rgba(255,255,255,0.02);">
-            <td style="padding:18px 24px; font-weight:700;">Margem Bruta Estimada</td>
-            <td style="padding:18px 24px;">22% a 28%</td>
-            <td style="padding:18px 24px; font-weight:700; color:#34D399;">32% a 40%</td>
-            <td style="padding:18px 24px;">20% a 26%</td>
-          </tr>
-          <tr style="border-bottom:1px solid rgba(255,255,255,0.08);">
-            <td style="padding:18px 24px; font-weight:700;">Necessidade de Capital</td>
-            <td style="padding:18px 24px;">Baixa a Média (sob encomenda)</td>
-            <td style="padding:18px 24px;">Alta (terreno + infraestrutura)</td>
-            <td style="padding:18px 24px;">Média (parceria fornecedores)</td>
-          </tr>
-          <tr>
-            <td style="padding:18px 24px; font-weight:700;">Módulos no SR Guimarães</td>
-            <td style="padding:18px 24px;">BDO Fotográfico, Curva S, Laudos NBR</td>
-            <td style="padding:18px 24px;">Simulador SAC/Price, INCC, Recebíveis</td>
-            <td style="padding:18px 24px;">Caminho Crítico CPM, SINAPI, QR Almoxarifado</td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <table class="comp-table">
+      <thead>
+        <tr>
+          <th>Dimensão Estratégica</th>
+          <th style="color:#E5C77A;">1. Guimarães Signature</th>
+          <th style="color:#34D399;">2. Guimarães Biourbanismo</th>
+          <th style="color:#FBBF24;">3. Guimarães Smart Build</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>Proposta de Valor</strong></td>
+          <td>Exclusividade, luxo sob medida e arquitetura autoral</td>
+          <td>Loteamentos fechados com foco em natureza e eco-living</td>
+          <td>Casas inteligentes e modulares com entrega em até 90 dias</td>
+        </tr>
+        <tr>
+          <td><strong>Público-Alvo</strong></td>
+          <td>Empresários, investidores e famílias de alta renda</td>
+          <td>Famílias que buscam qualidade de vida e segurança</td>
+          <td>Jovens casais, investidores de renda (locação/Airbnb) e chácaras</td>
+        </tr>
+        <tr>
+          <td><strong>Ticket Médio</strong></td>
+          <td>R$ 2,5M a R$ 8,0M+ por residência</td>
+          <td>R$ 600k a R$ 1,5M (casa + lote)</td>
+          <td>R$ 350k a R$ 850k por módulo completo</td>
+        </tr>
+        <tr>
+          <td><strong>Margem Bruta</strong></td>
+          <td>22% a 28%</td>
+          <td>30% a 38%</td>
+          <td>18% a 24%</td>
+        </tr>
+        <tr>
+          <td><strong>Tempo de Execução</strong></td>
+          <td>14 a 22 meses</td>
+          <td>24 a 36 meses</td>
+          <td>60 a 120 dias</td>
+        </tr>
+        <tr>
+          <td><strong>Intensidade de Capital</strong></td>
+          <td>Média (financiado pelo cliente por medição)</td>
+          <td>Alta (aquisição de gleba e infraestrutura)</td>
+          <td>Média/Baixa (fluxo rápido e pré-venda fabril)</td>
+        </tr>
+        <tr>
+          <td><strong>Papel no Portfólio</strong></td>
+          <td>Construtor de prestígio e autoridade de marca</td>
+          <td>Gerador de grande volume de caixa e patrimônio</td>
+          <td>Dinamizador de fluxo de caixa com giro ultrarrápido</td>
+        </tr>
+      </tbody>
+    </table>
 
     <div class="slide-footer">
-      <div>ROADMAP: ONDA 1 (SIGNATURE) → ONDA 2 (BIOURBANISMO &amp; SMART BUILD)</div>
+      <div>AVALIAÇÃO DE PORTFÓLIO ESTRATÉGICO</div>
       <div>SLIDE 17 / 18</div>
     </div>
   </div>
 
   <!-- ==================== SLIDE 18: FECHAMENTO & PRÓXIMOS PASSOS ==================== -->
   <div class="slide bg-dark">
-    <div style="font-family:'JetBrains Mono', monospace; font-size:14px; color:#C5A059; letter-spacing:3px;">CONCLUSÃO &amp; ATIVAÇÃO</div>
-    
-    <div class="hero-container" style="max-width:1200px;">
-      <div class="hero-tag">Ecossistema Construtora Homologado</div>
-      <h1 class="hero-title" style="font-size:64px;">Pronto para <span>Decisão</span> e <span>Implantação</span></h1>
-      <p class="hero-desc">Todos os arquivos vetoriais, mockups em alta definição, especificações cromáticas e códigos estão salvos no repositório oficial da construtora.</p>
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="display:flex; align-items:center; gap:16px;">
+        <img src="{img_mono_oficial}" style="width:48px; height:48px; border-radius:10px;" />
+        <span style="font-family:'Plus Jakarta Sans', sans-serif; font-weight:800; font-size:20px; letter-spacing:2px; color:#FFFFFF;">GUIMARÃES CONSTRUTORA</span>
+      </div>
+      <div class="slide-badge" style="background:#10B981; border-color:#10B981; color:#FFFFFF;">PRÓXIMOS PASSOS DEFINIDOS</div>
+    </div>
+
+    <div class="hero-container" style="max-width:1150px;">
+      <div class="hero-tag">Governança &amp; Implementação</div>
+      <h1 class="hero-title">Roteiro de Implementação<br><span>Marca &amp; Operação 2026/2027</span></h1>
       
-      <div class="grid-3" style="margin-top:20px;">
-        <div class="card" style="padding:28px;">
-          <div style="color:#C5A059; font-weight:700; margin-bottom:8px;">1. Decisão de Marca</div>
-          <div style="font-size:15px; color:#CBD5E1;">Definição da rota visual: <strong>Proposta A (Tradicional Sólida)</strong> ou <strong>Proposta B (Moderna &amp; Arrojada)</strong>.</div>
+      <div class="grid-3" style="width:100%; margin-top:10px; margin-bottom:30px;">
+        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); padding:24px; border-radius:16px;">
+          <div style="color:#FF7A45; font-size:18px; font-weight:800; margin-bottom:8px;">Fase 1: Identidade</div>
+          <div style="color:#CBD5E1; font-size:14.5px; line-height:1.6;">Validação da evolução da marca com o conselho, atualização dos manuais técnicos e aplicação do novo letreiro nos canteiros ativos.</div>
         </div>
-        <div class="card" style="padding:28px;">
-          <div style="color:#C5A059; font-weight:700; margin-bottom:8px;">2. Aplicação no Software</div>
-          <div style="font-size:15px; color:#CBD5E1;">Configuração da logo e paleta aprovada nas telas do módulo <code>packages/mod-construtora</code>.</div>
+        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); padding:24px; border-radius:16px;">
+          <div style="color:#38BDF8; font-size:18px; font-weight:800; margin-bottom:8px;">Fase 2: Ecossistema ERP</div>
+          <div style="color:#CBD5E1; font-size:14.5px; line-height:1.6;">Customização das telas do ERP `srguimaraes` com a nova identidade visual e ativação do Diário de Obra e Curva S online.</div>
         </div>
-        <div class="card" style="padding:28px;">
-          <div style="color:#C5A059; font-weight:700; margin-bottom:8px;">3. Canteiro e Vendas</div>
-          <div style="font-size:15px; color:#CBD5E1;">Produção das placas de canteiro com QR Code e ativação dos simuladores de venda na planta.</div>
+        <div style="background:rgba(255,255,255,0.04); border:1px solid rgba(255,255,255,0.1); padding:24px; border-radius:16px;">
+          <div style="color:#34D399; font-size:18px; font-weight:800; margin-bottom:8px;">Fase 3: Piloto Comercial</div>
+          <div style="color:#CBD5E1; font-size:14.5px; line-height:1.6;">Lançamento do primeiro empreendimento sob a submarca selecionada (Signature ou Biourbanismo) com catálogo e simulador integrados.</div>
+        </div>
+      </div>
+
+      <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.1); padding:18px 30px; border-radius:14px; width:100%; display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-size:15px; font-weight:700; color:#FFFFFF;">Repositório Oficial Migrado:</div>
+          <div style="font-size:13.5px; color:#94A3B8; font-family:'JetBrains Mono', monospace;">https://github.com/rodrigokytto/srguimaraes.git (Branch: main)</div>
+        </div>
+        <div style="text-align:right;">
+          <div style="font-size:13px; color:#64748B;">Documentação elaborada para:</div>
+          <div style="font-size:15px; font-weight:700; color:#E0531A;">Rodrigo Ribeiro Gonçalves · Guimarães Construtora</div>
         </div>
       </div>
     </div>
 
     <div class="slide-footer">
-      <div>GUIMARÃES CONSTRUTORA &amp; ENGENHARIA · REPOSITÓRIO GITHUB: rodrigokytto/srguimaraes</div>
+      <div>GUIMARÃES CONSTRUTORA &amp; ENGENHARIA · TODOS OS DIREITOS RESERVADOS</div>
       <div>SLIDE 18 / 18</div>
     </div>
   </div>
@@ -952,28 +1008,25 @@ html_content = f"""<!DOCTYPE html>
 </html>
 """
 
-html_path = "/home/ubuntu/srguimaraes/docs/identidade-visual/PAPER_EXECUTIVO_GUIMARAES_CONSTRUTORA.html"
+html_path = "/home/ubuntu/srguimaraes/docs/identidade-visual/paper_executivo.html"
 pdf_path = "/home/ubuntu/srguimaraes/docs/identidade-visual/PAPER_EXECUTIVO_GUIMARAES_CONSTRUTORA.pdf"
 
 with open(html_path, "w", encoding="utf-8") as f:
     f.write(html_content)
 
-print("HTML paper generated at:", html_path)
+print("HTML gerado com sucesso! Iniciando Playwright para renderizar PDF 16:9...")
 
-# Renderizar com Playwright Chromium em PDF paisagem 1920x1080
 with sync_playwright() as p:
     browser = p.chromium.launch()
     page = browser.new_page(viewport={"width": 1920, "height": 1080})
     page.goto(f"file://{html_path}", wait_until="networkidle")
-    page.wait_for_timeout(2000)
     page.pdf(
         path=pdf_path,
         width="1920px",
         height="1080px",
         print_background=True,
-        prefer_css_page_size=True,
         margin={"top": "0px", "right": "0px", "bottom": "0px", "left": "0px"}
     )
     browser.close()
 
-print("PDF paper generated successfully at:", pdf_path)
+print(f"Paper Executivo em PDF gerado com sucesso em: {pdf_path}")
