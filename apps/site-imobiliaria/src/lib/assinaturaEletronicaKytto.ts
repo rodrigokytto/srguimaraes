@@ -206,10 +206,11 @@ export function gerarOtp(): string {
   const amostra = new Uint32Array(1);
   const intervalo = 900_000;
   const limite = 2 ** 32 - (2 ** 32 % intervalo);
+  let valor: number;
   do {
-    crypto.getRandomValues(amostra);
-  } while (amostra[0] >= limite);
-  return String(100_000 + (amostra[0] % intervalo));
+    valor = crypto.getRandomValues(amostra)[0] ?? limite;
+  } while (valor >= limite);
+  return String(100_000 + (valor % intervalo));
 }
 
 /**
