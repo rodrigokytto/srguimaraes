@@ -236,7 +236,13 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
           };
         }
       }
-      if (alvo.includes("nossacasa") || alvo.includes("casanova")) {
+      if (
+        alvo.includes("guimaraes") ||
+        alvo.includes("srguimaraes") ||
+        alvo.includes("nossacasa") ||
+        alvo.includes("casanova") ||
+        alvo.includes("kytto")
+      ) {
         const [fallback] = await this.banco.select().from(sites).where(eq(sites.chave, "casanova")).limit(1);
         if (fallback) {
           return {

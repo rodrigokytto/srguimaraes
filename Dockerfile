@@ -13,7 +13,7 @@ COPY vendor/modelos.tsv ./vendor/modelos.tsv
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export npm_config_cafile=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
     pnpm install --no-frozen-lockfile
-# O domínio do ambiente de teste é o do Cloud Run: o site fica fixo na Casa Nova.
+# Imagem de Produção: Guimarães Construtora & Engenharia no Cloud Run (GCP).
 ARG VITE_SITE=casanova
 ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build

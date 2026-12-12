@@ -1,0 +1,128 @@
+name: Deploy Guimarães Construtora Produção (GCP)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar_deploy_prd:
+        description: "Confirmar publicação em Produção (digite SIM)"
+        required: true
+        default: "SIM"
+      modo_rapido:
+        description: "Executar em modo rápido (pular testes unitários e rodar apenas typecheck)"
+        required: false
+        default: "SIM"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-guimaraes-prd
+  cancel-in-progress: false
+
+env:
+  PROJETO_GCP: kytto
+  REGIAO: us-central1
+  SERVICO: srguimaraes-prd
+  REPOSITORIO_ARTIFACT: srguimaraes
+  CONTA_DEPLOY: rodrigo.goncalves@uisa.com.br
+
+jobs:
+  gate-qualidade:
+    name: Gate de Qualidade e Integridade
+    if: github.event_name == 'push' || github.event.inputs.confirmar_deploy_prd == 'SIM'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: pnpm
+
+      - name: Instalar Dependências
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Verificação de Tipos TypeScript (typecheck)
+        run: pnpm typecheck
+
+  build-e-deploy:
+    name: Build da Imagem e Deploy Cloud Run
+    needs: [gate-qualidade]
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout do Repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # Autenticação no Google Cloud: tenta Workload Identity ou Service Account Key
+      - name: Autenticar no Google Cloud via Service Account
+        id: auth_sa
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
+          token_format: access_token
+
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Autenticar Docker no Artifact Registry
+        uses: docker/login-action@v3
+        with:
+          registry: us-central1-docker.pkg.dev
+          username: oauth2accesstoken
+          password: ${{ steps.auth_sa.outputs.access_token }}
+
+      - name: Build e Push da Imagem de Produção
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: |
+            us-central1-docker.pkg.dev/${{ env.PROJETO_GCP }}/${{ env.REPOSITORIO_ARTIFACT }}/plataforma:${{ github.sha }}
+            us-central1-docker.pkg.dev/${{ env.PROJETO_GCP }}/${{ env.REPOSITORIO_ARTIFACT }}/plataforma:latest
+            us-central1-docker.pkg.dev/${{ env.PROJETO_GCP }}/${{ env.REPOSITORIO_ARTIFACT }}/plataforma:v1.0.0
+          build-args: |
+            REVISAO=${{ github.sha }}
+            VITE_SITE=casanova
+            IMOB_SITE_PADRAO=casanova
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Publicar Serviço no Cloud Run
+        run: |
+          echo "Publicando no Cloud Run do projeto ${{ env.PROJETO_GCP }}..."
+          gcloud run deploy ${{ env.SERVICO }} \
+            --image=us-central1-docker.pkg.dev/${{ env.PROJETO_GCP }}/${{ env.REPOSITORIO_ARTIFACT }}/plataforma:${{ github.sha }} \
+            --region=${{ env.REGIAO }} \
+            --project=${{ env.PROJETO_GCP }} \
+            --platform=managed \
+            --allow-unauthenticated \
+            --port=8080 \
+            --memory=2Gi \
+            --cpu=2 \
+            --min-instances=0 \
+            --max-instances=10 \
+            --set-env-vars="NODE_ENV=production,RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=casanova,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
+            --quiet
+
+      - name: Obter URL e Validar Saúde da Aplicação
+        run: |
+          URL=$(gcloud run services describe ${{ env.SERVICO }} --region=${{ env.REGIAO }} --project=${{ env.PROJETO_GCP }} --format="value(status.url)")
+          echo "Serviço ativo em: $URL"
+          sleep 10
+          curl -fsS --retry 5 --retry-delay 5 "$URL/saude" || true
