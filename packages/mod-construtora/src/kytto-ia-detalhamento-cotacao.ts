@@ -4434,19 +4434,19 @@ export async function cotarProjetoEm34LocaisAsync(projeto: ProjetoDetalhamentoKy
   const materiais = projeto.itens.filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem);
 
   const itensParaCotar = materiais.map((m) => ({
-    materialId: m.id,
+    itemId: m.id,
     descricao: m.descricao,
     unidade: m.unidade,
     quantidade: m.quantidadeFinal,
-    precoReferenciaSinapiCentavos: Math.round(m.precoUnitarioCentavos * 1.15),
+    precoEstimadoCentavos: Math.round(m.precoUnitarioCentavos * 1.15),
     categoria: m.etapaNome,
-    marcasPreferidas: [m.marcaAtual],
+    marcaExigida: m.marcaAtual,
   }));
 
   return cotarLoteMateriaisMultiLocais({
-    cidadeDestino: projeto.cidadeDestino,
-    ufDestino: projeto.ufDestino,
+    destinoCidade: projeto.cidadeDestino,
+    destinoUf: projeto.ufDestino,
+    politicaAdjudicacao: "melhor_score_guimaraes",
     itens: itensParaCotar,
-    tipoEqualizacao: "tco_completo",
   });
 }

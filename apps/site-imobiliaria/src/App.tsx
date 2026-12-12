@@ -115,6 +115,7 @@ const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
 const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/KyttoIaImportarProjetoDetalhamento"));
+const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
@@ -353,6 +354,9 @@ export function App() {
       />
       <Route path="/importar-projeto" element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />} />
       <Route path="/kytto-ia" element={<Navigate to="/plataforma/construtora/importar-projeto-ia" replace />} />
+      <Route path="/construtora/ia-hub" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
+      <Route path="/ia-hub" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
+      <Route path="/guimaraes-ia" element={<Navigate to="/plataforma/construtora/ia-hub" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
       <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
       <Route path="/mercado" element={<Navigate to="/plataforma/mercado" replace />} />
@@ -729,6 +733,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <SuprimentosConstrutora />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/ia-hub"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIaEngenhariaGuimaraes />
             </Suspense>
           }
         />

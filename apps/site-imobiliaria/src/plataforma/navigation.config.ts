@@ -888,6 +888,13 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   // Construtora › Mercado e suprimentos
   {
+    label: "Hub de IA & Copiloto Engenharia",
+    icon: Brain,
+    path: "/construtora/ia-hub",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/ia-hub", "/guimaraes-ia", "/plataforma/construtora/ia-hub"],
+  },
+  {
     label: "Importar Projeto & KyttoIA",
     icon: Sparkles,
     path: "/construtora/importar-projeto-ia",
@@ -1349,6 +1356,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     label: "Mercado e suprimentos",
     icon: Truck,
     sections: [
+      "Hub de IA & Copiloto Engenharia",
       "Comprador Semi-Autônomo",
       "Catálogo Brasil (18.780+ Itens · 288+ Marcas)",
       "Importar Projeto & KyttoIA",

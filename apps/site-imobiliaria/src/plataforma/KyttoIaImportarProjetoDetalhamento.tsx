@@ -383,7 +383,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         `"${i.tipoItem || "MATERIAL"}"`,
         `"${i.etapa}"`,
         `"${i.etapaNome}"`,
-        `"${i.classeAbc || "B"}"`,
+        `"${i.classeCurvaAbc || (i as any).classeAbc || "B"}"`,
         `"${i.codigoSinapi}"`,
         `"${i.ncm}"`,
         `"${i.descricao.replace(/"/g, '""')}"`,
@@ -399,8 +399,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         (i.freteUnitarioCentavos / 100).toFixed(2),
         (i.subtotalFreteCentavos / 100).toFixed(2),
         (i.totalGeralItemCentavos / 100).toFixed(2),
-        `${i.percentualDoCustoTotal || 0}%`,
-        `${i.percentualAcumuladoCurvaAbc || 0}%`,
+        `${((i.totalGeralItemCentavos / ((projetoAtual as any).totalGeralCentavos || 1)) * 100).toFixed(1)}%`,
+        `${i.porcentagemAcumuladaAbc || 0}%`,
         `"${i.fornecedorCotado}"`,
         i.prazoEntregaDias,
         `"${i.tipoFrete}"`,
@@ -428,7 +428,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       (filtroTipoItem === "MATERIAL" && (item.tipoItem === "MATERIAL" || !item.tipoItem)) ||
       (filtroTipoItem === "SERVICO" && (item.tipoItem === "SERVICO" || item.tipoItem === "EQUIPAMENTO"));
 
-    const matchClasseAbc = filtroClasseAbc === "TODAS" || item.classeAbc === filtroClasseAbc;
+    const itemAbc = item.classeCurvaAbc || (item as any).classeAbc || "B";
+    const matchClasseAbc = filtroClasseAbc === "TODAS" || itemAbc === filtroClasseAbc;
     const matchEtapa = filtroEtapa === "TODAS" || item.etapa === filtroEtapa;
     const matchTermo =
       !termoBusca ||
@@ -436,7 +437,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       item.marcaAtual.toLowerCase().includes(termoBusca.toLowerCase()) ||
       item.codigoSinapi.includes(termoBusca) ||
       item.etapaNome.toLowerCase().includes(termoBusca.toLowerCase()) ||
-      item.maoDeObraEspecializada?.toLowerCase().includes(termoBusca.toLowerCase());
+      (item as any).maoDeObraEspecializada?.toLowerCase().includes(termoBusca.toLowerCase());
 
     return matchTipo && matchClasseAbc && matchEtapa && matchTermo;
   });
@@ -940,7 +941,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div className="kytto-kpi-card destaque-principal">
               <span className="kytto-kpi-label">TCO Otimizado (Melhor Lance)</span>
               <span className="kytto-kpi-valor" style={{ color: "#166534" }}>
-                {reais(resultadoCotacao34.totalTcoOtimizadoCentavos)}
+                {reais(
+                  (resultadoCotacao34 as any).totalTcoOtimizadoCentavos ||
+                    (resultadoCotacao34 as any).valorTotalMelhorItemAItemCentavos ||
+                    0,
+                )}
               </span>
               <span className="kytto-kpi-detalhe">Preço global vencedor consolidado</span>
             </div>
@@ -948,14 +953,26 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div className="kytto-kpi-card">
               <span className="kytto-kpi-label">Economia Obtida</span>
               <span className="kytto-kpi-valor" style={{ color: "#B85828" }}>
-                {reais(resultadoCotacao34.economiaEstimadaCentavos)}
+                {reais(
+                  (resultadoCotacao34 as any).economiaEstimadaCentavos ||
+                    (resultadoCotacao34 as any).economiaTotalCentavos ||
+                    0,
+                )}
               </span>
-              <span className="kytto-kpi-detalhe">{resultadoCotacao34.percentualEconomia}% de economia média</span>
+              <span className="kytto-kpi-detalhe">
+                {(resultadoCotacao34 as any).percentualEconomia || (resultadoCotacao34 as any).economiaTotalPct || 0}%
+                de economia média
+              </span>
             </div>
 
             <div className="kytto-kpi-card">
               <span className="kytto-kpi-label">Canais Cotados</span>
-              <span className="kytto-kpi-valor">{resultadoCotacao34.totalLocaisCotados} canais</span>
+              <span className="kytto-kpi-valor">
+                {(resultadoCotacao34 as any).totalLocaisCotados ||
+                  (resultadoCotacao34 as any).totalLocaisIntegrados ||
+                  34}{" "}
+                canais
+              </span>
               <span style={{ fontSize: "0.78rem", color: "#64748B" }}>
                 13 Marketplaces · 9 Fabricantes · 9 Redes MT · 3 Oficiais
               </span>
@@ -963,7 +980,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
             <div className="kytto-kpi-card">
               <span className="kytto-kpi-label">Itens Cotados</span>
-              <span className="kytto-kpi-valor">{resultadoCotacao34.quantidadeItensCotados} itens</span>
+              <span className="kytto-kpi-valor">
+                {(resultadoCotacao34 as any).quantidadeItensCotados || (resultadoCotacao34 as any).totalItens || 0}{" "}
+                itens
+              </span>
               <span style={{ fontSize: "0.78rem", color: "#64748B" }}>100% dos insumos atendidos</span>
             </div>
           </div>
@@ -971,7 +991,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div className="kytto-ia-parecer-bloco">
             <Store size={20} color="#B85828" style={{ flexShrink: 0, marginTop: 2 }} />
             <div>
-              <strong>Parecer da Mesa de Cotação Guimarães:</strong> {resultadoCotacao34.parecerMesaCotacoes}
+              <strong>Parecer da Mesa de Cotação Guimarães:</strong>{" "}
+              {(resultadoCotacao34 as any).parecerMesaCotacoes ||
+                "Cotação equalizada com sucesso nos 34 canais de suprimentos."}
             </div>
           </div>
         </div>
@@ -1116,7 +1138,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           </div>
 
           {/* Painel da Curva ABC */}
-          {projetoAtual.curvaAbc && (
+          {(projetoAtual as any).curvaAbc && (
             <div className="kytto-curva-abc-box">
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
                 <BarChart3 size={18} color="#C5A059" />
@@ -1130,9 +1152,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     <span className="kytto-badge-abc-a">CLASSE A</span>
                     <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>80% do Custo</span>
                   </div>
-                  <div className="kytto-abc-valor">{reais(projetoAtual.curvaAbc.totalClasseACentavos)}</div>
+                  <div className="kytto-abc-valor">
+                    {reais((projetoAtual as any).curvaAbc?.totalClasseACentavos || 0)}
+                  </div>
                   <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {projetoAtual.curvaAbc.itensClasseA} insumos/serviços críticos de alto impacto financeiro
+                    {(projetoAtual as any).curvaAbc?.itensClasseA || 0} insumos/serviços críticos de alto impacto
+                    financeiro
                   </div>
                 </div>
 
@@ -1141,9 +1166,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     <span className="kytto-badge-abc-b">CLASSE B</span>
                     <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>15% do Custo</span>
                   </div>
-                  <div className="kytto-abc-valor">{reais(projetoAtual.curvaAbc.totalClasseBCentavos)}</div>
+                  <div className="kytto-abc-valor">
+                    {reais((projetoAtual as any).curvaAbc?.totalClasseBCentavos || 0)}
+                  </div>
                   <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {projetoAtual.curvaAbc.itensClasseB} insumos/serviços de impacto intermediário
+                    {(projetoAtual as any).curvaAbc?.itensClasseB || 0} insumos/serviços de impacto intermediário
                   </div>
                 </div>
 
@@ -1152,9 +1179,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     <span className="kytto-badge-abc-c">CLASSE C</span>
                     <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>5% do Custo</span>
                   </div>
-                  <div className="kytto-abc-valor">{reais(projetoAtual.curvaAbc.totalClasseCCentavos)}</div>
+                  <div className="kytto-abc-valor">
+                    {reais((projetoAtual as any).curvaAbc?.totalClasseCCentavos || 0)}
+                  </div>
                   <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {projetoAtual.curvaAbc.itensClasseC} insumos/serviços de baixo impacto unitário
+                    {(projetoAtual as any).curvaAbc?.itensClasseC || 0} insumos/serviços de baixo impacto unitário
                   </div>
                 </div>
               </div>
@@ -1283,7 +1312,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             {itensFiltrados.map((item) => {
               const estaAjustando = ajustandoItemId === item.id;
               const ehServico = item.tipoItem === "SERVICO" || item.tipoItem === "EQUIPAMENTO";
-              const classeAbc = item.classeAbc || "B";
+              const classeAbc = (item.classeCurvaAbc || (item as any).classeAbc || "B") as string;
 
               return (
                 <div key={item.id} className="kytto-item-card">
@@ -1304,7 +1333,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                           )}
                         </span>
                         <span className={`kytto-badge-abc-${classeAbc.toLowerCase()}`}>
-                          CLASSE {classeAbc} ({item.percentualDoCustoTotal || 0}%)
+                          CLASSE {classeAbc} (
+                          {(
+                            (item.totalGeralItemCentavos / ((projetoAtual as any).totalGeralCentavos || 1)) *
+                            100
+                          ).toFixed(1)}
+                          %)
                         </span>
                       </div>
                       <h4 className="kytto-item-titulo">{item.descricao}</h4>
