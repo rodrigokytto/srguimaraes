@@ -1,6 +1,6 @@
 /**
  * Módulo de Integração com Marketplaces Nacionais e Empresas Regionais de Mato Grosso.
- * Plataforma Casa Nova / Casa Nova Construtora.
+ * Plataforma Casa Nova / Guimarães Construtora & Engenharia.
  * Gerencia catálogos de fornecedores, disparo automático de RFQs e recepção de cotações.
  */
 

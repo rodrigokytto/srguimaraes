@@ -91,6 +91,51 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
   urlPublica: "https://gamapatrimonial.com.br",
 };
 
+export const MARCA_GUIMARAES_CONSTRUTORA: SitePublico = {
+  chave: "guimaraes",
+  marca: {
+    nome: "Guimarães Construtora & Engenharia",
+    nomeCurto: "S.R. Guimarães",
+    creci: "CREA-MT / CAU",
+    slogan: "Onde a engenharia encontra a solidez do futuro",
+    logoUrl: "/marcas/guimaraes/logo-light.svg",
+    logoClaroUrl: "/marcas/guimaraes/logo.svg",
+    cores: {
+      primaria: "#0F2036",
+      primariaEscura: "#091422",
+      grafite: "#2B2F38",
+      fundo: "#F8FAFC",
+      destaque: "#B85828",
+    },
+  },
+  contatos: {
+    telefoneFixo: "+556533251310",
+    whatsappVendas: "+5565999025800",
+    whatsappLocacao: "+5565999871239",
+    whatsappPlantao: "+5565999025800",
+    email: "contato@srguimaraes.com.br",
+    endereco: "Tangará da Serra",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    mapaUrl: null,
+    instagram: "https://www.instagram.com/srguimaraes",
+    facebook: null,
+    horario: "Segunda a sexta, 7h30 às 18h · Sábado, 7h30 às 12h",
+  },
+  financiamento: { taxaReferenciaAnual: 11.5, prazoMaximoMeses: 420, entradaMinimaPct: 20 },
+  institucional: {
+    quemSomos:
+      "A Guimarães Construtora & Engenharia atua com rigor técnico, controle pericial e tecnologia avançada na gestão de obras, loteamentos e incorporações em Tangará da Serra e Mato Grosso. Solidez mineral, transparência e pontualidade executiva.",
+    diferenciais: [
+      "Diário de obra digital com medições auditadas e rastreabilidade total",
+      "Comprador semi-autônomo integrado a cotações SINAPI e fornecedores Brasil",
+      "Acompanhamento pericial e controle tecnológico de corpos de prova",
+      "Transparência em tempo real para o cliente do projeto à entrega das chaves",
+    ],
+  },
+  urlPublica: "https://srguimaraes.com.br",
+};
+
 export function obterMarcaPadrao(): SitePublico {
   if (HOST_CASA_NOVA) return MARCA_CASA_NOVA_PADRAO;
   if (
@@ -100,6 +145,9 @@ export function obterMarcaPadrao(): SitePublico {
       (window.location.hostname.includes("gama") || window.location.hostname.includes("domus")))
   ) {
     return MARCA_GAMA_PATRIMONIAL;
+  }
+  if (SITE.includes("guimaraes") || (typeof window !== "undefined" && window.location.hostname.includes("guimaraes"))) {
+    return MARCA_GUIMARAES_CONSTRUTORA;
   }
   return MARCA_CASA_NOVA_PADRAO;
 }
@@ -117,10 +165,33 @@ function aplicarVariaveisCores(s: SitePublico) {
   raiz.setProperty("--sol", s.marca.cores.destaque);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
 
+  const ehGuimaraesMarca = s.chave === "guimaraes" || s.marca.nome.toLowerCase().includes("guimar");
   const ehGama = s.chave === "domus" || s.marca.nome.toLowerCase().includes("gama");
-  if (ehGama) {
+  if (ehGuimaraesMarca) {
+    document.documentElement.setAttribute("data-marca", "guimaraes");
+    document.body.classList.add("marca-guimaraes");
+    document.body.classList.remove("marca-gama");
+    raiz.setProperty("--p-fundo", "#F8FAFC");
+    raiz.setProperty("--p-cartao", "#FFFFFF");
+    raiz.setProperty("--p-tinta", "#0F2036");
+    raiz.setProperty("--p-texto2", "#2B2F38");
+    raiz.setProperty("--p-texto3", "#64748B");
+    raiz.setProperty("--p-borda", "#E2E8F0");
+    raiz.setProperty("--p-borda2", "#CBD5E1");
+    raiz.setProperty("--p-verde", "#B85828");
+    raiz.setProperty("--p-verde-escuro", "#9C451D");
+    raiz.setProperty("--p-verde-claro", "#FFF7ED");
+    raiz.setProperty("--p-menu", "#0F2036");
+    raiz.setProperty("--p-menu-ativo", "#182A45");
+    raiz.setProperty("--p-menu-hover", "#14253E");
+    raiz.setProperty("--p-menu-borda", "#233854");
+    raiz.setProperty("--p-menu-destaque", "#B85828");
+    raiz.setProperty("--p-selo", "#B85828");
+    raiz.setProperty("--dourado", "#C5A059");
+  } else if (ehGama) {
     document.documentElement.setAttribute("data-marca", "gama");
     document.body.classList.add("marca-gama");
+    document.body.classList.remove("marca-guimaraes");
     raiz.setProperty("--p-fundo", "#F7F3EA");
     raiz.setProperty("--p-cartao", "#FFFFFF");
     raiz.setProperty("--p-tinta", "#121212");
@@ -145,14 +216,29 @@ function aplicarVariaveisCores(s: SitePublico) {
   } else {
     document.documentElement.removeAttribute("data-marca");
     document.body.classList.remove("marca-gama");
+    document.body.classList.remove("marca-guimaraes");
   }
 
   const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (favicon) favicon.href = ehGama ? "/marcas/gama/favicon.svg" : "/favicon.svg";
+  if (favicon) {
+    favicon.href = ehGuimaraesMarca
+      ? "/marcas/guimaraes/favicon.svg"
+      : ehGama
+        ? "/marcas/gama/favicon.svg"
+        : "/favicon.svg";
+  }
   const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-  if (appleIcon) appleIcon.href = ehGama ? "/marcas/gama/apple-touch-icon.png" : "/apple-touch-icon.png";
+  if (appleIcon) {
+    appleIcon.href = ehGuimaraesMarca
+      ? "/marcas/guimaraes/icone.svg"
+      : ehGama
+        ? "/marcas/gama/apple-touch-icon.png"
+        : "/apple-touch-icon.png";
+  }
   const appTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
-  if (appTitle) appTitle.content = ehGama ? "Gama Patrimonial" : "Casa Nova";
+  if (appTitle) {
+    appTitle.content = ehGuimaraesMarca ? "Guimarães Construtora" : ehGama ? "Gama Patrimonial" : "Casa Nova";
+  }
 }
 
 /** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */
@@ -212,6 +298,25 @@ export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
   if (SITE === "domus") return true;
   if (!chave) return false;
   return chave === "domus" || chave.toLowerCase().includes("gama");
+}
+
+export function ehGuimaraes(site?: SitePublico | null): boolean {
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h.includes("guimaraes") || h.includes("srguimaraes")) return true;
+  }
+  if (SITE.includes("guimaraes") || SITE.includes("srguimaraes")) return true;
+  if (!site) return false;
+  return site.chave === "guimaraes" || (site.marca?.nome ? site.marca.nome.toLowerCase().includes("guimar") : false);
+}
+
+export function ehGuimaraesPorChave(chave?: string | null): boolean {
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h.includes("guimaraes") || h.includes("srguimaraes")) return true;
+  }
+  if (!chave) return false;
+  return chave.includes("guimaraes") || chave.includes("srguimaraes");
 }
 
 /** Carrega dados da API com estado de carregamento e erro. */

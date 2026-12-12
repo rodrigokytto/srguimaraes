@@ -131,7 +131,7 @@ export class AuditorJuridicoContratos {
       currency: "BRL",
     });
 
-    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Construtora Casa Nova & Casanova Imóveis (Tangará da Serra - MT).
+    const promptLlmJudge = `Você é o Juiz de Contratos (LLM Judge) da Guimarães Construtora & Engenharia & Casanova Imóveis (Tangará da Serra - MT).
 Analise o contrato a seguir e forneça um parecer jurídico executivo minucioso (2 parágrafos) avaliando a conformidade legal para execução em canteiro de obras no Mato Grosso, considerando:
 1. Foro da Comarca de Tangará da Serra - MT;
 2. Garantia legal de 5 anos (Art. 618 do Código Civil) e retenção técnica de 5%;
@@ -311,7 +311,7 @@ ${texto}`;
       {
         codigo: "GP-01",
         titulo: "Identificação e Qualificação Completa das Partes",
-        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Construtora Casa Nova & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO FICTÍCIO TESTE, portador do CPF nº 389.***.***-04.
+        conteudo: `CONTRATANTE: CONSTRUTORA CASA NOVA IMÓVEIS LTDA. (Guimarães Construtora & Engenharia & Casanova Imóveis), pessoa jurídica de direito privado, inscrita no CNPJ sob o nº 03.456.789/0001-88, com sede administrativa na Avenida Brasil, Centro, Tangará da Serra - MT, neste ato representada por seu Diretor Executivo de Tecnologia e Inovação, RODRIGO FICTÍCIO TESTE, portador do CPF nº 389.***.***-04.
 CONTRATADA: ${params.fornecedorNome}, inscrita no CNPJ nº ${params.fornecedorCnpj}, com sede em ${params.fornecedorEndereco}, doravante denominada simplesmente CONTRATADA.`,
       },
       {
@@ -335,7 +335,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       {
         codigo: "GP-05",
         titulo: "Condições Comerciais, Preço Global e Forma de Faturamento",
-        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP Operacional Nativo Construtora Casa Nova.`,
+        conteudo: `O valor global estimado do fornecimento é de ${valorReais}, faturado por medições quinzenais mediante apresentação da respectiva Nota Fiscal Eletrônica (NF-e) aprovada pelo Almoxarifado Central e conferida no ERP Operacional Nativo Guimarães Construtora & Engenharia.`,
       },
       {
         codigo: "GP-06",
@@ -369,8 +369,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
       },
       {
         codigo: "GP-12",
-        titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Construtora Casa Nova",
-        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Construtora Casa Nova (${gerarProtocoloDeterministico("NC-GOV-2026", `${params.numeroContrato}:${params.fornecedorCnpj}`)}), assegurando auditoria completa e logs verificáveis por SHA-256.`,
+        titulo: "Governança, Rastreabilidade e Tramitação na Esteira Autônoma Guimarães Construtora & Engenharia",
+        conteudo: `Toda a formalização, gestão de aditivos, notificações e aprovações de medição tramitará obrigatoriamente pela esteira autônoma de governança Guimarães Construtora & Engenharia (${gerarProtocoloDeterministico("NC-GOV-2026", `${params.numeroContrato}:${params.fornecedorCnpj}`)}), assegurando auditoria completa e logs verificáveis por SHA-256.`,
       },
       {
         codigo: "GP-13",
@@ -418,7 +418,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           cpf: "389.***.***-04",
           email: "rodrigo.goncalves@kytto.com.br",
           statusAssinatura: "pronto_para_assinar",
-          motorAssinatura: "Assinatura Eletrônica Avançada Construtora Casa Nova (Lei nº 14.063/2020)",
+          motorAssinatura: "Assinatura Eletrônica Avançada Guimarães Construtora & Engenharia (Lei nº 14.063/2020)",
           envelopeId: "NC-ENV-2026-TGA-01",
           urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
           seloIcpBrasil: "Assinatura Eletrônica Avançada (Lei Federal nº 14.063/2020, Art. 4º, II)",
@@ -427,7 +427,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           {
             nome: "Mariana Souza e Silva",
             documento: "Advogada Corporativa - OAB/MT 14.892",
-            cargo: "Assessoria Jurídica Construtora Casa Nova",
+            cargo: "Assessoria Jurídica Guimarães Construtora & Engenharia",
           },
           {
             nome: "Sebastião Morais",
@@ -444,7 +444,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           "NC-PROC-2026",
           `${params.numeroContrato}:${params.fornecedorCnpj}:${params.valorTotalCentavos}`,
         ),
-        motorAssinatura: "Assinatura Eletrônica Avançada Construtora Casa Nova (Lei nº 14.063/2020)",
+        motorAssinatura: "Assinatura Eletrônica Avançada Guimarães Construtora & Engenharia (Lei nº 14.063/2020)",
         urlVerificacaoPublica: "https://nossacasa.kytto.com.br/verificar-assinatura/api/NC-ENV-2026-TGA-01",
         protocoloAutenticidade: gerarProtocoloDeterministico(
           "AUD-JUR-2026",
@@ -492,7 +492,8 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
             responsavel: "Rodrigo Gonçalves",
             cargo: "Diretor Executivo de Tecnologia e Inovação",
             status: "em_andamento",
-            detalhes: "Aguardando confirmação e liberação de alçada no ERP Operacional Nativo Construtora Casa Nova.",
+            detalhes:
+              "Aguardando confirmação e liberação de alçada no ERP Operacional Nativo Guimarães Construtora & Engenharia.",
           },
           {
             ordem: 5,
@@ -527,7 +528,7 @@ c) 'SLA de Entrega': Prazo máximo improrrogável de ${params.prazoEntregaDias} 
           id: "FUP-03",
           dataHora: "10/11/2026 11:30",
           canal: "plataforma",
-          destinatario: "Notificação Nativa Construtora Casa Nova",
+          destinatario: "Notificação Nativa Guimarães Construtora & Engenharia",
           mensagem: "Minuta validada com score 98/100 pronta para liberação e assinatura digital.",
           status: "entregue",
         },

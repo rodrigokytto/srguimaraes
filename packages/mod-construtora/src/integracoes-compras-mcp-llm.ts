@@ -2,7 +2,7 @@
  * Módulo de Integrações Avançadas: Catálogo Expandido de LLMs Open & Free,
  * Hub de Ferramentas MCP (Model Context Protocol), Repositórios Git Open-Source
  * e Motor de Checkout Realista de Compras Corporativas (Ordem de Compra, PIX EMV, Chave NF-e 44 dígitos).
- * Plataforma Casa Nova / Casa Nova Construtora - Tangará da Serra / MT.
+ * Plataforma Casa Nova / Guimarães Construtora & Engenharia - Tangará da Serra / MT.
  */
 
 import { createHash, randomUUID } from "node:crypto";
@@ -732,7 +732,7 @@ export async function executarBenchmarkingLlmReal(
   try {
     const res = await OrquestradorLlmMultimodal.executar({
       modeloId: "deepseek-r1-open",
-      prompt: `Atue como o motor analítico "${base.modeloNome}" da Construtora Casa Nova (Tangará da Serra - MT). Responda de forma executiva e técnica à solicitação: ${promptUsuario}`,
+      prompt: `Atue como o motor analítico "${base.modeloNome}" da Guimarães Construtora & Engenharia (Tangará da Serra - MT). Responda de forma executiva e técnica à solicitação: ${promptUsuario}`,
       temperatura: 0.25,
     });
     const latenciaReal = Math.max(120, Date.now() - inicio);

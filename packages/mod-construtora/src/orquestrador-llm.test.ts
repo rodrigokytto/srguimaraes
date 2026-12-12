@@ -21,7 +21,7 @@ describe("Orquestrador de LLMs Multimodais e Pipeline de Vídeos de Engenharia",
   it("deve executar prompt com o orquestrador e retornar tokens e tempo de resposta", async () => {
     const res = await OrquestradorLlmMultimodal.executar({
       prompt: "Analise o prazo de entrega de cimento para a obra em Tangará da Serra MT.",
-      sistema: "Você é o assistente técnico da Construtora Casa Nova.",
+      sistema: "Você é o assistente técnico da Guimarães Construtora & Engenharia.",
       maxTokens: 100,
     });
 

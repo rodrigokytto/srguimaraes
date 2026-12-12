@@ -70,7 +70,7 @@ const INSUMOS_BASE_OBRA = [
     precoUnitario: 21.8,
     quantidadeEstimada: 980,
     poloOrigem: "Local (Tangará da Serra)",
-    fornecedorSugerido: "Equipe Própria Construtora Casa Nova",
+    fornecedorSugerido: "Equipe Própria Guimarães Construtora & Engenharia",
   },
   {
     codigoSinapi: "SINAPI 1379",
@@ -1768,7 +1768,7 @@ export function PainelViabilidadeCurvaAbc() {
                   Origem (Emissor)
                 </span>
                 <div style={{ fontSize: "13px", fontWeight: "700", color: "#0f172a", marginTop: "2px" }}>
-                  Casa Nova Construtora
+                  Guimarães Construtora & Engenharia
                 </div>
                 <div style={{ fontSize: "11px", color: "#059669" }}>Diretoria de Engenharia</div>
               </div>

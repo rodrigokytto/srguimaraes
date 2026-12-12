@@ -119,6 +119,7 @@ export type EntradaNfeCanteiro = z.infer<typeof entradaNfeCanteiroSchema>;
 
 export class ServicoIntegracoesConstrutora {
   private static repositorio: RepositorioRegistros = new RegistrosMemoria();
+  private static barramento: BarramentoEventos | null = null;
 
   static configurar(repo: RepositorioRegistros | null, barramento: BarramentoEventos | null) {
     if (repo) {

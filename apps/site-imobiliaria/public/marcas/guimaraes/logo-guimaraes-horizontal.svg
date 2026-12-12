@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="100%" height="100%">
+  <defs>
+    <linearGradient id="gradGoldH" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DFBF76" />
+      <stop offset="100%" stop-color="#C5A059" />
+    </linearGradient>
+    <linearGradient id="gradCopperH" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C5A059" />
+      <stop offset="50%" stop-color="#B85828" />
+      <stop offset="100%" stop-color="#8F3713" />
+    </linearGradient>
+    <filter id="shadowH" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="2" dy="4" stdDeviation="6" flood-opacity="0.15" flood-color="#0A1422" />
+    </filter>
+  </defs>
+
+  <!-- Fundo escuro premium navy -->
+  <rect width="1200" height="320" rx="20" fill="#0F2036" />
+  
+  <!-- Linhas técnicas sutis -->
+  <g stroke="#ffffff" stroke-opacity="0.05" stroke-width="1">
+    <line x1="40" y1="40" x2="1160" y2="40" />
+    <line x1="40" y1="280" x2="1160" y2="280" />
+    <line x1="280" y1="40" x2="280" y2="280" />
+  </g>
+
+  <!-- Símbolo Monograma 'G' (Reduzido para Horizontal) -->
+  <g transform="translate(60, 45) scale(0.57)" filter="url(#shadowH)">
+    <!-- Coluna Esquerda -->
+    <path d="M 130 90 L 205 90 L 205 410 L 130 410 Z" fill="url(#gradGoldH)" />
+    <!-- Viga Superior -->
+    <path d="M 205 90 L 395 90 L 395 165 L 205 165 Z" fill="#FFFFFF" />
+    <!-- Viga Inferior -->
+    <path d="M 205 335 L 395 335 L 395 410 L 205 410 Z" fill="#FFFFFF" />
+    <!-- Parede Direita -->
+    <path d="M 320 235 L 395 235 L 395 335 L 320 335 Z" fill="url(#gradCopperH)" />
+    <!-- Viga Central Transversal -->
+    <path d="M 245 235 L 395 235 L 395 300 L 245 300 Z" fill="url(#gradCopperH)" />
+    <!-- Acentos Isométricos -->
+    <polygon points="395,90 435,130 395,165" fill="url(#gradCopperH)" />
+    <polygon points="395,335 435,370 395,410" fill="url(#gradGoldH)" />
+  </g>
+
+  <!-- Linha Divisória Vertical de Precisão -->
+  <line x1="335" y1="65" x2="335" y2="255" stroke="#C5A059" stroke-opacity="0.4" stroke-width="1.5" />
+
+  <!-- Tipografia: GUIMARÃES -->
+  <text x="375" y="155" 
+        font-family="'Plus Jakarta Sans', 'Montserrat', 'Helvetica Neue', Arial, sans-serif" 
+        font-size="78" 
+        font-weight="800" 
+        letter-spacing="4" 
+        fill="#FFFFFF">GUIMARÃES</text>
+
+  <!-- Tipografia: CONSTRUTORA & ENGENHARIA -->
+  <text x="380" y="215" 
+        font-family="'Plus Jakarta Sans', 'Inter', 'Helvetica Neue', Arial, sans-serif" 
+        font-size="24" 
+        font-weight="600" 
+        letter-spacing="9" 
+        fill="url(#gradGoldH)">CONSTRUTORA &amp; ENGENHARIA</text>
+
+  <!-- Tagline sutil inferior -->
+  <text x="380" y="252" 
+        font-family="'Inter', 'Helvetica Neue', Arial, sans-serif" 
+        font-size="13" 
+        font-weight="400" 
+        letter-spacing="4" 
+        fill="#A0AEC0">ALTA PRECISÃO • INOVAÇÃO CONSTRUTIVA • EXCELÊNCIA</text>
+</svg>

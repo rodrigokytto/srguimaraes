@@ -200,8 +200,8 @@ export default function ConstrutoraGrupo() {
     <div className="grupo-pagina">
       <header className="plat-topo">
         <div>
-          <span className="grupo-eyebrow">{resumo.empresa.nome}</span>
-          <h1>Construtora</h1>
+          <span className="grupo-eyebrow">{resumo.empresa.nome || "Guimarães Construtora & Engenharia"}</span>
+          <h1>Guimarães Construtora & Engenharia</h1>
           <p>
             Obras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com
             curva S, compras e vendas na planta.
@@ -214,16 +214,44 @@ export default function ConstrutoraGrupo() {
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/comprador-inteligente"
-                style={{ fontWeight: 600, color: "#0080a9" }}
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
               >
                 🤖 Comprador Inteligente: Compras Autônomas em Marketplaces
               </Link>
               <Link
                 className="grupo-link"
                 to="/plataforma/construtora/contratos-minutas"
-                style={{ fontWeight: 600, color: "#0080a9" }}
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
               >
                 📜 Central de Contratos & Minutas em Minutos
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/comprador-semi-autonomo"
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
+              >
+                🧠 Comprador Semi-Autônomo (Alçadas & TCO)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/lista-materiais"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                📋 Lista de Materiais (BOM & Curva ABC)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/catalogo-brasil"
+                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
+              >
+                📦 Catálogo Brasil (7.508 Itens)
+              </Link>
+              <Link
+                className="grupo-link"
+                to="/plataforma/construtora/sincronizacao-ultra"
+                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
+              >
+                🔄 Sincronização Canteiro & Ultra
               </Link>
             </div>
           )}

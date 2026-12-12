@@ -273,7 +273,7 @@ export default function CompradorInteligenteOperacional({
           <h2>Viabilidade Financeira & TCO (VPL, TIR e Payback Descontado)</h2>
           <p>
             Cálculo financeiro real processado no servidor considerando fluxo de caixa descontado em 24 meses, taxa
-            SELIC/TMA e economia real nas cotações da Construtora Casa Nova.
+            SELIC/TMA e economia real nas cotações de Guimarães Construtora & Engenharia.
           </p>
           <button
             type="button"

@@ -210,7 +210,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         projetoId: projetoAtual.id,
       });
       setSucessoRequisicao(
-        `Sucesso! ${res.totalRequisicoesCriadas} Requisições de Compra reais foram geradas e enviadas para o Comprador Inteligente da Casa Nova Construtora.`,
+        `Sucesso! ${res.totalRequisicoesCriadas} Requisições de Compra reais foram geradas e enviadas para o Comprador Inteligente de Guimarães Construtora & Engenharia.`,
       );
     } catch (err) {
       setErro(mensagemErro(err));

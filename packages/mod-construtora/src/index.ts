@@ -713,7 +713,7 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
         const obras = await servico.listarObras(ctx.tenantId, e.id);
         const stats = obterEstatisticasCatalogo();
 
-        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Construtora Casa Nova em Mato Grosso.
+        const prompt = `Você é o Copiloto Estratégico de Inteligência de Mercado e Engenharia da Guimarães Construtora & Engenharia em Mato Grosso.
 Contexto Operacional:
 - Construtora: ${e.nome} (Operação principal: Tangará da Serra / MT)
 - Obras ativas cadastradas: ${obras.length} (${obras.map((o) => `${o.codigo} - ${o.nome} em ${o.endereco.cidade}`).join(", ") || "Obras padrão no município"})
@@ -1761,7 +1761,7 @@ Gere um parecer executivo de alto nível profissional contendo:
               }>("documentos.assinaturas");
               const docCriado = await servicoAssinaturas.criarEAssinarDireto(ctx.tenantId, usuarioDaSessao(ctx), {
                 titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
-                empresaNome: "Construtora Casa Nova",
+                empresaNome: "Guimarães Construtora & Engenharia",
                 texto: input.conteudoMinuta.slice(0, 240_000),
                 ordem: "paralela",
                 prazoDias: 15,
@@ -1848,7 +1848,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           const r = await ctx.servicos.obter<ServicoAssinaturaContratos>(NOME_SERVICO_ASSINATURA_CONTRATOS).criar(ctx, {
             titulo: `${input.numeroContrato} - ${input.tituloContrato}`.slice(0, 160),
             texto: input.conteudoMinuta,
-            empresaNome: "Construtora Casa Nova",
+            empresaNome: "Guimarães Construtora & Engenharia",
             prazoDias: 15,
             signatarios: input.signatarios.map((s) => ({ ...s, email: s.email ?? null })),
           });

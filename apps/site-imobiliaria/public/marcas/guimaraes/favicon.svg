@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" width="100%" height="100%">
+  <defs>
+    <linearGradient id="gradNavy" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F2036" />
+      <stop offset="100%" stop-color="#1A365D" />
+    </linearGradient>
+    <linearGradient id="gradCopper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#C5A059" />
+      <stop offset="50%" stop-color="#B85828" />
+      <stop offset="100%" stop-color="#933F19" />
+    </linearGradient>
+    <linearGradient id="gradGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#DFBF76" />
+      <stop offset="100%" stop-color="#C5A059" />
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="130%" height="130%">
+      <feDropShadow dx="3" dy="6" stdDeviation="8" flood-opacity="0.25" flood-color="#0A1422" />
+    </filter>
+  </defs>
+
+  <!-- Fundo Sutil Geométrico -->
+  <rect width="500" height="500" rx="40" fill="#0F2036" />
+  
+  <!-- Linhas Estruturais Técnicas de Fundo (Blueprint Grid) -->
+  <g stroke="#ffffff" stroke-opacity="0.06" stroke-width="1.5">
+    <line x1="50" y1="50" x2="450" y2="50" />
+    <line x1="50" y1="150" x2="450" y2="150" />
+    <line x1="50" y1="250" x2="450" y2="250" />
+    <line x1="50" y1="350" x2="450" y2="350" />
+    <line x1="50" y1="450" x2="450" y2="450" />
+    <line x1="50" y1="50" x2="50" y2="450" />
+    <line x1="150" y1="50" x2="150" y2="450" />
+    <line x1="250" y1="50" x2="250" y2="450" />
+    <line x1="350" y1="50" x2="350" y2="450" />
+    <line x1="450" y1="50" x2="450" y2="450" />
+    <circle cx="250" cy="250" r="160" fill="none" stroke-dasharray="4,6" />
+  </g>
+
+  <!-- Símbolo Monograma 'G' Construtivo & Arquitetônico -->
+  <g filter="url(#shadow)">
+    <!-- Coluna Estrutural Esquerda (Vertical Pillar) -->
+    <path d="M 130 110 L 195 110 L 195 390 L 130 390 Z" fill="url(#gradGold)" />
+    
+    <!-- Viga Superior (Top Beam) -->
+    <path d="M 195 110 L 370 110 L 370 175 L 195 175 Z" fill="#FFFFFF" />
+    
+    <!-- Viga Inferior (Foundation Base) -->
+    <path d="M 195 325 L 370 325 L 370 390 L 195 390 Z" fill="#FFFFFF" />
+    
+    <!-- Pilar Central Direito do 'G' (Right Wall) -->
+    <path d="M 305 235 L 370 235 L 370 325 L 305 325 Z" fill="url(#gradCopper)" />
+    
+    <!-- Viga Central Transversal do 'G' (Cantilever Crossbeam) -->
+    <path d="M 235 235 L 370 235 L 370 290 L 235 290 Z" fill="url(#gradCopper)" />
+
+    <!-- Acento Arquitetônico em Esquadro Isométrico 45 Graus -->
+    <polygon points="370,110 405,145 370,175" fill="url(#gradCopper)" opacity="0.9" />
+    <polygon points="370,325 405,355 370,390" fill="url(#gradGold)" opacity="0.9" />
+  </g>
+</svg>

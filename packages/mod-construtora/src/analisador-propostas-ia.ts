@@ -1,6 +1,6 @@
 /**
  * Motor de Análise Semântica de Propostas Comerciais com Inteligência Artificial (LLM-as-a-Judge)
- * e Adjudicação de Compras para Construtora Casa Nova.
+ * e Adjudicação de Compras para Guimarães Construtora & Engenharia.
  * Analisa propostas concorrentes de Marketplaces e Fornecedores Regionais de Mato Grosso.
  */
 

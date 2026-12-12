@@ -12,7 +12,7 @@ import { Briefcase, Home, Menu, MessageCircle, Search, ShoppingBag, Users } from
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
-import { ehGamaPatrimonial, useSite } from "../lib/marca";
+import { ehGamaPatrimonial, ehGuimaraes, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
@@ -64,7 +64,12 @@ export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
-  const titulo = ehGama ? "Gama Patrimonial · Plataforma" : "Plataforma do grupo";
+  const ehGuimaraesOrg = ehGuimaraes(site);
+  const titulo = ehGama
+    ? "Gama Patrimonial · Plataforma"
+    : ehGuimaraesOrg
+      ? "Guimarães Construtora & Engenharia · Plataforma"
+      : "Plataforma do grupo";
   useSeo({ titulo });
   if (!logado) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
@@ -77,7 +82,12 @@ export function Plataforma() {
 function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
   const ehGama = ehGamaPatrimonial(site);
-  const logoIcone = ehGama ? "/marcas/gama/simbolo.svg" : "/marcas/casanova/icone.png";
+  const ehGuimaraesOrg = ehGuimaraes(site);
+  const logoIcone = ehGama
+    ? "/marcas/gama/simbolo.svg"
+    : ehGuimaraesOrg
+      ? "/marcas/guimaraes/icone.svg"
+      : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -387,10 +397,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           title={
             ehGama
               ? "Gama Patrimonial · Gestão Imobiliária & Soluções Financeiras"
-              : ativo?.label === "Resolve"
-                ? "Resolve · Serviços & Reformas"
-                : ativo?.label === "Construtora"
-                  ? "Casa Nova Construtora"
+              : ativo?.label === "Construtora" || ehGuimaraesOrg
+                ? "Guimarães Construtora & Engenharia"
+                : ativo?.label === "Resolve"
+                  ? "Resolve · Serviços & Reformas"
                   : ativo?.label === "Ótica"
                     ? "Ótica Kytto"
                     : ativo?.label === "ERP"
@@ -434,6 +444,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                   <path d="M52 88V54A11 11 0 0 1 74 54V88Z" fill="url(#gamaOuroIconeSide)" />
                 </g>
               </svg>
+            ) : ativo?.label === "Construtora" || ehGuimaraesOrg ? (
+              <img
+                src="/marcas/guimaraes/icone.svg"
+                alt="Guimarães Construtora & Engenharia"
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
             ) : (
               <img
                 src={logoIcone}
@@ -443,7 +459,13 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             )}
           </span>
           <span className="plat-marca-texto">
-            <strong>{ehGama ? "Gama Patrimonial" : "Plataforma do grupo"}</strong>
+            <strong>
+              {ehGama
+                ? "Gama Patrimonial"
+                : ativo?.label === "Construtora" || ehGuimaraesOrg
+                  ? "Guimarães Construtora"
+                  : "Plataforma do grupo"}
+            </strong>
             <span>
               {ehGama
                 ? ativo?.label === "ERP"
@@ -451,12 +473,12 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
                   : ativo?.label === "Consórcios"
                     ? "Soluções & Consórcios BACEN"
                     : "Gestão Imobiliária & Crédito"
-                : ativo?.label === "ERP"
-                  ? "ERP Central Kytto"
-                  : ativo?.label === "Resolve"
-                    ? "Resolve · Serviços & Reformas"
-                    : ativo?.label === "Construtora"
-                      ? "Casa Nova Construtora"
+                : ativo?.label === "Construtora" || ehGuimaraesOrg
+                  ? "Guimarães Construtora & Engenharia"
+                  : ativo?.label === "ERP"
+                    ? "ERP Central Kytto"
+                    : ativo?.label === "Resolve"
+                      ? "Resolve · Serviços & Reformas"
                       : ativo?.label === "Ótica"
                         ? "Ótica Kytto"
                         : ativo?.label === "Consórcios"
