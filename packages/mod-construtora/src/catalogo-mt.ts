@@ -31,6 +31,13 @@ export interface ItemCatalogoMt {
   retencaoIssqnTomador?: boolean;
   cnaeFiscal?: string;
   retencaoInss?: number;
+  codigoCaixa?: string;
+  perdaTecnicaPadrao?: number;
+  precoNaoDesoneradoCentavos?: number;
+  estoqueMinimo?: number;
+  pontoPedido?: number;
+  origemRegistro?: string;
+  mesReferencia?: string;
 }
 
 export interface FiltroCatalogoMt {

@@ -930,6 +930,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/catalogo-brasil", "/plataforma/construtora/catalogo-brasil"],
   },
   {
+    label: "Cadastro de Materiais (IA & Lote)",
+    icon: PlusCircle,
+    path: "/construtora/cadastro-materiais",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/cadastro-materiais", "/materiais", "/plataforma/construtora/cadastro-materiais"],
+  },
+  {
     label: "Cotação Multi-Locais (34 Redes)",
     icon: Store,
     path: "/construtora/cotacao-multi-locais",

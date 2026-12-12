@@ -1,10 +1,27 @@
-import { Bot, Check, Download, FileSpreadsheet, Info, Layers, Search, X } from "lucide-react";
+import {
+  Bot,
+  Check,
+  CheckCircle2,
+  Copy,
+  Download,
+  Edit3,
+  FileSpreadsheet,
+  Info,
+  Layers,
+  Plus,
+  Search,
+  Trash2,
+  Upload,
+  X,
+} from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { EstadoVazio } from "../componentes/EstadoVazio.tsx";
 import { SkeletonTabela } from "../componentes/Skeleton.tsx";
 import { api } from "../lib/api";
 import { useCarregar } from "../lib/marca";
 import "./catalogo-materiais.css";
+import ModalCadastroMaterial from "./ModalCadastroMaterial";
+import ModalImportacaoLoteMateriais from "./ModalImportacaoLoteMateriais";
 
 export interface ItemCatalogoMt {
   id: string;
@@ -36,6 +53,13 @@ export interface ItemCatalogoMt {
   retencaoIssqnTomador?: boolean;
   cnaeFiscal?: string;
   retencaoInss?: number;
+  codigoCaixa?: string;
+  perdaTecnicaPadrao?: number;
+  precoNaoDesoneradoCentavos?: number;
+  estoqueMinimo?: number;
+  pontoPedido?: number;
+  origemRegistro?: string;
+  mesReferencia?: string;
 }
 
 interface Props {
@@ -93,6 +117,35 @@ export default function CatalogoMateriaisMt({
   const [limite, setLimite] = useState(25);
   const [itemSelecionado, setItemSelecionado] = useState<ItemCatalogoMt | null>(null);
 
+  // Materiais customizados / cadastrados pelo usuário
+  const [itensCustomizados, setItensCustomizados] = useState<ItemCatalogoMt[]>(() => {
+    try {
+      const salvos = localStorage.getItem("guimaraes_materiais_cadastrados");
+      return salvos ? JSON.parse(salvos) : [];
+    } catch {
+      return [];
+    }
+  });
+  const [modalCadastroAberto, setModalCadastroAberto] = useState(false);
+  const [modalImportacaoAberto, setModalImportacaoAberto] = useState(false);
+  const [materialEmEdicao, setMaterialEmEdicao] = useState<ItemCatalogoMt | null>(null);
+  const [modoDuplicacao, setModoDuplicacao] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const exibirToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
+
+  const persistirCustomizados = (novos: ItemCatalogoMt[]) => {
+    setItensCustomizados(novos);
+    try {
+      localStorage.setItem("guimaraes_materiais_cadastrados", JSON.stringify(novos));
+    } catch {
+      // localStorage cheio ou bloqueado
+    }
+  };
+
   // Backup em memória carregado de /dados/catalogo-materiais-mt.json para garantir disponibilidade imediata
   const [baseEstatica, setBaseEstatica] = useState<ItemCatalogoMt[] | null>(null);
   const [_carregandoEstatica, setCarregandoEstatica] = useState(false);
@@ -149,13 +202,19 @@ export default function CatalogoMateriaisMt({
     };
   }, [catalogoApi.erro, baseEstatica]);
 
-  // Se a API retornar dados válidos (> 0 itens), usa a API; caso contrário, usa a base estática dos 7.500 itens
+  // Base combinada de itens estáticos + cadastrados pelo usuário
+  const baseCombinada = useMemo(() => {
+    return [...itensCustomizados, ...(baseEstatica ?? [])];
+  }, [itensCustomizados, baseEstatica]);
+
+  // Se houver itens customizados ou se a API tRPC não responder, usa a base combinada local
   const usarFallback =
-    (!catalogoApi.dados || catalogoApi.dados.itens.length === 0) && baseEstatica !== null && baseEstatica.length > 0;
+    itensCustomizados.length > 0 ||
+    ((!catalogoApi.dados || catalogoApi.dados.itens.length === 0) && baseCombinada.length > 0);
 
   // Filtragem local ultra-rápida na base estática quando o fallback estiver ativo
   const catalogoLocal = useMemo(() => {
-    if (!usarFallback || !baseEstatica) return null;
+    if (!usarFallback || baseCombinada.length === 0) return null;
 
     const term = termoDebounce ? normalizar(termoDebounce) : "";
     const cat = categoria.trim();
@@ -163,12 +222,12 @@ export default function CatalogoMateriaisMt({
     const pol = politicaMarca !== "todas" ? politicaMarca : undefined;
 
     const categoriasSet = new Set<string>();
-    for (const item of baseEstatica) {
+    for (const item of baseCombinada) {
       if (item.categoria) categoriasSet.add(item.categoria);
     }
     const categorias = Array.from(categoriasSet).sort();
 
-    const filtrados = baseEstatica.filter((it) => {
+    const filtrados = baseCombinada.filter((it) => {
       if (tp && it.tipo !== tp) return false;
       if (cat && it.categoria !== cat) return false;
       if (pol && it.politicaMarca !== pol) return false;
@@ -206,7 +265,7 @@ export default function CatalogoMateriaisMt({
     };
   }, [
     usarFallback,
-    baseEstatica,
+    baseCombinada,
     termoDebounce,
     categoria,
     tipo,
@@ -222,17 +281,17 @@ export default function CatalogoMateriaisMt({
     if (statsApi.dados && statsApi.dados.totalItens > 0) {
       return statsApi.dados;
     }
-    if (baseEstatica && baseEstatica.length > 0) {
-      const materiais = baseEstatica.filter((it) => it.tipo === "material");
-      const servicos = baseEstatica.filter((it) => it.tipo === "servico");
-      const comSt = baseEstatica.filter((it) => it.sujeitoIcmsSt);
-      const comFethab = baseEstatica.filter((it) => it.fethabAplicavel);
-      const semMarca = baseEstatica.filter((it) => it.politicaMarca === "sem_marca");
-      const marcasHomologadas = baseEstatica.filter((it) => it.politicaMarca === "marcas_homologadas");
-      const marcaObrigatoria = baseEstatica.filter((it) => it.politicaMarca === "marca_obrigatoria");
+    if (baseCombinada && baseCombinada.length > 0) {
+      const materiais = baseCombinada.filter((it) => it.tipo === "material");
+      const servicos = baseCombinada.filter((it) => it.tipo === "servico");
+      const comSt = baseCombinada.filter((it) => it.sujeitoIcmsSt);
+      const comFethab = baseCombinada.filter((it) => it.fethabAplicavel);
+      const semMarca = baseCombinada.filter((it) => it.politicaMarca === "sem_marca");
+      const marcasHomologadas = baseCombinada.filter((it) => it.politicaMarca === "marcas_homologadas");
+      const marcaObrigatoria = baseCombinada.filter((it) => it.politicaMarca === "marca_obrigatoria");
 
       return {
-        totalItens: baseEstatica.length,
+        totalItens: baseCombinada.length,
         totalMateriais: materiais.length,
         totalServicos: servicos.length,
         sujeitoIcmsSt: comSt.length,
@@ -261,7 +320,7 @@ export default function CatalogoMateriaisMt({
       fonteOficial: "SINAPI-MT / SEFAZ-MT",
       atualizadoEm: "2026-11-09",
     };
-  }, [statsApi.dados, baseEstatica]);
+  }, [statsApi.dados, baseCombinada]);
 
   // Catálogo ativo para exibição
   const dadosExibicao = usarFallback ? catalogoLocal : catalogoApi.dados;
@@ -348,6 +407,56 @@ export default function CatalogoMateriaisMt({
     document.body.removeChild(link);
   }
 
+  function abrirModalNovo() {
+    setMaterialEmEdicao(null);
+    setModoDuplicacao(false);
+    setModalCadastroAberto(true);
+  }
+
+  function abrirModalEditar(item: ItemCatalogoMt) {
+    setMaterialEmEdicao(item);
+    setModoDuplicacao(false);
+    setModalCadastroAberto(true);
+  }
+
+  function abrirModalDuplicar(item: ItemCatalogoMt) {
+    setMaterialEmEdicao(item);
+    setModoDuplicacao(true);
+    setModalCadastroAberto(true);
+  }
+
+  function handleSalvarMaterial(mat: ItemCatalogoMt) {
+    const lista = [...itensCustomizados];
+    const idx = lista.findIndex((m) => m.id === mat.id);
+    if (idx >= 0) {
+      lista[idx] = mat;
+      exibirToast(`Material "${mat.descricao}" atualizado com sucesso!`);
+    } else {
+      lista.unshift(mat);
+      exibirToast(`Material "${mat.descricao}" cadastrado e incluído no catálogo!`);
+    }
+    persistirCustomizados(lista);
+    setModalCadastroAberto(false);
+    setMaterialEmEdicao(null);
+  }
+
+  function handleImportarLote(novos: ItemCatalogoMt[]) {
+    const mapa = new Map(itensCustomizados.map((i) => [i.id, i]));
+    for (const it of novos) {
+      mapa.set(it.id, it);
+    }
+    const listaFinal = Array.from(mapa.values());
+    persistirCustomizados(listaFinal);
+    exibirToast(`${novos.length} materiais importados com sucesso para a base!`);
+    setModalImportacaoAberto(false);
+  }
+
+  function handleExcluirCustomizado(id: string) {
+    const nova = itensCustomizados.filter((m) => m.id !== id);
+    persistirCustomizados(nova);
+    exibirToast("Material removido da base customizada.");
+  }
+
   return (
     <section className="cat-container" aria-label="Catálogo Oficial de Materiais e Serviços MT">
       {!ocultarCabecalhoKpis ? (
@@ -371,7 +480,48 @@ export default function CatalogoMateriaisMt({
                   FETHAB-MT, ISSQN Tangará da Serra e controle rigoroso de marcas homologadas.
                 </p>
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={abrirModalNovo}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#ea580c",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 14px",
+                    borderRadius: "6px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    boxShadow: "0 2px 4px rgba(234,88,12,0.25)",
+                  }}
+                  title="Cadastrar novo material com inteligência artificial"
+                >
+                  <Plus size={16} /> Cadastrar Material (IA)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalImportacaoAberto(true)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    border: "none",
+                    padding: "8px 14px",
+                    borderRadius: "6px",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                  title="Importar planilha de materiais em lote (CSV/Excel)"
+                >
+                  <Upload size={15} /> Importar Lote
+                </button>
                 <span
                   style={{
                     display: "inline-flex",
@@ -385,7 +535,7 @@ export default function CatalogoMateriaisMt({
                     fontWeight: 600,
                   }}
                 >
-                  <Check size={14} /> 7.500 Itens Ativos no Sistema
+                  <Check size={14} /> {stats.totalItens.toLocaleString("pt-BR")} Itens Ativos
                 </span>
               </div>
             </div>
@@ -451,6 +601,46 @@ export default function CatalogoMateriaisMt({
             </p>
           </div>
           <div className="cat-secao-acoes">
+            <button
+              type="button"
+              onClick={abrirModalNovo}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                background: "#ea580c",
+                color: "#fff",
+                border: "none",
+                padding: "6px 12px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+              title="Cadastrar novo material com inteligência artificial"
+            >
+              <Plus size={14} /> Cadastrar Material
+            </button>
+            <button
+              type="button"
+              onClick={() => setModalImportacaoAberto(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "5px",
+                background: "#0284c7",
+                color: "#fff",
+                border: "none",
+                padding: "6px 12px",
+                borderRadius: "6px",
+                fontSize: "12px",
+                fontWeight: 600,
+                cursor: "pointer",
+              }}
+              title="Importar em lote via CSV ou Excel"
+            >
+              <Upload size={14} /> Importar Lote
+            </button>
             <a
               href="/dados/catalogo-materiais-mt.csv"
               download="catalogo-materiais-mt.csv"
@@ -723,26 +913,46 @@ export default function CatalogoMateriaisMt({
             </thead>
             <tbody>
               {dadosExibicao.itens.map((it: ItemCatalogoMt) => (
-                <tr key={it.id}>
+                <tr
+                  key={it.id}
+                  style={itensCustomizados.some((c) => c.id === it.id) ? { backgroundColor: "#fffbeb" } : undefined}
+                >
                   <td>
                     <span className="cat-badge-codigo">{it.id}</span>
                     <br />
                     <small style={{ color: "#94a3b8", fontSize: "10px" }}>{it.codigo}</small>
                     <br />
-                    <span
-                      style={{
-                        display: "inline-block",
-                        fontSize: "9px",
-                        fontWeight: 700,
-                        color: "#166534",
-                        background: "#dcfce7",
-                        padding: "1px 5px",
-                        borderRadius: "3px",
-                        marginTop: "2px",
-                      }}
-                    >
-                      ● ATIVO
-                    </span>
+                    {itensCustomizados.some((c) => c.id === it.id) ? (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          fontSize: "9px",
+                          fontWeight: 700,
+                          color: "#b45309",
+                          background: "#fef3c7",
+                          padding: "1px 5px",
+                          borderRadius: "3px",
+                          marginTop: "2px",
+                        }}
+                      >
+                        ★ GUIMARÃES
+                      </span>
+                    ) : (
+                      <span
+                        style={{
+                          display: "inline-block",
+                          fontSize: "9px",
+                          fontWeight: 700,
+                          color: "#166534",
+                          background: "#dcfce7",
+                          padding: "1px 5px",
+                          borderRadius: "3px",
+                          marginTop: "2px",
+                        }}
+                      >
+                        ● ATIVO
+                      </span>
+                    )}
                   </td>
                   <td>
                     <strong>{it.descricao}</strong>
@@ -809,6 +1019,50 @@ export default function CatalogoMateriaisMt({
                   </td>
                   <td>
                     <div style={{ display: "flex", gap: "6px" }}>
+                      <button
+                        type="button"
+                        style={{
+                          padding: "6px",
+                          background: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                        }}
+                        title="Editar especificações deste material"
+                        onClick={() => abrirModalEditar(it)}
+                      >
+                        <Edit3 size={13} color="#ea580c" />
+                      </button>
+                      <button
+                        type="button"
+                        style={{
+                          padding: "6px",
+                          background: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "6px",
+                          cursor: "pointer",
+                        }}
+                        title="Duplicar como novo material"
+                        onClick={() => abrirModalDuplicar(it)}
+                      >
+                        <Copy size={13} color="#0284c7" />
+                      </button>
+                      {itensCustomizados.some((c) => c.id === it.id) && (
+                        <button
+                          type="button"
+                          style={{
+                            padding: "6px",
+                            background: "#fef2f2",
+                            border: "1px solid #fecaca",
+                            borderRadius: "6px",
+                            cursor: "pointer",
+                          }}
+                          title="Excluir material customizado"
+                          onClick={() => handleExcluirCustomizado(it.id)}
+                        >
+                          <Trash2 size={13} color="#dc2626" />
+                        </button>
+                      )}
                       {aoCotarComIa && (
                         <button
                           type="button"
@@ -1047,6 +1301,51 @@ export default function CatalogoMateriaisMt({
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Modal de Cadastro Inteligente com IA */}
+      <ModalCadastroMaterial
+        aberto={modalCadastroAberto}
+        onFechar={() => {
+          setModalCadastroAberto(false);
+          setMaterialEmEdicao(null);
+        }}
+        onSalvar={handleSalvarMaterial}
+        materialEdicao={materialEmEdicao}
+        modoDuplicacao={modoDuplicacao}
+      />
+
+      {/* Modal de Importação em Lote via Planilha */}
+      <ModalImportacaoLoteMateriais
+        aberto={modalImportacaoAberto}
+        onFechar={() => setModalImportacaoAberto(false)}
+        onImportarLote={handleImportarLote}
+      />
+
+      {/* Notificação Toast Flutuante */}
+      {toastMsg && (
+        <div
+          role="status"
+          style={{
+            position: "fixed",
+            bottom: "24px",
+            right: "24px",
+            background: "#0f172a",
+            color: "#ffffff",
+            padding: "12px 20px",
+            borderRadius: "8px",
+            boxShadow: "0 10px 25px -5px rgba(0,0,0,0.3)",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "14px",
+            fontWeight: 500,
+            zIndex: 9999,
+          }}
+        >
+          <CheckCircle2 size={18} color="#22c55e" />
+          <span>{toastMsg}</span>
         </div>
       )}
     </section>

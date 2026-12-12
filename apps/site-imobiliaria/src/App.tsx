@@ -118,6 +118,7 @@ const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/Kytto
 const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
 const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
 const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
+const PainelCadastroMateriaisGuimaraes = lazy(() => import("./plataforma/PainelCadastroMateriaisGuimaraes"));
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
@@ -373,6 +374,15 @@ export function App() {
       />
       <Route path="/calculadora-bdi" element={<Navigate to="/plataforma/construtora/calculadora-bdi-tcu" replace />} />
       <Route path="/bdi" element={<Navigate to="/plataforma/construtora/calculadora-bdi-tcu" replace />} />
+      <Route
+        path="/construtora/cadastro-materiais"
+        element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />}
+      />
+      <Route
+        path="/cadastro-materiais"
+        element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />}
+      />
+      <Route path="/materiais" element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />} />
       <Route path="/simulador" element={<Navigate to="/simulador-obra" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
       <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
@@ -838,6 +848,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PainelCalculadoraBdiTcu />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/cadastro-materiais"
+          element={
+            <Suspense fallback={espera}>
+              <PainelCadastroMateriaisGuimaraes />
             </Suspense>
           }
         />

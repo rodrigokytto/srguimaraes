@@ -10,6 +10,7 @@ import {
   Database,
   KeyRound,
   PieChart,
+  Plus,
   Printer,
   Radio,
   Search,
@@ -44,6 +45,17 @@ export const MODULOS_ESTRATEGICOS_GUIMARAES = [
     bg: "#fff7ed",
     borda: "#fed7aa",
     icone: Calculator,
+  },
+  {
+    slug: "/plataforma/construtora/cadastro-materiais",
+    curto: "Cadastro de Materiais (IA & Lote)",
+    area: "Suprimentos & Cadastro",
+    descricao:
+      "Cadastro assistido por IA, importação em lote CSV/Excel, 7.602 insumos SINAPI-MT e enquadramento fiscal SEFAZ-MT completo.",
+    cor: "#ea580c",
+    bg: "#fff7ed",
+    borda: "#fed7aa",
+    icone: Plus,
   },
   {
     slug: "/plataforma/obras-cronograma-sinapi",
