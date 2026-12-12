@@ -18,7 +18,7 @@ describe("Comprador Semi-Autônomo Nacional de Engenharia & Suprimentos", () => 
         {
           termo: "Cimento CP II-E-32 50kg",
           quantidade: 50,
-          unidade: "sc",
+          unidade: "saco",
           categoria: "Cimento e Concreto",
           precoReferenciaCentavos: 3800,
         },
@@ -66,9 +66,9 @@ describe("Comprador Semi-Autônomo Nacional de Engenharia & Suprimentos", () => 
     expect(resultado.decisaoSemiAutonoma.motivoDecisao).toContain("Alçada excedida");
 
     // Verifica que montou o mapa de cotação completo com 4 opções
-    expect(resultado.itens[0].todasOpcoes.length).toBe(4);
-    expect(resultado.itens[0].todasOpcoes[0].ranking).toBe(1);
-    expect(resultado.itens[0].todasOpcoes[1].ranking).toBe(2);
+    expect(resultado.itens[0]!.todasOpcoes.length).toBe(4);
+    expect(resultado.itens[0]!.todasOpcoes[0]!.ranking).toBe(1);
+    expect(resultado.itens[0]!.todasOpcoes[1]!.ranking).toBe(2);
   });
 
   it("equaliza frete e impostos conforme a UF de destino (SP, MT, RJ)", async () => {

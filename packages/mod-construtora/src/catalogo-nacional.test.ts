@@ -12,9 +12,9 @@ describe("Catálogo Nacional de Materiais e Insumos Brasil", () => {
     expect(itens.length).toBeGreaterThan(7000);
     const primeiro = itens[0];
     expect(primeiro).toBeDefined();
-    expect(primeiro.codigo).toBeDefined();
-    expect(primeiro.categoria).toBeDefined();
-    expect(primeiro.unidade).toBeDefined();
+    expect(primeiro!.codigo).toBeDefined();
+    expect(primeiro!.categoria).toBeDefined();
+    expect(primeiro!.unidade).toBeDefined();
   });
 
   it("permite busca textual por termo sem distinção de acentos ou maiúsculas", () => {
@@ -40,20 +40,20 @@ describe("Catálogo Nacional de Materiais e Insumos Brasil", () => {
     expect(emAm.itens[0]).toBeDefined();
 
     // Fator regional AM (1.15) > MT (1.08) > SP (0.98)
-    const pBase = emSp.itens[0].precoReferenciaCentavos;
-    expect(emSp.itens[0].precoAjustadoUfCentavos).toBe(Math.round(pBase * 0.98));
-    expect(emMt.itens[0].precoAjustadoUfCentavos).toBe(Math.round(pBase * 1.08));
-    expect(emAm.itens[0].precoAjustadoUfCentavos).toBe(Math.round(pBase * 1.15));
+    const pBase = emSp.itens[0]!.precoReferenciaCentavos;
+    expect(emSp.itens[0]!.precoAjustadoUfCentavos).toBe(Math.round(pBase * 0.98));
+    expect(emMt.itens[0]!.precoAjustadoUfCentavos).toBe(Math.round(pBase * 1.08));
+    expect(emAm.itens[0]!.precoAjustadoUfCentavos).toBe(Math.round(pBase * 1.15));
 
     // ICMS oficial da UF
-    expect(emSp.itens[0].aliquotaIcmsUf).toBe(18);
-    expect(emMt.itens[0].aliquotaIcmsUf).toBe(17);
-    expect(emAm.itens[0].aliquotaIcmsUf).toBe(20);
+    expect(emSp.itens[0]!.aliquotaIcmsUf).toBe(18);
+    expect(emMt.itens[0]!.aliquotaIcmsUf).toBe(17);
+    expect(emAm.itens[0]!.aliquotaIcmsUf).toBe(20);
   });
 
   it("retorna item individual com dados fiscais e marcas homologadas", () => {
     const itens = carregarCatalogoBrasil();
-    const codigo = itens[0].codigo;
+    const codigo = itens[0]!.codigo;
     const it = obterItemCatalogoBrasil(codigo, "RJ");
     expect(it).not.toBeNull();
     expect(it?.codigo).toBe(codigo);

@@ -12,6 +12,7 @@ import {
   type UnidadeSuprimento,
 } from "./pedidos-compra.ts";
 import { RepositorioRequisicoesCompra } from "./requisicoes-compra.ts";
+import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
 export const entradaCotacaoSemiAutonoma = z.object({
   obraId: z.string().trim().min(1),
@@ -43,7 +44,7 @@ export const entradaCotacaoSemiAutonoma = z.object({
   scoreMinimoHomologado: z.number().min(0).max(100).default(80),
   priorizar: z.enum(["tco", "prazo", "reputacao", "score_global"]).default("tco"),
 });
-export type EntradaCotacaoSemiAutonoma = z.infer<typeof entradaCotacaoSemiAutonoma>;
+export type EntradaCotacaoSemiAutonoma = z.input<typeof entradaCotacaoSemiAutonoma>;
 
 export interface OpcaoPropostaNacional {
   canal: OrigemLoja | "distribuidor_nacional" | "industria_direta";
@@ -129,9 +130,10 @@ export class CompradorSemiAutonomoNacional {
   static async executar(
     tenantId: string,
     empresaId: string,
-    entrada: EntradaCotacaoSemiAutonoma,
+    entradaRaw: EntradaCotacaoSemiAutonoma,
     publicarEvento?: (tipo: string, tenantId: string, dados: unknown) => Promise<unknown>,
   ): Promise<ResultadoCotacaoSemiAutonoma> {
+    const entrada = entradaCotacaoSemiAutonoma.parse(entradaRaw);
     const uf =
       entrada.ufDestino.toUpperCase().trim() in FATORES_REGIONAL_UF ? entrada.ufDestino.toUpperCase().trim() : "SP";
     const infoUf = FATORES_REGIONAL_UF[uf] ?? { fator: 1.0, icms: 18, regiao: "Sudeste" };
@@ -386,6 +388,63 @@ export class CompradorSemiAutonomoNacional {
         aprovadoAutomaticamente: autoAprovado,
         scoreFornecedor: scoreVencedor.scoreGlobal,
       });
+    }
+
+    // Sincronização por evento interno prioritária entre Construtora, Nossa Gente e Ultra
+    try {
+      if (autoAprovado) {
+        await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
+          tipo: "construtora.compras.requisicao_aprovada",
+          origem: "nossacasa_construtora",
+          destino: "ultra_operacoes",
+          aggregateId: pedido.numero,
+          payload: {
+            pedidoId: pedido.id,
+            numeroPedido: pedido.numero,
+            obraId: pedido.obraId,
+            obraNome: pedido.obraNome,
+            valorTotalCentavos: pedido.valorTotalCentavos,
+            fornecedorNome: pedido.fornecedorNome,
+            ufDestino: uf,
+            cidadeDestino: entrada.cidadeDestino,
+            autoAprovado: true,
+            scoreFornecedor: scoreVencedor.scoreGlobal,
+            alertaAlmoxarifadoAgendamento: true,
+          },
+        });
+        await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
+          tipo: "nossagente.gestor.aprovacao_concluida",
+          origem: "nossacasa_construtora",
+          destino: "nossagente_rh",
+          aggregateId: pedido.numero,
+          payload: {
+            pedidoId: pedido.id,
+            numeroPedido: pedido.numero,
+            obraId: pedido.obraId,
+            gestorCargo: "Comprador Semi-Autônomo IA",
+            status: "aprovado_alcada",
+            valorTotalCentavos: pedido.valorTotalCentavos,
+          },
+        });
+      } else {
+        await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
+          tipo: "nossagente.gestor.aprovacao_solicitada",
+          origem: "nossacasa_construtora",
+          destino: "nossagente_rh",
+          aggregateId: pedido.numero,
+          payload: {
+            pedidoId: pedido.id,
+            numeroPedido: pedido.numero,
+            obraId: pedido.obraId,
+            obraNome: pedido.obraNome,
+            valorTotalCentavos: pedido.valorTotalCentavos,
+            limiteAlcadaCentavos: entrada.limiteAlcadaAutoAprovacaoCentavos,
+            motivo: "Valor da cotação excede limite autônomo. Exige chancela de Engenheiro Residente.",
+          },
+        });
+      }
+    } catch (err) {
+      console.warn(`[CompradorSemiAutonomo] Erro na sincronizacao por evento interno: ${(err as Error).message}`);
     }
 
     const parecerTecnicoIa = [

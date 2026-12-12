@@ -872,6 +872,13 @@ export const NAV_SECTIONS: NavSection[] = [
   // Construtora › Obras
   { label: "Obras", icon: HardHat, path: "/construtora", permissao: "construtora.ler" },
   {
+    label: "Sincronização & Canteiro Ultra",
+    icon: Network,
+    path: "/construtora/sincronizacao-ultra",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/sincronizacao-ultra", "/plataforma/construtora/sincronizacao-ultra"],
+  },
+  {
     label: "Cronograma & SINAPI-MT",
     icon: Calculator,
     path: "/obras-sinapi-cronograma",
@@ -1321,7 +1328,13 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
   {
     label: "Obras",
     icon: HardHat,
-    sections: ["Obras", "Lista de Materiais (BOM)", "Cronograma & SINAPI-MT", "Vídeo 3D SketchUp & Índices"],
+    sections: [
+      "Obras",
+      "Lista de Materiais (BOM)",
+      "Sincronização & Canteiro Ultra",
+      "Cronograma & SINAPI-MT",
+      "Vídeo 3D SketchUp & Índices",
+    ],
   },
   {
     label: "Mercado e suprimentos",

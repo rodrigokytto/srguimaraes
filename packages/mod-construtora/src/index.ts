@@ -79,6 +79,7 @@ import {
   rfqCriarSchema,
   TODOS_FORNECEDORES_CATALOGO,
 } from "./integracao-marketplaces-regionais.ts";
+import { ServicoIntegracoesConstrutora } from "./integracoes-canteiro.ts";
 import {
   CATALOGO_EXPANDIDO_LLMS,
   configurarRepositorioComprasMcpLlm,
@@ -240,6 +241,7 @@ export {
   ServicoIndicesConstrucao,
 } from "./indices-construcao.ts";
 export * from "./integracao-marketplaces-regionais.ts";
+export * from "./integracoes-canteiro.ts";
 export * from "./kytto-ia-detalhamento-cotacao.ts";
 export * from "./lista-materiais.ts";
 export * from "./motor-viabilidade-financeira.ts";
@@ -2044,6 +2046,71 @@ Gere um parecer executivo de alto nível profissional contendo:
               dataSolicitacao: new Date().toISOString(),
             },
           });
+        }),
+      integracoesCanteiroStatus: procedimentoComPermissao("construtora.ler").query(({ ctx }) => {
+        ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+        return ServicoIntegracoesConstrutora.obterStatusIntegracoes(ctx.tenantId);
+      }),
+      consultarClimaCanteiro: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ municipio: z.string().optional(), uf: z.string().optional() }).optional())
+        .query(({ input }) => ServicoIntegracoesConstrutora.obterTelemetriaClimatica(input?.municipio, input?.uf)),
+      registrarLaudoFck: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            obraId: z.string(),
+            obraNome: z.string(),
+            elementoEstrutural: z.string(),
+            notaFiscalConcreto: z.string(),
+            usinaFornecedora: z.string(),
+            traçoConcreto: z.string(),
+            fckProjetoMpa: z.number().positive(),
+            slumpTestMedidoCm: z.number().positive(),
+            slumpTestEspecificadoCm: z.string(),
+            dataMoldagem: z.string(),
+            fck7diasMpa: z.number().positive(),
+            fck14diasMpa: z.number().positive().optional(),
+            fck28diasMpa: z.number().positive().optional(),
+            responsavelTecnicoCrea: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.registrarLaudoFck(ctx.tenantId, input);
+        }),
+      registrarEntradaNfeUltra: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            chaveNfeSefaz: z.string().length(44),
+            numeroNfe: z.string(),
+            fornecedorNome: z.string(),
+            fornecedorCnpj: z.string(),
+            pedidoCompraId: z.string(),
+            pedidoCompraNumero: z.string(),
+            obraId: z.string(),
+            dataEmissao: z.string(),
+            valorTotalCentavos: z.number().int().positive(),
+            itens: z.array(
+              z.object({
+                sku: z.string(),
+                descricao: z.string(),
+                quantidadePedido: z.number().positive(),
+                quantidadeNfe: z.number().positive(),
+                quantidadeEntregue: z.number().positive(),
+                unidade: z.string(),
+              }),
+            ),
+            conferidoPorColaboradorNossaGente: z.string(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.registrarEntradaNfeUltra(ctx.tenantId, input);
+        }),
+      executarSondaIntegracao: procedimentoComPermissao("construtora.orcar")
+        .input(z.object({ integracaoId: z.string() }))
+        .mutation(async ({ ctx, input }) => {
+          ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+          return ServicoIntegracoesConstrutora.executarSonda(ctx.tenantId, input.integracaoId);
         }),
       listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelos(),

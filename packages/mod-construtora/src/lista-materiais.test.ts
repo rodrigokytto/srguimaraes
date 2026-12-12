@@ -38,9 +38,9 @@ describe("Gestão da Lista de Materiais da Obra (BOM & Curva ABC)", () => {
     ];
 
     const comAbc = calcularCurvaAbc(itensTeste);
-    expect(comAbc[0].classeCurvaAbc).toBe("A");
-    expect(comAbc[1].classeCurvaAbc).toBe("A");
-    expect(comAbc[4].classeCurvaAbc).toBe("C");
+    expect(comAbc[0]!.classeCurvaAbc).toBe("A");
+    expect(comAbc[1]!.classeCurvaAbc).toBe("A");
+    expect(comAbc[4]!.classeCurvaAbc).toBe("C");
 
     const totais = consolidarTotais(comAbc);
     expect(totais.totalClasseA).toBe(2);
@@ -55,11 +55,12 @@ describe("Gestão da Lista de Materiais da Obra (BOM & Curva ABC)", () => {
       obraId: "obra-residencial-alpha",
       obraNome: "Alpha Guimarães",
       ufObra: "MT",
+      cidadeObra: "Tangará da Serra",
       tipologia: "casa_padrao_medio",
       areaConstruidaM2: 150,
     });
 
-    const itensParaRequisitar = [lista.itens[0].id, lista.itens[1].id];
+    const itensParaRequisitar = [lista.itens[0]!.id, lista.itens[1]!.id];
 
     const resultado = await RepositorioListaMateriais.converterParaRequisicao(tenantId, empresaId, {
       listaId: lista.id,

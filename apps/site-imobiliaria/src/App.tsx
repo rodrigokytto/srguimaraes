@@ -120,6 +120,7 @@ const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratos
 const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
 const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
 const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
+const PainelIntegracoesCanteiroConstrutora = lazy(() => import("./plataforma/PainelIntegracoesCanteiroConstrutora"));
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -611,6 +612,10 @@ export function App() {
           element={<Navigate to="/plataforma/construtora/comprador-inteligente" replace />}
         />
         <Route
+          path="sincronizacao-ultra"
+          element={<Navigate to="/plataforma/construtora/sincronizacao-ultra" replace />}
+        />
+        <Route
           path="credito"
           element={
             <Suspense fallback={espera}>
@@ -767,6 +772,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <CompradorSemiAutonomoPainel />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/sincronizacao-ultra"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesCanteiroConstrutora />
             </Suspense>
           }
         />

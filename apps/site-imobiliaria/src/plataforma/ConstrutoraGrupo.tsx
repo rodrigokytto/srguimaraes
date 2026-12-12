@@ -13,6 +13,7 @@ import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
+import PainelIntegracoesCanteiroConstrutora from "./PainelIntegracoesCanteiroConstrutora";
 import "./grupo.css";
 import "./otica.css";
 import "./construtora.css";
@@ -42,7 +43,8 @@ type Aba =
   | "tributarioIndices"
   | "listaMateriais"
   | "compradorSemiAutonomo"
-  | "catalogoBrasil";
+  | "catalogoBrasil"
+  | "sincronizacaoUltra";
 
 const reais = (centavos: number) => (centavos / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const data = (d: string | null | undefined) =>
@@ -470,6 +472,7 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
     ["listaMateriais", "Lista de Materiais (BOM & Curva ABC)"],
     ["compradorSemiAutonomo", "Comprador Semi-Autônomo IA"],
     ["catalogoBrasil", "Catálogo Nacional (7.508 Itens)"],
+    ["sincronizacaoUltra", "Sincronização Canteiro & Ultra"],
     ["compras", "Compras"],
     ["financeiro", "Pagar e receber"],
     ["ret", "RET e DARF"],
@@ -588,6 +591,14 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
           />
         )}
         {aba === "catalogoBrasil" && <CatalogoMateriaisBrasil ufInicial={obra.endereco.uf} />}
+        {aba === "sincronizacaoUltra" && (
+          <PainelIntegracoesCanteiroConstrutora
+            obraIdPadrao={obra.id}
+            obraNomePadrao={obra.nome}
+            ufPadrao={obra.endereco.uf}
+            cidadePadrao={obra.endereco.cidade}
+          />
+        )}
       </section>
     </>
   );

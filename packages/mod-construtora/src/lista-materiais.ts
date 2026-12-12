@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { FATORES_REGIONAL_UF } from "./catalogo-nacional.ts";
 import { RepositorioRequisicoesCompra, type RequisicaoCompra } from "./requisicoes-compra.ts";
+import { ServicoSincronizacaoEventosInternos } from "./sincronizacao-eventos-internos.ts";
 
 export const tipologiaObra = z.enum([
   "casa_padrao_economico",
@@ -678,6 +679,30 @@ export class RepositorioListaMateriais {
       atualizadoEm: new Date().toISOString(),
     };
     RepositorioListaMateriais.listas.set(`${tenantId}:${lista.id}`, atualizada);
+
+    // Notificar logística e almoxarifado do Ultra via barramento de eventos internos
+    try {
+      await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
+        tipo: "construtora.bom.calculada",
+        origem: "nossacasa_construtora",
+        destino: "ultra_operacoes",
+        aggregateId: atualizada.id,
+        payload: {
+          listaId: atualizada.id,
+          obraId: atualizada.obraId,
+          obraNome: atualizada.obraNome,
+          versao: atualizada.versao,
+          totalItens: atualizada.itens.length,
+          valorTotalEstimadoCentavos: atualizada.totais.custoTotalPrevistoCentavos,
+          itensCurvaA: atualizada.totais.totalClasseA,
+          itensCurvaB: atualizada.totais.totalClasseB,
+          itensCurvaC: atualizada.totais.totalClasseC,
+        },
+      });
+    } catch (err) {
+      console.warn(`[ListaMateriais] Erro ao sincronizar evento BOM: ${(err as Error).message}`);
+    }
+
     return atualizada;
   }
 
@@ -754,8 +779,7 @@ export class RepositorioListaMateriais {
         `Lista de Materiais dimensionada para ${entrada.areaConstruidaM2} m² (${entrada.tipologia}) na UF ${ufNorm}.`,
     };
 
-    RepositorioListaMateriais.listas.set(`${tenantId}:${listaId}`, novaLista);
-    return novaLista;
+    return RepositorioListaMateriais.salvar(tenantId, novaLista);
   }
 
   /**
