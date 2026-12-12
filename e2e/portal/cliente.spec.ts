@@ -152,7 +152,16 @@ test("jornada real do portal: ativação, contrato, pagamento, extrato, chamado 
     });
     expect(cadastroTaxa.ok(), await cadastroTaxa.text()).toBeTruthy();
   }
-  await secoes.getByRole("button", { name: /Financiamento Corban/ }).click();
+  const atalhoSimulador = page
+    .getByRole("navigation", { name: "Navegação rápida do App do Cliente" })
+    .getByRole("button", { name: "Simulador", exact: true });
+  if (await atalhoSimulador.isVisible()) {
+    await atalhoSimulador.click();
+  } else {
+    await secoes.getByRole("button", { name: /Financiamento Corban/ }).click();
+  }
+  await expect(page).toHaveURL(/aba=credito/);
+  await expect(page.getByRole("heading", { name: "Compare cenários de financiamento" })).toBeInViewport();
   await page.getByLabel("Valor do imóvel (R$)").fill("300000");
   await page.getByLabel("Entrada (R$)").fill("60000");
   await page.getByLabel("Prazo em meses").fill("360");
