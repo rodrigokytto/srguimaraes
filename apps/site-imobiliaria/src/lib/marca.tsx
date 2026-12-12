@@ -91,8 +91,61 @@ export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
   urlPublica: "https://gamapatrimonial.com.br",
 };
 
+export const MARCA_GUIMARAES_CONSTRUTORA: SitePublico = {
+  chave: "guimaraes",
+  marca: {
+    nome: "Guimarães Construtora",
+    nomeCurto: "Guimarães",
+    creci: "CREA-MT / CAU",
+    slogan: "Construções, Engenharia e Arquitetura de Alto Padrão",
+    logoUrl: "/marcas/guimaraes/logo.svg",
+    logoClaroUrl: "/marcas/guimaraes/logo-branco.svg",
+    cores: {
+      primaria: "#E0531A", // Laranja Terracota Meandro Oficial
+      primariaEscura: "#0B192C", // Azul Noturno Profundo / Navy Escuro
+      grafite: "#1E293B", // Grafite Titânio
+      fundo: "#F8FAFC", // Concreto Claro
+      destaque: "#C5A059", // Ouro Champagne
+    },
+  },
+  contatos: {
+    telefoneFixo: "+556533251310",
+    whatsappVendas: "+5565999025800",
+    whatsappLocacao: "+5565999871239",
+    whatsappPlantao: "+5565999025800",
+    email: "contato@srguimaraes.com.br",
+    endereco: "Avenida Brasil, Centro Empresarial",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    mapaUrl: null,
+    instagram: "https://www.instagram.com/guimaraesconstrutora",
+    facebook: null,
+    horario: "Segunda a sexta, 7h30 às 18h · Sábado, 8h às 12h",
+  },
+  financiamento: { taxaReferenciaAnual: 10.5, prazoMaximoMeses: 420, entradaMinimaPct: 15 },
+  institucional: {
+    quemSomos:
+      "A Guimarães Construtora é referência em engenharia civil, incorporação imobiliária e arquitetura de alto padrão, aliando solidez técnica, inovação e acabamentos de máxima excelência.",
+    diferenciais: [
+      "Engenharia de precisão com projetos executivos e estruturais de alto padrão",
+      "Soluções completas: incorporação, construção e gestão rigorosa de obras",
+      "Atendimento exclusivo e consultoria técnica do projeto à entrega das chaves",
+      "Garantia de solidez estrutural e conformidade com as mais exigentes normas técnicas",
+    ],
+  },
+  urlPublica: "https://srguimaraes.com.br",
+};
+
 export function obterMarcaPadrao(): SitePublico {
   if (HOST_CASA_NOVA) return MARCA_CASA_NOVA_PADRAO;
+  if (
+    SITE.includes("guimaraes") ||
+    SITE.includes("srguimaraes") ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.includes("guimaraes") || window.location.hostname.includes("srguimaraes")))
+  ) {
+    return MARCA_GUIMARAES_CONSTRUTORA;
+  }
   if (
     SITE.includes("gama") ||
     SITE.includes("domus") ||
@@ -101,7 +154,10 @@ export function obterMarcaPadrao(): SitePublico {
   ) {
     return MARCA_GAMA_PATRIMONIAL;
   }
-  return MARCA_CASA_NOVA_PADRAO;
+  if (SITE.includes("casanova") || (typeof window !== "undefined" && window.location.hostname.includes("casanova"))) {
+    return MARCA_CASA_NOVA_PADRAO;
+  }
+  return MARCA_GUIMARAES_CONSTRUTORA;
 }
 
 export const ContextoMarca = createContext<SitePublico>(obterMarcaPadrao());
@@ -117,9 +173,37 @@ function aplicarVariaveisCores(s: SitePublico) {
   raiz.setProperty("--sol", s.marca.cores.destaque);
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", s.marca.cores.primaria);
 
-  const ehGama = s.chave === "domus" || s.marca.nome.toLowerCase().includes("gama");
-  if (ehGama) {
+  const ehGuimaraes = s.chave === "guimaraes" || s.marca.nome.toLowerCase().includes("guimar");
+  const ehGama = !ehGuimaraes && (s.chave === "domus" || s.marca.nome.toLowerCase().includes("gama"));
+
+  if (ehGuimaraes) {
+    document.documentElement.setAttribute("data-marca", "guimaraes");
+    document.body.classList.remove("marca-gama");
+    document.body.classList.add("marca-guimaraes");
+    raiz.setProperty("--p-fundo", "#F8FAFC");
+    raiz.setProperty("--p-cartao", "#FFFFFF");
+    raiz.setProperty("--p-tinta", "#0F172A");
+    raiz.setProperty("--p-texto2", "#334155");
+    raiz.setProperty("--p-texto3", "#64748B");
+    raiz.setProperty("--p-borda", "#E2E8F0");
+    raiz.setProperty("--p-borda2", "#CBD5E1");
+    raiz.setProperty("--p-verde", "#E0531A"); // Laranja Meandro Oficial
+    raiz.setProperty("--p-verde-escuro", "#B83D0D");
+    raiz.setProperty("--p-verde-claro", "#FFF7ED");
+    raiz.setProperty("--p-menu", "#0B192C"); // Navy Noturno
+    raiz.setProperty("--p-menu-ativo", "#1E293B");
+    raiz.setProperty("--p-menu-hover", "#132238");
+    raiz.setProperty("--p-menu-cartao", "#0F2038");
+    raiz.setProperty("--p-menu-borda", "#233854");
+    raiz.setProperty("--p-menu-texto", "#F8FAFC");
+    raiz.setProperty("--p-menu-texto2", "#94A3B8");
+    raiz.setProperty("--p-menu-texto3", "#64748B");
+    raiz.setProperty("--p-menu-destaque", "#E0531A");
+    raiz.setProperty("--p-selo", "#C5A059"); // Ouro Champagne
+    raiz.setProperty("--p-selo-texto", "#0B192C");
+  } else if (ehGama) {
     document.documentElement.setAttribute("data-marca", "gama");
+    document.body.classList.remove("marca-guimaraes");
     document.body.classList.add("marca-gama");
     raiz.setProperty("--p-fundo", "#F7F3EA");
     raiz.setProperty("--p-cartao", "#FFFFFF");
@@ -145,14 +229,25 @@ function aplicarVariaveisCores(s: SitePublico) {
   } else {
     document.documentElement.removeAttribute("data-marca");
     document.body.classList.remove("marca-gama");
+    document.body.classList.remove("marca-guimaraes");
   }
 
   const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-  if (favicon) favicon.href = ehGama ? "/marcas/gama/favicon.svg" : "/favicon.svg";
+  if (favicon) {
+    favicon.href = ehGuimaraes ? "/marcas/guimaraes/favicon.svg" : ehGama ? "/marcas/gama/favicon.svg" : "/favicon.svg";
+  }
   const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
-  if (appleIcon) appleIcon.href = ehGama ? "/marcas/gama/apple-touch-icon.png" : "/apple-touch-icon.png";
+  if (appleIcon) {
+    appleIcon.href = ehGuimaraes
+      ? "/marcas/guimaraes/apple-touch-icon.png"
+      : ehGama
+        ? "/marcas/gama/apple-touch-icon.png"
+        : "/apple-touch-icon.png";
+  }
   const appTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
-  if (appTitle) appTitle.content = ehGama ? "Gama Patrimonial" : "Casa Nova";
+  if (appTitle) {
+    appTitle.content = ehGuimaraes ? "Guimarães Construtora" : ehGama ? "Gama Patrimonial" : "Casa Nova";
+  }
 }
 
 /** Carrega a marca do site (cores, logo, contatos) e aplica as cores como variáveis CSS com fallback resiliente. */
@@ -212,6 +307,26 @@ export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
   if (SITE === "domus") return true;
   if (!chave) return false;
   return chave === "domus" || chave.toLowerCase().includes("gama");
+}
+
+export function ehGuimaraesConstrutora(site?: SitePublico | null): boolean {
+  if (HOST_CASA_NOVA) return false;
+  if (typeof window !== "undefined") {
+    const h = window.location.hostname.toLowerCase();
+    if (h.includes("guimaraes") || h.includes("srguimaraes")) return true;
+    if (h.includes("gamapatrimonial") || h.includes("domus") || h.includes("casanova")) return false;
+  }
+  if (SITE.includes("guimaraes") || SITE.includes("srguimaraes")) return true;
+  if (SITE === "casanova" || SITE === "domus") return false;
+  if (!site) return true; // Padrão da plataforma Guimarães Construtora
+  return site.chave === "guimaraes" || (site.marca?.nome ? site.marca.nome.toLowerCase().includes("guimar") : false);
+}
+
+export function ehGuimaraesConstrutoraPorChave(chave?: string | null): boolean {
+  if (HOST_CASA_NOVA) return false;
+  if (chave === "casanova" || chave === "domus" || chave === "gama") return false;
+  if (!chave) return true;
+  return chave === "guimaraes" || chave.toLowerCase().includes("guimar");
 }
 
 /** Carrega dados da API com estado de carregamento e erro. */

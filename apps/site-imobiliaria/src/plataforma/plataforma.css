@@ -1814,6 +1814,146 @@ form[hidden] {
 }
 
 /* =========================================================================
+   IDENTIDADE VISUAL OFICIAL GUIMARÃES CONSTRUTORA
+   (LARANJA TERRACOTA #E0531A, AZUL NOTURNO #0B192C, OURO CHAMPAGNE #C5A059, CONCRETO #F8FAFC)
+   ========================================================================= */
+[data-marca="guimaraes"],
+body.marca-guimaraes,
+body.marca-guimaraes .plat,
+[data-marca="guimaraes"] .plat,
+.plat[data-site="guimaraes"],
+.plat[data-marca="guimaraes"] {
+  --p-fundo: #f8fafc;
+  --p-cartao: #ffffff;
+  --p-tinta: #0b192c;
+  --p-texto2: #334155;
+  --p-texto3: #64748b;
+  --p-borda: #e2e8f0;
+  --p-borda2: #cbd5e1;
+  --p-verde: #e0531a;
+  --p-verde-escuro: #b83d0d;
+  --p-verde-claro: #fff7ed;
+  --p-menu: #0b192c;
+  --p-menu-ativo: #1e293b;
+  --p-menu-hover: #132238;
+  --p-menu-cartao: #0f2038;
+  --p-menu-borda: #233854;
+  --p-menu-texto: #f8fafc;
+  --p-menu-texto2: #94a3b8;
+  --p-menu-texto3: #64748b;
+  --p-menu-destaque: #e0531a;
+  --p-selo: #c5a059;
+  --p-selo-texto: #0b192c;
+  background: #f8fafc !important;
+  color: #0b192c;
+}
+
+body.marca-guimaraes .plat a,
+[data-marca="guimaraes"] .plat a {
+  color: #e0531a;
+}
+
+body.marca-guimaraes .plat a:hover,
+[data-marca="guimaraes"] .plat a:hover {
+  color: #b83d0d;
+}
+
+body.marca-guimaraes .plat :focus-visible,
+[data-marca="guimaraes"] .plat :focus-visible {
+  outline: 3px solid #e0531a;
+  outline-offset: 2px;
+}
+
+body.marca-guimaraes .plat-botao,
+[data-marca="guimaraes"] .plat-botao,
+body.marca-guimaraes .botao,
+[data-marca="guimaraes"] .botao {
+  border: 1px solid #b83d0d;
+  background: #e0531a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+body.marca-guimaraes .plat-botao:hover,
+[data-marca="guimaraes"] .plat-botao:hover,
+body.marca-guimaraes .botao:hover,
+[data-marca="guimaraes"] .botao:hover {
+  background: #b83d0d;
+  border-color: #9c2e06;
+  color: #ffffff;
+}
+
+body.marca-guimaraes .plat-botao.sec,
+[data-marca="guimaraes"] .plat-botao.sec,
+body.marca-guimaraes .botao.sec,
+[data-marca="guimaraes"] .botao.sec {
+  background: #ffffff;
+  color: #0b192c;
+  border-color: #cbd5e1;
+  font-weight: 600;
+}
+
+body.marca-guimaraes .plat-botao.sec:hover,
+[data-marca="guimaraes"] .plat-botao.sec:hover,
+body.marca-guimaraes .botao.sec:hover,
+[data-marca="guimaraes"] .botao.sec:hover {
+  background: #fff7ed;
+  border-color: #e0531a;
+  color: #e0531a;
+}
+
+body.marca-guimaraes .plat-menu a.ativo,
+[data-marca="guimaraes"] .plat-menu a.ativo {
+  background: #1e293b;
+  color: #ff7a45;
+  font-weight: 600;
+  border-left: 3px solid #e0531a;
+}
+
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao,
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao {
+  background: #0f2038;
+  border-color: #233854;
+}
+
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao:hover,
+body.marca-guimaraes .plat-menu button.plat-modulo-cartao[aria-expanded="true"],
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao:hover,
+[data-marca="guimaraes"] .plat-menu button.plat-modulo-cartao[aria-expanded="true"] {
+  background: #1e293b;
+  border-color: #e0531a;
+}
+
+body.marca-guimaraes .plat-modulo-icone,
+[data-marca="guimaraes"] .plat-modulo-icone {
+  background: #1e293b;
+  color: #ff7a45;
+}
+
+body.marca-guimaraes .plat-bottom-nav,
+[data-marca="guimaraes"] .plat-bottom-nav {
+  background: #0b192c;
+  border-top: 1px solid #233854;
+}
+
+body.marca-guimaraes .plat-bottom-item,
+[data-marca="guimaraes"] .plat-bottom-item {
+  color: #94a3b8;
+}
+
+body.marca-guimaraes .plat-bottom-item.ativo,
+[data-marca="guimaraes"] .plat-bottom-item.ativo {
+  color: #ff7a45;
+}
+
+body.marca-guimaraes .plat-marca-icone,
+[data-marca="guimaraes"] .plat-marca-icone {
+  background: linear-gradient(135deg, #0b192c 0%, #1e293b 100%);
+  border: 1.5px solid rgba(224, 83, 26, 0.45);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* =========================================================================
    IDENTIDADE VISUAL OFICIAL GAMA PATRIMONIAL (OURO #C6A15B, PRETO #121212, LINHO #F7F3EA)
    ========================================================================= */
 [data-marca="gama"],

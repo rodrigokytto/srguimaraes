@@ -122,7 +122,17 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       (window.location.hostname.toLowerCase().includes("gama") ||
         window.location.hostname.toLowerCase().includes("domus")));
 
-  const modulosFonte = ehGama ? MODULES.filter((m) => !["Ótica", "Construtora", "Resolve"].includes(m.label)) : MODULES;
+  const ehGuimaraes =
+    siteChave === "guimaraes" ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname.toLowerCase().includes("guimaraes") ||
+        window.location.hostname.toLowerCase().includes("srguimaraes")));
+
+  const modulosFonte = ehGama
+    ? MODULES.filter((m) => !["Ótica", "Construtora", "Resolve"].includes(m.label))
+    : ehGuimaraes
+      ? MODULES.filter((m) => !["Ótica"].includes(m.label))
+      : MODULES;
 
   const dominiosExcluidosGama = new Set([
     "Loja Online & E-commerce",
@@ -138,6 +148,12 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
 
   const visiveis = NAV_SECTIONS.filter((s) => {
     if (!ehGama && (s.path?.startsWith("/consorcios") || s.path === "/erp?area=consorcios")) return false;
+    if (
+      ehGuimaraes &&
+      (s.permissao.startsWith("otica.") || s.label.toLowerCase().includes("ótica") || s.path?.includes("/otica"))
+    ) {
+      return false;
+    }
     if (ehGama) {
       if (s.permissao.startsWith("otica.") || s.permissao.startsWith("construtora.")) return false;
       const l = s.label.toLowerCase();

@@ -12,7 +12,7 @@ import { Briefcase, Home, Menu, MessageCircle, Search, ShoppingBag, Users } from
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, guardarTokenPainel, lerTokenPainel, MODO_ESTATICO, SITE } from "../lib/api";
-import { ehGamaPatrimonial, useSite } from "../lib/marca";
+import { ehGamaPatrimonial, ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { ehPedidoResolve } from "../lib/resolveStorage";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
@@ -63,8 +63,13 @@ function lerMenu(): boolean {
 export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
   const site = useSite();
-  const ehGama = ehGamaPatrimonial(site);
-  const titulo = ehGama ? "Gama Patrimonial · Plataforma" : "Plataforma do grupo";
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const ehGama = !ehGuimaraes && ehGamaPatrimonial(site);
+  const titulo = ehGuimaraes
+    ? "Guimarães Construtora · Plataforma"
+    : ehGama
+      ? "Gama Patrimonial · Plataforma"
+      : "Plataforma do grupo";
   useSeo({ titulo });
   if (!logado) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
@@ -76,8 +81,13 @@ export function Plataforma() {
 
 function Moldura({ aoSair }: { aoSair: () => void }) {
   const site = useSite();
-  const ehGama = ehGamaPatrimonial(site);
-  const logoIcone = ehGama ? "/marcas/gama/simbolo.svg" : "/marcas/casanova/icone.png";
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const ehGama = !ehGuimaraes && ehGamaPatrimonial(site);
+  const logoIcone = ehGuimaraes
+    ? "/marcas/guimaraes/simbolo.svg"
+    : ehGama
+      ? "/marcas/gama/simbolo.svg"
+      : "/marcas/casanova/icone.png";
   const navegar = useNavigate();
   const local = useLocation();
   const conteudo = useRef<HTMLElement>(null);
@@ -115,7 +125,10 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     () => (ambiente ? { permissoes: ambiente.permissoes, modulos: ambiente.modulos } : null),
     [ambiente],
   );
-  const menuMontado = useMemo(() => montarMenu(acesso, ehGama ? "gama" : site.chave), [acesso, ehGama, site.chave]);
+  const menuMontado = useMemo(
+    () => montarMenu(acesso, ehGuimaraes ? "guimaraes" : ehGama ? "gama" : site.chave),
+    [acesso, ehGuimaraes, ehGama, site.chave],
+  );
   const [guardado, setGuardado] = useState<string | null>(() => lerGuardado<string | null>(CHAVE_MODULO, null));
   const ativo = moduloAtivo(menuMontado, local.pathname + local.search, guardado);
   const [fechados, setFechados] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FECHADOS, []));
@@ -385,34 +398,49 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
           to="/plataforma"
           className="plat-marca"
           title={
-            ehGama
-              ? "Gama Patrimonial · Gestão Imobiliária & Soluções Financeiras"
-              : ativo?.label === "Resolve"
-                ? "Resolve · Serviços & Reformas"
-                : ativo?.label === "Construtora"
-                  ? "Casa Nova Construtora"
-                  : ativo?.label === "Ótica"
-                    ? "Ótica Kytto"
-                    : ativo?.label === "ERP"
-                      ? "ERP Central Kytto"
-                      : ativo?.label === "Consórcios"
-                        ? "Soluções Financeiras & Consórcios"
-                        : site.marca.nome
+            ehGuimaraes
+              ? "Guimarães Construtora & Engenharia"
+              : ehGama
+                ? "Gama Patrimonial"
+                : ativo?.label === "ERP"
+                  ? "ERP Central Kytto"
+                  : ativo?.label === "Resolve"
+                    ? "Resolve · Serviços & Reformas"
+                    : ativo?.label === "Construtora"
+                      ? "Casa Nova Construtora"
+                      : ativo?.label === "Ótica"
+                        ? "Ótica Kytto"
+                        : ativo?.label === "Consórcios"
+                          ? "Soluções Financeiras & Consórcios"
+                          : site.marca.nome
           }
         >
           <span
             className="plat-marca-icone"
             style={
-              ehGama
+              ehGuimaraes
                 ? {
-                    background: "linear-gradient(135deg, #1e2430 0%, #11151c 100%)",
-                    border: "1.5px solid rgba(198, 161, 91, 0.5)",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
+                    background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+                    border: "1.5px solid rgba(224, 83, 26, 0.45)",
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
+                    padding: "4px",
                   }
-                : undefined
+                : ehGama
+                  ? {
+                      background: "linear-gradient(135deg, #1e2430 0%, #11151c 100%)",
+                      border: "1.5px solid rgba(198, 161, 91, 0.5)",
+                      boxShadow: "0 2px 8px rgba(0,0,0,0.35)",
+                    }
+                  : undefined
             }
           >
-            {ehGama ? (
+            {ehGuimaraes ? (
+              <img
+                src="/marcas/guimaraes/simbolo.svg"
+                alt="Guimarães Construtora"
+                style={{ width: "100%", height: "100%", objectFit: "contain" }}
+              />
+            ) : ehGama ? (
               <svg
                 role="img"
                 aria-label="Gama Patrimonial"
@@ -443,25 +471,35 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             )}
           </span>
           <span className="plat-marca-texto">
-            <strong>{ehGama ? "Gama Patrimonial" : "Plataforma do grupo"}</strong>
+            <strong>
+              {ehGuimaraes ? "Guimarães Construtora" : ehGama ? "Gama Patrimonial" : "Plataforma do grupo"}
+            </strong>
             <span>
-              {ehGama
-                ? ativo?.label === "ERP"
-                  ? "Gestão Imobiliária & Soluções ERP"
-                  : ativo?.label === "Consórcios"
-                    ? "Soluções & Consórcios BACEN"
-                    : "Gestão Imobiliária & Crédito"
-                : ativo?.label === "ERP"
-                  ? "ERP Central Kytto"
-                  : ativo?.label === "Resolve"
-                    ? "Resolve · Serviços & Reformas"
-                    : ativo?.label === "Construtora"
-                      ? "Casa Nova Construtora"
-                      : ativo?.label === "Ótica"
-                        ? "Ótica Kytto"
-                        : ativo?.label === "Consórcios"
-                          ? "Soluções Financeiras & Consórcios"
-                          : site.marca.nome}
+              {ehGuimaraes
+                ? ativo?.label === "Construtora"
+                  ? "Engenharia, Obras & Projetos"
+                  : ativo?.label === "ERP"
+                    ? "Gestão Integrada & Suprimentos"
+                    : ativo?.label === "Imobiliária"
+                      ? "Incorporação & Vendas"
+                      : "Engenharia de Alto Padrão"
+                : ehGama
+                  ? ativo?.label === "ERP"
+                    ? "Gestão Imobiliária & Soluções ERP"
+                    : ativo?.label === "Consórcios"
+                      ? "Soluções & Consórcios BACEN"
+                      : "Gestão Imobiliária & Crédito"
+                  : ativo?.label === "ERP"
+                    ? "ERP Central Kytto"
+                    : ativo?.label === "Resolve"
+                      ? "Resolve · Serviços & Reformas"
+                      : ativo?.label === "Construtora"
+                        ? "Casa Nova Construtora"
+                        : ativo?.label === "Ótica"
+                          ? "Ótica Kytto"
+                          : ativo?.label === "Consórcios"
+                            ? "Soluções Financeiras & Consórcios"
+                            : site.marca.nome}
             </span>
           </span>
         </Link>

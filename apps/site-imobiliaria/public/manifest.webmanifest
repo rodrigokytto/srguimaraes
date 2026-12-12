@@ -1,14 +1,14 @@
 {
   "id": "/plataforma/captacao",
-  "name": "Casa Nova Imóveis & Construtora",
-  "short_name": "Casanova",
-  "description": "Plataforma integrada de imobiliária, construtora, ótica, vistorias com IA e aplicativos móveis.",
+  "name": "Guimarães Construtora & Engenharia",
+  "short_name": "Guimarães",
+  "description": "Plataforma integrada da Guimarães Construtora: Engenharia, Obras de Alto Padrão, Incorporação e Gestão.",
   "lang": "pt-BR",
   "start_url": "/plataforma/captacao",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#f7faf9",
-  "theme_color": "#0080A9",
+  "background_color": "#f8fafc",
+  "theme_color": "#e0531a",
   "orientation": "any",
   "shortcuts": [
     {

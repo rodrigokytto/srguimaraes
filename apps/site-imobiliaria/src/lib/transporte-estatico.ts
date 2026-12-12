@@ -5,9 +5,9 @@
  */
 import type { AppRouter } from "@plataforma/api/catalogo";
 import type { createTRPCClient } from "@trpc/client";
-import { siteCasaNova } from "../../../../packages/mod-imobiliaria/src/casanova.ts";
 import { descobrirImoveis } from "../../../../packages/mod-imobiliaria/src/descoberta.ts";
 import { simularFinanciamento, simularMultiBancos } from "../../../../packages/mod-imobiliaria/src/financiamento.ts";
+import { siteGuimaraesConstrutora } from "../../../../packages/mod-imobiliaria/src/guimaraes.ts";
 import { interpretarBusca } from "../../../../packages/mod-imobiliaria/src/linguagem.ts";
 import { indicadoresMercado } from "../../../../packages/mod-imobiliaria/src/mercado.ts";
 import {
@@ -94,9 +94,9 @@ interface Arquivo {
   }[];
 }
 
-const site = siteCasaNova("");
-site.marca.logoUrl = "marcas/casanova/logo.png";
-site.marca.logoClaroUrl = "marcas/casanova/logo-branco.png";
+const site = siteGuimaraesConstrutora("");
+site.marca.logoUrl = "/marcas/guimaraes/logo.svg";
+site.marca.logoClaroUrl = "/marcas/guimaraes/logo-branco.svg";
 
 let acervo: Promise<{
   imoveis: Imovel[];

@@ -12,12 +12,14 @@ export const SITE: string = HOST_CASA_NOVA
   : import.meta.env.VITE_SITE ||
     (typeof window !== "undefined" &&
     (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-      ? localStorage.getItem("site_selecionado") || "casanova"
+      ? localStorage.getItem("site_selecionado") || "guimaraes"
       : typeof window !== "undefined"
-        ? window.location.hostname.includes("casanova")
-          ? "casanova"
-          : "casanova"
-        : "casanova");
+        ? window.location.hostname.includes("gama") || window.location.hostname.includes("domus")
+          ? "domus"
+          : window.location.hostname.includes("casanova")
+            ? "casanova"
+            : "guimaraes"
+        : "guimaraes");
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;
