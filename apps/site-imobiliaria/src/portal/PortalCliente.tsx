@@ -276,7 +276,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
     {
       id: "credito" as Aba | "pwas",
       titulo: "Financiamento Habitacional Corban",
-      descricao: "Simulação de crédito Caixa MCMV e carta de crédito",
+      descricao: "Simulador de financiamento e acompanhamento de solicitações de crédito",
       icone: "🏦",
       grupo: "Serviços & Manutenção",
       keywords: ["credito", "financiamento", "caixa", "corban", "mcmv", "minha casa minha vida", "banco"],
@@ -1697,6 +1697,221 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               )}
               {aba === "credito" && (
                 <>
+                  <section className="portal-duas-colunas">
+                    <div className="portal-card">
+                      <h2>Compare cenários de financiamento</h2>
+                      <p>
+                        Selecione uma instituição ou compare todas com taxas vigentes cadastradas. A estimativa não
+                        inclui seguros, tarifas, indexadores, subsídios nem representa CET ou aprovação.
+                      </p>
+                      <div
+                        onChange={() => {
+                          versaoSimulacao.current++;
+                          setCenarios([]);
+                          setIndisponiveis([]);
+                          setBase(null);
+                        }}
+                      >
+                        <Formulario
+                          campos={[
+                            {
+                              nome: "valor",
+                              rotulo: "Valor do imóvel (R$)",
+                              tipo: "number",
+                              min: 1,
+                              passo: "0.01",
+                            },
+                            {
+                              nome: "entrada",
+                              rotulo: "Entrada (R$)",
+                              tipo: "number",
+                              min: 0,
+                              passo: "0.01",
+                            },
+                            { nome: "prazo", rotulo: "Prazo em meses", tipo: "number", min: 12, max: 420 },
+                            {
+                              nome: "sistema",
+                              rotulo: "Amortização",
+                              tipo: "select",
+                              opcoes: [
+                                { valor: "sac", rotulo: "SAC" },
+                                { valor: "price", rotulo: "Price" },
+                              ],
+                            },
+                            {
+                              nome: "banco",
+                              rotulo: "Instituição financeira",
+                              tipo: "select",
+                              valor: "todas",
+                              opcoes: [
+                                { valor: "todas", rotulo: "Todas as disponíveis" },
+                                ...Array.from(
+                                  new Map(
+                                    taxasDisponiveis.map((t) => [t.banco, { valor: t.banco, rotulo: t.bancoNome }]),
+                                  ).values(),
+                                ),
+                              ],
+                            },
+                            {
+                              nome: "linha",
+                              rotulo: "Linha de financiamento",
+                              tipo: "select",
+                              valor: "SBPE",
+                              opcoes: ["SBPE", "MCMV_FAIXA1", "MCMV_FAIXA2", "MCMV_FAIXA3"].map((linha) => ({
+                                valor: linha,
+                                rotulo: linha.replaceAll("_", " "),
+                              })),
+                            },
+                          ]}
+                          limparAoEnviar={false}
+                          className="portal-form-financiamento"
+                          botao="Comparar cenários"
+                          enviar={async (f) => {
+                            const b = {
+                              valorImovelCentavos: centavos(f.get("valor")),
+                              entradaCentavos: centavos(f.get("entrada")),
+                              prazoMeses: Number(f.get("prazo")),
+                              sistema: f.get("sistema") as "sac" | "price",
+                            };
+                            setCenarios([]);
+                            setIndisponiveis([]);
+                            if (carregandoTaxas || erroTaxas || !taxasDisponiveis.length)
+                              throw new Error("Aguarde as taxas disponíveis ou tente carregá-las novamente.");
+                            const versao = ++versaoSimulacao.current;
+                            const resultado = await requisicao<{
+                              cenarios: Cenario[];
+                              indisponiveis: { instituicao: string; motivo: string }[];
+                            }>("/financiamento/simular", {
+                              ...b,
+                              banco: f.get("banco"),
+                              linha: f.get("linha"),
+                            });
+                            if (versao !== versaoSimulacao.current) return;
+                            setCenarios(resultado.cenarios);
+                            setIndisponiveis(resultado.indisponiveis);
+                            setBase(b);
+                          }}
+                        />
+                      </div>
+                      {carregandoTaxas && <p role="status">Carregando instituições disponíveis…</p>}
+                      {erroTaxas && <p role="alert">{erroTaxas}</p>}
+                      {!carregandoTaxas && !erroTaxas && !taxasDisponiveis.length && (
+                        <p role="status">
+                          Nenhuma taxa vigente cadastrada. Solicite à equipe a atualização das instituições.
+                        </p>
+                      )}
+                      {(erroTaxas || !taxasDisponiveis.length) && (
+                        <button type="button" className="portal-botao" onClick={() => setTentativaTaxas((n) => n + 1)}>
+                          Atualizar instituições
+                        </button>
+                      )}
+                      {indisponiveis.map((c) => (
+                        <p key={c.instituicao} role="status">
+                          {c.instituicao}: {c.motivo}
+                        </p>
+                      ))}
+                      {cenarios.map((c) => (
+                        <article className="portal-documento" key={c.id ?? c.instituicao}>
+                          <h3>{c.instituicao}</h3>
+                          <p>Taxa cadastrada: {c.taxaAnual}% a.a.</p>
+                          <p>
+                            Fonte: {c.fonteOficial} · Atualizada em {c.atualizadoEm ? dia(c.atualizadoEm) : "—"}
+                          </p>
+                          <p>{c.aviso}</p>
+                          <p>
+                            Primeira parcela: {moeda(Math.round(c.primeiraParcela * 100))}
+                            <br />
+                            Última: {moeda(Math.round(c.ultimaParcela * 100))}
+                            <br />
+                            Total estimado: {moeda(Math.round(c.totalPago * 100))}
+                          </p>
+                          <button
+                            type="button"
+                            className="portal-botao"
+                            disabled={!!acao}
+                            onClick={() =>
+                              agir("proposta", async () => {
+                                await requisicao("/propostas", {
+                                  ...base,
+                                  instituicao: c.instituicao,
+                                  taxaAnual: c.taxaAnual,
+                                });
+                                await carregar();
+                                setAviso("Solicitação registrada para atendimento. Ainda não foi enviada ao banco.");
+                              })
+                            }
+                          >
+                            Solicitar atendimento deste cenário
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                    <div className="portal-card">
+                      <h2>Suas solicitações de crédito</h2>
+                      {painel.propostas.map((p) => (
+                        <details key={p.id} className="portal-documento">
+                          <summary>
+                            {p.instituicao} · {nomes[p.situacao]}
+                          </summary>
+                          <p>
+                            Imóvel {moeda(p.valorImovelCentavos)} · Entrada {moeda(p.entradaCentavos)} · {p.prazoMeses}{" "}
+                            meses
+                          </p>
+                          {p.historico.map((h) => (
+                            <p key={h.id}>
+                              {nomes[h.situacao]} · {h.evidencia}
+                              {h.protocolo ? ` · Protocolo ${h.protocolo}` : ""}
+                            </p>
+                          ))}
+                        </details>
+                      ))}
+                      {painel.creditos.length > 0 && (
+                        <section aria-label="Operações na mesa de crédito">
+                          <h2>Acompanhamento da mesa de crédito</h2>
+                          <p>
+                            As etapas internas organizam o encaminhamento. A concessão e as condições finais dependem da
+                            instituição.
+                          </p>
+                          {painel.creditos.map((d) => (
+                            <article className="portal-cartao" key={d.id}>
+                              <h3>{d.referencia}</h3>
+                              <p>
+                                {
+                                  {
+                                    documentacao: "Conferência da documentação",
+                                    revisao: "Análise e revisão da equipe",
+                                    aprovada_internamente: "Encaminhamento autorizado internamente",
+                                    recusada_internamente: "Análise interna encerrada",
+                                    cancelada: "Operação cancelada",
+                                  }[d.situacao]
+                                }
+                              </p>
+                              <DocumentosCreditoCliente dossie={d.id} />
+                              {d.instituicoes.map((i) => (
+                                <p key={i.instituicao}>
+                                  {i.instituicao} ·{" "}
+                                  {
+                                    {
+                                      enviada: "Envio registrado",
+                                      pendente: "Pendências na instituição",
+                                      aprovada: "Aprovação externa registrada",
+                                      recusada: "Recusa externa registrada",
+                                      contratada: "Contratação registrada",
+                                      liberada: "Liberação externa registrada",
+                                      cancelada: "Proposta cancelada",
+                                    }[i.situacao]
+                                  }
+                                  {i.validade ? ` · Validade ${dia(i.validade)}` : ""}
+                                </p>
+                              ))}
+                            </article>
+                          ))}
+                        </section>
+                      )}
+                      {!painel.propostas.length && <Vazio>Nenhuma solicitação de crédito registrada.</Vazio>}
+                    </div>
+                  </section>
+
                   {/* Painel do Financiamento Habitacional Soberano Casa Nova Corban */}
                   {propostaCorbanAtiva && (
                     <section
@@ -2174,221 +2389,6 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                       </div>
                     </section>
                   )}
-
-                  <section className="portal-duas-colunas">
-                    <div className="portal-card">
-                      <h2>Compare cenários de financiamento</h2>
-                      <p>
-                        Selecione uma instituição ou compare todas com taxas vigentes cadastradas. A estimativa não
-                        inclui seguros, tarifas, indexadores, subsídios nem representa CET ou aprovação.
-                      </p>
-                      <div
-                        onChange={() => {
-                          versaoSimulacao.current++;
-                          setCenarios([]);
-                          setIndisponiveis([]);
-                          setBase(null);
-                        }}
-                      >
-                        <Formulario
-                          campos={[
-                            {
-                              nome: "valor",
-                              rotulo: "Valor do imóvel (R$)",
-                              tipo: "number",
-                              min: 1,
-                              passo: "0.01",
-                            },
-                            {
-                              nome: "entrada",
-                              rotulo: "Entrada (R$)",
-                              tipo: "number",
-                              min: 0,
-                              passo: "0.01",
-                            },
-                            { nome: "prazo", rotulo: "Prazo em meses", tipo: "number", min: 12, max: 420 },
-                            {
-                              nome: "sistema",
-                              rotulo: "Amortização",
-                              tipo: "select",
-                              opcoes: [
-                                { valor: "sac", rotulo: "SAC" },
-                                { valor: "price", rotulo: "Price" },
-                              ],
-                            },
-                            {
-                              nome: "banco",
-                              rotulo: "Instituição financeira",
-                              tipo: "select",
-                              valor: "todas",
-                              opcoes: [
-                                { valor: "todas", rotulo: "Todas as disponíveis" },
-                                ...Array.from(
-                                  new Map(
-                                    taxasDisponiveis.map((t) => [t.banco, { valor: t.banco, rotulo: t.bancoNome }]),
-                                  ).values(),
-                                ),
-                              ],
-                            },
-                            {
-                              nome: "linha",
-                              rotulo: "Linha de financiamento",
-                              tipo: "select",
-                              valor: "SBPE",
-                              opcoes: ["SBPE", "MCMV_FAIXA1", "MCMV_FAIXA2", "MCMV_FAIXA3"].map((linha) => ({
-                                valor: linha,
-                                rotulo: linha.replaceAll("_", " "),
-                              })),
-                            },
-                          ]}
-                          limparAoEnviar={false}
-                          className="portal-form-financiamento"
-                          botao="Comparar cenários"
-                          enviar={async (f) => {
-                            const b = {
-                              valorImovelCentavos: centavos(f.get("valor")),
-                              entradaCentavos: centavos(f.get("entrada")),
-                              prazoMeses: Number(f.get("prazo")),
-                              sistema: f.get("sistema") as "sac" | "price",
-                            };
-                            setCenarios([]);
-                            setIndisponiveis([]);
-                            if (carregandoTaxas || erroTaxas || !taxasDisponiveis.length)
-                              throw new Error("Aguarde as taxas disponíveis ou tente carregá-las novamente.");
-                            const versao = ++versaoSimulacao.current;
-                            const resultado = await requisicao<{
-                              cenarios: Cenario[];
-                              indisponiveis: { instituicao: string; motivo: string }[];
-                            }>("/financiamento/simular", {
-                              ...b,
-                              banco: f.get("banco"),
-                              linha: f.get("linha"),
-                            });
-                            if (versao !== versaoSimulacao.current) return;
-                            setCenarios(resultado.cenarios);
-                            setIndisponiveis(resultado.indisponiveis);
-                            setBase(b);
-                          }}
-                        />
-                      </div>
-                      {carregandoTaxas && <p role="status">Carregando instituições disponíveis…</p>}
-                      {erroTaxas && <p role="alert">{erroTaxas}</p>}
-                      {!carregandoTaxas && !erroTaxas && !taxasDisponiveis.length && (
-                        <p role="status">
-                          Nenhuma taxa vigente cadastrada. Solicite à equipe a atualização das instituições.
-                        </p>
-                      )}
-                      {(erroTaxas || !taxasDisponiveis.length) && (
-                        <button type="button" className="portal-botao" onClick={() => setTentativaTaxas((n) => n + 1)}>
-                          Atualizar instituições
-                        </button>
-                      )}
-                      {indisponiveis.map((c) => (
-                        <p key={c.instituicao} role="status">
-                          {c.instituicao}: {c.motivo}
-                        </p>
-                      ))}
-                      {cenarios.map((c) => (
-                        <article className="portal-documento" key={c.id ?? c.instituicao}>
-                          <h3>{c.instituicao}</h3>
-                          <p>Taxa cadastrada: {c.taxaAnual}% a.a.</p>
-                          <p>
-                            Fonte: {c.fonteOficial} · Atualizada em {c.atualizadoEm ? dia(c.atualizadoEm) : "—"}
-                          </p>
-                          <p>{c.aviso}</p>
-                          <p>
-                            Primeira parcela: {moeda(Math.round(c.primeiraParcela * 100))}
-                            <br />
-                            Última: {moeda(Math.round(c.ultimaParcela * 100))}
-                            <br />
-                            Total estimado: {moeda(Math.round(c.totalPago * 100))}
-                          </p>
-                          <button
-                            type="button"
-                            className="portal-botao"
-                            disabled={!!acao}
-                            onClick={() =>
-                              agir("proposta", async () => {
-                                await requisicao("/propostas", {
-                                  ...base,
-                                  instituicao: c.instituicao,
-                                  taxaAnual: c.taxaAnual,
-                                });
-                                await carregar();
-                                setAviso("Solicitação registrada para atendimento. Ainda não foi enviada ao banco.");
-                              })
-                            }
-                          >
-                            Solicitar atendimento deste cenário
-                          </button>
-                        </article>
-                      ))}
-                    </div>
-                    <div className="portal-card">
-                      <h2>Suas solicitações de crédito</h2>
-                      {painel.propostas.map((p) => (
-                        <details key={p.id} className="portal-documento">
-                          <summary>
-                            {p.instituicao} · {nomes[p.situacao]}
-                          </summary>
-                          <p>
-                            Imóvel {moeda(p.valorImovelCentavos)} · Entrada {moeda(p.entradaCentavos)} · {p.prazoMeses}{" "}
-                            meses
-                          </p>
-                          {p.historico.map((h) => (
-                            <p key={h.id}>
-                              {nomes[h.situacao]} · {h.evidencia}
-                              {h.protocolo ? ` · Protocolo ${h.protocolo}` : ""}
-                            </p>
-                          ))}
-                        </details>
-                      ))}
-                      {painel.creditos.length > 0 && (
-                        <section aria-label="Operações na mesa de crédito">
-                          <h2>Acompanhamento da mesa de crédito</h2>
-                          <p>
-                            As etapas internas organizam o encaminhamento. A concessão e as condições finais dependem da
-                            instituição.
-                          </p>
-                          {painel.creditos.map((d) => (
-                            <article className="portal-cartao" key={d.id}>
-                              <h3>{d.referencia}</h3>
-                              <p>
-                                {
-                                  {
-                                    documentacao: "Conferência da documentação",
-                                    revisao: "Análise e revisão da equipe",
-                                    aprovada_internamente: "Encaminhamento autorizado internamente",
-                                    recusada_internamente: "Análise interna encerrada",
-                                    cancelada: "Operação cancelada",
-                                  }[d.situacao]
-                                }
-                              </p>
-                              <DocumentosCreditoCliente dossie={d.id} />
-                              {d.instituicoes.map((i) => (
-                                <p key={i.instituicao}>
-                                  {i.instituicao} ·{" "}
-                                  {
-                                    {
-                                      enviada: "Envio registrado",
-                                      pendente: "Pendências na instituição",
-                                      aprovada: "Aprovação externa registrada",
-                                      recusada: "Recusa externa registrada",
-                                      contratada: "Contratação registrada",
-                                      liberada: "Liberação externa registrada",
-                                      cancelada: "Proposta cancelada",
-                                    }[i.situacao]
-                                  }
-                                  {i.validade ? ` · Validade ${dia(i.validade)}` : ""}
-                                </p>
-                              ))}
-                            </article>
-                          ))}
-                        </section>
-                      )}
-                      {!painel.propostas.length && <Vazio>Nenhuma solicitação de crédito registrada.</Vazio>}
-                    </div>
-                  </section>
                 </>
               )}
               {aba === "acesso" && (
@@ -2476,6 +2476,20 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       {/* Barra inferior: só aparece com a sessão aberta (antes do login, a tela mostra só o acesso). */}
       {painel && (
         <nav aria-label="Navegação rápida do App do Cliente" className="portal-nav-mobile">
+          {!ehGama && (
+            <button
+              type="button"
+              onClick={() => {
+                abrirSecao("credito");
+              }}
+              className={`portal-nav-mobile-btn ${aba === "credito" ? "ativo" : ""}`}
+            >
+              <span className="portal-nav-mobile-icone" aria-hidden="true">
+                🏦
+              </span>
+              <span>Simulador</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
