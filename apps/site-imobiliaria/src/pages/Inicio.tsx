@@ -382,6 +382,51 @@ export function Inicio() {
             </Link>
 
             <Link
+              to="/construtora/predios-engenharia"
+              style={{
+                background: "rgba(224, 83, 26, 0.12)",
+                border: "1.5px solid rgba(224, 83, 26, 0.4)",
+                borderRadius: "14px",
+                padding: "20px",
+                textDecoration: "none",
+                color: "#ffffff",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <div
+                  style={{
+                    background: "#E0531A",
+                    width: "40px",
+                    height: "40px",
+                    borderRadius: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    marginBottom: "12px",
+                  }}
+                >
+                  <Building2 size={22} color="#ffffff" />
+                </div>
+                <h3 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px 0", color: "#ffffff" }}>
+                  Engenharia Predial & Torres Verticais
+                </h3>
+                <p style={{ margin: 0, fontSize: "13px", color: "#fed7aa", lineHeight: 1.5 }}>
+                  NBR 12721, Linha de Balanço de lajes, tráfego de elevadores NBR NM 207, Raio-X BIM 4D e fundações
+                  profundas NBR 6122.
+                </p>
+              </div>
+              <strong
+                style={{ fontSize: "13px", color: "#fb923c", display: "inline-flex", alignItems: "center", gap: "4px" }}
+              >
+                Explorar Engenharia Vertical <ArrowUpRight size={14} />
+              </strong>
+            </Link>
+
+            <Link
               to="/plataforma/propostas-orcamentos-erp"
               style={{
                 background: "rgba(255, 255, 255, 0.05)",

@@ -1,4 +1,4 @@
-import { Building2, Calculator, ClipboardList, Gauge, Layers, Printer } from "lucide-react";
+import { Building2, Calculator, ClipboardList, Eye, Gauge, Layers, Printer, ShieldCheck, Truck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { reais } from "../lib/formato";
@@ -104,7 +104,22 @@ export default function PainelEngenhariaPredialGuimaraes() {
   const _ehGuimaraes = ehGuimaraesConstrutora(site);
 
   // Aba ativa
-  const [abaAtiva, setAbaAtiva] = useState<"orcamento" | "linha-balanco" | "trafego-prumadas" | "dossie">("orcamento");
+  const [abaAtiva, setAbaAtiva] = useState<
+    | "orcamento"
+    | "linha-balanco"
+    | "trafego-prumadas"
+    | "bim-torre"
+    | "geotecnia-fundacoes"
+    | "cotacoes-fornecedores"
+    | "dossie"
+  >("orcamento");
+
+  // Estado da visualização BIM 4D e Geotecnia
+  const [pavimentoSelecionado, setPavimentoSelecionado] = useState<number>(8);
+  const [tipoSoloSpt, setTipoSoloSpt] = useState<string>("argila-arenosa-mt");
+  const [diametroEstacaMm, setDiametroEstacaMm] = useState<number>(600);
+  const [fornecedorAcoSelecionado, setFornecedorAcoSelecionado] = useState<string>("gerdau");
+  const [fornecedorConcretoSelecionado, setFornecedorConcretoSelecionado] = useState<string>("polimix");
 
   // Configurações do Edifício
   const [tipologiaId, setTipologiaId] = useState<string>("r16-alto");
@@ -522,6 +537,69 @@ export default function PainelEngenhariaPredialGuimaraes() {
 
         <button
           type="button"
+          onClick={() => setAbaAtiva("bim-torre")}
+          style={{
+            padding: "12px 20px",
+            background: "none",
+            border: "none",
+            borderBottom: abaAtiva === "bim-torre" ? "3px solid #E0531A" : "3px solid transparent",
+            color: abaAtiva === "bim-torre" ? "#E0531A" : "#64748b",
+            fontSize: "14px",
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Eye size={16} /> 4. Raio-X BIM 4D & Lajes por Pavimento
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("geotecnia-fundacoes")}
+          style={{
+            padding: "12px 20px",
+            background: "none",
+            border: "none",
+            borderBottom: abaAtiva === "geotecnia-fundacoes" ? "3px solid #E0531A" : "3px solid transparent",
+            color: abaAtiva === "geotecnia-fundacoes" ? "#E0531A" : "#64748b",
+            fontSize: "14px",
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <ShieldCheck size={16} /> 5. Geotecnia, Fundações & SPT (NBR 6122)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("cotacoes-fornecedores")}
+          style={{
+            padding: "12px 20px",
+            background: "none",
+            border: "none",
+            borderBottom: abaAtiva === "cotacoes-fornecedores" ? "3px solid #E0531A" : "3px solid transparent",
+            color: abaAtiva === "cotacoes-fornecedores" ? "#E0531A" : "#64748b",
+            fontSize: "14px",
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Truck size={16} /> 6. Cotações Multi-Fornecedores MT
+        </button>
+
+        <button
+          type="button"
           onClick={() => setAbaAtiva("dossie")}
           style={{
             padding: "12px 20px",
@@ -538,7 +616,7 @@ export default function PainelEngenhariaPredialGuimaraes() {
             whiteSpace: "nowrap",
           }}
         >
-          <ClipboardList size={16} /> 4. Dossiê Executivo da Torre para Bancos / CEF
+          <ClipboardList size={16} /> 7. Dossiê Executivo da Torre para Bancos / CEF
         </button>
       </div>
 
@@ -1301,6 +1379,1213 @@ export default function PainelEngenhariaPredialGuimaraes() {
                   <span style={{ fontSize: "12px", color: "#64748b" }}>{pru.desc}</span>
                 </div>
               ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA 4: RAIO-X BIM 4D DA TORRE & LAJES POR PAVIMENTO */}
+      {abaAtiva === "bim-torre" && (
+        <div>
+          {/* Header do BIM */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "20px",
+              marginBottom: "20px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "16px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span
+                  style={{
+                    background: "#0284c7",
+                    color: "#ffffff",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: "4px",
+                  }}
+                >
+                  BIM 4D & CONTROLE DE EXECUÇÃO
+                </span>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Avanço Físico-Financeiro por Pavimento · Torre {tipologia.codigo}
+                </span>
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0f172a" }}>
+                Fatiamento Vertical & Diagnóstico de Lajes
+              </h2>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px", alignItems: "center" }}>
+              <div style={{ textAlign: "right", fontSize: "12px" }}>
+                <span style={{ color: "#64748b" }}>Avanço Global da Torre:</span>
+                <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>64,8% Concluído</div>
+              </div>
+              <div
+                style={{
+                  width: "60px",
+                  height: "60px",
+                  borderRadius: "50%",
+                  background: "conic-gradient(#059669 0% 64.8%, #e2e8f0 64.8% 100%)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                <div
+                  style={{
+                    width: "46px",
+                    height: "46px",
+                    borderRadius: "50%",
+                    background: "#ffffff",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                    color: "#0f172a",
+                  }}
+                >
+                  65%
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Grid de 2 colunas: Torre Esquemática + Ficha Técnica do Andar */}
+          <div style={{ display: "grid", gridTemplateColumns: "380px 1fr", gap: "24px", alignItems: "flex-start" }}>
+            {/* Coluna 1: Desenho Esquemático Vertical da Torre */}
+            <div
+              style={{
+                background: "#0b192c",
+                borderRadius: "14px",
+                padding: "20px",
+                color: "#ffffff",
+                boxShadow: "0 4px 15px rgba(0,0,0,0.15)",
+              }}
+            >
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}
+              >
+                <span style={{ fontSize: "13px", fontWeight: 800, color: "#cbd5e1" }}>SELECIONE O PAVIMENTO:</span>
+                <span style={{ fontSize: "11px", color: "#E0531A", fontWeight: 700 }}>
+                  {numPavimentos + numSubsolos + 1} Níveis
+                </span>
+              </div>
+
+              {/* Lista dos Pavimentos Empilhados (Ático até Subsolo) */}
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "4px",
+                  maxHeight: "650px",
+                  overflowY: "auto",
+                  paddingRight: "4px",
+                }}
+              >
+                {/* Ático / Barrilete */}
+                <button
+                  type="button"
+                  onClick={() => setPavimentoSelecionado(numPavimentos + 1)}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border:
+                      pavimentoSelecionado === numPavimentos + 1
+                        ? "2px solid #E0531A"
+                        : "1px solid rgba(255,255,255,0.1)",
+                    background:
+                      pavimentoSelecionado === numPavimentos + 1 ? "rgba(224, 83, 26, 0.25)" : "rgba(255,255,255,0.05)",
+                    color: "#ffffff",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ fontSize: "12px", fontWeight: 700 }}>Ático · Barrilete & Reservatório</span>
+                  <span style={{ fontSize: "10px", background: "#475569", padding: "2px 6px", borderRadius: "4px" }}>
+                    Cota +{((numPavimentos + 1) * 3.1).toFixed(1)}m
+                  </span>
+                </button>
+
+                {/* Cobertura */}
+                <button
+                  type="button"
+                  onClick={() => setPavimentoSelecionado(numPavimentos)}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border:
+                      pavimentoSelecionado === numPavimentos ? "2px solid #E0531A" : "1px solid rgba(255,255,255,0.1)",
+                    background:
+                      pavimentoSelecionado === numPavimentos ? "rgba(224, 83, 26, 0.25)" : "rgba(255,255,255,0.05)",
+                    color: "#ffffff",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ fontSize: "12px", fontWeight: 700 }}>{numPavimentos}º Pav. · Cobertura & Rooftop</span>
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      background: "#f59e0b",
+                      color: "#000",
+                      fontWeight: 700,
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    Alvenaria
+                  </span>
+                </button>
+
+                {/* Pavimentos Tipo (Decrescente) */}
+                {Array.from({ length: Math.max(1, numPavimentos - 2) }, (_, i) => {
+                  const andar = numPavimentos - 1 - i;
+                  const cotaZ = (andar * 3.1).toFixed(1);
+                  const isConcluido = andar <= 6;
+                  const isEmCura = andar === 7 || andar === 8;
+                  const isAlvenaria = andar >= 9 && andar <= 12;
+                  const _isEstrutura = andar > 12;
+
+                  return (
+                    <button
+                      key={andar}
+                      type="button"
+                      onClick={() => setPavimentoSelecionado(andar)}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "7px 10px",
+                        borderRadius: "6px",
+                        border:
+                          pavimentoSelecionado === andar ? "2px solid #E0531A" : "1px solid rgba(255,255,255,0.08)",
+                        background:
+                          pavimentoSelecionado === andar
+                            ? "rgba(224, 83, 26, 0.3)"
+                            : isConcluido
+                              ? "rgba(16, 185, 129, 0.15)"
+                              : isEmCura
+                                ? "rgba(245, 158, 11, 0.15)"
+                                : isAlvenaria
+                                  ? "rgba(2, 132, 199, 0.15)"
+                                  : "rgba(255,255,255,0.04)",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        textAlign: "left",
+                        transition: "all 0.15s ease",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                        <span
+                          style={{
+                            width: "8px",
+                            height: "8px",
+                            borderRadius: "50%",
+                            background: isConcluido
+                              ? "#10b981"
+                              : isEmCura
+                                ? "#f59e0b"
+                                : isAlvenaria
+                                  ? "#0284c7"
+                                  : "#cbd5e1",
+                          }}
+                        />
+                        <span style={{ fontSize: "12px", fontWeight: 600 }}>{andar}º Pavimento Tipo</span>
+                      </div>
+                      <span style={{ fontSize: "10px", color: "#94a3b8" }}>+{cotaZ}m</span>
+                    </button>
+                  );
+                })}
+
+                {/* Térreo / Acesso */}
+                <button
+                  type="button"
+                  onClick={() => setPavimentoSelecionado(0)}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    padding: "8px 12px",
+                    borderRadius: "6px",
+                    border: pavimentoSelecionado === 0 ? "2px solid #E0531A" : "1px solid rgba(255,255,255,0.1)",
+                    background: pavimentoSelecionado === 0 ? "rgba(224, 83, 26, 0.25)" : "rgba(16, 185, 129, 0.2)",
+                    color: "#ffffff",
+                    cursor: "pointer",
+                    textAlign: "left",
+                  }}
+                >
+                  <span style={{ fontSize: "12px", fontWeight: 700 }}>Térreo · Hall Nobre & Portaria</span>
+                  <span
+                    style={{
+                      fontSize: "10px",
+                      background: "#10b981",
+                      color: "#fff",
+                      fontWeight: 700,
+                      padding: "2px 6px",
+                      borderRadius: "4px",
+                    }}
+                  >
+                    Concluído
+                  </span>
+                </button>
+
+                {/* Subsolos de Garagem */}
+                {Array.from({ length: numSubsolos }, (_, idx) => {
+                  const s = -(idx + 1);
+                  return (
+                    <button
+                      key={s}
+                      type="button"
+                      onClick={() => setPavimentoSelecionado(s)}
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        padding: "8px 12px",
+                        borderRadius: "6px",
+                        border: pavimentoSelecionado === s ? "2px solid #0284c7" : "1px solid rgba(255,255,255,0.1)",
+                        background: pavimentoSelecionado === s ? "rgba(2, 132, 199, 0.25)" : "rgba(16, 185, 129, 0.15)",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        textAlign: "left",
+                      }}
+                    >
+                      <span style={{ fontSize: "12px", fontWeight: 700 }}>Subsolo {Math.abs(s)} · Estacionamento</span>
+                      <span style={{ fontSize: "10px", color: "#94a3b8" }}>-{(Math.abs(s) * 2.8).toFixed(1)}m</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Legenda de Cores */}
+              <div
+                style={{
+                  marginTop: "16px",
+                  paddingTop: "12px",
+                  borderTop: "1px solid rgba(255,255,255,0.15)",
+                  display: "flex",
+                  flexWrap: "wrap",
+                  gap: "10px",
+                  fontSize: "11px",
+                }}
+              >
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#10b981" }} />{" "}
+                  Acabamentos
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#0284c7" }} /> Alvenaria
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#f59e0b" }} /> Cura
+                  Térmica
+                </span>
+                <span style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                  <span style={{ width: "8px", height: "8px", borderRadius: "50%", background: "#cbd5e1" }} /> Armação /
+                  Fôrma
+                </span>
+              </div>
+            </div>
+
+            {/* Coluna 2: Ficha Técnica do Andar Selecionado */}
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "14px",
+                padding: "24px",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "flex-start",
+                  marginBottom: "18px",
+                }}
+              >
+                <div>
+                  <span style={{ fontSize: "12px", fontWeight: 700, color: "#E0531A", textTransform: "uppercase" }}>
+                    Inspeção do Nível
+                  </span>
+                  <h3 style={{ margin: "2px 0 0 0", fontSize: "22px", fontWeight: 800, color: "#0f172a" }}>
+                    {pavimentoSelecionado > numPavimentos
+                      ? "Ático & Barrilete Técnico"
+                      : pavimentoSelecionado === numPavimentos
+                        ? `${numPavimentos}º Pavimento · Cobertura Rooftop`
+                        : pavimentoSelecionado === 0
+                          ? "Térreo Nobre"
+                          : pavimentoSelecionado < 0
+                            ? `Subsolo ${Math.abs(pavimentoSelecionado)} de Garagens`
+                            : `${pavimentoSelecionado}º Pavimento Tipo`}
+                  </h3>
+                </div>
+
+                <span
+                  style={{
+                    background: "#ecfdf5",
+                    color: "#059669",
+                    border: "1px solid #a7f3d0",
+                    padding: "4px 12px",
+                    borderRadius: "6px",
+                    fontSize: "12px",
+                    fontWeight: 800,
+                  }}
+                >
+                  Cota Z:{" "}
+                  {pavimentoSelecionado >= 0
+                    ? `+${(pavimentoSelecionado * 3.1).toFixed(2)}m`
+                    : `-${(Math.abs(pavimentoSelecionado) * 2.8).toFixed(2)}m`}
+                </span>
+              </div>
+
+              {/* Indicadores do Andar */}
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                  gap: "12px",
+                  marginBottom: "20px",
+                }}
+              >
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Área Construída:</span>
+                  <div style={{ fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>{areaPavimento} m²</div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Concreto da Laje:</span>
+                  <div style={{ fontSize: "16px", fontWeight: 800, color: "#0284c7" }}>
+                    {(areaPavimento * tipologia.taxaConcretoM3M2).toFixed(1)} m³ (C-35)
+                  </div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Aço Estrutural:</span>
+                  <div style={{ fontSize: "16px", fontWeight: 800, color: "#E0531A" }}>
+                    {Math.round(areaPavimento * tipologia.taxaConcretoM3M2 * tipologia.taxaAcoKgM3).toLocaleString(
+                      "pt-BR",
+                    )}{" "}
+                    kg
+                  </div>
+                </div>
+                <div
+                  style={{ background: "#f8fafc", padding: "12px", borderRadius: "8px", border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: "11px", color: "#64748b" }}>Pé-Direito Livre:</span>
+                  <div style={{ fontSize: "16px", fontWeight: 800, color: "#059669" }}>2,85 metros</div>
+                </div>
+              </div>
+
+              {/* Curva de Cura do Concreto e Resistência NBR 6118 / NBR 14931 */}
+              <div
+                style={{
+                  background: "#fff7ed",
+                  border: "1px solid #fed7aa",
+                  borderRadius: "10px",
+                  padding: "16px",
+                  marginBottom: "20px",
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: "10px",
+                  }}
+                >
+                  <span style={{ fontSize: "13px", fontWeight: 800, color: "#9a3412" }}>
+                    Controle Tecnológico de Cura Térmica (NBR 6118 / NBR 14931)
+                  </span>
+                  <span style={{ fontSize: "11px", fontWeight: 700, color: "#ea580c" }}>fck Projeto = 35,0 MPa</span>
+                </div>
+
+                <div
+                  style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: "8px", textAlign: "center" }}
+                >
+                  <div
+                    style={{ background: "#ffffff", padding: "10px", borderRadius: "6px", border: "1px solid #fed7aa" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>3 DIAS (53%)</span>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>18,6 MPa</div>
+                    <span style={{ fontSize: "10px", color: "#059669", fontWeight: 700 }}>Desforma Lateral OK</span>
+                  </div>
+                  <div
+                    style={{ background: "#ffffff", padding: "10px", borderRadius: "6px", border: "1px solid #fed7aa" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>7 DIAS (75%)</span>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>26,3 MPa</div>
+                    <span style={{ fontSize: "10px", color: "#059669", fontWeight: 700 }}>Pontaletes 50%</span>
+                  </div>
+                  <div
+                    style={{ background: "#ffffff", padding: "10px", borderRadius: "6px", border: "1px solid #fed7aa" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>14 DIAS (91%)</span>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>31,9 MPa</div>
+                    <span style={{ fontSize: "10px", color: "#0284c7", fontWeight: 700 }}>Desforma Laje</span>
+                  </div>
+                  <div
+                    style={{ background: "#ffffff", padding: "10px", borderRadius: "6px", border: "1px solid #fed7aa" }}
+                  >
+                    <span style={{ fontSize: "10px", color: "#64748b" }}>28 DIAS (100%)</span>
+                    <div style={{ fontSize: "15px", fontWeight: 800, color: "#059669" }}>36,4 MPa</div>
+                    <span style={{ fontSize: "10px", color: "#059669", fontWeight: 800 }}>Carga Plena</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Status de Avanço dos Subsistemas do Andar */}
+              <h4 style={{ margin: "0 0 10px 0", fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>
+                Progresso Executivo do Pavimento Selecionado:
+              </h4>
+
+              <div style={{ display: "flex", flexDirection: "column", gap: "10px", marginBottom: "20px" }}>
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      marginBottom: "4px",
+                    }}
+                  >
+                    <span>Estrutura de Concreto Armado (Fôrma, Armação & Laje):</span>
+                    <span style={{ color: "#059669" }}>100% Concluído</span>
+                  </div>
+                  <div style={{ height: "8px", background: "#e2e8f0", borderRadius: "4px", overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: "100%", background: "#059669" }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      marginBottom: "4px",
+                    }}
+                  >
+                    <span>Alvenaria de Vedação & Vergas/Contravergas:</span>
+                    <span style={{ color: "#0284c7" }}>85% Executado</span>
+                  </div>
+                  <div style={{ height: "8px", background: "#e2e8f0", borderRadius: "4px", overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: "85%", background: "#0284c7" }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      marginBottom: "4px",
+                    }}
+                  >
+                    <span>Instalações Elétricas, Cabeamento & Prumadas PPR:</span>
+                    <span style={{ color: "#f59e0b" }}>60% Em Andamento</span>
+                  </div>
+                  <div style={{ height: "8px", background: "#e2e8f0", borderRadius: "4px", overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: "60%", background: "#f59e0b" }} />
+                  </div>
+                </div>
+
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      marginBottom: "4px",
+                    }}
+                  >
+                    <span>Revestimentos Cerâmicos & Porcelanatos:</span>
+                    <span style={{ color: "#64748b" }}>25% Inicial</span>
+                  </div>
+                  <div style={{ height: "8px", background: "#e2e8f0", borderRadius: "4px", overflow: "hidden" }}>
+                    <div style={{ height: "100%", width: "25%", background: "#64748b" }} />
+                  </div>
+                </div>
+              </div>
+
+              {/* Unidades Autônomas do Andar Tipo */}
+              {pavimentoSelecionado > 0 && pavimentoSelecionado <= numPavimentos && (
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <h4 style={{ margin: 0, fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
+                      Unidades Autônomas do Andar ({unidadesPorAndar} Apartamentos):
+                    </h4>
+                    <span style={{ fontSize: "11px", color: "#64748b" }}>Plantas Modulares Guimarães</span>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                    {Array.from({ length: unidadesPorAndar }, (_, uIdx) => {
+                      const numUnidade = `${pavimentoSelecionado}0${uIdx + 1}`;
+                      const kits = [
+                        "Kit Diamante (Porcelanato 120x120)",
+                        "Kit Ouro (Porcelanato 90x90)",
+                        "Kit Platina (Automação Completa)",
+                        "Padrão Construtora",
+                      ];
+                      const statusComercial =
+                        uIdx === 0
+                          ? "Vendido · Contrato CEF"
+                          : uIdx === 1
+                            ? "Vendido · Financiamento Próprio"
+                            : uIdx === 2
+                              ? "Reservado"
+                              : "Disponível para Venda";
+
+                      return (
+                        <div
+                          key={numUnidade}
+                          style={{
+                            border: "1px solid #e2e8f0",
+                            borderRadius: "8px",
+                            padding: "10px",
+                            background: uIdx < 2 ? "#f8fafc" : "#ffffff",
+                          }}
+                        >
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <strong style={{ fontSize: "13px", color: "#0f172a" }}>Apto {numUnidade}</strong>
+                            <span
+                              style={{
+                                fontSize: "10px",
+                                fontWeight: 700,
+                                color: uIdx < 2 ? "#059669" : uIdx === 2 ? "#d97706" : "#2563eb",
+                              }}
+                            >
+                              {statusComercial}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: "11px", color: "#64748b", marginTop: "4px" }}>
+                            Área: {Math.round((areaPavimento * 0.82) / unidadesPorAndar)} m² privativos
+                          </div>
+                          <div style={{ fontSize: "10px", color: "#E0531A", fontWeight: 600, marginTop: "2px" }}>
+                            {kits[uIdx % kits.length]}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA 5: GEOTECNIA, FUNDAÇÕES PROFUNDAS & SPT NBR 6122 */}
+      {abaAtiva === "geotecnia-fundacoes" && (
+        <div>
+          {/* Header da Geotecnia */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "20px",
+              marginBottom: "20px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "16px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span
+                  style={{
+                    background: "#059669",
+                    color: "#ffffff",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: "4px",
+                  }}
+                >
+                  ABNT NBR 6122:2019
+                </span>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Projeto e Execução de Fundações Profundas · Ensaio SPT e Prova de Carga
+                </span>
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0f172a" }}>
+                Dimensionamento Geotécnico da Torre
+              </h2>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px" }}>
+              <select
+                value={tipoSoloSpt}
+                onChange={(e) => setTipoSoloSpt(e.target.value)}
+                style={{
+                  padding: "8px 12px",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  fontSize: "13px",
+                  fontWeight: 600,
+                }}
+              >
+                <option value="argila-arenosa-mt">Solo Tangará da Serra (Latossolo Vermelho / Argila Siltosa)</option>
+                <option value="baixada-cuiabana">Solo Cuiabá / Várzea Grande (Aluvião & Silte Argiloso)</option>
+                <option value="arenito-rondonopolis">Solo Rondonópolis (Arenito & Areia Fina Compacta)</option>
+              </select>
+            </div>
+          </div>
+
+          {/* Grid de 3 colunas para Geotecnia */}
+          <div style={{ display: "grid", gridTemplateColumns: "1.2fr 1fr", gap: "24px" }}>
+            {/* Coluna 1: Perfil Estratigráfico do Solo e Sondagem SPT */}
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "14px",
+                padding: "24px",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <h3 style={{ margin: "0 0 12px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                Perfil Estratigráfico de Sondagem à Percussão (SPT - 24 Metros)
+              </h3>
+              <p style={{ margin: "0 0 16px 0", fontSize: "12px", color: "#64748b", lineHeight: 1.5 }}>
+                Ensaio SPT conforme NBR 6484 realizado na área de projeção da torre. As cotas de apoio das estacas são
+                determinadas pelo índice N-SPT e pela resistência de ponta e atrito lateral.
+              </p>
+
+              {/* Tabela / Diagrama Estratigráfico */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                {[
+                  {
+                    prof: "0,0 a 2,5m",
+                    solo: "Argila siltosa avermelhada plástica mole",
+                    nspt: 4,
+                    cor: "#fca5a5",
+                    adm: "0,8 kgf/cm²",
+                  },
+                  {
+                    prof: "2,5 a 6,0m",
+                    solo: "Silte argiloso amarelo de média consistência",
+                    nspt: 9,
+                    cor: "#fde047",
+                    adm: "1,5 kgf/cm²",
+                  },
+                  {
+                    prof: "6,0 a 11,5m",
+                    solo: "Areia fina a média siltosa medianamente compacta",
+                    nspt: 18,
+                    cor: "#93c5fd",
+                    adm: "2,8 kgf/cm²",
+                  },
+                  {
+                    prof: "11,5 a 17,0m",
+                    solo: "Silte arenoso compacto (Cota de Assentamento das Estacas)",
+                    nspt: 32,
+                    cor: "#86efac",
+                    adm: "4,6 kgf/cm²",
+                  },
+                  {
+                    prof: "17,0 a 24,0m",
+                    solo: "Camada de rocha alterada / impenetrável ao SPT",
+                    nspt: 50,
+                    cor: "#cbd5e1",
+                    adm: "> 8,0 kgf/cm²",
+                  },
+                ].map((camada, idx) => (
+                  <div
+                    key={idx}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "8px",
+                      padding: "10px 14px",
+                      background: "#f8fafc",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                      <span
+                        style={{
+                          width: "12px",
+                          height: "12px",
+                          borderRadius: "3px",
+                          background: camada.cor,
+                          display: "inline-block",
+                        }}
+                      />
+                      <div>
+                        <strong style={{ fontSize: "13px", color: "#0f172a" }}>{camada.prof}</strong>
+                        <div style={{ fontSize: "11px", color: "#64748b" }}>{camada.solo}</div>
+                      </div>
+                    </div>
+
+                    <div style={{ textAlign: "right" }}>
+                      <span
+                        style={{
+                          background: camada.nspt >= 30 ? "#dcfce7" : camada.nspt >= 15 ? "#dbeafe" : "#fee2e2",
+                          color: camada.nspt >= 30 ? "#166534" : camada.nspt >= 15 ? "#1e40af" : "#991b1b",
+                          fontWeight: 800,
+                          fontSize: "12px",
+                          padding: "2px 8px",
+                          borderRadius: "4px",
+                        }}
+                      >
+                        N-SPT = {camada.nspt}
+                      </span>
+                      <div style={{ fontSize: "10px", color: "#64748b", marginTop: "2px" }}>σ adm: {camada.adm}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Coluna 2: Dimensionamento de Estacas e Blocos de Coroamento */}
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "14px",
+                padding: "24px",
+                boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              }}
+            >
+              <h3 style={{ margin: "0 0 16px 0", fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                Dimensionamento de Estacas Hélice Contínua
+              </h3>
+
+              {/* Seletor de Diâmetro da Estaca */}
+              <div style={{ marginBottom: "16px" }}>
+                <label
+                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#64748b", marginBottom: "6px" }}
+                >
+                  Diâmetro Nominal da Estaca (NBR 6122):
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
+                  <button
+                    type="button"
+                    onClick={() => setDiametroEstacaMm(500)}
+                    style={{
+                      padding: "8px",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      border: diametroEstacaMm === 500 ? "2px solid #059669" : "1px solid #cbd5e1",
+                      background: diametroEstacaMm === 500 ? "#ecfdf5" : "#f8fafc",
+                      color: diametroEstacaMm === 500 ? "#059669" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Φ 500 mm (Carga: 95 tf)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDiametroEstacaMm(600)}
+                    style={{
+                      padding: "8px",
+                      borderRadius: "6px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      border: diametroEstacaMm === 600 ? "2px solid #059669" : "1px solid #cbd5e1",
+                      background: diametroEstacaMm === 600 ? "#ecfdf5" : "#f8fafc",
+                      color: diametroEstacaMm === 600 ? "#059669" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Φ 600 mm (Carga: 135 tf)
+                  </button>
+                </div>
+              </div>
+
+              {/* Cálculos Geotécnicos Derivados */}
+              {(() => {
+                const cargaTotalTorreTf = areas.areaConstruidaTotal * 1.25; // ~1.25 tf/m² (G+Q)
+                const capacidadePorEstacaTf = diametroEstacaMm === 500 ? 95 : 135;
+                const totalEstacasNecessarias = Math.ceil(cargaTotalTorreTf / capacidadePorEstacaTf);
+                const profMediaEstacas = 16.0; // metros
+                const volumePorEstacaM3 = Math.PI * (diametroEstacaMm / 2000) ** 2 * profMediaEstacas;
+                const volumeTotalConcretoEstacas = totalEstacasNecessarias * volumePorEstacaM3;
+                const volumeBlocosCoroamento = volumeTotalConcretoEstacas * 0.75;
+
+                return (
+                  <div>
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "10px",
+                        padding: "16px",
+                        marginBottom: "16px",
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span style={{ fontSize: "12px", color: "#166534" }}>Carga Total da Torre (G + Q):</span>
+                        <strong style={{ fontSize: "14px", color: "#166534" }}>
+                          {Math.round(cargaTotalTorreTf).toLocaleString("pt-BR")} toneladas-força (tf)
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span style={{ fontSize: "12px", color: "#166534" }}>
+                          Estacas Hélice Contínua (Φ {diametroEstacaMm}mm):
+                        </span>
+                        <strong style={{ fontSize: "15px", color: "#059669" }}>
+                          {totalEstacasNecessarias} estacas (Prof. {profMediaEstacas}m)
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
+                        <span style={{ fontSize: "12px", color: "#166534" }}>Concreto C-35 para Estacas:</span>
+                        <strong style={{ fontSize: "13px", color: "#166534" }}>
+                          {volumeTotalConcretoEstacas.toFixed(1)} m³ usinado
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ fontSize: "12px", color: "#166534" }}>Volume Blocos de Coroamento:</span>
+                        <strong style={{ fontSize: "13px", color: "#166534" }}>
+                          {volumeBlocosCoroamento.toFixed(1)} m³ (Armadura:{" "}
+                          {Math.round(volumeBlocosCoroamento * 110).toLocaleString("pt-BR")} kg)
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Contenção de Subsolo */}
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: "10px",
+                        padding: "14px",
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: "12px",
+                          fontWeight: 800,
+                          color: "#0f172a",
+                          display: "block",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        Contenção Perimétrica dos Subsolos ({numSubsolos} Subsolo{numSubsolos > 1 ? "s" : ""}):
+                      </span>
+                      <p style={{ margin: 0, fontSize: "11px", color: "#64748b", lineHeight: 1.4 }}>
+                        {numSubsolos === 0
+                          ? "Edifício sem subsolos. Não requer contenções profundas perimétricas."
+                          : "Parede diafragma contínua com tirantes protendidos monobarra ancorados no maciço. Monitoramento por inclinômetros e piezômetros conforme NBR 11682."}
+                      </p>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ABA 6: COTAÇÕES MULTI-FORNECEDORES MT */}
+      {abaAtiva === "cotacoes-fornecedores" && (
+        <div>
+          {/* Header de Cotações */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: "12px",
+              padding: "20px",
+              marginBottom: "20px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: "16px",
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "4px" }}>
+                <span
+                  style={{
+                    background: "#ea580c",
+                    color: "#ffffff",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "2px 8px",
+                    borderRadius: "4px",
+                  }}
+                >
+                  SUPRIMENTOS & COMPRAS CENTRAIS MT
+                </span>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>
+                  Comparativo de Distribuidores Regionais de Mato Grosso
+                </span>
+              </div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0f172a" }}>
+                Matriz Comparativa de Fornecedores da Torre
+              </h2>
+            </div>
+
+            <div style={{ display: "flex", gap: "10px" }}>
+              <span
+                style={{
+                  background: "#ecfdf5",
+                  color: "#059669",
+                  border: "1px solid #a7f3d0",
+                  padding: "6px 12px",
+                  borderRadius: "6px",
+                  fontSize: "13px",
+                  fontWeight: 800,
+                }}
+              >
+                Economia Negociada (BOM): R$ 845.000,00 (-9,4%)
+              </span>
+            </div>
+          </div>
+
+          {/* Tabelas de Fornecedores por Insumo Crítico */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+            {/* 1. Aço CA-50 Cortado e Dobrado */}
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "20px" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}
+              >
+                <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                  1. Aço Estrutural CA-50 / CA-60 Cortado e Dobrado ({Math.round(areas.pesoAcoTon)} toneladas)
+                </h3>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>Cotações em Cuiabá / MT</span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+                {[
+                  {
+                    id: "gerdau",
+                    nome: "Gerdau Comercial Aços MT",
+                    precoKg: "R$ 7,85 / kg",
+                    frete: "CIF Obra Tangará",
+                    prazo: "5 dias úteis",
+                    sel: true,
+                  },
+                  {
+                    id: "arcelor",
+                    nome: "ArcelorMittal Distribuição MT",
+                    precoKg: "R$ 7,98 / kg",
+                    frete: "CIF Obra Tangará",
+                    prazo: "7 dias úteis",
+                    sel: false,
+                  },
+                  {
+                    id: "sinobras",
+                    nome: "Sinobras Aços do Norte",
+                    precoKg: "R$ 8,15 / kg",
+                    frete: "FOB Várzea Grande",
+                    prazo: "10 dias úteis",
+                    sel: false,
+                  },
+                ].map((f) => (
+                  <div
+                    key={f.id}
+                    onClick={() => setFornecedorAcoSelecionado(f.id)}
+                    style={{
+                      border: fornecedorAcoSelecionado === f.id ? "2px solid #E0531A" : "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      padding: "14px",
+                      background: fornecedorAcoSelecionado === f.id ? "#fff7ed" : "#f8fafc",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "13px", color: "#0f172a" }}>{f.nome}</strong>
+                      {fornecedorAcoSelecionado === f.id && (
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            background: "#E0531A",
+                            color: "#fff",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            fontWeight: 700,
+                          }}
+                        >
+                          SELECIONADO
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: "18px", fontWeight: 800, color: "#E0531A", margin: "6px 0" }}>
+                      {f.precoKg}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                      Frete: {f.frete} · Prazo: {f.prazo}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 2. Concreto Usinado C-35 Bombeado */}
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "20px" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}
+              >
+                <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                  2. Concreto Usinado C-35 Brita 1 c/ Aditivo Plastificante ({Math.round(areas.volumeConcretoM3)} m³)
+                </h3>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>Usinas com central em Tangará e Cuiabá</span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+                {[
+                  {
+                    id: "polimix",
+                    nome: "Polimix Concreto Usinado",
+                    precoM3: "R$ 442,00 / m³",
+                    bomba: "Inclusa (Lança 36m)",
+                    ensaio: "CPs em usina",
+                    sel: true,
+                  },
+                  {
+                    id: "supermix",
+                    nome: "Supermix Concreto MT",
+                    precoM3: "R$ 458,00 / m³",
+                    bomba: "Inclusa (Lança 32m)",
+                    ensaio: "CPs em usina",
+                    sel: false,
+                  },
+                  {
+                    id: "concremax",
+                    nome: "Concremax Concreto do Cerrado",
+                    precoM3: "R$ 449,00 / m³",
+                    bomba: "R$ 25/m³ adicional",
+                    ensaio: "CPs em usina",
+                    sel: false,
+                  },
+                ].map((f) => (
+                  <div
+                    key={f.id}
+                    onClick={() => setFornecedorConcretoSelecionado(f.id)}
+                    style={{
+                      border: fornecedorConcretoSelecionado === f.id ? "2px solid #059669" : "1px solid #cbd5e1",
+                      borderRadius: "8px",
+                      padding: "14px",
+                      background: fornecedorConcretoSelecionado === f.id ? "#ecfdf5" : "#f8fafc",
+                      cursor: "pointer",
+                    }}
+                  >
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <strong style={{ fontSize: "13px", color: "#0f172a" }}>{f.nome}</strong>
+                      {fornecedorConcretoSelecionado === f.id && (
+                        <span
+                          style={{
+                            fontSize: "10px",
+                            background: "#059669",
+                            color: "#fff",
+                            padding: "1px 6px",
+                            borderRadius: "4px",
+                            fontWeight: 700,
+                          }}
+                        >
+                          SELECIONADO
+                        </span>
+                      )}
+                    </div>
+                    <div style={{ fontSize: "18px", fontWeight: 800, color: "#059669", margin: "6px 0" }}>
+                      {f.precoM3}
+                    </div>
+                    <div style={{ fontSize: "11px", color: "#64748b" }}>
+                      Bomba: {f.bomba} · {f.ensaio}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* 3. Elevadores de Passageiros Alta Performance */}
+            <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "12px", padding: "20px" }}>
+              <div
+                style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}
+              >
+                <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 800, color: "#0f172a" }}>
+                  3. Elevadores de Alta Performance ({numElevadores} Cabines · {numPavimentos} Paradas · 1,75 m/s)
+                </h3>
+                <span style={{ fontSize: "12px", color: "#64748b" }}>Norma ABNT NBR NM 207</span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: "12px" }}>
+                <div
+                  style={{ border: "2px solid #2563eb", borderRadius: "8px", padding: "14px", background: "#eff6ff" }}
+                >
+                  <strong style={{ fontSize: "13px", color: "#0f172a" }}>Otis Gen2 Comfort</strong>
+                  <div style={{ fontSize: "18px", fontWeight: 800, color: "#2563eb", margin: "6px 0" }}>
+                    R$ 238.000 / unid.
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#64748b" }}>
+                    Cintas de aço planas · Drive regenerativo · Garantia 3 anos
+                  </div>
+                </div>
+
+                <div
+                  style={{ border: "1px solid #cbd5e1", borderRadius: "8px", padding: "14px", background: "#f8fafc" }}
+                >
+                  <strong style={{ fontSize: "13px", color: "#0f172a" }}>Atlas Schindler 3300</strong>
+                  <div style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "6px 0" }}>
+                    R$ 246.000 / unid.
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#64748b" }}>
+                    Sem casa de máquinas · Portas telescópicas inox escovado
+                  </div>
+                </div>
+
+                <div
+                  style={{ border: "1px solid #cbd5e1", borderRadius: "8px", padding: "14px", background: "#f8fafc" }}
+                >
+                  <strong style={{ fontSize: "13px", color: "#0f172a" }}>TK Elevator (Thyssenkrupp) Synergy</strong>
+                  <div style={{ fontSize: "18px", fontWeight: 800, color: "#0f172a", margin: "6px 0" }}>
+                    R$ 252.000 / unid.
+                  </div>
+                  <div style={{ fontSize: "11px", color: "#64748b" }}>
+                    Quadro eletrônico inteligente · Cabine panorâmica opcional
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
