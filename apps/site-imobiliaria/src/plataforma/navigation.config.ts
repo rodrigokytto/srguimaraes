@@ -873,6 +873,18 @@ export const NAV_SECTIONS: NavSection[] = [
   // Construtora › Obras
   { label: "Obras", icon: HardHat, path: "/construtora", permissao: "construtora.ler" },
   {
+    label: "Engenharia Predial & Torres Verticais",
+    icon: Building2,
+    path: "/construtora/predios-engenharia",
+    permissao: "construtora.ler",
+    outrosCaminhos: [
+      "/predios",
+      "/construcao-vertical",
+      "/engenharia-predial",
+      "/plataforma/construtora/predios-engenharia",
+    ],
+  },
+  {
     label: "Sincronização & Canteiro Ultra",
     icon: Network,
     path: "/construtora/sincronizacao-ultra",
@@ -1352,7 +1364,9 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: HardHat,
     sections: [
       "Obras",
+      "Engenharia Predial & Torres Verticais",
       "Lista de Materiais (BOM)",
+      "Cadastro de Materiais (IA & Lote)",
       "Cotação Multi-Locais (34 Redes)",
       "Sincronização & Canteiro Ultra",
       "Cronograma & SINAPI-MT",

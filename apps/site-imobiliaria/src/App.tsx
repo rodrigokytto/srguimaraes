@@ -119,6 +119,7 @@ const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEnge
 const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
 const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
 const PainelCadastroMateriaisGuimaraes = lazy(() => import("./plataforma/PainelCadastroMateriaisGuimaraes"));
+const PainelEngenhariaPredialGuimaraes = lazy(() => import("./plataforma/PainelEngenhariaPredialGuimaraes"));
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
@@ -383,6 +384,19 @@ export function App() {
         element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />}
       />
       <Route path="/materiais" element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />} />
+      <Route
+        path="/construtora/predios-engenharia"
+        element={<Navigate to="/plataforma/construtora/predios-engenharia" replace />}
+      />
+      <Route path="/predios" element={<Navigate to="/plataforma/construtora/predios-engenharia" replace />} />
+      <Route
+        path="/construcao-vertical"
+        element={<Navigate to="/plataforma/construtora/predios-engenharia" replace />}
+      />
+      <Route
+        path="/engenharia-predial"
+        element={<Navigate to="/plataforma/construtora/predios-engenharia" replace />}
+      />
       <Route path="/simulador" element={<Navigate to="/simulador-obra" replace />} />
       <Route path="/mercado-regiao" element={<Navigate to="/plataforma/mercado-regiao" replace />} />
       <Route path="/mercado-diario" element={<Navigate to="/plataforma/mercado" replace />} />
@@ -856,6 +870,14 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <PainelCadastroMateriaisGuimaraes />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/predios-engenharia"
+          element={
+            <Suspense fallback={espera}>
+              <PainelEngenhariaPredialGuimaraes />
             </Suspense>
           }
         />

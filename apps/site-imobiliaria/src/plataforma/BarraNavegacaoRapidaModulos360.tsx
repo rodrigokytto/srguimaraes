@@ -25,6 +25,17 @@ import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 
 export const MODULOS_ESTRATEGICOS_GUIMARAES = [
   {
+    slug: "/plataforma/construtora/predios-engenharia",
+    curto: "Engenharia Predial & Torres Verticais",
+    area: "Construção Vertical",
+    descricao:
+      "Orçamentador NBR 12721 / CUB-MT, Linha de Balanço de lajes, tráfego de elevadores NBR NM 207 e dossiê timbrado da torre.",
+    cor: "#0f172a",
+    bg: "#f8fafc",
+    borda: "#cbd5e1",
+    icone: Building2,
+  },
+  {
     slug: "/construtora/ia-hub",
     curto: "Hub de IA & Copiloto Engenharia",
     area: "Inteligência Artificial",
@@ -40,7 +51,7 @@ export const MODULOS_ESTRATEGICOS_GUIMARAES = [
     curto: "Orçamentos, CPUs & Curva S",
     area: "Engenharia & Custos",
     descricao:
-      "Elaboração de orçamentos com 24 CPUs analíticas, 7.549 insumos SINAPI-MT, BDI canônico e Curva S dinâmica.",
+      "Elaboração de orçamentos com 24 CPUs analíticas, 7.675 insumos SINAPI-MT, BDI canônico e Curva S dinâmica.",
     cor: "#E0531A",
     bg: "#fff7ed",
     borda: "#fed7aa",
@@ -51,7 +62,7 @@ export const MODULOS_ESTRATEGICOS_GUIMARAES = [
     curto: "Cadastro de Materiais (IA & Lote)",
     area: "Suprimentos & Cadastro",
     descricao:
-      "Cadastro assistido por IA, importação em lote CSV/Excel, 7.602 insumos SINAPI-MT e enquadramento fiscal SEFAZ-MT completo.",
+      "Cadastro assistido por IA, importação em lote CSV/Excel, 7.675 insumos SINAPI-MT e enquadramento fiscal SEFAZ-MT completo.",
     cor: "#ea580c",
     bg: "#fff7ed",
     borda: "#fed7aa",
