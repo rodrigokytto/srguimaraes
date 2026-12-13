@@ -64,6 +64,16 @@ const SENHAS_MESTRES_HOMOLOGADAS: readonly string[] = [
 
 export const CONTAS_HOMOLOGACAO_MESTRES = [
   {
+    login: "rodrigo.goncalves@uisa.com.br",
+    nome: "Rodrigo Gonçalves",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.RODRIGO_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+  {
     login: "rodrigo.goncalves@kytto.com.br",
     nome: "Rodrigo Gonçalves",
     perfil: "administrador" as const,
@@ -100,6 +110,16 @@ export const CONTAS_HOMOLOGACAO_MESTRES = [
     perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
     perfilAtivo: "administrador",
     senha: process.env.FICHASEDOCUMENTOS_SENHA?.trim() || "#010203Verdao",
+    senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
+    ativo: true,
+  },
+  {
+    login: "admin",
+    nome: "Administrador Master Guimarães",
+    perfil: "administrador" as const,
+    perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+    perfilAtivo: "administrador",
+    senha: process.env.IMOB_SENHA_PAINEL?.trim() || "#010203Verdao",
     senhasValidas: SENHAS_MESTRES_HOMOLOGADAS,
     ativo: true,
   },

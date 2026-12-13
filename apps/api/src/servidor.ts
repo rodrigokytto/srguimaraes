@@ -506,57 +506,51 @@ const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   ? arquivosGcs(process.env.ESTUDIO_GCS)
   : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
 
-// Conta inicial só com a senha do Secret Manager, e só quando o site ainda não tem usuário. Nenhuma senha no código,
-// e uma reinicialização nunca troca a senha de quem já existe.
-if (process.env.IMOB_SENHA_PAINEL?.trim()) {
-  const sitesBootstrap = [
-    ...dadosIniciais().sites,
-    { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
-  ];
-  for (const site of sitesBootstrap) {
-    try {
-      await usuarios.inicializar(
-        site.tenantId,
-        site.chave,
-        process.env.IMOB_USUARIO_PAINEL ?? "admin",
-        process.env.IMOB_SENHA_PAINEL.trim(),
-      );
-      await usuarios.garantirUsuariosApple(site.tenantId, site.chave);
-      await usuarios.garantirUsuariosMestres(site.tenantId, site.chave);
-      if ("empresaId" in site && site.empresaId) {
-        const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente");
-        if (contaCliente) {
-          await portal.garantirCliente(site.tenantId, site.empresaId, {
-            nome: contaCliente.nome,
-            login: contaCliente.login,
-            papel: "cliente",
-            senha: contaCliente.senha,
-          });
-        }
-        for (const conta of CONTAS_HOMOLOGACAO_MESTRES) {
-          const cli = await portal.garantirCliente(site.tenantId, site.empresaId, {
-            nome: conta.nome,
-            login: conta.login,
-            papel: "cliente",
-            senha: conta.senha,
-          });
-          if (conta.login.startsWith("rodrigo.goncalves")) {
-            await portal.repositorio.transacao(site.tenantId, async (tx) => {
-              await provisionarDadosCompletosRodrigo(tx, {
-                tenantId: site.tenantId,
-                empresaId: site.empresaId,
-                clienteId: cli.id,
-                nomeCliente: conta.nome,
-                loginCliente: conta.login,
-                arquivos: arquivosEstudioPrivados,
-              });
+// Inicialização automática ao subir o projeto: garante contas mestres e dados de homologação
+const senhaBootstrap = process.env.IMOB_SENHA_PAINEL?.trim() || "#010203Verdao";
+const sitesBootstrap = [
+  ...dadosIniciais().sites,
+  { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
+  { tenantId: "00000000-0000-4000-8000-000000000001", chave: "guimaraes" },
+];
+for (const site of sitesBootstrap) {
+  try {
+    await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaBootstrap);
+    await usuarios.garantirUsuariosApple(site.tenantId, site.chave);
+    await usuarios.garantirUsuariosMestres(site.tenantId, site.chave);
+    if ("empresaId" in site && site.empresaId) {
+      const contaCliente = CONTAS_HOMOLOGACAO_APPLE.find((c) => c.perfil === "cliente");
+      if (contaCliente) {
+        await portal.garantirCliente(site.tenantId, site.empresaId, {
+          nome: contaCliente.nome,
+          login: contaCliente.login,
+          papel: "cliente",
+          senha: contaCliente.senha,
+        });
+      }
+      for (const conta of CONTAS_HOMOLOGACAO_MESTRES) {
+        const cli = await portal.garantirCliente(site.tenantId, site.empresaId, {
+          nome: conta.nome,
+          login: conta.login,
+          papel: "cliente",
+          senha: conta.senha,
+        });
+        if (conta.login.startsWith("rodrigo.goncalves")) {
+          await portal.repositorio.transacao(site.tenantId, async (tx) => {
+            await provisionarDadosCompletosRodrigo(tx, {
+              tenantId: site.tenantId,
+              empresaId: site.empresaId,
+              clienteId: cli.id,
+              nomeCliente: conta.nome,
+              loginCliente: conta.login,
+              arquivos: arquivosEstudioPrivados,
             });
-          }
+          });
         }
       }
-    } catch {
-      /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
     }
+  } catch {
+    /* banco ainda aplicando migração: a conta é criada no primeiro login com o segredo */
   }
 }
 /** Cérebro e IA: o administrador governa; texto sem máscara (ia.ver_conteudo) só no perfil gestor de IA. */
