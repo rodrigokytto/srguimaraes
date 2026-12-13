@@ -1,5 +1,5 @@
 import { Building2, Calculator, ClipboardList, Eye, Gauge, Layers, Printer, ShieldCheck, Truck } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
@@ -98,6 +98,226 @@ export const TIPOLOGIAS_PREDIAIS: TipologiaPredial[] = [
     populacaoPorUnidade: 1.8,
   },
 ];
+
+// Componente Canvas Isométrico Interativo da Torre
+function TorreCanvasIsometria({
+  numPavimentos,
+  numSubsolos,
+  pavimentoSelecionado,
+}: {
+  numPavimentos: number;
+  numSubsolos: number;
+  pavimentoSelecionado: number;
+}) {
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const [anguloRotacao, setAnguloRotacao] = useState<number>(35);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+
+    const largura = canvas.width;
+    const altura = canvas.height;
+    ctx.clearRect(0, 0, largura, altura);
+
+    const radRot = (anguloRotacao * Math.PI) / 180;
+    const radInc = (26 * Math.PI) / 180;
+    const cosRot = Math.cos(radRot);
+    const sinRot = Math.sin(radRot);
+    const sinInc = Math.sin(radInc);
+
+    const centroX = largura / 2;
+    const centroY = altura * 0.76;
+
+    const proj = (x: number, y: number, z: number): [number, number] => {
+      const rx = x * cosRot - y * sinRot;
+      const ry = x * sinRot + y * cosRot;
+      const px = centroX + rx;
+      const py = centroY - ry * sinInc - z * 0.85;
+      return [px, py];
+    };
+
+    // Terreno base
+    ctx.strokeStyle = "#1e293b";
+    ctx.lineWidth = 1;
+    for (let g = -100; g <= 100; g += 25) {
+      const [x1, y1] = proj(g, -100, 0);
+      const [x2, y2] = proj(g, 100, 0);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.stroke();
+
+      const [x3, y3] = proj(-100, g, 0);
+      const [x4, y4] = proj(100, g, 0);
+      ctx.beginPath();
+      ctx.moveTo(x3, y3);
+      ctx.lineTo(x4, y4);
+      ctx.stroke();
+    }
+
+    const w = 55;
+    const d = 40;
+    const hAndar = Math.max(7, Math.min(13, 200 / (numPavimentos + numSubsolos)));
+
+    // Subsolos (z negativo)
+    for (let s = numSubsolos; s >= 1; s--) {
+      const _zBase = -s * hAndar;
+      const zTopo = -(s - 1) * hAndar;
+      const isSel = pavimentoSelecionado === -s;
+
+      ctx.fillStyle = isSel ? "#E0531A" : "rgba(30, 41, 59, 0.9)";
+      ctx.strokeStyle = isSel ? "#fed7aa" : "#475569";
+      ctx.lineWidth = isSel ? 2 : 1;
+
+      const [p1x, p1y] = proj(-w, -d, zTopo);
+      const [p2x, p2y] = proj(w, -d, zTopo);
+      const [p3x, p3y] = proj(w, d, zTopo);
+      const [p4x, p4y] = proj(-w, d, zTopo);
+
+      ctx.beginPath();
+      ctx.moveTo(p1x, p1y);
+      ctx.lineTo(p2x, p2y);
+      ctx.lineTo(p3x, p3y);
+      ctx.lineTo(p4x, p4y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Pavimentos acima do solo (0 a numPavimentos)
+    for (let p = 0; p <= numPavimentos; p++) {
+      const zBase = p * hAndar;
+      const zTopo = (p + 1) * hAndar - 1.5;
+      const isSel = pavimentoSelecionado === p;
+
+      let corFace = "rgba(15, 23, 42, 0.75)";
+      let corBorda = "#64748b";
+      if (isSel) {
+        corFace = "#E0531A";
+        corBorda = "#fed7aa";
+      } else if (p === 0) {
+        corFace = "rgba(16, 185, 129, 0.5)";
+        corBorda = "#10b981";
+      } else if (p === numPavimentos) {
+        corFace = "rgba(2, 132, 199, 0.55)";
+        corBorda = "#38bdf8";
+      } else if (p <= 6) {
+        corFace = "rgba(16, 185, 129, 0.4)";
+      } else if (p <= 10) {
+        corFace = "rgba(245, 158, 11, 0.4)";
+      }
+
+      ctx.fillStyle = corFace;
+      ctx.strokeStyle = corBorda;
+      ctx.lineWidth = isSel ? 2.5 : 1;
+
+      // Fachada frontal
+      const [f1x, f1y] = proj(w, -d, zBase);
+      const [f2x, f2y] = proj(w, d, zBase);
+      const [f3x, f3y] = proj(w, d, zTopo);
+      const [f4x, f4y] = proj(w, -d, zTopo);
+
+      ctx.beginPath();
+      ctx.moveTo(f1x, f1y);
+      ctx.lineTo(f2x, f2y);
+      ctx.lineTo(f3x, f3y);
+      ctx.lineTo(f4x, f4y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Laje de teto
+      const [l1x, l1y] = proj(-w, -d, zTopo);
+      const [l2x, l2y] = proj(w, -d, zTopo);
+      const [l3x, l3y] = proj(w, d, zTopo);
+      const [l4x, l4y] = proj(-w, d, zTopo);
+
+      ctx.fillStyle = isSel ? "#E0531A" : "#334155";
+      ctx.beginPath();
+      ctx.moveTo(l1x, l1y);
+      ctx.lineTo(l2x, l2y);
+      ctx.lineTo(l3x, l3y);
+      ctx.lineTo(l4x, l4y);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Grua ascensional no topo
+    const zRooftop = (numPavimentos + 1) * hAndar;
+    const [gr1x, gr1y] = proj(-w - 8, 0, 0);
+    const [gr2x, gr2y] = proj(-w - 8, 0, zRooftop + 35);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(gr1x, gr1y);
+    ctx.lineTo(gr2x, gr2y);
+    ctx.stroke();
+
+    const [br1x, br1y] = proj(-w - 24, 0, zRooftop + 35);
+    const [br2x, br2y] = proj(w + 18, 0, zRooftop + 35);
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(br1x, br1y);
+    ctx.lineTo(br2x, br2y);
+    ctx.stroke();
+  }, [numPavimentos, numSubsolos, pavimentoSelecionado, anguloRotacao]);
+
+  return (
+    <div
+      style={{
+        background: "#0b192c",
+        borderRadius: "10px",
+        padding: "12px",
+        marginBottom: "14px",
+        border: "1px solid rgba(224, 83, 26, 0.3)",
+      }}
+    >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px" }}>
+        <span style={{ fontSize: "11px", fontWeight: 800, color: "#cbd5e1", textTransform: "uppercase" }}>
+          Torre 3D Isométrica BIM
+        </span>
+        <span
+          style={{
+            fontSize: "10px",
+            background: "#E0531A",
+            color: "#ffffff",
+            padding: "1px 6px",
+            borderRadius: "4px",
+            fontWeight: 700,
+          }}
+        >
+          {anguloRotacao}° Órbita
+        </span>
+      </div>
+      <canvas
+        ref={canvasRef}
+        width={320}
+        height={220}
+        style={{
+          display: "block",
+          margin: "0 auto",
+          background: "radial-gradient(circle, #1e293b 0%, #080f1d 100%)",
+          borderRadius: "8px",
+        }}
+      />
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", marginTop: "8px" }}>
+        <span style={{ fontSize: "10px", color: "#94a3b8" }}>Rotacionar:</span>
+        <input
+          type="range"
+          min={0}
+          max={90}
+          value={anguloRotacao}
+          onChange={(e) => setAnguloRotacao(Number(e.target.value))}
+          style={{ width: "100%", accentColor: "#E0531A" }}
+        />
+      </div>
+    </div>
+  );
+}
 
 export default function PainelEngenhariaPredialGuimaraes() {
   const site = useSite();
@@ -1477,6 +1697,11 @@ export default function PainelEngenhariaPredialGuimaraes() {
               <div
                 style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px" }}
               >
+                <TorreCanvasIsometria
+                  numPavimentos={numPavimentos}
+                  numSubsolos={numSubsolos}
+                  pavimentoSelecionado={pavimentoSelecionado}
+                />
                 <span style={{ fontSize: "13px", fontWeight: 800, color: "#cbd5e1" }}>SELECIONE O PAVIMENTO:</span>
                 <span style={{ fontSize: "11px", color: "#E0531A", fontWeight: 700 }}>
                   {numPavimentos + numSubsolos + 1} Níveis
