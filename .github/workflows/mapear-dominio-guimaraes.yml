@@ -1,0 +1,52 @@
+name: Mapear Dominio Guimaraes no Cloud Run GCP
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  mapear-dominio:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Autenticar no Google Cloud por Workload Identity
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/108835006988/locations/global/workloadIdentityPools/github/providers/imob-facil
+          service_account: github-deploy-casanova@avd-uisa-sistema-vision.iam.gserviceaccount.com
+          token_format: access_token
+
+      - name: Configurar gcloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Listar Mapeamentos Atuais
+        run: |
+          PROJETO="avd-uisa-sistema-vision"
+          REGIAO="us-central1"
+          echo "=== Dominios atualmente mapeados ==="
+          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO || true
+
+      - name: Criar Mapeamento guimaraes.kytto.com.br
+        run: |
+          PROJETO="avd-uisa-sistema-vision"
+          REGIAO="us-central1"
+          SERVICO="casanova-teste"
+          DOMINIO="guimaraes.kytto.com.br"
+          
+          echo "=== Tentando criar mapeamento de $DOMINIO para $SERVICO ==="
+          gcloud beta run domain-mappings create \
+            --service=$SERVICO \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO || true
+
+          echo "=== Descrever mapeamento de $DOMINIO ==="
+          gcloud beta run domain-mappings describe \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO || true
