@@ -545,7 +545,7 @@ export default function PainelPropostasOrcamentosErpKytto({
     const etapa = mapaEtapas[comp.etapaId] || { id: "04", nome: "04. Alvenarias, Fechamentos e Divisórias" };
 
     const novo: ItemProposta = {
-      id: `cpu-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+      id: `cpu-${crypto.randomUUID()}`,
       etapaId: etapa.id,
       etapaNome: etapa.nome,
       descricao: `${comp.titulo} (${comp.normaAbnt})`,
@@ -713,7 +713,7 @@ export default function PainelPropostasOrcamentosErpKytto({
       padraoConstrucao: formPadraoConstrucao,
       vendedorNome: formVendedorNome,
       engenheiroResponsavel: formEngenheiro,
-      creaArt: `ART-MT Nº 2026.098.${Math.floor(100 + Math.random() * 900)}`,
+      creaArt: "ART não informada",
       dataEmissao: new Date().toLocaleDateString("pt-BR"),
       validadeDias: formValidadeDias,
       condicaoPagamento: formCondicaoPagamento,
@@ -738,7 +738,7 @@ export default function PainelPropostasOrcamentosErpKytto({
         "Orçamento executivo de engenharia e construção civil elaborado com base nas tabelas SINAPI-MT e CUB-MT.",
       termosGarantia:
         "Garantia legal de 5 (cinco) anos para solidez e impermeabilização conforme Art. 618 do Código Civil Brasileiro.",
-      linkAceitePublico: `https://guimaraes.kytto.com.br/orcamento/GC-ORC-2026-0${propostas.length + 43}?token=${Math.random().toString(36).substring(2, 9)}`,
+      linkAceitePublico: "",
       itens: formItens,
     };
 
@@ -748,11 +748,19 @@ export default function PainelPropostasOrcamentosErpKytto({
   };
 
   const handleCopiarLink = (p: PropostaComercial) => {
+    if (!p.linkAceitePublico) {
+      exibirToast?.("Este orçamento ainda não tem link de aceite publicado.");
+      return;
+    }
     navigator.clipboard?.writeText(p.linkAceitePublico);
     exibirToast?.(`Link de aceite público do orçamento ${p.numero} copiado!`);
   };
 
   const handleEnviarWhatsapp = (p: PropostaComercial) => {
+    if (!p.linkAceitePublico) {
+      exibirToast?.("Este orçamento ainda não tem link de aceite publicado.");
+      return;
+    }
     const texto = `Olá *${p.clienteNome}*, segue o orçamento executivo oficial *${p.numero}* da *Guimarães Construtora* no valor total de *${reais(p.totalGeral)}* (${p.areaConstruidaM2} m² · ${p.padraoConstrucao}).\n\n_"Solidez que constrói. Confiança que realiza."_\n\nVocê pode revisar os itens por etapa, composições e homologar o aceite digital no link oficial:\n🔗 ${p.linkAceitePublico}\n\nFicamos à disposição para início do cronograma da obra!`;
     const foneLimpo = p.clienteTelefone.replace(/\D/g, "");
     const url = `https://wa.me/55${foneLimpo}?text=${encodeURIComponent(texto)}`;

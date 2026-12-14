@@ -9,6 +9,7 @@
  * - Bases Governamentais Oficiais (SINAPI 27 UFs, SICRO DNIT, PNCP ComprasNet)
  */
 
+import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import { carregarCatalogoBrasil, type ItemCatalogoBrasil } from "./catalogo-nacional.ts";
 
@@ -1006,7 +1007,7 @@ function calcularPropostaLocal(
  * Executa cotação simultânea em lote para os 32 locais integrados
  */
 export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais): ResultadoCotacaoLote {
-  const protocolo = `COT-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, "0")}-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+  const protocolo = `COT-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, "0")}-${randomUUID().toUpperCase()}`;
   const catalogo = carregarCatalogoBrasil();
   const locais = LOCAIS_COTACAO_INTEGRADOS.filter((l) => l.ativo);
 
@@ -1057,7 +1058,7 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
     valorTotalSinapiRef += precoTotalSinapi;
 
     const itemNormalizado = {
-      id: itemCatalogo?.id || itemEntrada.itemId || `custom-${Math.random()}`,
+      id: itemCatalogo?.id || itemEntrada.itemId || `custom-${randomUUID()}`,
       codigo: itemCatalogo?.codigo || itemEntrada.codigo || "GEN-001",
       descricao: itemEntrada.descricao,
       categoria: itemCatalogo?.categoria || itemEntrada.categoria || "Geral",

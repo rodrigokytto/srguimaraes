@@ -64,7 +64,9 @@ describe("site público", () => {
   it("resolve o site pelo domínio e não expõe token nem ids internos", async () => {
     const { visitante } = montar();
     const site = await visitante.publico.site({ site: "www.casanovaimoveistga.com.br" });
-    expect(site.marca.nome).toBe("Casa Nova Imóveis");
+    expect(site.marca.nome).toBe("Guimarães Construtora");
+    const oficial = await visitante.publico.site({ site: "guimaraes.kytto.com.br" });
+    expect(oficial).toEqual(site);
     expect(site).not.toHaveProperty("tokenFeed");
     expect(site).not.toHaveProperty("tenantId");
     await expect(visitante.publico.site({ site: "outra.com.br" })).rejects.toThrow(/não encontrado/);
@@ -88,7 +90,7 @@ describe("site público", () => {
       imovel: "casa-venda-parque-do-bosque-tangara-da-serra-ca2615",
       visita: { data: "2026-10-24", periodo: "manha" },
     });
-    expect(r.protocolo).toMatch(/^CN-2110-\d{4}$/);
+    expect(r.protocolo).toMatch(/^GX-2110-\d{4}$/);
     const lead = [...repo.leads.values()][0]!;
     expect(lead.telefone).toBe("+5565999991234");
     expect(lead.imovelCodigo).toBe("CA2615");

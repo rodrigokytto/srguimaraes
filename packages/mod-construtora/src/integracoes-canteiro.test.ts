@@ -121,12 +121,12 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     expect(evUltra?.origem).toBe("ultra_operacoes");
   });
 
-  it("deve executar sonda de teste em tempo real com retorno de latência e mensagem", async () => {
+  it("informa que a sonda externa não está configurada", async () => {
     const res = await ServicoIntegracoesConstrutora.executarSonda(tenantId, "int-inmet-clima");
 
-    expect(res.ok).toBe(true);
-    expect(res.latenciaMs).toBeGreaterThan(0);
-    expect(res.mensagem).toContain("INMET");
+    expect(res.ok).toBe(false);
+    expect(res.latenciaMs).toBe(0);
+    expect(res.mensagem).toContain("Sonda externa não configurada para int-inmet-clima");
     expect(res.timestamp).toBeDefined();
   });
 

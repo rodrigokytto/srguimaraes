@@ -1373,11 +1373,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Vídeo 3D SketchUp & Índices",
     ],
   },
+  { label: "IA de engenharia", icon: Brain, sections: ["Hub de IA & Copiloto Engenharia"] },
   {
     label: "Mercado e suprimentos",
     icon: Truck,
     sections: [
-      "Hub de IA & Copiloto Engenharia",
       "Comprador Semi-Autônomo",
       "Catálogo Brasil (18.780+ Itens · 288+ Marcas)",
       "Importar Projeto & KyttoIA",
@@ -1436,7 +1436,12 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   },
   { label: "Relacionamento", icon: Users, domains: ["Clientes", "Comercial e conversas"], inicial: "Cliente 360" },
   { label: "Crédito e financeiro", icon: Landmark, domains: ["Crédito", "Financeiro"], inicial: "Mesa de crédito" },
-  { label: "Construtora", icon: HardHat, domains: ["Obras", "Mercado e suprimentos"], inicial: "Obras" },
+  {
+    label: "Construtora",
+    icon: HardHat,
+    domains: ["Obras", "Mercado e suprimentos", "IA de engenharia"],
+    inicial: "Obras",
+  },
   { label: "Ótica", icon: Glasses, domains: ["Ótica"], inicial: "Ótica" },
   {
     label: "Resolve",

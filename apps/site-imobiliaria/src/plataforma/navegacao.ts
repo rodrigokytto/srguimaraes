@@ -143,6 +143,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     "Financeiro & Faturamento Resolve",
     "Obras",
     "Mercado e suprimentos",
+    "IA de engenharia",
     "Ótica",
   ]);
 

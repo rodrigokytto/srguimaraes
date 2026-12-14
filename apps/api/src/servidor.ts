@@ -533,7 +533,7 @@ const arquivosEstudioPrivados = process.env.ESTUDIO_GCS
   : arquivosLocais(process.env.ESTUDIO_DIR ?? "/tmp/nossacasa-estudio-privado");
 
 // Inicialização automática ao subir o projeto: garante contas mestres e dados de homologação
-const senhaBootstrap = process.env.IMOB_SENHA_PAINEL?.trim() || "#010203Verdao";
+const senhaBootstrap = process.env.IMOB_SENHA_PAINEL?.trim();
 const sitesBootstrap = [
   ...dadosIniciais().sites,
   { tenantId: "00000000-0000-4000-8000-000000000001", chave: "domus" },
@@ -541,7 +541,9 @@ const sitesBootstrap = [
 ];
 for (const site of sitesBootstrap) {
   try {
-    await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaBootstrap);
+    if (senhaBootstrap) {
+      await usuarios.inicializar(site.tenantId, site.chave, process.env.IMOB_USUARIO_PAINEL ?? "admin", senhaBootstrap);
+    }
     await usuarios.garantirUsuariosApple(site.tenantId, site.chave);
     await usuarios.garantirUsuariosMestres(site.tenantId, site.chave);
     if ("empresaId" in site && site.empresaId) {

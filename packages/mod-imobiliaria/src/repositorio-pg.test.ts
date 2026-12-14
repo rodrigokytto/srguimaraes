@@ -194,8 +194,9 @@ describe("repositório Postgres", () => {
   });
 
   it("acha o site pela chave e pelo domínio", async () => {
-    expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Casa Nova Imóveis");
+    expect((await repo.resolverSite("casanova"))?.marca.nome).toBe("Guimarães Construtora");
     expect((await repo.resolverSite("www.casanovaimoveistga.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
+    expect((await repo.resolverSite("guimaraes.kytto.com.br"))?.empresaId).toBe(DEMO_EMPRESA_CASA_NOVA);
     expect(await repo.resolverSite("nada.com")).toBeNull();
   });
 

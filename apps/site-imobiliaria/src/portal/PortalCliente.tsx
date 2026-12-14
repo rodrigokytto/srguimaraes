@@ -1770,6 +1770,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                           limparAoEnviar={false}
                           className="portal-form-financiamento"
                           botao="Comparar cenários"
+                          envioDesabilitado={carregandoTaxas || !!erroTaxas || taxasDisponiveis.length === 0}
                           enviar={async (f) => {
                             const b = {
                               valorImovelCentavos: centavos(f.get("valor")),
@@ -1804,7 +1805,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                           Nenhuma taxa vigente cadastrada. Solicite à equipe a atualização das instituições.
                         </p>
                       )}
-                      {(erroTaxas || !taxasDisponiveis.length) && (
+                      {!carregandoTaxas && (erroTaxas || !taxasDisponiveis.length) && (
                         <button type="button" className="portal-botao" onClick={() => setTentativaTaxas((n) => n + 1)}>
                           Atualizar instituições
                         </button>

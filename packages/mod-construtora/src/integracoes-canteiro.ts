@@ -477,34 +477,9 @@ export class ServicoIntegracoesConstrutora {
     tenantId: string,
     integracaoId: string,
   ): Promise<{ ok: boolean; latenciaMs: number; mensagem: string; timestamp: string }> {
-    const _inicio = Date.now();
     const agora = new Date().toISOString();
-
-    const latenciaMs = Math.floor(Math.random() * 12) + 5; // 5 a 16 ms
-
-    let mensagem = "";
-    switch (integracaoId) {
-      case "int-sefaz-mt":
-        mensagem = "Sonda SEFAZ-MT: Consulta de CND e DIFAL MT ativa. Barramento DistDFe operacional.";
-        break;
-      case "int-crea-mt":
-        mensagem = "Sonda CREA-MT: Consulta de ART Eletrônica e Certidão de Registro Profissional online.";
-        break;
-      case "int-inmet-clima":
-        mensagem = "Sonda INMET: Estação Meteorológica A921 Tangará da Serra respondendo em tempo real.";
-        break;
-      case "int-laudos-fck":
-        mensagem = "Sonda Laboratório Concreto: Webhook ABNT NBR 5739 autenticado e apto para envio de ensaios.";
-        break;
-      case "int-nossagente-sst":
-        mensagem = "Sonda Nossa Gente: Sincronização por evento interno com controle de crachá e ASO 100% ativa.";
-        break;
-      case "int-ultra-almoxarifado":
-        mensagem = "Sonda Ultra Almoxarifado: Barramento interno de movimentação de canteiro e Kardex ativo.";
-        break;
-      default:
-        mensagem = `Sonda executada com sucesso para ${integracaoId}.`;
-    }
+    const latenciaMs = 0;
+    const mensagem = `Sonda externa não configurada para ${integracaoId}. Nenhuma latência externa foi medida.`;
 
     // Registra a verificação no barramento interno de eventos
     await ServicoSincronizacaoEventosInternos.despacharEvento(tenantId, {
@@ -514,14 +489,14 @@ export class ServicoIntegracoesConstrutora {
       aggregateId: integracaoId,
       payload: {
         integracaoId,
-        statusSonda: "ok",
+        statusSonda: "nao_configurada",
         latenciaMs,
         mensagem,
       },
     });
 
     return {
-      ok: true,
+      ok: false,
       latenciaMs,
       mensagem,
       timestamp: agora,

@@ -29,6 +29,7 @@ export function Formulario({
   enviar,
   children,
   limparAoEnviar = true,
+  envioDesabilitado = false,
   cancelar,
   className = "",
 }: {
@@ -37,6 +38,7 @@ export function Formulario({
   enviar: (f: FormData) => Promise<unknown>;
   children?: ReactNode;
   limparAoEnviar?: boolean;
+  envioDesabilitado?: boolean;
   cancelar?: () => void;
   className?: string;
 }) {
@@ -47,7 +49,7 @@ export function Formulario({
     [erro, setErro] = useState("");
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (emEnvio.current) return;
+    if (emEnvio.current || envioDesabilitado) return;
     emEnvio.current = true;
     const form = e.currentTarget;
     setOcupado(true);
@@ -191,7 +193,7 @@ export function Formulario({
           Cancelar edição
         </button>
       )}
-      <button className="portal-botao" disabled={ocupado} type="submit">
+      <button className="portal-botao" disabled={ocupado || envioDesabilitado} type="submit">
         {ocupado ? "Aguarde…" : botao}
       </button>
     </form>
