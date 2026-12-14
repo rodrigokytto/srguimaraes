@@ -29,6 +29,11 @@ import {
  * A Guimarães não trabalha com locação: o domínio "Operação e locação" vira "Operação & Pós-venda" e as telas de
  * garantias/reajustes de aluguel e de cobrança DIMOB de locação ficam fora do menu.
  */
+/** Rótulos de telas que, na Guimarães, não podem carregar o número/marca do grupo Casa Nova. */
+export const ROTULOS_GUIMARAES: Record<string, string> = {
+  "Empresas & Instâncias (53 ativas)": "Empresas da Guimarães (3 ativas)",
+};
+
 export const ROTULOS_DOMINIOS_GUIMARAES: Record<string, string> = {
   "Operação e locação": "Operação & Pós-venda",
 };
@@ -246,6 +251,10 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     if (rotuloGama) {
       return { ...s, label: rotuloGama };
     }
+    const rotuloGuimaraes = ehGuimaraes ? ROTULOS_GUIMARAES[s.label] : undefined;
+    if (rotuloGuimaraes) {
+      return { ...s, label: rotuloGuimaraes };
+    }
     return s;
   });
   const porLabel = new Map(visiveis.map((s) => [s.label, s]));
@@ -253,6 +262,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     ...INICIO_SECTIONS,
     ...MENU_DOMAINS.flatMap((d) => d.sections),
     ...Object.values(ROTULOS_CLEAN_GAMA),
+    ...Object.values(ROTULOS_GUIMARAES),
   ]);
   const modulos: ModuloMontado[] = [];
   for (const m of modulosFonte) {
@@ -282,7 +292,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
       if (ehGuimaraes && (nome === "Loja Online & E-commerce" || nome.toLowerCase().includes("resolve"))) continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
       const secoes = (d?.sections ?? []).flatMap((l) => {
-        const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
+        const clean = ehGama ? (ROTULOS_CLEAN_GAMA[l] ?? l) : ehGuimaraes ? (ROTULOS_GUIMARAES[l] ?? l) : l;
         return porLabel.get(clean) ?? porLabel.get(l) ?? [];
       });
       const rotuloDominio = (ehGuimaraes && ROTULOS_DOMINIOS_GUIMARAES[nome]) || nome;
