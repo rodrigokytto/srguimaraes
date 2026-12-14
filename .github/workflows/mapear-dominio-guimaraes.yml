@@ -24,12 +24,15 @@ jobs:
       - name: Configurar gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
 
+      - name: Instalar Componente Beta do gcloud
+        run: gcloud components install beta --quiet
+
       - name: Listar Mapeamentos Atuais
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
           echo "=== Dominios atualmente mapeados ==="
-          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO || true
+          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO --quiet || true
 
       - name: Criar Mapeamento guimaraes.kytto.com.br
         run: |
@@ -43,10 +46,12 @@ jobs:
             --service=$SERVICO \
             --domain=$DOMINIO \
             --region=$REGIAO \
-            --project=$PROJETO || true
+            --project=$PROJETO \
+            --quiet || echo "Aviso na criacao do mapeamento (pode ja existir ou requerer verificacao)."
 
-          echo "=== Descrever mapeamento de $DOMINIO ==="
+          echo "=== Detalhes do mapeamento de $DOMINIO ==="
           gcloud beta run domain-mappings describe \
             --domain=$DOMINIO \
             --region=$REGIAO \
-            --project=$PROJETO || true
+            --project=$PROJETO \
+            --quiet || true
