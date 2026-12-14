@@ -13,8 +13,8 @@ COPY vendor/modelos.tsv ./vendor/modelos.tsv
 RUN --mount=type=secret,id=ca,required=false \
     if [ -f /run/secrets/ca ]; then export npm_config_cafile=/run/secrets/ca NODE_EXTRA_CA_CERTS=/run/secrets/ca; fi; \
     pnpm install --no-frozen-lockfile
-# Imagem de Produção: Guimarães Construtora & Engenharia no Cloud Run (GCP).
-ARG VITE_SITE=casanova
+# Imagem de Produção: Guimarães Construtora & Engenharia no Cloud Run / Render.
+ARG VITE_SITE=guimaraes
 ENV VITE_SITE=$VITE_SITE
 RUN pnpm --filter @plataforma/site-imobiliaria build && pnpm --filter @plataforma/api build
 
@@ -55,7 +55,7 @@ COPY --from=build /app/vendor/modelos.tsv ./vendor/modelos.tsv
 COPY --from=build /app/apps/api/migrations/acesso ./migrations/acesso
 COPY --from=build /app/packages/mod-leiloes/migrations ./migrations/leiloes
 COPY --from=build /app/apps/site-imobiliaria/dist ./site
-ARG IMOB_SITE_PADRAO=casanova
+ARG IMOB_SITE_PADRAO=guimaraes
 ENV NODE_ENV=production PORT=8080 SITE_DIR=/app/site IMOB_SITE_PADRAO=$IMOB_SITE_PADRAO IMOB_MIGRATIONS_DIR=/app/migrations/imobiliaria GRUPO_MIGRATIONS_DIR=/app/migrations IA_CATALOGO_MODELOS=/app/vendor/modelos.tsv LEILOES_MIGRATIONS_DIR=/app/migrations/leiloes
 EXPOSE 8080
 USER node

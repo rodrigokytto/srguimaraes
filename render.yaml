@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: srguimaraes-web
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    region: oregon
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "8080"
+      - key: IMOB_SITE_PADRAO
+        value: guimaraes
+      - key: VITE_SITE
+        value: guimaraes
+      - key: CONSTRUTORA_HABILITAR_FLUXO_COMPLETO
+        value: "1"
+      - key: MODULOS_HABILITADOS
+        value: "core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes"
