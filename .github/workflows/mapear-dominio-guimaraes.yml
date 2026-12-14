@@ -24,25 +24,28 @@ jobs:
       - name: Configurar gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Tornar Servico Guimaraes Publico (allUsers invoker)
+      - name: Listar e Mapear Dominio Guimaraes no Cloud Run
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
-          SERVICO="guimaraes"
+          SERVICO="casanova-teste"
+          DOMINIO="guimaraes.kytto.com.br"
           
-          echo "=== Concedendo permissao publica ao servico $SERVICO ==="
-          gcloud run services add-iam-policy-binding $SERVICO \
-            --member="allUsers" \
-            --role="roles/run.invoker" \
+          echo "=== Listando mapeamentos de dominios existentes ==="
+          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO || gcloud run domain-mappings list --region=$REGIAO --project=$PROJETO || true
+          
+          echo "=== Criando Domain Mapping para $DOMINIO -> $SERVICO ==="
+          gcloud beta run domain-mappings create \
+            --service=$SERVICO \
+            --domain=$DOMINIO \
             --region=$REGIAO \
             --project=$PROJETO \
-            --quiet || echo "Aviso ao adicionar IAM policy binding"
-
-      - name: Validar Servico Guimaraes
-        run: |
-          PROJETO="avd-uisa-sistema-vision"
-          REGIAO="us-central1"
-          SERVICO="guimaraes"
-          URL=$(gcloud run services describe $SERVICO --region=$REGIAO --project=$PROJETO --format="value(status.url)")
-          echo "URL do servico: $URL"
-          curl -fsS "$URL/health" || curl -i "$URL/health"
+            --quiet || gcloud run domain-mappings create \
+            --service=$SERVICO \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO \
+            --quiet || echo "Aviso ao criar domain-mapping"
+            
+          echo "=== Descrevendo Domain Mapping de $DOMINIO ==="
+          gcloud beta run domain-mappings describe --domain=$DOMINIO --region=$REGIAO --project=$PROJETO || true
