@@ -48,9 +48,9 @@ export interface MetaPagina {
 
 const PAGINAS: Record<string, { titulo: string; descricao: (s: SiteSeo) => string }> = {
   "/": {
-    titulo: "Imóveis à venda e para alugar em {cidade}",
+    titulo: "Construção Civil e Empreendimentos de Alto Padrão em {cidade}",
     descricao: (s) =>
-      `Casas, apartamentos, terrenos e salas comerciais para comprar ou alugar em ${s.cidade} - ${s.uf}. Busca por bairro, parcela e financiamento com a ${s.nome}.`,
+      `Construção civil de alto padrão, projetos de engenharia vertical, edifícios e imóveis para compra e venda em ${s.cidade} - ${s.uf} com a ${s.nome}. Solidez que constrói. Confiança que realiza.`,
   },
   "/imoveis": {
     titulo: "Imóveis em {cidade}",

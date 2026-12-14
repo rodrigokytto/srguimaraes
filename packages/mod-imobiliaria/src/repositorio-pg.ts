@@ -243,7 +243,10 @@ export class RepositorioPostgres implements RepositorioImobiliaria {
         alvo.includes("casanova") ||
         alvo.includes("kytto")
       ) {
-        const [fallback] = await this.banco.select().from(sites).where(eq(sites.chave, "casanova")).limit(1);
+        let [fallback] = await this.banco.select().from(sites).where(eq(sites.chave, "guimaraes")).limit(1);
+        if (!fallback) {
+          [fallback] = await this.banco.select().from(sites).where(eq(sites.chave, "casanova")).limit(1);
+        }
         if (fallback) {
           return {
             ...(fallback.config as Omit<SiteImobiliaria, "chave" | "tenantId" | "empresaId" | "hosts">),

@@ -226,8 +226,23 @@ if (conexaoPostgres) {
   }
   if (producaoEstrita) {
     await validarPapelBanco(conexaoPostgres);
-    const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova");
-    if (!site) throw new Error("Site não inicializado. Execute o bootstrap explícito antes do runtime de produção.");
+    const inicial = dadosIniciais();
+    for (const sitePadrao of inicial.sites) {
+      const existente = await imobiliaria.repositorio.resolverSite(sitePadrao.chave);
+      if (existente) {
+        await imobiliaria.repositorio.salvarSite({
+          ...existente,
+          hosts: Array.from(
+            new Set([...existente.hosts, ...sitePadrao.hosts, "guimaraes.kytto.com.br", "srguimaraes.kytto.com.br"]),
+          ),
+          urlPublica: "https://guimaraes.kytto.com.br",
+          marca: sitePadrao.marca,
+          contatos: sitePadrao.contatos,
+        });
+      } else {
+        await imobiliaria.repositorio.salvarSite(sitePadrao);
+      }
+    }
   } else {
     const inicial = dadosIniciais();
     for (const site of inicial.sites) {
@@ -2562,8 +2577,20 @@ if (pastaSite && existsSync(pastaSite)) {
     try {
       const site =
         (await imobiliaria.repositorio.resolverSite(req.hostname.split(":")[0] ?? "")) ??
-        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "casanova"));
+        (await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes")) ??
+        (await imobiliaria.repositorio.resolverSite("casanova"));
       if (!site) return documento;
+      if (!ehGamaHost) {
+        site.marca = {
+          ...site.marca,
+          nome: "Guimarães Construtora",
+          nomeCurto: "Guimarães",
+          creci: "CREA-MT 2026.1102 / CRECI-MT J 8940",
+          slogan: "Solidez que constrói. Confiança que realiza.",
+          logoUrl: "/marcas/guimaraes/logo-oficial-guimaraes.svg",
+          logoClaroUrl: "/marcas/guimaraes/logo-oficial-guimaraes.svg",
+        };
+      }
       const origem = politicaIndexacao(req.hostname, req.url, false).origemCanonica;
       const slug = /^\/imovel\/([^/]+)$/.exec(rota)?.[1];
       const imovel = slug
