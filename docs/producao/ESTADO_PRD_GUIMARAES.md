@@ -66,3 +66,20 @@ Data: 14/12/2026
 - Senha anterior `#010203Verdao` segue aceita como alternativa de compatibilidade (lista `SENHAS_MESTRES_HOMOLOGADAS`).
 - Testes: 46/46 verdes em `usuario-rodrigo`, `login-mestre` e `portal`; typecheck 21/21. Commit `f7674b0b`.
 - Deploy: `dep-dcg64097lnhs739qlvu0`.
+
+## 14/12/2026 17:56 (Brasília) — Identificação de versão no rodapé
+
+- O rodapé da plataforma exibia "Versão sem identificação do commit · local" porque a imagem Docker nasce com `RELEASE_SHA=desconhecida` e o Render injeta o commit em `RENDER_GIT_COMMIT`.
+- `apps/api/src/versao.ts`: `commitDoArtefato()` prefere `RENDER_GIT_COMMIT`, ignora placeholders (`desconhecida`, `local`, `nao-informado`) e cai em `nao-informado`; `revisaoDoArtefato()` usa `K_REVISION` (Cloud Run) ou "produção" (Render).
+- `/saude`, `/health`, `/api/versao` e `/painel/ambiente` passam a informar o commit real. Rodapé validado: "Versão 79f5364c · produção".
+- Deploy live: `dep-dcg6a617lnhs739r108g` (commit `79f5364c`).
+
+### Validação final de credenciais (após deploy)
+
+| Teste | Resultado |
+|---|---|
+| `POST /painel/entrar` rodrigo.goncalves@kytto.com.br / `#080581Verdao` | 200 — administrador, destino `/plataforma/vistorias` |
+| `POST /painel/entrar` thiago.guimaraes@kytto.com.br / `#080581Verdao` | 200 — administrador, destino `/plataforma/vistorias` |
+| Senha incorreta | 401 |
+| Tela `/plataforma` (navegador limpo) | Login de Thiago e de Rodrigo pela tela, com rodapé "Versão 79f5364c · produção" |
+| `https://casanova.kytto.com.br/` | 200 — sem alterações |
