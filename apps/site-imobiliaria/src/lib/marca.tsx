@@ -316,6 +316,13 @@ export function ehGamaPatrimonialPorChave(chave?: string | null): boolean {
 
 export function ehGuimaraesConstrutora(site?: SitePublico | null): boolean {
   if (HOST_CASA_NOVA) return false;
+  // O site do contexto manda mais que o padrão do build: a mesma imagem serve vários sites.
+  const chaveDoSite = site?.chave?.toLowerCase();
+  if (chaveDoSite) {
+    if (chaveDoSite === "casanova" || chaveDoSite === "domus" || chaveDoSite === "gama") return false;
+    if (chaveDoSite === "guimaraes" || chaveDoSite.includes("guimar")) return true;
+  }
+  if (site?.marca?.nome?.toLowerCase().includes("guimar")) return true;
   if (typeof window !== "undefined") {
     const h = window.location.hostname.toLowerCase();
     if (h.includes("guimaraes") || h.includes("srguimaraes")) return true;

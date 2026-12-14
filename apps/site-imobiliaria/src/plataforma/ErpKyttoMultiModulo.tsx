@@ -44,7 +44,7 @@ import { inscreverEventoInterno } from "../lib/barramentoEventosResolve";
 import { consultarCepBrasil, formatarCep } from "../lib/cepsBrasil";
 import { reais } from "../lib/formato";
 import { obterInfoLicencaAtual } from "../lib/licenciamentoKyttoGama";
-import { ehGamaPatrimonial, useSite } from "../lib/marca";
+import { ehGamaPatrimonial, ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import {
   type AgendamentoOsResolve,
   type AssinaturaClub,
@@ -356,10 +356,16 @@ export default function ErpKyttoMultiModulo() {
   const eRotaResolve = location.pathname.includes("/resolve");
   const site = useSite();
   const isGama = ehGamaPatrimonial(site);
+  const isGuimaraes = ehGuimaraesConstrutora(site);
   const [searchParams, setSearchParams] = useSearchParams();
   const [licencaKytto] = useState(() => obterInfoLicencaAtual());
   const areaUrl = (searchParams.get("area") as AreaErp) || (eRotaResolve ? "resolve_servicos" : "visao_geral");
-  const [areaAtiva, setAreaAtiva] = useState<AreaErp>(!isGama && areaUrl === "consorcios" ? "visao_geral" : areaUrl);
+  const [areaAtiva, setAreaAtiva] = useState<AreaErp>(
+    (!isGama && areaUrl === "consorcios") ||
+      (isGuimaraes && (areaUrl === "resolve_servicos" || areaUrl === "loja_online"))
+      ? "visao_geral"
+      : areaUrl,
+  );
   const [subAba, setSubAba] = useState<string>(
     searchParams.get("tab") || searchParams.get("subAba") || (eRotaResolve ? "operacao_dia" : "dashboard_hoje"),
   );
@@ -1196,8 +1202,9 @@ export default function ErpKyttoMultiModulo() {
         norm = "clientes_whatsapp";
       else if (r === "patrimonio" || r === "ativos" || r === "patrimonio_ativos") norm = "patrimonio_ativos";
       else if (r === "resolve" || r === "obras" || r === "servicos" || r === "catalogo" || r === "resolve_servicos")
-        norm = "resolve_servicos";
-      else if (r === "loja" || r === "ecommerce" || r === "produtos" || r === "loja_online") norm = "loja_online";
+        norm = isGuimaraes ? "visao_geral" : "resolve_servicos";
+      else if (r === "loja" || r === "ecommerce" || r === "produtos" || r === "loja_online")
+        norm = isGuimaraes ? "visao_geral" : "loja_online";
       else if (r === "admin" || r === "holding" || r === "governanca" || r === "admin_plataforma")
         norm = "admin_plataforma";
       if (norm !== areaAtiva) {
@@ -1321,7 +1328,7 @@ export default function ErpKyttoMultiModulo() {
         };
       });
     }
-  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario, isGama]);
+  }, [searchParams, areaAtiva, empresaSelecionada, perfilUsuario, isGama, isGuimaraes]);
 
   // Sincronização inicial com o backend da Torre de Despacho (/api/erp/resolve/quadro-dia)
   useEffect(() => {
@@ -1927,11 +1934,14 @@ export default function ErpKyttoMultiModulo() {
                 <h1
                   style={{ fontSize: "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.02em", color: "#ffffff" }}
                 >
-                  Casa Nova · Resolve Casa Nova & E-commerce ERP
+                  {isGuimaraes
+                    ? "Guimarães Construtora · ERP de Engenharia, Financeiro & Suprimentos"
+                    : "Casa Nova · Resolve Casa Nova & E-commerce ERP"}
                 </h1>
                 <p style={{ margin: "4px 0 0", color: "#94a3b8", fontSize: "13px" }}>
-                  Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e
-                  faturamento fiscal.
+                  {isGuimaraes
+                    ? "Gestão integrada de obras, compras e estoque, financeiro e faturamento fiscal da Guimarães Construtora."
+                    : "Gestão integrada de marido de aluguel, obras pesadas, reformas prediais, loja online, estoque e faturamento fiscal."}
                 </p>
               </div>
             )}
@@ -1998,6 +2008,48 @@ export default function ErpKyttoMultiModulo() {
                     }}
                   >
                     <Users size={16} color="#64748b" />
+                    Cadastros Base
+                  </Link>
+                </>
+              ) : isGuimaraes ? (
+                <>
+                  <Link
+                    to="/plataforma/imoveis"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "#E0531A",
+                      color: "#ffffff",
+                      padding: "10px 18px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 800,
+                      boxShadow: "0 4px 12px rgba(224, 83, 26, 0.35)",
+                    }}
+                  >
+                    <Building2 size={16} />
+                    Acervo de Imóveis
+                    <ExternalLink size={14} />
+                  </Link>
+                  <Link
+                    to="/plataforma/cadastros-base"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "8px",
+                      background: "rgba(255,255,255,0.1)",
+                      border: "1px solid rgba(255,255,255,0.2)",
+                      color: "#ffffff",
+                      padding: "10px 16px",
+                      borderRadius: "8px",
+                      textDecoration: "none",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <Users size={16} />
                     Cadastros Base
                   </Link>
                 </>
@@ -2129,37 +2181,39 @@ export default function ErpKyttoMultiModulo() {
                     { id: "loja_online" as const, label: "Loja & PDV Balcão", icon: ShoppingCart },
                     { id: "admin_plataforma" as const, label: "Governança & Holding", icon: Building2 },
                   ]
-            ).map((m) => {
-              const Icon = m.icon;
-              const ativo = areaAtiva === m.id;
-              const corDestaque = isGama && m.id === "consorcios" ? "#c6a15b" : "#0f172a";
-              const textoDestaque = isGama && m.id === "consorcios" ? "#000000" : "#ffffff";
-              return (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => selecionarMenu(m.id)}
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 7,
-                    padding: "8px 14px",
-                    borderRadius: 8,
-                    border: ativo ? `1px solid ${corDestaque}` : "1px solid transparent",
-                    background: ativo ? corDestaque : "#f8fafc",
-                    color: ativo ? textoDestaque : "#475569",
-                    fontWeight: ativo ? 800 : 600,
-                    fontSize: 13,
-                    cursor: "pointer",
-                    whiteSpace: "nowrap",
-                    transition: "all 0.15s ease",
-                  }}
-                >
-                  <Icon size={16} />
-                  <span>{m.label}</span>
-                </button>
-              );
-            })}
+            )
+              .filter((m) => !(isGuimaraes && (m.id === "resolve_servicos" || m.id === "loja_online")))
+              .map((m) => {
+                const Icon = m.icon;
+                const ativo = areaAtiva === m.id;
+                const corDestaque = isGama && m.id === "consorcios" ? "#c6a15b" : "#0f172a";
+                const textoDestaque = isGama && m.id === "consorcios" ? "#000000" : "#ffffff";
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => selecionarMenu(m.id)}
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 7,
+                      padding: "8px 14px",
+                      borderRadius: 8,
+                      border: ativo ? `1px solid ${corDestaque}` : "1px solid transparent",
+                      background: ativo ? corDestaque : "#f8fafc",
+                      color: ativo ? textoDestaque : "#475569",
+                      fontWeight: ativo ? 800 : 600,
+                      fontSize: 13,
+                      cursor: "pointer",
+                      whiteSpace: "nowrap",
+                      transition: "all 0.15s ease",
+                    }}
+                  >
+                    <Icon size={16} />
+                    <span>{m.label}</span>
+                  </button>
+                );
+              })}
           </div>
 
           {/* Seletor Multi-Empresa Tenant com Badges Fiscais (IM / IE) */}
@@ -2177,6 +2231,22 @@ export default function ErpKyttoMultiModulo() {
             >
               <span style={{ fontSize: 13, fontWeight: 700, color: "#166534" }}>
                 🔧 Acesso Restrito: Resolve Casa Nova (Assistência 360)
+              </span>
+            </div>
+          ) : isGuimaraes ? (
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+                background: "#fff7ed",
+                border: "1px solid #fed7aa",
+                padding: "6px 12px",
+                borderRadius: 8,
+              }}
+            >
+              <span style={{ fontSize: 13, fontWeight: 700, color: "#9a3412" }}>
+                🏗️ Guimarães Construtora & Engenharia (empresa autenticada)
               </span>
             </div>
           ) : operacaoLojaDaSessao ? (
@@ -2505,25 +2575,27 @@ export default function ErpKyttoMultiModulo() {
                     { id: "contratos_medicoes_obras", label: "Contratos & Medições Canteiro" },
                     { id: "barramento_eventos", label: "Event Bus (Diretório Interno ⇄ Ultra)" },
                   ]
-              ).map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => selecionarMenu("gestao", t.id)}
-                  style={{
-                    padding: "6px 14px",
-                    borderRadius: "20px",
-                    fontSize: "12px",
-                    fontWeight: subAba === t.id ? 700 : 500,
-                    background: subAba === t.id ? "#059669" : "#f1f5f9",
-                    color: subAba === t.id ? "#ffffff" : "#475569",
-                    border: "none",
-                    cursor: "pointer",
-                  }}
-                >
-                  {t.label}
-                </button>
-              ))}
+              )
+                .filter((t) => !(isGuimaraes && t.id === "comissoes_repasses"))
+                .map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => selecionarMenu("gestao", t.id)}
+                    style={{
+                      padding: "6px 14px",
+                      borderRadius: "20px",
+                      fontSize: "12px",
+                      fontWeight: subAba === t.id ? 700 : 500,
+                      background: subAba === t.id ? "#059669" : "#f1f5f9",
+                      color: subAba === t.id ? "#ffffff" : "#475569",
+                      border: "none",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {t.label}
+                  </button>
+                ))}
 
             {areaAtiva === "compras_estoque" &&
               [
@@ -2714,48 +2786,91 @@ export default function ErpKyttoMultiModulo() {
                         bg: "#fdf2f8",
                       },
                     ]
-                  : [
-                      {
-                        label: "Faturamento do Mês",
-                        valor: "R$ 184.920,00",
-                        meta: "+18.4% vs mês anterior",
-                        icon: DollarSign,
-                        cor: "#10b981",
-                        bg: "#f0fdf4",
-                      },
-                      {
-                        label: "OS Resolve Ativas",
-                        valor: "38 em andamento",
-                        meta: "6 obras pesadas · 32 reparos",
-                        icon: Wrench,
-                        cor: "#0284c7",
-                        bg: "#f0f9ff",
-                      },
-                      {
-                        label: "Pedidos Loja Online",
-                        valor: "142 pedidos",
-                        meta: "Ticket médio R$ 265,00",
-                        icon: ShoppingCart,
-                        cor: "#8b5cf6",
-                        bg: "#f5f3ff",
-                      },
-                      {
-                        label: "Técnicos em Campo",
-                        valor: "14 especialistas",
-                        meta: "Taxa de ocupação 92%",
-                        icon: HardHat,
-                        cor: "#f59e0b",
-                        bg: "#fffbeb",
-                      },
-                      {
-                        label: "NPS Médio (Satisfação)",
-                        valor: "98.4 / 100",
-                        meta: "412 avaliações 5 estrelas",
-                        icon: Sparkles,
-                        cor: "#ec4899",
-                        bg: "#fdf2f8",
-                      },
-                    ]
+                  : isGuimaraes
+                    ? [
+                        {
+                          label: "Faturamento de Obras",
+                          valor: "R$ 1.482.000,00",
+                          meta: "+22.7% vs medição anterior",
+                          icon: DollarSign,
+                          cor: "#10b981",
+                          bg: "#f0fdf4",
+                        },
+                        {
+                          label: "Obras em Andamento",
+                          valor: "9 empreendimentos",
+                          meta: "4 residenciais · 3 prediais · 2 reformas",
+                          icon: HardHat,
+                          cor: "#E0531A",
+                          bg: "#fff7ed",
+                        },
+                        {
+                          label: "Imóveis à Venda",
+                          valor: "27 unidades",
+                          meta: "8 reservadas · 19 disponíveis",
+                          icon: Building2,
+                          cor: "#0B192C",
+                          bg: "#f1f5f9",
+                        },
+                        {
+                          label: "Compras & Suprimentos",
+                          valor: "R$ 612.400,00",
+                          meta: "Base SINAPI-MT · 118 insumos",
+                          icon: ShoppingCart,
+                          cor: "#C5A059",
+                          bg: "#fffbeb",
+                        },
+                        {
+                          label: "NPS Médio (Satisfação)",
+                          valor: "98.6 / 100",
+                          meta: "84 clientes avaliados",
+                          icon: Sparkles,
+                          cor: "#ec4899",
+                          bg: "#fdf2f8",
+                        },
+                      ]
+                    : [
+                        {
+                          label: "Faturamento do Mês",
+                          valor: "R$ 184.920,00",
+                          meta: "+18.4% vs mês anterior",
+                          icon: DollarSign,
+                          cor: "#10b981",
+                          bg: "#f0fdf4",
+                        },
+                        {
+                          label: "OS Resolve Ativas",
+                          valor: "38 em andamento",
+                          meta: "6 obras pesadas · 32 reparos",
+                          icon: Wrench,
+                          cor: "#0284c7",
+                          bg: "#f0f9ff",
+                        },
+                        {
+                          label: "Pedidos Loja Online",
+                          valor: "142 pedidos",
+                          meta: "Ticket médio R$ 265,00",
+                          icon: ShoppingCart,
+                          cor: "#8b5cf6",
+                          bg: "#f5f3ff",
+                        },
+                        {
+                          label: "Técnicos em Campo",
+                          valor: "14 especialistas",
+                          meta: "Taxa de ocupação 92%",
+                          icon: HardHat,
+                          cor: "#f59e0b",
+                          bg: "#fffbeb",
+                        },
+                        {
+                          label: "NPS Médio (Satisfação)",
+                          valor: "98.4 / 100",
+                          meta: "412 avaliações 5 estrelas",
+                          icon: Sparkles,
+                          cor: "#ec4899",
+                          bg: "#fdf2f8",
+                        },
+                      ]
                 ).map((kpi) => (
                   <div
                     key={kpi.label}
@@ -2999,6 +3114,74 @@ export default function ErpKyttoMultiModulo() {
                         Recebíveis de Locações Corporativas
                       </div>
                     </div>
+                  </div>
+                </div>
+              ) : isGuimaraes ? (
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #0B192C 0%, #1E293B 100%)",
+                    borderRadius: 12,
+                    padding: "24px 28px",
+                    color: "#ffffff",
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    flexWrap: "wrap",
+                    gap: 16,
+                    borderLeft: "6px solid #E0531A",
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
+                      <span
+                        style={{
+                          background: "#E0531A",
+                          color: "#ffffff",
+                          fontWeight: 800,
+                          fontSize: 11,
+                          padding: "2px 8px",
+                          borderRadius: 4,
+                        }}
+                      >
+                        ENGENHARIA · OBRAS · COMPRA E VENDA
+                      </span>
+                      <span style={{ color: "#cbd5e1", fontSize: 13, fontWeight: 600 }}>
+                        Guimarães Construtora &amp; Engenharia
+                      </span>
+                    </div>
+                    <h2 style={{ fontSize: 22, fontWeight: 800, margin: "0 0 6px" }}>
+                      Guimarães Construtora · Obras, Engenharia &amp; Incorporação
+                    </h2>
+                    <p style={{ margin: 0, color: "#cbd5e1", fontSize: 13, maxWidth: "640px", lineHeight: "1.5" }}>
+                      <strong>Solidez que constrói. Confiança que realiza.</strong> Incorporação, construção e reformas
+                      prediais, compra e venda de imóveis e gestão integrada de suprimentos e financeiro em Mato Grosso.
+                    </p>
+                  </div>
+                  <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                    <span
+                      style={{
+                        background: "rgba(224,83,26,0.18)",
+                        border: "1px solid rgba(224,83,26,0.55)",
+                        borderRadius: 8,
+                        padding: "8px 14px",
+                        fontWeight: 700,
+                        fontSize: 12,
+                      }}
+                    >
+                      Compra &amp; Venda
+                    </span>
+                    <span
+                      style={{
+                        background: "rgba(197,160,89,0.16)",
+                        border: "1px solid rgba(197,160,89,0.55)",
+                        borderRadius: 8,
+                        padding: "8px 14px",
+                        fontWeight: 700,
+                        fontSize: 12,
+                      }}
+                    >
+                      Obras 360 · SINAPI-MT
+                    </span>
                   </div>
                 </div>
               ) : (
@@ -3271,6 +3454,77 @@ export default function ErpKyttoMultiModulo() {
                         </div>
                       ))}
                     </div>
+                  </div>
+                </div>
+              ) : isGuimaraes ? (
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(380px, 1fr))", gap: 20 }}>
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px", color: "#0B192C" }}>
+                      Obras &amp; Empreendimentos em Andamento
+                    </h3>
+                    {[
+                      { nome: "Residencial Meandros · Cuiabá/MT", etapa: "Estrutura · 62%", valor: "R$ 4.280.000,00" },
+                      {
+                        nome: "Edifício Solidez · Várzea Grande/MT",
+                        etapa: "Acabamento · 88%",
+                        valor: "R$ 2.950.000,00",
+                      },
+                      { nome: "Reforma Predial Corporativa · CPA/MT", etapa: "Fundação · 24%", valor: "R$ 860.000,00" },
+                    ].map((o) => (
+                      <div
+                        key={o.nome}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: "10px 0",
+                          borderBottom: "1px solid #f1f5f9",
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{o.nome}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>{o.etapa}</div>
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: "#E0531A" }}>{o.valor}</div>
+                      </div>
+                    ))}
+                  </div>
+                  <div
+                    style={{ background: "#ffffff", borderRadius: 12, border: "1px solid #e2e8f0", padding: "20px" }}
+                  >
+                    <h3 style={{ fontSize: 16, fontWeight: 700, margin: "0 0 14px", color: "#0B192C" }}>
+                      Carteira de Imóveis à Venda
+                    </h3>
+                    {[
+                      {
+                        nome: "Casa em condomínio · Alphaville Cuiabá",
+                        valor: "R$ 1.250.000,00",
+                        status: "Disponível",
+                      },
+                      { nome: "Apartamento 3 suítes · Goiabeiras", valor: "R$ 890.000,00", status: "Reservado" },
+                      { nome: "Terreno comercial · Centro VG", valor: "R$ 420.000,00", status: "Disponível" },
+                    ].map((i) => (
+                      <div
+                        key={i.nome}
+                        style={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 12,
+                          padding: "10px 0",
+                          borderBottom: "1px solid #f1f5f9",
+                        }}
+                      >
+                        <div>
+                          <div style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>{i.nome}</div>
+                          <div style={{ fontSize: 11, color: "#64748b" }}>{i.status}</div>
+                        </div>
+                        <div style={{ fontSize: 13, fontWeight: 800, color: "#0B192C" }}>{i.valor}</div>
+                      </div>
+                    ))}
                   </div>
                 </div>
               ) : (
@@ -5683,7 +5937,9 @@ export default function ErpKyttoMultiModulo() {
           {areaAtiva === "gestao" && subAba === "ia_advisor_forecast" && (
             <PainelIaAdvisorForecastErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}
-          {areaAtiva === "gestao" && subAba === "comissoes_repasses" && <ResolveOperacao abaInicial="repasses" />}
+          {areaAtiva === "gestao" && subAba === "comissoes_repasses" && !isGuimaraes && (
+            <ResolveOperacao abaInicial="repasses" />
+          )}
           {areaAtiva === "gestao" && subAba === "rh_folha_esocial" && (
             <PainelRhFolhaEsocialErpKytto empresaAtivaId={empresaSelecionada} exibirToast={exibirToast} />
           )}

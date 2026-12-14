@@ -5,6 +5,7 @@
  */
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { chamar } from "./operacao/api";
 import "./operacao/operacao.css";
 
@@ -515,7 +516,16 @@ function Triagem() {
 
 export default function AssistenteIaOperacao({ abaInicial = "busca" }: { abaInicial?: Aba }) {
   const [params, setParams] = useSearchParams();
-  const inicial = ABAS.some((a) => a.id === params.get("aba")) ? (params.get("aba") as Aba) : abaInicial;
+  const site = useSite();
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  // A Guimarães não opera a linha Resolve: orçamento e triagem de serviços ficam só na empresa Resolve.
+  const abas = ehGuimaraes ? ABAS.filter((a) => a.id !== "orcamento" && a.id !== "triagem") : ABAS;
+  const abaDaUrl = params.get("aba");
+  const inicial = abas.some((a) => a.id === abaDaUrl)
+    ? (abaDaUrl as Aba)
+    : abas.some((a) => a.id === abaInicial)
+      ? abaInicial
+      : "busca";
   const [aba, setAbaEstado] = useState<Aba>(inicial);
   const setAba = (a: Aba) => {
     setAbaEstado(a);
@@ -526,11 +536,15 @@ export default function AssistenteIaOperacao({ abaInicial = "busca" }: { abaInic
       <div className="op-topo">
         <div>
           <h1>Assistente de IA</h1>
-          <p>IA da plataforma na operação da Imobiliária e da Resolve, com dados reais do acervo.</p>
+          <p>
+            {ehGuimaraes
+              ? "IA da plataforma na operação imobiliária da Guimarães, com dados reais do acervo."
+              : "IA da plataforma na operação da Imobiliária e da Resolve, com dados reais do acervo."}
+          </p>
         </div>
       </div>
       <div className="op-acoes">
-        {ABAS.map((a) => (
+        {abas.map((a) => (
           <button
             key={a.id}
             type="button"
@@ -544,8 +558,8 @@ export default function AssistenteIaOperacao({ abaInicial = "busca" }: { abaInic
       {aba === "busca" && <Busca />}
       {aba === "fotos" && <Fotos />}
       {aba === "roteiro" && <Roteiro />}
-      {aba === "orcamento" && <Orcamento />}
-      {aba === "triagem" && <Triagem />}
+      {aba === "orcamento" && !ehGuimaraes && <Orcamento />}
+      {aba === "triagem" && !ehGuimaraes && <Triagem />}
     </div>
   );
 }

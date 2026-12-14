@@ -256,6 +256,36 @@ describe("permissões e entrada", () => {
     expect(pathsGama).not.toContain("/agentes");
   });
 
+  it("na Guimarães o módulo Resolve e todas as telas Resolve ficam fora do menu", () => {
+    const menuGuimaraes = montarMenu(ADMIN, "guimaraes");
+    const nomesModulos = menuGuimaraes.modulos.map((m) => m.label);
+    expect(nomesModulos).not.toContain("Resolve");
+    expect(nomesModulos).not.toContain("Ótica");
+    expect(nomesModulos).toContain("Imobiliária");
+    expect(nomesModulos).toContain("Construtora");
+
+    const secoes = [
+      ...menuGuimaraes.inicio,
+      ...menuGuimaraes.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes)),
+    ];
+    for (const s of secoes) {
+      expect(s.label.toLowerCase(), s.label).not.toContain("resolve");
+      expect((s.path ?? "").toLowerCase(), s.label).not.toContain("resolve");
+      expect(s.permissao.startsWith("resolve."), s.label).toBe(false);
+    }
+    expect(secoes.some((s) => (s.path ?? "").includes("resolve_servicos"))).toBe(false);
+  });
+
+  it("a empresa Resolve continua vendo o módulo Resolve", () => {
+    const menuResolve = montarMenu(ADMIN, "resolve");
+    expect(menuResolve.modulos.map((m) => m.label)).toContain("Resolve");
+    const secoesResolve = menuResolve.modulos
+      .filter((m) => m.label === "Resolve")
+      .flatMap((m) => m.dominios.flatMap((d) => d.secoes));
+    expect(secoesResolve.length).toBeGreaterThan(0);
+    expect(secoesResolve.map((s) => s.label)).toContain("Ordens de Serviço (OS 360)");
+  });
+
   it("quem não usa o Hoje entra na tela inicial do primeiro módulo visível", () => {
     const atendente = montarMenu(acesso("canais.ler", "canais.atender"));
     expect(entradaSemHoje(atendente, null)).toBe("/plataforma/atendimento");

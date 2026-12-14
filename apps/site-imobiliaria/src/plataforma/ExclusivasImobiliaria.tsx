@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { chamar } from "./operacao/api";
 import "./operacao/operacao.css";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 
 type Aba = "parados" | "captacao" | "valorizacao" | "negociacoes";
 type Aviso = { tipo: "erro" | "ok" | "info"; texto: string } | null;
@@ -703,6 +704,10 @@ const ABAS: { id: Aba; rotulo: string }[] = [
 
 export default function ExclusivasImobiliaria() {
   const [aba, setAba] = useState<Aba>("parados");
+  const site = useSite();
+  // Valorização usa o catálogo de serviços da Resolve, que não faz parte da operação da Guimarães.
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
+  const abas = ehGuimaraes ? ABAS.filter((a) => a.id !== "valorizacao") : ABAS;
   return (
     <div className="op-pagina">
       <div className="op-topo">
@@ -712,7 +717,7 @@ export default function ExclusivasImobiliaria() {
         </div>
       </div>
       <div className="op-acoes">
-        {ABAS.map((a) => (
+        {abas.map((a) => (
           <button
             key={a.id}
             type="button"
@@ -725,7 +730,7 @@ export default function ExclusivasImobiliaria() {
       </div>
       {aba === "parados" && <Parados />}
       {aba === "captacao" && <Captacao />}
-      {aba === "valorizacao" && <Valorizacao />}
+      {aba === "valorizacao" && !ehGuimaraes && <Valorizacao />}
       {aba === "negociacoes" && <Negociacoes />}
     </div>
   );

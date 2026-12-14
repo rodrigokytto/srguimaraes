@@ -131,7 +131,7 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
   const modulosFonte = ehGama
     ? MODULES.filter((m) => !["Ótica", "Construtora", "Resolve"].includes(m.label))
     : ehGuimaraes
-      ? MODULES.filter((m) => !["Ótica"].includes(m.label))
+      ? MODULES.filter((m) => !["Ótica", "Resolve"].includes(m.label))
       : MODULES;
 
   const dominiosExcluidosGama = new Set([
@@ -152,6 +152,15 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     if (
       ehGuimaraes &&
       (s.permissao.startsWith("otica.") || s.label.toLowerCase().includes("ótica") || s.path?.includes("/otica"))
+    ) {
+      return false;
+    }
+    // A Guimarães não opera a linha Resolve (serviços/loja): só a empresa Resolve vê esse módulo e suas telas.
+    if (
+      ehGuimaraes &&
+      (s.permissao.startsWith("resolve.") ||
+        s.label.toLowerCase().includes("resolve") ||
+        (s.path ?? "").toLowerCase().includes("resolve"))
     ) {
       return false;
     }
