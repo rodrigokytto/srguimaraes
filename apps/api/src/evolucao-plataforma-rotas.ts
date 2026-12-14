@@ -2688,7 +2688,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
   });
 
   // 19.4 GET /api/erp/financeiro/razao-conciliacao-3bases (Conciliação 3 Bases Multi-Empresa + MDR + Tesouraria)
-  const EMPRESAS_RAZAO_3BASES = [
+  const EMPRESAS_RAZAO_CASA_NOVA = [
     {
       empresaId: "emp-casanova-imob-01",
       nome: "Casa Nova Imóveis Ltda (Matriz CRECI J-6949)",
@@ -2735,7 +2735,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     },
   ];
 
-  const LOTES_MDR_ADQUIRENTES = [
+  const LOTES_MDR_CASA_NOVA = [
     {
       id: "mdr-01",
       adquirente: "Sicredi Adquirência & Pix",
@@ -2798,7 +2798,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     },
   ];
 
-  const MALOTES_TESOURARIA_COFRE = [
+  const MALOTES_TESOURARIA_CASA_NOVA = [
     {
       id: "mal-01",
       numeroMalote: "MAL-84920",
@@ -2829,7 +2829,87 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     },
   ];
 
-  app.get("/api/erp/financeiro/razao-conciliacao-3bases", async (_req, reply) => {
+  // A Guimarães é uma empresa 100% separada: o Razão Único dela nunca devolve empresas, lotes ou malotes do
+  // grupo Casa Nova/Resolve/Ótica. O site vem da query (?site=guimaraes) ou do cabeçalho x-site.
+  const EMPRESAS_RAZAO_GUIMARAES = [
+    {
+      empresaId: "emp-guimaraes-const-01",
+      nome: "Guimarães Construtora & Engenharia Ltda (CREA-MT 038912)",
+      cnpj: "18.472.905/0001-31",
+      baseOperacionalLegado: { lancamentos: 486, receberAberto: 1428000.0, pagarAberto: 612400.0 },
+      baseRecebiveisA2: { contratosAtivos: 34, abertoTotal: 1428000.0 },
+      razaoUnicoCpc26: { lancamentosPartidaDobrada: 486, receber: 1428000.0, pagar: 612400.0, saldoCaixa: 986320.0 },
+      divergenciaReais: 0,
+      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+      ultimaLiberacao: "2026-11-18T11:30:00Z",
+    },
+    {
+      empresaId: "emp-guimaraes-incorp-02",
+      nome: "Guimarães Incorporadora & Empreendimentos SPE Ltda (CRECI-MT)",
+      cnpj: "27.310.648/0001-05",
+      baseOperacionalLegado: { lancamentos: 318, receberAberto: 895000.0, pagarAberto: 342100.0 },
+      baseRecebiveisA2: { contratosAtivos: 27, abertoTotal: 895000.0 },
+      razaoUnicoCpc26: { lancamentosPartidaDobrada: 318, receber: 895000.0, pagar: 342100.0, saldoCaixa: 1145920.0 },
+      divergenciaReais: 0,
+      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+      ultimaLiberacao: "2026-11-18T11:45:00Z",
+    },
+    {
+      empresaId: "emp-guimaraes-holding-03",
+      nome: "Guimarães Participações & Patrimônio S/A",
+      cnpj: "33.902.174/0001-88",
+      baseOperacionalLegado: { lancamentos: 214, receberAberto: 118400.0, pagarAberto: 54900.0 },
+      baseRecebiveisA2: { contratosAtivos: 12, abertoTotal: 118400.0 },
+      razaoUnicoCpc26: { lancamentosPartidaDobrada: 214, receber: 118400.0, pagar: 54900.0, saldoCaixa: 358640.0 },
+      divergenciaReais: 0,
+      statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+      ultimaLiberacao: "2026-11-17T18:20:00Z",
+    },
+  ];
+
+  const LOTES_MDR_GUIMARAES = LOTES_MDR_CASA_NOVA.map((lote) =>
+    lote.id === "mdr-02" ? { ...lote, modalidade: "Crédito Parcelado 2x a 6x (Imóveis & Lançamentos)" } : lote,
+  );
+
+  const MALOTES_TESOURARIA_GUIMARAES = MALOTES_TESOURARIA_CASA_NOVA.map((malote, i) =>
+    i === 0
+      ? {
+          ...malote,
+          unidadeOrigem: "Sede Guimarães — Av. Historiador Rubens de Mendonça",
+          responsavelConferencia: "Diretoria Financeira Guimarães",
+        }
+      : { ...malote, responsavelConferencia: "Diretoria Financeira Guimarães" },
+  );
+
+  const siteDaRequisicao = (req: { query?: unknown; headers?: Record<string, unknown> }) => {
+    const daQuery = (req.query as { site?: string } | undefined)?.site;
+    const doHeader = req.headers?.["x-site"];
+    return String(daQuery ?? doHeader ?? "").toLowerCase();
+  };
+
+  const basesDoRazao = (site: string) =>
+    site === "guimaraes"
+      ? {
+          empresas: EMPRESAS_RAZAO_GUIMARAES,
+          lotes: LOTES_MDR_GUIMARAES,
+          malotes: MALOTES_TESOURARIA_GUIMARAES,
+          grupo: "Guimarães Construtora & Engenharia",
+          empresasTexto: `${EMPRESAS_RAZAO_GUIMARAES.length} empresas`,
+        }
+      : {
+          empresas: EMPRESAS_RAZAO_CASA_NOVA,
+          lotes: LOTES_MDR_CASA_NOVA,
+          malotes: MALOTES_TESOURARIA_CASA_NOVA,
+          grupo: "Grupo Casa Nova",
+          empresasTexto: "4 empresas",
+        };
+
+  app.get("/api/erp/financeiro/razao-conciliacao-3bases", async (req, reply) => {
+    const {
+      empresas: EMPRESAS_RAZAO_3BASES,
+      lotes: LOTES_MDR_ADQUIRENTES,
+      malotes: MALOTES_TESOURARIA_COFRE,
+    } = basesDoRazao(siteDaRequisicao(req));
     const caixaConsolidadoGrupo = EMPRESAS_RAZAO_3BASES.reduce((a, e) => a + e.razaoUnicoCpc26.saldoCaixa, 0);
     const receberConsolidadoGrupo = EMPRESAS_RAZAO_3BASES.reduce((a, e) => a + e.razaoUnicoCpc26.receber, 0);
     const pagarConsolidadoGrupo = EMPRESAS_RAZAO_3BASES.reduce((a, e) => a + e.razaoUnicoCpc26.pagar, 0);
@@ -2853,6 +2933,13 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
 
   // 19.5 POST /api/erp/financeiro/razao-conciliacao-3bases/liberar (Libera empresa pendente para o Razão Único ou cria Malote)
   app.post("/api/erp/financeiro/razao-conciliacao-3bases/liberar", async (req, reply) => {
+    const {
+      empresas: EMPRESAS_RAZAO_3BASES,
+      lotes: LOTES_MDR_ADQUIRENTES,
+      malotes: MALOTES_TESOURARIA_COFRE,
+      grupo,
+      empresasTexto,
+    } = basesDoRazao(siteDaRequisicao(req));
     const body =
       (req.body as {
         acao?: "liberar_razao" | "auditar_glosa_mdr" | "novo_malote";
@@ -2871,7 +2958,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
         numeroMalote: `MAL-${85000 + MALOTES_TESOURARIA_COFRE.length + 1}`,
         numeroLacre: `LAC-${100000 + MALOTES_TESOURARIA_COFRE.length + 1}`,
         transportadora: body.transportadora || "BRINKS SEGURANÇA E TRANSPORTE DE VALORES",
-        unidadeOrigem: body.unidadeOrigem || "Tesouraria Central Grupo Casa Nova",
+        unidadeOrigem: body.unidadeOrigem || `Tesouraria Central ${grupo}`,
         bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",
         valorCedulas: ced,
         valorMoedas: moe,
@@ -2919,8 +3006,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       acao: "liberar_razao",
       empresasHomologadas: EMPRESAS_RAZAO_3BASES.length,
       divergenciaTotalGrupo: 0,
-      mensagem:
-        "Todas as 4 empresas do Grupo Casa Nova foram 100% sincronizadas e liberadas no Razão Único CPC 26 sem perda de histórico.",
+      mensagem: `Todas as ${empresasTexto} do ${grupo} foram 100% sincronizadas e liberadas no Razão Único CPC 26 sem perda de histórico.`,
     });
   });
 
@@ -3110,6 +3196,11 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     });
 
     let structuredContent: Record<string, unknown> = {};
+    const {
+      empresas: EMPRESAS_RAZAO_3BASES,
+      lotes: LOTES_MDR_ADQUIRENTES,
+      malotes: MALOTES_TESOURARIA_COFRE,
+    } = basesDoRazao(siteDaRequisicao(req));
 
     if (toolName === "erp_fiscal_classificacao_auditar") {
       const un = String(args.unidade || "TODAS");

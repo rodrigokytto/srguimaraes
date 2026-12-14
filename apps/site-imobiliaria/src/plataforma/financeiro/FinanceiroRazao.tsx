@@ -32,6 +32,7 @@ import {
 } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ehGuimaraesConstrutora, useSite } from "../../lib/marca";
 import AutomacaoFinanceiraPanel from "./AutomacaoFinanceiraPanel";
 import { apiFinanceiro } from "./apiFinanceiro";
 import ConciliacaoBancariaTab from "./ConciliacaoBancariaTab";
@@ -93,6 +94,10 @@ export default function FinanceiroRazao({
   subAbaConciliacaoInicial = "ofx",
   ocultarCabecalhoDuplicado = false,
 }: Props) {
+  const site = useSite();
+  const nomeEmpresa = ehGuimaraesConstrutora(site)
+    ? "Guimarães Construtora & Engenharia, Incorporadora e Holding"
+    : "Gama Negócios Imobiliários, Consórcios e Holding Patrimonial";
   const [aba, setAba] = useState<AbaFinanceiro>(abaInicial);
   const [carregando, setCarregando] = useState(false);
   const [toastMsg, setToastMsg] = useState<{ texto: string; erro?: boolean } | null>(null);
@@ -505,8 +510,7 @@ export default function FinanceiroRazao({
               </span>
             </div>
             <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
-              Tudo o que entra e sai da Gama Negócios Imobiliários, Consórcios e Holding Patrimonial, integrado ao plano
-              de contas contábil.
+              Tudo o que entra e sai da {nomeEmpresa}, integrado ao plano de contas contábil.
             </p>
           </div>
 

@@ -484,6 +484,21 @@ describe("Evolução da Plataforma: 14 Módulos Homologados", () => {
     expect(resRaz.statusCode).toBe(200);
     expect(resRaz.json().empresas.length).toBe(4);
 
+    // A Guimarães recebe as próprias empresas: nada de Casa Nova, Resolve ou Ótica no Razão Único dela.
+    const resRazGuimaraes = await app.inject({
+      method: "GET",
+      url: "/api/erp/financeiro/razao-conciliacao-3bases?site=guimaraes",
+    });
+    expect(resRazGuimaraes.statusCode).toBe(200);
+    const corpoGuimaraes = resRazGuimaraes.body;
+    expect(corpoGuimaraes).not.toContain("Casa Nova");
+    expect(corpoGuimaraes).not.toContain("Resolve");
+    expect(corpoGuimaraes).not.toContain("Ótica");
+    expect(corpoGuimaraes).not.toContain("Gama");
+    const empresasGuimaraes = resRazGuimaraes.json().empresas as { nome: string }[];
+    expect(empresasGuimaraes.length).toBe(3);
+    expect(empresasGuimaraes.every((e) => e.nome.includes("Guimarães"))).toBe(true);
+
     const resMcp = await app.inject({
       method: "POST",
       url: "/api/erp/mcp/rpc",

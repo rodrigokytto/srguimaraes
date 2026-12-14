@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, PlusCircle } from "lucide-react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 
 interface EmpresaRazao3Bases {
   empresaId: string;
@@ -90,6 +91,42 @@ const EMPRESAS_INICIAIS: EmpresaRazao3Bases[] = [
     divergenciaReais: 0,
     statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
     ultimaLiberacao: "2026-11-18T10:15:00Z",
+  },
+];
+
+const EMPRESAS_INICIAIS_GUIMARAES: EmpresaRazao3Bases[] = [
+  {
+    empresaId: "emp-guimaraes-const-01",
+    nome: "Guimarães Construtora & Engenharia Ltda (CREA-MT 038912)",
+    cnpj: "18.472.905/0001-31",
+    baseOperacionalLegado: { lancamentos: 486, receberAberto: 1428000.0, pagarAberto: 612400.0 },
+    baseRecebiveisA2: { contratosAtivos: 34, abertoTotal: 1428000.0 },
+    razaoUnicoCpc26: { lancamentosPartidaDobrada: 486, receber: 1428000.0, pagar: 612400.0, saldoCaixa: 986320.0 },
+    divergenciaReais: 0,
+    statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+    ultimaLiberacao: "2026-11-18T11:30:00Z",
+  },
+  {
+    empresaId: "emp-guimaraes-incorp-02",
+    nome: "Guimarães Incorporadora & Empreendimentos SPE Ltda (CRECI-MT)",
+    cnpj: "27.310.648/0001-05",
+    baseOperacionalLegado: { lancamentos: 318, receberAberto: 895000.0, pagarAberto: 342100.0 },
+    baseRecebiveisA2: { contratosAtivos: 27, abertoTotal: 895000.0 },
+    razaoUnicoCpc26: { lancamentosPartidaDobrada: 318, receber: 895000.0, pagar: 342100.0, saldoCaixa: 1145920.0 },
+    divergenciaReais: 0,
+    statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+    ultimaLiberacao: "2026-11-18T11:45:00Z",
+  },
+  {
+    empresaId: "emp-guimaraes-holding-03",
+    nome: "Guimarães Participações & Patrimônio S/A",
+    cnpj: "33.902.174/0001-88",
+    baseOperacionalLegado: { lancamentos: 214, receberAberto: 118400.0, pagarAberto: 54900.0 },
+    baseRecebiveisA2: { contratosAtivos: 12, abertoTotal: 118400.0 },
+    razaoUnicoCpc26: { lancamentosPartidaDobrada: 214, receber: 118400.0, pagar: 54900.0, saldoCaixa: 358640.0 },
+    divergenciaReais: 0,
+    statusHomologacao: "HOMOLOGADO_RAZAO_UNICO",
+    ultimaLiberacao: "2026-11-17T18:20:00Z",
   },
 ];
 
@@ -190,9 +227,28 @@ const MALOTES_INICIAIS: MaloteTesouraria[] = [
 export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
   exibirToast?: (msg: string) => void;
 }> = ({ exibirToast }) => {
-  const [empresas, setEmpresas] = useState<EmpresaRazao3Bases[]>(EMPRESAS_INICIAIS);
-  const [lotesMdr, setLotesMdr] = useState<LoteMdrAdquirente[]>(LOTES_MDR_INICIAIS);
-  const [malotes, setMalotes] = useState<MaloteTesouraria[]>(MALOTES_INICIAIS);
+  const site = useSite();
+  const isGuimaraes = ehGuimaraesConstrutora(site);
+  const nomeGrupo = isGuimaraes ? "Guimarães Construtora & Engenharia" : "Grupo Casa Nova";
+  const [empresas, setEmpresas] = useState<EmpresaRazao3Bases[]>(
+    isGuimaraes ? EMPRESAS_INICIAIS_GUIMARAES : EMPRESAS_INICIAIS,
+  );
+  const [lotesMdr, setLotesMdr] = useState<LoteMdrAdquirente[]>(
+    isGuimaraes
+      ? LOTES_MDR_INICIAIS.map((l) =>
+          l.id === "mdr-02" ? { ...l, modalidade: "Crédito Parcelado 2x a 6x (Imóveis & Lançamentos)" } : l,
+        )
+      : LOTES_MDR_INICIAIS,
+  );
+  const [malotes, setMalotes] = useState<MaloteTesouraria[]>(
+    isGuimaraes
+      ? MALOTES_INICIAIS.map((m) => ({
+          ...m,
+          unidadeOrigem: m.id === "mal-01" ? "Sede Guimarães — Av. Historiador Rubens de Mendonça" : m.unidadeOrigem,
+          responsavelConferencia: "Diretoria Financeira Guimarães",
+        }))
+      : MALOTES_INICIAIS,
+  );
   const [bannerSucesso, setBannerSucesso] = useState<string | null>(null);
   const [transportadora, setTransportadora] = useState("BRINKS SEGURANÇA E TRANSPORTE DE VALORES");
   const [valorCedulas, setValorCedulas] = useState<number>(15800);
@@ -200,9 +256,12 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
 
   const carregarDados = useCallback(async () => {
     try {
-      const res = await fetch("/api/erp/financeiro/razao-conciliacao-3bases", {
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-      });
+      const res = await fetch(
+        `/api/erp/financeiro/razao-conciliacao-3bases?site=${isGuimaraes ? "guimaraes" : "casanova"}`,
+        {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        },
+      );
       if (res.ok) {
         const d = await res.json();
         if (d.ok) {
@@ -214,7 +273,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
     } catch {
       /* mantém estado local */
     }
-  }, []);
+  }, [isGuimaraes]);
 
   useEffect(() => {
     carregarDados();
@@ -252,7 +311,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
         })),
       );
       setBannerSucesso(
-        "Todas as 4 empresas do Grupo Casa Nova foram 100% sincronizadas e liberadas no Razão Único CPC 26 sem perda de histórico.",
+        `Todas as ${empresas.length} empresas do ${nomeGrupo} foram 100% sincronizadas e liberadas no Razão Único CPC 26 sem perda de histórico.`,
       );
     }
     exibirToast?.("Razão Único Multi-Empresa 100% sincronizado e homologado!");
@@ -302,7 +361,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
           transportadora,
           valorCedulas,
           valorMoedas,
-          unidadeOrigem: "Tesouraria Consolidada Grupo Casa Nova",
+          unidadeOrigem: `Tesouraria Consolidada ${nomeGrupo}`,
         }),
       });
       if (res.ok) {
@@ -318,12 +377,12 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
         numeroMalote: `MAL-${85000 + malotes.length + 1}`,
         numeroLacre: `LAC-${100000 + malotes.length + 1}`,
         transportadora,
-        unidadeOrigem: "Tesouraria Consolidada Grupo Casa Nova",
+        unidadeOrigem: `Tesouraria Consolidada ${nomeGrupo}`,
         bancoDestino: "748 — Sicredi Sudoeste MT (Ag. 0810 / CC 44912-8)",
         valorCedulas,
         valorMoedas,
         valorTotal: Number((valorCedulas + valorMoedas).toFixed(2)),
-        responsavelConferencia: "Diretoria Financeira Casa Nova",
+        responsavelConferencia: isGuimaraes ? "Diretoria Financeira Guimarães" : "Diretoria Financeira Casa Nova",
         statusCustodia: "LACRADO_AGUARDANDO_COLETA",
         criadoEm: new Date().toISOString(),
       };
@@ -460,7 +519,7 @@ export const PainelRazao3BasesMdrTesourariaErp: React.FC<{
             CPC 26)
           </h3>
           <p style={{ margin: "4px 0 0 0", fontSize: 12, color: "#64748b" }}>
-            Confronta automaticamente todas as empresas do Grupo Gama Patrimonial no Razão Único CPC 26.
+            Confronta automaticamente todas as empresas do {nomeGrupo} no Razão Único CPC 26.
           </p>
         </div>
 

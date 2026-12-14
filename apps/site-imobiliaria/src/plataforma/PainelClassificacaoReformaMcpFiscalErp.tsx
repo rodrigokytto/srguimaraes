@@ -2,6 +2,7 @@ import { AlertTriangle, CheckCircle2, Play, Scale, Search, ShieldCheck, Sparkles
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { lerTokenPainel } from "../lib/api";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 
 interface ItemClassificacaoErp {
   id: string;
@@ -87,6 +88,8 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
   modoInicial?: "classificacao" | "reforma_imob" | "mcp_fiscal";
   exibirToast?: (msg: string) => void;
 }> = ({ modoInicial = "classificacao", exibirToast }) => {
+  const site = useSite();
+  const isGuimaraes = ehGuimaraesConstrutora(site);
   const [modo, setModo] = useState<"classificacao" | "reforma_imob" | "mcp_fiscal">(modoInicial);
   const [itens, setItens] = useState<ItemClassificacaoErp[]>([]);
   const [filtroUnidade, setFiltroUnidade] = useState<string>("TODAS");
@@ -111,7 +114,10 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
         id: 1,
         result: {
           protocolVersion: "2025-03-26",
-          serverInfo: { name: "casanova-kytto-erp-mcp-server", version: "3.4.0" },
+          serverInfo: {
+            name: isGuimaraes ? "guimaraes-kytto-erp-mcp-server" : "casanova-kytto-erp-mcp-server",
+            version: "3.4.0",
+          },
           status: "PRONTO_PARA_EXECUCAO_JSON_RPC",
         },
       },
@@ -132,19 +138,28 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
         situacao: filtroSituacao,
         busca,
       });
-      const res = await fetch(`/api/erp/fiscal/classificacao-auditoria?${params.toString()}`, {
-        headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
-      });
+      const res = await fetch(
+        `/api/erp/fiscal/classificacao-auditoria?${params.toString()}&site=${isGuimaraes ? "guimaraes" : "casanova"}`,
+        {
+          headers: { ...(lerTokenPainel() ? { authorization: `Bearer ${lerTokenPainel()}` } : {}) },
+        },
+      );
       if (res.ok) {
         const d = await res.json();
         if (d.ok && Array.isArray(d.itens)) {
-          setItens(d.itens);
+          // A Guimarães não tem loja Resolve nem Ótica: esses itens nunca entram na auditoria dela.
+          const itensDaEmpresa = isGuimaraes
+            ? (d.itens as ItemClassificacaoErp[]).filter(
+                (i) => i.unidadeNegocio !== "LOJA_RESOLVE" && i.unidadeNegocio !== "OTICA",
+              )
+            : (d.itens as ItemClassificacaoErp[]);
+          setItens(itensDaEmpresa);
         }
       }
     } catch {
       /* mantém estado local */
     }
-  }, [filtroUnidade, filtroSituacao, busca]);
+  }, [filtroUnidade, filtroSituacao, busca, isGuimaraes]);
 
   useEffect(() => {
     carregarClassificacao();
@@ -485,11 +500,21 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
                   fontWeight: 600,
                 }}
               >
-                <option value="TODAS">Todas as Unidades do Grupo (4)</option>
-                <option value="IMOBILIARIA">Imobiliária Casa Nova (CRECI J-6949)</option>
-                <option value="CONSTRUTORA">Construtora & Incorporadora Casa Nova</option>
-                <option value="LOJA_RESOLVE">Loja Resolve Serviços & Materiais</option>
-                <option value="OTICA">Ótica Casa Nova Prime</option>
+                {isGuimaraes ? (
+                  <>
+                    <option value="TODAS">Todas as Unidades da Guimarães (2)</option>
+                    <option value="IMOBILIARIA">Guimarães Incorporação &amp; Vendas (CRECI-MT)</option>
+                    <option value="CONSTRUTORA">Guimarães Construtora &amp; Engenharia (CREA-MT)</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="TODAS">Todas as Unidades do Grupo (4)</option>
+                    <option value="IMOBILIARIA">Imobiliária Casa Nova (CRECI J-6949)</option>
+                    <option value="CONSTRUTORA">Construtora &amp; Incorporadora Casa Nova</option>
+                    <option value="LOJA_RESOLVE">Loja Resolve Serviços &amp; Materiais</option>
+                    <option value="OTICA">Ótica Casa Nova Prime</option>
+                  </>
+                )}
               </select>
 
               <select
@@ -709,11 +734,15 @@ export const PainelClassificacaoReformaMcpFiscalErp: React.FC<{
                 <option value="venda_imovel_novo">
                   Venda / Incorporação Imóvel Novo (Redutor 50% + Social R$ 100k)
                 </option>
-                <option value="locacao_imovel">Locação Residencial / Comercial (Redutor 70% + Social R$ 600)</option>
+                {!isGuimaraes && (
+                  <option value="locacao_imovel">Locação Residencial / Comercial (Redutor 70% + Social R$ 600)</option>
+                )}
                 <option value="corretagem_imobiliaria">Corretagem & Intermediação Imobiliária (Redutor 50%)</option>
                 <option value="empreitada_construcao">Construtora — Empreitada Global de Obras (Redutor 50%)</option>
                 <option value="varejo_resolve_otica">
-                  Loja Resolve & Ótica — Varejo Geral (Crédito Integral 100%)
+                  {isGuimaraes
+                    ? "Venda de Materiais de Construção (Crédito Integral 100%)"
+                    : "Loja Resolve & Ótica — Varejo Geral (Crédito Integral 100%)"}
                 </option>
               </select>
             </div>
