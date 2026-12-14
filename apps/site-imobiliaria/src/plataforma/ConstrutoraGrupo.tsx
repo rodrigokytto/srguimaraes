@@ -1,6 +1,6 @@
 import { AlertTriangle, HardHat, Plus, Trash2 } from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
 import { useCarregar } from "../lib/marca";
@@ -208,67 +208,8 @@ export default function ConstrutoraGrupo() {
             Obras próprias e por encomenda: orçamento com SINAPI, cronograma com caminho crítico, diário, medições com
             curva S, compras e vendas na planta.
           </p>
-          {resumo.permissoes.orcar && (
-            <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 8 }}>
-              <Link className="grupo-link" to="/plataforma/construtora/suprimentos?painel=comparador">
-                Compras planejadas: comparar materiais entregues na obra
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/comprador-inteligente"
-                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
-              >
-                🤖 Comprador Inteligente: Compras Autônomas em Marketplaces
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/contratos-minutas"
-                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
-              >
-                📜 Central de Contratos & Minutas em Minutos
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/comprador-semi-autonomo"
-                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
-              >
-                🧠 Comprador Semi-Autônomo (Alçadas & TCO)
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/lista-materiais"
-                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
-              >
-                📋 Lista de Materiais (BOM & Curva ABC)
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/catalogo-brasil"
-                style={{ fontWeight: 600, color: "var(--sol, #B85828)" }}
-              >
-                📦 Catálogo Brasil (18.780+ Itens · 288+ Marcas)
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/cotacao-multi-locais"
-                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
-              >
-                🏬 Cotação Multi-Locais (34 Redes & Fábricas)
-              </Link>
-              <Link
-                className="grupo-link"
-                to="/plataforma/construtora/sincronizacao-ultra"
-                style={{ fontWeight: 600, color: "var(--azul, #0F2036)" }}
-              >
-                🔄 Sincronização Canteiro & Ultra
-              </Link>
-            </div>
-          )}
         </div>
       </header>
-      <Link className="grupo-link" to="/plataforma/construtora/inteligencia">
-        Inteligência da construtora: explorar região, referências e segundo grafo
-      </Link>
       {resumo.exemplo && (
         <p className="grupo-aviso" role="note">
           <AlertTriangle size={16} aria-hidden="true" /> <strong>Dados de exemplo.</strong> Sem banco configurado, esta
