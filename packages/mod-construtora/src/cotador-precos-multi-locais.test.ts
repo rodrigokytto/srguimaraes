@@ -3,8 +3,11 @@ import { listarMarcasHomologadasCatalogo, obterEstatisticasCatalogoBrasil } from
 import {
   cotarLoteMateriaisMultiLocais,
   LOCAIS_COTACAO_INTEGRADOS,
+  listarCidadesAtendidasMT,
   listarLocaisCotacao,
   obterEstatisticasLocaisCotacao,
+  obterInfoDistanciaLocalidade,
+  simularCestaObrasParaLocalidade,
   simularCestaPadraoObrasTangara,
 } from "./cotador-precos-multi-locais.ts";
 
@@ -104,5 +107,77 @@ describe("Motor de Cotações Multi-Locais e Catálogo Brasil Guimarães Constru
       expect(dentroMt.difalAliquotaPct).toBe(0);
       expect(dentroMt.difalValorCentavos).toBe(0);
     }
+  });
+
+  it("fornece matriz de distâncias e logística para qualquer localidade de MT e Brasil", () => {
+    const tangara = obterInfoDistanciaLocalidade("Tangará da Serra", "MT");
+    expect(tangara.cidade).toBe("Tangará da Serra");
+    expect(tangara.distanciaKmHubTangara).toBe(0);
+    expect(tangara.distanciaKmHubCuiaba).toBe(240);
+    expect(tangara.aliquotaInternaIcmsPct).toBe(17);
+
+    const cuiaba = obterInfoDistanciaLocalidade("Cuiabá", "MT");
+    expect(cuiaba.cidade).toBe("Cuiabá");
+    expect(cuiaba.distanciaKmHubCuiaba).toBe(0);
+    expect(cuiaba.distanciaKmHubTangara).toBe(240);
+
+    const sinop = obterInfoDistanciaLocalidade("Sinop", "MT");
+    expect(sinop.distanciaKmHubTangara).toBe(480);
+    expect(sinop.poloRegional).toContain("Polo Norte");
+
+    const sp = obterInfoDistanciaLocalidade("São Paulo", "SP");
+    expect(sp.uf).toBe("SP");
+    expect(sp.distanciaKmHubSaoPaulo).toBeLessThanOrEqual(100);
+
+    const listaCidades = listarCidadesAtendidasMT();
+    expect(listaCidades.length).toBeGreaterThanOrEqual(20);
+    expect(listaCidades.some((c) => c.cidade === "Tangará da Serra")).toBe(true);
+    expect(listaCidades.some((c) => c.cidade === "Cuiabá")).toBe(true);
+    expect(listaCidades.some((c) => c.cidade === "Campo Novo do Parecis")).toBe(true);
+  });
+
+  it("simula cesta de obras para qualquer localidade (ex: Cuiabá) gerando 6 sugestões inteligentes da IA Guimarães", () => {
+    const res = simularCestaObrasParaLocalidade("Cuiabá", "MT", "melhor_score_guimaraes");
+
+    expect(res.cidadeDestino).toBe("Cuiabá");
+    expect(res.ufDestino).toBe("MT");
+    expect(res.infoLocalidade.cidade).toBe("Cuiabá");
+    expect(res.pesoTotalEstimadoKg).toBeGreaterThan(5000);
+    expect(res.volumeTotalEstimadoM3).toBeGreaterThan(5);
+    expect(res.veiculoRecomendado).toBeDefined();
+    expect(res.veiculoRecomendado).toMatch(/Caminhão|Carreta/);
+
+    // Valida as 6 sugestões inteligentes obrigatórias
+    expect(res.sugestoesInteligentes.length).toBe(6);
+
+    const tiposEsperados = [
+      "menor_tco",
+      "menor_prazo",
+      "pacote_consolidado",
+      "fabricante_direto",
+      "otimizacao_tributaria",
+      "substituicao_tecnica",
+    ];
+
+    for (const tipo of tiposEsperados) {
+      const sug = res.sugestoesInteligentes.find((s) => s.tipo === tipo);
+      expect(sug).toBeDefined();
+      expect(sug?.titulo).toBeTruthy();
+      expect(sug?.descricao).toBeTruthy();
+      expect(sug?.valorEstimadoCentavos).toBeGreaterThan(0);
+      expect(sug?.economiaEstimadaPct).toBeGreaterThanOrEqual(0);
+      expect(sug?.fornecedoresIndicados.length).toBeGreaterThan(0);
+      expect(sug?.justificativaTecnica).toBeTruthy();
+      expect(sug?.vantagemCompetitiva).toBeTruthy();
+      expect(sug?.acaoRecomendada).toBeTruthy();
+    }
+
+    // Valida sugestão de fabricante direto
+    const sugFab = res.sugestoesInteligentes.find((s) => s.tipo === "fabricante_direto");
+    expect(sugFab?.fornecedoresIndicados.some((f) => f.includes("Votorantim") || f.includes("Gerdau"))).toBe(true);
+
+    // Valida sugestão de otimização tributária
+    const sugTrib = res.sugestoesInteligentes.find((s) => s.tipo === "otimizacao_tributaria");
+    expect(sugTrib?.destaqueBadge).toContain("ICMS");
   });
 });

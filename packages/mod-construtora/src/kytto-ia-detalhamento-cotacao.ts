@@ -118,7 +118,11 @@ export interface ItemMaterialDetalhamento {
   opcoesDisponiveis: OpcaoMarcaModelo[];
   analiseKyttoIa: string;
   classeCurvaAbc?: ClasseCurvaAbc;
+  classeAbc?: ClasseCurvaAbc;
   porcentagemAcumuladaAbc?: number;
+  percentualAcumuladoCurvaAbc?: number;
+  percentualDoCustoTotal?: number;
+  maoDeObraEspecializada?: string;
 }
 
 export interface ProjetoDetalhamentoKyttoIa {
@@ -188,9 +192,20 @@ export interface ProjetoDetalhamentoKyttoIa {
     }
   >;
   itens: ItemMaterialDetalhamento[];
+  curvaAbc?: {
+    totalClasseACentavos: number;
+    itensClasseA: number;
+    percentualClasseA: number;
+    totalClasseBCentavos: number;
+    itensClasseB: number;
+    percentualClasseB: number;
+    totalClasseCCentavos: number;
+    itensClasseC: number;
+    percentualClasseC: number;
+  };
 }
 
-export function calcularCurvaAbc(itens: ItemMaterialDetalhamento[]): {
+export function calcularCurvaAbcDetalhamento(itens: ItemMaterialDetalhamento[]): {
   itensComAbc: ItemMaterialDetalhamento[];
   curvaAbcResumo: {
     qtdItensA: number;
@@ -3994,7 +4009,7 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
   });
 
   // Cálculo da Curva ABC
-  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbc(itensIniciais);
+  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbcDetalhamento(itensIniciais);
 
   // Totais consolidados
   const totalMateriaisCentavos = itensComAbc
@@ -4092,6 +4107,17 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     modeloIaUtilizado: "KyttoIA Engenharia & Suprimentos MT (Llama 4 Maverick + Gemini Flash)",
     precisaoIaPercentual: 99.6,
     parecerGeralKyttoIa: parecerGeral,
+    curvaAbc: {
+      totalClasseACentavos: curvaAbcResumo.valorItensACentavos,
+      itensClasseA: curvaAbcResumo.qtdItensA,
+      percentualClasseA: curvaAbcResumo.percentualValorA,
+      totalClasseBCentavos: curvaAbcResumo.valorItensBCentavos,
+      itensClasseB: curvaAbcResumo.qtdItensB,
+      percentualClasseB: curvaAbcResumo.percentualValorB,
+      totalClasseCCentavos: curvaAbcResumo.valorItensCCentavos,
+      itensClasseC: curvaAbcResumo.qtdItensC,
+      percentualClasseC: curvaAbcResumo.percentualValorC,
+    },
     resumoFinanceiro: {
       totalMateriaisCentavos,
       totalServicosCentavos,
@@ -4205,7 +4231,7 @@ function recalcularResumosProjeto(
   projeto: ProjetoDetalhamentoKyttoIa,
   itens: ItemMaterialDetalhamento[],
 ): ProjetoDetalhamentoKyttoIa {
-  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbc(itens);
+  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbcDetalhamento(itens);
 
   const totalMateriaisCentavos = itensComAbc
     .filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem)
@@ -4450,3 +4476,5 @@ export async function cotarProjetoEm34LocaisAsync(projeto: ProjetoDetalhamentoKy
     itens: itensParaCotar,
   });
 }
+
+export { calcularCurvaAbcDetalhamento as calcularCurvaAbcKyttoIa };

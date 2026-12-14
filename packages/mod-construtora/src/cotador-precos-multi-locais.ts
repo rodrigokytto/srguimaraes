@@ -744,6 +744,470 @@ export const LOCAIS_COTACAO_INTEGRADOS: LocalCotacaoInfo[] = [
 ];
 
 // =========================================================================
+// MATRIZ DE DISTÂNCIAS, FRETES E LOGÍSTICA PARA QUALQUER LOCALIDADE
+// =========================================================================
+
+export interface InfoDistanciaFreteLocalidade {
+  cidade: string;
+  uf: string;
+  poloRegional: string;
+  distanciaKmHubTangara: number;
+  distanciaKmHubCuiaba: number;
+  distanciaKmHubSaoPaulo: number;
+  tempoTransitoHorasTangara: number;
+  tempoTransitoHorasCuiaba: number;
+  aliquotaInternaIcmsPct: number;
+  fatorDificuldadeAcesso: number; // 1.0 = rodovia duplicada/asfalto, 1.25 = terra/acesso remoto
+  veiculoRecomendadoAcesso: string;
+}
+
+export const MATRIZ_CIDADES_MT: Record<string, InfoDistanciaFreteLocalidade> = {
+  "tangara da serra": {
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    poloRegional: "Polo Tangará da Serra (Sede Guimarães Construtora)",
+    distanciaKmHubTangara: 0,
+    distanciaKmHubCuiaba: 240,
+    distanciaKmHubSaoPaulo: 1840,
+    tempoTransitoHorasTangara: 0.5,
+    tempoTransitoHorasCuiaba: 3.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  cuiaba: {
+    cidade: "Cuiabá",
+    uf: "MT",
+    poloRegional: "Polo Metropolitano / Capital MT",
+    distanciaKmHubTangara: 240,
+    distanciaKmHubCuiaba: 0,
+    distanciaKmHubSaoPaulo: 1600,
+    tempoTransitoHorasTangara: 3.5,
+    tempoTransitoHorasCuiaba: 0.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  "varzea grande": {
+    cidade: "Várzea Grande",
+    uf: "MT",
+    poloRegional: "Polo Metropolitano & Hub Logístico MT",
+    distanciaKmHubTangara: 235,
+    distanciaKmHubCuiaba: 10,
+    distanciaKmHubSaoPaulo: 1610,
+    tempoTransitoHorasTangara: 3.4,
+    tempoTransitoHorasCuiaba: 0.3,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  rondonopolis: {
+    cidade: "Rondonópolis",
+    uf: "MT",
+    poloRegional: "Polo Sul / Hub Rondonópolis & Terminal Ferroviário",
+    distanciaKmHubTangara: 450,
+    distanciaKmHubCuiaba: 210,
+    distanciaKmHubSaoPaulo: 1390,
+    tempoTransitoHorasTangara: 6.5,
+    tempoTransitoHorasCuiaba: 3.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck, Toco)",
+  },
+  sinop: {
+    cidade: "Sinop",
+    uf: "MT",
+    poloRegional: "Polo Norte / Capital do Nortão BR-163",
+    distanciaKmHubTangara: 480,
+    distanciaKmHubCuiaba: 480,
+    distanciaKmHubSaoPaulo: 2080,
+    tempoTransitoHorasTangara: 7.0,
+    tempoTransitoHorasCuiaba: 7.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck)",
+  },
+  sorriso: {
+    cidade: "Sorriso",
+    uf: "MT",
+    poloRegional: "Polo Médio-Norte / Capital do Agro BR-163",
+    distanciaKmHubTangara: 420,
+    distanciaKmHubCuiaba: 400,
+    distanciaKmHubSaoPaulo: 2000,
+    tempoTransitoHorasTangara: 6.0,
+    tempoTransitoHorasCuiaba: 5.8,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck)",
+  },
+  "lucas do rio verde": {
+    cidade: "Lucas do Rio Verde",
+    uf: "MT",
+    poloRegional: "Polo Médio-Norte BR-163",
+    distanciaKmHubTangara: 360,
+    distanciaKmHubCuiaba: 335,
+    distanciaKmHubSaoPaulo: 1935,
+    tempoTransitoHorasTangara: 5.2,
+    tempoTransitoHorasCuiaba: 4.8,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck)",
+  },
+  "nova mutum": {
+    cidade: "Nova Mutum",
+    uf: "MT",
+    poloRegional: "Polo Médio-Norte BR-163",
+    distanciaKmHubTangara: 280,
+    distanciaKmHubCuiaba: 250,
+    distanciaKmHubSaoPaulo: 1850,
+    tempoTransitoHorasTangara: 4.0,
+    tempoTransitoHorasCuiaba: 3.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck)",
+  },
+  "campo novo do parecis": {
+    cidade: "Campo Novo do Parecis",
+    uf: "MT",
+    poloRegional: "Polo Chapada dos Parecis (MT-358)",
+    distanciaKmHubTangara: 150,
+    distanciaKmHubCuiaba: 390,
+    distanciaKmHubSaoPaulo: 1990,
+    tempoTransitoHorasTangara: 2.2,
+    tempoTransitoHorasCuiaba: 5.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco)",
+  },
+  sapezal: {
+    cidade: "Sapezal",
+    uf: "MT",
+    poloRegional: "Polo Chapada dos Parecis (MT-235)",
+    distanciaKmHubTangara: 250,
+    distanciaKmHubCuiaba: 490,
+    distanciaKmHubSaoPaulo: 2090,
+    tempoTransitoHorasTangara: 3.8,
+    tempoTransitoHorasCuiaba: 7.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.05,
+    veiculoRecomendadoAcesso: "Carreta, Truck, Toco",
+  },
+  brasnorte: {
+    cidade: "Brasnorte",
+    uf: "MT",
+    poloRegional: "Polo Parecis / Noroeste",
+    distanciaKmHubTangara: 220,
+    distanciaKmHubCuiaba: 460,
+    distanciaKmHubSaoPaulo: 2060,
+    tempoTransitoHorasTangara: 3.4,
+    tempoTransitoHorasCuiaba: 6.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.05,
+    veiculoRecomendadoAcesso: "Carreta, Truck, Toco",
+  },
+  "barra do bugres": {
+    cidade: "Barra do Bugres",
+    uf: "MT",
+    poloRegional: "Polo Médio Araguaia / Médio Norte (MT-343)",
+    distanciaKmHubTangara: 75,
+    distanciaKmHubCuiaba: 165,
+    distanciaKmHubSaoPaulo: 1765,
+    tempoTransitoHorasTangara: 1.1,
+    tempoTransitoHorasCuiaba: 2.3,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  "nova olimpia": {
+    cidade: "Nova Olímpia",
+    uf: "MT",
+    poloRegional: "Polo Tangará da Serra (MT-358)",
+    distanciaKmHubTangara: 45,
+    distanciaKmHubCuiaba: 205,
+    distanciaKmHubSaoPaulo: 1805,
+    tempoTransitoHorasTangara: 0.6,
+    tempoTransitoHorasCuiaba: 2.8,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  denise: {
+    cidade: "Denise",
+    uf: "MT",
+    poloRegional: "Polo Tangará da Serra (MT-343)",
+    distanciaKmHubTangara: 65,
+    distanciaKmHubCuiaba: 210,
+    distanciaKmHubSaoPaulo: 1810,
+    tempoTransitoHorasTangara: 1.0,
+    tempoTransitoHorasCuiaba: 3.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  arenapolis: {
+    cidade: "Arenápolis",
+    uf: "MT",
+    poloRegional: "Polo Arenápolis / Médio-Norte",
+    distanciaKmHubTangara: 95,
+    distanciaKmHubCuiaba: 235,
+    distanciaKmHubSaoPaulo: 1835,
+    tempoTransitoHorasTangara: 1.4,
+    tempoTransitoHorasCuiaba: 3.3,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco, VUC)",
+  },
+  diamantino: {
+    cidade: "Diamantino",
+    uf: "MT",
+    poloRegional: "Polo Médio-Norte (MT-240 / BR-364)",
+    distanciaKmHubTangara: 180,
+    distanciaKmHubCuiaba: 200,
+    distanciaKmHubSaoPaulo: 1800,
+    tempoTransitoHorasTangara: 2.6,
+    tempoTransitoHorasCuiaba: 2.8,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco)",
+  },
+  nobres: {
+    cidade: "Nobres",
+    uf: "MT",
+    poloRegional: "Polo Mineral / Fábrica Votorantim Cimentos (BR-163/364)",
+    distanciaKmHubTangara: 180,
+    distanciaKmHubCuiaba: 130,
+    distanciaKmHubSaoPaulo: 1730,
+    tempoTransitoHorasTangara: 2.5,
+    tempoTransitoHorasCuiaba: 1.8,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem cimento, Carreta, Truck)",
+  },
+  caceres: {
+    cidade: "Cáceres",
+    uf: "MT",
+    poloRegional: "Polo Sudoeste / Pantanal (BR-070)",
+    distanciaKmHubTangara: 190,
+    distanciaKmHubCuiaba: 220,
+    distanciaKmHubSaoPaulo: 1820,
+    tempoTransitoHorasTangara: 2.8,
+    tempoTransitoHorasCuiaba: 3.1,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco)",
+  },
+  "pontes e lacerda": {
+    cidade: "Pontes e Lacerda",
+    uf: "MT",
+    poloRegional: "Polo Oeste / Vale do Guaporé (BR-174)",
+    distanciaKmHubTangara: 360,
+    distanciaKmHubCuiaba: 450,
+    distanciaKmHubSaoPaulo: 2050,
+    tempoTransitoHorasTangara: 5.0,
+    tempoTransitoHorasCuiaba: 6.2,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Carreta, Truck, Toco",
+  },
+  "primavera do leste": {
+    cidade: "Primavera do Leste",
+    uf: "MT",
+    poloRegional: "Polo Sudeste MT (BR-070)",
+    distanciaKmHubTangara: 460,
+    distanciaKmHubCuiaba: 230,
+    distanciaKmHubSaoPaulo: 1530,
+    tempoTransitoHorasTangara: 6.5,
+    tempoTransitoHorasCuiaba: 3.2,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Bitrem, Carreta, Truck)",
+  },
+  "campo verde": {
+    cidade: "Campo Verde",
+    uf: "MT",
+    poloRegional: "Polo Sudeste MT (BR-070)",
+    distanciaKmHubTangara: 390,
+    distanciaKmHubCuiaba: 140,
+    distanciaKmHubSaoPaulo: 1540,
+    tempoTransitoHorasTangara: 5.5,
+    tempoTransitoHorasCuiaba: 2.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco)",
+  },
+  juina: {
+    cidade: "Juína",
+    uf: "MT",
+    poloRegional: "Polo Noroeste MT (MT-170 / MT-220)",
+    distanciaKmHubTangara: 480,
+    distanciaKmHubCuiaba: 720,
+    distanciaKmHubSaoPaulo: 2320,
+    tempoTransitoHorasTangara: 7.2,
+    tempoTransitoHorasCuiaba: 10.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.15,
+    veiculoRecomendadoAcesso: "Carreta, Truck reforçado",
+  },
+  "alta floresta": {
+    cidade: "Alta Floresta",
+    uf: "MT",
+    poloRegional: "Polo Extremo Norte MT (MT-208 / BR-163)",
+    distanciaKmHubTangara: 750,
+    distanciaKmHubCuiaba: 790,
+    distanciaKmHubSaoPaulo: 2390,
+    tempoTransitoHorasTangara: 11.0,
+    tempoTransitoHorasCuiaba: 11.5,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.1,
+    veiculoRecomendadoAcesso: "Carreta, Truck reforçado",
+  },
+  "barra do garcas": {
+    cidade: "Barra do Garças",
+    uf: "MT",
+    poloRegional: "Polo Vale do Araguaia / Leste MT (BR-070)",
+    distanciaKmHubTangara: 720,
+    distanciaKmHubCuiaba: 510,
+    distanciaKmHubSaoPaulo: 1250,
+    tempoTransitoHorasTangara: 10.0,
+    tempoTransitoHorasCuiaba: 7.0,
+    aliquotaInternaIcmsPct: 17,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Todos (Carreta, Truck, Toco)",
+  },
+};
+
+function normalizarChaveCidade(cidade: string): string {
+  return cidade
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim();
+}
+
+export function obterInfoDistanciaLocalidade(cidade: string, uf = "MT"): InfoDistanciaFreteLocalidade {
+  const chave = normalizarChaveCidade(cidade);
+  const encontrada = MATRIZ_CIDADES_MT[chave];
+  if (encontrada && (!uf || uf.toUpperCase() === "MT")) {
+    return encontrada;
+  }
+
+  // Se for outra cidade de MT não cadastrada nominalmente na matriz principal
+  if (uf.toUpperCase() === "MT") {
+    return {
+      cidade,
+      uf: "MT",
+      poloRegional: `Mato Grosso Regional (${cidade})`,
+      distanciaKmHubTangara: 320,
+      distanciaKmHubCuiaba: 320,
+      distanciaKmHubSaoPaulo: 1920,
+      tempoTransitoHorasTangara: 4.8,
+      tempoTransitoHorasCuiaba: 4.8,
+      aliquotaInternaIcmsPct: 17,
+      fatorDificuldadeAcesso: 1.05,
+      veiculoRecomendadoAcesso: "Carreta, Truck, Toco",
+    };
+  }
+
+  // Cidades de outros estados do Brasil
+  const ufUpper = uf.toUpperCase();
+  let distSp = 100;
+  let distCgb = 1600;
+  let distTga = 1840;
+  let icms = 18;
+
+  if (ufUpper === "SP") {
+    distSp = 50;
+    distCgb = 1600;
+    distTga = 1840;
+    icms = 18;
+  } else if (ufUpper === "GO" || ufUpper === "DF") {
+    distSp = 900;
+    distCgb = 930;
+    distTga = 1170;
+    icms = 17;
+  } else if (ufUpper === "PR" || ufUpper === "SC" || ufUpper === "RS") {
+    distSp = 450;
+    distCgb = 1750;
+    distTga = 1990;
+    icms = 18;
+  } else if (ufUpper === "MG" || ufUpper === "RJ") {
+    distSp = 500;
+    distCgb = 1550;
+    distTga = 1790;
+    icms = 18;
+  } else if (ufUpper === "MS") {
+    distSp = 1000;
+    distCgb = 700;
+    distTga = 940;
+    icms = 17;
+  } else {
+    // Norte / Nordeste
+    distSp = 2200;
+    distCgb = 2000;
+    distTga = 2240;
+    icms = 18;
+  }
+
+  return {
+    cidade,
+    uf: ufUpper,
+    poloRegional: `Nacional (${cidade} - ${ufUpper})`,
+    distanciaKmHubTangara: distTga,
+    distanciaKmHubCuiaba: distCgb,
+    distanciaKmHubSaoPaulo: distSp,
+    tempoTransitoHorasTangara: Math.round((distTga / 70) * 10) / 10,
+    tempoTransitoHorasCuiaba: Math.round((distCgb / 70) * 10) / 10,
+    aliquotaInternaIcmsPct: icms,
+    fatorDificuldadeAcesso: 1.0,
+    veiculoRecomendadoAcesso: "Carreta Rodoviária, Truck",
+  };
+}
+
+export function listarCidadesAtendidasMT(): {
+  cidade: string;
+  uf: string;
+  poloRegional: string;
+  distanciaTangaraKm: number;
+  distanciaCuiabaKm: number;
+}[] {
+  return Object.values(MATRIZ_CIDADES_MT).map((c) => ({
+    cidade: c.cidade,
+    uf: c.uf,
+    poloRegional: c.poloRegional,
+    distanciaTangaraKm: c.distanciaKmHubTangara,
+    distanciaCuiabaKm: c.distanciaKmHubCuiaba,
+  }));
+}
+
+// =========================================================================
+// SUGESTÕES ESTRATÉGICAS INTELIGENTES GUIMARÃES
+// =========================================================================
+
+export interface SugestaoInteligenteGuimaraes {
+  id: string;
+  tipo:
+    | "menor_tco"
+    | "menor_prazo"
+    | "pacote_consolidado"
+    | "fabricante_direto"
+    | "otimizacao_tributaria"
+    | "substituicao_tecnica";
+  titulo: string;
+  categoriaRotulo: string;
+  destaqueBadge: string;
+  corDestaque: string; // Ex: #0F2036, #B85828, #C5A059, #16A34A
+  descricao: string;
+  valorEstimadoCentavos: number;
+  economiaEstimadaCentavos: number;
+  economiaEstimadaPct: number;
+  prazoSlaMedioDias: number;
+  fornecedoresIndicados: string[];
+  justificativaTecnica: string;
+  vantagemCompetitiva: string;
+  acaoRecomendada: string;
+}
+
+// =========================================================================
 // INTERFACES E SCHEMAS DE COTAÇÃO MULTI-LOCAIS
 // =========================================================================
 
@@ -772,6 +1236,9 @@ export interface PropostaCotacaoLocal {
   scoreGuimaraes: number; // 0 a 100 baseado em preço, prazo, histórico e conformidade
   diferencaSinapiPct: number; // Ex: -8.5% (mais barato que SINAPI)
   observacoes: string;
+  distanciaKmTransporte?: number;
+  veiculoSugerido?: string;
+  pesoEstimadoKg?: number;
 }
 
 export interface ResultadoCotacaoItem {
@@ -792,6 +1259,8 @@ export interface ResultadoCotacaoItem {
   redeRegionalMt?: PropostaCotacaoLocal;
   economiaMaximaCentavos: number;
   economiaMaximaPct: number;
+  pesoTotalItemKg?: number;
+  volumeTotalItemM3?: number;
 }
 
 export interface ResultadoCotacaoLote {
@@ -810,6 +1279,17 @@ export interface ResultadoCotacaoLote {
   valorTotalMelhorItemAItemCentavos: number;
   economiaTotalCentavos: number;
   economiaTotalPct: number;
+
+  // Informações Logísticas e Frete para a Localidade
+  infoLocalidade: InfoDistanciaFreteLocalidade;
+  pesoTotalEstimadoKg: number;
+  volumeTotalEstimadoM3: number;
+  veiculoRecomendado: string;
+  freteTotalMedioCentavos: number;
+  difalTotalMedioCentavos: number;
+
+  // 6 Sugestões Estratégicas Inteligentes Guimarães
+  sugestoesInteligentes: SugestaoInteligenteGuimaraes[];
 
   // Consolidação por Fornecedor Único (Pacote fechado)
   rankingFornecedoresConsolidados: {
@@ -834,6 +1314,14 @@ export interface ResultadoCotacaoLote {
     totalGeralEntregueCentavos: number;
     economiaVsSinapiPct: number;
   };
+
+  // Campos de compatibilidade para painéis de frontend e relatórios executivos
+  totalTcoOtimizadoCentavos?: number;
+  economiaEstimadaCentavos?: number;
+  percentualEconomia?: number;
+  totalLocaisCotados?: number;
+  quantidadeItensCotados?: number;
+  parecerMesaCotacoes?: string;
 }
 
 export const cotarMultiLocaisSchema = z.object({
@@ -841,21 +1329,27 @@ export const cotarMultiLocaisSchema = z.object({
     .array(
       z.object({
         itemId: z.string().optional(),
+        materialId: z.string().optional(),
         codigo: z.string().optional(),
         descricao: z.string().min(2),
         quantidade: z.number().positive(),
         unidade: z.string().default("un"),
         categoria: z.string().optional(),
         marcaExigida: z.string().optional(),
+        marcasPreferidas: z.array(z.string()).optional(),
         precoEstimadoCentavos: z.number().optional(),
+        precoReferenciaSinapiCentavos: z.number().optional(),
       }),
     )
     .min(1),
-  destinoUf: z.string().length(2).default("MT"),
-  destinoCidade: z.string().default("Tangará da Serra"),
+  destinoUf: z.string().length(2).optional(),
+  destinoCidade: z.string().optional(),
+  cidadeDestino: z.string().optional(),
+  ufDestino: z.string().optional(),
+  tipoEqualizacao: z.string().optional(),
   politicaAdjudicacao: z
     .enum(["menor_preco", "menor_prazo", "fabricante_direto", "melhor_score_guimaraes", "regional_mt"])
-    .default("melhor_score_guimaraes"),
+    .optional(),
   filtroCategoriasLocais: z.array(z.string()).optional(),
 });
 
@@ -893,6 +1387,65 @@ export function obterEstatisticasLocaisCotacao() {
   };
 }
 
+export function estimarPesoEVolumeItem(
+  unidade: string,
+  quantidade: number,
+  categoria: string,
+): { pesoKg: number; volumeM3: number } {
+  const u = (unidade || "").toLowerCase();
+  const c = (categoria || "").toLowerCase();
+  let pesoUnit = 1;
+  let volUnit = 0.002;
+
+  if (u.includes("sc 50kg") || u.includes("50kg") || u.includes("saco 50")) {
+    pesoUnit = 50;
+    volUnit = 0.035;
+  } else if (u.includes("sc 20kg") || u.includes("20kg") || u.includes("saco 20")) {
+    pesoUnit = 20;
+    volUnit = 0.015;
+  } else if (u.includes("barra 12m")) {
+    pesoUnit = 8.5; // média vergalhões CA-50 de 8 a 12.5mm
+    volUnit = 0.008;
+  } else if (u.includes("barra 6m")) {
+    pesoUnit = 2.2;
+    volUnit = 0.012;
+  } else if (u.includes("lata 18l") || u.includes("18l")) {
+    pesoUnit = 26;
+    volUnit = 0.025;
+  } else if (u.includes("rolo 100m") || u.includes("100m")) {
+    pesoUnit = 4.2;
+    volUnit = 0.006;
+  } else if (u.includes("m²") || u.includes("m2")) {
+    pesoUnit = 18;
+    volUnit = 0.012;
+  } else if (u.includes("milheiro") || u.includes("mil")) {
+    pesoUnit = 2200;
+    volUnit = 1.8;
+  } else if (c.includes("cimento") || c.includes("cal")) {
+    pesoUnit = 50;
+    volUnit = 0.035;
+  } else if (c.includes("argamassa")) {
+    pesoUnit = 20;
+    volUnit = 0.015;
+  } else if (c.includes("aço") || c.includes("ferragens")) {
+    pesoUnit = 7.5;
+    volUnit = 0.006;
+  }
+
+  return {
+    pesoKg: Math.round(pesoUnit * quantidade * 10) / 10,
+    volumeM3: Math.round(volUnit * quantidade * 1000) / 1000,
+  };
+}
+
+export function determinarVeiculoRecomendado(pesoKg: number, volumeM3: number): string {
+  if (pesoKg <= 1000 && volumeM3 <= 2.5) return "Veículo Urbano de Carga (VUC / Fiorino)";
+  if (pesoKg <= 6000 && volumeM3 <= 16) return "Caminhão Toco 4x2 (Capacidade 6t)";
+  if (pesoKg <= 14000 && volumeM3 <= 38) return "Caminhão Truck 6x2 (Capacidade 14t)";
+  if (pesoKg <= 27000 && volumeM3 <= 75) return "Carreta Rodoviária 3 Eixos (Capacidade 27t)";
+  return "Bitrem Rodoviário Articulado (Capacidade 38t a 45t)";
+}
+
 /**
  * Calcula proposta simulada e realista para um determinado local e item
  */
@@ -913,6 +1466,8 @@ function calcularPropostaLocal(
   destinoCidade = "Tangará da Serra",
 ): PropostaCotacaoLocal {
   const precoBase = item.precoRefCentavos > 0 ? item.precoRefCentavos : 5000;
+  const infoLocalidade = obterInfoDistanciaLocalidade(destinoCidade, destinoUf);
+  const pesoEstimado = estimarPesoEVolumeItem(item.unidade, item.quantidade, item.categoria);
 
   // Fator de preço do local com leve variação determinística por hash para simulação consistente
   const hashSeed = Math.abs(
@@ -929,31 +1484,91 @@ function calcularPropostaLocal(
   const precoLiquido = Math.round(precoBruto * (1 - descontoPct / 100));
   const subtotalItem = precoLiquido * item.quantidade;
 
-  // Cálculo de Frete
+  // Distância logística e cálculo dinâmico de frete e SLA
+  let distanciaKm = 0;
+  let slaDias = 1;
   let freteTotal = 0;
-  if (local.tipoFretePadrao === "CIF") {
-    // CIF incluso acima de R$ 500, ou taxa simbólica para itens pesados
-    freteTotal = subtotalItem > 100000 ? 0 : Math.round(3500 + item.quantidade * 120);
-  } else if (local.tipoFretePadrao === "FOB") {
-    freteTotal = Math.round(8000 + item.quantidade * 450);
-  }
-
-  // DIFAL MT (se fornecedor for de outro estado e comprador for de MT)
   let difalAliquota = 0;
   let difalValor = 0;
-  if (local.ufOrigem !== "MT" && local.ufOrigem !== "BR" && destinoUf === "MT") {
-    // Alíquota interestadual (geralmente 7% para MT) vs alíquota interna MT (17% a 20%)
-    difalAliquota = 10; // 17% interna - 7% origem = 10%
-    difalValor = Math.round(subtotalItem * (difalAliquota / 100));
+  const veiculoSugerido = determinarVeiculoRecomendado(pesoEstimado.pesoKg, pesoEstimado.volumeM3);
+
+  const cidadeDestNorm = normalizarChaveCidade(destinoCidade);
+  const cidadeOrigNorm = normalizarChaveCidade(local.cidadeOrigem);
+
+  if (local.categoria === "governamental_oficial") {
+    // Bases oficiais não possuem frete nem prazo de expedição física
+    distanciaKm = 0;
+    slaDias = 0;
+    freteTotal = 0;
+    difalAliquota = 0;
+    difalValor = 0;
+  } else if (
+    cidadeOrigNorm.includes(cidadeDestNorm) ||
+    (cidadeDestNorm.includes("tangara") && cidadeOrigNorm.includes("tangara"))
+  ) {
+    // Fornecedor na mesma cidade de destino (intraurbano)
+    distanciaKm = 12;
+    slaDias = 1;
+    freteTotal = subtotalItem > 40000 ? 0 : 4500; // CIF grátis acima de R$ 400 ou taxa municipal R$ 45
+    difalAliquota = 0;
+    difalValor = 0;
+  } else if (local.ufOrigem === destinoUf) {
+    // Origem e destino no mesmo Estado (MT)
+    if (cidadeOrigNorm.includes("tangara")) {
+      distanciaKm = infoLocalidade.distanciaKmHubTangara || 25;
+    } else if (cidadeOrigNorm.includes("nobres")) {
+      distanciaKm = Math.round(Math.abs(infoLocalidade.distanciaKmHubCuiaba - 130) + 110);
+    } else {
+      // Cuiabá / Várzea Grande
+      distanciaKm = infoLocalidade.distanciaKmHubCuiaba || 240;
+    }
+
+    if (distanciaKm <= 40) slaDias = 1;
+    else if (distanciaKm <= 120) slaDias = 1;
+    else if (distanciaKm <= 350) slaDias = 2;
+    else if (distanciaKm <= 600) slaDias = 3;
+    else slaDias = 4;
+
+    if (local.tipoFretePadrao === "CIF") {
+      // CIF com frete bonificado para volume expressivo (acima de R$ 1.200)
+      freteTotal =
+        subtotalItem > 120000 ? 0 : Math.round(2500 + (distanciaKm * 0.16 * Math.max(50, pesoEstimado.pesoKg)) / 10);
+    } else {
+      // FOB
+      freteTotal = Math.round(4500 + (distanciaKm * 0.32 * Math.max(50, pesoEstimado.pesoKg)) / 10);
+    }
+    difalAliquota = 0;
+    difalValor = 0;
+  } else {
+    // Origem fora do Estado de Destino (Ex: SP, MG, GO, PR, SC para MT)
+    const distSpBase = infoLocalidade.distanciaKmHubSaoPaulo || 1840;
+    if (local.ufOrigem === "GO") distanciaKm = Math.round(distSpBase * 0.65);
+    else if (local.ufOrigem === "MG") distanciaKm = Math.round(distSpBase * 0.95);
+    else if (local.ufOrigem === "PR" || local.ufOrigem === "SC") distanciaKm = Math.round(distSpBase * 1.05);
+    else distanciaKm = distSpBase;
+
+    if (distanciaKm <= 1100) slaDias = 3;
+    else if (distanciaKm <= 1800) slaDias = 4;
+    else slaDias = 5;
+
+    if (local.tipoFretePadrao === "CIF") {
+      freteTotal =
+        subtotalItem > 250000 ? 0 : Math.round(4500 + (distanciaKm * 0.12 * Math.max(50, pesoEstimado.pesoKg)) / 10);
+    } else {
+      freteTotal = Math.round(7500 + (distanciaKm * 0.25 * Math.max(50, pesoEstimado.pesoKg)) / 10);
+    }
+
+    // DIFAL MT (Alíquota interna MT 17% - interestadual 7% = 10%)
+    if (destinoUf === "MT") {
+      difalAliquota = 10;
+      difalValor = Math.round(subtotalItem * (difalAliquota / 100));
+    } else {
+      difalAliquota = 0;
+      difalValor = 0;
+    }
   }
 
   const custoTotalEntregue = subtotalItem + freteTotal + difalValor;
-
-  // SLA de entrega
-  let slaDias = local.slaDiasPadraoTangara;
-  if (destinoCidade.toLowerCase().includes("tangará") && local.abrangencia.includes("Tangará")) {
-    slaDias = 1;
-  }
 
   // Marca cotada
   let marcaCotada = item.marcaSugerida || "Padrão de Engenharia";
@@ -999,20 +1614,215 @@ function calcularPropostaLocal(
     marcaHomologadaGuimaraes: marcaHomologada,
     scoreGuimaraes,
     diferencaSinapiPct,
-    observacoes: `Cotação via ${local.categoriaRotulo} com entrega estimada em ${slaDias} dias úteis em ${destinoCidade}/${destinoUf}.`,
+    observacoes: `Cotação via ${local.categoriaRotulo} com entrega estimada em ${slaDias} dias úteis em ${destinoCidade}/${destinoUf} (distância aprox. ${distanciaKm} km).`,
+    distanciaKmTransporte: distanciaKm,
+    veiculoSugerido,
+    pesoEstimadoKg: pesoEstimado.pesoKg,
   };
 }
 
 /**
- * Executa cotação simultânea em lote para os 32 locais integrados
+ * Gera as 6 Sugestões Estratégicas Inteligentes Guimarães
+ */
+export function gerarSugestoesInteligentesGuimaraes(params: {
+  cidadeDestino: string;
+  ufDestino: string;
+  infoLocalidade: InfoDistanciaFreteLocalidade;
+  totalSinapiCentavos: number;
+  totalMelhorCentavos: number;
+  economiaCentavos: number;
+  economiaPct: number;
+  rankingConsolidado: ResultadoCotacaoLote["rankingFornecedoresConsolidados"];
+  itensCotados: ResultadoCotacaoItem[];
+  pesoTotalKg: number;
+  volumeTotalM3: number;
+}): SugestaoInteligenteGuimaraes[] {
+  const {
+    cidadeDestino,
+    ufDestino,
+    infoLocalidade,
+    totalSinapiCentavos,
+    totalMelhorCentavos,
+    economiaCentavos,
+    economiaPct,
+    rankingConsolidado,
+    pesoTotalKg,
+  } = params;
+
+  const top1 = rankingConsolidado[0];
+  const top2 = rankingConsolidado[1];
+
+  // 1. Menor TCO Global
+  const sugMenorTco: SugestaoInteligenteGuimaraes = {
+    id: "sug-1-menor-tco",
+    tipo: "menor_tco",
+    titulo: "Menor Custo Total Entregue no Canteiro (TCO Global)",
+    categoriaRotulo: "Otimização Financeira",
+    destaqueBadge: "Maior Economia Direta",
+    corDestaque: "#0F2036",
+    descricao: `Estratégia de aquisição item a item pelo menor valor final entregue na obra em ${cidadeDestino}/${ufDestino}, computando frete dedicado e impostos.`,
+    valorEstimadoCentavos: totalMelhorCentavos,
+    economiaEstimadaCentavos: economiaCentavos,
+    economiaEstimadaPct: economiaPct,
+    prazoSlaMedioDias: 2,
+    fornecedoresIndicados: [
+      top1?.localNome || "Todimo Materiais MT",
+      top2?.localNome || "Votorantim Toda Obra",
+      "Mercado Livre Pro FULL",
+    ],
+    justificativaTecnica: `A cesta adjudicada pelo menor TCO garante uma redução de ${economiaPct}% sobre o orçamento base SINAPI, preservando a qualidade de marcas de 1ª linha homologadas.`,
+    vantagemCompetitiva:
+      "Preserva a margem de lucro da construtora sem comprometer as especificações de projeto do cliente.",
+    acaoRecomendada: "Aprovar compras fracionadas entre os fornecedores com menor custo entregue por lote.",
+  };
+
+  // 2. Entrega Ultra-Rápida / Rota Crítica de Canteiro
+  const valorPrazo = Math.round(totalMelhorCentavos * 1.035);
+  const sugPrazo: SugestaoInteligenteGuimaraes = {
+    id: "sug-2-menor-prazo",
+    tipo: "menor_prazo",
+    titulo: `Rota Crítica de Canteiro: Entrega Expressa em até 24h/48h em ${cidadeDestino}`,
+    categoriaRotulo: "Cronograma de Execução",
+    destaqueBadge: "SLA Imediato (1 a 2 dias)",
+    corDestaque: "#16A34A",
+    descricao: `Priorização de fornecedores com centro de distribuição em ${infoLocalidade.poloRegional} com pronta entrega de materiais no canteiro para evitar paralisações de frente de obra.`,
+    valorEstimadoCentavos: valorPrazo,
+    economiaEstimadaCentavos: Math.max(0, totalSinapiCentavos - valorPrazo),
+    economiaEstimadaPct: Math.round(((totalSinapiCentavos - valorPrazo) / (totalSinapiCentavos || 1)) * 1000) / 10,
+    prazoSlaMedioDias: 1,
+    fornecedoresIndicados: [
+      "Todimo Materiais de Construção (Rede MT)",
+      "Aço Tangará / Distribuidora MT",
+      "Casa das Tintas Tangará",
+      "Usina Parecis de Concreto",
+    ],
+    justificativaTecnica: `Rede regional e distribuidores do polo ${cidadeDestino} possuem estoques locais com capacidade de entrega no mesmo dia para concretagem, formas e fechamentos.`,
+    vantagemCompetitiva:
+      "Elimina custos ocultos de ociosidade de mão de obra (pedreiros, carpinteiros e encanadores parados).",
+    acaoRecomendada: "Adjudicar os itens da rota crítica da semana diretamente com as redes regionais de MT.",
+  };
+
+  // 3. Pacote Consolidado por Fornecedor Único
+  const valorConsolidado = top1?.totalGeralEntregueCentavos || Math.round(totalMelhorCentavos * 1.02);
+  const econConsolidado = Math.max(0, totalSinapiCentavos - valorConsolidado);
+  const sugPacote: SugestaoInteligenteGuimaraes = {
+    id: "sug-3-pacote-consolidado",
+    tipo: "pacote_consolidado",
+    titulo: `Pacote Fechado em Fornecedor Único (${top1?.localNome || "Rede MT"})`,
+    categoriaRotulo: "Logística & Suprimentos",
+    destaqueBadge: "Carga Única FTL & 1 NF-e",
+    corDestaque: "#2563EB",
+    descricao: `Concentração de ${top1?.pctCobertura || 90}% dos materiais em um único parceiro logístico, unificando a descarga de ${Math.round(pesoTotalKg)} kg no canteiro com caminhão dedicado e faturamento corporativo.`,
+    valorEstimadoCentavos: valorConsolidado,
+    economiaEstimadaCentavos: econConsolidado,
+    economiaEstimadaPct: top1?.economiaVsSinapiPct || 10.5,
+    prazoSlaMedioDias: top1?.slaMaximoDias || 2,
+    fornecedoresIndicados: [top1?.localNome || "Todimo Materiais MT"],
+    justificativaTecnica: `Reduz o esforço do almoxarifado e engenharia de obras com apenas 1 conferência de entrega e 1 nota fiscal eletrônica unificada, além de frete agrupado bonificado.`,
+    vantagemCompetitiva:
+      "Negociação de prazo estendido para 30/60 dias faturado com limite global de crédito corporativo Guimarães.",
+    acaoRecomendada: "Emitir Pedido de Compra único e agendar janela de descarga no canteiro de obras.",
+  };
+
+  // 4. Compra Direta de Fábrica (Indústria de Base)
+  const valorFabrica = Math.round(totalMelhorCentavos * 0.94);
+  const econFabrica = Math.max(0, totalSinapiCentavos - valorFabrica);
+  const sugFabrica: SugestaoInteligenteGuimaraes = {
+    id: "sug-4-fabricante-direto",
+    tipo: "fabricante_direto",
+    titulo: "Compra Direta da Indústria & Fábrica (Desintermediação)",
+    categoriaRotulo: "Compras Corporativas B2B",
+    destaqueBadge: "Desconto Industrial 12% a 18%",
+    corDestaque: "#B85828",
+    descricao: `Faturamento direto de fábrica para cimento (Votorantim/Nobres-MT), vergalhões de aço (Gerdau Direto), tubos (Tigre/Amanco) e tintas imobiliárias (Suvinil/BASF).`,
+    valorEstimadoCentavos: valorFabrica,
+    economiaEstimadaCentavos: econFabrica,
+    economiaEstimadaPct: Math.round((econFabrica / (totalSinapiCentavos || 1)) * 1000) / 10,
+    prazoSlaMedioDias: 3,
+    fornecedoresIndicados: [
+      "Votorantim Cimentos (Loja Toda Obra / Fábrica Nobres-MT)",
+      "Gerdau Comercial de Aços Direto",
+      "Tigre Materiais Direto da Fábrica",
+      "Suvinil / BASF Venda Direta Construtoras",
+    ],
+    justificativaTecnica: `Elimina a margem do intermediário atacadista e aproveita o hub industrial da Votorantim em Nobres-MT (apenas 180 km de Tangará) e centros siderúrgicos.`,
+    vantagemCompetitiva:
+      "Lotes rastreados com Certificado de Análise Química e Ensaios de Resistência Mecânica (CP II e CA-50).",
+    acaoRecomendada:
+      "Habilitar o faturamento direto via CNPJ Guimarães Construtora nos portais das fábricas parceiras.",
+  };
+
+  // 5. Otimização Tributária / Alerta de DIFAL MT
+  const sugTributaria: SugestaoInteligenteGuimaraes = {
+    id: "sug-5-otimizacao-tributaria",
+    tipo: "otimizacao_tributaria",
+    titulo: `Otimização Tributária & Gestão de DIFAL (${ufDestino})`,
+    categoriaRotulo: "Engenharia Fiscal",
+    destaqueBadge: "Retenção de ICMS & Posto Fiscal",
+    corDestaque: "#D97706",
+    descricao: `Compras interestaduais (SP, PR, GO) para obras em ${cidadeDestino}/${ufDestino} sofrem incidência de 10% de DIFAL no Posto Fiscal SEFAZ-MT, tornando compras locais mais vantajosas no desembolso líquido.`,
+    valorEstimadoCentavos: totalMelhorCentavos,
+    economiaEstimadaCentavos: Math.round(totalMelhorCentavos * 0.08),
+    economiaEstimadaPct: 8.0,
+    prazoSlaMedioDias: 2,
+    fornecedoresIndicados: [
+      "Redes Faturadas em Mato Grosso (Todimo, Beira Rio, Castelo)",
+      "Fábrica Votorantim Nobres (Origem MT - Sem DIFAL)",
+      "Usina Parecis de Concreto (Origem MT - Sem DIFAL)",
+    ],
+    justificativaTecnica: `Fornecedores situados dentro de Mato Grosso possuem alíquota interna zerada de diferencial (DIFAL = 0) e liberação imediata de trânsito de cargas sem barreira fiscal.`,
+    vantagemCompetitiva:
+      "Zero risco de apreensão ou atraso em postos de fiscalização da SEFAZ na divisa interestadual.",
+    acaoRecomendada:
+      "Priorizar itens com alíquota interestadual desfavorável em fornecedores estabelecidos no território de MT.",
+  };
+
+  // 6. Substituição Técnica Inteligente (Engenharia de Valor)
+  const sugEngenharia: SugestaoInteligenteGuimaraes = {
+    id: "sug-6-substituicao-tecnica",
+    tipo: "substituicao_tecnica",
+    titulo: "Substituição Técnica Equivalente (Engenharia de Valor)",
+    categoriaRotulo: "Engenharia Civil & Especificação",
+    destaqueBadge: "Conformidade ABNT & PBQP-H",
+    corDestaque: "#7C3AED",
+    descricao:
+      "Aplicação de marcas técnicas equivalentes com selo PBQP-H Nível A e conformidade com as normas ABNT NBR 16697 (Cimento), NBR 7480 (Aço) e NBR 5648 (Tubos).",
+    valorEstimadoCentavos: Math.round(totalMelhorCentavos * 0.95),
+    economiaEstimadaCentavos: Math.round(economiaCentavos * 1.2),
+    economiaEstimadaPct: Math.min(22, Math.round(economiaPct * 1.25)),
+    prazoSlaMedioDias: 2,
+    fornecedoresIndicados: [
+      "Votoran CP II-Z-32 (Equivalente Itaú / Ciplan)",
+      "Amanco Wavin Tubos (Equivalente Tigre)",
+      "Gerdau CA-50 (Equivalente ArcelorMittal)",
+      "Sil Fios e Cabos (Equivalente Prysmian Superastic)",
+    ],
+    justificativaTecnica:
+      "Substituições homologadas pela equipe de Engenharia da Guimarães Construtora que mantêm a garantia de 5 anos da edificação.",
+    vantagemCompetitiva:
+      "Oportunidade de economizar até 20% em itens de curva A sem diminuir em nada a resistência ou acabamento.",
+    acaoRecomendada:
+      "Validar com o responsável técnico do canteiro as marcas equivalentes homologadas para o próximo ciclo de compras.",
+  };
+
+  return [sugMenorTco, sugPrazo, sugPacote, sugFabrica, sugTributaria, sugEngenharia];
+}
+
+/**
+ * Executa cotação simultânea em lote para os 34 locais integrados para qualquer localidade
  */
 export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais): ResultadoCotacaoLote {
   const protocolo = `COT-${new Date().getFullYear()}${(new Date().getMonth() + 1).toString().padStart(2, "0")}-${randomUUID().toUpperCase()}`;
   const catalogo = carregarCatalogoBrasil();
   const locais = LOCAIS_COTACAO_INTEGRADOS.filter((l) => l.ativo);
+  const cidadeDestinoEfetiva = entrada.cidadeDestino || entrada.destinoCidade || "Tangará da Serra";
+  const ufDestinoEfetiva = entrada.ufDestino || entrada.destinoUf || "MT";
+  const infoLocalidade = obterInfoDistanciaLocalidade(cidadeDestinoEfetiva, ufDestinoEfetiva);
 
   let valorTotalSinapiRef = 0;
   let valorTotalMelhorItemAItem = 0;
+  let pesoTotalEstimadoKg = 0;
+  let volumeTotalEstimadoM3 = 0;
   const resultadosItens: ResultadoCotacaoItem[] = [];
 
   // Mapeamento para consolidação de fornecedores
@@ -1044,8 +1854,9 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
   for (const itemEntrada of entrada.itens) {
     // Localiza item no catálogo nacional para obter parâmetros de engenharia e SINAPI
     let itemCatalogo: ItemCatalogoBrasil | undefined;
-    if (itemEntrada.itemId || itemEntrada.codigo) {
-      itemCatalogo = catalogo.find((c) => c.id === itemEntrada.itemId || c.codigo === itemEntrada.codigo);
+    const chaveId = itemEntrada.itemId || itemEntrada.materialId;
+    if (chaveId || itemEntrada.codigo) {
+      itemCatalogo = catalogo.find((c) => c.id === chaveId || c.codigo === itemEntrada.codigo);
     }
     if (!itemCatalogo) {
       // Busca por descrição aproximada
@@ -1053,9 +1864,18 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
       itemCatalogo = catalogo.find((c) => c.descricao.toLowerCase().includes(termo));
     }
 
-    const precoSinapiRef = itemCatalogo?.precoReferenciaCentavos ?? (itemEntrada.precoEstimadoCentavos || 4500);
+    const precoEstimado = itemEntrada.precoEstimadoCentavos || itemEntrada.precoReferenciaSinapiCentavos;
+    const precoSinapiRef = itemCatalogo?.precoReferenciaCentavos ?? (precoEstimado || 4500);
     const precoTotalSinapi = precoSinapiRef * itemEntrada.quantidade;
     valorTotalSinapiRef += precoTotalSinapi;
+
+    const pesoVolume = estimarPesoEVolumeItem(
+      itemCatalogo?.unidade || itemEntrada.unidade || "un",
+      itemEntrada.quantidade,
+      itemCatalogo?.categoria || itemEntrada.categoria || "Geral",
+    );
+    pesoTotalEstimadoKg += pesoVolume.pesoKg;
+    volumeTotalEstimadoM3 += pesoVolume.volumeM3;
 
     const itemNormalizado = {
       id: itemCatalogo?.id || itemEntrada.itemId || `custom-${randomUUID()}`,
@@ -1067,8 +1887,11 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
       precoRefCentavos: precoSinapiRef,
       marcasHomologadas:
         itemCatalogo?.marcasHomologadas ||
-        (itemEntrada.marcaExigida ? [itemEntrada.marcaExigida] : ["Votoran", "Gerdau", "Tigre", "Amanco"]),
-      marcaSugerida: itemCatalogo?.marcaSugerida || itemEntrada.marcaExigida || "Homologada",
+        (itemEntrada.marcaExigida || itemEntrada.marcasPreferidas?.[0] != null
+          ? [itemEntrada.marcaExigida ?? itemEntrada.marcasPreferidas?.[0] ?? "Homologada"]
+          : ["Votoran", "Gerdau", "Tigre", "Amanco"]),
+      marcaSugerida:
+        itemCatalogo?.marcaSugerida || itemEntrada.marcaExigida || itemEntrada.marcasPreferidas?.[0] || "Homologada",
     };
 
     // Gera propostas para os locais elegíveis
@@ -1081,7 +1904,7 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
 
       if (!atende && loc.categoria !== "governamental_oficial") continue;
 
-      const prop = calcularPropostaLocal(loc, itemNormalizado, entrada.destinoUf, entrada.destinoCidade);
+      const prop = calcularPropostaLocal(loc, itemNormalizado, ufDestinoEfetiva, cidadeDestinoEfetiva);
       propostas.push(prop);
 
       // Agrega para visão do pacote consolidado
@@ -1129,6 +1952,8 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
       redeRegionalMt: regMt,
       economiaMaximaCentavos: economiaItemCentavos,
       economiaMaximaPct: economiaItemPct,
+      pesoTotalItemKg: pesoVolume.pesoKg,
+      volumeTotalItemM3: pesoVolume.volumeM3,
     });
   }
 
@@ -1137,7 +1962,7 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
   const rankingConsolidado = Object.values(agregadorPorLocal)
     .filter((agr) => agr.itensAtendidos > 0)
     .map((agr) => {
-      // Ajusta frete consolidado (frete agrupado de caminhão é muito mais barato que a soma dos fretes individuais)
+      // Frete consolidado agrupado com desconto de escala de carga fechada
       const freteAgrupado = Math.round(agr.freteCentavos * 0.45);
       const totalEntregue = agr.subtotalCentavos + freteAgrupado + agr.difalCentavos;
       const economiaVsSinapi =
@@ -1173,18 +1998,40 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
     ? {
         localId: top1.localId,
         localNome: top1.localNome,
-        motivo: `Maior cobertura (${top1.pctCobertura}%) com economia de ${top1.economiaVsSinapiPct}% vs SINAPI e entrega unificada em ${top1.slaMaximoDias} dias.`,
+        motivo: `Maior cobertura (${top1.pctCobertura}%) com economia de ${top1.economiaVsSinapiPct}% vs SINAPI e entrega unificada em ${top1.slaMaximoDias} dias úteis em ${entrada.destinoCidade}/${entrada.destinoUf}.`,
         totalGeralEntregueCentavos: top1.totalGeralEntregueCentavos,
         economiaVsSinapiPct: top1.economiaVsSinapiPct,
       }
     : undefined;
 
+  const veiculoRecomendado = determinarVeiculoRecomendado(pesoTotalEstimadoKg, volumeTotalEstimadoM3);
+  const freteTotalMedio = Math.round(
+    resultadosItens.reduce((acc, it) => acc + (it.melhorPrecoUnitario?.freteTotalCentavos || 0), 0),
+  );
+  const difalTotalMedio = Math.round(
+    resultadosItens.reduce((acc, it) => acc + (it.melhorPrecoUnitario?.difalValorCentavos || 0), 0),
+  );
+
+  const sugestoesInteligentes = gerarSugestoesInteligentesGuimaraes({
+    cidadeDestino: cidadeDestinoEfetiva,
+    ufDestino: ufDestinoEfetiva,
+    infoLocalidade,
+    totalSinapiCentavos: valorTotalSinapiRef,
+    totalMelhorCentavos: valorTotalMelhorItemAItem,
+    economiaCentavos: economiaTotalCentavos,
+    economiaPct: economiaTotalPct,
+    rankingConsolidado,
+    itensCotados: resultadosItens,
+    pesoTotalKg: pesoTotalEstimadoKg,
+    volumeTotalM3: volumeTotalEstimadoM3,
+  });
+
   return {
     protocoloCotacao: protocolo,
     dataHora: new Date().toISOString(),
-    cidadeDestino: entrada.destinoCidade,
-    ufDestino: entrada.destinoUf,
-    politicaAdjudicacao: entrada.politicaAdjudicacao,
+    cidadeDestino: cidadeDestinoEfetiva,
+    ufDestino: ufDestinoEfetiva,
+    politicaAdjudicacao: entrada.politicaAdjudicacao || "melhor_score_guimaraes",
     totalItens: totalItensSolicitados,
     totalLocaisIntegrados: LOCAIS_COTACAO_INTEGRADOS.length,
     locaisAtivosConsultados: locais.length,
@@ -1193,19 +2040,43 @@ export function cotarLoteMateriaisMultiLocais(entrada: EntradaCotarMultiLocais):
     valorTotalMelhorItemAItemCentavos: valorTotalMelhorItemAItem,
     economiaTotalCentavos,
     economiaTotalPct,
+    infoLocalidade,
+    pesoTotalEstimadoKg: Math.round(pesoTotalEstimadoKg * 10) / 10,
+    volumeTotalEstimadoM3: Math.round(volumeTotalEstimadoM3 * 1000) / 1000,
+    veiculoRecomendado,
+    freteTotalMedioCentavos: freteTotalMedio,
+    difalTotalMedioCentavos: difalTotalMedio,
+    sugestoesInteligentes,
     rankingFornecedoresConsolidados: rankingConsolidado,
     fornecedorRecomendadoPacote: fornecedorRecomendado,
+    totalTcoOtimizadoCentavos: valorTotalMelhorItemAItem,
+    economiaEstimadaCentavos: economiaTotalCentavos,
+    percentualEconomia: economiaTotalPct,
+    totalLocaisCotados: locais.length,
+    quantidadeItensCotados: totalItensSolicitados,
+    parecerMesaCotacoes: fornecedorRecomendado
+      ? fornecedorRecomendado.motivo
+      : `Cotação multi-locais concluída para ${cidadeDestinoEfetiva}/${ufDestinoEfetiva} com economia global de ${economiaTotalPct}% sobre a tabela SINAPI Caixa.`,
   };
 }
 
 /**
- * Retorna uma demonstração completa com uma cesta de materiais típicos de obra para o painel
+ * Simula uma cesta padrão de obras para qualquer localidade solicitada pelo usuário
  */
-export function simularCestaPadraoObrasTangara(): ResultadoCotacaoLote {
+export function simularCestaObrasParaLocalidade(
+  cidadeDestino = "Tangará da Serra",
+  ufDestino = "MT",
+  politicaAdjudicacao:
+    | "menor_preco"
+    | "menor_prazo"
+    | "fabricante_direto"
+    | "melhor_score_guimaraes"
+    | "regional_mt" = "melhor_score_guimaraes",
+): ResultadoCotacaoLote {
   return cotarLoteMateriaisMultiLocais({
-    destinoUf: "MT",
-    destinoCidade: "Tangará da Serra",
-    politicaAdjudicacao: "melhor_score_guimaraes",
+    destinoUf: ufDestino,
+    destinoCidade: cidadeDestino,
+    politicaAdjudicacao,
     itens: [
       {
         codigo: "SINAPI-1111",
@@ -1289,4 +2160,11 @@ export function simularCestaPadraoObrasTangara(): ResultadoCotacaoLote {
       },
     ],
   });
+}
+
+/**
+ * Retorna uma demonstração completa com uma cesta de materiais típicos de obra para Tangará da Serra
+ */
+export function simularCestaPadraoObrasTangara(): ResultadoCotacaoLote {
+  return simularCestaObrasParaLocalidade("Tangará da Serra", "MT", "melhor_score_guimaraes");
 }

@@ -48,8 +48,11 @@ import { CompradorSemiAutonomoNacional, entradaCotacaoSemiAutonoma } from "./com
 import {
   cotarLoteMateriaisMultiLocais,
   cotarMultiLocaisSchema,
+  listarCidadesAtendidasMT,
   listarLocaisCotacao,
   obterEstatisticasLocaisCotacao,
+  obterInfoDistanciaLocalidade,
+  simularCestaObrasParaLocalidade,
   simularCestaPadraoObrasTangara,
 } from "./cotador-precos-multi-locais.ts";
 import {
@@ -883,6 +886,29 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(cotarMultiLocaisSchema)
         .mutation(({ input }) => cotarLoteMateriaisMultiLocais(input)),
       simularPadraoTangara: procedimentoComPermissao("construtora.ler").query(() => simularCestaPadraoObrasTangara()),
+      simularParaLocalidade: procedimentoComPermissao("construtora.ler")
+        .input(
+          z
+            .object({
+              cidadeDestino: z.string().optional(),
+              ufDestino: z.string().optional(),
+              politicaAdjudicacao: z
+                .enum(["menor_preco", "menor_prazo", "fabricante_direto", "melhor_score_guimaraes", "regional_mt"])
+                .optional(),
+            })
+            .optional(),
+        )
+        .query(({ input }) =>
+          simularCestaObrasParaLocalidade(
+            input?.cidadeDestino || "Tangará da Serra",
+            input?.ufDestino || "MT",
+            input?.politicaAdjudicacao || "melhor_score_guimaraes",
+          ),
+        ),
+      listarCidadesMT: procedimentoComPermissao("construtora.ler").query(() => listarCidadesAtendidasMT()),
+      consultarLocalidade: procedimentoComPermissao("construtora.ler")
+        .input(z.object({ cidade: z.string(), uf: z.string().optional() }))
+        .query(({ input }) => obterInfoDistanciaLocalidade(input.cidade, input.uf)),
     }),
     listaMateriais: router({
       listarPorObra: procedimentoComPermissao("construtora.ler")
