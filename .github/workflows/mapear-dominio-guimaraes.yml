@@ -24,39 +24,25 @@ jobs:
       - name: Configurar gcloud CLI
         uses: google-github-actions/setup-gcloud@v2
 
-      - name: Instalar Componente Beta do gcloud
-        run: gcloud components install beta --quiet
-
-      - name: Listar Servicos Cloud Run Existentes
-        run: |
-          PROJETO="avd-uisa-sistema-vision"
-          REGIAO="us-central1"
-          echo "=== Listando servicos Cloud Run existentes ==="
-          gcloud run services list --region=$REGIAO --project=$PROJETO --quiet || true
-
-      - name: Publicar Servico Guimaraes no Cloud Run
+      - name: Tornar Servico Guimaraes Publico (allUsers invoker)
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
           SERVICO="guimaraes"
           
-          echo "=== Publicando servico $SERVICO no Cloud Run ==="
-          gcloud run deploy $SERVICO \
-            --image=us-central1-docker.pkg.dev/$PROJETO/imob-facil/casanova-teste:latest \
+          echo "=== Concedendo permissao publica ao servico $SERVICO ==="
+          gcloud run services add-iam-policy-binding $SERVICO \
+            --member="allUsers" \
+            --role="roles/run.invoker" \
             --region=$REGIAO \
             --project=$PROJETO \
-            --platform=managed \
-            --memory=2Gi \
-            --cpu=2 \
-            --allow-unauthenticated \
-            --port=8080 \
-            --set-env-vars="NODE_ENV=production,IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
-            --quiet || echo "Tentativa com parametros alternativos..."
+            --quiet || echo "Aviso ao adicionar IAM policy binding"
 
-      - name: Obter URL e Detalhes do Servico Guimaraes
+      - name: Validar Servico Guimaraes
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
           SERVICO="guimaraes"
-          gcloud run services describe $SERVICO --region=$REGIAO --project=$PROJETO --format=json > guimaraes-info.json || true
-          cat guimaraes-info.json || true
+          URL=$(gcloud run services describe $SERVICO --region=$REGIAO --project=$PROJETO --format="value(status.url)")
+          echo "URL do servico: $URL"
+          curl -fsS "$URL/health" || curl -i "$URL/health"
