@@ -19,6 +19,13 @@ describe("identidade do artefato", () => {
     expect(identidadeDoArtefato(ambiente)).toBe("produção:f7674b0b0a0e9e783082d619799b72e24195e90b");
   });
 
+  it("ignora o RELEASE_SHA placeholder da imagem e prefere o commit do Render", () => {
+    const ambiente = { RENDER: "true", RELEASE_SHA: "desconhecida", RENDER_GIT_COMMIT: "e2835345abc123" };
+    expect(commitDoArtefato(ambiente)).toBe("e2835345abc123");
+    expect(identidadeDoArtefato(ambiente)).toBe("produção:e2835345abc123");
+    expect(commitDoArtefato({ RELEASE_SHA: "desconhecida" })).toBe("nao-informado");
+  });
+
   it("cai em valores neutros fora das plataformas", () => {
     expect(revisaoDoArtefato({})).toBe("local");
     expect(commitDoArtefato({})).toBe("nao-informado");
