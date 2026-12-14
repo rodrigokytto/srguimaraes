@@ -31,8 +31,19 @@ jobs:
           SERVICO="casanova-teste"
           DOMINIO="guimaraes.kytto.com.br"
           
-          echo "=== Ajuda do gcloud run domain-mappings create ==="
-          gcloud run domain-mappings create --help || true
+          echo "=== Instalando componente beta do gcloud CLI ==="
+          gcloud components install beta --quiet
           
-          echo "=== Ajuda do gcloud run domain-mappings ==="
-          gcloud run domain-mappings --help || true
+          echo "=== Listando mapeamentos existentes no Cloud Run ==="
+          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO || true
+          
+          echo "=== Mapeando $DOMINIO para o servico $SERVICO ==="
+          gcloud beta run domain-mappings create \
+            --service=$SERVICO \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO \
+            --quiet || echo "Aviso na criacao, verificando descricao..."
+            
+          echo "=== Detalhes do mapeamento de $DOMINIO ==="
+          gcloud beta run domain-mappings describe --domain=$DOMINIO --region=$REGIAO --project=$PROJETO || true
