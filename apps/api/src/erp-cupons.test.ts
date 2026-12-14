@@ -163,7 +163,7 @@ describe("ERP Kytto - Módulo Completo de Cupons Promocionais & Integração Wha
   it("7. IA Casito gera copies persuasivas para WhatsApp com links e gatilhos", () => {
     const copyAmigavel = servicoCuponsErpKytto.gerarCopyIaCasito("cup-resolve10", "amigavel");
     expect(copyAmigavel.copyPrincipal).toContain("RESOLVE10");
-    expect(copyAmigavel.copyPrincipal).toContain("https://casanova.kytto.com.br/loja-resolve?cupom=RESOLVE10");
+    expect(copyAmigavel.copyPrincipal).toContain("https://guimaraes.kytto.com.br/loja-resolve?cupom=RESOLVE10");
     expect(copyAmigavel.copyPrincipal).toContain("Casito");
     expect(copyAmigavel.variacoes.length).toBeGreaterThan(0);
     expect(copyAmigavel.estimativaJitterMs).toBeGreaterThan(0);

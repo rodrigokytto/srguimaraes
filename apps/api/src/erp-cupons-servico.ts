@@ -147,7 +147,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🔧 *RESOLVA HOJE COM 10% OFF!* Olá! A equipe técnica da Casa Nova Resolve preparou o cupom especial *RESOLVE10* com 10% de desconto para sua manutenção ou reparo em Tangará da Serra. Aplique agora: https://casanova.kytto.com.br/loja-resolve?cupom=RESOLVE10",
+          "🔧 *RESOLVA HOJE COM 10% OFF!* Olá! A equipe técnica da Casa Nova Resolve preparou o cupom especial *RESOLVE10* com 10% de desconto para sua manutenção ou reparo em Tangará da Serra. Aplique agora: https://guimaraes.kytto.com.br/loja-resolve?cupom=RESOLVE10",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "panfleto_qr"],
         totalEconomizadoCentavos: 188000,
         totalVendasGeradasCentavos: 1880000,
@@ -182,7 +182,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🌳 *VANTAGEM EXCLUSIVA PARQUE DO BOSQUE!* Olá! Para quem valoriza o Parque do Bosque, a Casa Nova liberou o cupom *BOSQUE15* com 15% de desconto em manutenções preventivas e vistorias técnicas. Confira: https://casanova.kytto.com.br/loja-resolve?cupom=BOSQUE15",
+          "🌳 *VANTAGEM EXCLUSIVA PARQUE DO BOSQUE!* Olá! Para quem valoriza o Parque do Bosque, a Casa Nova liberou o cupom *BOSQUE15* com 15% de desconto em manutenções preventivas e vistorias técnicas. Confira: https://guimaraes.kytto.com.br/loja-resolve?cupom=BOSQUE15",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "meta_ads"],
         totalEconomizadoCentavos: 99000,
         totalVendasGeradasCentavos: 660000,
@@ -212,7 +212,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimAno.toISOString(),
         },
         copyWhatsappSugerida:
-          "🎁 *SEU PRIMEIRO SERVIÇO COM R$ 50 DE BÔNUS!* Seja muito bem-vindo à Casa Nova! Use o cupom *PRIMEIRAOBRA* e ganhe R$ 50 de desconto imediato no seu primeiro chamado em Tangará da Serra: https://casanova.kytto.com.br/loja-resolve?cupom=PRIMEIRAOBRA",
+          "🎁 *SEU PRIMEIRO SERVIÇO COM R$ 50 DE BÔNUS!* Seja muito bem-vindo à Casa Nova! Use o cupom *PRIMEIRAOBRA* e ganhe R$ 50 de desconto imediato no seu primeiro chamado em Tangará da Serra: https://guimaraes.kytto.com.br/loja-resolve?cupom=PRIMEIRAOBRA",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha", "balcao_pdv", "panfleto_qr"],
         totalEconomizadoCentavos: 590000,
         totalVendasGeradasCentavos: 3540000,
@@ -242,7 +242,7 @@ export class ServicoCuponsErpKytto {
           dataFimIso: fimMes.toISOString(),
         },
         copyWhatsappSugerida:
-          "🚜 *ATENDIMENTO RURAL COM DESLOCAMENTO GRÁTIS!* A Casa Nova leva técnicos até sua chácara ou fazenda em Tangará da Serra sem taxa de deslocamento com o cupom *DESLOCAMENTOGRATIS*! Agende: https://casanova.kytto.com.br/loja-resolve?cupom=DESLOCAMENTOGRATIS",
+          "🚜 *ATENDIMENTO RURAL COM DESLOCAMENTO GRÁTIS!* A Casa Nova leva técnicos até sua chácara ou fazenda em Tangará da Serra sem taxa de deslocamento com o cupom *DESLOCAMENTOGRATIS*! Agende: https://guimaraes.kytto.com.br/loja-resolve?cupom=DESLOCAMENTOGRATIS",
         canaisDivulgacao: ["loja_resolve", "whatsapp_waha"],
         totalEconomizadoCentavos: 70000,
         totalVendasGeradasCentavos: 560000,
@@ -662,7 +662,7 @@ export class ServicoCuponsErpKytto {
     const cupom = this.cupons.get(cupomId);
     if (!cupom) throw new Error("Cupom não encontrado.");
 
-    const link = `https://casanova.kytto.com.br/loja-resolve?cupom=${cupom.codigo}`;
+    const link = `https://guimaraes.kytto.com.br/loja-resolve?cupom=${cupom.codigo}`;
     const descontoStr =
       cupom.tipoDesconto === "porcentagem"
         ? `${cupom.valorDesconto}% OFF`
@@ -787,7 +787,7 @@ export class ServicoCuponsErpKytto {
   private gerarCopyAutomatica(codigo: string, tipo: string, valor: number): string {
     const descontoStr =
       tipo === "porcentagem" ? `${valor}% OFF` : `R$ ${(valor / 100).toFixed(2).replace(".", ",")} OFF`;
-    return `🔥 *CUPOM ESPECIAL CASA NOVA:* Use o código *${codigo}* e garanta *${descontoStr}* em consertos, reformas e produtos! Acesse: https://casanova.kytto.com.br/loja-resolve?cupom=${codigo}`;
+    return `🔥 *CUPOM ESPECIAL CASA NOVA:* Use o código *${codigo}* e garanta *${descontoStr}* em consertos, reformas e produtos! Acesse: https://guimaraes.kytto.com.br/loja-resolve?cupom=${codigo}`;
   }
 }
 

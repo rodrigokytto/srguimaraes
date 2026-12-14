@@ -3348,7 +3348,7 @@ export async function registrarPortal(
         qualidade: "ALTA (Tier 1 - 100.000 msgs/dia)",
         plataforma: "Meta Cloud API v20.0 Oficial",
         webhook: {
-          url: "https://casanova.kytto.com.br/canais/whatsapp/webhook",
+          url: "https://guimaraes.kytto.com.br/canais/whatsapp/webhook",
           status: "operacional",
           latenciaMs: 38,
           ultimoEvento: new Date().toISOString(),
@@ -3872,7 +3872,7 @@ export async function registrarPortal(
       return {
         ok: true,
         config: CONFIG_WAHA_PADRAO,
-        webhookUrl: "https://casanova.kytto.com.br/api/gestao-portal/atendimento/waha/webhook",
+        webhookUrl: "https://guimaraes.kytto.com.br/api/gestao-portal/atendimento/waha/webhook",
       };
     });
 
@@ -4161,7 +4161,7 @@ export async function registrarPortal(
               id: "central_corretor_hoje",
               titulo: "Central do Corretor (Meu Dia)",
               categoria: "Jornada do Corretor",
-              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=hoje",
+              url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=hoje",
               descricao: "Fichas de clientes de hoje, tarefas prioritárias e prazos de atendimento.",
               icone: "calendar",
             },
@@ -4169,7 +4169,7 @@ export async function registrarPortal(
               id: "agenda_corretor",
               titulo: "Agenda de Ações & Visitas",
               categoria: "Jornada do Corretor",
-              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=agenda",
+              url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=agenda",
               descricao: "Acompanhamento de visitas, exportação iCal (.ics) e sincronização Google Calendar.",
               icone: "clock",
             },
@@ -4177,7 +4177,7 @@ export async function registrarPortal(
               id: "opcoes_acervo",
               titulo: "Opções & Compatibilidades do Acervo",
               categoria: "Jornada do Corretor",
-              url: "https://casanova.kytto.com.br/plataforma/captacao?painel=oportunidades",
+              url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=oportunidades",
               descricao: "Cruzamento inteligente de interesse do comprador com imóveis disponíveis.",
               icone: "search",
             },
@@ -4185,7 +4185,7 @@ export async function registrarPortal(
               id: "captacao_mobile",
               titulo: "Captação pelo Celular & Cliente 360",
               categoria: "Ferramentas de Campo",
-              url: "https://casanova.kytto.com.br/plataforma/captacao",
+              url: "https://guimaraes.kytto.com.br/plataforma/captacao",
               descricao: "Digitalização e conferência de documentos com câmera pelo celular e OCR.",
               icone: "camera",
             },
@@ -4193,7 +4193,7 @@ export async function registrarPortal(
               id: "ia_casito",
               titulo: "IA Casito Super-Humana",
               categoria: "Inteligência Artificial",
-              url: "https://casanova.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+              url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_casito",
               descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
               icone: "bot",
             },
@@ -4201,7 +4201,7 @@ export async function registrarPortal(
               id: "esteira_corban",
               titulo: "Esteira de Crédito Corban",
               categoria: "Financiamento",
-              url: "https://casanova.kytto.com.br/plataforma/corban",
+              url: "https://guimaraes.kytto.com.br/plataforma/corban",
               descricao: "Mesa de aprovação bancária para Caixa Econômica, Sicredi e Banco do Brasil.",
               icone: "bank",
             },
@@ -4209,7 +4209,7 @@ export async function registrarPortal(
               id: "estudio_videos",
               titulo: "Estúdio de Vídeos & Tour 3D",
               categoria: "Marketing Imobiliário",
-              url: "https://casanova.kytto.com.br/plataforma/estudio-videos",
+              url: "https://guimaraes.kytto.com.br/plataforma/estudio-videos",
               descricao: "Geração de vídeos para redes sociais, reels e tours virtuais cinematográficos.",
               icone: "video",
             },
@@ -4217,7 +4217,7 @@ export async function registrarPortal(
               id: "mercado_regiao",
               titulo: "Inteligência de Mercado & Sentinela",
               categoria: "Inteligência Imobiliária",
-              url: "https://casanova.kytto.com.br/plataforma/mercado-regiao",
+              url: "https://guimaraes.kytto.com.br/plataforma/mercado-regiao",
               descricao: "Radar de preços, valor por m² por bairro de Tangará e análise concorrencial.",
               icone: "chart",
             },
@@ -4225,7 +4225,7 @@ export async function registrarPortal(
               id: "vitrine_imoveis",
               titulo: "Vitrine Pública de Imóveis",
               categoria: "Público & Clientes",
-              url: "https://casanova.kytto.com.br/imoveis",
+              url: "https://guimaraes.kytto.com.br/imoveis",
               descricao: "Catálogo público para enviar a clientes interessados com filtros completos.",
               icone: "home",
             },
@@ -5045,7 +5045,7 @@ export async function registrarPortal(
           const r = await fetch(url, {
             headers: {
               Accept: "application/json",
-              "User-Agent": "CasaNova/1.0 (+https://casanova.kytto.com.br)",
+              "User-Agent": "CasaNova/1.0 (+https://guimaraes.kytto.com.br)",
             },
             signal: AbortSignal.timeout(3000),
           });
@@ -5826,7 +5826,7 @@ export async function registrarPortal(
           escopoDados: "Domínios Corporativos (.com.br), FQDN, CNPJ Titular e Servidores DNS",
           statusConexao: "OPERACIONAL_ONLINE",
           latenciaMediaMs: 17,
-          amostraDados: "Registro oficial do domínio kytto.com.br e casanova.kytto.com.br",
+          amostraDados: "Registro oficial do domínio kytto.com.br e guimaraes.kytto.com.br",
         },
         {
           id: "base_detran_senatran",
@@ -6275,7 +6275,7 @@ export async function registrarPortal(
       try {
         const resB = await fetch(`https://brasilapi.com.br/api/cnpj/v1/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(6000),
         });
@@ -6353,7 +6353,7 @@ export async function registrarPortal(
       try {
         const resCep = await fetch(`https://brasilapi.com.br/api/cep/v2/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(5000),
         });
@@ -6445,7 +6445,7 @@ export async function registrarPortal(
       try {
         const resFipe = await fetch(`https://brasilapi.com.br/api/fipe/preco/v1/${limpo}`, {
           headers: {
-            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://casanova.kytto.com.br)",
+            "User-Agent": "Mozilla/5.0 (compatible; CasaNovaImoveis/4.8; +https://guimaraes.kytto.com.br)",
           },
           signal: AbortSignal.timeout(4000),
         });

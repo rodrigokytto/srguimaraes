@@ -192,7 +192,7 @@ export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
   {
     id: "aud-002",
     timestamp: "17/11/2026 15:30:10",
-    operador: "sistema.ia.casito@casanova.kytto.com.br",
+    operador: "sistema.ia.casito@guimaraes.kytto.com.br",
     ipOrigem: "10.0.4.12 (GCP us-central1 Cluster)",
     modulo: "IA_CEREBRO",
     acao: "DESAMBIGUACAO_HOMONIMO_FORENSE",
@@ -360,7 +360,7 @@ const STORE_HISTORICO_ALERTAS_WAHA: AlertaCriticoWahaDisparado[] = [
     chatIdWaha: "5565999025800@c.us",
     sessaoWaha: "casanova",
     mensagemWhatsAppFormatada:
-      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Dias da Silva (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://casanova.kytto.com.br/plataforma/ia-governanca-lgpd",
+      "🛡️ *[CASITO SENTINELA — COMPLIANCE LGPD ART. 18]*\n\nNovo requerimento de titular registrado:\n• *Protocolo:* LGPD-2026-00418\n• *Titular:* Lucas Dias da Silva (000.000.002-72)\n• *Direito:* Acesso aos Dados (Art. 18, II)\n• *Prazo Fatal ANPD:* 15 dias\n• *Link DPO:* https://guimaraes.kytto.com.br/plataforma/ia-governanca-lgpd",
     statusEntregaWaha: "ENTREGUE_WAHA_REALTIME",
     hashAuditoriaSha256: "SHA256:7f83b1657ff1fc53b92dc18148a1d65dfc2d4b1fa3d677284addd200126d9069",
     disparadoEm: "18/11/2026 10:02:19",
@@ -464,7 +464,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
   STORE_TRILHA_AUDITORIA.unshift({
     id: `aud-waha-${Date.now()}`,
     timestamp: agora,
-    operador: "sentinela.waha.casito@casanova.kytto.com.br",
+    operador: "sentinela.waha.casito@guimaraes.kytto.com.br",
     ipOrigem: "10.0.4.12 (Motor Alertas WAHA GCP)",
     modulo:
       params.categoria === "CERTIFICADO_A1_VENCIMENTO"
@@ -887,7 +887,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       pedidos: pedidosNoBanco,
       alertasEquipeLgpd: alertasLgpd,
       dpoEncarregado: "DPO Casa Nova Imóveis & Construtora (privacidade@casanova.com.br)",
-      canalOficial: "https://casanova.kytto.com.br/plataforma/lgpd-titular",
+      canalOficial: "https://guimaraes.kytto.com.br/plataforma/lgpd-titular",
     });
   });
 
@@ -924,7 +924,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     STORE_TRILHA_AUDITORIA.unshift({
       id: `aud-lgpd-${Date.now()}`,
       timestamp: novoPedido.dataSolicitacao,
-      operador: "canal.lgpd@casanova.kytto.com.br",
+      operador: "canal.lgpd@guimaraes.kytto.com.br",
       ipOrigem: "Canal Autenticado do Titular",
       modulo: "LGPD",
       acao: `PROTOCOLO_PEDIDO_TITULAR_${novoPedido.tipoDireito.toUpperCase()}`,
@@ -1769,7 +1769,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
       servidorMcp: {
         nome: "casa-nova-mcp-server",
         versaoProtocolo: "2025-06-18 (JSON-RPC 2.0 / SSE & Streamable HTTP)",
-        endpointPublicoAutenticado: "https://casanova.kytto.com.br/api/gestao/mcp-dados-ia/perguntar",
+        endpointPublicoAutenticado: "https://guimaraes.kytto.com.br/api/gestao/mcp-dados-ia/perguntar",
         autenticacao: "Bearer Token + Escopo Granular RLS Multi-Tenant",
         totalToolsExpostas: CATALOGO_TOOLS_MCP.length,
       },
@@ -4255,7 +4255,7 @@ export async function registrarEvolucaoPlataformaRotas(app: FastifyInstance, dep
     return reply.send({
       ok: true,
       mensagem: "Feed XML VRSync regenerado com sucesso e notificação push enviada aos portais.",
-      feedUrl: "https://casanova.kytto.com.br/imobiliaria/casanova/vrsync.xml",
+      feedUrl: "https://guimaraes.kytto.com.br/imobiliaria/casanova/vrsync.xml",
       geradoEm: new Date().toISOString(),
       totalAnunciosHomologados: 342,
       portaisNotificados: ["ZAP Imóveis", "VivaReal", "OLX Brasil", "Imovelweb", "Chave Mão"],

@@ -43,7 +43,7 @@ export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
       "Contratos e vistorias com fotos, tudo digital",
     ],
   },
-  urlPublica: "https://casanova.kytto.com.br",
+  urlPublica: "https://guimaraes.kytto.com.br",
 };
 
 export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
@@ -154,7 +154,11 @@ export function obterMarcaPadrao(): SitePublico {
   ) {
     return MARCA_GAMA_PATRIMONIAL;
   }
-  if (SITE.includes("casanova") || (typeof window !== "undefined" && window.location.hostname.includes("casanova"))) {
+  if (
+    SITE === "casanova" ||
+    (typeof window !== "undefined" &&
+      (window.location.hostname === "guimaraes.kytto.com.br" || window.location.hostname === "nossacasa.kytto.com.br"))
+  ) {
     return MARCA_CASA_NOVA_PADRAO;
   }
   return MARCA_GUIMARAES_CONSTRUTORA;

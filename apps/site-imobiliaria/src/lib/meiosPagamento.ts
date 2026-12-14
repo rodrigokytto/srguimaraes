@@ -70,7 +70,7 @@ export interface RegistroPagamento {
 
 // Configurações Oficiais da Empresa em Tangará da Serra (MT)
 export const CONFIG_PAGAMENTO_RESOLVE = {
-  chavePixPadrao: "financeiro@casanova.kytto.com.br",
+  chavePixPadrao: "financeiro@guimaraes.kytto.com.br",
   cnpj: "48.910.234/0001-88",
   razaoSocial: "Resolve Casa Nova Manutencoes e Obras Ltda",
   nomeFantasia: "Resolve Casa Nova",
@@ -353,7 +353,7 @@ export function registrarPagamentoRealizado(registro: Omit<RegistroPagamento, "i
     numeroOs: completo.numeroOs || `OS-${id}`,
     tecnico: "Equipe Resolve",
     valorComissao: Number((completo.valorLiquido * 0.35).toFixed(2)),
-    chavePix: "financeiro@casanova.kytto.com.br",
+    chavePix: "financeiro@guimaraes.kytto.com.br",
     geradoEm: pagoEm,
   });
 

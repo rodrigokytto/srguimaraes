@@ -214,7 +214,7 @@ function textoTermoParceria(c: ConviteParceriaDb): string {
 export function registrarParceriasRedeRotas(app: FastifyInstance, deps: DependenciasParceriasRede) {
   const agora = deps.agora ?? (() => new Date());
   const iso = () => agora().toISOString();
-  const urlPublica = deps.urlPublica ?? "https://casanova.kytto.com.br";
+  const urlPublica = deps.urlPublica ?? "https://guimaraes.kytto.com.br";
 
   const tratar = async (reply: FastifyReply, fn: () => Promise<unknown>) => {
     try {

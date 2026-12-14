@@ -12,7 +12,7 @@ it("troca somente o endereço autorizado, preserva configuração e aceita repet
     await db.exec(`create schema imobiliaria; create table imobiliaria.site (
       chave text primary key, tenant_id uuid, empresa_id uuid, config jsonb, atualizado_em timestamptz);
       insert into imobiliaria.site values ('casanova','00000000-0000-4000-8000-000000000001',
-      '00000000-0000-4000-8000-0000000000c1','{"urlPublica":"https://casanova.kytto.com.br","marca":{"nome":"Marca preservada"},"tokenFeed":"ficticio"}',now());`);
+      '00000000-0000-4000-8000-0000000000c1','{"urlPublica":"https://guimaraes.kytto.com.br","marca":{"nome":"Marca preservada"},"tokenFeed":"ficticio"}',now());`);
     await atualizarUrlPublica(db);
     await atualizarUrlPublica(db);
     const { rows } = await db.query<{ config: object }>("select config from imobiliaria.site");

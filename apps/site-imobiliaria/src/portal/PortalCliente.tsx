@@ -878,7 +878,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                 <tbody>
                   {CATALOGO_PWAS_IPHONE.map((item) => {
                     const origem =
-                      typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+                      typeof window !== "undefined" ? window.location.origin : "https://guimaraes.kytto.com.br";
                     return (
                       <tr key={item.urlRelativa}>
                         <td>

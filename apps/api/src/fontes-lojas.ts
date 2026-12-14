@@ -42,7 +42,7 @@ async function ler(url: string, buscar: typeof fetch, token?: string) {
     signal: AbortSignal.timeout(15000),
     headers: {
       accept: "application/json",
-      "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)",
+      "user-agent": "CasaNovaRadar/1.0 (+https://guimaraes.kytto.com.br)",
       ...(token ? { authorization: `Bearer ${token}` } : {}),
     },
   });

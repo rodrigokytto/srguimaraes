@@ -607,7 +607,7 @@ export default function PainelServidorWaha() {
       id: "central_corretor_hoje",
       titulo: "Central do Corretor (Meu Dia)",
       categoria: "Jornada do Corretor",
-      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=hoje",
+      url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=hoje",
       descricao: "Fichas de clientes de hoje, tarefas prioritárias e prazos de atendimento.",
       icone: Calendar,
     },
@@ -615,7 +615,7 @@ export default function PainelServidorWaha() {
       id: "agenda_corretor",
       titulo: "Agenda de Ações & Visitas",
       categoria: "Jornada do Corretor",
-      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=agenda",
+      url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=agenda",
       descricao: "Acompanhamento de visitas, exportação iCal (.ics) e sincronização Google Calendar.",
       icone: Clock,
     },
@@ -623,7 +623,7 @@ export default function PainelServidorWaha() {
       id: "opcoes_acervo",
       titulo: "Opções & Compatibilidades do Acervo",
       categoria: "Jornada do Corretor",
-      url: "https://casanova.kytto.com.br/plataforma/captacao?painel=oportunidades",
+      url: "https://guimaraes.kytto.com.br/plataforma/captacao?painel=oportunidades",
       descricao: "Cruzamento inteligente de interesse do comprador com imóveis disponíveis.",
       icone: Layers,
     },
@@ -631,7 +631,7 @@ export default function PainelServidorWaha() {
       id: "captacao_mobile",
       titulo: "Captação pelo Celular & Cliente 360",
       categoria: "Ferramentas de Campo",
-      url: "https://casanova.kytto.com.br/plataforma/captacao",
+      url: "https://guimaraes.kytto.com.br/plataforma/captacao",
       descricao: "Digitalização e conferência de documentos com câmera pelo celular e OCR.",
       icone: Smartphone,
     },
@@ -639,7 +639,7 @@ export default function PainelServidorWaha() {
       id: "ia_casito",
       titulo: "IA Casito Super-Humana",
       categoria: "Atendimento & Vendas",
-      url: "https://casanova.kytto.com.br/plataforma/atendimento?aba=ia_casito",
+      url: "https://guimaraes.kytto.com.br/plataforma/atendimento?aba=ia_casito",
       descricao: "Orquestrador autônomo com RAG imobiliário de Tangará da Serra e Staff Takeover.",
       icone: Bot,
     },
@@ -647,7 +647,7 @@ export default function PainelServidorWaha() {
       id: "esteira_corban",
       titulo: "Esteira de Crédito Corban",
       categoria: "Financiamento",
-      url: "https://casanova.kytto.com.br/plataforma/corban",
+      url: "https://guimaraes.kytto.com.br/plataforma/corban",
       descricao: "Mesa de aprovação bancária para Caixa Econômica, Sicredi e Banco do Brasil.",
       icone: CreditCard,
     },
@@ -655,7 +655,7 @@ export default function PainelServidorWaha() {
       id: "estudio_videos",
       titulo: "Estúdio de Vídeos & Tour 3D",
       categoria: "Marketing Imobiliário",
-      url: "https://casanova.kytto.com.br/plataforma/estudio-videos",
+      url: "https://guimaraes.kytto.com.br/plataforma/estudio-videos",
       descricao: "Geração de vídeos para redes sociais, reels e tours virtuais cinematográficos.",
       icone: Video,
     },
@@ -663,7 +663,7 @@ export default function PainelServidorWaha() {
       id: "mercado_regiao",
       titulo: "Inteligência de Mercado & Sentinela",
       categoria: "Ferramentas de Campo",
-      url: "https://casanova.kytto.com.br/plataforma/mercado-regiao",
+      url: "https://guimaraes.kytto.com.br/plataforma/mercado-regiao",
       descricao: "Radar de preços, valor por m² por bairro de Tangará e análise concorrencial.",
       icone: TrendingUp,
     },
@@ -671,7 +671,7 @@ export default function PainelServidorWaha() {
       id: "vitrine_imoveis",
       titulo: "Vitrine Pública de Imóveis",
       categoria: "Atendimento & Vendas",
-      url: "https://casanova.kytto.com.br/imoveis",
+      url: "https://guimaraes.kytto.com.br/imoveis",
       descricao: "Catálogo público para enviar a clientes interessados com filtros completos.",
       icone: Home,
     },
@@ -683,19 +683,19 @@ export default function PainelServidorWaha() {
     if (assuntoCustom === "visita") {
       return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis. Gostaria de agendar uma visita ao imóvel ${
         cod ? cod : "que você selecionou em Tangará da Serra"
-      }. Qual o melhor horário para você? Confira mais detalhes aqui: https://casanova.kytto.com.br/imoveis${
+      }. Qual o melhor horário para você? Confira mais detalhes aqui: https://guimaraes.kytto.com.br/imoveis${
         cod ? `?codigo=${encodeURIComponent(cod)}` : ""
       }`;
     }
     if (assuntoCustom === "financiamento") {
-      return `Olá, ${nome}! 🔑 Aqui é o consultor da Casa Nova Imóveis. Preparamos uma simulação especial de financiamento imobiliário (Caixa / Sicredi / BB) para você! Podemos conferir os valores de entrada e parcelas? Acesse nossa esteira: https://casanova.kytto.com.br/plataforma/corban`;
+      return `Olá, ${nome}! 🔑 Aqui é o consultor da Casa Nova Imóveis. Preparamos uma simulação especial de financiamento imobiliário (Caixa / Sicredi / BB) para você! Podemos conferir os valores de entrada e parcelas? Acesse nossa esteira: https://guimaraes.kytto.com.br/plataforma/corban`;
     }
     if (assuntoCustom === "tour") {
       return `Olá, ${nome}! 🎬 Preparei um tour virtual exclusivo em vídeo 3D do imóvel ${
         cod ? cod : "em Tangará da Serra"
-      } para você assistir agora mesmo no celular: https://casanova.kytto.com.br/plataforma/estudio-videos`;
+      } para você assistir agora mesmo no celular: https://guimaraes.kytto.com.br/plataforma/estudio-videos`;
     }
-    return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis em Tangará da Serra. Segue o nosso catálogo atualizado de lançamentos e oportunidades: https://casanova.kytto.com.br/imoveis`;
+    return `Olá, ${nome}! 🏡 Sou o consultor da Casa Nova Imóveis em Tangará da Serra. Segue o nosso catálogo atualizado de lançamentos e oportunidades: https://guimaraes.kytto.com.br/imoveis`;
   };
 
   const metricas = status.metricasAntiMeta;
@@ -3576,7 +3576,7 @@ Casa Nova Imóveis & Construtora · CRECI J 6949 · Tangará da Serra - MT`}
                     <a
                       href={item.url}
                       target={
-                        item.url.startsWith("http") && !item.url.includes("casanova.kytto.com.br") ? "_blank" : "_self"
+                        item.url.startsWith("http") && !item.url.includes("guimaraes.kytto.com.br") ? "_blank" : "_self"
                       }
                       rel="noreferrer"
                       style={{

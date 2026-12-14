@@ -3,7 +3,7 @@ import htmlPrincipal from "../../index.html?raw";
 import LojaResolvePublica from "./LojaResolvePublica";
 
 const TITULO = "Resolve Casa Nova · Serviços para sua casa em Tangará";
-const ENDERECO = "https://casanova.kytto.com.br/loja-resolve1";
+const ENDERECO = "https://guimaraes.kytto.com.br/loja-resolve1";
 const METADADOS = [
   {
     atributo: "name",
@@ -23,7 +23,7 @@ const METADADOS = [
       "Uma forma simples de encontrar serviços de reparo e manutenção em Tangará da Serra e montar seu orçamento.",
   },
   { atributo: "property", chave: "og:url", conteudo: ENDERECO },
-  { atributo: "property", chave: "og:image", conteudo: "https://casanova.kytto.com.br/assets/logo-resolve.png" },
+  { atributo: "property", chave: "og:image", conteudo: "https://guimaraes.kytto.com.br/assets/logo-resolve.png" },
   { atributo: "name", chave: "twitter:card", conteudo: "summary" },
   { atributo: "name", chave: "twitter:title", conteudo: "Resolve Casa Nova · Sua casa em boas mãos" },
   {
@@ -31,7 +31,7 @@ const METADADOS = [
     chave: "twitter:description",
     conteudo: "Encontre serviços de reparo e manutenção em Tangará da Serra e monte seu orçamento.",
   },
-  { atributo: "name", chave: "twitter:image", conteudo: "https://casanova.kytto.com.br/assets/logo-resolve.png" },
+  { atributo: "name", chave: "twitter:image", conteudo: "https://guimaraes.kytto.com.br/assets/logo-resolve.png" },
 ] as const;
 
 /** Alternativa para avaliação do cliente, sem substituir nem indexar uma cópia da loja principal. */

@@ -92,7 +92,7 @@ describe("Integração Segura e Event-Driven - Onda v36", () => {
         fotosEvidencias: [
           {
             etapa: "Concretagem Laje 4º Pavimento",
-            fotoUrl: "https://casanova.kytto.com.br/assets/obras/laje-4pav.jpg",
+            fotoUrl: "https://guimaraes.kytto.com.br/assets/obras/laje-4pav.jpg",
             legenda: "Ensaio de slump test conforme NBR 8953 aprovado",
           },
         ],

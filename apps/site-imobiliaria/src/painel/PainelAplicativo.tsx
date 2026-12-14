@@ -394,7 +394,7 @@ export default function PainelAplicativo() {
             </div>
           </div>
 
-          <span style={{ fontSize: "11px", color: "#94a3b8" }}>casanova.kytto.com.br/painel/aplicativo</span>
+          <span style={{ fontSize: "11px", color: "#94a3b8" }}>guimaraes.kytto.com.br/painel/aplicativo</span>
         </div>
       </section>
 
@@ -551,7 +551,7 @@ export default function PainelAplicativo() {
               {
                 passo: "1",
                 titulo: "Abra no Chrome",
-                desc: "Acesse https://casanova.kytto.com.br/painel pelo navegador Google Chrome ou Samsung Internet.",
+                desc: "Acesse https://guimaraes.kytto.com.br/painel pelo navegador Google Chrome ou Samsung Internet.",
               },
               {
                 passo: "2",
@@ -610,7 +610,7 @@ export default function PainelAplicativo() {
               {
                 passo: "1",
                 titulo: "Abra no Safari",
-                desc: "Acesse https://casanova.kytto.com.br/painel obrigatoriamente pelo navegador Safari da Apple.",
+                desc: "Acesse https://guimaraes.kytto.com.br/painel obrigatoriamente pelo navegador Safari da Apple.",
               },
               {
                 passo: "2",

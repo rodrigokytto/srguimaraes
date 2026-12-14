@@ -191,7 +191,7 @@ it("aplicação de vendedor guarda conexão separada, por empresa sugerida, e ex
   const vendedor = criarOAuthMercadoLivre({
     ...base,
     prefixo: "ml_vendedor",
-    retorno: "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
+    retorno: "https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
     empresa: async (_t, sugerida) => {
       if (sugerida !== E && sugerida !== E2) throw Error("Empresa fora do tenant.");
       return { id: sugerida };
@@ -200,7 +200,7 @@ it("aplicação de vendedor guarda conexão separada, por empresa sugerida, e ex
   const inicio = await vendedor.iniciar(T, "equipe", E2);
   const url = new URL(inicio.url);
   expect(url.searchParams.get("redirect_uri")).toBe(
-    "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
+    "https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
   );
   const state = url.searchParams.get("state")!;
   await expect(compras.concluir(state, "codigo", inicio.cookie)).rejects.toThrow();

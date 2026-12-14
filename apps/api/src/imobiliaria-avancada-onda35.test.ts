@@ -109,11 +109,11 @@ describe("Imobiliária Avançada - Onda v35", () => {
         fotosAmbientes: [
           {
             ambiente: "Sala de Estar Integrada",
-            fotoUrl: "https://casanova.kytto.com.br/assets/vistoria-sala.jpg",
+            fotoUrl: "https://guimaraes.kytto.com.br/assets/vistoria-sala.jpg",
           },
           {
             ambiente: "Cozinha Americana e Bancada",
-            fotoUrl: "https://casanova.kytto.com.br/assets/vistoria-cozinha.jpg",
+            fotoUrl: "https://guimaraes.kytto.com.br/assets/vistoria-cozinha.jpg",
           },
         ],
       },

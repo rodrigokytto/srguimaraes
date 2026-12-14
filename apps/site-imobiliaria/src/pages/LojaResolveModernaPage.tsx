@@ -3,7 +3,7 @@ import htmlPrincipal from "../../index.html?raw";
 import LojaResolvePublica from "./LojaResolvePublica";
 
 const TITULO = "Resolve Casa Nova · Serviços e Reformas em Tangará";
-const ENDERECO = "https://casanova.kytto.com.br/loja-resolve2";
+const ENDERECO = "https://guimaraes.kytto.com.br/loja-resolve2";
 const METADADOS = [
   {
     atributo: "name",
@@ -22,7 +22,7 @@ const METADADOS = [
     conteudo: "Visual moderno com fotos e orçamento instantâneo para serviços de reparo e reforma em Tangará da Serra.",
   },
   { atributo: "property", chave: "og:url", conteudo: ENDERECO },
-  { atributo: "property", chave: "og:image", conteudo: "https://casanova.kytto.com.br/assets/logo-resolve.png" },
+  { atributo: "property", chave: "og:image", conteudo: "https://guimaraes.kytto.com.br/assets/logo-resolve.png" },
   { atributo: "name", chave: "twitter:card", conteudo: "summary_large_image" },
   { atributo: "name", chave: "twitter:title", conteudo: "Resolve Casa Nova · Sua casa em boas mãos" },
   {
@@ -30,7 +30,7 @@ const METADADOS = [
     chave: "twitter:description",
     conteudo: "Encontre serviços com fotos e monte seu orçamento na versão moderna da Resolve.",
   },
-  { atributo: "name", chave: "twitter:image", conteudo: "https://casanova.kytto.com.br/assets/logo-resolve.png" },
+  { atributo: "name", chave: "twitter:image", conteudo: "https://guimaraes.kytto.com.br/assets/logo-resolve.png" },
 ] as const;
 
 /** Versão moderna com fotos e visual estilo QuintoAndar / Airbnb para /loja-resolve2 */

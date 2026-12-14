@@ -65,7 +65,7 @@ export async function registrarPlataformaCompletaOnda34(app: FastifyInstance) {
         ],
         trilhaAuditoriaForense: {
           hashSha256: hashTrilha,
-          ipOrigemRequisicao: "casanova.kytto.com.br/plataforma/lgpd",
+          ipOrigemRequisicao: "guimaraes.kytto.com.br/plataforma/lgpd",
           dataHoraGravacao: new Date().toISOString(),
           prontoParaAuditoriaAnpd: true,
         },

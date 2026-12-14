@@ -700,7 +700,7 @@ export default function Atendimento({ modo }: { modo: "funil" | "clientes" | "ag
       case 1:
         return `Olá, ${primeiroNome}! Aqui é o Casito, assistente inteligente da ${nomeEmpresaAlvo} em Tangará da Serra. Identificamos seu interesse imobiliário e separamos opções sob medida para você. Você busca comprar ou investir?`;
       case 2:
-        return `Oi, ${primeiroNome}! Com base no seu perfil, nossa IA selecionou a melhor oportunidade da semana: *${imovelNome}*. Veja fotos, vídeo e detalhes em: https://casanova.kytto.com.br/imovel/destaque`;
+        return `Oi, ${primeiroNome}! Com base no seu perfil, nossa IA selecionou a melhor oportunidade da semana: *${imovelNome}*. Veja fotos, vídeo e detalhes em: https://guimaraes.kytto.com.br/imovel/destaque`;
       case 3:
         return `${primeiroNome}, gostaria de agendar uma visita presencial ou tour virtual 1min no imóvel *${imovelNome}*? Nossos consultores têm disponibilidade nesta semana. Qual melhor horário para você?`;
       case 4:

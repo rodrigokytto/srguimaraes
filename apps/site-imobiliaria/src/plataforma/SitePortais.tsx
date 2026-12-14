@@ -342,7 +342,7 @@ export function SitePortais() {
             </button>
 
             <a
-              href="https://casanova.kytto.com.br"
+              href="https://guimaraes.kytto.com.br"
               target="_blank"
               rel="noreferrer"
               style={{

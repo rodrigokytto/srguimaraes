@@ -4,7 +4,7 @@
  * Variáveis (todas opcionais; sem as duas primeiras o hub responde 503 e nada fala com o Mercado Livre):
  * - MERCADO_LIVRE_VENDEDOR_CLIENT_ID e MERCADO_LIVRE_VENDEDOR_CLIENT_SECRET: aplicação de vendedor. Pode ser a
  *   mesma aplicação de compras (MERCADO_LIVRE_CLIENT_ID), desde que o retorno abaixo esteja cadastrado nela.
- * - MERCADO_LIVRE_VENDEDOR_REDIRECT_URI: retorno do OAuth (padrão: casanova.kytto.com.br/.../vendedor/callback).
+ * - MERCADO_LIVRE_VENDEDOR_REDIRECT_URI: retorno do OAuth (padrão: guimaraes.kytto.com.br/.../vendedor/callback).
  * - MERCADO_LIVRE_NOTIFICACOES_SEGREDO: vai na URL de notificações; sem ele, notificações respondem 503.
  * - MERCADO_LIVRE_VENDEDOR_SITES: sites (empresas) que podem conectar conta de vendedor (padrão: o site padrão).
  */
@@ -24,7 +24,7 @@ import {
 import { registrarMarketplacesRotas } from "./marketplaces-rotas.ts";
 import { criarOAuthMercadoLivre } from "./mercadolivre-oauth.ts";
 
-const RETORNO_VENDEDOR_PADRAO = "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
+const RETORNO_VENDEDOR_PADRAO = "https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
 
 export interface DepsMarketplacesServidor {
   env: Record<string, string | undefined>;

@@ -202,15 +202,15 @@ describe("Imobiliária Avançada - Onda v32", () => {
 
   it("deve curar fotos com IA identificando ambientes e sugerindo capa de maior impacto", () => {
     const fotos = [
-      { url: "https://casanova.kytto.com.br/fotos/banheiro.jpg", nomeArquivo: "banheiro-suite.jpg" },
-      { url: "https://casanova.kytto.com.br/fotos/fachada.jpg", nomeArquivo: "fachada-principal.jpg" },
-      { url: "https://casanova.kytto.com.br/fotos/piscina.jpg", nomeArquivo: "area-lazer-piscina.jpg" },
+      { url: "https://guimaraes.kytto.com.br/fotos/banheiro.jpg", nomeArquivo: "banheiro-suite.jpg" },
+      { url: "https://guimaraes.kytto.com.br/fotos/fachada.jpg", nomeArquivo: "fachada-principal.jpg" },
+      { url: "https://guimaraes.kytto.com.br/fotos/piscina.jpg", nomeArquivo: "area-lazer-piscina.jpg" },
     ];
 
     const curadoria = analisarFotosAcervoIa(fotos);
 
     expect(curadoria.totalFotosAnalisadas).toBe(3);
-    expect(curadoria.fotoCapaRecomendada).toBe("https://casanova.kytto.com.br/fotos/fachada.jpg");
+    expect(curadoria.fotoCapaRecomendada).toBe("https://guimaraes.kytto.com.br/fotos/fachada.jpg");
     expect(curadoria.galeriaOrdenadaEstrategica[0]?.comodoIdentificado).toBe("Fachada");
   });
 

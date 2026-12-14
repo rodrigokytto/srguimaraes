@@ -233,7 +233,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Clientes com agendamento ativo na Loja Resolve pública solicitando rastreamento telemétrico e deslocamento de viaturas em tempo real",
     frequenciaOcorrencia24h: 9,
     sugestaoRespostaAprimorada:
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://casanova.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
     gatilhosPrincipais: [
       "rastreio",
       "rastreamento",
@@ -272,7 +272,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-004",
       "SERVICOS_RESOLVE",
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://casanova.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
     implantadoNoMotorCasito: true,
@@ -333,7 +333,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "Compradores de imóveis na planta solicitando relatórios fotográficos de evolução de obra, boletim de concretagem NBR 7212 e cronograma físico-financeiro",
     frequenciaOcorrencia24h: 6,
     sugestaoRespostaAprimorada:
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://casanova.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
     gatilhosPrincipais: [
       "evolução da obra",
       "evolucao da obra",
@@ -368,7 +368,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-006",
       "OBRAS_CONSTRUTORA",
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://casanova.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
     implantadoNoMotorCasito: true,
@@ -521,7 +521,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     demandaIdentificada: "Emissão Autônoma e Segura de 2ª Via de Boletos e Pix Sicredi via WhatsApp",
     frequenciaOcorrencia24h: 8,
     sugestaoRespostaAprimorada:
-      "Para emissão da 2ª via do boleto de aluguel ou chave Pix oficial Sicredi, acesse o Portal do Cliente em https://casanova.kytto.com.br/cliente com seu CPF e senha cadastrada. No portal você dispõe da funcionalidade de 1 toque Copiar Pix para liquidação 24h instantânea com segurança.",
+      "Para emissão da 2ª via do boleto de aluguel ou chave Pix oficial Sicredi, acesse o Portal do Cliente em https://guimaraes.kytto.com.br/cliente com seu CPF e senha cadastrada. No portal você dispõe da funcionalidade de 1 toque Copiar Pix para liquidação 24h instantânea com segurança.",
     gatilhosPrincipais: [
       "segunda via",
       "2ª via",
@@ -548,7 +548,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-016",
       "FINANCEIRO_CREDITO",
-      "Para emissão da 2ª via do boleto de aluguel ou chave Pix oficial Sicredi, acesse o Portal do Cliente em https://casanova.kytto.com.br/cliente com seu CPF e senha cadastrada. No portal você dispõe da funcionalidade de 1 toque Copiar Pix para liquidação 24h instantânea com segurança.",
+      "Para emissão da 2ª via do boleto de aluguel ou chave Pix oficial Sicredi, acesse o Portal do Cliente em https://guimaraes.kytto.com.br/cliente com seu CPF e senha cadastrada. No portal você dispõe da funcionalidade de 1 toque Copiar Pix para liquidação 24h instantânea com segurança.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
     implantadoNoMotorCasito: true,
@@ -559,7 +559,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     demandaIdentificada: "Triagem Fotográfica Pericial de Entrada e Saída (Módulo Vistorias)",
     frequenciaOcorrencia24h: 6,
     sugestaoRespostaAprimorada:
-      "O prazo legal para contestação ou envio de fotos de avarias na vistoria de entrada é de 48 horas úteis a partir da entrega das chaves. Você pode registrar fotos cômodo a cômodo e anexar ao laudo pelo Portal do Cliente (https://casanova.kytto.com.br/cliente). Avarias estruturais graves são imediatamente despachadas para a equipe Resolve 360 com laudo pericial oficial.",
+      "O prazo legal para contestação ou envio de fotos de avarias na vistoria de entrada é de 48 horas úteis a partir da entrega das chaves. Você pode registrar fotos cômodo a cômodo e anexar ao laudo pelo Portal do Cliente (https://guimaraes.kytto.com.br/cliente). Avarias estruturais graves são imediatamente despachadas para a equipe Resolve 360 com laudo pericial oficial.",
     gatilhosPrincipais: [
       "vistoria de entrada",
       "vistoria de saída",
@@ -596,7 +596,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-017",
       "SERVICOS_RESOLVE",
-      "O prazo legal para contestação ou envio de fotos de avarias na vistoria de entrada é de 48 horas úteis a partir da entrega das chaves. Você pode registrar fotos cômodo a cômodo e anexar ao laudo pelo Portal do Cliente (https://casanova.kytto.com.br/cliente). Avarias estruturais graves são imediatamente despachadas para a equipe Resolve 360 com laudo pericial oficial.",
+      "O prazo legal para contestação ou envio de fotos de avarias na vistoria de entrada é de 48 horas úteis a partir da entrega das chaves. Você pode registrar fotos cômodo a cômodo e anexar ao laudo pelo Portal do Cliente (https://guimaraes.kytto.com.br/cliente). Avarias estruturais graves são imediatamente despachadas para a equipe Resolve 360 com laudo pericial oficial.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
     implantadoNoMotorCasito: true,
@@ -607,7 +607,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     demandaIdentificada: "Roteirização Dinâmica e Apresentação do Portfólio de Tangará da Serra",
     frequenciaOcorrencia24h: 9,
     sugestaoRespostaAprimorada:
-      "Temos opções selecionadas nos bairros Tarumã, Jardim Europa, Tangará II e Centro com valores e contratos auditados. Para agendar uma visita presencial acompanhada por nossos corretores credenciados (CRECI-MT J-6949) ou traçar rota GPS até nossa sede, acesse o catálogo em https://casanova.kytto.com.br ou nos informe a tipologia desejada.",
+      "Temos opções selecionadas nos bairros Tarumã, Jardim Europa, Tangará II e Centro com valores e contratos auditados. Para agendar uma visita presencial acompanhada por nossos corretores credenciados (CRECI-MT J-6949) ou traçar rota GPS até nossa sede, acesse o catálogo em https://guimaraes.kytto.com.br ou nos informe a tipologia desejada.",
     gatilhosPrincipais: [
       "imóveis no tarumã",
       "imoveis no taruma",
@@ -645,7 +645,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
     hashHomologacaoSha256: calcularHashProposta(
       "prop-018",
       "CATALOGO_IMOVEIS",
-      "Temos opções selecionadas nos bairros Tarumã, Jardim Europa, Tangará II e Centro com valores e contratos auditados. Para agendar uma visita presencial acompanhada por nossos corretores credenciados (CRECI-MT J-6949) ou traçar rota GPS até nossa sede, acesse o catálogo em https://casanova.kytto.com.br ou nos informe a tipologia desejada.",
+      "Temos opções selecionadas nos bairros Tarumã, Jardim Europa, Tangará II e Centro com valores e contratos auditados. Para agendar uma visita presencial acompanhada por nossos corretores credenciados (CRECI-MT J-6949) ou traçar rota GPS até nossa sede, acesse o catálogo em https://guimaraes.kytto.com.br ou nos informe a tipologia desejada.",
       "Rodrigo Gonçalves (DPO e Administrador)",
     ),
     implantadoNoMotorCasito: true,

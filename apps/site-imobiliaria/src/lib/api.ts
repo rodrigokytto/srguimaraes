@@ -5,7 +5,9 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 
 /** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
 export const HOST_CASA_NOVA =
-  typeof window !== "undefined" && window.location.hostname.toLowerCase() === "casanova.kytto.com.br";
+  typeof window !== "undefined" &&
+  (window.location.hostname.toLowerCase() === "guimaraes.kytto.com.br" ||
+    window.location.hostname.toLowerCase() === "nossacasa.kytto.com.br");
 
 export const SITE: string = HOST_CASA_NOVA
   ? "casanova"
@@ -16,7 +18,8 @@ export const SITE: string = HOST_CASA_NOVA
       : typeof window !== "undefined"
         ? window.location.hostname.includes("gama") || window.location.hostname.includes("domus")
           ? "domus"
-          : window.location.hostname.includes("casanova")
+          : window.location.hostname === "guimaraes.kytto.com.br" ||
+              window.location.hostname === "nossacasa.kytto.com.br"
             ? "casanova"
             : "guimaraes"
         : "guimaraes");

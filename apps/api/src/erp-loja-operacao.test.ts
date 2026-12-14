@@ -74,7 +74,7 @@ async function criarApp(repo = new RegistrosMemoria(), autorizacao = sessao(["fi
     sessao: async (cabecalho) => (cabecalho === "Bearer teste" ? autorizacao : null),
     resolverSite: async (chave) => {
       if (chave === "casanova") return siteA;
-      if (chave === "casanova.kytto.com.br") return siteA;
+      if (chave === "guimaraes.kytto.com.br") return siteA;
       if (chave === "outra") return siteB;
       if (chave === "tenant-b") return siteC;
       if (chave === EMPRESA_A) return siteA;
@@ -492,7 +492,7 @@ describe("rotas ERP e loja pública", () => {
     expect(resolve.statusCode).toBe(200);
     expect(resolve.json()).toMatchObject({ empresaId: EMPRESA_A, empresaNome: "Empresa A" });
     const host = await app.app.inject({
-      url: "/api/erp/loja/cupons?empresa=casanova.kytto.com.br",
+      url: "/api/erp/loja/cupons?empresa=guimaraes.kytto.com.br",
       headers: { authorization: "Bearer teste" },
     });
     expect(host.statusCode).toBe(200);

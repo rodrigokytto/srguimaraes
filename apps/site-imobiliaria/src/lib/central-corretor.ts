@@ -84,7 +84,7 @@ export function gerarCompromissosIcs(
       throw Error("Há uma ação com prazo inválido. Confira a ficha antes de exportar.");
     linhas.push(
       "BEGIN:VEVENT",
-      `UID:${escapar(i.id)}@casanova.kytto.com.br`,
+      `UID:${escapar(i.id)}@guimaraes.kytto.com.br`,
       `DTSTAMP:${instanteIcs(new Date())}`,
       `DTSTART:${instanteIcs(inicio)}`,
       ...(fim ? [`DTEND:${instanteIcs(fim)}`] : []),

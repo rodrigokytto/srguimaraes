@@ -12,7 +12,7 @@ describe("rotas legadas de financeiro, crédito e pós-venda", () => {
   it("exigem sessão e não liberam por Referer ou Sec-Fetch-Site", async () => {
     const app = Fastify();
     await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: async () => null });
-    const forjado = { referer: "https://casanova.kytto.com.br/plataforma/x", "sec-fetch-site": "same-origin" };
+    const forjado = { referer: "https://guimaraes.kytto.com.br/plataforma/x", "sec-fetch-site": "same-origin" };
     for (const [method, url] of [
       ["GET", "/api/financeiro/boletos-pix"],
       ["POST", "/api/webhooks/cobranca/bancos-retorno"],

@@ -918,7 +918,7 @@ export async function sondarCircuitoReal(circuitoId: string, forcar = false): Pr
       const r = await fetch(def.urlReal, {
         headers: {
           Accept: "application/json, text/plain, */*",
-          "User-Agent": "Mozilla/5.0 (compatible; KyttoTelemetria/3.2; +https://casanova.kytto.com.br)",
+          "User-Agent": "Mozilla/5.0 (compatible; KyttoTelemetria/3.2; +https://guimaraes.kytto.com.br)",
         },
         signal: AbortSignal.timeout(3500),
       });
@@ -1039,7 +1039,7 @@ export async function sondarCircuitoReal(circuitoId: string, forcar = false): Pr
         path: "/",
         method: "HEAD",
         headers: {
-          "User-Agent": "Mozilla/5.0 (compatible; KyttoTelemetria/3.2; +https://casanova.kytto.com.br)",
+          "User-Agent": "Mozilla/5.0 (compatible; KyttoTelemetria/3.2; +https://guimaraes.kytto.com.br)",
           Accept: "*/*",
         },
         timeout: 3500,

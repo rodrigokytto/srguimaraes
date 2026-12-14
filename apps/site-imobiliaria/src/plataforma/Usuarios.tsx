@@ -271,14 +271,14 @@ export default function Usuarios() {
     const texto = `INFORMAÇÕES DE INÍCIO DE SESSÃO / DEMO ACCOUNT (APPLE APP STORE)
 
 1. APLICATIVO CORRETOR (Casa Nova Corretor):
-- URL do Painel: https://casanova.kytto.com.br/plataforma/imoveis
+- URL do Painel: https://guimaraes.kytto.com.br/plataforma/imoveis
 - Login / Usuário: corretor.apple@casanova.com.br
 - Senha: CasaNova@Corretor2026!
 - Perfil: Corretor Credenciado
 - Recursos: Gestão de catálogo de imóveis, fotos e tour virtual, captações, leads e agendamentos.
 
 2. APLICATIVO CLIENTE (Casa Nova Cliente):
-- URL do Portal: https://casanova.kytto.com.br/cliente?aba=vistorias
+- URL do Portal: https://guimaraes.kytto.com.br/cliente?aba=vistorias
 - Login / Usuário: cliente.apple@casanova.com.br
 - Senha: CasaNova@Cliente2026!
 - Perfil: Cliente / Locatário

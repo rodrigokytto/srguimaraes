@@ -103,7 +103,7 @@ export function fonteAiAchei(
   const requisitar = deps.requisitar ?? fetch,
     esperar = deps.esperar ?? ((ms) => new Promise<void>((ok) => setTimeout(ok, ms)));
   const coletarDetalhado = async () => {
-    const headers = { "user-agent": "CasaNovaRadar/1.0 (+https://casanova.kytto.com.br)" };
+    const headers = { "user-agent": "CasaNovaRadar/1.0 (+https://guimaraes.kytto.com.br)" };
     const robotsResposta = await requisitar(`${ORIGEM}/robots.txt`, {
       headers,
       redirect: "error",

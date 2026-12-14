@@ -483,7 +483,7 @@ async function selarLaudoVistoriaIcp(
   const assinado = await selarPdf(pdfBytes, cert, {
     motivo: `Laudo de Vistoria de Imóvel ${protocolo}`,
     local: "Tangará da Serra - MT",
-    contato: "https://casanova.kytto.com.br/validar",
+    contato: "https://guimaraes.kytto.com.br/validar",
   });
   return {
     pdfAssinado: assinado,

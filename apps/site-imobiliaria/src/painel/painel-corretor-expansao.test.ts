@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-describe("Expansão do Painel do Corretor (casanova.kytto.com.br/painel)", () => {
+describe("Expansão do Painel do Corretor (guimaraes.kytto.com.br/painel)", () => {
   it("deve validar as etapas obrigatórias do Checklist de Visita ao Imóvel", () => {
     const etapasChecklist = [
       "identificacao_imovel_e_cliente",

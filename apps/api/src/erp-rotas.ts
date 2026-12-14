@@ -1458,7 +1458,7 @@ export async function registrarErp(app: FastifyInstance) {
     const cliente = String(body.cliente || "Cliente Casa Nova");
     const valor = Number(body.valor) || 2450.0;
     const pixCopiaCola = `00020126580014br.gov.bcb.pix013614285912000180520400005303986540${valor.toFixed(2)}5802BR5925CASA NOVA NEGOCIOS IMOB6016TANGARA DA SERRA62070503***6304ABCD`;
-    const linkPortal = "https://casanova.kytto.com.br/cliente";
+    const linkPortal = "https://guimaraes.kytto.com.br/cliente";
 
     return {
       ok: true,

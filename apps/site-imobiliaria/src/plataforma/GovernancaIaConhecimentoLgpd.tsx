@@ -164,7 +164,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Clientes com agendamento ativo na Loja Resolve pública solicitando rastreamento telemétrico e deslocamento de viaturas em tempo real",
     frequenciaOcorrencia24h: 9,
     sugestaoRespostaAprimorada:
-      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://casanova.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
+      "Status em tempo real da sua Ordem de Serviço na Resolve Casa Nova: o técnico responsável encontra-se em deslocamento com viatura oficial homologada. Você pode acompanhar o trajeto em tempo real e os dados do técnico acessando o link oficial: https://guimaraes.kytto.com.br/loja-resolve?rastreio=[PROTOCOLO]. Garantia legal de 90 dias assegurada conforme Art. 26 do CDC.",
     gatilhosPrincipais: ["rastreio", "rastreamento", "deslocamento", "onde está o técnico", "cadê a viatura"],
     gatilhosContexto: ["resolve", "ordem de serviço", "protocolo", "viatura", "técnico", "mapa"],
     citacaoNormativa: {
@@ -206,7 +206,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
       "Compradores de imóveis na planta solicitando relatórios fotográficos de evolução de obra, boletim de concretagem NBR 7212 e cronograma físico-financeiro",
     frequenciaOcorrencia24h: 6,
     sugestaoRespostaAprimorada:
-      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://casanova.kytto.com.br/plataforma/portal-cliente.",
+      "O acompanhamento das obras da Construtora Casa Nova é atualizado quinzenalmente no Portal do Cliente com fotos de alta resolução, medição físico-financeira por engenheiro responsável (CREA-MT) e laudos de resistência do concreto (NBR 7212). Você pode acessar seu boletim em: https://guimaraes.kytto.com.br/plataforma/portal-cliente.",
     gatilhosPrincipais: ["evolução da obra", "fotos da obra", "andamento da construção", "concreto nbr"],
     gatilhosContexto: ["construtora", "obra", "construção", "crea-mt", "portal do cliente", "cronograma"],
     citacaoNormativa: {

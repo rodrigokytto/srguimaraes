@@ -55,7 +55,7 @@ export const ModalValidarComprovanteIa: React.FC<ModalValidarComprovanteIaProps>
 
   const valorTotal = os.valorTotal || 380;
   const valorSinal50 = Math.round(valorTotal * 0.5 * 100) / 100;
-  const chavePix = "financeiro@casanova.kytto.com.br";
+  const chavePix = "financeiro@guimaraes.kytto.com.br";
 
   const copiarChavePix = () => {
     navigator.clipboard.writeText(chavePix);

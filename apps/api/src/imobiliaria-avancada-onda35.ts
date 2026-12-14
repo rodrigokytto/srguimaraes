@@ -209,7 +209,7 @@ export async function registrarImobiliariaAvancadaOnda35(app: FastifyInstance) {
       agendamentoWaha: {
         protocolo: protocoloAgendamento,
         canalDisparo: "WAHA Cloud Run Proxy (Sessão casanova)",
-        linkPainelAtendimento: "https://casanova.kytto.com.br/plataforma/whatsapp-fila?empresa=imobiliaria",
+        linkPainelAtendimento: "https://guimaraes.kytto.com.br/plataforma/whatsapp-fila?empresa=imobiliaria",
         destinatario: {
           nome: clienteNome,
           whatsapp: clienteWhatsapp,

@@ -267,7 +267,7 @@ describe("segurança das rotas", () => {
       const r = await app.inject({
         method: "GET",
         url,
-        headers: { referer: "https://casanova.kytto.com.br/plataforma/roleta-leads", "sec-fetch-site": "same-origin" },
+        headers: { referer: "https://guimaraes.kytto.com.br/plataforma/roleta-leads", "sec-fetch-site": "same-origin" },
       });
       expect(r.statusCode, url).toBe(401);
     }

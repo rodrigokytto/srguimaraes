@@ -201,7 +201,7 @@ export default function ModalCheckoutPagamentos({
   };
 
   const enviarLinkWhatsapp = () => {
-    const linkPagamento = `https://casanova.kytto.com.br/pagamento/${numeroOs}?valor=${valorTotal}`;
+    const linkPagamento = `https://guimaraes.kytto.com.br/pagamento/${numeroOs}?valor=${valorTotal}`;
     const msg = `Olá, *${clienteNome}*! Segue o link seguro para pagamento da sua Ordem de Serviço *${numeroOs}* da Resolve Casa Nova:
 
 💰 *Valor Total:* ${reais(valorTotal)}

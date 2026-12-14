@@ -466,7 +466,7 @@ export function PainelVistoriasCliente() {
     );
   };
 
-  const origemUrl = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+  const origemUrl = typeof window !== "undefined" ? window.location.origin : "https://guimaraes.kytto.com.br";
 
   return (
     <div className="op-pagina" style={{ color: "#0B192C" }}>

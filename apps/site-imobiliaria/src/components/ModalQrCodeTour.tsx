@@ -46,7 +46,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
   const [tipoPlaca, setTipoPlaca] = useState<"VENDE-SE" | "ALUGA-SE">("VENDE-SE");
   const cartazRef = useRef<HTMLDivElement>(null);
 
-  const origem = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+  const origem = typeof window !== "undefined" ? window.location.origin : "https://guimaraes.kytto.com.br";
   const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
   const urlTour = imovel.tourUrl?.startsWith("http")
     ? imovel.tourUrl
@@ -271,7 +271,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
         </div>
         <div class="rodape">
           <p class="contato-destaque">Central de Vendas: (65) 3325-1310 · Locação: (65) 99987-1239 · Plantão: (65) 99902-5800</p>
-          <p>casanova.kytto.com.br · Gestão Imobiliária Kytto</p>
+          <p>guimaraes.kytto.com.br · Gestão Imobiliária Kytto</p>
         </div>
         <script>
           window.onload = function() { window.print(); };
@@ -480,7 +480,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
           </div>
           <div class="rodape-placa">
             <div class="contato-destaque-grande">${foneDestaque} · Plantão: (65) 99902-5800</div>
-            <div class="marca-rodape">casanova.kytto.com.br · Tangará da Serra/MT</div>
+            <div class="marca-rodape">guimaraes.kytto.com.br · Tangará da Serra/MT</div>
           </div>
         </div>
         <script>
@@ -744,7 +744,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
             </div>
             <div class="mockup-rodape">
               <span>Plantão: (65) 3325-1310</span>
-              <span>casanova.kytto.com.br</span>
+              <span>guimaraes.kytto.com.br</span>
             </div>
           </div>
           <div class="sombra-solo"></div>
@@ -1241,7 +1241,7 @@ export function ModalQrCodeTour({ imovel, aoFechar }: ModalQrCodeTourProps) {
                       }}
                     >
                       <span>(65) 3325-1310</span>
-                      <span>casanova.kytto.com.br</span>
+                      <span>guimaraes.kytto.com.br</span>
                     </div>
                   </div>
 

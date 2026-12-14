@@ -4,7 +4,7 @@ import { z } from "zod";
 /**
  * Módulo Nossa Gente - Onda v34
  * Suíte Completa de Gestão de Pessoas, RH, DP, SST e Cultura Integrada
- * Concebido como sistema único integrado com casanova.kytto.com.br e sincronizado
+ * Concebido como sistema único integrado com guimaraes.kytto.com.br e sincronizado
  * via Barramento de Eventos Internos (Nossa Gente ⇄ Ultra).
  *
  * Funcionalidades:
@@ -42,7 +42,7 @@ const BASE_COLABORADORES: ColaboradorNossaGente[] = [
     matricula: "CN-00481",
     nome: "Marcos Paulo Silveira",
     cpf: "45892134012",
-    emailCorporativo: "marcos.engenharia@casanova.kytto.com.br",
+    emailCorporativo: "marcos.engenharia@guimaraes.kytto.com.br",
     empresaLotacao: "construtora",
     cargo: "Engenheiro Civil Sênior / RT",
     cbo: "2142-05",
@@ -59,7 +59,7 @@ const BASE_COLABORADORES: ColaboradorNossaGente[] = [
     matricula: "CN-00482",
     nome: "Carla Beatriz Santana",
     cpf: "78210349055",
-    emailCorporativo: "carla.vendas@casanova.kytto.com.br",
+    emailCorporativo: "carla.vendas@guimaraes.kytto.com.br",
     empresaLotacao: "imobiliaria",
     cargo: "Consultora Imobiliária Plena",
     cbo: "3544-10",
@@ -76,7 +76,7 @@ const BASE_COLABORADORES: ColaboradorNossaGente[] = [
     matricula: "CN-00483",
     nome: "Thiago Rocha de Oliveira",
     cpf: "91028374022",
-    emailCorporativo: "thiago.otica@casanova.kytto.com.br",
+    emailCorporativo: "thiago.otica@guimaraes.kytto.com.br",
     empresaLotacao: "otica",
     cargo: "Optometrista e Consultor Óptico",
     cbo: "3223-05",
@@ -93,7 +93,7 @@ const BASE_COLABORADORES: ColaboradorNossaGente[] = [
     matricula: "CN-00484",
     nome: "Rafael Mendonça Dias",
     cpf: "67129481033",
-    emailCorporativo: "rafael.tecnico@casanova.kytto.com.br",
+    emailCorporativo: "rafael.tecnico@guimaraes.kytto.com.br",
     empresaLotacao: "resolve",
     cargo: "Técnico Especialista em Refrigeração e Elétrica",
     cbo: "3141-10",

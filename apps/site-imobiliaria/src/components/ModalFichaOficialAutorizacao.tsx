@@ -165,7 +165,7 @@ export function ModalFichaOficialAutorizacao({
     setGerandoAssinatura(true);
     const token = `nc-cap-${tipoOperacao}-${Date.now().toString(36)}${Math.random().toString(36).substring(2, 6)}`;
     const codEnv = `NC-AUT-${tipoOperacao.toUpperCase()}-${ano}-${Math.floor(1000 + Math.random() * 9000)}`;
-    const hostAtual = typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br";
+    const hostAtual = typeof window !== "undefined" ? window.location.origin : "https://guimaraes.kytto.com.br";
     const linkCompleto = `${hostAtual}/assinar/${token}`;
 
     const envelopeCompleto = {
@@ -1570,7 +1570,7 @@ export function ModalFichaOficialAutorizacao({
                       }}
                       value={
                         linkAssinatura ||
-                        `${typeof window !== "undefined" ? window.location.origin : "https://casanova.kytto.com.br"}/assinar/nc-cap-${tipoOperacao}-exemplo`
+                        `${typeof window !== "undefined" ? window.location.origin : "https://guimaraes.kytto.com.br"}/assinar/nc-cap-${tipoOperacao}-exemplo`
                       }
                     />
                     <button

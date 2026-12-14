@@ -3,7 +3,7 @@ import { politicaIndexacao } from "./indexacao.ts";
 
 it("permite só o site comercial canônico e bloqueia candidata, administração e parâmetros privados", () => {
   expect(politicaIndexacao("nossacasa.kytto.com.br", "/imoveis", false).indexavel).toBe(true);
-  expect(politicaIndexacao("casanova.kytto.com.br", "/imoveis", false).indexavel).toBe(false);
+  expect(politicaIndexacao("guimaraes.kytto.com.br", "/imoveis", false).indexavel).toBe(false);
   expect(politicaIndexacao("unificada---casanova-teste-nedqnqyahq-uc.a.run.app", "/", false).indexavel).toBe(false);
   expect(politicaIndexacao("nossacasa.kytto.com.br", "/plataforma", false).indexavel).toBe(false);
   expect(politicaIndexacao("nossacasa.kytto.com.br", "/assinar/token-ficticio", false).indexavel).toBe(false);

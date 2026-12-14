@@ -193,7 +193,7 @@ export default function PainelOnboardingMetaWhatsApp() {
               </li>
               <li>
                 <strong>E-mail Corporativo com Domínio Próprio:</strong> Utilizar e-mail com domínio próprio (ex:{" "}
-                <code>contato@casanova.kytto.com.br</code>) para validação do código de segurança enviado pela Meta.
+                <code>contato@guimaraes.kytto.com.br</code>) para validação do código de segurança enviado pela Meta.
               </li>
             </ul>
             <div style={{ display: "flex", gap: "8px" }}>

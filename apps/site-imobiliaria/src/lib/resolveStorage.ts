@@ -640,7 +640,7 @@ export function gerarLinkCalendario(os: AgendamentoOsResolve): {
 VERSION:2.0
 PRODID:-//Resolve Casa Nova//Tangará da Serra//PT
 BEGIN:VEVENT
-UID:${os.id}@casanova.kytto.com.br
+UID:${os.id}@guimaraes.kytto.com.br
 DTSTAMP:${dataLimpa}T000000Z
 DTSTART:${dtStart}
 SUMMARY:Resolve Casa Nova: ${os.servicos.map((s) => s.titulo).join(", ")}
@@ -762,7 +762,7 @@ export function darBaixaAutomaticaSinalIa(
       valorIdentificado: valorPago,
       dataHoraIdentificada: agora.toLocaleString("pt-BR"),
       autenticacaoBancaria: dadosValidacao.autenticacaoBancaria,
-      favorecido: "Resolve Casa Nova / Casa Nova Imóveis (financeiro@casanova.kytto.com.br)",
+      favorecido: "Resolve Casa Nova / Casa Nova Imóveis (financeiro@guimaraes.kytto.com.br)",
       percentualSinalAtingido: pctAtingido,
       confiancaIa: 99.8,
       veredito: pctAtingido >= 100 ? "APROVADO_INTEGRAL" : "APROVADO_50_PCT",

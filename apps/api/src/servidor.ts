@@ -807,7 +807,7 @@ await registrarAgendadorRedes(app, {
 });
 const locucaoEstudio = process.env.K_SERVICE && process.env.ESTUDIO_SERVIDOR_JOB ? locucaoGoogle() : undefined;
 const origemExecutorEstudio =
-  process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br";
+  process.env.ESTUDIO_SERVIDOR_ORIGEM ?? process.env.ESTUDIO_URL_PUBLICA ?? "https://guimaraes.kytto.com.br";
 const audienciaExecutorEstudio = process.env.ESTUDIO_SERVIDOR_AUDIENCIA ?? origemExecutorEstudio;
 const producaoServidor =
   process.env.ESTUDIO_SERVIDOR_JOB && process.env.ESTUDIO_SERVIDOR_CONTA && arquivosEstudioPrivados
@@ -836,7 +836,7 @@ if (producaoServidor && arquivosEstudioPrivados && process.env.ESTUDIO_SERVIDOR_
     conta: process.env.ESTUDIO_SERVIDOR_CONTA,
     audiencia: new URL(
       "/api/estudio/servidor/agendar",
-      process.env.ESTUDIO_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+      process.env.ESTUDIO_URL_PUBLICA ?? "https://guimaraes.kytto.com.br",
     ).toString(),
     habilitado: () => ativos.has("imobiliaria"),
     processar: async () => {
@@ -1046,7 +1046,7 @@ await registrarExclusivasImobiliaria(app, {
   // Sinal da proposta: cobrança no Asaas (só com ASAAS_API_KEY) e confirmação pelo webhook com token.
   cobranca: process.env.ASAAS_API_KEY ? new ClienteAsaasHttp() : undefined,
   tokenWebhookAsaas: process.env.ASAAS_WEBHOOK_TOKEN,
-  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br",
 });
 const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
   sessao: sessaoVigente,
@@ -1068,7 +1068,7 @@ const exclusivasImobiliaria2 = await registrarExclusivasImobiliaria2(app, {
     abrirPedido: (dados, origem, autor) => servicoResolve.abrirPedido(dados, origem, autor),
     site: process.env.RESOLVE_SITE ?? "casanova",
   },
-  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://casanova.kytto.com.br",
+  urlPublica: process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br",
 });
 // Tour 360°, investimento, bairro e condomínio (exclusivas E3, E9, E10 e E11).
 await registrarExclusivasImobiliaria3(app, {
@@ -1956,14 +1956,14 @@ app.get("/painel/usuarios/status-apple", async (req, reply) => {
         senha: contaCorretor.senha,
         perfil: contaCorretor.perfil,
         app: "Casa Nova Corretor (iOS)",
-        urlAlvo: "https://casanova.kytto.com.br/plataforma/imoveis",
+        urlAlvo: "https://guimaraes.kytto.com.br/plataforma/imoveis",
       },
       cliente: {
         login: contaCliente.login,
         senha: contaCliente.senha,
         perfil: contaCliente.perfil,
         app: "Casa Nova Cliente (iOS)",
-        urlAlvo: "https://casanova.kytto.com.br/cliente?aba=vistorias",
+        urlAlvo: "https://guimaraes.kytto.com.br/cliente?aba=vistorias",
       },
     },
   };

@@ -9,7 +9,7 @@ export async function atualizarUrlPublica(db: Consulta) {
     `update imobiliaria.site set config=jsonb_set(config,'{urlPublica}',to_jsonb($1::text)), atualizado_em=now()
      where chave='casanova' and tenant_id='00000000-0000-4000-8000-000000000001'
        and empresa_id='00000000-0000-4000-8000-0000000000c1'
-       and config->>'urlPublica' in ('https://casanova.kytto.com.br',$1)
+       and config->>'urlPublica' in ('https://guimaraes.kytto.com.br',$1)
      returning chave`,
     [URL_PRINCIPAL],
   );

@@ -62,7 +62,7 @@ export function ModalPaperPdfImovel({ imovel, aoFechar }: Props) {
         ? "https://srguimaraes.com.br"
         : isGama
           ? "https://gamapatrimonial.com.br"
-          : "https://casanova.kytto.com.br";
+          : "https://guimaraes.kytto.com.br";
 
   const codLimpo = (imovel.codigo.match(/[a-zA-Z]{2}\d{2,6}/i)?.[0] || imovel.codigo).toLowerCase().trim();
   const urlImovel = `${origem}/imoveis/${imovel.slug || codLimpo}`;

@@ -202,7 +202,7 @@ function PainelAnpd({ aoRegistrar }: { aoRegistrar: () => void }) {
         uf: "MT",
         encarregadoDpo: {
           nome: "Comitê de Privacidade e DPO Casa Nova",
-          email: "dpo@casanova.kytto.com.br",
+          email: "dpo@guimaraes.kytto.com.br",
           telefone: "(65) 99812-4401",
         },
       },

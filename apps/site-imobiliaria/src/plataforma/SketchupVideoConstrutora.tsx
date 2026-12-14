@@ -499,16 +499,16 @@ export function SketchupVideoConstrutora() {
     const proj = projetoAtual;
     const duracao = formatoVideo === "9x16" ? "23s" : formatoVideo === "1x1" ? "20s" : "76s";
     const urlVideo = videoFinal?.videoUrl
-      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
+      ? `https://guimaraes.kytto.com.br${videoFinal.videoUrl}`
       : "Aguardando geração pelo estúdio 3D";
-    const texto = `Olá! Confira o vídeo realista 3D da obra da Guimarães Construtora & Engenharia: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://casanova.kytto.com.br/plataforma/sketchup-video-obras${videoFinal?.videoUrl ? `\n📥 Vídeo gerado: ${urlVideo}` : ""}`;
+    const texto = `Olá! Confira o vídeo realista 3D da obra da Guimarães Construtora & Engenharia: *${proj.nome}* (${duracao}).\n📐 Área: ${proj.especificacoes?.areaConstruida || "Alto Padrão"}\n📍 Localização: ${proj.especificacoes?.localizacao || "Tangará da Serra - MT"}\n\n▶️ Assista online em: https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras${videoFinal?.videoUrl ? `\n📥 Vídeo gerado: ${urlVideo}` : ""}`;
     return `https://wa.me/5565996604681?text=${encodeURIComponent(texto)}`;
   };
 
   const gerarQrCodeVisual = async () => {
     const url = videoFinal?.videoUrl
-      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
-      : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras";
+      ? `https://guimaraes.kytto.com.br${videoFinal.videoUrl}`
+      : "https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras";
     try {
       const dataUrl = await QRCode.toDataURL(url, {
         width: 320,
@@ -524,8 +524,8 @@ export function SketchupVideoConstrutora() {
 
   const copiarLinkDireto = () => {
     const url = videoFinal?.videoUrl
-      ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
-      : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras";
+      ? `https://guimaraes.kytto.com.br${videoFinal.videoUrl}`
+      : "https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras";
     void navigator.clipboard.writeText(url);
     setLinkCopiado(true);
     setTimeout(() => setLinkCopiado(false), 2500);
@@ -1976,8 +1976,8 @@ export function SketchupVideoConstrutora() {
             <div style={{ fontSize: "11px", color: "#334155", wordBreak: "break-all", marginBottom: "14px" }}>
               <code>
                 {videoFinal?.videoUrl
-                  ? `https://casanova.kytto.com.br${videoFinal.videoUrl}`
-                  : "https://casanova.kytto.com.br/plataforma/sketchup-video-obras"}
+                  ? `https://guimaraes.kytto.com.br${videoFinal.videoUrl}`
+                  : "https://guimaraes.kytto.com.br/plataforma/sketchup-video-obras"}
               </code>
             </div>
 

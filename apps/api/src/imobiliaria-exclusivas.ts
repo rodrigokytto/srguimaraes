@@ -103,7 +103,7 @@ const hashToken = (t: string) => createHash("sha256").update(t).digest("hex");
 export async function registrarExclusivasImobiliaria(app: FastifyInstance, deps: DepsExclusivas) {
   const agora = deps.agora ?? (() => new Date());
   const repo = deps.registros;
-  const url = deps.urlPublica ?? "https://casanova.kytto.com.br";
+  const url = deps.urlPublica ?? "https://guimaraes.kytto.com.br";
 
   const escopo = async (req: FastifyRequest, permissao: string): Promise<Escopo> => {
     const s = await deps.sessao(req.headers.authorization);

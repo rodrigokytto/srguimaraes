@@ -21,8 +21,8 @@ const T1 = "00000000-0000-4000-8000-0000000000b1",
   E2 = "00000000-0000-4000-8000-0000000000f2";
 const APP = "515151",
   V1 = 9101;
-const RETORNO = "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
-const ORIGEM = "https://casanova.kytto.com.br";
+const RETORNO = "https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback";
+const ORIGEM = "https://guimaraes.kytto.com.br";
 const SEGREDO = "segredo-notificacao-ficticio-com-32-caracteres";
 
 const sessao = (tenantId: string, site: string, permissoes: string[]): Sessao => ({

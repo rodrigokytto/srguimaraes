@@ -351,7 +351,7 @@ const mesmoTelefone = (a: string, b: string) => {
 export async function registrarExclusivasImobiliaria2(app: FastifyInstance, deps: DepsExclusivas2) {
   const agora = deps.agora ?? (() => new Date());
   const repo = deps.registros;
-  const url = deps.urlPublica ?? "https://casanova.kytto.com.br";
+  const url = deps.urlPublica ?? "https://guimaraes.kytto.com.br";
 
   const escopo = async (req: FastifyRequest, permissao: string): Promise<Escopo> => {
     const s = await deps.sessao(req.headers.authorization);

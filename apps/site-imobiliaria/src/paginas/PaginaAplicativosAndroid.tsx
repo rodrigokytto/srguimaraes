@@ -1839,7 +1839,7 @@ export default function PaginaAplicativosAndroid() {
                               </div>
                               <div style={{ background: "#fff", padding: "6px", borderRadius: "10px" }}>
                                 <SvgQrCode
-                                  value={`https://casanova.kytto.com.br/garantia/${osAtivaObj.id}`}
+                                  value={`https://guimaraes.kytto.com.br/garantia/${osAtivaObj.id}`}
                                   size={72}
                                 />
                               </div>
@@ -2771,7 +2771,7 @@ export default function PaginaAplicativosAndroid() {
                       <ClipboardCheck size={24} />
                     </div>
                     <div className="apk-qr-container">
-                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCliente.apk" size={88} />
+                      <SvgQrCode value="https://guimaraes.kytto.com.br/downloads/CasaNovaCliente.apk" size={88} />
                     </div>
                   </div>
 
@@ -2885,7 +2885,7 @@ export default function PaginaAplicativosAndroid() {
                       <Wrench size={24} />
                     </div>
                     <div className="apk-qr-container">
-                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/ResolveTecnico.apk" size={88} />
+                      <SvgQrCode value="https://guimaraes.kytto.com.br/downloads/ResolveTecnico.apk" size={88} />
                     </div>
                   </div>
 
@@ -2965,7 +2965,7 @@ export default function PaginaAplicativosAndroid() {
                       <Building size={24} />
                     </div>
                     <div className="apk-qr-container">
-                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor.apk" size={88} />
+                      <SvgQrCode value="https://guimaraes.kytto.com.br/downloads/CasaNovaCorretor.apk" size={88} />
                     </div>
                   </div>
 
@@ -3472,7 +3472,7 @@ export default function PaginaAplicativosAndroid() {
                       <Apple size={26} color="#ffffff" />
                     </div>
                     <div className="apk-qr-container">
-                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCliente.ipa" size={88} />
+                      <SvgQrCode value="https://guimaraes.kytto.com.br/downloads/CasaNovaCliente.ipa" size={88} />
                     </div>
                   </div>
                   <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#0B192C", margin: "0 0 4px 0" }}>
@@ -3547,7 +3547,7 @@ export default function PaginaAplicativosAndroid() {
                       className="emul-btn emul-btn-secondary"
                       onClick={() => {
                         void navigator.clipboard?.writeText(
-                          "https://casanova.kytto.com.br/downloads/CasaNovaCliente.ipa",
+                          "https://guimaraes.kytto.com.br/downloads/CasaNovaCliente.ipa",
                         );
                         mostrarToast("Link do pacote IPA do Cliente copiado!");
                       }}
@@ -3567,7 +3567,7 @@ export default function PaginaAplicativosAndroid() {
                       <Apple size={26} color="#ffffff" />
                     </div>
                     <div className="apk-qr-container">
-                      <SvgQrCode value="https://casanova.kytto.com.br/downloads/CasaNovaCorretor.ipa" size={88} />
+                      <SvgQrCode value="https://guimaraes.kytto.com.br/downloads/CasaNovaCorretor.ipa" size={88} />
                     </div>
                   </div>
                   <h3 style={{ fontSize: "18px", fontWeight: 700, color: "#0B192C", margin: "0 0 4px 0" }}>
@@ -3642,7 +3642,7 @@ export default function PaginaAplicativosAndroid() {
                       className="emul-btn emul-btn-secondary"
                       onClick={() => {
                         void navigator.clipboard?.writeText(
-                          "https://casanova.kytto.com.br/downloads/CasaNovaCorretor.ipa",
+                          "https://guimaraes.kytto.com.br/downloads/CasaNovaCorretor.ipa",
                         );
                         mostrarToast("Link do pacote IPA do Corretor copiado!");
                       }}
@@ -3744,8 +3744,8 @@ export default function PaginaAplicativosAndroid() {
             {/* Grid dos PWAs */}
             <div className="downloads-section-grid">
               {CATALOGO_PWAS_IPHONE.map((pwa) => {
-                const urlCompleta = `https://casanova.kytto.com.br${pwa.urlRelativa}`;
-                const atalhoCompleto = `https://casanova.kytto.com.br${pwa.atalhoCurto}`;
+                const urlCompleta = `https://guimaraes.kytto.com.br${pwa.urlRelativa}`;
+                const atalhoCompleto = `https://guimaraes.kytto.com.br${pwa.atalhoCurto}`;
                 return (
                   <div key={pwa.urlRelativa} className="apk-download-card">
                     <div>

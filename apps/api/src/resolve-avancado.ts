@@ -272,7 +272,7 @@ export function gerarOrcamentoExpress(params: {
   const deslocamento = bairrosCentrais.some((b) => params.bairro.toLowerCase().includes(b.toLowerCase())) ? 0 : 2500; // R$ 25,00
 
   const total = subtotal + deslocamento;
-  const linkAceite = `https://casanova.kytto.com.br/resolve/aceite-orcamento?id=${id}`;
+  const linkAceite = `https://guimaraes.kytto.com.br/resolve/aceite-orcamento?id=${id}`;
 
   const itensTexto = itensCalculados
     .map(

@@ -83,7 +83,7 @@ export function formatarMensagemConfirmacaoWhats(os: AgendamentoOsResolve): stri
       ? `⚡ *Técnico a caminho em deslocamento prioritário.*\n\n`
       : `☀️ *Aviso Matinal:* No dia do atendimento, pela manhã, enviaremos um WhatsApp confirmando a rota e saída da viatura!\n\n`) +
     `🔍 *Acompanhe em tempo real pelo link:*\n` +
-    `https://casanova.kytto.com.br/loja-resolve?rastreio=${os.protocolo}\n\n` +
+    `https://guimaraes.kytto.com.br/loja-resolve?rastreio=${os.protocolo}\n\n` +
     `🤖 *Atendimento IA Casito ativo neste WhatsApp (+55 65 99660-4681):*\n` +
     `Responda diretamente aqui:\n` +
     `• *1* — Confirmar quem irá receber o técnico no local\n` +

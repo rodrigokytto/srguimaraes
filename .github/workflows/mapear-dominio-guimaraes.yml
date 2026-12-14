@@ -27,31 +27,36 @@ jobs:
       - name: Instalar Componente Beta do gcloud
         run: gcloud components install beta --quiet
 
-      - name: Listar Mapeamentos Atuais
+      - name: Listar Servicos Cloud Run Existentes
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
-          echo "=== Dominios atualmente mapeados ==="
-          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO --quiet || true
+          echo "=== Listando servicos Cloud Run existentes ==="
+          gcloud run services list --region=$REGIAO --project=$PROJETO --quiet || true
 
-      - name: Criar Mapeamento guimaraes.kytto.com.br
+      - name: Publicar Servico Guimaraes no Cloud Run
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
-          SERVICO="casanova-teste"
-          DOMINIO="guimaraes.kytto.com.br"
+          SERVICO="guimaraes"
           
-          echo "=== Tentando criar mapeamento de $DOMINIO para $SERVICO ==="
-          gcloud beta run domain-mappings create \
-            --service=$SERVICO \
-            --domain=$DOMINIO \
+          echo "=== Publicando servico $SERVICO no Cloud Run ==="
+          gcloud run deploy $SERVICO \
+            --image=us-central1-docker.pkg.dev/$PROJETO/imob-facil/casanova-teste:latest \
             --region=$REGIAO \
             --project=$PROJETO \
-            --quiet || echo "Aviso na criacao do mapeamento (pode ja existir ou requerer verificacao)."
+            --platform=managed \
+            --memory=2Gi \
+            --cpu=2 \
+            --allow-unauthenticated \
+            --port=8080 \
+            --set-env-vars="NODE_ENV=production,IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
+            --quiet || echo "Tentativa com parametros alternativos..."
 
-          echo "=== Detalhes do mapeamento de $DOMINIO ==="
-          gcloud beta run domain-mappings describe \
-            --domain=$DOMINIO \
-            --region=$REGIAO \
-            --project=$PROJETO \
-            --quiet || true
+      - name: Obter URL e Detalhes do Servico Guimaraes
+        run: |
+          PROJETO="avd-uisa-sistema-vision"
+          REGIAO="us-central1"
+          SERVICO="guimaraes"
+          gcloud run services describe $SERVICO --region=$REGIAO --project=$PROJETO --format=json > guimaraes-info.json || true
+          cat guimaraes-info.json || true

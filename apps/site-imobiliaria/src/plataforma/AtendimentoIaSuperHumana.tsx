@@ -1815,7 +1815,7 @@ export function AtendimentoIaSuperHumana() {
                     onClick={() =>
                       enviarMensagemWhatsOficial({
                         texto: "Aqui está o link do vídeo tour para você conferir cada cômodo com som e narração! 🎬🏡",
-                        linkTour: "https://casanova.kytto.com.br/tour/ap2670",
+                        linkTour: "https://guimaraes.kytto.com.br/tour/ap2670",
                         imovelCodigo: "",
                         tipoAnexo: "tour",
                       })

@@ -54,7 +54,7 @@ function montar(opcoes: { configurado?: boolean } = {}) {
   const oauth = criarOAuthMercadoLivre({
     repo: integracoes,
     prefixo: PREFIXO_ML_VENDEDOR,
-    retorno: "https://casanova.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
+    retorno: "https://guimaraes.kytto.com.br/integracoes/mercadolivre/vendedor/callback",
     segredo: "segredo-ficticio-com-mais-de-32-caracteres",
     clientId: opcoes.configurado === false ? undefined : APP,
     clientSecret: "segredo-app-ficticio",

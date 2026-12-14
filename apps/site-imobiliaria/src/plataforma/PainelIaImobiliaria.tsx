@@ -1366,7 +1366,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-mono text-xs text-slate-700 dark:text-slate-300 break-all select-all">
-                https://casanova.kytto.com.br/imobiliaria/casanova/vrsync.xml
+                https://guimaraes.kytto.com.br/imobiliaria/casanova/vrsync.xml
               </div>
 
               <div className="flex items-center gap-2">
@@ -1404,7 +1404,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
               </p>
 
               <div className="p-3 bg-slate-50 dark:bg-slate-800 rounded-xl font-mono text-xs text-slate-700 dark:text-slate-300 break-all select-all">
-                https://casanova.kytto.com.br/imobiliaria/casanova/opennavent.xml
+                https://guimaraes.kytto.com.br/imobiliaria/casanova/opennavent.xml
               </div>
 
               <div className="flex items-center gap-2">

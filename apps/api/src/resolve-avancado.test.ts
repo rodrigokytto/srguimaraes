@@ -101,7 +101,7 @@ describe("Módulo Avançado Resolve - Homologação Pericial e Competitiva", () 
     expect(orc.taxaDeslocamentoCentavos).toBe(0); // Bairro central
     expect(orc.totalGeralCentavos).toBe(20400);
     expect(orc.mensagemFormatadaWhatsApp).toContain("SINAPI-86906");
-    expect(orc.mensagemFormatadaWhatsApp).toContain("https://casanova.kytto.com.br/resolve/aceite-orcamento");
+    expect(orc.mensagemFormatadaWhatsApp).toContain("https://guimaraes.kytto.com.br/resolve/aceite-orcamento");
   });
 
   it("4. deve otimizar roteirização de múltiplos atendimentos em Tangará da Serra MT economizando quilometragem", () => {
