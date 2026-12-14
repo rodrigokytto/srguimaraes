@@ -31,17 +31,8 @@ jobs:
           SERVICO="casanova-teste"
           DOMINIO="guimaraes.kytto.com.br"
           
-          echo "=== Listando mapeamentos de dominios existentes ==="
-          gcloud run domain-mappings list --platform=managed --region=$REGIAO --project=$PROJETO || true
+          echo "=== Ajuda do gcloud run domain-mappings create ==="
+          gcloud run domain-mappings create --help || true
           
-          echo "=== Criando Domain Mapping para $DOMINIO -> $SERVICO ==="
-          gcloud run domain-mappings create \
-            --service=$SERVICO \
-            --domain=$DOMINIO \
-            --platform=managed \
-            --region=$REGIAO \
-            --project=$PROJETO \
-            --quiet || echo "Aviso ao criar domain mapping"
-            
-          echo "=== Descrevendo Domain Mapping de $DOMINIO ==="
-          gcloud run domain-mappings describe --domain=$DOMINIO --platform=managed --region=$REGIAO --project=$PROJETO || true
+          echo "=== Ajuda do gcloud run domain-mappings ==="
+          gcloud run domain-mappings --help || true
