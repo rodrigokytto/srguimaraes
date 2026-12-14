@@ -2,6 +2,17 @@ import { createReadStream, existsSync } from "node:fs";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize, resolve } from "node:path";
 import { conectar } from "@plataforma/db";
+import {
+  buscarCatalogoBrasil,
+  COMPOSICOES_ANALITICAS_BRASIL,
+  calcularCustoObraPorCub,
+  calcularLogisticaEDifal,
+  FABRICANTES_NACIONAIS_HOMOLOGADOS,
+  listarMarcasHomologadasCatalogo,
+  obterEstatisticasCatalogoBrasil,
+  PROJETOS_PADRAO_CUB,
+  TABELA_CUB_BRASIL_27_UFS,
+} from "@plataforma/mod-construtora";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
 import { CifraKmsGcp } from "@plataforma/mod-fiscal";
 import {
@@ -1896,7 +1907,7 @@ app.post("/api/parceiros/notificar-novo-cadastro", async (req, reply) => {
   return reply.code(200).send({
     sucesso: true,
     destinatario,
-    assunto: `[CASA NOVA RESOLVE] Novo Cadastro de Prestador Parceiro - ${nome} (${protocolo})`,
+    assunto: `[GUIMARÃES CONSTRUTORA] Novo Cadastro de Prestador Parceiro - ${nome} (${protocolo})`,
     protocolo,
     notificadoEm: horario,
     mensagem: `E-mail de notificação corporativo enviado com sucesso para ${destinatario}`,
@@ -1970,14 +1981,14 @@ app.get("/painel/usuarios/status-apple", async (req, reply) => {
         login: contaCorretor.login,
         senha: contaCorretor.senha,
         perfil: contaCorretor.perfil,
-        app: "Casa Nova Corretor (iOS)",
+        app: "Guimarães Corretor (iOS)",
         urlAlvo: "https://guimaraes.kytto.com.br/plataforma/imoveis",
       },
       cliente: {
         login: contaCliente.login,
         senha: contaCliente.senha,
         perfil: contaCliente.perfil,
-        app: "Casa Nova Cliente (iOS)",
+        app: "Guimarães Cliente (iOS)",
         urlAlvo: "https://guimaraes.kytto.com.br/cliente?aba=vistorias",
       },
     },
@@ -2397,6 +2408,98 @@ app.get("/robots.txt", async (req, reply) => {
         ? `User-agent: *\nDisallow: /painel\nDisallow: /plataforma\nDisallow: /cliente\nDisallow: /api\nDisallow: /trpc\nDisallow: /proprietario\nSitemap: ${p.origemCanonica}/sitemap.xml\n`
         : "User-agent: *\nDisallow: /\n",
     );
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Rotas de Materiais da Construção Civil Brasil (SINAPI, CUB 27 UFs, CPUs, Fornecedores e Frete/DIFAL)
+// ─────────────────────────────────────────────────────────────────────────────
+app.get("/api/materiais/estatisticas", async () => {
+  return {
+    ...obterEstatisticasCatalogoBrasil(),
+    totalCpusAnaliticas: COMPOSICOES_ANALITICAS_BRASIL.length,
+    totalFabricantesHomologados: FABRICANTES_NACIONAIS_HOMOLOGADOS.length,
+    coberturaCUB: "27 Unidades Federativas (100% Brasil)",
+  };
+});
+
+app.get<{ Querystring: { busca?: string; categoria?: string; uf?: string; limite?: string } }>(
+  "/api/materiais/catalogo-brasil",
+  async (req) => {
+    const busca = req.query.busca ?? "";
+    const categoria = req.query.categoria;
+    const uf = req.query.uf ?? "MT";
+    const limite = req.query.limite ? Math.min(100, Math.max(1, parseInt(req.query.limite, 10))) : 50;
+    return buscarCatalogoBrasil({
+      termo: busca,
+      categoria,
+      uf,
+      limite,
+    });
+  },
+);
+
+app.get("/api/materiais/marcas-homologadas", async () => {
+  return {
+    marcas: listarMarcasHomologadasCatalogo(),
+  };
+});
+
+app.get("/api/materiais/cub-brasil", async () => {
+  return {
+    tabela27Ufs: TABELA_CUB_BRASIL_27_UFS,
+    projetosPadrao: PROJETOS_PADRAO_CUB,
+    dataBase: "Novembro/2026",
+    fonteOficial: "CBIC / Sinduscon Nacional - Lei 4.591/64 e ABNT NBR 12.721:2006",
+  };
+});
+
+app.post<{
+  Body: {
+    uf: string;
+    padrao: "baixo" | "normal" | "alto";
+    projetoCodigo: string;
+    areaPrivativaM2: number;
+    areaGaragemM2?: number;
+    bdiPercentual?: number;
+  };
+}>("/api/materiais/simular-cub", async (req, reply) => {
+  const { uf, padrao, projetoCodigo, areaPrivativaM2, areaGaragemM2, bdiPercentual } = req.body ?? {};
+  if (!uf || !padrao || !projetoCodigo || !areaPrivativaM2) {
+    return reply.code(400).send({ erro: "Campos obrigatórios: uf, padrao, projetoCodigo, areaPrivativaM2" });
+  }
+  const resultado = calcularCustoObraPorCub({
+    uf,
+    padrao,
+    projetoCodigo,
+    areaPrivativaM2,
+    areaGaragemM2,
+    bdiPercentual,
+  });
+  return reply.code(200).send(resultado);
+});
+
+app.get("/api/materiais/cpus-analiticas", async () => {
+  return {
+    totalComposicoes: COMPOSICOES_ANALITICAS_BRASIL.length,
+    composicoes: COMPOSICOES_ANALITICAS_BRASIL,
+  };
+});
+
+app.get("/api/materiais/fornecedores-nacionais", async () => {
+  return {
+    totalFornecedores: FABRICANTES_NACIONAIS_HOMOLOGADOS.length,
+    fornecedores: FABRICANTES_NACIONAIS_HOMOLOGADOS,
+  };
+});
+
+app.post<{
+  Body: Parameters<typeof calcularLogisticaEDifal>[0];
+}>("/api/materiais/simulador-logistica-difal", async (req, reply) => {
+  const params = req.body;
+  if (!params?.ufOrigemFabrica || !params?.ufDestinoObra || !params?.valorMercadoriaCentavos) {
+    return reply.code(400).send({ erro: "Parâmetros de simulação incompletos." });
+  }
+  return reply.code(200).send(calcularLogisticaEDifal(params));
 });
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.

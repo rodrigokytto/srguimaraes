@@ -3439,6 +3439,8 @@ export * from "./comercial-vendas-planta.ts";
 export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";
 export * from "./cotador-precos-multi-locais.ts";
+export * from "./cpus-analiticas-brasil.ts";
+export * from "./cub-nacional.ts";
 export * from "./diario-obra.ts";
 export * from "./diario-obra.ts";
 export {
@@ -3453,6 +3455,7 @@ export {
 export * from "./estoque-almoxarifado-obra.ts";
 export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
 export * from "./financeiro-obra.ts";
+export * from "./fornecedores-nacionais.ts";
 export {
   type BoletimMedicao,
   type CndFiscal,
@@ -3493,4 +3496,5 @@ export {
   ServicosGcpIntegrados,
   type StatusInfraestruturaGcp,
 } from "./servicos-gcp-integrados.ts";
+export * from "./simulador-logistica-difal.ts";
 export * from "./video-obra-sketchup.ts";
