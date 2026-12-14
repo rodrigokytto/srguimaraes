@@ -83,3 +83,16 @@ Data: 14/12/2026
 | Senha incorreta | 401 |
 | Tela `/plataforma` (navegador limpo) | Login de Thiago e de Rodrigo pela tela, com rodapé "Versão 79f5364c · produção" |
 | `https://casanova.kytto.com.br/` | 200 — sem alterações |
+
+## 14/12/2026 19:35 (Brasília) — Resolve fora da plataforma da Guimarães
+
+- Pedido do cliente: em `https://guimaraes.kytto.com.br/plataforma` não deve existir o Resolve — o Resolve é empresa do grupo Casa Nova e só aparece lá.
+- Menu (`navegacao.ts`): módulo "Resolve", seções com permissão `resolve.*` ou com "resolve" no rótulo/caminho ficam fora do menu da Guimarães. O site `resolve` continua com o módulo inteiro (teste garante).
+- Locação: a Guimarães só compra, vende e constrói. O domínio "Operação e locação" virou "Operação & Pós-venda" e saíram "Garantias e reajustes" e "Régua Cobrança & DIMOB".
+- Breadcrumb: uma URL herdada da linha Resolve (`/erp?area=resolve_servicos`) mostra "Visão Geral & Hoje", nunca o rótulo antigo.
+- ERP (`ErpKyttoMultiModulo.tsx`): título e subtítulo próprios; abas "Resolve" e "Loja Online" caem na visão geral; subaba de comissões fora; seletor multiempresa substituído pelo selo "🏗️ Guimarães Construtora & Engenharia (empresa autenticada)"; cartão de destaque, KPIs (faturamento de obras, obras em andamento, imóveis à venda, suprimentos, NPS), obras em andamento e carteira de imóveis próprios.
+- Financeiro & Razão: `GET /api/erp/financeiro/razao-conciliacao-3bases?site=guimaraes` devolve 3 empresas da Guimarães (Construtora, Incorporadora, Participações) e malotes/lotes próprios; as ferramentas MCP usam a mesma base. O texto do painel cita a Guimarães.
+- Fiscal & Tributário MT: unidades "Guimarães Incorporação & Vendas (CRECI-MT)" e "Guimarães Construtora & Engenharia (CREA-MT)"; itens de Loja Resolve e Ótica não entram; simulador sem locação e com "Venda de Materiais de Construção"; servidor MCP preview `guimaraes-kytto-erp-mcp-server`.
+- Assistente de IA e Inteligência comercial: abas "Orçamento Resolve", "Triagem Resolve" e "Valorizar com a Resolve" ocultas.
+- Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Casa Nova, CasaNossa, Gama, Ótica ou locação.
+- Testes: site 415/420 (as 4 falhas de FichaOnpageCliente, CompradorInteligente e assinatura são pré-existentes; `consultaCep` é dependente de rede e expirou no ambiente) e API 1382/1405 (23 skip), com teste novo garantindo a base da Guimarães. Commits `9c2f6857`, `424227ca` e `f193c4bf`.
