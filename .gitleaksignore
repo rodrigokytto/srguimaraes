@@ -74,3 +74,9 @@ d6577759c2b048f3ab3cc0356594ce18a2bfcd77:scripts/validar-telemetria-administraca
 65f5f2d7faada2bfbbcad05ac6b41687a6d86a5f:apps/site-imobiliaria/src/lib/contratosArmazenamentoKytto.ts:generic-api-key:102
 bf748b5fa7a761804fa71db0a09ac997134bf3ea:apps/site-imobiliaria/src/lib/assinaturaEletronicaKytto.ts:generic-api-key:159
 65f5f2d7faada2bfbbcad05ac6b41687a6d86a5f:apps/site-imobiliaria/src/lib/licenciamentoKyttoGama.ts:generic-api-key:73
+
+# Chaves de localStorage no navegador para Guimarães Construtora (sem valor de credencial)
+d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelObrasCronogramaSinapi.tsx:generic-api-key:120
+d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:198
+d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:212
+d5512213cb8b5e8345516ce176ad5649783d936a:apps/site-imobiliaria/src/plataforma/PainelPropostasOrcamentosErpKytto.tsx:generic-api-key:369
