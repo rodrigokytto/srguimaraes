@@ -278,6 +278,8 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
           nome.toLowerCase().includes("estúdio"))
       )
         continue;
+      // A Guimarães não vende por e-commerce nem opera o Resolve: esses domínios do ERP não entram no menu dela.
+      if (ehGuimaraes && (nome === "Loja Online & E-commerce" || nome.toLowerCase().includes("resolve"))) continue;
       const d = MENU_DOMAINS.find((x) => x.label === nome);
       const secoes = (d?.sections ?? []).flatMap((l) => {
         const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
