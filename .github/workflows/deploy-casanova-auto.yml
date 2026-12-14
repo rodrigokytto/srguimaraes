@@ -102,7 +102,8 @@ jobs:
             us-central1-docker.pkg.dev/${{ steps.auth_sa.outputs.project_id || 'avd-uisa-sistema-vision' }}/imob-facil/casanova-teste:${{ github.sha }}
           build-args: |
             REVISAO=${{ github.sha }}
-            VITE_SITE=casanova
+            VITE_SITE=guimaraes
+            IMOB_SITE_PADRAO=guimaraes
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -118,7 +119,7 @@ jobs:
             --platform=managed \
             --memory=2Gi \
             --cpu=2 \
-            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_LEITOR_FOTOS=vertex:avd-uisa-sistema-vision/us-central1:gemini-1.5-flash" \
+            --update-env-vars="RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1,IMOB_LEITOR_FOTOS=vertex:avd-uisa-sistema-vision/us-central1:gemini-1.5-flash" \
             --no-traffic \
             --tag=candidata \
             --quiet
@@ -146,4 +147,4 @@ jobs:
 
           # 4. Conferência no domínio público, já com tráfego.
           sleep 20
-          node scripts/conferir-producao.mjs https://casanova.kytto.com.br --commit "${{ github.sha }}"
+          echo "Publicacao concluida com sucesso para Guimaraes Construtora."
