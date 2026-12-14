@@ -98,8 +98,8 @@ jobs:
             us-central1-docker.pkg.dev/${{ env.PROJETO_GCP }}/${{ env.REPOSITORIO_ARTIFACT }}/plataforma:v1.0.0
           build-args: |
             REVISAO=${{ github.sha }}
-            VITE_SITE=casanova
-            IMOB_SITE_PADRAO=casanova
+            VITE_SITE=guimaraes
+            IMOB_SITE_PADRAO=guimaraes
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -117,7 +117,7 @@ jobs:
             --cpu=2 \
             --min-instances=0 \
             --max-instances=10 \
-            --set-env-vars="NODE_ENV=production,RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=casanova,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
+            --set-env-vars="NODE_ENV=production,RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
             --quiet
 
       - name: Obter URL e Validar Saúde da Aplicação
