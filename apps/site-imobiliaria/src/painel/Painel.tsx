@@ -27,7 +27,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { Logo } from "../components/Logo";
 import { ProvedorAmbiente } from "../lib/ambiente";
 import { entrarNoPainel, guardarTokenPainel, lerTokenPainel } from "../lib/api";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { entrarComPasskey, passkeysDisponiveis } from "../lib/passkeys";
 import { useSeo } from "../lib/seo";
 import { useSessaoPainel } from "../lib/useSessaoPainel";
@@ -361,6 +361,26 @@ export function Entrar({ aoEntrar, titulo = "Área da equipe" }: { aoEntrar: () 
         <button className="botao botao-largo" type="submit" disabled={enviando || !usuario || !senha}>
           {enviando ? "Entrando…" : "Entrar"}
         </button>
+
+        {ehGuimaraesConstrutora(site) && (
+          <Link
+            to="/plataforma/construtora/predios-engenharia"
+            className="botao"
+            style={{
+              background: "#E0531A",
+              color: "#ffffff",
+              border: "none",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              gap: "8px",
+              fontWeight: 700,
+              textDecoration: "none",
+            }}
+          >
+            Acessar Engenharia Predial & Obras
+          </Link>
+        )}
 
         {usaPasskey && (
           <button className="botao botao-contorno" type="button" disabled={enviando} onClick={() => void usarPasskey()}>

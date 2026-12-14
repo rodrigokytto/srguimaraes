@@ -11,7 +11,7 @@ import {
   Truck,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
@@ -334,9 +334,8 @@ function TorreCanvasIsometria({
 export default function PainelEngenhariaPredialGuimaraes() {
   const site = useSite();
   const _ehGuimaraes = ehGuimaraesConstrutora(site);
-
-  // Aba ativa
-  const [abaAtiva, setAbaAtiva] = useState<
+  const [searchParams, setSearchParams] = useSearchParams();
+  const abaQuery = searchParams.get("aba") as
     | "orcamento"
     | "linha-balanco"
     | "trafego-prumadas"
@@ -345,7 +344,41 @@ export default function PainelEngenhariaPredialGuimaraes() {
     | "cotacoes-fornecedores"
     | "dossie"
     | "copiloto-ia"
-  >("copiloto-ia");
+    | null;
+
+  const abasValidas = [
+    "orcamento",
+    "linha-balanco",
+    "trafego-prumadas",
+    "bim-torre",
+    "geotecnia-fundacoes",
+    "cotacoes-fornecedores",
+    "dossie",
+    "copiloto-ia",
+  ];
+
+  const [abaAtiva, setAbaAtivaInterno] = useState<
+    | "orcamento"
+    | "linha-balanco"
+    | "trafego-prumadas"
+    | "bim-torre"
+    | "geotecnia-fundacoes"
+    | "cotacoes-fornecedores"
+    | "dossie"
+    | "copiloto-ia"
+  >(abaQuery && abasValidas.includes(abaQuery) ? abaQuery : "orcamento");
+
+  const setAbaAtiva = (novaAba: typeof abaAtiva) => {
+    setAbaAtivaInterno(novaAba);
+    setSearchParams(
+      (prev) => {
+        const p = new URLSearchParams(prev);
+        p.set("aba", novaAba);
+        return p;
+      },
+      { replace: true },
+    );
+  };
 
   // Estado da visualização BIM 4D e Geotecnia
   const [pavimentoSelecionado, setPavimentoSelecionado] = useState<number>(8);
@@ -2850,11 +2883,10 @@ export default function PainelEngenhariaPredialGuimaraes() {
         </div>
       )}
 
-      {/* ABA 4: DOSSIÊ EXECUTIVO DA TORRE */}
+      {/* ABA 8: COPILOTO IA & 27 UFS CUB BRASIL */}
       {abaAtiva === "copiloto-ia" && <AbaCopilotoIaPredial />}
 
-      {abaAtiva === "copiloto-ia" && <AbaCopilotoIaPredial />}
-
+      {/* ABA 7: DOSSIÊ EXECUTIVO DA TORRE */}
       {abaAtiva === "dossie" && (
         <div
           style={{

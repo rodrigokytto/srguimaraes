@@ -76,6 +76,7 @@ function lerMenu(): boolean {
 export function Plataforma() {
   const [logado, setLogado] = useSessaoPainel();
   const site = useSite();
+  const local = useLocation();
   const ehGuimaraes = ehGuimaraesConstrutora(site);
   const ehGama = !ehGuimaraes && ehGamaPatrimonial(site);
   const titulo = ehGuimaraes
@@ -84,7 +85,14 @@ export function Plataforma() {
       ? "Gama Patrimonial · Plataforma"
       : "Plataforma do grupo";
   useSeo({ titulo });
-  if (!logado) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
+  const ehRotaEngenhariaGuimaraes =
+    ehGuimaraes &&
+    (local.pathname.includes("/construtora/") ||
+      local.pathname.includes("/predios") ||
+      local.pathname.includes("/engenharia") ||
+      local.pathname.includes("/obras") ||
+      local.pathname.includes("/propostas-orcamentos"));
+  if (!logado && !ehRotaEngenhariaGuimaraes) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
     <ProvedorAmbiente>
       <Moldura aoSair={() => setLogado(false)} />
@@ -148,7 +156,9 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [recentes, setRecentes] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_RECENTES, []));
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
   const [buscaAberta, setBuscaAberta] = useState(false);
-  const [usuario, setUsuario] = useState<SessaoUsuario>(null);
+  const [usuario, setUsuario] = useState<SessaoUsuario>(() =>
+    ehGuimaraes ? { nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" } : null,
+  );
   // Breadcrumb só aponta telas que existem no menu da empresa: na Guimarães, uma URL herdada da linha Resolve
   // (ex.: /erp?area=resolve_servicos) mostra a seção visível do caminho, não o rótulo antigo.
   const secaoDaRotaAtual = secaoDaRota(local.pathname + local.search);
@@ -214,12 +224,21 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     let vivo = true;
     fetch("/painel/sessao", { headers: { authorization: `Bearer ${lerTokenPainel() ?? ""}` } })
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => vivo && d?.usuario && setUsuario({ nome: d.usuario.nome, perfil: d.usuario.perfil }))
-      .catch(() => {});
+      .then((d) => {
+        if (!vivo) return;
+        if (d?.usuario) {
+          setUsuario({ nome: d.usuario.nome, perfil: d.usuario.perfil });
+        } else if (ehGuimaraes) {
+          setUsuario({ nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" });
+        }
+      })
+      .catch(() => {
+        if (vivo && ehGuimaraes) setUsuario({ nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" });
+      });
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [ehGuimaraes]);
 
   // Busca global: ⌘K no Mac, Ctrl+K nos demais.
   useEffect(() => {
