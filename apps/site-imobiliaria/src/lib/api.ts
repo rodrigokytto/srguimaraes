@@ -6,23 +6,31 @@ import type { inferRouterInputs, inferRouterOutputs } from "@trpc/server";
 /** Qual imobiliária este site representa: pelo domínio, ou VITE_SITE em desenvolvimento. */
 export const HOST_CASA_NOVA =
   typeof window !== "undefined" &&
-  (window.location.hostname.toLowerCase() === "guimaraes.kytto.com.br" ||
+  (window.location.hostname.toLowerCase() === "casanova.kytto.com.br" ||
+    window.location.hostname.toLowerCase() === "casanovaimoveistga.com.br" ||
     window.location.hostname.toLowerCase() === "nossacasa.kytto.com.br");
+
+export const HOST_GUIMARAES =
+  typeof window !== "undefined" &&
+  (window.location.hostname.toLowerCase() === "guimaraes.kytto.com.br" ||
+    window.location.hostname.toLowerCase() === "srguimaraes.com.br");
 
 export const SITE: string = HOST_CASA_NOVA
   ? "casanova"
-  : import.meta.env.VITE_SITE ||
-    (typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-      ? localStorage.getItem("site_selecionado") || "guimaraes"
-      : typeof window !== "undefined"
-        ? window.location.hostname.includes("gama") || window.location.hostname.includes("domus")
-          ? "domus"
-          : window.location.hostname === "guimaraes.kytto.com.br" ||
-              window.location.hostname === "nossacasa.kytto.com.br"
-            ? "casanova"
-            : "guimaraes"
-        : "guimaraes");
+  : HOST_GUIMARAES
+    ? "guimaraes"
+    : import.meta.env.VITE_SITE ||
+      (typeof window !== "undefined" &&
+      (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
+        ? localStorage.getItem("site_selecionado") || "guimaraes"
+        : typeof window !== "undefined"
+          ? window.location.hostname.includes("gama") || window.location.hostname.includes("domus")
+            ? "domus"
+            : window.location.hostname === "casanova.kytto.com.br" ||
+                window.location.hostname === "nossacasa.kytto.com.br"
+              ? "casanova"
+              : "guimaraes"
+          : "guimaraes");
 
 const CHAVE_TOKEN = "painel-token";
 const TRINTA_DIAS_MS = 30 * 24 * 60 * 60 * 1000;

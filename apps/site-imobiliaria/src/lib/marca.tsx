@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useState } from "react";
-import { api, HOST_CASA_NOVA, mensagemErro, SITE, type SitePublico } from "./api";
+import { api, HOST_CASA_NOVA, HOST_GUIMARAES, mensagemErro, SITE, type SitePublico } from "./api";
 
 export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
   chave: "casanova",
@@ -43,7 +43,7 @@ export const MARCA_CASA_NOVA_PADRAO: SitePublico = {
       "Contratos e vistorias com fotos, tudo digital",
     ],
   },
-  urlPublica: "https://guimaraes.kytto.com.br",
+  urlPublica: "https://casanova.kytto.com.br",
 };
 
 export const MARCA_GAMA_PATRIMONIAL: SitePublico = {
@@ -139,6 +139,7 @@ export const MARCA_GUIMARAES_CONSTRUTORA: SitePublico = {
 export function obterMarcaPadrao(): SitePublico {
   if (HOST_CASA_NOVA) return MARCA_CASA_NOVA_PADRAO;
   if (
+    HOST_GUIMARAES ||
     SITE.includes("guimaraes") ||
     SITE.includes("srguimaraes") ||
     (typeof window !== "undefined" &&
@@ -157,7 +158,7 @@ export function obterMarcaPadrao(): SitePublico {
   if (
     SITE === "casanova" ||
     (typeof window !== "undefined" &&
-      (window.location.hostname === "guimaraes.kytto.com.br" || window.location.hostname === "nossacasa.kytto.com.br"))
+      (window.location.hostname === "casanova.kytto.com.br" || window.location.hostname === "nossacasa.kytto.com.br"))
   ) {
     return MARCA_CASA_NOVA_PADRAO;
   }

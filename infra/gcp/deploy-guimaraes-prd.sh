@@ -170,7 +170,7 @@ if [ "$MODO_BUILD_ONLY" = false ]; then
       --cpu=2 \
       --min-instances=0 \
       --max-instances=10 \
-      --set-env-vars="NODE_ENV=production,RELEASE_SHA=${REVISAO_SHA},IMOB_SITE_PADRAO=casanova,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
+      --set-env-vars="NODE_ENV=production,RELEASE_SHA=${REVISAO_SHA},IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
       --quiet
 
     # Obter URL do Serviço

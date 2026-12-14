@@ -10,9 +10,9 @@ steps:
       - --build-arg
       - REVISAO=$COMMIT_SHA
       - --build-arg
-      - VITE_SITE=casanova
+      - VITE_SITE=guimaraes
       - --build-arg
-      - IMOB_SITE_PADRAO=casanova
+      - IMOB_SITE_PADRAO=guimaraes
       - -t
       - us-central1-docker.pkg.dev/$PROJECT_ID/srguimaraes/plataforma:$COMMIT_SHA
       - -t
@@ -44,7 +44,7 @@ steps:
       - --cpu=2
       - --min-instances=0
       - --max-instances=10
-      - --set-env-vars=NODE_ENV=production,RELEASE_SHA=$COMMIT_SHA,IMOB_SITE_PADRAO=casanova,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1
+      - --set-env-vars=NODE_ENV=production,RELEASE_SHA=$COMMIT_SHA,IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1
       - --quiet
 
   # 4. Promoção de tráfego 100% para a revisão mais recente
