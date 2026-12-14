@@ -183,6 +183,7 @@ import {
   type UsuarioPublico,
 } from "./usuarios.ts";
 import { perfilUsuario, podeSerResponsavelAtendimento } from "./usuarios-tipos.ts";
+import { commitDoArtefato, identidadeDoArtefato, revisaoDoArtefato } from "./versao.ts";
 import { registrarRotasWahaProtegido } from "./waha-rotas.ts";
 
 validarProducao(process.env);
@@ -358,16 +359,16 @@ app.get("/saude/pronto", async (_req, reply) => {
 
 // Consulta pública de saúde: não cria documentos, aliases nem assinaturas.
 app.get("/health", async (_req, reply) => {
-  reply.header("X-Artifact-Identity", `${process.env.K_REVISION ?? "local"}:${process.env.RELEASE_SHA ?? "local"}`);
+  reply.header("X-Artifact-Identity", identidadeDoArtefato());
   reply.header("X-LGPD-Governance", "Minimizacao-Estrita;Zero-PII-Telemetry");
   return {
     ok: true,
     status: "UP",
     ts: new Date().toISOString(),
     timestampFusoCuiaba: new Date(Date.now() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00"),
-    revisaoCloudRun: process.env.K_REVISION ?? "local",
+    revisaoCloudRun: revisaoDoArtefato(),
     servicoCloudRun: process.env.K_SERVICE ?? "casanova-teste",
-    commit: process.env.RELEASE_SHA ?? "local",
+    commit: commitDoArtefato(),
     envelopeVerificacao: null,
     // Só o nome do arquivo de migração: a mensagem do banco fica no log.
     migracoesPendentes: falhasMigracao.flatMap((m) => m.match(/[a-z-]+\/\d{4}_[a-z0-9_]+\.sql/gi) ?? ["desconhecida"]),
@@ -376,13 +377,13 @@ app.get("/health", async (_req, reply) => {
 
 // Identidade imutável e prova do artefato em produção (P0 #2 & P0 #3)
 app.get("/api/versao", async (_req, reply) => {
-  reply.header("X-Artifact-Identity", `${process.env.K_REVISION ?? "local"}:${process.env.RELEASE_SHA ?? "local"}`);
+  reply.header("X-Artifact-Identity", identidadeDoArtefato());
   reply.header("X-LGPD-Governance", "Minimizacao-Estrita;Zero-PII-Telemetry");
   return {
     ok: true,
     servico: process.env.K_SERVICE ?? "casanova-teste",
-    revisao: process.env.K_REVISION ?? "local",
-    commitSha: process.env.RELEASE_SHA ?? "local",
+    revisao: revisaoDoArtefato(),
+    commitSha: commitDoArtefato(),
     ambiente: process.env.NODE_ENV ?? "production",
     regiao: "us-central1",
     timestampFusoCuiaba: new Date(Date.now() - 4 * 3600 * 1000).toISOString().replace("Z", "-04:00 (Cuiabá)"),
@@ -404,8 +405,8 @@ app.get("/saude", async () => ({
   modulos: [...ativos],
   ferramentasAgente: plataforma.ferramentas.length,
   protecoesLogin: ["segundo-fator-v1"],
-  revisaoCloudRun: process.env.K_REVISION ?? "local",
-  commit: process.env.RELEASE_SHA ?? "local",
+  revisaoCloudRun: revisaoDoArtefato(),
+  commit: commitDoArtefato(),
 }));
 
 /** Catálogo de ferramentas para o orquestrador de agentes / servidor MCP. */
@@ -1936,8 +1937,8 @@ app.get("/painel/ambiente", async (req, reply) => {
     reply.header("x-renovado-token", renovado.token);
   }
   return {
-    revisao: process.env.K_REVISION ?? "local",
-    commit: process.env.RELEASE_SHA ?? "nao-informado",
+    revisao: revisaoDoArtefato(),
+    commit: commitDoArtefato(),
     usuarioId: s.usuarioId,
     armazenamento: {
       imobiliaria: conexaoPostgres ? "postgres" : estadoPersistente ? "arquivo" : "memoria",
