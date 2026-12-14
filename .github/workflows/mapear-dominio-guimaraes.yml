@@ -28,8 +28,9 @@ jobs:
         run: |
           PROJETO="avd-uisa-sistema-vision"
           REGIAO="us-central1"
+          DOMINIO="guimaraes.kytto.com.br"
           
-          echo "=== Tentando criar/atualizar servico guimaraes no Cloud Run ==="
+          echo "=== 1. Deploy/Atualizacao do servico guimaraes no Cloud Run ==="
           gcloud run deploy guimaraes \
             --image=us-central1-docker.pkg.dev/$PROJETO/imob-facil/casanova-teste:latest \
             --region=$REGIAO \
@@ -39,7 +40,45 @@ jobs:
             --memory=2Gi \
             --cpu=2 \
             --set-env-vars="IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
-            --quiet || echo "Falha ao fazer deploy do servico guimaraes"
+            --quiet || echo "Aviso no deploy do servico guimaraes"
           
-          echo "=== Descrevendo servico guimaraes ==="
+          echo "=== 2. Liberando acesso publico (allUsers) no servico guimaraes ==="
+          gcloud run services add-iam-policy-binding guimaraes \
+            --region=$REGIAO \
+            --project=$PROJETO \
+            --member=allUsers \
+            --role=roles/run.invoker \
+            --quiet || echo "Aviso ao liberar allUsers em guimaraes"
+
+          echo "=== 3. Instalando componente beta do gcloud CLI ==="
+          gcloud components install beta --quiet || true
+
+          echo "=== 4. Listando mapeamentos de dominios existentes ==="
+          gcloud beta run domain-mappings list --region=$REGIAO --project=$PROJETO || true
+
+          echo "=== 5. Tentando mapear $DOMINIO para servico guimaraes ==="
+          gcloud beta run domain-mappings create \
+            --service=guimaraes \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO \
+            --platform=managed \
+            --quiet || echo "Aviso ao mapear no servico guimaraes"
+
+          echo "=== 6. Tentando mapear $DOMINIO para servico casanova-teste ==="
+          gcloud beta run domain-mappings create \
+            --service=casanova-teste \
+            --domain=$DOMINIO \
+            --region=$REGIAO \
+            --project=$PROJETO \
+            --platform=managed \
+            --quiet || echo "Aviso ao mapear no servico casanova-teste"
+
+          echo "=== 7. Descrevendo mapeamento de $DOMINIO ==="
+          gcloud beta run domain-mappings describe --domain=$DOMINIO --region=$REGIAO --project=$PROJETO || true
+
+          echo "=== 8. Descrevendo servicos ativos ==="
+          echo "URL guimaraes:"
           gcloud run services describe guimaraes --region=$REGIAO --project=$PROJETO --format="value(status.url)" || true
+          echo "URL casanova-teste:"
+          gcloud run services describe casanova-teste --region=$REGIAO --project=$PROJETO --format="value(status.url)" || true
