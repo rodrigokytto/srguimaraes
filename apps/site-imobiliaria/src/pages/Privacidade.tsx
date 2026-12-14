@@ -56,7 +56,7 @@ export function Privacidade() {
     >
       <h1>Como usamos seus dados</h1>
       <p>
-        A <strong>{site.marca.nome}</strong> (CRECI J 6949) usa os dados que você informa nos formulários (nome,
+        A <strong>{site.marca.nome}</strong> ({site.marca.creci}) usa os dados que você informa nos formulários (nome,
         telefone, e-mail e preferências imobiliárias) estritamente para responder ao seu pedido: agendar visitas, levar
         propostas ao proprietário, simular financiamento habitacional ou avisar sobre imóveis compatíveis com o seu
         perfil, em total conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD).
@@ -211,7 +211,7 @@ export function Privacidade() {
               />
               <span>
                 Confirmo que desejo excluir minha conta de usuário, revogar todos os consentimentos de atendimento e
-                solicitar a eliminação dos meus dados pessoais das bases da Casa Nova Imóveis.
+                solicitar a eliminação dos meus dados pessoais das bases da Guimarães Construtora.
               </span>
             </label>
 
@@ -258,7 +258,7 @@ export function Privacidade() {
             privacidade@casanovaimoveistga.com.br
           </a>{" "}
           ou{" "}
-          <a href={`mailto:${site.contatos.email || "contato@casanovaimoveistga.com.br"}`} style={{ color: "#E0531A" }}>
+          <a href={`mailto:${site.contatos.email || "contato@srguimaraes.com.br"}`} style={{ color: "#E0531A" }}>
             {site.contatos.email || "contato@casanovaimoveistga.com.br"}
           </a>
         </p>

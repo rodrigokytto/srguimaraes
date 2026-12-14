@@ -67,9 +67,9 @@ const PAGINAS: Record<string, { titulo: string; descricao: (s: SiteSeo) => strin
       `Estimativa do valor do seu imóvel a partir dos imóveis parecidos do bairro em ${s.cidade}. Sem compromisso.`,
   },
   "/anunciar": {
-    titulo: "Anunciar meu imóvel para vender ou alugar",
+    titulo: "Anunciar meu imóvel para vender",
     descricao: (s) =>
-      `Venda ou alugue seu imóvel com a ${s.nome}: avaliação, fotos, anúncio no site e nos portais e acompanhamento das visitas.`,
+      `Venda seu imóvel com a ${s.nome}: avaliação, fotos, anúncio no site e nos portais e acompanhamento das visitas.`,
   },
   "/descobrir": {
     titulo: "Monte sua seleção de imóveis",

@@ -655,7 +655,7 @@ export function Inicio() {
           <Link to="/anunciar" className="ajuda-linha">
             <KeyRound aria-hidden="true" />
             <span>
-              <strong>Venda ou alugue o seu</strong>
+              <strong>{ehGuimaraes ? "Venda o seu imóvel" : "Venda ou alugue o seu"}</strong>
               <span>Avaliação gratuita, fotos e anúncio nos principais portais.</span>
             </span>
           </Link>

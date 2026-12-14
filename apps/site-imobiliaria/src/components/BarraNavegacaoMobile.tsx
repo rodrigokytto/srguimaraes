@@ -16,7 +16,7 @@ export function BarraNavegacaoMobile() {
   }
 
   const numWhats = site?.contatos?.whatsappPlantao?.replace(/\D/g, "") || "5565999025800";
-  const linkWhats = `https://wa.me/${numWhats}?text=${encodeURIComponent("Olá! Estou no site da Casa Nova Imóveis e gostaria de atendimento.")}`;
+  const linkWhats = `https://wa.me/${numWhats}?text=${encodeURIComponent(`Olá! Estou no site da ${site?.marca?.nome ?? "Guimarães Construtora"} e gostaria de atendimento.`)}`;
 
   const isActive = (path: string) => {
     if (

@@ -1404,7 +1404,7 @@ export const documentos = criarModuloDocumentos({
       )
     : undefined,
   exemplo: process.env.NODE_ENV !== "production" && process.env.DOCUMENTOS_EXEMPLO !== "0",
-  imobiliaria: { nome: "Casa Nova Imóveis", creci: "CRECI J 6949" },
+  imobiliaria: { nome: "Guimarães Construtora & Engenharia", creci: "CREA-MT / CAU" },
   // Certificado ICP-Brasil enviado pela tela (Documentos → Certificado ICP), guardado cifrado no banco.
   cofreCertificado: criarCofreCertificado({
     segredo: process.env.CERTIFICADO_SEGREDO || process.env.PAINEL_SEGREDO,

@@ -33,7 +33,7 @@ export function MapaLocalizacaoImovel({ bairro, cidade, uf, titulo }: Props) {
 
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 18,
-      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Casa Nova Imóveis',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · Guimarães Construtora',
     }).addTo(map);
 
     const icone = L.divIcon({
