@@ -7,6 +7,7 @@ import { TIPOS_IMOVEL } from "./tipos.ts";
 import type { ImovelConvertido } from "./widesys.ts";
 
 export * from "./casanova.ts";
+export * from "./guimaraes.ts";
 
 const U = (id: string) => `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1200&q=70`;
 const FOTOS = {

@@ -73,6 +73,7 @@ import {
   RepositorioPostgres,
   referenciaBairroTga,
   siteCasaNova,
+  siteGuimaraesConstrutora,
 } from "@plataforma/mod-imobiliaria";
 import {
   consultarMercadoCredito,
@@ -112,6 +113,7 @@ import {
 } from "@plataforma/mod-portal";
 import { BarramentoMemoria, RegistroServicos, router, unirRouters } from "@plataforma/modulo-sdk";
 import { usarAcervoDemonstracao, usarPessoasExemplo } from "./acervo-config.ts";
+import { acervoGuimaraes } from "./acervo-guimaraes.ts";
 import { criarAcervoParaPessoas } from "./acervo-pessoas.ts";
 import { antivirusPrivado } from "./antivirus-privado.ts";
 import { montarAutomacao } from "./automacao.ts";
@@ -203,10 +205,15 @@ let bancoPostgres: import("@plataforma/db").Banco | null = null;
 /** Site e acervo iniciais (carga do Postgres vazio e base do modo em memória). */
 export function dadosIniciais() {
   return {
-    sites: [siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173")],
+    sites: [
+      siteCasaNova(process.env.SITE_URL_PUBLICA ?? "http://localhost:5173"),
+      // Guimarães precisa existir como site próprio: sem isso o catálogo público caía no
+      // fallback da Casa Nova e o site exibia CREA e telefones de outra marca.
+      siteGuimaraesConstrutora(process.env.SITE_URL_PUBLICA ?? "https://guimaraes.kytto.com.br"),
+    ],
     imoveis: usarAcervoDemonstracao(process.env)
       ? imoveisDemonstracao()
-      : acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }),
+      : [...acervoCasaNova({ fotosBase: process.env.IMOB_FOTOS_BASE }), ...acervoGuimaraes()],
   };
 }
 

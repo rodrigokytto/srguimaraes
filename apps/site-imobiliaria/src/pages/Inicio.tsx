@@ -89,9 +89,9 @@ export function Inicio() {
             <h1>
               {ehGuimaraes ? (
                 <>
-                  Construção e imóveis.
+                  Construção, engenharia e imóveis.
                   <br />
-                  <em>Solidez que realiza seus projetos.</em>
+                  <em>Solidez que constrói. Confiança que realiza.</em>
                 </>
               ) : (
                 <>

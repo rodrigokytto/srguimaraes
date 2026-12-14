@@ -260,7 +260,6 @@ export {
 export * from "./integracao-marketplaces-regionais.ts";
 export * from "./integracoes-canteiro.ts";
 export * from "./kytto-ia-detalhamento-cotacao.ts";
-export { calcularCurvaAbc } from "./kytto-ia-detalhamento-cotacao.ts";
 export * from "./lista-materiais.ts";
 export { calcularCurvaAbc as calcularCurvaAbcListaMateriais } from "./lista-materiais.ts";
 export * from "./motor-viabilidade-financeira.ts";
