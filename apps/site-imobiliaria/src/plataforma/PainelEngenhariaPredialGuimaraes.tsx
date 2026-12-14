@@ -1,9 +1,21 @@
-import { Building2, Calculator, ClipboardList, Eye, Gauge, Layers, Printer, ShieldCheck, Truck } from "lucide-react";
+import {
+  Brain,
+  Building2,
+  Calculator,
+  ClipboardList,
+  Eye,
+  Gauge,
+  Layers,
+  Printer,
+  ShieldCheck,
+  Truck,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { reais } from "../lib/formato";
 import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { BarraNavegacaoRapidaModulos360 } from "./BarraNavegacaoRapidaModulos360";
+import AbaCopilotoIaPredial from "./componentes-prediais/AbaCopilotoIaPredial";
 
 // Tipologias Oficiais de Edifícios Verticais (NBR 12721 e CUB-MT Sinduscon)
 export interface TipologiaPredial {
@@ -332,7 +344,8 @@ export default function PainelEngenhariaPredialGuimaraes() {
     | "geotecnia-fundacoes"
     | "cotacoes-fornecedores"
     | "dossie"
-  >("orcamento");
+    | "copiloto-ia"
+  >("copiloto-ia");
 
   // Estado da visualização BIM 4D e Geotecnia
   const [pavimentoSelecionado, setPavimentoSelecionado] = useState<number>(8);
@@ -837,6 +850,27 @@ export default function PainelEngenhariaPredialGuimaraes() {
           }}
         >
           <ClipboardList size={16} /> 7. Dossiê Executivo da Torre para Bancos / CEF
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("copiloto-ia")}
+          style={{
+            padding: "12px 20px",
+            background: abaAtiva === "copiloto-ia" ? "rgba(224, 83, 26, 0.1)" : "none",
+            border: "none",
+            borderBottom: abaAtiva === "copiloto-ia" ? "3px solid #E0531A" : "3px solid transparent",
+            color: abaAtiva === "copiloto-ia" ? "#E0531A" : "#64748b",
+            fontSize: "14px",
+            fontWeight: 700,
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+            whiteSpace: "nowrap",
+          }}
+        >
+          <Brain size={16} color="#E0531A" /> 8. Copiloto IA & 27 UFs CUB Brasil
         </button>
       </div>
 
@@ -2817,6 +2851,10 @@ export default function PainelEngenhariaPredialGuimaraes() {
       )}
 
       {/* ABA 4: DOSSIÊ EXECUTIVO DA TORRE */}
+      {abaAtiva === "copiloto-ia" && <AbaCopilotoIaPredial />}
+
+      {abaAtiva === "copiloto-ia" && <AbaCopilotoIaPredial />}
+
       {abaAtiva === "dossie" && (
         <div
           style={{

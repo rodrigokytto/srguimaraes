@@ -3464,6 +3464,7 @@ export * from "./carimbo-tempo-rfc3161.ts";
 export * from "./comercial-vendas-planta.ts";
 export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";
+export * from "./copiloto-engenharia-ia.ts";
 export * from "./cotador-precos-multi-locais.ts";
 export * from "./cpus-analiticas-brasil.ts";
 export * from "./cub-nacional.ts";
@@ -3478,6 +3479,7 @@ export {
   obterCurvaSObrasCasaNova,
   type RequisicaoExtraidaIa,
 } from "./dossie-executivo-compras.ts";
+export * from "./edificios-verticais.ts";
 export * from "./estoque-almoxarifado-obra.ts";
 export { instrucaoLeituraProposta } from "./evidencias-propostas.ts";
 export * from "./financeiro-obra.ts";

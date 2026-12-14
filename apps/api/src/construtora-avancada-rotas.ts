@@ -5,8 +5,10 @@ import {
   auditarMinutaContratual,
   calcularAvancoGlobalObra,
   calcularLinhaBalanco,
+  calcularOrcamentoEdificioVertical,
   configurarRepositorioKyttoIaDetalhamento,
   executarDetalhamentoCotacaoKyttoIa,
+  gerarParecerEngenhariaIa,
   gerarPlanoVendaPlanta,
   gerarRequisicoesComprasDeProjetoKyttoIa,
   listarProjetosDetalhamentoAsync,
@@ -15,6 +17,8 @@ import {
   processarArquivoIfcTexto,
   RepositorioRequisicoesCompra,
   salvarProjetoDetalhamentoAsync,
+  TABELA_CUB_BRASIL_27_UFS,
+  TIPOLOGIAS_EDIFICIOS,
 } from "@plataforma/mod-construtora";
 import { calcularIssqnConstrucaoMt } from "@plataforma/mod-fiscal";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -463,6 +467,89 @@ END-ISO-10303-21;`;
       const msg = err instanceof Error ? err.message : String(err);
       app.log.error(`[KyttoIA] Erro ao gerar requisições de compra: ${msg}`);
       return reply.status(500).send({ ok: false, erro: `Falha ao gerar requisições: ${msg}` });
+    }
+  });
+
+  // --------------------------------------------------------------------------
+  // EDIFÍCIOS VERTICAIS (PRÉDIOS) & COPILOTO DE IA DA GUIMARÃES CONSTRUTORA
+  // --------------------------------------------------------------------------
+  app.get("/api/construtora/edificios/tipologias", async (_req, reply) => {
+    return reply.send({
+      ok: true,
+      tipologias: TIPOLOGIAS_EDIFICIOS,
+      ufsCubDisponiveis: Object.keys(TABELA_CUB_BRASIL_27_UFS).map((uf) => ({
+        uf,
+        estado: TABELA_CUB_BRASIL_27_UFS[uf]?.estado,
+        regiao: TABELA_CUB_BRASIL_27_UFS[uf]?.regiao,
+        cubMedioM2: TABELA_CUB_BRASIL_27_UFS[uf]?.cubMedioM2,
+        sinduscon: TABELA_CUB_BRASIL_27_UFS[uf]?.sindusconResponsavel,
+      })),
+    });
+  });
+
+  app.post("/api/construtora/edificios/calcular", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    const schema = z.object({
+      nomeEdificio: z.string().default("Edifício Guimarães Vertical"),
+      tipologia: z.enum([
+        "TORRE_RESIDENCIAL_PADRAO",
+        "TORRE_RESIDENCIAL_LUXO",
+        "EDIFICIO_CORPORATIVO_OFFICES",
+        "EDIFICIO_MISTO_STUDIOS",
+      ] as const),
+      uf: z.string().min(2).max(2).default("MT"),
+      numeroPavimentosTipo: z.number().int().min(4).max(45),
+      numeroSubsolos: z.number().int().min(0).max(5).default(2),
+      unidadesPorAndar: z.number().int().min(1).max(20).optional(),
+      areaPrivativaPorUnidadeM2: z.number().positive().optional(),
+      areaLajeTipoM2: z.number().positive().optional(),
+      areaSubsoloPorNivelM2: z.number().positive().optional(),
+      areaTerreoLazerM2: z.number().positive().optional(),
+      bdiPercentual: z.number().min(10).max(40).optional(),
+      acabamentoFachada: z
+        .enum(["VENTILADA_PORCELANATO", "PELE_DE_VIDRO", "ARGAMASSA_PINTURA", "MISTA_ACM_VIDRO"] as const)
+        .optional(),
+      incluirPressurizacaoEscada: z.boolean().optional(),
+      incluirGeradorTotal: z.boolean().optional(),
+    });
+
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      return reply.status(400).send({
+        ok: false,
+        erro: "Parâmetros inválidos para dimensionamento do edifício vertical.",
+        detalhes: parsed.error.issues,
+      });
+    }
+
+    try {
+      const orcamento = calcularOrcamentoEdificioVertical(parsed.data);
+      const parecer = gerarParecerEngenhariaIa(orcamento);
+      return reply.send({
+        ok: true,
+        orcamento,
+        parecerIa: parecer,
+      });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      app.log.error(`[EdificiosVerticais] Erro no cálculo paramétrico: ${msg}`);
+      return reply.status(500).send({ ok: false, erro: `Falha no cálculo: ${msg}` });
+    }
+  });
+
+  app.post("/api/construtora/edificios/parecer-ia", async (req, reply) => {
+    const sessao = await exigirAutenticacao(req, reply);
+    if (!sessao) return;
+
+    try {
+      const orcamento = calcularOrcamentoEdificioVertical(req.body as any);
+      const parecer = gerarParecerEngenhariaIa(orcamento);
+      return reply.send({ ok: true, parecer });
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : String(err);
+      return reply.status(500).send({ ok: false, erro: `Falha ao gerar parecer IA: ${msg}` });
     }
   });
 }
