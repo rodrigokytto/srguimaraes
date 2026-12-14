@@ -276,6 +276,25 @@ describe("permissões e entrada", () => {
     expect(secoes.some((s) => (s.path ?? "").includes("resolve_servicos"))).toBe(false);
   });
 
+  it("na Guimarães não existe locação: garantias de aluguel e DIMOB saem e o domínio vira Operação & Pós-venda", () => {
+    const menuGuimaraes = montarMenu(ADMIN, "guimaraes");
+    const secoes = [
+      ...menuGuimaraes.inicio,
+      ...menuGuimaraes.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes)),
+    ];
+    for (const s of secoes) {
+      expect(s.label, s.label).not.toBe("Garantias e reajustes");
+      expect((s.path ?? "").toLowerCase(), s.label).not.toContain("locacao");
+      expect(s.label.toLowerCase(), s.label).not.toContain("dimob");
+    }
+    const dominios = menuGuimaraes.modulos.flatMap((m) => m.dominios.map((d) => d.label));
+    expect(dominios).toContain("Operação & Pós-venda");
+    expect(dominios).not.toContain("Operação e locação");
+    // O restante do grupo continua com a operação de locação intacta.
+    const dominiosCasaNova = montarMenu(ADMIN, "casanova").modulos.flatMap((m) => m.dominios.map((d) => d.label));
+    expect(dominiosCasaNova).toContain("Operação e locação");
+  });
+
   it("a empresa Resolve continua vendo o módulo Resolve", () => {
     const menuResolve = montarMenu(ADMIN, "resolve");
     expect(menuResolve.modulos.map((m) => m.label)).toContain("Resolve");

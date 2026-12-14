@@ -149,7 +149,16 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuario, setUsuario] = useState<SessaoUsuario>(null);
-  const secaoAtual = secaoDaRota(local.pathname + local.search);
+  // Breadcrumb só aponta telas que existem no menu da empresa: na Guimarães, uma URL herdada da linha Resolve
+  // (ex.: /erp?area=resolve_servicos) mostra a seção visível do caminho, não o rótulo antigo.
+  const secaoDaRotaAtual = secaoDaRota(local.pathname + local.search);
+  const rotulosVisiveis = new Set(
+    menuMontado.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes.map((s) => s.label))),
+  );
+  const secaoAtual =
+    secaoDaRotaAtual && (rotulosVisiveis.size === 0 || rotulosVisiveis.has(secaoDaRotaAtual.label))
+      ? secaoDaRotaAtual
+      : secaoDaRota(local.pathname);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
   const ultimoDominioRef = useRef<string | undefined>(undefined);
   useEffect(() => {

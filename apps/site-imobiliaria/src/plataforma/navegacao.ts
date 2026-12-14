@@ -25,6 +25,14 @@ import {
   PREFIXO,
 } from "./navigation.config";
 
+/**
+ * A Guimarães não trabalha com locação: o domínio "Operação e locação" vira "Operação & Pós-venda" e as telas de
+ * garantias/reajustes de aluguel e de cobrança DIMOB de locação ficam fora do menu.
+ */
+export const ROTULOS_DOMINIOS_GUIMARAES: Record<string, string> = {
+  "Operação e locação": "Operação & Pós-venda",
+};
+
 export const DOMINIO_OUTROS = "Outros";
 
 export type DominioMontado = { label: string; secoes: NavSection[] };
@@ -155,6 +163,12 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
     ) {
       return false;
     }
+    // A Guimarães só compra, vende e constrói: nada de locação, garantias de aluguel ou DIMOB de locação.
+    if (ehGuimaraes) {
+      const p = (s.path ?? "").toLowerCase();
+      const l = s.label.toLowerCase();
+      if (p.includes("locacao") || l.includes("garantias e reajustes") || l.includes("dimob")) return false;
+    }
     // A Guimarães não opera a linha Resolve (serviços/loja): só a empresa Resolve vê esse módulo e suas telas.
     if (
       ehGuimaraes &&
@@ -269,7 +283,8 @@ export function montarMenu(acesso: Acesso, siteChave?: string | null): MenuMonta
         const clean = ehGama && ROTULOS_CLEAN_GAMA[l] ? ROTULOS_CLEAN_GAMA[l] : l;
         return porLabel.get(clean) ?? porLabel.get(l) ?? [];
       });
-      if (secoes.length) dominios.push({ label: nome, secoes });
+      const rotuloDominio = (ehGuimaraes && ROTULOS_DOMINIOS_GUIMARAES[nome]) || nome;
+      if (secoes.length) dominios.push({ label: rotuloDominio, secoes });
     }
     if (dominios.length) modulos.push({ label: m.label, icon: m.icon, inicial: m.inicial, dominios });
   }
