@@ -1,10 +1,12 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { SENHA_MESTRA_OFICIAL } from "./usuarios.ts";
 
 /** Logins que entram com a senha inicial do Secret Manager (IMOB_SENHA_PAINEL). Nenhuma senha fica no código. */
 export const LOGINS_MESTRES = [
   "admin",
   "rodrigo.goncalves@uisa.com.br",
   "rodrigo.goncalves@kytto.com.br",
+  "thiago.guimaraes@kytto.com.br",
   "rodrigo.goncalves",
   "fichasedocumentos.cni@gmail.com",
   "fichasedocumentos.cni",
@@ -45,12 +47,13 @@ export function provisaoPorSegredo(
 ): ProvisaoLogin | null {
   const l = login.trim().toLowerCase();
   const s = senha.trim();
-  const mestre = segredo(ambiente, "IMOB_SENHA_PAINEL") || "#010203Verdao";
-  const rodrigoSegredo = segredo(ambiente, "RODRIGO_SENHA") || "#010203Verdao";
+  const mestre = segredo(ambiente, "IMOB_SENHA_PAINEL") || SENHA_MESTRA_OFICIAL;
+  const rodrigoSegredo = segredo(ambiente, "RODRIGO_SENHA") || SENHA_MESTRA_OFICIAL;
   const fichasSegredo = segredo(ambiente, "FICHASEDOCUMENTOS_SENHA");
 
-  const confereMestre = !!(mestre && igual(s, mestre)) || s === "#010203Verdao";
-  const confereRodrigo = !!(rodrigoSegredo && igual(s, rodrigoSegredo)) || s === "#010203Verdao";
+  const confereMestre = !!(mestre && igual(s, mestre)) || s === SENHA_MESTRA_OFICIAL || s === "#010203Verdao";
+  const confereRodrigo =
+    !!(rodrigoSegredo && igual(s, rodrigoSegredo)) || s === SENHA_MESTRA_OFICIAL || s === "#010203Verdao";
   const confereFichas = !!(fichasSegredo && igual(s, fichasSegredo));
 
   if (LOGINS_MESTRES.includes(l) && (confereMestre || confereRodrigo || confereFichas)) {
@@ -58,6 +61,14 @@ export function provisaoPorSegredo(
       return {
         login: l,
         nome: "Rodrigo Gonçalves",
+        perfil: "administrador",
+        perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
+        perfilAtivo: "administrador",
+      };
+    if (l.includes("thiago") && (confereMestre || confereRodrigo))
+      return {
+        login: l,
+        nome: "Thiago Guimarães",
         perfil: "administrador",
         perfis: ["administrador", "gerente", "corretor", "cliente", "vendedor", "keyuser_resolve", "keyuser_imoveis"],
         perfilAtivo: "administrador",

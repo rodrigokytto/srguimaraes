@@ -11,12 +11,12 @@ import {
 import { registrarOperacaoImobiliaria } from "./imobiliaria-operacao.ts";
 import { provisaoPorSegredo } from "./login-mestre.ts";
 import { registrarPortal } from "./portal.ts";
-import { CONTAS_HOMOLOGACAO_MESTRES, ServicoUsuarios } from "./usuarios.ts";
+import { CONTAS_HOMOLOGACAO_MESTRES, SENHA_MESTRA_OFICIAL, ServicoUsuarios } from "./usuarios.ts";
 
 describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
   const TENANT_CASANOVA = "00000000-0000-4000-8000-000000000001";
   const CHAVE_SITE = "casanova";
-  const SENHA_OFICIAL = "#010203Verdao";
+  const SENHA_OFICIAL = SENHA_MESTRA_OFICIAL;
 
   it("garante e autentica rodrigo.goncalves@kytto.com.br com todos os perfis", async () => {
     const repo = new RegistrosMemoria();
@@ -85,16 +85,36 @@ describe("Usuário Rodrigo Gonçalves - Acesso apps móveis e painel", () => {
   it("garante que CONTAS_HOMOLOGACAO_MESTRES contém as contas esperadas", () => {
     const logins = CONTAS_HOMOLOGACAO_MESTRES.map((c) => c.login);
     expect(logins).toContain("rodrigo.goncalves@kytto.com.br");
+    expect(logins).toContain("thiago.guimaraes@kytto.com.br");
     expect(logins).toContain("rodrigo.goncalves");
     expect(logins).toContain("fichasedocumentos.cni@gmail.com");
     expect(logins).toContain("fichasedocumentos.cni");
+    expect(SENHA_MESTRA_OFICIAL).toBe("#080581Verdao");
+  });
+
+  it("autentica thiago.guimaraes@kytto.com.br com a senha oficial", async () => {
+    const repo = new RegistrosMemoria();
+    const servico = new ServicoUsuarios(repo);
+
+    await servico.garantirUsuariosMestres(TENANT_CASANOVA, CHAVE_SITE);
+
+    const autenticado = await servico.autenticar(
+      TENANT_CASANOVA,
+      CHAVE_SITE,
+      "thiago.guimaraes@kytto.com.br",
+      SENHA_OFICIAL,
+    );
+    expect(autenticado).not.toBeNull();
+    expect(autenticado?.nome).toBe("Thiago Guimarães");
+    expect(autenticado?.perfil).toBe("administrador");
+    expect(autenticado?.ativo).toBe(true);
   });
 });
 
 describe("Dados Completos de Homologação para Rodrigo Gonçalves", () => {
   const TENANT_CASANOVA = "00000000-0000-4000-8000-000000000001";
   const EMPRESA_CASANOVA = "00000000-0000-4000-8000-000000000002";
-  const SENHA_OFICIAL = "#010203Verdao";
+  const SENHA_OFICIAL = SENHA_MESTRA_OFICIAL;
 
   it("garante fotos periciais fictícias válidas em JPEG com metadados", () => {
     const todas = [...FOTOS_HOMOLOGACAO_ANTES, ...FOTOS_HOMOLOGACAO_DEPOIS];
