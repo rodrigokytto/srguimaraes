@@ -13,13 +13,13 @@
 | Campo | Valor |
 |---|---|
 | URL da plataforma | https://guimaraes.kytto.com.br/plataforma |
-| Usuário principal | `rodrigo.goncalves@uisa.com.br` |
-| Senha | `#010203Verdao` |
-| Usuário alternativo (alias) | `rodrigo.goncalves@kytto.com.br` (mesma senha) |
-| Usuário administrador master | `admin` (mesma senha) |
+| Usuário principal | `rodrigo.goncalves@kytto.com.br` |
+| Usuário diretoria | `thiago.guimaraes@kytto.com.br` |
+| Senha (ambos) | `#080581Verdao` |
+| Usuários alternativos | `rodrigo.goncalves@uisa.com.br`, `rodrigo.goncalves` e `admin` (mesma senha) |
 | Perfil | administrador (acesso a todos os 16 módulos) |
 
-> A senha é definida por `RODRIGO_SENHA` / `IMOB_SENHA_PAINEL` no ambiente do serviço. Para trocar, altere a variável no painel do Render e faça um novo deploy — o bootstrap recria as contas mestras com a senha nova.
+> A senha é definida por `SENHA_MESTRA_OFICIAL` no código, sobrescrita por `RODRIGO_SENHA` / `THIAGO_SENHA` / `IMOB_SENHA_PAINEL` no ambiente do serviço. Para trocar, altere a variável no painel do Render e faça um novo deploy — o bootstrap recria as contas mestras com a senha nova.
 
 ## 2. DNS e certificado
 
@@ -50,7 +50,8 @@
 | 3 | `GET /plataforma/vistorias`, `/plataforma/construtora/predios-engenharia`, `/portal`, `/painel` | 200 |
 | 4 | `GET /api/construtora/edificios/tipologias` | 200 — 4 tipologias, 27 UFs com CUB |
 | 5 | `POST /api/construtora/edificios/calcular` (token JWT) | 200 — orçamento paramétrico + parecer IA (67 campos) |
-| 6 | `POST /painel/entrar` (rodrigo.goncalves@uisa.com.br) | 200 — perfil administrador, destino `/plataforma/vistorias` |
+| 6 | `POST /painel/entrar` (rodrigo.goncalves@kytto.com.br / `#080581Verdao`) | 200 — perfil administrador, destino `/plataforma/vistorias` |
+| 7 | `POST /painel/entrar` (thiago.guimaraes@kytto.com.br / `#080581Verdao`) | 200 — perfil administrador |
 | 7 | `POST /painel/entrar` (admin) | 200 — perfil administrador |
 | 8 | `GET /marcas/guimaraes/favicon.svg` | 200 |
 | 9 | `GET /trpc/imobiliaria.publico.site?site=guimaraes` | chave `guimaraes`, slogan oficial, contatos próprios |

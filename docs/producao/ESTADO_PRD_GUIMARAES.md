@@ -57,3 +57,12 @@ Data: 14/12/2026
   - typecheck da API e do site 100% verdes (re-export inválido `calcularCurvaAbc` corrigido).
 - Validações finais: `imobiliaria.publico.site` -> chave `guimaraes`; `imobiliaria.publico.buscar` -> 6 imóveis; login pela tela `/plataforma` redireciona para `/plataforma/vistorias`; `casanova.kytto.com.br` -> 200.
 - Pendência conhecida: telas internas herdadas da linha "Resolve" ainda citam a marca antiga em documentos (boletos, certificados, QR de tour) — rebranding a combinar.
+
+## 14/12/2026 17:40 (Brasília) — Credenciais mestras oficiais
+
+- Pedido do cliente: login de `rodrigo.goncalves@kytto.com.br` e `thiago.guimaraes@kytto.com.br`, ambos com a senha `#080581Verdao`.
+- Código: `SENHA_MESTRA_OFICIAL = "#080581Verdao"` em `apps/api/src/usuarios.ts`, usada como padrão de todas as contas mestras (sobrescrita por `RODRIGO_SENHA`, `THIAGO_SENHA`, `FICHASEDOCUMENTOS_SENHA`, `IMOB_SENHA_PAINEL`).
+- Nova conta `thiago.guimaraes@kytto.com.br` (Thiago Guimarães, administrador, todos os perfis) em `CONTAS_HOMOLOGACAO_MESTRES` e em `LOGINS_MESTRES` (`provisaoPorSegredo`).
+- Senha anterior `#010203Verdao` segue aceita como alternativa de compatibilidade (lista `SENHAS_MESTRES_HOMOLOGADAS`).
+- Testes: 46/46 verdes em `usuario-rodrigo`, `login-mestre` e `portal`; typecheck 21/21. Commit `f7674b0b`.
+- Deploy: `dep-dcg64097lnhs739qlvu0`.
