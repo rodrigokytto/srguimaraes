@@ -30,7 +30,12 @@ export interface PropostaVisual {
   localNome: string;
   localCategoria: string;
   ufOrigem: string;
+  cidadeOrigem?: string;
   abrangencia: string;
+  distanciaKmAteCanteiro?: number;
+  tipoVeiculoSugerido?: string;
+  conformidadePbqph?: string;
+  modeloSolicitado?: string;
   precoUnitarioLiquidoCentavos: number;
   precoTotalCentavos: number;
   freteTotalCentavos: number;
@@ -61,6 +66,10 @@ export interface ItemCotacaoVisual {
   quantidade: number;
   precoReferenciaSinapiCentavos: number;
   totalReferenciaSinapiCentavos: number;
+  marcaSolicitada?: string;
+  modeloSolicitado?: string;
+  normaTecnica?: string;
+  locaisCotadosTotal: number;
   propostas: PropostaVisual[];
   melhorPrecoUnitario?: PropostaVisual;
   melhorPrazoEntrega?: PropostaVisual;
@@ -83,6 +92,9 @@ export interface ItemCotacaoBase {
   precoReferenciaSinapiCentavos: number;
   pesoKgPorUnidade: number;
   ncm?: string;
+  marcaSolicitada?: string;
+  modeloSolicitado?: string;
+  normaTecnica?: string;
 }
 
 export interface PedidoCompraCotacaoFront {
@@ -1225,6 +1237,9 @@ export const CESTA_BASE_ITENS: ItemCotacaoBase[] = [
     precoReferenciaSinapiCentavos: 3890,
     pesoKgPorUnidade: 50,
     ncm: "2523.29.00",
+    marcaSolicitada: "Votoran / Itaú / Ciplan",
+    modeloSolicitado: "CP II-Z-32 (Saco 50kg)",
+    normaTecnica: "ABNT NBR 16697 · PBQP-H A",
   },
   {
     itemId: "item-2",
@@ -1236,6 +1251,9 @@ export const CESTA_BASE_ITENS: ItemCotacaoBase[] = [
     precoReferenciaSinapiCentavos: 5240,
     pesoKgPorUnidade: 7.4,
     ncm: "7214.20.00",
+    marcaSolicitada: "Gerdau / ArcelorMittal",
+    modeloSolicitado: "CA-50 Nervurado 10.0mm Barra 12m",
+    normaTecnica: "ABNT NBR 7480 · PBQP-H A",
   },
   {
     itemId: "item-3",
@@ -1247,6 +1265,9 @@ export const CESTA_BASE_ITENS: ItemCotacaoBase[] = [
     precoReferenciaSinapiCentavos: 2190,
     pesoKgPorUnidade: 1.8,
     ncm: "3917.23.00",
+    marcaSolicitada: "Tigre / Amanco Wavin",
+    modeloSolicitado: "PVC Soldável 25mm Classe 15 (Barra 6m)",
+    normaTecnica: "ABNT NBR 5648",
   },
   {
     itemId: "item-4",
@@ -1258,6 +1279,9 @@ export const CESTA_BASE_ITENS: ItemCotacaoBase[] = [
     precoReferenciaSinapiCentavos: 21500,
     pesoKgPorUnidade: 3.2,
     ncm: "8544.49.00",
+    marcaSolicitada: "Prysmian Superastic / Sil / Cobrecom",
+    modeloSolicitado: "Cabo Flexível 2,5mm² 750V (Rolo 100m)",
+    normaTecnica: "ABNT NBR NM 247-3",
   },
   {
     itemId: "item-5",
@@ -1269,6 +1293,9 @@ export const CESTA_BASE_ITENS: ItemCotacaoBase[] = [
     precoReferenciaSinapiCentavos: 41900,
     pesoKgPorUnidade: 25.0,
     ncm: "3209.10.10",
+    marcaSolicitada: "Suvinil / Coral / Sherwin-Williams",
+    modeloSolicitado: "Acrílica Fosca Lavável Premium 18L Branco Neve",
+    normaTecnica: "ABNT NBR 15079 · PBQP-H A",
   },
 ];
 
@@ -1302,197 +1329,793 @@ export interface SugestaoInteligenteFront {
 
 /**
  * Recalcula dinamicamente os itens, propostas, fretes, DIFAL e créditos RTC
+ * Sempre busca em 3 a 5 locais homologados para cada item, respeitando
+ * a cidade da obra (distâncias, prazos e impostos SEFAZ-MT) e marcas/modelos solicitados.
  */
 export function recalcularCestaParaLocalidade(
   cidade: string,
   uf = "MT",
   politica: "melhor_score" | "menor_preco" | "menor_prazo" | "fabricante_direto" | "regional_mt" = "melhor_score",
   itensBaseCustomizados: ItemCotacaoBase[] = CESTA_BASE_ITENS,
+  filtroMarca = "todas",
 ): ItemCotacaoVisual[] {
   const info = obterInfoDistanciaLocalidadeFront(cidade, uf);
   const distTangara = info.distanciaKmHubTangara;
+  const distCuiaba = info.distanciaKmHubCuiaba;
   const distSp = info.distanciaKmHubSaoPaulo;
   const eMatoGrosso = info.uf === "MT";
 
   return itensBaseCustomizados.map((base) => {
     const totalRefSinapi = base.precoReferenciaSinapiCentavos * base.quantidade;
     const pesoTotalItem = (base.pesoKgPorUnidade || 10) * base.quantidade;
+    const descLower = base.descricao.toLowerCase();
+    const catLower = base.categoria.toLowerCase();
 
     const propostas: PropostaVisual[] = [];
 
-    // 1. Proposta Fabricante Direto (Votorantim, Gerdau, Amanco, Suvinil, Prysmian)
-    let fabNome = "Votorantim Cimentos (Loja Toda Obra / Venda Direta Fábrica)";
-    let fabCod = "VOTORANTIM_TODA_OBRA";
-    let fabMarca = "Votoran Todas as Obras";
-    let fabFator = 0.88;
-    let fabUf = "MT"; // Fábrica Nobres-MT
-    let distFab = eMatoGrosso ? Math.abs(distTangara - 180) : distSp;
+    // Helper para gerar proposta consistente
+    const criarProposta = (p: {
+      localId: string;
+      localCodigo: string;
+      localNome: string;
+      localCategoria: string;
+      ufOrigem: string;
+      cidadeOrigem: string;
+      abrangencia: string;
+      marcaCotada: string;
+      modeloSolicitado: string;
+      fatorPreco: number;
+      distanciaKm: number;
+      freteCustomizadoCentavos?: number;
+      difalIsento?: boolean;
+      slaDias: number;
+      tipoFrete: "CIF" | "FOB";
+      condicaoPagamento: string;
+      observacoes: string;
+      veiculo?: string;
+    }): PropostaVisual => {
+      const precoUnit = Math.round(base.precoReferenciaSinapiCentavos * p.fatorPreco);
+      const precoTot = precoUnit * base.quantidade;
 
-    if (base.codigo === "SINAPI-0032" || base.categoria.toLowerCase().includes("aço")) {
-      fabNome = "Gerdau Comercial de Aços (Venda Direta Construtora)";
-      fabCod = "GERDAU_DIRETO";
-      fabMarca = "Gerdau CA-50";
-      fabFator = 0.87;
-      fabUf = "SP";
-      distFab = distSp;
-    } else if (base.codigo === "SINAPI-9850" || base.categoria.toLowerCase().includes("hidráulica")) {
-      fabNome = "Amanco Wavin Tubos e Conexões Direto";
-      fabCod = "AMANCO_WAVIN_DIRETO";
-      fabMarca = "Amanco Wavin";
-      fabFator = 0.86;
-      fabUf = "SP";
-      distFab = distSp;
-    } else if (base.codigo === "SINAPI-0912" || base.categoria.toLowerCase().includes("elétrica")) {
-      fabNome = "Sil Fios e Cabos (Venda Direta Fábrica)";
-      fabCod = "SIL_CABOS_DIRETO";
-      fabMarca = "Sil Fios e Cabos";
-      fabFator = 0.86;
-      fabUf = "SP";
-      distFab = distSp;
-    } else if (base.codigo === "SINAPI-8820" || base.categoria.toLowerCase().includes("tinta")) {
-      fabNome = "Suvinil / BASF Tintas Venda Direta Construtoras";
-      fabCod = "SUVINIL_BASF_DIRETO";
-      fabMarca = "Suvinil Fosco Completo";
-      fabFator = 0.87;
-      fabUf = "SP";
-      distFab = distSp;
+      // Regra Tributária DIFAL SEFAZ-MT:
+      // Se a obra for em MT e a origem NÃO for MT => Incide DIFAL de 10% (17% interno MT - 7% interestadual)
+      const eInterestadual = eMatoGrosso && p.ufOrigem !== "MT" && !p.difalIsento;
+      const difalAliquota = eInterestadual ? 10 : 0;
+      const difalValor = eInterestadual ? Math.round(precoTot * 0.1) : 0;
+
+      // Frete Rodoviário ANTT proporcional a km e peso
+      let frete = 0;
+      if (p.freteCustomizadoCentavos !== undefined) {
+        frete = p.freteCustomizadoCentavos;
+      } else if (p.tipoFrete === "FOB") {
+        if (p.ufOrigem === "MT") {
+          frete = p.distanciaKm <= 40 ? 0 : Math.round(p.distanciaKm * 0.12 * Math.max(15, pesoTotalItem / 25));
+        } else {
+          frete = Math.round(p.distanciaKm * 0.16 * Math.max(25, pesoTotalItem / 15));
+        }
+      } else {
+        // CIF: frete embutido se na mesma cidade/polo, ou taxa logística se distante
+        if (p.ufOrigem === "MT") {
+          frete = p.distanciaKm <= 80 ? 0 : Math.round(p.distanciaKm * 0.08 * Math.max(10, pesoTotalItem / 30));
+        } else {
+          // CIF Interestadual para insumos pesados tem rateio logístico
+          frete = pesoTotalItem > 1000 ? Math.round(p.distanciaKm * 0.1 * (pesoTotalItem / 100)) : 0;
+        }
+      }
+
+      const custoTotal = precoTot + frete + difalValor;
+      const difSinapi = Math.round(((custoTotal - totalRefSinapi) / (totalRefSinapi || 1)) * 1000) / 10;
+
+      // Créditos Reforma Tributária RTC (Art. 295 LC 214/2025: CBS 0,9% + IBS 0,1% = 1%)
+      const credCbs = Math.round(precoTot * 0.009);
+      const credIbs = Math.round(precoTot * 0.001);
+      const credTot = credCbs + credIbs;
+
+      // Score Guimarães Construtora (0 a 100)
+      const penalidadeDifal = difalValor > 0 ? 4 : 0;
+      const score = Math.min(100, Math.max(60, Math.round(96 - difSinapi * 0.5 - p.slaDias * 2 - penalidadeDifal)));
+
+      return {
+        localId: p.localId,
+        localCodigo: p.localCodigo,
+        localNome: p.localNome,
+        localCategoria: p.localCategoria,
+        ufOrigem: p.ufOrigem,
+        cidadeOrigem: p.cidadeOrigem,
+        abrangencia: p.abrangencia,
+        distanciaKmAteCanteiro: p.distanciaKm,
+        tipoVeiculoSugerido: p.veiculo || info.veiculoRecomendadoAcesso,
+        conformidadePbqph: "PBQP-H Nível A · Homologado ABNT",
+        modeloSolicitado: p.modeloSolicitado,
+        precoUnitarioLiquidoCentavos: precoUnit,
+        precoTotalCentavos: precoTot,
+        freteTotalCentavos: frete,
+        custoTotalEntregueCentavos: custoTotal,
+        difalAliquotaPct: difalAliquota,
+        difalValorCentavos: difalValor,
+        slaDiasEntrega: p.slaDias,
+        tipoFrete: p.tipoFrete,
+        condicaoPagamento: p.condicaoPagamento,
+        statusDisponibilidade: "em_estoque",
+        marcaCotada: p.marcaCotada,
+        scoreGuimaraes: score,
+        diferencaSinapiPct: difSinapi,
+        observacoes: p.observacoes,
+        creditoCbsCentavos: credCbs,
+        creditoIbsCentavos: credIbs,
+        creditoTotalRtcCentavos: credTot,
+        custoLiquidoAposCreditosCentavos: custoTotal - credTot,
+      };
+    };
+
+    // Distância da fábrica de cimento Votorantim em Nobres-MT
+    const distNobres = eMatoGrosso ? Math.max(20, Math.abs(distCuiaba - 120)) : distSp;
+
+    // ─────────────────────────────────────────────────────────────────────────────
+    // RAMIFICAÇÃO POR FAMÍLIA DE MATERIAL: BUSCA EM 5 LOCAIS HOMOLOGADOS
+    // ─────────────────────────────────────────────────────────────────────────────
+
+    if (base.codigo === "SINAPI-1111" || catLower.includes("cimento") || descLower.includes("cimento")) {
+      // 1. Votorantim Nobres-MT (Fabricante Direto Indústria)
+      propostas.push(
+        criarProposta({
+          localId: "fab-votorantim-nobres",
+          localCodigo: "VOTORANTIM_TODA_OBRA",
+          localNome: "Votorantim Cimentos (Loja Toda Obra / Fábrica Nobres-MT)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "MT",
+          cidadeOrigem: "Nobres - MT",
+          abrangencia: "Centro-Oeste / MT",
+          marcaCotada: "Votoran Todas as Obras",
+          modeloSolicitado: "CP II-Z-32 (Saco 50kg) - NBR 16697",
+          fatorPreco: 0.88,
+          distanciaKm: distNobres,
+          slaDias: distNobres <= 180 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: `Faturamento direto da fábrica de Nobres/MT para ${info.cidade}/${info.uf}. Sem barreira fiscal SEFAZ-MT (DIFAL = 0%).`,
+          veiculo: "Carreta Graneleira / Truck Bitrem",
+        }),
+      );
+
+      // 2. Ciplan / Itaú Cimentos (Canal Indústria Centro-Oeste)
+      propostas.push(
+        criarProposta({
+          localId: "fab-ciplan-itau",
+          localCodigo: "CIPLAN_ITAU_DIRETO",
+          localNome: "Ciplan Cimentos (Venda Direta Indústria)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "GO",
+          cidadeOrigem: "Sobradinho / Polo Centro-Oeste",
+          abrangencia: "Centro-Oeste / MT",
+          marcaCotada: "Ciplan Itaú",
+          modeloSolicitado: "CP II-E-32 (Saco 50kg)",
+          fatorPreco: 0.89,
+          distanciaKm: Math.max(600, distCuiaba + 700),
+          slaDias: 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 30 dias Carteira Construtora",
+          observacoes: "Cimento com escória de alto forno e certificação PBQP-H A.",
+        }),
+      );
+
+      // 3. Todimo Materiais de Construção (Rede Regional MT)
+      propostas.push(
+        criarProposta({
+          localId: "reg-todimo-mt",
+          localCodigo: "TODIMO_MATERIAIS_MT",
+          localNome: "Todimo Materiais de Construção (Rede MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra / Cuiabá / Polo MT",
+          abrangencia: "Polo MT & Regional",
+          marcaCotada: "Votoran / Itaú",
+          modeloSolicitado: "CP II-F-32 (Saco 50kg)",
+          fatorPreco: 0.94,
+          distanciaKm: distTangara <= 30 ? 5 : distTangara,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira Construtora MT",
+          observacoes: `Estoque regional em MT com entrega rápida imediata no canteiro de ${info.cidade}.`,
+        }),
+      );
+
+      // 4. Castelo Materiais Tangará / Polo MT (Distribuidor Local MT)
+      propostas.push(
+        criarProposta({
+          localId: "reg-castelo-tangara",
+          localCodigo: "CASTELO_MATERIAIS_TANGARA",
+          localNome: "Castelo Materiais & Distribuidora Tangará (Polo MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra - MT",
+          abrangencia: "Polo Tangará da Serra & Parecis",
+          marcaCotada: "Ciplan / Votoran",
+          modeloSolicitado: "CP II-Z-32 (Saco 50kg)",
+          fatorPreco: 0.92,
+          distanciaKm: distTangara,
+          slaDias: distTangara <= 40 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Boleto Faturado PJ 21 dias",
+          observacoes: "Distribuidor com frota própria para descarregamento no canteiro.",
+        }),
+      );
+
+      // 5. Mercado Livre Oficial (Envio FULL Construção)
+      propostas.push(
+        criarProposta({
+          localId: "mkt-mercadolivre-full",
+          localCodigo: "MERCADO_LIVRE_PRO",
+          localNome: "Mercado Livre Oficial (Envio FULL Agro/Construção)",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "Cajamar - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Votoran Todas as Obras",
+          modeloSolicitado: "CP II-Z-32 (Saco 50kg)",
+          fatorPreco: 0.97,
+          distanciaKm: distSp,
+          freteCustomizadoCentavos: 18000,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Mercado Pago PJ / Faturado 30 dias",
+          observacoes: "Envio FULL com rastreio rodoviário e retenção SEFAZ-MT calculada.",
+        }),
+      );
+    } else if (
+      base.codigo === "SINAPI-0032" ||
+      catLower.includes("aço") ||
+      descLower.includes("aço") ||
+      descLower.includes("ferro")
+    ) {
+      // 1. Gerdau Comercial de Aços (Venda Direta Construtora)
+      propostas.push(
+        criarProposta({
+          localId: "fab-gerdau-direto",
+          localCodigo: "GERDAU_DIRETO",
+          localNome: "Gerdau Comercial de Aços (Venda Direta Construtora)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "MT",
+          cidadeOrigem: "Filial Cuiabá - MT (Matriz SP)",
+          abrangencia: "Nacional / Centro-Oeste",
+          marcaCotada: "Gerdau CA-50",
+          modeloSolicitado: "Nervurado 10.0mm Barra 12m (NBR 7480)",
+          fatorPreco: 0.87,
+          distanciaKm: distCuiaba <= 30 ? 10 : distCuiaba,
+          slaDias: 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Indústria 30 dias",
+          observacoes: `Fornecimento siderúrgico certificado faturado pela filial MT para entrega em ${info.cidade}.`,
+        }),
+      );
+
+      // 2. ArcelorMittal Aços Brasil (Canal Construtoras)
+      propostas.push(
+        criarProposta({
+          localId: "fab-arcelormittal-direto",
+          localCodigo: "ARCELORMITTAL_DIRETO",
+          localNome: "ArcelorMittal Aços Brasil (Canal Construtoras)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "MT",
+          cidadeOrigem: "CD Cuiabá - MT (Matriz MG)",
+          abrangencia: "Nacional / Centro-Oeste",
+          marcaCotada: "ArcelorMittal CA-50",
+          modeloSolicitado: "Nervurado 10.0mm Barra 12m (NBR 7480)",
+          fatorPreco: 0.88,
+          distanciaKm: distCuiaba <= 30 ? 10 : distCuiaba,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Corporativo 28 dias",
+          observacoes: "Aço certificado ABNT PBQP-H com laudo de ensaio mecânico incluso.",
+        }),
+      );
+
+      // 3. Aço Tangará / Distribuidora de Ferro & Aço MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-aco-tangara",
+          localCodigo: "ACO_TANGARA_MT",
+          localNome: "Aço Tangará / Distribuidora de Ferro & Aço MT",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra - MT",
+          abrangencia: "Polo Tangará da Serra & MT",
+          marcaCotada: "Gerdau CA-50",
+          modeloSolicitado: "Nervurado 10.0mm Barra 12m",
+          fatorPreco: 0.9,
+          distanciaKm: distTangara,
+          slaDias: distTangara <= 40 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira MT",
+          observacoes: `Estoque local em Tangará da Serra com corte e dobra e entrega imediata no canteiro.`,
+        }),
+      );
+
+      // 4. AgroFerragens Parecis MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-agroferragens-parecis",
+          localCodigo: "AGROFERRAGENS_PARECIS_MT",
+          localNome: "AgroFerragens Parecis MT (Distribuidora de Ferro)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Campo Novo do Parecis - MT",
+          abrangencia: "Chapada dos Parecis & Norte MT",
+          marcaCotada: "Sinobras / Simec CA-50",
+          modeloSolicitado: "Nervurado 10.0mm Barra 12m",
+          fatorPreco: 0.91,
+          distanciaKm: Math.max(30, Math.abs(distTangara - 150)),
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 21 dias Safra/Obra",
+          observacoes: "Vergalhões nervurados certificados com entrega rápida regional.",
+        }),
+      );
+
+      // 5. Mercado Livre Pro Agro & Construção
+      propostas.push(
+        criarProposta({
+          localId: "mkt-mercadolivre-aco",
+          localCodigo: "MERCADO_LIVRE_PRO",
+          localNome: "Mercado Livre Pro Agro & Construção",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "Barueri / CD Cajamar - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Gerdau CA-50",
+          modeloSolicitado: "Nervurado 10.0mm Barra 12m",
+          fatorPreco: 0.96,
+          distanciaKm: distSp,
+          tipoFrete: "CIF",
+          slaDias: 3,
+          condicaoPagamento: "Mercado Pago PJ / Faturado 30 dias",
+          observacoes: "Envio rodoviário pesado com Nota Fiscal e recolhimento de DIFAL SEFAZ-MT.",
+        }),
+      );
+    } else if (
+      base.codigo === "SINAPI-9850" ||
+      catLower.includes("hidráulica") ||
+      descLower.includes("pvc") ||
+      descLower.includes("tubo")
+    ) {
+      // 1. Tigre Tubos e Conexões (Venda Direta Engenharia)
+      propostas.push(
+        criarProposta({
+          localId: "fab-tigre-direto",
+          localCodigo: "TIGRE_TUBOS_DIRETO",
+          localNome: "Tigre Tubos e Conexões (Venda Direta Engenharia)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "CD Rio Claro - SP (Matriz SC)",
+          abrangencia: "Nacional",
+          marcaCotada: "Tigre Predial",
+          modeloSolicitado: "PVC Soldável Água Fria 25mm Barra 6m (NBR 5648)",
+          fatorPreco: 0.86,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: "Tubo PVC soldável classe 15 normatizado com garantia de fábrica.",
+        }),
+      );
+
+      // 2. Amanco Wavin Tubos e Conexões Direto
+      propostas.push(
+        criarProposta({
+          localId: "fab-amanco-direto",
+          localCodigo: "AMANCO_WAVIN_DIRETO",
+          localNome: "Amanco Wavin Tubos e Conexões Direto",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "Sumaré - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Amanco Wavin",
+          modeloSolicitado: "PVC Soldável Água Fria 25mm Barra 6m (NBR 5648)",
+          fatorPreco: 0.86,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: "Linha predial reforçada com certificação PBQP-H A.",
+        }),
+      );
+
+      // 3. Todimo Materiais de Construção (Rede MT)
+      propostas.push(
+        criarProposta({
+          localId: "reg-todimo-hidro",
+          localCodigo: "TODIMO_MATERIAIS_MT",
+          localNome: "Todimo Materiais de Construção (Rede MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra / Polo MT",
+          abrangencia: "Polo MT & Regional",
+          marcaCotada: "Tigre / Amanco",
+          modeloSolicitado: "PVC Soldável 25mm Barra 6m",
+          fatorPreco: 0.94,
+          distanciaKm: distTangara <= 30 ? 5 : distTangara,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira Construtora MT",
+          observacoes: `Estoque imediato em MT sem barreira tributária e sem risco de desabastecimento em ${info.cidade}.`,
+        }),
+      );
+
+      // 4. Beira Rio Materiais MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-beira-rio-mt",
+          localCodigo: "BEIRA_RIO_MATERIAIS_MT",
+          localNome: "Beira Rio Materiais MT (Distribuição Estadual)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Cuiabá & Várzea Grande - MT",
+          abrangencia: "Rede Mato Grosso",
+          marcaCotada: "Krona Tubos e Conexões",
+          modeloSolicitado: "PVC Soldável 25mm Barra 6m",
+          fatorPreco: 0.89,
+          distanciaKm: distCuiaba <= 30 ? 10 : distCuiaba,
+          slaDias: distCuiaba <= 40 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias",
+          observacoes: "Distribuidor com atacado hidráulico homologado ABNT.",
+        }),
+      );
+
+      // 5. C&C Casa e Construção Empresas / Mercado Livre
+      propostas.push(
+        criarProposta({
+          localId: "mkt-cc-tubos",
+          localCodigo: "CC_EMPRESAS_B2B",
+          localNome: "C&C Casa e Construção Empresas / B2B",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "São Paulo - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Tigre PVC",
+          modeloSolicitado: "PVC Soldável 25mm Barra 6m",
+          fatorPreco: 0.96,
+          distanciaKm: distSp,
+          tipoFrete: "CIF",
+          slaDias: 4,
+          condicaoPagamento: "Faturamento PJ 30 dias",
+          observacoes: "Envio fracionado para canteiro com retenção DIFAL inclusa.",
+        }),
+      );
+    } else if (
+      base.codigo === "SINAPI-0912" ||
+      catLower.includes("elétrica") ||
+      descLower.includes("cabo") ||
+      descLower.includes("fio")
+    ) {
+      // 1. Prysmian Group Brasil (Superastic Flex)
+      propostas.push(
+        criarProposta({
+          localId: "fab-prysmian-direto",
+          localCodigo: "PRYSMIAN_GROUP_DIRETO",
+          localNome: "Prysmian Group Brasil (Superastic Flex Direto)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "Sorocaba / Santo André - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Prysmian Superastic",
+          modeloSolicitado: "Flexível 2,5mm² 750V Antichama (Rolo 100m) - NBR NM 247-3",
+          fatorPreco: 0.85,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Indústria 30 dias",
+          observacoes: "Cobre 100% puro com selo Qualifio e certificação Inmetro.",
+        }),
+      );
+
+      // 2. Sil Fios e Cabos (Venda Direta Fábrica)
+      propostas.push(
+        criarProposta({
+          localId: "fab-sil-direto",
+          localCodigo: "SIL_CABOS_DIRETO",
+          localNome: "Sil Fios e Cabos (Venda Direta Fábrica)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "Guarulhos - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Sil Fios e Cabos",
+          modeloSolicitado: "Flexível Antichama 750V 2,5mm² (Rolo 100m)",
+          fatorPreco: 0.86,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: "Líder em condutores elétricos residenciais e comerciais com selo Qualifio.",
+        }),
+      );
+
+      // 3. Eletro Oeste Tangará / Distribuidora Elétrica MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-eletro-oeste-tangara",
+          localCodigo: "ELETRO_OESTE_TANGARA_MT",
+          localNome: "Eletro Oeste Tangará / Distribuidora Elétrica MT",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra - MT",
+          abrangencia: "Polo Tangará da Serra & MT",
+          marcaCotada: "Cobrecom",
+          modeloSolicitado: "Flexível Antichama 750V 2,5mm² (Rolo 100m)",
+          fatorPreco: 0.92,
+          distanciaKm: distTangara,
+          slaDias: distTangara <= 40 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira MT",
+          observacoes: `Estoque pronta entrega em Tangará da Serra sem barreira fiscal em MT.`,
+        }),
+      );
+
+      // 4. Todimo Materiais MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-todimo-eletrica",
+          localCodigo: "TODIMO_MATERIAIS_MT",
+          localNome: "Todimo Materiais de Construção (Rede MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Polo Regional MT",
+          abrangencia: "Rede MT",
+          marcaCotada: "Sil / Prysmian / Corfio",
+          modeloSolicitado: "Flexível 2,5mm² 750V (Rolo 100m)",
+          fatorPreco: 0.94,
+          distanciaKm: distTangara <= 30 ? 5 : distTangara,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias",
+          observacoes: "Estoque regional em MT para entrega expressa em canteiro.",
+        }),
+      );
+
+      // 5. Amazon Business Brasil (PJ Corporativo)
+      propostas.push(
+        criarProposta({
+          localId: "mkt-amazon-eletrica",
+          localCodigo: "AMAZON_BUSINESS_BR",
+          localNome: "Amazon Business Brasil (PJ Corporativo)",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "Cajamar - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Cobrecom / Sil",
+          modeloSolicitado: "Antichama 750V 2,5mm² (Rolo 100m)",
+          fatorPreco: 0.95,
+          distanciaKm: distSp,
+          tipoFrete: "CIF",
+          slaDias: 3,
+          condicaoPagamento: "Faturamento Corporativo 30 dias",
+          observacoes: "Emissão de NF-e corporativa PJ com frete expresso.",
+        }),
+      );
+    } else if (
+      base.codigo === "SINAPI-8820" ||
+      catLower.includes("tinta") ||
+      descLower.includes("tinta") ||
+      descLower.includes("pintura")
+    ) {
+      // 1. Suvinil / BASF Tintas Venda Direta Construtoras
+      propostas.push(
+        criarProposta({
+          localId: "fab-suvinil-direto",
+          localCodigo: "SUVINIL_BASF_DIRETO",
+          localNome: "Suvinil / BASF Tintas Venda Direta Construtoras",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "São Bernardo do Campo - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Suvinil Fosco Completo",
+          modeloSolicitado: "Acrílica Premium 18L Branco Neve (NBR 15079)",
+          fatorPreco: 0.85,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: "Tinta acrílica lavável premium direto da fábrica com selo Abrafati e PBQP-H A.",
+        }),
+      );
+
+      // 2. Tintas Coral (AkzoNobel Brasil Direto)
+      propostas.push(
+        criarProposta({
+          localId: "fab-coral-direto",
+          localCodigo: "CORAL_AKZONOBEL_DIRETO",
+          localNome: "Tintas Coral (AkzoNobel Brasil Direto)",
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "Mauá - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Coral Rende Muito",
+          modeloSolicitado: "Acrílica Fosca Lavável 18L Branco Neve (NBR 15079)",
+          fatorPreco: 0.86,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: "Máximo rendimento e cobertura com garantia estendida para fachadas e interiores.",
+        }),
+      );
+
+      // 3. Casa das Tintas & Tintometria Tangará MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-tintas-tangara",
+          localCodigo: "TINTAS_TANGARA_MT",
+          localNome: "Casa das Tintas & Tintometria Tangará MT",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Tangará da Serra - MT",
+          abrangencia: "Polo Tangará da Serra & MT",
+          marcaCotada: "Suvinil / Coral Tintometria",
+          modeloSolicitado: "Acrílica Fosca Lavável 18L",
+          fatorPreco: 0.92,
+          distanciaKm: distTangara,
+          slaDias: distTangara <= 40 ? 1 : 2,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira Tangará",
+          observacoes: `Tintometria computadorizada local em Tangará da Serra com pronta entrega no canteiro.`,
+        }),
+      );
+
+      // 4. Todimo Tintas MT
+      propostas.push(
+        criarProposta({
+          localId: "reg-todimo-tintas",
+          localCodigo: "TODIMO_MATERIAIS_MT",
+          localNome: "Todimo Tintas & Acabamentos (Rede MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Polo Regional MT",
+          abrangencia: "Rede MT",
+          marcaCotada: "Sherwin-Williams Metalatex / Suvinil",
+          modeloSolicitado: "Acrílica Premium 18L",
+          fatorPreco: 0.94,
+          distanciaKm: distTangara <= 30 ? 5 : distTangara,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias",
+          observacoes: "Linha completa de tintas e complementos acrílicos em MT.",
+        }),
+      );
+
+      // 5. Leroy Merlin Marketplace & B2B Pro
+      propostas.push(
+        criarProposta({
+          localId: "mkt-leroy-tintas",
+          localCodigo: "LEROY_MERLIN_PRO",
+          localNome: "Leroy Merlin Marketplace & B2B Pro",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "São Paulo - SP",
+          abrangencia: "Nacional",
+          marcaCotada: "Suvinil Clássica Fosca",
+          modeloSolicitado: "Acrílica Premium 18L Branco Neve",
+          fatorPreco: 0.96,
+          distanciaKm: distSp,
+          tipoFrete: "CIF",
+          slaDias: 4,
+          condicaoPagamento: "Faturado B2B 28 dias",
+          observacoes: "Canal corporativo Saint-Gobain/Leroy com retenção fiscal calculada.",
+        }),
+      );
+    } else {
+      // ─────────────────────────────────────────────────────────────────────────
+      // GERADOR UNIVERSAL PARA QUALQUER OUTRO INSUMO AVULSO OU DO CATÁLOGO:
+      // GERA EXATAMENTE 4 A 5 LOCAIS HOMOLOGADOS (FABRICANTE, REDES MT E MKT)
+      // ─────────────────────────────────────────────────────────────────────────
+      const nomeMarcaBase =
+        base.marcaSolicitada || base.descricao.split("(")[1]?.replace(")", "") || "1ª Linha Homologada";
+      const modeloBase = base.modeloSolicitado || `${base.descricao.slice(0, 35)} (${base.unidade})`;
+
+      // 1. Fabricante Direto do segmento
+      propostas.push(
+        criarProposta({
+          localId: `fab-direto-${base.itemId}`,
+          localCodigo: "FABRICANTE_DIRETO_SEGMENTO",
+          localNome: `Fabricante Direto Homologado (${base.categoria})`,
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "São Paulo / CDs Indústria",
+          abrangencia: "Nacional",
+          marcaCotada: nomeMarcaBase,
+          modeloSolicitado: modeloBase,
+          fatorPreco: 0.86,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento Direto Indústria 28 dias",
+          observacoes: `Faturamento corporativo direto da indústria homologada PBQP-H para entrega em ${info.cidade}/${info.uf}.`,
+        }),
+      );
+
+      // 2. Fabricante Alternativo PBQP-H
+      propostas.push(
+        criarProposta({
+          localId: `fab-alt-${base.itemId}`,
+          localCodigo: "FABRICANTE_ALTERNATIVO_PBQPH",
+          localNome: `Indústria Especializada Equivalente PBQP-H`,
+          localCategoria: "fabricante_direto",
+          ufOrigem: "SP",
+          cidadeOrigem: "Polo Industrial Sudeste",
+          abrangencia: "Nacional",
+          marcaCotada: `${nomeMarcaBase} (Equivalente Técnico)`,
+          modeloSolicitado: modeloBase,
+          fatorPreco: 0.88,
+          distanciaKm: distSp,
+          slaDias: 3,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 30 dias",
+          observacoes: "Especificação técnica equivalente aprovada pela Engenharia Guimarães.",
+        }),
+      );
+
+      // 3. Todimo Materiais MT (Rede Estadual MT)
+      propostas.push(
+        criarProposta({
+          localId: `reg-todimo-${base.itemId}`,
+          localCodigo: "TODIMO_MATERIAIS_MT",
+          localNome: "Todimo Materiais de Construção (Rede MT)",
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: "Polo Regional MT",
+          abrangencia: "Rede Mato Grosso",
+          marcaCotada: nomeMarcaBase,
+          modeloSolicitado: modeloBase,
+          fatorPreco: 0.93,
+          distanciaKm: distTangara <= 30 ? 5 : distTangara,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 28 dias Carteira Construtora MT",
+          observacoes: `Estoque regional em MT com entrega rápida e sem barreira de posto fiscal em ${info.cidade}.`,
+        }),
+      );
+
+      // 4. Distribuidor do Polo da Cidade da Obra
+      propostas.push(
+        criarProposta({
+          localId: `reg-polo-${base.itemId}`,
+          localCodigo: "DISTRIBUIDOR_POLO_OBRA_MT",
+          localNome: `Distribuidora Polo ${info.cidade} / MT`,
+          localCategoria: "regional_mt",
+          ufOrigem: "MT",
+          cidadeOrigem: `${info.cidade} - MT`,
+          abrangencia: `Polo Regional ${info.cidade}`,
+          marcaCotada: nomeMarcaBase,
+          modeloSolicitado: modeloBase,
+          fatorPreco: 0.91,
+          distanciaKm: 0,
+          slaDias: 1,
+          tipoFrete: "CIF",
+          condicaoPagamento: "Faturamento 21 dias PJ",
+          observacoes: `Fornecedor local sediado no polo de ${info.cidade} com pronta entrega no canteiro.`,
+        }),
+      );
+
+      // 5. Mercado Livre Oficial B2B
+      propostas.push(
+        criarProposta({
+          localId: `mkt-meli-${base.itemId}`,
+          localCodigo: "MERCADO_LIVRE_PRO",
+          localNome: "Mercado Livre Oficial (Envio FULL / Agro)",
+          localCategoria: "marketplace",
+          ufOrigem: "SP",
+          cidadeOrigem: "CD Cajamar - SP",
+          abrangencia: "Nacional",
+          marcaCotada: nomeMarcaBase,
+          modeloSolicitado: modeloBase,
+          fatorPreco: 0.96,
+          distanciaKm: distSp,
+          tipoFrete: "CIF",
+          slaDias: 3,
+          condicaoPagamento: "Mercado Pago PJ / Faturado 30 dias",
+          observacoes: "Envio FULL com rastreamento eletrônico e nota fiscal corporativa.",
+        }),
+      );
     }
-
-    const precoUnitFab = Math.round(base.precoReferenciaSinapiCentavos * fabFator);
-    const precoTotFab = precoUnitFab * base.quantidade;
-    const difalFab = fabUf !== "MT" && eMatoGrosso ? Math.round(precoTotFab * 0.1) : 0;
-    const freteFab = fabUf === "MT" ? 0 : Math.round(distFab * 0.15 * Math.max(30, pesoTotalItem / 10));
-    const custoTotFab = precoTotFab + freteFab + difalFab;
-    const slaFab = fabUf === "MT" ? (distFab <= 150 ? 1 : 2) : distFab <= 1400 ? 3 : 4;
-    const difSinapiFab = Math.round(((custoTotFab - totalRefSinapi) / (totalRefSinapi || 1)) * 1000) / 10;
-
-    // Créditos da Reforma Tributária RTC (Art. 295 LC 214/2025: CBS 0,9% + IBS 0,1% = 1% teste)
-    const credCbsFab = Math.round(precoTotFab * 0.009);
-    const credIbsFab = Math.round(precoTotFab * 0.001);
-    const credTotFab = credCbsFab + credIbsFab;
-
-    propostas.push({
-      localId: `fab-${fabCod}`,
-      localCodigo: fabCod,
-      localNome: fabNome,
-      localCategoria: "fabricante_direto",
-      ufOrigem: fabUf,
-      abrangencia: fabUf === "MT" ? "Centro-Oeste / MT" : "Nacional",
-      precoUnitarioLiquidoCentavos: precoUnitFab,
-      precoTotalCentavos: precoTotFab,
-      freteTotalCentavos: freteFab,
-      custoTotalEntregueCentavos: custoTotFab,
-      difalAliquotaPct: difalFab > 0 ? 10 : 0,
-      difalValorCentavos: difalFab,
-      slaDiasEntrega: slaFab,
-      tipoFrete: "CIF",
-      condicaoPagamento: "Faturamento Direto Indústria 28 dias",
-      statusDisponibilidade: "em_estoque",
-      marcaCotada: fabMarca,
-      scoreGuimaraes: Math.min(100, Math.max(70, Math.round(98 - difSinapiFab * 0.5 - slaFab * 2))),
-      diferencaSinapiPct: difSinapiFab,
-      observacoes: `Fornecimento direto de fábrica para entrega em ${info.cidade}/${info.uf}.`,
-      creditoCbsCentavos: credCbsFab,
-      creditoIbsCentavos: credIbsFab,
-      creditoTotalRtcCentavos: credTotFab,
-      custoLiquidoAposCreditosCentavos: custoTotFab - credTotFab,
-    });
-
-    // 2. Proposta Rede Regional MT (Todimo, Aço Tangará, Tintas Tangará)
-    let regNome = "Todimo Materiais de Construção (Rede MT)";
-    let regCod = "TODIMO_MATERIAIS_MT";
-    let regMarca = "Votoran / Tigre / Prysmian";
-    let regFator = 0.94;
-    const distReg = distTangara <= 30 ? 10 : distTangara;
-
-    if (base.codigo === "SINAPI-0032" || base.categoria.toLowerCase().includes("aço")) {
-      regNome = "Aço Tangará / Distribuidora de Ferro & Aço MT";
-      regCod = "ACO_TANGARA_MT";
-      regMarca = "Gerdau / ArcelorMittal";
-      regFator = 0.9;
-    } else if (base.codigo === "SINAPI-8820" || base.categoria.toLowerCase().includes("tinta")) {
-      regNome = "Casa das Tintas & Tintometria Tangará";
-      regCod = "TINTAS_TANGARA_MT";
-      regMarca = "Suvinil / Coral";
-      regFator = 0.92;
-    }
-
-    const precoUnitReg = Math.round(base.precoReferenciaSinapiCentavos * regFator);
-    const precoTotReg = precoUnitReg * base.quantidade;
-    const freteReg = distReg <= 60 ? 0 : Math.round(distReg * 0.12 * Math.max(20, pesoTotalItem / 15));
-    const custoTotReg = precoTotReg + freteReg;
-    const slaReg = distReg <= 80 ? 1 : distReg <= 250 ? 2 : 3;
-    const difSinapiReg = Math.round(((custoTotReg - totalRefSinapi) / (totalRefSinapi || 1)) * 1000) / 10;
-    const credCbsReg = Math.round(precoTotReg * 0.009);
-    const credIbsReg = Math.round(precoTotReg * 0.001);
-    const credTotReg = credCbsReg + credIbsReg;
-
-    propostas.push({
-      localId: `reg-${regCod}`,
-      localCodigo: regCod,
-      localNome: regNome,
-      localCategoria: "regional_mt",
-      ufOrigem: "MT",
-      abrangencia: "Polo MT & Regional",
-      precoUnitarioLiquidoCentavos: precoUnitReg,
-      precoTotalCentavos: precoTotReg,
-      freteTotalCentavos: freteReg,
-      custoTotalEntregueCentavos: custoTotReg,
-      difalAliquotaPct: 0,
-      difalValorCentavos: 0,
-      slaDiasEntrega: slaReg,
-      tipoFrete: "CIF",
-      condicaoPagamento: "Faturamento 28 dias Carteira Construtora MT",
-      statusDisponibilidade: "em_estoque",
-      marcaCotada: regMarca,
-      scoreGuimaraes: Math.min(100, Math.max(70, Math.round(94 - difSinapiReg * 0.5 - slaReg * 2))),
-      diferencaSinapiPct: difSinapiReg,
-      observacoes: `Estoque regional em MT com entrega rápida de canteiro em ${slaReg} dia(s).`,
-      creditoCbsCentavos: credCbsReg,
-      creditoIbsCentavos: credIbsReg,
-      creditoTotalRtcCentavos: credTotReg,
-      custoLiquidoAposCreditosCentavos: custoTotReg - credTotReg,
-    });
-
-    // 3. Proposta Marketplace Nacional (Mercado Livre Pro / Envio FULL)
-    const mktFator = 0.97;
-    const precoUnitMkt = Math.round(base.precoReferenciaSinapiCentavos * mktFator);
-    const precoTotMkt = precoUnitMkt * base.quantidade;
-    const difalMkt = eMatoGrosso ? Math.round(precoTotMkt * 0.1) : 0;
-    const freteMkt = base.codigo === "SINAPI-1111" ? 18000 : 0;
-    const custoTotMkt = precoTotMkt + freteMkt + difalMkt;
-    const slaMkt = distSp <= 500 ? 2 : 3;
-    const difSinapiMkt = Math.round(((custoTotMkt - totalRefSinapi) / (totalRefSinapi || 1)) * 1000) / 10;
-    const credCbsMkt = Math.round(precoTotMkt * 0.009);
-    const credIbsMkt = Math.round(precoTotMkt * 0.001);
-    const credTotMkt = credCbsMkt + credIbsMkt;
-
-    propostas.push({
-      localId: "loc-mkt-mercadolivre",
-      localCodigo: "MERCADO_LIVRE_PRO",
-      localNome: "Mercado Livre Oficial (Envio FULL)",
-      localCategoria: "marketplace",
-      ufOrigem: "SP",
-      abrangencia: "Nacional",
-      precoUnitarioLiquidoCentavos: precoUnitMkt,
-      precoTotalCentavos: precoTotMkt,
-      freteTotalCentavos: freteMkt,
-      custoTotalEntregueCentavos: custoTotMkt,
-      difalAliquotaPct: difalMkt > 0 ? 10 : 0,
-      difalValorCentavos: difalMkt,
-      slaDiasEntrega: slaMkt,
-      tipoFrete: "CIF",
-      condicaoPagamento: "Mercado Pago PJ / Faturado 30 dias",
-      statusDisponibilidade: "em_estoque",
-      marcaCotada: base.descricao.split("(")[1]?.replace(")", "") || "1ª Linha",
-      scoreGuimaraes: Math.min(100, Math.max(60, Math.round(90 - difSinapiMkt * 0.5 - slaMkt * 2))),
-      diferencaSinapiPct: difSinapiMkt,
-      observacoes: "Envio FULL direto dos Centros de Distribuição com rastreio em tempo real.",
-      creditoCbsCentavos: credCbsMkt,
-      creditoIbsCentavos: credIbsMkt,
-      creditoTotalRtcCentavos: credTotMkt,
-      custoLiquidoAposCreditosCentavos: custoTotMkt - credTotMkt,
-    });
 
     // Ordenar propostas conforme a política selecionada
     if (politica === "menor_preco") {
@@ -1504,11 +2127,14 @@ export function recalcularCestaParaLocalidade(
     } else if (politica === "fabricante_direto") {
       propostas.sort(
         (a, b) =>
-          (b.localCategoria === "fabricante_direto" ? 1 : 0) - (a.localCategoria === "fabricante_direto" ? 1 : 0),
+          (b.localCategoria === "fabricante_direto" ? 1 : 0) - (a.localCategoria === "fabricante_direto" ? 1 : 0) ||
+          a.custoTotalEntregueCentavos - b.custoTotalEntregueCentavos,
       );
     } else if (politica === "regional_mt") {
       propostas.sort(
-        (a, b) => (b.localCategoria === "regional_mt" ? 1 : 0) - (a.localCategoria === "regional_mt" ? 1 : 0),
+        (a, b) =>
+          (b.localCategoria === "regional_mt" ? 1 : 0) - (a.localCategoria === "regional_mt" ? 1 : 0) ||
+          a.custoTotalEntregueCentavos - b.custoTotalEntregueCentavos,
       );
     } else {
       propostas.sort((a, b) => b.scoreGuimaraes - a.scoreGuimaraes);
@@ -1528,8 +2154,14 @@ export function recalcularCestaParaLocalidade(
       quantidade: base.quantidade,
       precoReferenciaSinapiCentavos: base.precoReferenciaSinapiCentavos,
       totalReferenciaSinapiCentavos: totalRefSinapi,
+      marcaSolicitada: base.marcaSolicitada || "1ª Linha Homologada PBQP-H",
+      modeloSolicitado: base.modeloSolicitado || `${base.descricao.slice(0, 40)}`,
+      normaTecnica: base.normaTecnica || "Norma ABNT Vigente",
+      locaisCotadosTotal: propostas.length,
       propostas,
-      melhorPrecoUnitario: propostas[0],
+      melhorPrecoUnitario: propostas
+        .slice()
+        .sort((a, b) => a.custoTotalEntregueCentavos - b.custoTotalEntregueCentavos)[0],
       melhorPrazoEntrega: propostas.find((p) => p.slaDiasEntrega === 1) || propostas[0],
       melhorScoreGeral: propostas[0],
       fabricanteDireto: propostas.find((p) => p.localCategoria === "fabricante_direto"),

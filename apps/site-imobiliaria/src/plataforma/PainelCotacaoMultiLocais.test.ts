@@ -87,7 +87,12 @@ describe("Painel de Cotação Multi-Locais Frontend", () => {
     expect(itensTangara.length).toBe(5);
 
     for (const item of itensTangara) {
-      expect(item.propostas.length).toBeGreaterThan(0);
+      // Sempre busca em 3 a 5 locais para cada item
+      expect(item.propostas.length).toBeGreaterThanOrEqual(3);
+      expect(item.propostas.length).toBeLessThanOrEqual(5);
+      expect(item.marcaSolicitada).toBeTruthy();
+      expect(item.modeloSolicitado).toBeTruthy();
+      expect(item.locaisCotadosTotal).toBeGreaterThanOrEqual(3);
       expect(item.totalReferenciaSinapiCentavos).toBeGreaterThan(0);
       expect(item.economiaMaximaCentavos).toBeGreaterThanOrEqual(0);
 

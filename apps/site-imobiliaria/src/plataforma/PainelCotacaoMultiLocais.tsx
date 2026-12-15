@@ -8,6 +8,7 @@ import {
   Clock,
   Compass,
   Copy,
+  Edit3,
   FileCheck,
   FileSpreadsheet,
   FileText,
@@ -90,12 +91,19 @@ export default function PainelCotacaoMultiLocais() {
   const [buscandoMateriais, setBuscandoMateriais] = useState(false);
   const [abaModalAdd, setAbaModalAdd] = useState<"catalogo" | "avulso">("catalogo");
 
+  // Modal de Visualização e Edição Detalhada do Insumo
+  const [modalEditarAberto, setModalEditarAberto] = useState(false);
+  const [itemEmEdicao, setItemEmEdicao] = useState<ItemCotacaoBase | null>(null);
+
   // Form de Insumo Avulso
   const [avulsoDescricao, setAvulsoDescricao] = useState("");
   const [avulsoCategoria, setAvulsoCategoria] = useState("Geral");
   const [avulsoUnidade, setAvulsoUnidade] = useState("UN");
   const [avulsoQuantidade, setAvulsoQuantidade] = useState<number>(10);
   const [avulsoPrecoSinapi, setAvulsoPrecoSinapi] = useState<number>(50.0);
+  const [avulsoMarcaSolicitada, setAvulsoMarcaSolicitada] = useState("Votoran / Gerdau / Amanco / PBQP-H");
+  const [avulsoModeloSolicitado, setAvulsoModeloSolicitado] = useState("Padrão Homologado ABNT");
+  const [avulsoNormaTecnica, setAvulsoNormaTecnica] = useState("ABNT NBR / PBQP-H Nível A");
 
   // Drawer e Modal de Emissão de Ordem de Compra (OC)
   const [drawerOcAberto, setDrawerOcAberto] = useState(false);
@@ -290,6 +298,47 @@ export default function PainelCotacaoMultiLocais() {
     setAbaAtiva("comparativo");
   };
 
+  // Abrir modal de visualização e edição detalhada do insumo
+  const abrirEdicaoItem = (item: ItemCotacaoVisual, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    const itemOriginal = itensCesta.find((i) => i.itemId === item.itemId) || {
+      itemId: item.itemId,
+      codigo: item.codigo,
+      descricao: item.descricao,
+      categoria: item.categoria,
+      unidade: item.unidade,
+      quantidade: item.quantidade,
+      precoReferenciaSinapiCentavos: item.precoReferenciaSinapiCentavos,
+      pesoKgPorUnidade: 10,
+      ncm: "2523.29.00",
+      marcaSolicitada: item.marcaSolicitada,
+      modeloSolicitado: item.modeloSolicitado,
+      normaTecnica: item.normaTecnica,
+    };
+    setItemEmEdicao({ ...itemOriginal });
+    setModalEditarAberto(true);
+  };
+
+  // Salvar alterações do insumo em edição e recalcular multi-locais instantaneamente
+  const salvarEdicaoItem = () => {
+    if (!itemEmEdicao) return;
+    setItensCesta((prev) => prev.map((it) => (it.itemId === itemEmEdicao.itemId ? { ...itemEmEdicao } : it)));
+    setModalEditarAberto(false);
+    setItemEmEdicao(null);
+  };
+
+  // Excluir insumo a partir do modal de edição
+  const excluirItemEmEdicao = () => {
+    if (!itemEmEdicao) return;
+    if (itensCesta.length <= 1) {
+      alert("A cesta de cotação deve conter pelo menos 1 item.");
+      return;
+    }
+    setItensCesta((prev) => prev.filter((it) => it.itemId !== itemEmEdicao.itemId));
+    setModalEditarAberto(false);
+    setItemEmEdicao(null);
+  };
+
   // Adicionar item à cesta a partir do catálogo oficial
   const adicionarItemCatalogo = (mat: any) => {
     const novo: ItemCotacaoBase = {
@@ -302,12 +351,15 @@ export default function PainelCotacaoMultiLocais() {
       precoReferenciaSinapiCentavos: mat.precoReferenciaCentavos || 5000,
       pesoKgPorUnidade: 10,
       ncm: mat.ncm || "2523.29.00",
+      marcaSolicitada: (Array.isArray(mat.marcasHomologadas) && mat.marcasHomologadas[0]) || "Homologada PBQP-H",
+      modeloSolicitado: "Padrão ABNT Homologado",
+      normaTecnica: "ABNT NBR / PBQP-H Nível A",
     };
     setItensCesta((prev) => [...prev, novo]);
     setDrawerAdicionarAberto(false);
   };
 
-  // Adicionar insumo avulso
+  // Adicionar insumo avulso com marcas e modelos especificados
   const adicionarItemAvulso = () => {
     if (!avulsoDescricao.trim()) return;
     const novo: ItemCotacaoBase = {
@@ -320,6 +372,9 @@ export default function PainelCotacaoMultiLocais() {
       precoReferenciaSinapiCentavos: Math.round(avulsoPrecoSinapi * 100),
       pesoKgPorUnidade: 10,
       ncm: "2523.29.00",
+      marcaSolicitada: avulsoMarcaSolicitada.trim() || "Homologada PBQP-H",
+      modeloSolicitado: avulsoModeloSolicitado.trim() || "Padrão ABNT",
+      normaTecnica: avulsoNormaTecnica.trim() || "ABNT NBR",
     };
     setItensCesta((prev) => [...prev, novo]);
     setAvulsoDescricao("");
@@ -1068,8 +1123,8 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                     className="pcm-item-summary"
                     style={{ background: expandido ? "var(--pcm-bg-alt)" : "var(--pcm-bg-surface)" }}
                   >
-                    <div style={{ flex: "1 1 340px" }}>
-                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <div style={{ flex: "1 1 360px" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, flexWrap: "wrap" }}>
                         <span
                           style={{
                             background: "var(--pcm-bg-alt)",
@@ -1095,11 +1150,67 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                         >
                           {item.categoria}
                         </span>
+                        <span
+                          style={{
+                            background: "var(--pcm-emerald-bg)",
+                            color: "var(--pcm-emerald)",
+                            border: "1px solid var(--pcm-emerald-border)",
+                            fontSize: 10,
+                            fontWeight: 700,
+                            padding: "1px 6px",
+                            borderRadius: 4,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 3,
+                          }}
+                        >
+                          <ShieldCheck size={11} /> PBQP-H Homologado
+                        </span>
+                        <span
+                          style={{
+                            background: "var(--pcm-bg-alt)",
+                            color: "var(--pcm-text-main)",
+                            border: "1px solid var(--pcm-border)",
+                            fontSize: 10,
+                            fontWeight: 800,
+                            padding: "1px 6px",
+                            borderRadius: 4,
+                          }}
+                        >
+                          🎯 {item.propostas.length} Locais Cotados
+                        </span>
                       </div>
+
                       <div style={{ fontSize: 15, fontWeight: 700, color: "var(--pcm-text-main)" }}>
                         {item.descricao}
                       </div>
-                      <div style={{ fontSize: 12, color: "var(--pcm-text-muted)", marginTop: 2 }}>
+
+                      <div
+                        style={{
+                          display: "flex",
+                          flexWrap: "wrap",
+                          alignItems: "center",
+                          gap: "4px 8px",
+                          marginTop: 4,
+                          fontSize: 11,
+                        }}
+                      >
+                        <span style={{ color: "var(--pcm-text-muted)" }}>
+                          Marca Solicitada:{" "}
+                          <strong style={{ color: "var(--pcm-primary)" }}>{item.marcaSolicitada || "PBQP-H"}</strong>
+                        </span>
+                        <span style={{ color: "var(--pcm-border)" }}>•</span>
+                        <span style={{ color: "var(--pcm-text-muted)" }}>
+                          Modelo:{" "}
+                          <strong style={{ color: "var(--pcm-text-body)" }}>{item.modeloSolicitado || "ABNT"}</strong>
+                        </span>
+                        <span style={{ color: "var(--pcm-border)" }}>•</span>
+                        <span style={{ color: "var(--pcm-text-muted)" }}>
+                          Norma: <strong style={{ color: "var(--pcm-text-body)" }}>{item.normaTecnica || "NBR"}</strong>
+                        </span>
+                      </div>
+
+                      <div style={{ fontSize: 12, color: "var(--pcm-text-muted)", marginTop: 4 }}>
                         Quantidade da Obra:{" "}
                         <input
                           type="number"
@@ -1172,6 +1283,16 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                         <button
                           type="button"
+                          onClick={(e) => abrirEdicaoItem(item, e)}
+                          className="pcm-btn-secondary"
+                          style={{ padding: "6px 12px", fontSize: 11 }}
+                          title="Visualizar, editar e personalizar este insumo"
+                        >
+                          <Edit3 size={13} /> Editar
+                        </button>
+
+                        <button
+                          type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             abrirEmissaoOc(item, propVencedora);
@@ -1205,7 +1326,7 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                     </div>
                   </div>
 
-                  {/* Detalhes e Comparativo das Propostas Expandidas */}
+                  {/* Detalhes e Comparativo das 3 a 5 Propostas Expandidas */}
                   {expandido && (
                     <div
                       style={{
@@ -1214,30 +1335,75 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                         borderTop: "1px solid var(--pcm-border)",
                       }}
                     >
+                      {/* Banner Informativo com a Especificação Homologada e Cidade da Obra */}
                       <div
                         style={{
-                          fontSize: 12,
-                          fontWeight: 700,
-                          color: "var(--pcm-text-muted)",
-                          textTransform: "uppercase",
-                          marginBottom: 10,
+                          background: "var(--pcm-bg-surface)",
+                          border: "1px solid var(--pcm-border)",
+                          borderRadius: "var(--pcm-radius-sm)",
+                          padding: "12px 16px",
+                          marginBottom: 12,
                           display: "flex",
+                          flexWrap: "wrap",
                           justifyContent: "space-between",
                           alignItems: "center",
+                          gap: 10,
                         }}
                       >
-                        <span>
-                          Cotações Disponíveis para Entrega em {cidadeDestino} - {ufDestino}:
-                        </span>
-                        <span>Crédito Fiscal RTC (Art. 295 LC 214/2025) incluso</span>
+                        <div>
+                          <div
+                            style={{
+                              fontSize: 13,
+                              fontWeight: 800,
+                              color: "var(--pcm-text-main)",
+                              display: "flex",
+                              alignItems: "center",
+                              gap: 6,
+                            }}
+                          >
+                            <Store size={15} color="var(--pcm-primary)" />
+                            Comparativo Multi-Locais ({item.propostas.length} Fornecedores Homologados) para entrega em{" "}
+                            {cidadeDestino} - {ufDestino}
+                          </div>
+                          <div style={{ fontSize: 11, color: "var(--pcm-text-muted)", marginTop: 2 }}>
+                            Insumo: <strong>{item.descricao}</strong> · Marca Solicitada:{" "}
+                            <strong style={{ color: "var(--pcm-primary)" }}>{item.marcaSolicitada}</strong> · Modelo:{" "}
+                            <strong>{item.modeloSolicitado}</strong> ({item.normaTecnica})
+                          </div>
+                        </div>
+                        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <button
+                            type="button"
+                            onClick={(e) => abrirEdicaoItem(item, e)}
+                            className="pcm-btn-secondary"
+                            style={{ padding: "4px 10px", fontSize: 11 }}
+                          >
+                            <Edit3 size={12} /> Editar Insumo
+                          </button>
+                          <span className="pcm-badge pcm-badge-success" style={{ fontSize: 10, padding: "2px 8px" }}>
+                            PBQP-H Nível A
+                          </span>
+                          <span className="pcm-badge pcm-badge-neutral" style={{ fontSize: 10, padding: "2px 8px" }}>
+                            Art. 295 LC 214/2025
+                          </span>
+                        </div>
                       </div>
 
+                      {/* Lista das 3 a 5 Propostas para o Item */}
                       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
                         {item.propostas.map((prop, idx) => (
                           <div key={prop.localId} className={`pcm-proposal-row ${idx === 0 ? "winner" : ""}`}>
-                            <div style={{ flex: "1 1 280px" }}>
-                              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                                {idx === 0 && (
+                            <div style={{ flex: "1 1 300px" }}>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                  gap: 8,
+                                  marginBottom: 4,
+                                  flexWrap: "wrap",
+                                }}
+                              >
+                                {idx === 0 ? (
                                   <span
                                     style={{
                                       background: "var(--pcm-emerald)",
@@ -1251,55 +1417,145 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                                   >
                                     Adjudicado 1º Lugar
                                   </span>
+                                ) : (
+                                  <span
+                                    style={{
+                                      background: "var(--pcm-bg-alt)",
+                                      color: "var(--pcm-text-muted)",
+                                      fontSize: 10,
+                                      fontWeight: 700,
+                                      padding: "2px 6px",
+                                      borderRadius: 4,
+                                      border: "1px solid var(--pcm-border)",
+                                    }}
+                                  >
+                                    {idx + 1}º Local Cotado
+                                  </span>
                                 )}
+
                                 <span
                                   style={{
-                                    background: "var(--pcm-bg-alt)",
-                                    color: "var(--pcm-text-body)",
-                                    fontSize: 11,
+                                    background:
+                                      prop.localCategoria === "fabricante_direto"
+                                        ? "var(--pcm-primary-light)"
+                                        : prop.localCategoria === "regional_mt"
+                                          ? "var(--pcm-emerald-bg)"
+                                          : "var(--pcm-bg-alt)",
+                                    color:
+                                      prop.localCategoria === "fabricante_direto"
+                                        ? "var(--pcm-primary)"
+                                        : prop.localCategoria === "regional_mt"
+                                          ? "var(--pcm-emerald)"
+                                          : "var(--pcm-text-main)",
+                                    fontSize: 10,
                                     fontWeight: 700,
-                                    padding: "2px 8px",
+                                    padding: "2px 6px",
                                     borderRadius: 4,
                                     border: "1px solid var(--pcm-border)",
                                   }}
                                 >
-                                  {prop.ufOrigem} · {prop.abrangencia}
+                                  {prop.localCategoria === "fabricante_direto"
+                                    ? "Fábrica Direta"
+                                    : prop.localCategoria === "distribuidor_polo"
+                                      ? `Distribuidor Polo ${cidadeDestino}`
+                                      : prop.localCategoria === "regional_mt"
+                                        ? "Rede Regional MT"
+                                        : "Marketplace Nacional"}
                                 </span>
+
                                 <span style={{ fontSize: 13, fontWeight: 700, color: "var(--pcm-text-main)" }}>
                                   {prop.localNome}
                                 </span>
                               </div>
-                              <div style={{ fontSize: 12, color: "var(--pcm-text-body)" }}>
-                                Marca: <strong>{prop.marcaCotada}</strong> · {prop.condicaoPagamento}
+
+                              <div
+                                style={{
+                                  fontSize: 12,
+                                  color: "var(--pcm-text-body)",
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  gap: "4px 8px",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span>
+                                  Marca Cotada:{" "}
+                                  <strong style={{ color: "var(--pcm-primary)" }}>{prop.marcaCotada}</strong>
+                                </span>
+                                <span style={{ color: "var(--pcm-border)" }}>•</span>
+                                <span style={{ color: "var(--pcm-text-muted)" }}>{prop.condicaoPagamento}</span>
                               </div>
+
+                              <div
+                                style={{
+                                  fontSize: 11,
+                                  color: "var(--pcm-text-muted)",
+                                  marginTop: 2,
+                                  display: "flex",
+                                  flexWrap: "wrap",
+                                  gap: "4px 8px",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span>
+                                  📍 Origem:{" "}
+                                  <strong>
+                                    {prop.cidadeOrigem || prop.abrangencia} - {prop.ufOrigem}
+                                  </strong>
+                                </span>
+                                <span style={{ color: "var(--pcm-border)" }}>•</span>
+                                <span>
+                                  🚚 Distância: <strong>{prop.distanciaKmAteCanteiro || 0} km</strong> até{" "}
+                                  {cidadeDestino} (~{Math.max(1, Math.round((prop.distanciaKmAteCanteiro || 10) / 60))}
+                                  h)
+                                </span>
+                              </div>
+
                               <div style={{ fontSize: 11, color: "var(--pcm-text-muted)", marginTop: 2 }}>
                                 {prop.observacoes}
                               </div>
                             </div>
 
-                            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: 14, flexWrap: "wrap" }}>
                               <div style={{ textAlign: "right" }}>
-                                <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>Unitário</div>
+                                <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>Insumo Líquido</div>
                                 <div style={{ fontSize: 13, fontWeight: 700, color: "var(--pcm-text-main)" }}>
-                                  {reais(prop.precoUnitarioLiquidoCentavos)}
+                                  {reais(prop.precoTotalCentavos)}
+                                </div>
+                                <div style={{ fontSize: 10, color: "var(--pcm-text-muted)" }}>
+                                  {reais(prop.precoUnitarioLiquidoCentavos)}/{item.unidade}
                                 </div>
                               </div>
 
                               <div style={{ textAlign: "right" }}>
-                                <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>Frete + DIFAL</div>
+                                <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>Frete Dedicado</div>
                                 <div
                                   style={{
                                     fontSize: 12,
                                     fontWeight: 600,
-                                    color:
-                                      prop.freteTotalCentavos > 0 || prop.difalValorCentavos > 0
-                                        ? "var(--pcm-amber)"
-                                        : "var(--pcm-emerald)",
+                                    color: prop.freteTotalCentavos > 0 ? "var(--pcm-text-main)" : "var(--pcm-emerald)",
                                   }}
                                 >
-                                  {prop.freteTotalCentavos === 0 && prop.difalValorCentavos === 0
-                                    ? "Grátis / R$ 0"
-                                    : `${reais(prop.freteTotalCentavos + prop.difalValorCentavos)}`}
+                                  {prop.freteTotalCentavos > 0 ? reais(prop.freteTotalCentavos) : "R$ 0 (CIF)"}
+                                </div>
+                                <div style={{ fontSize: 10, color: "var(--pcm-text-muted)" }}>{prop.tipoFrete}</div>
+                              </div>
+
+                              <div style={{ textAlign: "right" }}>
+                                <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>DIFAL SEFAZ-MT</div>
+                                <div
+                                  style={{
+                                    fontSize: 12,
+                                    fontWeight: 600,
+                                    color: prop.difalValorCentavos > 0 ? "var(--pcm-amber)" : "var(--pcm-emerald)",
+                                  }}
+                                >
+                                  {prop.difalValorCentavos > 0
+                                    ? `${reais(prop.difalValorCentavos)} (${prop.difalAliquotaPct}%)`
+                                    : "Isento (0% MT)"}
+                                </div>
+                                <div style={{ fontSize: 10, color: "var(--pcm-text-muted)" }}>
+                                  {prop.ufOrigem === "MT" ? "Origem Estadual" : "Interestadual"}
                                 </div>
                               </div>
 
@@ -1310,6 +1566,7 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                                 <div style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-primary)" }}>
                                   +{reais(prop.creditoTotalRtcCentavos || 0)}
                                 </div>
+                                <div style={{ fontSize: 10, color: "var(--pcm-text-muted)" }}>LC 214 Art. 295</div>
                               </div>
 
                               <div style={{ textAlign: "right" }}>
@@ -1337,7 +1594,7 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                                 </div>
                               </div>
 
-                              <div style={{ textAlign: "center", minWidth: 60 }}>
+                              <div style={{ textAlign: "center", minWidth: 55 }}>
                                 <div style={{ fontSize: 11, color: "var(--pcm-text-muted)" }}>Prazo</div>
                                 <div style={{ fontSize: 13, fontWeight: 700, color: "var(--pcm-text-main)" }}>
                                   {prop.slaDiasEntrega} d
@@ -1349,6 +1606,7 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                                 onClick={() => abrirEmissaoOc(item, prop)}
                                 className="pcm-btn-primary"
                                 style={{ padding: "6px 12px", fontSize: 11 }}
+                                title="Emitir Ordem de Compra individual deste fornecedor"
                               >
                                 Emitir OC
                               </button>
@@ -1360,7 +1618,7 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                   )}
                 </div>
               );
-            })}
+            })}{" "}
           </div>
         </div>
       )}
@@ -2319,6 +2577,70 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                     </div>
                   </div>
 
+                  <div>
+                    <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                      Marca Solicitada / Homologada PBQP-H
+                    </label>
+                    <input
+                      type="text"
+                      placeholder="Ex: Votoran / Gerdau / Amanco / PBQP-H"
+                      value={avulsoMarcaSolicitada}
+                      onChange={(e) => setAvulsoMarcaSolicitada(e.target.value)}
+                      style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        borderRadius: "var(--pcm-radius-sm)",
+                        border: "1px solid var(--pcm-border)",
+                        fontSize: 13,
+                        marginTop: 4,
+                        boxSizing: "border-box",
+                      }}
+                    />
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                    <div>
+                      <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                        Modelo / Especificação Técnica
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: Padrão Homologado ABNT"
+                        value={avulsoModeloSolicitado}
+                        onChange={(e) => setAvulsoModeloSolicitado(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: "var(--pcm-radius-sm)",
+                          border: "1px solid var(--pcm-border)",
+                          fontSize: 13,
+                          marginTop: 4,
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                        Norma Técnica (ABNT / PBQP-H)
+                      </label>
+                      <input
+                        type="text"
+                        placeholder="Ex: ABNT NBR / PBQP-H Nível A"
+                        value={avulsoNormaTecnica}
+                        onChange={(e) => setAvulsoNormaTecnica(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: "var(--pcm-radius-sm)",
+                          border: "1px solid var(--pcm-border)",
+                          fontSize: 13,
+                          marginTop: 4,
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    </div>
+                  </div>
+
                   <button
                     type="button"
                     onClick={adicionarItemAvulso}
@@ -2720,6 +3042,351 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                   </button>
                 </>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ─────────────────────────────────────────────────────────────
+          DRAWER SLIDE-OVER: VISUALIZAR E EDITAR INSUMO DA COTAÇÃO
+         ───────────────────────────────────────────────────────────── */}
+      {modalEditarAberto && itemEmEdicao && (
+        <div className="pcm-drawer-backdrop" onClick={() => setModalEditarAberto(false)}>
+          <div className="pcm-drawer-content" style={{ maxWidth: 640 }} onClick={(e) => e.stopPropagation()}>
+            <div className="pcm-drawer-header">
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Edit3 size={20} color="var(--pcm-primary)" />
+                <div>
+                  <h2 style={{ fontSize: 18, fontWeight: 800, margin: 0, color: "var(--pcm-text-main)" }}>
+                    Editar Insumo & Especificação Técnica
+                  </h2>
+                  <div style={{ fontSize: 12, color: "var(--pcm-text-muted)" }}>
+                    {itemEmEdicao.codigo} · Cotação Multi-Locais para {cidadeDestino} - {ufDestino}
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalEditarAberto(false)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "var(--pcm-text-muted)" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <div className="pcm-drawer-body">
+              {/* Descrição */}
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                  Descrição Completa do Insumo *
+                </label>
+                <input
+                  type="text"
+                  value={itemEmEdicao.descricao}
+                  onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, descricao: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "var(--pcm-radius-sm)",
+                    border: "1px solid var(--pcm-border)",
+                    fontSize: 13,
+                    marginTop: 4,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              {/* Grid 2 colunas: Categoria e Unidade */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Categoria de Obra
+                  </label>
+                  <select
+                    value={itemEmEdicao.categoria}
+                    onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, categoria: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                    }}
+                  >
+                    <option value="Cimento e Argamassas">Cimento e Argamassas</option>
+                    <option value="Aço e Ferragens">Aço e Ferragens</option>
+                    <option value="Tubos e Conexões">Tubos e Conexões</option>
+                    <option value="Condutores Elétricos">Condutores Elétricos</option>
+                    <option value="Tintas e Seladores">Tintas e Seladores</option>
+                    <option value="Estrutural e Alvenaria">Estrutural e Alvenaria</option>
+                    <option value="Acabamentos">Acabamentos</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Unidade de Medida
+                  </label>
+                  <select
+                    value={itemEmEdicao.unidade}
+                    onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, unidade: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 10px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                    }}
+                  >
+                    <option value="SC">SC (Saco)</option>
+                    <option value="KG">KG (Quilograma)</option>
+                    <option value="BR">BR (Barra 12m)</option>
+                    <option value="RL">RL (Rolo 100m)</option>
+                    <option value="GL">GL (Galão / Lata 18L)</option>
+                    <option value="UN">UN (Unidade)</option>
+                    <option value="M">M (Metro linear)</option>
+                    <option value="M2">M² (Metro quadrado)</option>
+                    <option value="M3">M³ (Metro cúbico)</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Grid 2 colunas: Quantidade e Preço Balcão SINAPI */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Quantidade da Obra *
+                  </label>
+                  <input
+                    type="number"
+                    min={1}
+                    value={itemEmEdicao.quantidade}
+                    onChange={(e) =>
+                      setItemEmEdicao({ ...itemEmEdicao, quantidade: Math.max(1, parseInt(e.target.value, 10) || 1) })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Preço SINAPI Referência (R$)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min={0}
+                    value={(itemEmEdicao.precoReferenciaSinapiCentavos / 100).toFixed(2)}
+                    onChange={(e) =>
+                      setItemEmEdicao({
+                        ...itemEmEdicao,
+                        precoReferenciaSinapiCentavos: Math.round((parseFloat(e.target.value) || 0) * 100),
+                      })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Marcas Homologadas Solicitadas */}
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                  Marca Solicitada / Homologada PBQP-H *
+                </label>
+                <input
+                  type="text"
+                  placeholder="Ex: Votoran / Itaú / Ciplan"
+                  value={itemEmEdicao.marcaSolicitada || ""}
+                  onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, marcaSolicitada: e.target.value })}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: "var(--pcm-radius-sm)",
+                    border: "1px solid var(--pcm-border)",
+                    fontSize: 13,
+                    marginTop: 4,
+                    boxSizing: "border-box",
+                  }}
+                />
+              </div>
+
+              {/* Grid 2 colunas: Modelo e Norma Técnica */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Modelo / Especificação Técnica
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: CP II-Z-32 Saco 50kg"
+                    value={itemEmEdicao.modeloSolicitado || ""}
+                    onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, modeloSolicitado: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Norma Técnica (ABNT / PBQP-H)
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: ABNT NBR 16697"
+                    value={itemEmEdicao.normaTecnica || ""}
+                    onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, normaTecnica: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Classificação Fiscal e Logística */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Classificação Fiscal NCM
+                  </label>
+                  <input
+                    type="text"
+                    placeholder="Ex: 2523.29.00"
+                    value={itemEmEdicao.ncm || ""}
+                    onChange={(e) => setItemEmEdicao({ ...itemEmEdicao, ncm: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "var(--pcm-text-main)" }}>
+                    Peso Unitário Estimado (kg)
+                  </label>
+                  <input
+                    type="number"
+                    min={0.1}
+                    step={0.1}
+                    value={itemEmEdicao.pesoKgPorUnidade || 10}
+                    onChange={(e) =>
+                      setItemEmEdicao({ ...itemEmEdicao, pesoKgPorUnidade: parseFloat(e.target.value) || 10 })
+                    }
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: "var(--pcm-radius-sm)",
+                      border: "1px solid var(--pcm-border)",
+                      fontSize: 13,
+                      marginTop: 4,
+                      boxSizing: "border-box",
+                    }}
+                  />
+                </div>
+              </div>
+
+              {/* Box Informativo de Cotação Multi-Locais */}
+              <div
+                style={{
+                  background: "var(--pcm-bg-alt)",
+                  border: "1px solid var(--pcm-border)",
+                  borderRadius: "var(--pcm-radius-sm)",
+                  padding: 14,
+                  fontSize: 12,
+                  color: "var(--pcm-text-body)",
+                  lineHeight: 1.5,
+                }}
+              >
+                <div
+                  style={{
+                    fontWeight: 700,
+                    color: "var(--pcm-text-main)",
+                    marginBottom: 4,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <ShieldCheck size={16} color="var(--pcm-emerald)" />
+                  Regras de Cotação Multi-Locais & Legislação Fiscal
+                </div>
+                <div>
+                  Ao salvar, a cotação buscará automaticamente em <strong>3 a 5 fornecedores homologados</strong> para
+                  entrega no canteiro em{" "}
+                  <strong>
+                    {cidadeDestino} - {ufDestino}
+                  </strong>
+                  , calculando frete rodoviário dedicado pela distância real, retenção DIFAL SEFAZ-MT (10% fora do MT,
+                  0% MT) e créditos CBS/IBS da Reforma Tributária (Art. 295 da LC 214/2025).
+                </div>
+              </div>
+            </div>
+
+            <div className="pcm-drawer-footer" style={{ justifyContent: "space-between" }}>
+              <button
+                type="button"
+                onClick={excluirItemEmEdicao}
+                style={{
+                  background: "transparent",
+                  border: "1px solid #fecaca",
+                  color: "#ef4444",
+                  borderRadius: "var(--pcm-radius-sm)",
+                  padding: "8px 14px",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+              >
+                <Trash2 size={15} /> Excluir Insumo
+              </button>
+
+              <div style={{ display: "flex", gap: 8 }}>
+                <button type="button" onClick={() => setModalEditarAberto(false)} className="pcm-btn-secondary">
+                  Cancelar
+                </button>
+                <button type="button" onClick={salvarEdicaoItem} className="pcm-btn-primary">
+                  <Check size={16} /> Salvar e Recalcular Multi-Locais
+                </button>
+              </div>
             </div>
           </div>
         </div>

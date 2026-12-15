@@ -6,6 +6,7 @@ import {
   Calculator,
   Check,
   Download,
+  Edit3,
   Factory,
   FileSpreadsheet,
   Layers,
@@ -14,6 +15,7 @@ import {
   Search,
   ShieldCheck,
   Store,
+  Trash2,
   Truck,
   X,
 } from "lucide-react";
@@ -148,6 +150,37 @@ export default function CatalogoMateriaisBrasil({
   const [itemDetalhe, setItemDetalhe] = useState<ItemCatalogoBrasil | null>(null);
   const [itemCotacaoModal, setItemCotacaoModal] = useState<ItemCatalogoBrasil | null>(null);
   const [calculadoraQtd, setCalculadoraQtd] = useState<number>(100);
+  const [modoEdicao, setModoEdicao] = useState(false);
+  const [itemEditando, setItemEditando] = useState<ItemCatalogoBrasil | null>(null);
+  const [sucessoSalvar, setSucessoSalvar] = useState(false);
+
+  const abrirEdicao = (item: ItemCatalogoBrasil, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setItemDetalhe(item);
+    setItemEditando({ ...item });
+    setModoEdicao(true);
+  };
+
+  const salvarEdicaoItem = () => {
+    if (!itemEditando) return;
+    setBaseCompleta((prev) => prev.map((it) => (it.id === itemEditando.id ? { ...itemEditando } : it)));
+    setItemDetalhe({ ...itemEditando });
+    setModoEdicao(false);
+    setSucessoSalvar(true);
+    setTimeout(() => setSucessoSalvar(false), 3500);
+    try {
+      localStorage.setItem("guimaraes_mat_" + itemEditando.id, JSON.stringify(itemEditando));
+    } catch {}
+  };
+
+  const excluirItem = (id: string) => {
+    if (window.confirm("Deseja realmente excluir este insumo do catálogo de materiais?")) {
+      setBaseCompleta((prev) => prev.filter((it) => it.id !== id));
+      setItemDetalhe(null);
+      setItemEditando(null);
+      setModoEdicao(false);
+    }
+  };
 
   const [baseCompleta, setBaseCompleta] = useState<ItemCatalogoBrasil[]>([]);
   const [carregando, setCarregando] = useState(true);
@@ -667,7 +700,6 @@ export default function CatalogoMateriaisBrasil({
               </span>
             </div>
           </div>
-
           {/* Tabela de Itens */}
           <div
             style={{ background: "white", borderRadius: 12, border: "1px solid var(--p-borda)", overflow: "hidden" }}
@@ -844,6 +876,21 @@ export default function CatalogoMateriaisBrasil({
                             )}
                             <button
                               type="button"
+                              title="Visualizar e Editar Parâmetros do Insumo"
+                              onClick={(e) => abrirEdicao(item, e)}
+                              style={{
+                                padding: "4px 8px",
+                                borderRadius: 6,
+                                background: "#fff7ed",
+                                border: "1px solid #ffedd5",
+                                color: "#E0531A",
+                                cursor: "pointer",
+                              }}
+                            >
+                              <Edit3 size={15} />
+                            </button>
+                            <button
+                              type="button"
                               title="Cotação em 34 Locais (Marketplaces, Fábricas e Redes MT)"
                               onClick={() => setItemCotacaoModal(item)}
                               style={{
@@ -929,14 +976,13 @@ export default function CatalogoMateriaisBrasil({
               </div>
             </div>
           </div>
-
-          {/* Modal / Gaveta de Detalhe do Item com Calculadora de Perda Técnica e Tributos */}
+          {/* Modal / Gaveta de Detalhe e Edição do Item com Impostos, NCM e Legislação */}
           {itemDetalhe && (
             <div
               style={{
                 position: "fixed",
                 inset: 0,
-                background: "rgba(15, 23, 42, 0.6)",
+                background: "rgba(15, 23, 42, 0.65)",
                 backdropFilter: "blur(4px)",
                 zIndex: 9999,
                 display: "flex",
@@ -944,21 +990,26 @@ export default function CatalogoMateriaisBrasil({
                 alignItems: "center",
                 padding: 20,
               }}
-              onClick={() => setItemDetalhe(null)}
+              onClick={() => {
+                setItemDetalhe(null);
+                setModoEdicao(false);
+              }}
             >
               <div
                 style={{
                   background: "white",
                   borderRadius: 16,
-                  maxWidth: 720,
+                  maxWidth: 760,
                   width: "100%",
-                  maxHeight: "90vh",
+                  maxHeight: "92vh",
                   overflowY: "auto",
                   padding: 28,
                   boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+                  border: "1px solid #e2e8f0",
                 }}
                 onClick={(e) => e.stopPropagation()}
               >
+                {/* Cabeçalho do Modal */}
                 <div
                   style={{
                     display: "flex",
@@ -968,287 +1019,698 @@ export default function CatalogoMateriaisBrasil({
                   }}
                 >
                   <div>
-                    <span
-                      style={{
-                        background: "#eff6ff",
-                        color: "#1d4ed8",
-                        padding: "3px 8px",
-                        borderRadius: 4,
-                        fontSize: 12,
-                        fontWeight: 700,
-                      }}
-                    >
-                      SINAPI {itemDetalhe.codigo}
-                    </span>
-                    <h3 style={{ fontSize: 20, fontWeight: 700, color: "#0f172a", margin: "8px 0 4px" }}>
-                      {itemDetalhe.descricao}
+                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                      <span
+                        style={{
+                          background: "#fff7ed",
+                          color: "#E0531A",
+                          border: "1px solid #ffedd5",
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 700,
+                        }}
+                      >
+                        SINAPI {itemDetalhe.codigo}
+                      </span>
+                      <span
+                        style={{
+                          background: "#f1f5f9",
+                          color: "#475569",
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 600,
+                        }}
+                      >
+                        {itemDetalhe.categoria}
+                      </span>
+                      <span
+                        style={{
+                          background: "#ecfdf5",
+                          color: "#16a34a",
+                          border: "1px solid #a7f3d0",
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          fontSize: 11,
+                          fontWeight: 700,
+                        }}
+                      >
+                        <ShieldCheck
+                          size={12}
+                          style={{ display: "inline-block", verticalAlign: "-2px", marginRight: 3 }}
+                        />
+                        PBQP-H Homologado
+                      </span>
+                    </div>
+
+                    <h3 style={{ fontSize: 20, fontWeight: 800, color: "#0f172a", margin: "0 0 4px" }}>
+                      {modoEdicao && itemEditando ? itemEditando.descricao : itemDetalhe.descricao}
                     </h3>
                     <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
-                      Macro-Fase: <strong>{itemDetalhe.categoria}</strong> · Unidade:{" "}
-                      <strong>{itemDetalhe.unidade}</strong>
+                      Unidade de Medida: <strong>{itemDetalhe.unidade}</strong> · Classificação Fiscal NCM:{" "}
+                      <strong>{itemDetalhe.ncm}</strong> · CEST: <strong>{itemDetalhe.cest || "Sem CEST"}</strong>
                     </p>
                   </div>
+
                   <button
                     type="button"
-                    onClick={() => setItemDetalhe(null)}
+                    onClick={() => {
+                      setItemDetalhe(null);
+                      setModoEdicao(false);
+                    }}
                     style={{
                       background: "#f1f5f9",
                       border: "none",
                       borderRadius: 8,
                       padding: 8,
                       cursor: "pointer",
+                      color: "#64748b",
                     }}
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                {/* Grid Fiscal & Tributário para a UF selecionada */}
-                <div
-                  style={{
-                    background: "#f8fafc",
-                    border: "1px solid #e2e8f0",
-                    borderRadius: 12,
-                    padding: 18,
-                    marginBottom: 20,
-                  }}
-                >
-                  <h4
+                {/* Abas Alternadoras: Visualização Técnica vs Editar Dados */}
+                <div style={{ display: "flex", gap: 10, borderBottom: "2px solid #e2e8f0", marginBottom: 20 }}>
+                  <button
+                    type="button"
+                    onClick={() => setModoEdicao(false)}
                     style={{
-                      margin: "0 0 12px",
-                      fontSize: 14,
+                      background: "transparent",
+                      border: "none",
+                      borderBottom: !modoEdicao ? "3px solid #E0531A" : "3px solid transparent",
+                      color: !modoEdicao ? "#E0531A" : "#64748b",
                       fontWeight: 700,
-                      color: "#1e293b",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <MapPin size={16} color="#2563eb" /> Parâmetros Fiscais & Regionais ({uf} - {infoUf.nome})
-                  </h4>
-                  <div
-                    style={{
-                      display: "grid",
-                      gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                      gap: 12,
                       fontSize: 13,
+                      padding: "8px 16px",
+                      cursor: "pointer",
+                      marginBottom: -2,
                     }}
                   >
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>Preço Base SINAPI</div>
-                      <div style={{ fontWeight: 700, color: "#0f172a" }}>
-                        {reais(itemDetalhe.precoReferenciaCentavos)}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>Fator Regional ({uf})</div>
-                      <div style={{ fontWeight: 700, color: "#2563eb" }}>{(infoUf.fator * 100).toFixed(0)}%</div>
-                    </div>
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>Preço Ajustado Obra</div>
-                      <div style={{ fontWeight: 800, color: "#16a34a", fontSize: 15 }}>
-                        {reais(itemDetalhe.precoAjustadoUfCentavos || itemDetalhe.precoReferenciaCentavos)}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>ICMS Interno {uf}</div>
-                      <div style={{ fontWeight: 700, color: "#0f172a" }}>{infoUf.icms}%</div>
-                    </div>
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>DIFAL Compra Interestadual</div>
-                      <div style={{ fontWeight: 700, color: "#d97706" }}>
-                        {itemDetalhe.difalEstimadoPct ? `+${itemDetalhe.difalEstimadoPct}%` : "Isento / Própria UF"}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ color: "#64748b", fontSize: 11 }}>NCM / CEST</div>
-                      <div style={{ fontWeight: 600, color: "#334155" }}>
-                        {itemDetalhe.ncm} / {itemDetalhe.cest || "Sem CEST"}
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                    Ficha Técnica & Parâmetros Fiscais
+                  </button>
 
-                {/* Simulador de Perda Técnica ABNT */}
-                <div
-                  style={{
-                    background: "#fffbeb",
-                    border: "1px solid #fde68a",
-                    borderRadius: 12,
-                    padding: 18,
-                    marginBottom: 20,
-                  }}
-                >
-                  <h4
-                    style={{
-                      margin: "0 0 10px",
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: "#92400e",
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 6,
-                    }}
-                  >
-                    <Calculator size={16} /> Calculadora de Perda Técnica de Canteiro (+{itemDetalhe.perdaTecnicaPadrao}
-                    %)
-                  </h4>
-                  <p style={{ margin: "0 0 12px", fontSize: 12, color: "#78350f" }}>
-                    Conforme normas ABNT NBR e caderno de perdas para {itemDetalhe.categoria}.
-                  </p>
-                  <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
-                    <div>
-                      <label style={{ fontSize: 11, fontWeight: 600, color: "#92400e", display: "block" }}>
-                        Quantidade Líquida Projeto:
-                      </label>
-                      <input
-                        type="number"
-                        min={1}
-                        value={calculadoraQtd}
-                        onChange={(e) => setCalculadoraQtd(Number(e.target.value))}
-                        style={{
-                          padding: "6px 10px",
-                          borderRadius: 6,
-                          border: "1px solid #d97706",
-                          width: 120,
-                          fontWeight: 700,
-                        }}
-                      />{" "}
-                      <span style={{ fontSize: 12, color: "#92400e" }}>{itemDetalhe.unidade}</span>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "#92400e" }}>Qtd Efetiva para Comprar:</div>
-                      <div style={{ fontSize: 16, fontWeight: 800, color: "#b45309" }}>
-                        {(calculadoraQtd * (1 + itemDetalhe.perdaTecnicaPadrao / 100)).toFixed(2)} {itemDetalhe.unidade}
-                      </div>
-                    </div>
-                    <div>
-                      <div style={{ fontSize: 11, fontWeight: 600, color: "#92400e" }}>Custo Estimado da Perda:</div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: "#b45309" }}>
-                        {reais(
-                          Math.round(
-                            ((itemDetalhe.precoAjustadoUfCentavos || itemDetalhe.precoReferenciaCentavos) *
-                              calculadoraQtd *
-                              itemDetalhe.perdaTecnicaPadrao) /
-                              100,
-                          ),
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Marcas Homologadas */}
-                <div style={{ marginBottom: 24 }}>
-                  <h4 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "#1e293b" }}>
-                    Marcas Homologadas pela Engenharia
-                  </h4>
-                  <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
-                    {itemDetalhe.marcasHomologadas.length > 0 ? (
-                      itemDetalhe.marcasHomologadas.map((m) => (
-                        <span
-                          key={m}
-                          style={{
-                            background: "#f0fdf4",
-                            color: "#15803d",
-                            border: "1px solid #bbf7d0",
-                            padding: "6px 12px",
-                            borderRadius: 6,
-                            fontWeight: 600,
-                            fontSize: 13,
-                            display: "inline-flex",
-                            alignItems: "center",
-                            gap: 6,
-                          }}
-                        >
-                          <ShieldCheck size={14} /> {m}
-                        </span>
-                      ))
-                    ) : (
-                      <span style={{ color: "#64748b", fontSize: 13 }}>
-                        Insumo de especificação livre / sem exigência de marca nominal.
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Ações do Modal */}
-                <div style={{ display: "flex", gap: 12, justifyContent: "flex-end" }}>
-                  {aoAdicionarBom && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const qtdComPerda = Number(
-                          (calculadoraQtd * (1 + itemDetalhe.perdaTecnicaPadrao / 100)).toFixed(2),
-                        );
-                        aoAdicionarBom(itemDetalhe, qtdComPerda);
-                        setItemDetalhe(null);
-                      }}
-                      style={{
-                        padding: "10px 18px",
-                        borderRadius: 8,
-                        background: "#2563eb",
-                        color: "white",
-                        fontWeight: 700,
-                        border: "none",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
-                    >
-                      <PlusCircle size={16} /> Adicionar à Lista de Materiais ({calculadoraQtd} {itemDetalhe.unidade})
-                    </button>
-                  )}
-                  {aoCotarComIa && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        aoCotarComIa(itemDetalhe);
-                        setItemDetalhe(null);
-                      }}
-                      style={{
-                        padding: "10px 18px",
-                        borderRadius: 8,
-                        background: "#16a34a",
-                        color: "white",
-                        fontWeight: 700,
-                        border: "none",
-                        cursor: "pointer",
-                        display: "flex",
-                        alignItems: "center",
-                        gap: 8,
-                      }}
-                    >
-                      <Bot size={16} /> Cotar na Mesa Semi-Autônoma
-                    </button>
-                  )}
                   <button
                     type="button"
                     onClick={() => {
-                      setItemCotacaoModal(itemDetalhe);
-                      setItemDetalhe(null);
+                      if (!itemEditando) setItemEditando({ ...itemDetalhe });
+                      setModoEdicao(true);
                     }}
                     style={{
-                      padding: "10px 18px",
-                      borderRadius: 8,
-                      background: "#B85828",
-                      color: "white",
-                      fontWeight: 700,
+                      background: "transparent",
                       border: "none",
+                      borderBottom: modoEdicao ? "3px solid #E0531A" : "3px solid transparent",
+                      color: modoEdicao ? "#E0531A" : "#64748b",
+                      fontWeight: 700,
+                      fontSize: 13,
+                      padding: "8px 16px",
                       cursor: "pointer",
                       display: "flex",
                       alignItems: "center",
-                      gap: 8,
+                      gap: 6,
+                      marginBottom: -2,
                     }}
                   >
-                    <Truck size={16} /> Cotar em 34 Locais Agora
+                    <Edit3 size={14} /> Editar Dados, NCM & Impostos
                   </button>
                 </div>
+
+                {sucessoSalvar && (
+                  <div
+                    style={{
+                      background: "#ecfdf5",
+                      border: "1px solid #a7f3d0",
+                      borderRadius: 8,
+                      padding: "10px 14px",
+                      marginBottom: 16,
+                      color: "#16a34a",
+                      fontSize: 13,
+                      fontWeight: 700,
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 6,
+                    }}
+                  >
+                    <Check size={16} /> Parâmetros do insumo salvos com sucesso no catálogo!
+                  </div>
+                )}
+
+                {/* MODO 1: VISUALIZAÇÃO TÉCNICA E FISCAL */}
+                {!modoEdicao && (
+                  <>
+                    {/* Grid Fiscal & Tributário para a UF selecionada */}
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 12,
+                        padding: 18,
+                        marginBottom: 20,
+                      }}
+                    >
+                      <h4
+                        style={{
+                          margin: "0 0 12px",
+                          fontSize: 14,
+                          fontWeight: 700,
+                          color: "#1e293b",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <MapPin size={16} color="#E0531A" /> Parâmetros Fiscais & Regionais ({uf} - {infoUf.nome})
+                      </h4>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                          gap: 12,
+                          fontSize: 13,
+                        }}
+                      >
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>Preço Base SINAPI</div>
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>
+                            {reais(itemDetalhe.precoReferenciaCentavos)}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>Fator Regional ({uf})</div>
+                          <div style={{ fontWeight: 700, color: "#E0531A" }}>{(infoUf.fator * 100).toFixed(0)}%</div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>Preço Ajustado Obra</div>
+                          <div style={{ fontWeight: 800, color: "#16a34a", fontSize: 15 }}>
+                            {reais(itemDetalhe.precoAjustadoUfCentavos || itemDetalhe.precoReferenciaCentavos)}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>ICMS Interno {uf}</div>
+                          <div style={{ fontWeight: 700, color: "#0f172a" }}>{infoUf.icms}%</div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>DIFAL Compra Interestadual</div>
+                          <div style={{ fontWeight: 700, color: "#d97706" }}>
+                            {itemDetalhe.difalEstimadoPct ? `+${itemDetalhe.difalEstimadoPct}%` : "Isento / Própria UF"}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>NCM / CEST</div>
+                          <div style={{ fontWeight: 600, color: "#334155" }}>
+                            {itemDetalhe.ncm} / {itemDetalhe.cest || "Sem CEST"}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ color: "#64748b", fontSize: 11 }}>Reforma Tributária RTC</div>
+                          <div style={{ fontWeight: 700, color: "#16a34a" }}>
+                            Art. 295 LC 214/2025 (Crédito Integral)
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Simulador de Perda Técnica ABNT */}
+                    <div
+                      style={{
+                        background: "#fffbeb",
+                        border: "1px solid #fde68a",
+                        borderRadius: 12,
+                        padding: 18,
+                        marginBottom: 20,
+                      }}
+                    >
+                      <h4
+                        style={{
+                          margin: "0 0 10px",
+                          fontSize: 14,
+                          fontWeight: 700,
+                          color: "#92400e",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <Calculator size={16} /> Calculadora de Perda Técnica de Canteiro (+
+                        {itemDetalhe.perdaTecnicaPadrao}
+                        %)
+                      </h4>
+                      <p style={{ margin: "0 0 12px", fontSize: 12, color: "#78350f" }}>
+                        Conforme normas ABNT NBR e caderno de perdas para {itemDetalhe.categoria}.
+                      </p>
+                      <div style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                        <div>
+                          <label style={{ fontSize: 11, fontWeight: 600, color: "#92400e", display: "block" }}>
+                            Quantidade Líquida Projeto:
+                          </label>
+                          <input
+                            type="number"
+                            min={1}
+                            value={calculadoraQtd}
+                            onChange={(e) => setCalculadoraQtd(Number(e.target.value))}
+                            style={{
+                              padding: "6px 10px",
+                              borderRadius: 6,
+                              border: "1px solid #d97706",
+                              width: 120,
+                              fontWeight: 700,
+                            }}
+                          />{" "}
+                          <span style={{ fontSize: 12, color: "#92400e" }}>{itemDetalhe.unidade}</span>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 11, fontWeight: 600, color: "#92400e" }}>
+                            Qtd Efetiva para Comprar:
+                          </div>
+                          <div style={{ fontSize: 16, fontWeight: 800, color: "#b45309" }}>
+                            {(calculadoraQtd * (1 + itemDetalhe.perdaTecnicaPadrao / 100)).toFixed(2)}{" "}
+                            {itemDetalhe.unidade}
+                          </div>
+                        </div>
+                        <div>
+                          <div style={{ fontSize: 11, fontWeight: 600, color: "#92400e" }}>
+                            Custo Estimado da Perda:
+                          </div>
+                          <div style={{ fontSize: 14, fontWeight: 700, color: "#b45309" }}>
+                            {reais(
+                              Math.round(
+                                ((itemDetalhe.precoAjustadoUfCentavos || itemDetalhe.precoReferenciaCentavos) *
+                                  calculadoraQtd *
+                                  itemDetalhe.perdaTecnicaPadrao) /
+                                  100,
+                              ),
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Marcas Homologadas */}
+                    <div style={{ marginBottom: 24 }}>
+                      <h4 style={{ margin: "0 0 8px", fontSize: 14, fontWeight: 700, color: "#1e293b" }}>
+                        Marcas Homologadas pela Engenharia
+                      </h4>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                        {itemDetalhe.marcasHomologadas.length > 0 ? (
+                          itemDetalhe.marcasHomologadas.map((m) => (
+                            <span
+                              key={m}
+                              style={{
+                                background: "#f0fdf4",
+                                color: "#15803d",
+                                border: "1px solid #bbf7d0",
+                                padding: "6px 12px",
+                                borderRadius: 6,
+                                fontWeight: 600,
+                                fontSize: 13,
+                                display: "inline-flex",
+                                alignItems: "center",
+                                gap: 6,
+                              }}
+                            >
+                              <ShieldCheck size={14} /> {m}
+                            </span>
+                          ))
+                        ) : (
+                          <span style={{ color: "#64748b", fontSize: 13 }}>
+                            Insumo de especificação livre / sem exigência de marca nominal.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Ações do Modal */}
+                    <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setItemEditando({ ...itemDetalhe });
+                          setModoEdicao(true);
+                        }}
+                        style={{
+                          padding: "10px 16px",
+                          borderRadius: 8,
+                          background: "#0f172a",
+                          color: "white",
+                          fontWeight: 700,
+                          border: "none",
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                          fontSize: 13,
+                        }}
+                      >
+                        <Edit3 size={15} /> Editar Insumo
+                      </button>
+
+                      {aoAdicionarBom && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const qtdComPerda = Number(
+                              (calculadoraQtd * (1 + itemDetalhe.perdaTecnicaPadrao / 100)).toFixed(2),
+                            );
+                            aoAdicionarBom(itemDetalhe, qtdComPerda);
+                            setItemDetalhe(null);
+                          }}
+                          style={{
+                            padding: "10px 16px",
+                            borderRadius: 8,
+                            background: "#2563eb",
+                            color: "white",
+                            fontWeight: 700,
+                            border: "none",
+                            cursor: "pointer",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 13,
+                          }}
+                        >
+                          <PlusCircle size={15} /> Adicionar ao BOM ({calculadoraQtd} {itemDetalhe.unidade})
+                        </button>
+                      )}
+
+                      <a
+                        href="/plataforma/construtora/cotacao-multi-locais"
+                        style={{
+                          padding: "10px 18px",
+                          borderRadius: 8,
+                          background: "#E0531A",
+                          color: "white",
+                          fontWeight: 700,
+                          textDecoration: "none",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 8,
+                          fontSize: 13,
+                        }}
+                      >
+                        <Truck size={16} /> Cotar em 3 a 5 Locais (Hub Nacional)
+                      </a>
+                    </div>
+                  </>
+                )}
+
+                {/* MODO 2: FORMULÁRIO DE EDIÇÃO DO INSUMO */}
+                {modoEdicao && itemEditando && (
+                  <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+                    <div>
+                      <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                        Descrição Completa do Insumo *
+                      </label>
+                      <input
+                        type="text"
+                        value={itemEditando.descricao}
+                        onChange={(e) => setItemEditando({ ...itemEditando, descricao: e.target.value })}
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: 8,
+                          border: "1px solid #cbd5e1",
+                          fontSize: 13,
+                          marginTop: 4,
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                          Código SINAPI / Interno
+                        </label>
+                        <input
+                          type="text"
+                          value={itemEditando.codigo}
+                          onChange={(e) => setItemEditando({ ...itemEditando, codigo: e.target.value })}
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                          Macro-Fase / Categoria
+                        </label>
+                        <input
+                          type="text"
+                          value={itemEditando.categoria}
+                          onChange={(e) => setItemEditando({ ...itemEditando, categoria: e.target.value })}
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>Unidade</label>
+                        <input
+                          type="text"
+                          value={itemEditando.unidade}
+                          onChange={(e) => setItemEditando({ ...itemEditando, unidade: e.target.value })}
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                          Preço Base SINAPI (R$)
+                        </label>
+                        <input
+                          type="number"
+                          step="0.01"
+                          value={(itemEditando.precoReferenciaCentavos / 100).toFixed(2)}
+                          onChange={(e) =>
+                            setItemEditando({
+                              ...itemEditando,
+                              precoReferenciaCentavos: Math.round((parseFloat(e.target.value) || 0) * 100),
+                            })
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>Perda Técnica (%)</label>
+                        <input
+                          type="number"
+                          step="0.1"
+                          value={itemEditando.perdaTecnicaPadrao}
+                          onChange={(e) =>
+                            setItemEditando({
+                              ...itemEditando,
+                              perdaTecnicaPadrao: parseFloat(e.target.value) || 0,
+                            })
+                          }
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>Classificação NCM</label>
+                        <input
+                          type="text"
+                          value={itemEditando.ncm}
+                          onChange={(e) => setItemEditando({ ...itemEditando, ncm: e.target.value })}
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                      <div>
+                        <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>Código CEST</label>
+                        <input
+                          type="text"
+                          value={itemEditando.cest || ""}
+                          placeholder="Ex: 01.001.00"
+                          onChange={(e) => setItemEditando({ ...itemEditando, cest: e.target.value })}
+                          style={{
+                            width: "100%",
+                            padding: "8px 12px",
+                            borderRadius: 8,
+                            border: "1px solid #cbd5e1",
+                            fontSize: 13,
+                            marginTop: 4,
+                            boxSizing: "border-box",
+                          }}
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                        Marcas Homologadas (separadas por vírgula)
+                      </label>
+                      <input
+                        type="text"
+                        value={itemEditando.marcasHomologadas.join(", ")}
+                        placeholder="Ex: Votoran, Itaú, Ciplan"
+                        onChange={(e) =>
+                          setItemEditando({
+                            ...itemEditando,
+                            marcasHomologadas: e.target.value
+                              .split(",")
+                              .map((m) => m.trim())
+                              .filter(Boolean),
+                          })
+                        }
+                        style={{
+                          width: "100%",
+                          padding: "8px 12px",
+                          borderRadius: 8,
+                          border: "1px solid #cbd5e1",
+                          fontSize: 13,
+                          marginTop: 4,
+                          boxSizing: "border-box",
+                        }}
+                      />
+                    </div>
+
+                    {/* Alíquotas e Tributos */}
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 8,
+                        padding: 12,
+                        fontSize: 12,
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 6,
+                      }}
+                    >
+                      <div style={{ fontWeight: 700, color: "#0f172a" }}>Legislação Tributária Aplicável</div>
+                      <div>
+                        • ICMS {uf}: <strong>{infoUf.icms}%</strong> com alíquota interestadual regulamentar
+                      </div>
+                      <div>
+                        • Retenção DIFAL Interestadual:{" "}
+                        <strong>
+                          {itemEditando.difalEstimadoPct
+                            ? `${itemEditando.difalEstimadoPct}%`
+                            : "10% padrão SEFAZ-MT fora de MT / 0% em MT"}
+                        </strong>
+                      </div>
+                      <div>
+                        • Reforma Tributária: <strong>Art. 295 da LC 214/2025</strong> (Crédito Integral CBS/IBS para
+                        Canteiros de Obras)
+                      </div>
+                    </div>
+
+                    <div
+                      style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => excluirItem(itemEditando.id)}
+                        style={{
+                          background: "transparent",
+                          border: "1px solid #fecaca",
+                          color: "#ef4444",
+                          borderRadius: 8,
+                          padding: "8px 14px",
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 6,
+                        }}
+                      >
+                        <Trash2 size={15} /> Excluir do Catálogo
+                      </button>
+
+                      <div style={{ display: "flex", gap: 10 }}>
+                        <button
+                          type="button"
+                          onClick={() => setModoEdicao(false)}
+                          style={{
+                            padding: "8px 16px",
+                            borderRadius: 8,
+                            background: "#f1f5f9",
+                            border: "1px solid #cbd5e1",
+                            color: "#475569",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            fontSize: 13,
+                          }}
+                        >
+                          Cancelar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={salvarEdicaoItem}
+                          style={{
+                            padding: "8px 18px",
+                            borderRadius: 8,
+                            background: "#E0531A",
+                            color: "white",
+                            fontWeight: 700,
+                            border: "none",
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: 6,
+                            fontSize: 13,
+                          }}
+                        >
+                          <Check size={16} /> Salvar Alterações
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
-          )}
-
+          )}{" "}
           {/* Modal de Cotação Multi-Locais Instantânea */}
           {itemCotacaoModal && (
             <div
