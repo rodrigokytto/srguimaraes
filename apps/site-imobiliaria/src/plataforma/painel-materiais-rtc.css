@@ -2,8 +2,18 @@
    EXTENSÃO: DRAWER AMPLIADO, MODO EDIÇÃO MINIMALISTA & MODAL DE ALTA DEFINIÇÃO
    ========================================================================== */
 
+.pmr-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+}
+
 .pmr-drawer.wide {
+  width: 100vw;
   max-width: 680px;
+  position: relative;
+  z-index: 10;
 }
 
 @media (max-width: 768px) {
