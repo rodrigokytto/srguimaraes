@@ -14,7 +14,7 @@ describe("PainelIntegracoesCanteiroConstrutora", () => {
     expect(html).toContain("Hub de Integrações da Construtora &amp; Sincronização Ultra");
     expect(html).toContain("Ultra (Logística &amp; Canteiro)");
     expect(html).toContain("Nossa Gente (RH &amp; Engenharia)");
-    expect(html).toContain("Todas as Integrações (20)");
+    expect(html).toContain("Todas as Integrações (28)");
     expect(html).toContain("Barramento de Eventos");
     expect(html).toContain("Topologia dos Sistemas");
     expect(html).toContain("Three-Way Match Ultra");
@@ -42,5 +42,10 @@ describe("PainelIntegracoesCanteiroConstrutora", () => {
     expect(html).toContain("Laboratório Tecnológico MT · Ensaios ABNT NBR 5739");
     expect(html).toContain("SINAPI MT (Caixa / IBGE)");
     expect(html).toContain("34 Canais de Suprimentos");
+    expect(html).toContain("Ultra Balança Rodoviária");
+    expect(html).toContain("Ultra Manutenção de Frotas");
+    expect(html).toContain("Nossa Gente Folha");
+    expect(html).toContain("Prefeitura de Tangará da Serra");
+    expect(html).toContain("PBQP-H Nível A");
   });
 });

@@ -278,7 +278,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
         setLaudosFck(LAUDOS_FCK_PADRAO as LaudoFckAbnt[]);
       }
     } catch {
-      // Fallback padrão homologado com 20 integrações
+      // Fallback padrão homologado com 28 integrações
       setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
       setEntradasNfe(ENTRADAS_NFE_PADRAO as EntradaNfeUltraCanteiro[]);
       setLaudosFck(LAUDOS_FCK_PADRAO as LaudoFckAbnt[]);
@@ -287,7 +287,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
         taxaSucessoPercentual: 100,
         latenciaMediaMs: 6,
         eventosPendentes: 0,
-        integracoesAtivasTotal: 20,
+        integracoesAtivasTotal: 28,
       });
       setClima({
         temperaturaCelsius: 28.4,
@@ -628,10 +628,10 @@ export function PainelIntegracoesCanteiroConstrutora() {
             className="btn-ultra btn-ultra-outline-verde"
             onClick={executarTodasSondasSimultaneas}
             disabled={testandoTodasSondas}
-            title="Executar sonda funcional nas 20 integrações simultaneamente"
+            title="Executar sonda funcional nas 28 integrações simultaneamente"
           >
             <Activity size={14} className={testandoTodasSondas ? "icone-rotativo" : ""} />
-            {testandoTodasSondas ? "Testando Todas as 20..." : "Testar Todas as Sondas"}
+            {testandoTodasSondas ? "Testando Todas as 28..." : "Testar Todas as Sondas"}
           </button>
           <button type="button" className="btn-ultra btn-ultra-primario" onClick={() => setModalNovoEvento(true)}>
             <Send size={14} />
@@ -690,7 +690,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
           </div>
           <div className="ultra-metrica-corpo">
             <span className="ultra-metrica-label">Integrações Construtora</span>
-            <div className="ultra-metrica-valor">{integracoes.length || 20} Ativas</div>
+            <div className="ultra-metrica-valor">{integracoes.length || 28} Ativas</div>
             <span className="ultra-metrica-subtexto" style={{ color: "#059669" }}>
               <ShieldCheck size={13} /> 100% Homologadas & Funcionais
             </span>
@@ -805,7 +805,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
           onClick={() => setAbaAtiva("integracoes")}
         >
           <ShieldCheck size={15} />
-          Todas as Integrações ({integracoes.length || 20})
+          Todas as Integrações ({integracoes.length || 28})
         </button>
         <button
           type="button"

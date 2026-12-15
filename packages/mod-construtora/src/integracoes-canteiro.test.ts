@@ -25,7 +25,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
   it("deve listar o status ativo das 20 integrações de canteiro e ecossistema da Construtora", async () => {
     const lista = await ServicoIntegracoesConstrutora.obterStatusIntegracoes(tenantId);
 
-    expect(lista).toHaveLength(20);
+    expect(lista).toHaveLength(28);
     const ids = lista.map((i) => i.id);
     expect(ids).toContain("int-sefaz-mt");
     expect(ids).toContain("int-crea-mt");
@@ -47,6 +47,14 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     expect(ids).toContain("int-sicro-mt");
     expect(ids).toContain("int-cub-incc");
     expect(ids).toContain("int-marketplaces-industria");
+    expect(ids).toContain("int-ultra-balanca");
+    expect(ids).toContain("int-ultra-manutencao");
+    expect(ids).toContain("int-ultra-locacao");
+    expect(ids).toContain("int-nossagente-folha");
+    expect(ids).toContain("int-nossagente-polivalencia");
+    expect(ids).toContain("int-caixa-pls");
+    expect(ids).toContain("int-pmts-alvara");
+    expect(ids).toContain("int-pbqph-qualidade");
 
     for (const item of lista) {
       expect(item.latenciaMs).toBeGreaterThan(0);
@@ -156,7 +164,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
 
   it("deve executar todas as 20 sondas simultaneamente com sucesso", async () => {
     const mapa = await ServicoIntegracoesConstrutora.executarTodasSondas(tenantId);
-    expect(Object.keys(mapa)).toHaveLength(20);
+    expect(Object.keys(mapa)).toHaveLength(28);
     expect(mapa["int-ultra-almoxarifado"]?.ok).toBe(true);
     expect(mapa["int-sefaz-mt"]?.ok).toBe(true);
   });

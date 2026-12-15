@@ -483,6 +483,142 @@ export class ServicoIntegracoesConstrutora {
         itensTrafegadosTotal: 5640,
         taxaConformidadePct: 100,
       },
+      // 21. Ultra Balança Rodoviária
+      {
+        id: "int-ultra-balanca",
+        nome: "Ultra Balança Rodoviária · Pesagem Automatizada de Cargas e Agregados",
+        categoria: "Ultra Operações & Canteiro",
+        provedor: "Ultra Automação de Canteiro & Balanças Rodoviárias MT",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "ultra_operacoes",
+        estado: "ativa",
+        latenciaMs: 5,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ULTRA-BALANCA-PESO-ACK",
+        detalhes:
+          "Pesagem automatizada de carretas de areia, brita, pedrisco e cimento a granel na guarita do canteiro com confronto tara x peso bruto e tolerância DNIT de até 2%.",
+        itensTrafegadosTotal: 1420,
+        taxaConformidadePct: 100,
+      },
+      // 22. Ultra Manutenção de Frotas e Ativos
+      {
+        id: "int-ultra-manutencao",
+        nome: "Ultra Manutenção de Frotas · Telemetria de Horímetro e Ativos de Canteiro",
+        categoria: "Ultra Operações & Canteiro",
+        provedor: "Ultra Gestão de Ativos & Manutenção Preditiva MT",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "ultra_operacoes",
+        estado: "ativa",
+        latenciaMs: 6,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ULTRA-HORIMETRO-TELEMETRIA",
+        detalhes:
+          "Leitura remota de horímetro, consumo de diesel S-10 e alertas preventivos para betoneiras, pás-carregadeiras e retroescavadeiras em operação.",
+        itensTrafegadosTotal: 780,
+        taxaConformidadePct: 100,
+      },
+      // 23. Ultra Locação de Equipamentos
+      {
+        id: "int-ultra-locacao",
+        nome: "Ultra Locação de Equipamentos · Andaimes Fachadeiros e Escoramentos",
+        categoria: "Ultra Operações & Canteiro",
+        provedor: "Ultra Locação de Equipamentos & Ativos de Obra",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "ultra_operacoes",
+        estado: "ativa",
+        latenciaMs: 7,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ULTRA-LOCACAO-CANTEIRO",
+        detalhes:
+          "Controle de diárias, devoluções parciais e vistorias de entrega de escoras metálicas, andaimes fachadeiros e betoneiras portáteis com baixa no Kardex.",
+        itensTrafegadosTotal: 620,
+        taxaConformidadePct: 99.8,
+      },
+      // 24. Nossa Gente Folha & eSocial S-1200
+      {
+        id: "int-nossagente-folha",
+        nome: "Nossa Gente Folha · Apropriação de Custo de Mão de Obra por Centro de Custo",
+        categoria: "Nossa Gente (RH & SST)",
+        provedor: "Nossa Gente Folha de Pagamento & Custos por Obra",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "nossagente_rh",
+        estado: "ativa",
+        latenciaMs: 5,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "NG-FOLHA-CENTRO-CUSTO-ACK",
+        detalhes:
+          "Rateio automático da folha de pedreiros, serventes, armadores e carpinteiros para o centro de custo da obra no ERP Guimarães (eSocial S-1200).",
+        itensTrafegadosTotal: 940,
+        taxaConformidadePct: 100,
+      },
+      // 25. Nossa Gente Treinamentos e Matriz de Polivalência
+      {
+        id: "int-nossagente-polivalencia",
+        nome: "Nossa Gente Treinamentos · Matriz de Polivalência e Certificações Técnicas",
+        categoria: "Nossa Gente (RH & SST)",
+        provedor: "Nossa Gente Capacitação & Desenvolvimento Operacional",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "nossagente_rh",
+        estado: "ativa",
+        latenciaMs: 6,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "NG-POLIVALENCIA-CERT",
+        detalhes:
+          "Rastreamento de certificados de qualificação de soldadores, eletricistas (NR-10), operadores de grua e brigada de incêndio em atividade no canteiro.",
+        itensTrafegadosTotal: 315,
+        taxaConformidadePct: 100,
+      },
+      // 26. Caixa Econômica Federal - PLS SIENGE
+      {
+        id: "int-caixa-pls",
+        nome: "Caixa Econômica Federal · PLS e Liberação de Recursos Habitacionais",
+        categoria: "Fiscal & Governamental",
+        provedor: "Caixa Econômica Federal · Gerência Executiva de Governo (GIGOV-MT)",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "governo_federal",
+        estado: "ativa",
+        latenciaMs: 165,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "CEF-PLS-HABITACIONAL-API",
+        detalhes:
+          "Envio e validação eletrônica da Planilha de Levantamento de Serviços (PLS) para liberação de parcelas financeiras de obras com financiamento SBPE/MCMV.",
+        itensTrafegadosTotal: 48,
+        taxaConformidadePct: 100,
+      },
+      // 27. Prefeitura Municipal de Tangará da Serra
+      {
+        id: "int-pmts-alvara",
+        nome: "Prefeitura de Tangará da Serra · Alvará de Obra, Habite-se e ISSQN Construção",
+        categoria: "Fiscal & Governamental",
+        provedor: "Prefeitura Municipal de Tangará da Serra · Secretaria de Fazenda e Obras",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "governo_estadual",
+        estado: "ativa",
+        latenciaMs: 140,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "PMTS-URBANISMO-ISSQN-OBRA",
+        detalhes:
+          "Consulta de alvará de construção digital, habite-se simplificado e cálculo de dedução de materiais na base de cálculo do ISSQN de obras.",
+        itensTrafegadosTotal: 84,
+        taxaConformidadePct: 100,
+      },
+      // 28. PBQP-H Nível A & ABNT NBR 15575
+      {
+        id: "int-pbqph-qualidade",
+        nome: "PBQP-H Nível A & NBR 15575 · Gestão da Qualidade e Norma de Desempenho",
+        categoria: "Qualidade, Clima & ABNT",
+        provedor: "Organismo Certificador Credenciado Inmetro · Qualidade Habitat",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "abnt_laboratorio",
+        estado: "ativa",
+        latenciaMs: 8,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "PBQPH-NIVEL-A-DESEMPENHO",
+        detalhes:
+          "Gestão digital de Fichas de Verificação de Materiais (FVM), relatórios de não-conformidade e ensaios de desempenho acústico e térmico de vedações.",
+        itensTrafegadosTotal: 520,
+        taxaConformidadePct: 100,
+      },
     ];
   }
 
@@ -860,6 +996,38 @@ export class ServicoIntegracoesConstrutora {
       "int-marketplaces-industria": {
         latenciaBase: 11,
         msg: "34 canais de suprimentos ativos (13 Marketplaces, 9 Fabricantes, 9 Redes MT e 3 Bases Gov). Matriz logística e fretes ANTT MT operacionais.",
+      },
+      "int-ultra-balanca": {
+        latenciaBase: 5,
+        msg: "Ultra Balança Rodoviária MT ativa. Confronto automático de tara x peso bruto e tolerância DNIT de cargas pesadas operacional.",
+      },
+      "int-ultra-manutencao": {
+        latenciaBase: 6,
+        msg: "Ultra Manutenção & Frotas ativo. Telemetria remota de horímetro, consumo de diesel S-10 e manutenção preventiva homologadas.",
+      },
+      "int-ultra-locacao": {
+        latenciaBase: 7,
+        msg: "Ultra Locação de Equipamentos ativo. Gestão de andaimes, escoramentos e diárias de máquinas sincronizada com o canteiro.",
+      },
+      "int-nossagente-folha": {
+        latenciaBase: 5,
+        msg: "Nossa Gente Folha & eSocial S-1200 ativo. Rateio contábil de mão de obra por centro de custo de obra sincronizado.",
+      },
+      "int-nossagente-polivalencia": {
+        latenciaBase: 6,
+        msg: "Nossa Gente Treinamentos ativo. Matriz de polivalência, certificações NR-10/NR-35 e qualificações de operários validadas.",
+      },
+      "int-caixa-pls": {
+        latenciaBase: 165,
+        msg: "Caixa Econômica Federal PLS / SIENGE ativa. Envio digital de medições de evolução de obra homologado junto à GIGOV-MT.",
+      },
+      "int-pmts-alvara": {
+        latenciaBase: 140,
+        msg: "Prefeitura Municipal de Tangará da Serra conectada. Alvará de construção, habite-se e dedução de materiais no ISSQN ativos.",
+      },
+      "int-pbqph-qualidade": {
+        latenciaBase: 8,
+        msg: "PBQP-H Nível A & ABNT NBR 15575 operacionais. Fichas de Verificação de Materiais (FVM) e ensaios de desempenho acústico e térmico validados.",
       },
     };
 
