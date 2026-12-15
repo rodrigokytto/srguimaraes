@@ -711,3 +711,162 @@
 .kytto-btn-cobre:hover {
   background: #c2410c;
 }
+
+/* ==========================================================================
+   CHECKLIST TÉCNICO PÓS-ANEXO & MARCAS ESPECÍFICAS DO CLIENTE (KYTTOIA)
+   ========================================================================== */
+
+.kytto-pos-anexo-container {
+  background: #f8fafc;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  padding: 20px;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.kytto-pos-anexo-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.kytto-pos-anexo-titulo {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0b192c;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.kytto-pos-anexo-desc {
+  font-size: 0.82rem;
+  color: #475569;
+  margin-top: 4px;
+  line-height: 1.4;
+}
+
+.kytto-pos-anexo-badge {
+  background: #e0f2fe;
+  color: #0369a1;
+  border: 1px solid #bae6fd;
+  border-radius: 999px;
+  padding: 4px 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kytto-marcas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.kytto-marca-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: all 0.15s;
+}
+
+.kytto-marca-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+}
+
+.kytto-marca-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.kytto-marca-disciplina {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #0b192c;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kytto-marca-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.kytto-marca-opcao-btn {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.kytto-marca-opcao-btn:hover {
+  background: #e2e8f0;
+}
+
+.kytto-marca-opcao-btn.selecionado {
+  background: #0b192c;
+  color: #ffffff;
+  border-color: #0b192c;
+}
+
+.kytto-perguntas-tecnicas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.kytto-pergunta-item {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.kytto-pergunta-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.kytto-badge-marca-solicitada {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+  border-radius: 4px;
+  padding: 2px 6px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 2px;
+}

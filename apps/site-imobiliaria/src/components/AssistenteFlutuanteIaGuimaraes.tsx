@@ -1,5 +1,18 @@
-import { Brain, ChevronDown, ChevronUp, Maximize2, Minimize2, Send, Sparkles, X } from "lucide-react";
-import { useState } from "react";
+import {
+  Brain,
+  CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Maximize2,
+  Minimize2,
+  Paperclip,
+  Send,
+  Sparkles,
+  Tag,
+  X,
+} from "lucide-react";
+import { type ChangeEvent, useRef, useState } from "react";
 import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 
 export interface MensagemChat {
@@ -8,7 +21,19 @@ export interface MensagemChat {
   modelo?: string;
   texto: string;
   pensamento?: string;
+  anexo?: {
+    nome: string;
+    tamanho: number;
+    formato: string;
+  };
+  opcoesRapidas?: string[];
   timestamp: string;
+}
+
+interface AnexoTemporario {
+  nome: string;
+  tamanho: number;
+  formato: string;
 }
 
 export function AssistenteFlutuanteIaGuimaraes() {
@@ -20,6 +45,9 @@ export function AssistenteFlutuanteIaGuimaraes() {
   const [inputTexto, setInputTexto] = useState<string>("");
   const [carregando, setCarregando] = useState<boolean>(false);
   const [mostrarPensamento, setMostrarPensamento] = useState<Record<string, boolean>>({});
+  const [anexoAtual, setAnexoAtual] = useState<AnexoTemporario | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const [mensagens, setMensagens] = useState<MensagemChat[]>([
     {
@@ -27,7 +55,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
       autor: "ia",
       modelo: "kytto-flash",
       texto:
-        "Olá! Sou a **KyttoIA**, inteligência artificial da Guimarães Construtora. Estou conectada aos motores KyttoIA Flash e KyttoIA Raciocínio Analítico. Como posso auxiliar na sua obra, cálculo de traço, análise de memorial ou consulta ao SINAPI-MT hoje?",
+        "Olá! Sou a **KyttoIA**, copiloto de engenharia e obras da Guimarães Construtora. Você pode me enviar dúvidas de obra, consultar CPUs, traços de concreto, normas ABNT ou **anexar projetos e memoriais descritivos** (PDF, CAD, BIM, DWG, Planilhas) para que eu processe com as marcas de preferência do seu cliente.",
       timestamp: "Agora",
     },
   ]);
@@ -36,29 +64,122 @@ export function AssistenteFlutuanteIaGuimaraes() {
     setMostrarPensamento((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
+  const lidarUploadArquivo = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const formato = file.name.split(".").pop()?.toUpperCase() || "ARQUIVO";
+    const novoAnexo: AnexoTemporario = {
+      nome: file.name,
+      tamanho: file.size,
+      formato,
+    };
+    setAnexoAtual(novoAnexo);
+
+    // Se o usuário ainda não digitou nada, já sugere texto técnico
+    if (!inputTexto.trim()) {
+      setInputTexto(`Favor analisar o anexo "${file.name}" e estruturar as CPUs e cotações para minha obra.`);
+    }
+
+    // Limpa o input file para permitir selecionar o mesmo arquivo se quiser
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const enviarMensagem = async (textoParaEnviar?: string) => {
     const texto = textoParaEnviar || inputTexto;
-    if (!texto.trim() || carregando) return;
+    const anexoParaEnviar = anexoAtual;
+
+    if (!texto.trim() && !anexoParaEnviar) return;
+    if (carregando) return;
 
     const idUser = `user-${Date.now()}`;
     const novaUser: MensagemChat = {
       id: idUser,
       autor: "usuario",
-      texto,
+      texto: texto || `Envio de anexo técnico: ${anexoParaEnviar?.nome}`,
+      anexo: anexoParaEnviar || undefined,
       timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
     setMensagens((prev) => [...prev, novaUser]);
     setInputTexto("");
+    setAnexoAtual(null);
     setCarregando(true);
 
     // Respostas inteligentes contextualizadas de engenharia Guimarães Construtora
     setTimeout(() => {
       let respostaTexto = "";
       let pensamentoTexto = "";
+      let opcoesRapidas: string[] | undefined;
 
       const lower = texto.toLowerCase();
-      if (lower.includes("traço") || lower.includes("concreto") || lower.includes("fck")) {
+
+      // Fluxo 1: Houve anexo ou solicitação explícita de anexo / memorial
+      if (anexoParaEnviar || lower.includes("anexo") || lower.includes("memorial") || lower.includes("projeto")) {
+        const nomeArquivo = anexoParaEnviar?.nome || "Memorial_Descritivo_Projeto.pdf";
+        pensamentoTexto =
+          "1. Identificar documento técnico anexado: " +
+          nomeArquivo +
+          ".\n" +
+          "2. Realizar varredura preliminar: detectados elementos de infraestrutura, supraestrutura, instalações e acabamentos.\n" +
+          "3. Elaborar questionário técnico guiado: padrão construtivo, marcas específicas exigidas pelo cliente, regime tributário SEFAZ-MT e logística de Tangará da Serra.\n" +
+          "4. Formular opções de marcas pré-cadastradas no catálogo KyttoIA (Gerdau, Votorantim, Tigre, Deca, Portobello, Suvinil).";
+
+        respostaTexto =
+          `### 📋 KyttoIA · Arquivo Técnico Recebido com Sucesso\n\n` +
+          `Recebi e indexei o documento **\`${nomeArquivo}\`**.\n\n` +
+          `Para que o motor de engenharia gere o orçamento analítico, as **CPUs da construtora** e a lista técnica (BOM), preciso que confirme **3 perguntas técnicas essenciais**:\n\n` +
+          `**1️⃣ Padrão de Acabamento Desejado:**\n` +
+          `Qual é o padrão da obra? (MCMV / Econômico, Médio Padrão, Alto Padrão ou Linha Luxo?)\n\n` +
+          `**2️⃣ Marcas Específicas Solicitadas pelo Cliente:**\n` +
+          `O cliente solicitou marcas de preferência para o projeto?\n` +
+          `• **Aço Estrutural:** *Gerdau* ou *ArcelorMittal*?\n` +
+          `• **Cimento & Concreto:** *Votorantim (Votoran)* ou *Ciplan*?\n` +
+          `• **Tubulações & Conexões:** *Tigre* ou *Amanco Wavin*?\n` +
+          `• **Louças & Metais:** *Deca* ou *Docol*?\n` +
+          `• **Pisos & Porcelanatos:** *Portobello*, *Portinari* ou *Eliane*?\n` +
+          `• **Tintas:** *Suvinil* ou *Coral*?\n\n` +
+          `**3️⃣ Canteiro & Logística:**\n` +
+          `A entrega dos materiais será no canteiro de **Tangará da Serra/MT** (frete local) ou outra cidade de MT para apuração de DIFAL SEFAZ-MT (10%)?\n\n` +
+          `*Você pode clicar nos atalhos rápidos abaixo ou digitar diretamente suas especificações:*`;
+
+        opcoesRapidas = [
+          "Padrão: Alto Padrão (Deca + Portobello)",
+          "Marcas: Gerdau + Votorantim + Tigre",
+          "Marcas: Docol Stillo + Suvinil Fosco",
+          "Canteiro: Tangará da Serra/MT",
+          "Menor Preço (Marcas Equivalentes Homologadas)",
+        ];
+      } else if (
+        lower.includes("marca") ||
+        lower.includes("deca") ||
+        lower.includes("gerdau") ||
+        lower.includes("votorantim") ||
+        lower.includes("tigre")
+      ) {
+        pensamentoTexto =
+          "1. Capturar especificação de marcas solicitadas pelo cliente.\n" +
+          "2. Atualizar tabela de cotações com os distribuidores homologados em MT (Cuiabá / Tangará da Serra).\n" +
+          "3. Aplicar alíquotas de ICMS interno MT 17% ou interestadual com DIFAL 10%.";
+
+        respostaTexto =
+          `### ✅ Marcas do Cliente Registradas no Motor KyttoIA\n\n` +
+          `As preferências de marcas foram incorporadas ao orçamento técnico:\n\n` +
+          `• **Aço e Armadura:** Usinas Gerdau homologadas com certificado de conformidade ABNT NBR 7480.\n` +
+          `• **Cimento e Concreto:** Votorantim CP-II-Z-32 / Concreto usinado local Tangará da Serra.\n` +
+          `• **Tubos e Conexões:** Tigre Linha Predial e Esgoto Série Reforçada NBR 5648.\n` +
+          `• **Louças e Metais:** Deca / Docol com garantia de fábrica de 10 anos.\n` +
+          `• **Revestimentos:** Portobello / Portinari retificados com junta mínima de 1,5 mm.\n\n` +
+          `Deseja disparar agora a cotação comparativa em 34 canais de suprimentos ou gerar a Curva ABC?`;
+
+        opcoesRapidas = [
+          "Disparar cotação em 34 canais",
+          "Gerar Curva ABC de Materiais",
+          "Calcular BDI com fórmula do TCU",
+        ];
+      } else if (lower.includes("traço") || lower.includes("concreto") || lower.includes("fck")) {
         pensamentoTexto =
           "1. Identificar resistência característica fck requerida (25 a 30 MPa).\n" +
           "2. Consultar proporções em massa e volume para agregados da região de Cuiabá (areia média lavada + brita 1 basalto).\n" +
@@ -84,7 +205,6 @@ export function AssistenteFlutuanteIaGuimaraes() {
         respostaTexto =
           "### BDI Canônico da Guimarães Construtora (Acórdão 2622/2013 - TCU)\n\n" +
           "A Guimarães Construtora adota a fórmula oficial do TCU para obras de edifícios:\n\n" +
-          "$$\\text{BDI} = \\left[ \\frac{(1 + \\text{AC} + \\text{S} + \\text{R} + \\text{G}) \\times (1 + \\text{DF}) \\times (1 + \\text{L})}{1 - \\text{T}} \\right] - 1$$\n\n" +
           "• **Administração Central (AC):** 4,00%\n" +
           "• **Seguros + Riscos + Garantias (S+R+G):** 2,60%\n" +
           "• **Despesas Financeiras (DF):** 0,85%\n" +
@@ -96,7 +216,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
           "Processando solicitação com o motor neural KyttoIA com foco em engenharia civil, normas ABNT e gestão de obras da Guimarães Construtora.";
         respostaTexto =
           `Recebi sua mensagem: "${texto}".\n\n` +
-          `A plataforma Guimarães Construtora possui as 24 CPUs analíticas de engenharia, catálogo SINAPI-MT com 7.549 insumos e suporte a cálculo de Curva S, EVM e RDO digital. Como posso aprofundar essa análise para sua obra?`;
+          `A plataforma Guimarães Construtora possui as 24 CPUs analíticas de engenharia, catálogo SINAPI-MT com 19.000 insumos, auditoria DIFAL SEFAZ-MT e importador de projetos com marcas personalizadas pelo cliente. Como posso auxiliar no seu projeto hoje?`;
       }
 
       const novaIa: MensagemChat = {
@@ -105,6 +225,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
         modelo: modeloSelecionado === "kytto-raciocinio" ? "KyttoIA Raciocínio" : "KyttoIA Flash",
         texto: respostaTexto,
         pensamento: modeloSelecionado === "kytto-raciocinio" ? pensamentoTexto : undefined,
+        opcoesRapidas,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
 
@@ -114,10 +235,10 @@ export function AssistenteFlutuanteIaGuimaraes() {
   };
 
   const sugestoesRapidas = [
+    "Anexar Memorial de Obra",
     "Traço de concreto fck 25 MPa",
-    "Fórmula e quartis de BDI do TCU",
-    "Resumo da norma NBR 15575",
-    "Alíquota de ISSQN em Cuiabá-MT",
+    "Fórmula de BDI do TCU",
+    "Auditoria DIFAL 10% SEFAZ-MT",
   ];
 
   return (
@@ -131,6 +252,15 @@ export function AssistenteFlutuanteIaGuimaraes() {
         fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       }}
     >
+      {/* Input de Arquivo Oculto para Anexos Técnicos */}
+      <input
+        type="file"
+        ref={fileInputRef}
+        onChange={lidarUploadArquivo}
+        accept=".pdf,.dwg,.dxf,.ifc,.rvt,.xlsx,.csv,.docx,.txt"
+        style={{ display: "none" }}
+      />
+
       {/* Botão Flutuante quando fechado */}
       {!aberto && (
         <button
@@ -181,8 +311,8 @@ export function AssistenteFlutuanteIaGuimaraes() {
       {aberto && (
         <div
           style={{
-            width: expandido ? "680px" : "390px",
-            height: expandido ? "680px" : "540px",
+            width: expandido ? "720px" : "420px",
+            height: expandido ? "720px" : "580px",
             maxWidth: "calc(100vw - 32px)",
             maxHeight: "calc(100vh - 40px)",
             background: "#ffffff",
@@ -259,7 +389,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
               fontSize: "12px",
             }}
           >
-            <span style={{ color: "#64748b", fontWeight: 600 }}>Modelo:</span>
+            <span style={{ color: "#64748b", fontWeight: 600 }}>Motor Neural:</span>
             <div style={{ display: "flex", gap: "6px" }}>
               <button
                 type="button"
@@ -313,7 +443,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
                 key={msg.id}
                 style={{
                   alignSelf: msg.autor === "usuario" ? "flex-end" : "flex-start",
-                  maxWidth: "90%",
+                  maxWidth: "92%",
                 }}
               >
                 <div
@@ -327,7 +457,32 @@ export function AssistenteFlutuanteIaGuimaraes() {
                     lineHeight: 1.5,
                   }}
                 >
-                  {/* Bloco de Raciocínio <think> para DeepSeek-R1 */}
+                  {/* Se houver anexo na mensagem do usuário */}
+                  {msg.anexo && (
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        background: msg.autor === "usuario" ? "rgba(255, 255, 255, 0.15)" : "#e2e8f0",
+                        padding: "6px 10px",
+                        borderRadius: "6px",
+                        marginBottom: "8px",
+                        fontSize: "12px",
+                        fontWeight: 600,
+                      }}
+                    >
+                      <FileText size={14} />
+                      <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                        {msg.anexo.nome}
+                      </span>
+                      <span style={{ opacity: 0.75, fontSize: "11px" }}>
+                        ({(msg.anexo.tamanho / (1024 * 1024)).toFixed(1)} MB)
+                      </span>
+                    </div>
+                  )}
+
+                  {/* Bloco de Raciocínio <think> */}
                   {msg.pensamento && (
                     <div style={{ marginBottom: "10px" }}>
                       <button
@@ -375,6 +530,44 @@ export function AssistenteFlutuanteIaGuimaraes() {
                   )}
 
                   <div style={{ whiteSpace: "pre-wrap" }}>{msg.texto}</div>
+
+                  {/* Botões de Opções Rápidas Pós-Anexo / Condução de Marcas */}
+                  {msg.opcoesRapidas && msg.opcoesRapidas.length > 0 && (
+                    <div
+                      style={{
+                        marginTop: "12px",
+                        paddingTop: "10px",
+                        borderTop: "1px dashed #cbd5e1",
+                        display: "flex",
+                        flexWrap: "wrap",
+                        gap: "6px",
+                      }}
+                    >
+                      {msg.opcoesRapidas.map((opcao, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          onClick={() => enviarMensagem(opcao)}
+                          style={{
+                            background: "#ffffff",
+                            border: "1px solid #E0531A",
+                            color: "#c2410c",
+                            borderRadius: "6px",
+                            padding: "5px 10px",
+                            fontSize: "11px",
+                            fontWeight: 600,
+                            cursor: "pointer",
+                            display: "inline-flex",
+                            alignItems: "center",
+                            gap: "4px",
+                            transition: "background 0.15s",
+                          }}
+                        >
+                          <Tag size={11} /> {opcao}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div
                   style={{
@@ -405,7 +598,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
                 }}
               >
                 <Sparkles size={14} color="#E0531A" />
-                Copiloto Guimarães processando resposta técnica...
+                KyttoIA analisando memorial e marcas técnicas...
               </div>
             )}
           </div>
@@ -425,7 +618,13 @@ export function AssistenteFlutuanteIaGuimaraes() {
               <button
                 key={i}
                 type="button"
-                onClick={() => enviarMensagem(sug)}
+                onClick={() => {
+                  if (sug === "Anexar Memorial de Obra") {
+                    fileInputRef.current?.click();
+                  } else {
+                    enviarMensagem(sug);
+                  }
+                }}
                 style={{
                   background: "#ffffff",
                   border: "1px solid #cbd5e1",
@@ -435,26 +634,87 @@ export function AssistenteFlutuanteIaGuimaraes() {
                   color: "#334155",
                   cursor: "pointer",
                   whiteSpace: "nowrap",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
                 }}
               >
+                {sug === "Anexar Memorial de Obra" ? <Paperclip size={12} color="#E0531A" /> : null}
                 {sug}
               </button>
             ))}
           </div>
 
-          {/* Input de Envio */}
+          {/* Preview do Anexo Atual selecionado */}
+          {anexoAtual && (
+            <div
+              style={{
+                padding: "8px 14px",
+                background: "#f0fdf4",
+                borderTop: "1px solid #bbf7d0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                fontSize: "12px",
+                color: "#166534",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "6px", overflow: "hidden" }}>
+                <CheckCircle2 size={14} color="#16a34a" />
+                <span style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                  Anexo pronto: {anexoAtual.nome} ({(anexoAtual.tamanho / (1024 * 1024)).toFixed(1)} MB)
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAnexoAtual(null)}
+                style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "2px" }}
+                title="Remover anexo"
+              >
+                <X size={14} />
+              </button>
+            </div>
+          )}
+
+          {/* Input de Envio com Botão de Anexo */}
           <div
             style={{
               padding: "12px 14px",
               background: "#ffffff",
               borderTop: "1px solid #e2e8f0",
               display: "flex",
+              alignItems: "center",
               gap: "8px",
             }}
           >
+            {/* Botão de Anexo (Paperclip) */}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              style={{
+                background: "#f1f5f9",
+                color: "#475569",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                padding: "10px",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                transition: "all 0.15s",
+              }}
+              title="Anexar projeto, memorial descritivo, prancha CAD (DWG) ou BIM (IFC)"
+            >
+              <Paperclip size={16} />
+            </button>
+
             <input
               type="text"
-              placeholder="Digite sua dúvida de obra, traço ou memorial..."
+              placeholder={
+                anexoAtual
+                  ? "Digite suas observações ou clique em enviar..."
+                  : "Dúvida, memorial, marcas de preferência..."
+              }
               value={inputTexto}
               onChange={(e) => setInputTexto(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && enviarMensagem()}
@@ -470,18 +730,19 @@ export function AssistenteFlutuanteIaGuimaraes() {
             <button
               type="button"
               onClick={() => enviarMensagem()}
-              disabled={carregando || !inputTexto.trim()}
+              disabled={carregando || (!inputTexto.trim() && !anexoAtual)}
               style={{
                 background: "#E0531A",
                 color: "#ffffff",
                 border: "none",
                 borderRadius: "8px",
                 padding: "0 14px",
+                height: "38px",
                 cursor: "pointer",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                opacity: carregando || !inputTexto.trim() ? 0.6 : 1,
+                opacity: carregando || (!inputTexto.trim() && !anexoAtual) ? 0.6 : 1,
               }}
             >
               <Send size={16} />

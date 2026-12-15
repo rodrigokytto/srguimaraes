@@ -63,6 +63,59 @@ function sanitizarTextoKytto(texto: string): string {
 function gerarAnaliseLocalIa(prompt: string, _modeloId: string): { texto: string; raciocinioPensamento?: string } {
   const p = prompt.toLowerCase();
 
+  // 0. Condução Pós-Anexo de Projetos / Memoriais e Marcas Homologadas
+  if (
+    p.includes("anexo") ||
+    p.includes("anexei") ||
+    p.includes("prancha") ||
+    p.includes("dwg") ||
+    p.includes("marca") ||
+    p.includes("especifica")
+  ) {
+    return {
+      raciocinioPensamento: `[KYTTOIA - CONDUÇÃO TÉCNICA PÓS-ANEXO & MARCAS HOMOLOGADAS]
+1. Triagem do Anexo Técnico:
+   - Documento identificado: Projeto Executivo / Memorial Descritivo de Obra Civil.
+   - Local de Execução: Tangará da Serra e Região - Mato Grosso.
+2. Parâmetros Críticos de Engenharia Estruturados:
+   - Fundação & Solo: Definição de profundidade de estacas / brocas e tipo de baldrame impermeabilizado.
+   - Superestrutura & FCK: Relação água/cimento, slump e classe de agressividade ambiental (CAA-II).
+   - Alvenaria & Termoacústica: Desempenho térmico NBR 15575 para Zona Bioclimática 7 de MT.
+   - Cobertura: Estrutura metálica leve vs madeira, com telhas termoacústicas sanduíche PIR.
+3. Homologação das Marcas Solicitadas pelo Cliente:
+   - Aço CA-50: Gerdau / ArcelorMittal com certificado de usina rastreável.
+   - Cimento & Concreto: Votorantim / Ciplan para alta resistência inicial.
+   - Tubulações e Conexões: Tigre / Amanco Wavin soldável predial.
+   - Louças e Metais: Deca / Docol linha comercial/residencial de alto padrão.
+   - Pisos e Porcelanatos: Portobello / Portinari retificado Classe A.
+   - Tintas e Impermeabilização: Suvinil / Coral linha acrílica hidro-repelente.
+4. Integração Financeira:
+   - Aplicação direta na Lista Técnica (BOM) e na curva ABC do orçamento executivo.`,
+      texto: `### 📋 KyttoIA · Protocolo Técnico Pós-Anexo de Projeto & Memorial
+
+Recebi seu anexo de engenharia. Para calibrar a **Lista Técnica (BOM)**, o **Orçamento Executivo** e a **Curva ABC** da obra com máxima precisão, estruturamos os seguintes pontos mandatórios:
+
+---
+
+#### ❓ 1. Perguntas Técnicas Claras de Engenharia
+1. **Resistência do Concreto Estrutural (FCK):** A superestrutura e vigas baldrames seguirão **FCK 30 MPa** usinado com brita 1 basáltica, ou há exigência em projeto de **FCK 35 MPa** para pilares de maior esbeltez?
+2. **Vedações Verticais e Desempenho Térmico (NBR 15575):** Para atendimento à Zona Bioclimática 7 (MT), as vedações serão em **bloco cerâmico 9x19x19 cm** ou alvenaria de vedação estrutural com isolamento acústico reforçado entre suítes?
+3. **Logística do Canteiro (Tangará da Serra / MT):** O canteiro possui pátio para descarga de carretas com barras retas de 12 metros, ou devemos orçar o aço estrutural 100% **cortado e dobrado de usina** para evitar perdas e agilizar a montagem?
+
+---
+
+#### 🏷️ 2. Marcas Homologadas Solicitadas pelo Cliente
+* **Aço Estrutural CA-50:** **Gerdau** (Padrão ouro de usina com ensaio de tração ABNT NBR 7480).
+* **Cimento & Concreto:** **Votorantim** (CP-II-Z-32 para alta durabilidade e baixo calor de hidratação).
+* **Instalações Hidrossanitárias:** **Tigre** (Linha predial soldável e esgoto silencioso NBR 5648).
+* **Louças e Metais Nobres:** **Deca** (Garantia de 10 anos e arejadores redutores de vazão).
+* **Revestimentos & Porcelanatos:** **Portobello** (Retificado polido 84x84 cm Classe A com argamassa AC-III).
+* **Pintura e Impermeabilização:** **Suvinil** (Acrílico Premium fosco lavável e manta asfáltica NBR 9575).
+
+*Essas marcas estão sincronizadas com as CPUs do SINAPI-MT e os quantitativos foram incorporados ao orçamento.*`,
+    };
+  }
+
   // 1. Equalização de Concreto & Aço CA-50
   if (p.includes("concreto") || p.includes("aço") || p.includes("fck") || p.includes("equaliz")) {
     return {
@@ -297,6 +350,7 @@ import {
   Brain,
   Calculator,
   CheckCircle2,
+  CheckSquare,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -305,15 +359,19 @@ import {
   FileSearch,
   FileText,
   HardHat,
+  Paperclip,
   Play,
   RefreshCw,
   Send,
   Server,
   ShieldCheck,
   Sparkles,
+  Tag,
+  UploadCloud,
   Video,
+  X,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 
 // Definições de Modelos e Categorias
@@ -498,6 +556,27 @@ export default function PainelIaEngenhariaGuimaraes() {
   const [inputPrompt, setInputPrompt] = useState("");
   const [pensamentoAbertoId, setPensamentoAbertoId] = useState<string | null>("boas-vindas");
 
+  // Estados de Anexo e Marcas no Chat Copiloto
+  const [arquivoAnexoChat, setArquivoAnexoChat] = useState<{ nome: string; tamanho: number; formato: string } | null>(
+    null,
+  );
+  const inputArquivoChatRef = useRef<HTMLInputElement>(null);
+
+  // Estados de Marcas Solicitadas pelo Cliente no Memorial
+  const [arquivoMemorialAnexo, setArquivoMemorialAnexo] = useState<{
+    nome: string;
+    tamanho: number;
+    formato: string;
+  } | null>(null);
+  const inputArquivoMemorialRef = useRef<HTMLInputElement>(null);
+  const [marcaAco, setMarcaAco] = useState("Gerdau");
+  const [marcaCimento, setMarcaCimento] = useState("Votorantim");
+  const [marcaTubos, setMarcaTubos] = useState("Tigre");
+  const [marcaLoucas, setMarcaLoucas] = useState("Deca");
+  const [marcaPisos, setMarcaPisos] = useState("Portobello");
+  const [marcaTintas, setMarcaTintas] = useState("Suvinil");
+  const [marcasPersonalizadasCliente, setMarcasPersonalizadasCliente] = useState("");
+
   // Estados do Analisador de Memorial
   const [memorialTexto, setMemorialTexto] = useState(
     `PROJETO RESIDENCIAL BELVEDERE - TANGARÁ DA SERRA / MT
@@ -577,13 +656,22 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
   // Enviar Prompt no Chat Copiloto
   async function lidarEnvioChat(e?: FormEvent) {
     if (e) e.preventDefault();
-    const promptLimpo = inputPrompt.trim();
-    if (!promptLimpo || carregando) return;
+    const promptBase = inputPrompt.trim();
+    if ((!promptBase && !arquivoAnexoChat) || carregando) return;
+
+    const promptLimpo = arquivoAnexoChat
+      ? `${promptBase ? `${promptBase}\n\n` : ""}[PROJETO ANEXADO: ${arquivoAnexoChat.nome} (${(arquivoAnexoChat.tamanho / (1024 * 1024)).toFixed(2)} MB - Formato: ${arquivoAnexoChat.formato})] - Conduzir análise técnica pós-anexo com perguntas claras de engenharia e especificações de marcas solicitadas pelo cliente.`
+      : promptBase;
+
+    const anexoSalvo = arquivoAnexoChat;
+    setArquivoAnexoChat(null);
 
     const novaMensagemUsuario: MensagemChat = {
       id: `msg-${Date.now()}`,
       remetente: "usuario",
-      texto: promptLimpo,
+      texto: anexoSalvo
+        ? `📎 **Arquivo Anexado:** \`${anexoSalvo.nome}\` (${(anexoSalvo.tamanho / (1024 * 1024)).toFixed(2)} MB)\n\n${promptBase || "Solicito análise do projeto/memorial com perguntas técnicas claras de engenharia e checklist de marcas solicitadas pelo cliente."}`
+        : promptBase,
       dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
     };
 
@@ -652,9 +740,11 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
     setErro(null);
     setResultadoMemorial(null);
 
+    const contextoComMarcas = `${memorialTexto}\n\n[ESPECIFICAÇÕES DE MARCAS HOMOLOGADAS PELO CLIENTE]\n- Aço CA-50: ${marcaAco}\n- Cimento/Concreto: ${marcaCimento}\n- Tubos e Conexões: ${marcaTubos}\n- Louças e Metais: ${marcaLoucas}\n- Pisos e Porcelanatos: ${marcaPisos}\n- Tintas e Impermeabilização: ${marcaTintas}${marcasPersonalizadasCliente.trim() ? `\n- Exigências Específicas do Cliente: ${marcasPersonalizadasCliente.trim()}` : ""}`;
+
     try {
       const resp = await api.construtora.ia.analisarMemorial.mutate({
-        textoMemorial: memorialTexto,
+        textoMemorial: contextoComMarcas,
         modeloId: modeloSelecionadoId,
       });
       setResultadoMemorial(resp.texto);
@@ -676,7 +766,17 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
 
 ---
 
-#### 2. Matriz de Composições Analíticas de Engenharia (CPUs Guimarães)
+#### 2. Marcas Homologadas Especificadas pelo Cliente
+* **Aço Estrutural CA-50:** **${marcaAco}** (Certificado de Usina rastreável ABNT NBR 7480).
+* **Cimento & Concreto:** **${marcaCimento}** (Conformidade ABNT NBR 16697 / NBR 12655).
+* **Tubulações e Conexões Hidráulicas:** **${marcaTubos}** (PVC Soldável e Esgoto Série Reforçada NBR 5648).
+* **Louças e Metais Nobres:** **${marcaLoucas}** (Garantia de 10 anos do fabricante e economia hídrica).
+* **Pisos e Revestimentos:** **${marcaPisos}** (Retificado Classe A, absorção ≤ 0,5%, argamassa AC-III).
+* **Tintas e Acabamentos:** **${marcaTintas}** (Linha Premium Fosca/Acetinada hidro-repelente).
+${marcasPersonalizadasCliente.trim() ? `* **Exigências Livres do Cliente:** *${marcasPersonalizadasCliente.trim()}* (Compatibilizadas no canteiro e no cronograma).\n` : ""}
+---
+
+#### 3. Matriz de Composições Analíticas de Engenharia (CPUs Guimarães)
 1. **Fundações e Infraestrutura:**
    - **GUIM-FND-001:** Broca escavada mecanicamente Ø 25 cm com concreto fck 25 MPa usinado (Consumo: 18 brocas / 72 m lineares).
    - **GUIM-FND-002:** Viga baldrame 15x30 cm em concreto armado fck 30 MPa com impermeabilização asfáltica dupla face (NBR 9575).
@@ -694,7 +794,7 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
 
 ---
 
-#### 3. Insumos Críticos com Lead-Time Longo (Logística Tangará da Serra)
+#### 4. Insumos Críticos com Lead-Time Longo (Logística Tangará da Serra)
 * **Aço CA-50:** Contratação com 21 dias de antecedência direto de distribuidor regional MT.
 * **Telha Sanduíche PIR:** Pedido sob medida com lead-time de 25 dias para conformação em fábrica.
 * **Porcelanato 84x84:** Compra antecipada de lote único para evitar variação de tonalidade e calibre.`;
@@ -1471,53 +1571,142 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                 padding: "16px 20px",
                 borderTop: "1px solid #e2e8f0",
                 display: "flex",
+                flexDirection: "column",
                 gap: 12,
                 background: "#ffffff",
                 borderBottomLeftRadius: 12,
                 borderBottomRightRadius: 12,
               }}
             >
-              <textarea
-                value={inputPrompt}
-                onChange={(e) => setInputPrompt(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" && !e.shiftKey) {
-                    e.preventDefault();
-                    lidarEnvioChat();
+              {arquivoAnexoChat && (
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    background: "#fff7ed",
+                    border: "1px solid #fed7aa",
+                    borderRadius: 8,
+                    padding: "8px 12px",
+                    fontSize: 12,
+                    color: "#9a3412",
+                  }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, overflow: "hidden" }}>
+                    <Paperclip size={14} color="#ea580c" />
+                    <span
+                      style={{ fontWeight: 600, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
+                    >
+                      {arquivoAnexoChat.nome}
+                    </span>
+                    <span style={{ color: "#c2410c", fontSize: 11 }}>
+                      ({(arquivoAnexoChat.tamanho / (1024 * 1024)).toFixed(2)} MB) · {arquivoAnexoChat.formato}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setArquivoAnexoChat(null)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "#9a3412",
+                      cursor: "pointer",
+                      padding: 2,
+                      display: "flex",
+                      alignItems: "center",
+                    }}
+                    title="Remover anexo"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 10, alignItems: "flex-end" }}>
+                <input
+                  type="file"
+                  ref={inputArquivoChatRef}
+                  accept=".pdf,.dwg,.ifc,.docx,.xlsx,.txt,.csv"
+                  style={{ display: "none" }}
+                  onChange={(e) => {
+                    const file = e.target.files?.[0];
+                    if (file) {
+                      const ext = file.name.split(".").pop()?.toUpperCase() || "PROJETO";
+                      setArquivoAnexoChat({
+                        nome: file.name,
+                        tamanho: file.size,
+                        formato: ext,
+                      });
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => inputArquivoChatRef.current?.click()}
+                  title="Anexar Prancha, Memorial, DWG ou Planilha Orçamentária"
+                  style={{
+                    padding: "10px",
+                    background: arquivoAnexoChat ? "#fff7ed" : "#f1f5f9",
+                    color: arquivoAnexoChat ? "#ea580c" : "#475569",
+                    border: arquivoAnexoChat ? "1px solid #fdba74" : "1px solid #cbd5e1",
+                    borderRadius: 8,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    transition: "all 0.2s",
+                  }}
+                >
+                  <Paperclip size={18} />
+                </button>
+
+                <textarea
+                  value={inputPrompt}
+                  onChange={(e) => setInputPrompt(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      lidarEnvioChat();
+                    }
+                  }}
+                  placeholder={
+                    arquivoAnexoChat
+                      ? `Arquivo anexado! Pressione Enter ou envie para iniciar as perguntas técnicas e especificar marcas...`
+                      : `Pergunte ao ${modeloAtualInfo.nome} ou anexe um projeto/memorial pelo clipe...`
                   }
-                }}
-                placeholder={`Pergunte ao ${modeloAtualInfo.nome} sobre cotações, orçamentos, normas ABNT, Curva S ou tributação... (Pressione Enter para enviar)`}
-                rows={2}
-                style={{
-                  flex: 1,
-                  padding: "10px 14px",
-                  borderRadius: 8,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 14,
-                  resize: "none",
-                  outline: "none",
-                }}
-              />
-              <button
-                type="submit"
-                disabled={carregando || !inputPrompt.trim()}
-                style={{
-                  padding: "0 22px",
-                  background: carregando || !inputPrompt.trim() ? "#cbd5e1" : "#E0531A",
-                  color: "#ffffff",
-                  border: "none",
-                  borderRadius: 8,
-                  fontWeight: 600,
-                  fontSize: 14,
-                  cursor: carregando || !inputPrompt.trim() ? "not-allowed" : "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 8,
-                  transition: "background 0.2s",
-                }}
-              >
-                <Send size={16} /> Enviar
-              </button>
+                  rows={2}
+                  style={{
+                    flex: 1,
+                    padding: "10px 14px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 14,
+                    resize: "none",
+                    outline: "none",
+                  }}
+                />
+                <button
+                  type="submit"
+                  disabled={carregando || (!inputPrompt.trim() && !arquivoAnexoChat)}
+                  style={{
+                    padding: "0 22px",
+                    background: carregando || (!inputPrompt.trim() && !arquivoAnexoChat) ? "#cbd5e1" : "#E0531A",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: 8,
+                    fontWeight: 600,
+                    fontSize: 14,
+                    cursor: carregando || (!inputPrompt.trim() && !arquivoAnexoChat) ? "not-allowed" : "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                    transition: "background 0.2s",
+                    height: "44px",
+                  }}
+                >
+                  <Send size={16} /> Enviar
+                </button>
+              </div>
             </form>
           </div>
 
@@ -1643,14 +1832,117 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
               </h2>
             </div>
             <p style={{ fontSize: 13, color: "#64748b", margin: "0 0 16px 0" }}>
-              Cole o texto do memorial, caderno de encargos ou especificações de arquitetura. A IA identifica as etapas,
-              sugere as CPUs Guimarães correspondentes e aponta as normas ABNT aplicáveis.
+              Anexe a prancha/memorial ou cole o caderno de encargos. Especifique as marcas solicitadas pelo cliente
+              para que a KyttoIA incorpore os insumos homologados diretamente nas CPUs analíticas e na Lista Técnica
+              (BOM).
             </p>
+
+            {/* ÁREA DE ANEXO DE MEMORIAL */}
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px dashed #cbd5e1",
+                borderRadius: 8,
+                padding: "12px 16px",
+                marginBottom: 14,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
+              }}
+            >
+              <input
+                type="file"
+                ref={inputArquivoMemorialRef}
+                accept=".pdf,.dwg,.ifc,.docx,.xlsx,.txt"
+                style={{ display: "none" }}
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    const ext = f.name.split(".").pop()?.toUpperCase() || "DOC";
+                    setArquivoMemorialAnexo({
+                      nome: f.name,
+                      tamanho: f.size,
+                      formato: ext,
+                    });
+                    setSucessoMsg(`Arquivo ${f.name} anexado ao Memorial com sucesso!`);
+                  }
+                }}
+              />
+
+              {arquivoMemorialAnexo ? (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, flex: 1, overflow: "hidden" }}>
+                  <CheckSquare size={16} color="#16a34a" />
+                  <div style={{ overflow: "hidden" }}>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: "#0f172a",
+                        whiteSpace: "nowrap",
+                        overflow: "hidden",
+                        textOverflow: "ellipsis",
+                      }}
+                    >
+                      {arquivoMemorialAnexo.nome}
+                    </div>
+                    <div style={{ fontSize: 11, color: "#64748b" }}>
+                      {(arquivoMemorialAnexo.tamanho / (1024 * 1024)).toFixed(2)} MB · Formato{" "}
+                      {arquivoMemorialAnexo.formato} anexado
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ display: "flex", alignItems: "center", gap: 8, color: "#64748b", fontSize: 12 }}>
+                  <UploadCloud size={18} color="#E0531A" />
+                  <span>Anexar Prancha, Memorial (.PDF, .DWG, .IFC, .DOCX, .XLSX)</span>
+                </div>
+              )}
+
+              <div style={{ display: "flex", gap: 6 }}>
+                {arquivoMemorialAnexo && (
+                  <button
+                    type="button"
+                    onClick={() => setArquivoMemorialAnexo(null)}
+                    style={{
+                      padding: "6px 10px",
+                      background: "#fee2e2",
+                      color: "#b91c1c",
+                      border: "none",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      cursor: "pointer",
+                    }}
+                  >
+                    Remover
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => inputArquivoMemorialRef.current?.click()}
+                  style={{
+                    padding: "6px 14px",
+                    background: "#0b192c",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Paperclip size={13} /> {arquivoMemorialAnexo ? "Substituir Anexo" : "Selecionar Arquivo"}
+                </button>
+              </div>
+            </div>
 
             <textarea
               value={memorialTexto}
               onChange={(e) => setMemorialTexto(e.target.value)}
-              rows={16}
+              rows={10}
               style={{
                 width: "100%",
                 padding: "14px",
@@ -1663,6 +1955,225 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                 marginBottom: 16,
               }}
             />
+
+            {/* SELEÇÃO DE MARCAS ESPECÍFICAS DO CLIENTE */}
+            <div
+              style={{
+                background: "#f8fafc",
+                borderRadius: 8,
+                border: "1px solid #e2e8f0",
+                padding: "14px 16px",
+                marginBottom: 16,
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+                <Tag size={15} color="#E0531A" />
+                <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a" }}>
+                  Marcas Homologadas Solicitadas pelo Cliente & Engenheiro
+                </span>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginBottom: 12 }}>
+                {/* AÇO CA-50 */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Aço Estrutural CA-50:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Gerdau", "ArcelorMittal", "CSN"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaAco(m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: marcaAco === m ? 700 : 500,
+                          border: marcaAco === m ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                          background: marcaAco === m ? "#fff7ed" : "#ffffff",
+                          color: marcaAco === m ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* CIMENTO & CONCRETO */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Cimento & Concreto:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Votorantim", "Ciplan", "InterCement"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaCimento(m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: marcaCimento === m ? 700 : 500,
+                          border: marcaCimento === m ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                          background: marcaCimento === m ? "#fff7ed" : "#ffffff",
+                          color: marcaCimento === m ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* TUBOS & CONEXÕES */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Tubos e Conexões:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Tigre", "Amanco Wavin", "Krona"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaTubos(m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: marcaTubos === m ? 700 : 500,
+                          border: marcaTubos === m ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                          background: marcaTubos === m ? "#fff7ed" : "#ffffff",
+                          color: marcaTubos === m ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* LOUÇAS & METAIS */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Louças e Metais:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Deca", "Docol", "Roca"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaLoucas(m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: marcaLoucas === m ? 700 : 500,
+                          border: marcaLoucas === m ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                          background: marcaLoucas === m ? "#fff7ed" : "#ffffff",
+                          color: marcaLoucas === m ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* PISOS & REVESTIMENTOS */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Pisos e Porcelanatos:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Portobello", "Portinari", "Eliane"].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaPisos(m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: marcaPisos === m ? 700 : 500,
+                          border: marcaPisos === m ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                          background: marcaPisos === m ? "#fff7ed" : "#ffffff",
+                          color: marcaPisos === m ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* TINTAS & IMPERMEABILIZAÇÃO */}
+                <div>
+                  <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                    Tintas e Acabamento:
+                  </label>
+                  <div style={{ display: "flex", gap: 4 }}>
+                    {["Suvinil", "Coral", "Sherwin-W."].map((m) => (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() => setMarcaTintas(m === "Sherwin-W." ? "Sherwin-Williams" : m)}
+                        style={{
+                          flex: 1,
+                          padding: "4px 6px",
+                          borderRadius: 5,
+                          fontSize: 11,
+                          fontWeight: (m === "Sherwin-W." ? "Sherwin-Williams" : m) === marcaTintas ? 700 : 500,
+                          border:
+                            (m === "Sherwin-W." ? "Sherwin-Williams" : m) === marcaTintas
+                              ? "1px solid #E0531A"
+                              : "1px solid #cbd5e1",
+                          background:
+                            (m === "Sherwin-W." ? "Sherwin-Williams" : m) === marcaTintas ? "#fff7ed" : "#ffffff",
+                          color: (m === "Sherwin-W." ? "Sherwin-Williams" : m) === marcaTintas ? "#c2410c" : "#334155",
+                          cursor: "pointer",
+                        }}
+                      >
+                        {m}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* EXIGÊNCIAS LIVRES DO CLIENTE */}
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 600, color: "#475569", marginBottom: 4 }}>
+                  Outras Exigências Livres & Marcas Específicas do Cliente:
+                </label>
+                <input
+                  type="text"
+                  value={marcasPersonalizadasCliente}
+                  onChange={(e) => setMarcasPersonalizadasCliente(e.target.value)}
+                  placeholder="Ex: Esquadrias Alumínio Linha Gold anodizado preto, interruptores Schneider Prime..."
+                  style={{
+                    width: "100%",
+                    padding: "7px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    outline: "none",
+                  }}
+                />
+              </div>
+            </div>
 
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
               <span style={{ fontSize: 12, color: "#94a3b8" }}>{memorialTexto.length.toLocaleString()} caracteres</span>
@@ -1685,7 +2196,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                 }}
               >
                 {carregando ? <RefreshCw size={16} className="animate-spin" /> : <Play size={16} />}
-                Processar com IA
+                Processar com KyttoIA
               </button>
             </div>
           </div>
