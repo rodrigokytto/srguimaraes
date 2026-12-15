@@ -125,6 +125,7 @@ async function semear() {
         fimPrevisto: dia(360),
         responsavelTecnico: { nome: "Eng. Thiago Guimarães", registro: "CREA-MT 120489/D" },
         areaConstruidaM2: 4850,
+        motivoPrazo: "Alinhamento de cronograma operacional e marcos de engenharia",
         controleOrcamento: { alertaPct: 85, bloquearEstouro: false },
       });
 
@@ -463,6 +464,7 @@ async function semear() {
         fimPrevisto: dia(180),
         responsavelTecnico: { nome: "Eng. Rodrigo Ribeiro Gonçalves", registro: "CREA-MT 120489/D" },
         areaConstruidaM2: 380,
+        motivoPrazo: "Alinhamento de cronograma operacional e marcos de engenharia",
         controleOrcamento: { alertaPct: 80, bloquearEstouro: false },
       });
 
@@ -538,6 +540,7 @@ async function semear() {
         fimPrevisto: dia(240),
         responsavelTecnico: { nome: "Eng. Thiago Guimarães", registro: "CREA-MT 120489/D" },
         areaConstruidaM2: 2400,
+        motivoPrazo: "Alinhamento de cronograma operacional e marcos de engenharia",
       });
 
       await servicoConstrutora.alterarStatusObra(tenantId, empId, ENG, obraLog.id, "em_andamento");
