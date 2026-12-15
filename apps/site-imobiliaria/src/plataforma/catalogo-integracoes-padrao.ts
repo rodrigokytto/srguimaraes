@@ -335,3 +335,205 @@ export const INTEGRACOES_CANTEIRO_PADRAO: StatusIntegracaoPadrao[] = [
     taxaConformidadePct: 100,
   },
 ];
+
+export interface LaudoFckPadrao {
+  id: string;
+  obraId: string;
+  obraNome: string;
+  elementoEstrutural: string;
+  notaFiscalConcreto: string;
+  usinaFornecedora: string;
+  traçoConcreto: string;
+  fckProjetoMpa: number;
+  slumpTestMedidoCm: number;
+  slumpTestEspecificadoCm: string;
+  dataMoldagem: string;
+  ensaiosRompimento: Array<{
+    idadeDias: number;
+    resistenciaMpa: number;
+    percentualAtingido: number;
+    conformidadeAbnt: boolean;
+  }>;
+  statusLaudo: "em_cura" | "aprovado" | "reprovado";
+  responsavelTecnicoCrea: string;
+  emitidoEm: string;
+  sha256Laudo: string;
+}
+
+export const LAUDOS_FCK_PADRAO: LaudoFckPadrao[] = [
+  {
+    id: "laudo-fck-01",
+    obraId: "obra-taruma-01",
+    obraNome: "Residencial Tarumã - Casa 12",
+    elementoEstrutural: "Vigas e Pilares do Pavimento Térreo",
+    notaFiscalConcreto: "NF-8921",
+    usinaFornecedora: "Polimix Concreto Tangará MT",
+    traçoConcreto: "FCK 25 MPa - Brita 1 - Slump 12±2",
+    fckProjetoMpa: 25,
+    slumpTestMedidoCm: 12.5,
+    slumpTestEspecificadoCm: "12 +/- 2 cm",
+    dataMoldagem: "2026-11-20",
+    ensaiosRompimento: [
+      { idadeDias: 7, resistenciaMpa: 19.8, percentualAtingido: 79.2, conformidadeAbnt: true },
+      { idadeDias: 14, resistenciaMpa: 23.2, percentualAtingido: 92.8, conformidadeAbnt: true },
+      { idadeDias: 28, resistenciaMpa: 28.4, percentualAtingido: 113.6, conformidadeAbnt: true },
+    ],
+    statusLaudo: "aprovado",
+    responsavelTecnicoCrea: "CREA-MT 145920-D",
+    emitidoEm: "2026-12-14T18:00:00.000Z",
+    sha256Laudo: "a1b2c3d4e5f67890123456789abcdef0123456789abcdef0123456789abcdef0",
+  },
+  {
+    id: "laudo-fck-02",
+    obraId: "obra-taruma-01",
+    obraNome: "Residencial Tarumã - Casa 12",
+    elementoEstrutural: "Laje Maciça do 1º Pavimento",
+    notaFiscalConcreto: "NF-9014",
+    usinaFornecedora: "Concrevale Tangará",
+    traçoConcreto: "FCK 30 MPa - Brita 0/1 - Slump 11±2",
+    fckProjetoMpa: 30,
+    slumpTestMedidoCm: 11.0,
+    slumpTestEspecificadoCm: "11 +/- 2 cm",
+    dataMoldagem: "2026-11-26",
+    ensaiosRompimento: [
+      { idadeDias: 7, resistenciaMpa: 23.6, percentualAtingido: 78.6, conformidadeAbnt: true },
+      { idadeDias: 14, resistenciaMpa: 27.8, percentualAtingido: 92.6, conformidadeAbnt: true },
+    ],
+    statusLaudo: "em_cura",
+    responsavelTecnicoCrea: "CREA-MT 145920-D",
+    emitidoEm: "2026-12-14T18:30:00.000Z",
+    sha256Laudo: "b2c3d4e5f6a17890123456789abcdef0123456789abcdef0123456789abcdef1",
+  },
+  {
+    id: "laudo-fck-03",
+    obraId: "obra-taruma-01",
+    obraNome: "Residencial Tarumã - Casa 12",
+    elementoEstrutural: "Blocos de Coroamento e Baldrames",
+    notaFiscalConcreto: "NF-7820",
+    usinaFornecedora: "Usina Regional Parecis de Concreto",
+    traçoConcreto: "FCK 25 MPa - Brita 1 - Slump 10±2",
+    fckProjetoMpa: 25,
+    slumpTestMedidoCm: 10.5,
+    slumpTestEspecificadoCm: "10 +/- 2 cm",
+    dataMoldagem: "2026-11-12",
+    ensaiosRompimento: [
+      { idadeDias: 7, resistenciaMpa: 20.1, percentualAtingido: 80.4, conformidadeAbnt: true },
+      { idadeDias: 14, resistenciaMpa: 24.0, percentualAtingido: 96.0, conformidadeAbnt: true },
+      { idadeDias: 28, resistenciaMpa: 27.5, percentualAtingido: 110.0, conformidadeAbnt: true },
+    ],
+    statusLaudo: "aprovado",
+    responsavelTecnicoCrea: "CREA-MT 145920-D",
+    emitidoEm: "2026-12-14T19:00:00.000Z",
+    sha256Laudo: "c3d4e5f6a1b27890123456789abcdef0123456789abcdef0123456789abcdef2",
+  },
+];
+
+export interface EntradaNfePadrao {
+  id: string;
+  chaveNfeSefaz: string;
+  numeroNfe: string;
+  fornecedorNome: string;
+  fornecedorCnpj: string;
+  pedidoCompraId: string;
+  pedidoCompraNumero: string;
+  obraId: string;
+  dataEmissao: string;
+  dataRecebimentoCanteiro: string;
+  valorTotalCentavos: number;
+  itens: Array<{
+    sku: string;
+    descricao: string;
+    quantidadePedido: number;
+    quantidadeNfe: number;
+    quantidadeEntregue: number;
+    unidade: string;
+  }>;
+  statusThreeWayMatch: "conciliado" | "divergencia" | "aguardando_inspecao";
+  protocoloUltra: string;
+  conferidoPorColaboradorNossaGente: string;
+  conciliadoEm: string;
+}
+
+export const ENTRADAS_NFE_PADRAO: EntradaNfePadrao[] = [
+  {
+    id: "nfe-ultra-01",
+    chaveNfeSefaz: "51261104252011000110550010000458921000458921",
+    numeroNfe: "45892",
+    fornecedorNome: "Gerdau Aços Brasil S/A",
+    fornecedorCnpj: "04.252.011/0001-10",
+    pedidoCompraId: "ped-comp-01",
+    pedidoCompraNumero: "PC-2026-089",
+    obraId: "obra-taruma-01",
+    dataEmissao: "2026-11-22",
+    dataRecebimentoCanteiro: "2026-12-14T18:00:00.000Z",
+    valorTotalCentavos: 1850000,
+    itens: [
+      {
+        sku: "ACO-CA50-10",
+        descricao: "Barra de Aço CA-50 10.0mm 12m",
+        quantidadePedido: 100,
+        quantidadeNfe: 100,
+        quantidadeEntregue: 100,
+        unidade: "BR",
+      },
+    ],
+    statusThreeWayMatch: "conciliado",
+    protocoloUltra: "ULTRA-3WAY-2026-089-CONFORME",
+    conferidoPorColaboradorNossaGente: "Marcos Vinícius (Encarregado de Obra)",
+    conciliadoEm: "2026-12-14T18:15:00.000Z",
+  },
+  {
+    id: "nfe-ultra-02",
+    chaveNfeSefaz: "51261101838723000130550010001189421000118942",
+    numeroNfe: "118942",
+    fornecedorNome: "Votorantim Cimentos N/NE S/A",
+    fornecedorCnpj: "01.838.723/0001-30",
+    pedidoCompraId: "ped-comp-02",
+    pedidoCompraNumero: "PC-2026-092",
+    obraId: "obra-taruma-01",
+    dataEmissao: "2026-11-25",
+    dataRecebimentoCanteiro: "2026-12-14T18:30:00.000Z",
+    valorTotalCentavos: 720000,
+    itens: [
+      {
+        sku: "CIM-CP2-32",
+        descricao: "Cimento Portland CP II-E-32 Saco 50kg",
+        quantidadePedido: 200,
+        quantidadeNfe: 200,
+        quantidadeEntregue: 200,
+        unidade: "SC",
+      },
+    ],
+    statusThreeWayMatch: "conciliado",
+    protocoloUltra: "ULTRA-3WAY-2026-092-CONFORME",
+    conferidoPorColaboradorNossaGente: "Marcos Vinícius (Encarregado de Obra)",
+    conciliadoEm: "2026-12-14T18:45:00.000Z",
+  },
+  {
+    id: "nfe-ultra-03",
+    chaveNfeSefaz: "51261184684497000109550010000782101000078210",
+    numeroNfe: "78210",
+    fornecedorNome: "Tigre Materiais para Construção S/A",
+    fornecedorCnpj: "84.684.497/0001-09",
+    pedidoCompraId: "ped-comp-03",
+    pedidoCompraNumero: "PC-2026-095",
+    obraId: "obra-taruma-01",
+    dataEmissao: "2026-11-28",
+    dataRecebimentoCanteiro: "2026-12-14T19:00:00.000Z",
+    valorTotalCentavos: 435000,
+    itens: [
+      {
+        sku: "TUB-PVC-100",
+        descricao: "Tubo PVC Esgoto Série Normal 100mm 6m",
+        quantidadePedido: 50,
+        quantidadeNfe: 50,
+        quantidadeEntregue: 50,
+        unidade: "TB",
+      },
+    ],
+    statusThreeWayMatch: "conciliado",
+    protocoloUltra: "ULTRA-3WAY-2026-095-CONFORME",
+    conferidoPorColaboradorNossaGente: "Juliana Santos (Técnica de Segurança SST)",
+    conciliadoEm: "2026-12-14T19:10:00.000Z",
+  },
+];

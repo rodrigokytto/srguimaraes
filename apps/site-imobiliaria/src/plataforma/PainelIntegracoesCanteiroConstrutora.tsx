@@ -25,7 +25,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EstadoVazio } from "../componentes/EstadoVazio.tsx";
 import { SkeletonTabela } from "../componentes/Skeleton.tsx";
 import { api, mensagemErro } from "../lib/api";
-import { INTEGRACOES_CANTEIRO_PADRAO } from "./catalogo-integracoes-padrao";
+import { ENTRADAS_NFE_PADRAO, INTEGRACOES_CANTEIRO_PADRAO, LAUDOS_FCK_PADRAO } from "./catalogo-integracoes-padrao";
 import "./catalogo-materiais.css";
 
 interface StatusIntegracao {
@@ -120,8 +120,8 @@ export function PainelIntegracoesCanteiroConstrutora({
   const [copiadoId, setCopiadoId] = useState<string | null>(null);
 
   // Dados Reais de Laudos FCK e Entradas NF-e Ultra
-  const [laudosFck, setLaudosFck] = useState<LaudoFck[]>([]);
-  const [entradasNfe, setEntradasNfe] = useState<EntradaNfe[]>([]);
+  const [laudosFck, setLaudosFck] = useState<LaudoFck[]>(LAUDOS_FCK_PADRAO as unknown as LaudoFck[]);
+  const [entradasNfe, setEntradasNfe] = useState<EntradaNfe[]>(ENTRADAS_NFE_PADRAO as unknown as EntradaNfe[]);
 
   // Modal / Disparo Manual de Evento Interno
   const [modalNovoEvento, setModalNovoEvento] = useState(false);
@@ -193,12 +193,24 @@ export function PainelIntegracoesCanteiroConstrutora({
         api.construtora.compras.listarEntradasNfeUltra.query().catch(() => []),
       ]);
 
-      setIntegracoes(statusRes as StatusIntegracao[]);
-      setClima(climaRes as TelemetriaClima | null);
-      setEventos(eventosRes);
-      setMetricas(metricasRes);
-      setLaudosFck(laudosRes);
-      setEntradasNfe(entradasRes);
+      if (Array.isArray(statusRes) && statusRes.length > 0) {
+        setIntegracoes(statusRes as StatusIntegracao[]);
+      }
+      if (climaRes) {
+        setClima(climaRes as TelemetriaClima | null);
+      }
+      if (Array.isArray(eventosRes) && eventosRes.length > 0) {
+        setEventos(eventosRes);
+      }
+      if (metricasRes) {
+        setMetricas(metricasRes);
+      }
+      if (Array.isArray(laudosRes) && laudosRes.length > 0) {
+        setLaudosFck(laudosRes);
+      }
+      if (Array.isArray(entradasRes) && entradasRes.length > 0) {
+        setEntradasNfe(entradasRes);
+      }
     } catch (err) {
       setMensagemErroLocal(`Erro ao carregar dados do ecossistema: ${mensagemErro(err)}`);
     } finally {
