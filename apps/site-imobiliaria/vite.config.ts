@@ -92,6 +92,7 @@ export default defineConfig(({ mode }) => ({
   },
   preview: {
     port: 4173,
+    allowedHosts: true,
     proxy: {
       "/trpc": { target: api, changeOrigin: true, secure: false },
       "/api": { target: api, changeOrigin: true, secure: false },
