@@ -393,3 +393,184 @@
     margin-left: 0;
   }
 }
+
+/* ---------- Clima das obras (Open-Meteo) ---------- */
+.clima-obras {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.clima-obras-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+}
+.clima-obras-indicadores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  flex: 1;
+}
+.clima-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.clima-pill.risco-alto {
+  background: #fde8e1;
+  color: #9a3412;
+}
+.clima-pill.risco-atencao {
+  background: #fdf3dc;
+  color: #92400e;
+}
+.clima-servico {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: #475569;
+}
+.clima-servico select {
+  padding: 0.3rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  max-width: 16rem;
+}
+.clima-obras-regra {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+.clima-obras-grade {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  gap: 0.75rem;
+}
+.clima-obra {
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #94a3b8;
+  border-radius: 10px;
+  padding: 0.75rem;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.clima-obra.risco-alto {
+  border-left-color: #e0531a;
+}
+.clima-obra.risco-atencao {
+  border-left-color: #c5a059;
+}
+.clima-obra.risco-baixo {
+  border-left-color: #16a34a;
+}
+.clima-obra header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.clima-obra header strong {
+  display: block;
+  color: #0b192c;
+  font-size: 0.92rem;
+}
+.clima-obra header span {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.clima-risco {
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+  background: #f1f5f9;
+  color: #475569;
+}
+.clima-risco.risco-alto {
+  background: #e0531a;
+  color: #fff;
+}
+.clima-risco.risco-atencao {
+  background: #c5a059;
+  color: #0b192c;
+}
+.clima-risco.risco-baixo {
+  background: #dcfce7;
+  color: #166534;
+}
+.clima-dias {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+.clima-dias li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  padding: 0.3rem 0.1rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 0.72rem;
+  color: #475569;
+}
+.clima-dias li.risco-alto {
+  background: #fde8e1;
+  color: #9a3412;
+}
+.clima-dias li.risco-atencao {
+  background: #fdf3dc;
+  color: #92400e;
+}
+.clima-dia-data {
+  font-weight: 700;
+  color: #0b192c;
+}
+.clima-dia-chuva,
+.clima-dia-temp,
+.clima-dia-vento {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+.clima-dia-vento {
+  color: #7c3aed;
+}
+.clima-obra footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.clima-obra footer b {
+  color: #0b192c;
+}
+.clima-cache {
+  font-style: italic;
+}
+.clima-indisponivel {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #b91c1c;
+}
+@media (max-width: 640px) {
+  .clima-dias {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

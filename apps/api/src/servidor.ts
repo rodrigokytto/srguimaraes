@@ -7,11 +7,13 @@ import {
   COMPOSICOES_ANALITICAS_BRASIL,
   calcularCustoObraPorCub,
   calcularLogisticaEDifal,
+  definirProvedorClima,
   empresaConstrutoraPadrao,
   FABRICANTES_NACIONAIS_HOMOLOGADOS,
   listarMarcasHomologadasCatalogo,
   obterEstatisticasCatalogoBrasil,
   PROJETOS_PADRAO_CUB,
+  ServicoClima,
   TABELA_CUB_BRASIL_27_UFS,
 } from "@plataforma/mod-construtora";
 import { moduloCore, NOME_FONTE_EMPRESAS_OPERACIONAIS } from "@plataforma/mod-core";
@@ -88,6 +90,7 @@ import {
   registrarConstrutoraAutomacoesRotas,
 } from "./construtora-automacoes-rotas.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
+import { registrarConstrutoraClimaRotas } from "./construtora-clima-rotas.ts";
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
 import { registrarRotasMateriaisEReforma } from "./construtora-materiais-e-reforma-rotas.ts";
 import { registrarConstrutoraObraFinanceiro } from "./construtora-obra-financeiro.ts";
@@ -1751,6 +1754,17 @@ iniciarAgendadorAutomacoes(
   },
   { habilitado: () => automacoesConstrutoraLigadas, log: (m) => app.log.info(m) },
 );
+// Clima das obras (Open-Meteo): rotas HTTP e provedor da rotina automática `chuva_prevista_obra`.
+if (automacoesConstrutoraLigadas) {
+  const servicoClima = new ServicoClima();
+  definirProvedorClima(servicoClima);
+  await registrarConstrutoraClimaRotas(app, {
+    sessao: sessaoVigente,
+    clima: servicoClima,
+    empresa: (t) => process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(t),
+    listarObras: (t, e) => construtora.servico.listarObras(t, e),
+  });
+}
 await registrarOticaAvancadaRotas(app, {
   sessao: (req) => sessaoVigente(req.headers.authorization),
   otica,

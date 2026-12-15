@@ -61,10 +61,10 @@ async function montar(opcoes: OpcoesMotorAutomacoes = {}) {
 }
 
 describe("catálogo de rotinas", () => {
-  it("cobre os 19 cenários com ids, áreas, permissões e intervalos válidos", () => {
-    expect(ROTINAS).toHaveLength(19);
+  it("cobre os 20 cenários com ids, áreas, permissões e intervalos válidos", () => {
+    expect(ROTINAS).toHaveLength(20);
     const ids = new Set(ROTINAS.map((r) => r.id));
-    expect(ids.size).toBe(19);
+    expect(ids.size).toBe(20);
     for (const r of ROTINAS) {
       expect(r.id).toMatch(/^[a-z_]{4,60}$/);
       expect(r.permissao).toMatch(/^construtora\.(ler|orcar|planejar|diario|medir|aprovar_medicao|vender)$/);
@@ -97,7 +97,7 @@ describe("status e saúde", () => {
   it("status inicial: todas habilitadas, nunca executadas, sem pendências", async () => {
     const { motor } = await montar();
     const s = await motor.status(TENANT, EMPRESA);
-    expect(s.resumo).toMatchObject({ total: 19, habilitadas: 19, simuladas: 0, execucoes24h: 0, erros24h: 0 });
+    expect(s.resumo).toMatchObject({ total: 20, habilitadas: 20, simuladas: 0, execucoes24h: 0, erros24h: 0 });
     expect(s.resumo.taxaSucesso24h).toBeNull();
     expect(s.rotinas.every((r) => r.saude === "nunca_executada")).toBe(true);
     expect(s.resumo.pendencias.total).toBe(0);
@@ -584,7 +584,7 @@ describe("agendador (tick)", () => {
     const { motor, criarObra, clock } = await montar();
     await criarObra("OB-A");
     const t1 = await motor.tick(TENANT, EMPRESA);
-    expect(t1.length).toBe(19);
+    expect(t1.length).toBe(20);
     expect(t1.every((r) => r.executada)).toBe(true);
     const t2 = await motor.tick(TENANT, EMPRESA);
     expect(t2).toHaveLength(0);

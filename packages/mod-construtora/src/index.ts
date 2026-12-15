@@ -3497,6 +3497,7 @@ export * from "./auditoria-juridica-minutas.ts";
 export * from "./automacoes-obra.ts";
 export * from "./bim-ifc-integrador.ts";
 export * from "./carimbo-tempo-rfc3161.ts";
+export * from "./clima-obra.ts";
 export * from "./comercial-vendas-planta.ts";
 export * from "./conferencia-tres-vias.ts";
 export * from "./construtora-avancada.ts";

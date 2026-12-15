@@ -119,8 +119,8 @@ describe("HTTP: autenticação e leitura", () => {
     expect(r.statusCode).toBe(200);
     const b = r.json();
     expect(b.ok).toBe(true);
-    expect(b.rotinas).toHaveLength(19);
-    expect(b.resumo.habilitadas).toBe(19);
+    expect(b.rotinas).toHaveLength(20);
+    expect(b.resumo.habilitadas).toBe(20);
   });
 
   it("executa uma rotina e expõe pendência, histórico e status", async () => {
@@ -252,7 +252,7 @@ describe("HTTP: autenticação e leitura", () => {
       await app.inject({ method: "POST", url: "/api/construtora/automacoes/tick", headers: H(), payload: {} })
     ).json();
     expect(t.ok).toBe(true);
-    expect(t.executadas).toBe(19);
+    expect(t.executadas).toBe(20);
     const b = (await app.inject({ method: "GET", url: "/api/construtora/automacoes/boletins", headers: H() })).json();
     expect(b.boletins).toHaveLength(1);
     expect(b.boletins[0]).toMatchObject({ obras: 1, obrasPrazoVencido: 1 });
@@ -289,7 +289,7 @@ describe("agendador externo", () => {
       payload: { site: "guimaraes" },
     });
     expect(ok.statusCode).toBe(200);
-    expect(ok.json().resumo[0]).toMatchObject({ tenantId: TENANT, empresaId: EMPRESA, executadas: 19, erros: 0 });
+    expect(ok.json().resumo[0]).toMatchObject({ tenantId: TENANT, empresaId: EMPRESA, executadas: 20, erros: 0 });
   });
 
   it("agendador desabilitado responde 409", async () => {
@@ -305,7 +305,7 @@ describe("agendador externo", () => {
 
   it("ciclo em processo e iniciarAgendadorAutomacoes respeitam limite e habilitado", async () => {
     const resumo = await rodarCicloAutomacoes(ctx.motor, [{ tenantId: TENANT, empresaId: EMPRESA }]);
-    expect(resumo[0]?.executadas).toBe(19);
+    expect(resumo[0]?.executadas).toBe(20);
     const desligado = iniciarAgendadorAutomacoes(ctx.motor, async () => [], {
       habilitado: () => false,
       log: () => undefined,
@@ -366,7 +366,7 @@ describe("MCP da Construtora", () => {
     const rot = (
       await chamar({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "rotinas.listar", arguments: {} } })
     ).json();
-    expect(JSON.parse(rot.result.content[0].text)).toHaveLength(19);
+    expect(JSON.parse(rot.result.content[0].text)).toHaveLength(20);
   });
 
   it("escrita desabilitada esconde e recusa automacoes.executar", async () => {

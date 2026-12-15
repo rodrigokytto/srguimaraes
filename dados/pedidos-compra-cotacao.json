@@ -1,0 +1,67 @@
+[
+  {
+    "id": "ped-1797361922466",
+    "numeroOc": "OC-2026-4225",
+    "dataEmissao": "2026-12-15T19:12:02.466Z",
+    "dataPrevisaoEntrega": "2026-12-16",
+    "status": "confirmado_fornecedor",
+    "comprador": {
+      "nome": "Departamento de Suprimentos Guimarães",
+      "cargo": "Engenharia de Custos & Compras",
+      "empresa": "Guimarães Construtora & Engenharia LTDA",
+      "cnpj": "08.851.359/0001-08",
+      "cidade": "Tangará da Serra",
+      "uf": "MT",
+      "telefone": "(65) 3326-1000",
+      "email": "suprimentos@guimaraes.eng.br"
+    },
+    "obraDestino": {
+      "nome": "Edifício Residencial Guimarães Imperial",
+      "cidade": "Tangará da Serra",
+      "uf": "MT",
+      "enderecoCanteiro": "Rua Antônio Hortolani, 450 - Centro",
+      "responsavelRecebimento": "Engº Lucas Guimarães",
+      "contatoCanteiro": "(65) 99988-1122"
+    },
+    "fornecedor": {
+      "id": "loc-reg-todimo",
+      "codigo": "TODIMO_MATERIAIS_MT",
+      "nome": "Todimo Materiais de Construção (Rede MT)",
+      "categoria": "regional_mt",
+      "ufOrigem": "MT",
+      "cidadeOrigem": "Tangará da Serra - MT",
+      "tipoFrete": "CIF",
+      "condicaoPagamento": "Faturamento 28 dias",
+      "slaDias": 1
+    },
+    "itens": [
+      {
+        "itemId": "item-1",
+        "codigo": "SINAPI-1111",
+        "descricao": "Cimento Portland CP II-Z-32 saco 50kg",
+        "categoria": "Cimento e Cal",
+        "unidade": "sc 50kg",
+        "quantidade": 200,
+        "precoUnitarioCentavos": 3690,
+        "subtotalCentavos": 738000,
+        "ncm": "2523.29.00",
+        "creditoCbsCentavos": 6642,
+        "creditoIbsCentavos": 738
+      }
+    ],
+    "totais": {
+      "totalItensCentavos": 738000,
+      "totalFreteCentavos": 0,
+      "totalDifalCentavos": 0,
+      "totalGeralCentavos": 738000,
+      "creditoTotalRtcCentavos": 7380,
+      "custoLiquidoAposCreditosCentavos": 730620,
+      "savingVsSinapiCentavos": 40000,
+      "savingVsSinapiPct": 5.1
+    },
+    "estrategiaOrigem": "Cotação Multi-Locais 34 Redes",
+    "observacoes": "Entrega autorizada em canteiro mediante nota fiscal eletrônica com destaque do NCM e romaneio de carga.\n[15/12/2026] Fornecedor confirmou entrega para 24h em Tangará da Serra.",
+    "aprovadorNome": "Diretoria de Obras & Suprimentos",
+    "chaveAcessoPreviaNfe": "51261208851359000108550010000042251234567890"
+  }
+]

@@ -115,3 +115,13 @@ Data: 14/12/2026
 - UI: rota `/plataforma/construtora/rotinas-automaticas` ("Automações Agendadas", domínio IA de engenharia) com KPIs, abas Rotinas/Pendências/Histórico/Boletins, ligar/desligar, modo ativo/simulação, intervalo, executar agora, simular e rodar ciclo; estados de carregando, erro e vazio.
 - Testes: motor 25, API+MCP 15, painel/menu 3 (31 com navegação e funcionalidades da construtora), todos verdes; tsc e Biome limpos.
 - Limitações conhecidas: SINAPI/CUB/INCC/IGP-M não têm API pública estável (ingestão por arquivo/portal); ART e CNO exigem portal autenticado (só checklist); sessões do painel caem a cada deploy (armazenamento em memória) — a tela mostra "Entrar novamente".
+
+## 15/12/2026 16:10 (Brasília) — Clima das Obras (Open-Meteo)
+
+- Módulo `packages/mod-construtora/src/clima-obra.ts`: coordenadas de 26 cidades de MT + 9 capitais BR, previsão diária de 7 dias via `api.open-meteo.com` (sem chave), cache 30 min, timeout 8 s, nova tentativa em 5xx/429, deduplicação de requisições simultâneas, validação Zod e degradação graciosa (usa previsão anterior em cache quando a rede falha).
+- Risco do dia: alto (≥20 mm, ≥10 mm com prob. ≥80% ou vento ≥70 km/h); atenção (≥5 mm, ≥1 mm com prob. ≥60% ou vento ≥50 km/h); baixo.
+- Serviços sensíveis: concretagem, terraplenagem, cobertura/impermeabilização, pintura externa, alvenaria/reboco e esquadrias, cada um com limite de chuva e dias secos necessários → "janela recomendada".
+- Nova rotina automática `chuva_prevista_obra` (20 rotinas no total; permissão `construtora.planejar`, a cada 6 h): pendência por obra ativa e dia com chuva ≥5 mm (≥50 mm = crítica), aberta uma vez, atualizada e resolvida sozinha.
+- Rotas: `GET /api/construtora/clima/obras?servico=`, `GET /api/construtora/clima?cidade=&uf=&servico=`, `GET /api/construtora/clima/servicos` (401/403/400; 404 fora de Guimarães).
+- UI: aba "Clima das obras" no painel Automações Agendadas, com 7 dias por obra, risco, chuva da semana, vento e janela para o serviço escolhido.
+- Testes: clima-obra 18, rotas 9, seção SSR 3; automações 41 (contagem atualizada para 20 rotinas); build Vite OK.

@@ -12,6 +12,7 @@
  */
 import { createHash } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
+import { climaDasObras, type ObraParaClima, pendenciasClima, provedorClima } from "./clima-obra.ts";
 import type { Cronograma, Medicao, Obra, Orcamento } from "./tipos.ts";
 
 export const TIPOS_AUTOMACAO = {
@@ -875,6 +876,44 @@ const rotinaIndicesMensais: DefinicaoRotina = {
   },
 };
 
+const rotinaChuva: DefinicaoRotina = {
+  id: "chuva_prevista_obra",
+  nome: "Chuva prevista nas obras (próximos 3 dias)",
+  area: "cronograma",
+  descricao:
+    "Consulta o Open-Meteo pela cidade da obra e abre pendência quando há chuva relevante nos próximos 3 dias, com recomendação de proteção e janela de serviço.",
+  permissao: "construtora.planejar",
+  intervaloMin: 360,
+  intervaloMinimoMin: 60,
+  risco: "leitura",
+  habilitadaPorPadrao: true,
+  coletar: async (ctx) => {
+    if (ctx.simulado) return [];
+    const provedor = provedorClima();
+    if (!provedor) return [];
+    const obras = (await ctx.obras()).filter((o) => o.status !== "concluida" && o.status !== "entregue");
+    const alvo: ObraParaClima[] = obras.map((o) => ({
+      id: o.id,
+      codigo: o.codigo,
+      nome: o.nome,
+      status: o.status,
+      cidade: o.endereco.cidade,
+      uf: o.endereco.uf,
+    }));
+    const clima = await climaDasObras(alvo, provedor);
+    return pendenciasClima(clima, ctx.hoje).map((p) => ({
+      chave: p.chave,
+      titulo: p.titulo,
+      detalhe: p.detalhe,
+      severidade: p.severidade,
+      obraId: p.obraId,
+      obraNome: p.obraNome,
+      entidade: "clima",
+      prazoEm: p.prazoEm,
+    }));
+  },
+};
+
 export const ROTINAS: readonly DefinicaoRotina[] = [
   rotinaPrazoVencido,
   rotinaDiario,
@@ -893,6 +932,7 @@ export const ROTINAS: readonly DefinicaoRotina[] = [
   rotinaCertidao,
   rotinaSincronizacaoErro,
   rotinaArtCno,
+  rotinaChuva,
   rotinaIndicesMensais,
   rotinaBoletim,
 ];

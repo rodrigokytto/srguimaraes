@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CircleDashed,
   Clock,
+  CloudRain,
   FileBarChart,
   FlaskConical,
   History,
@@ -16,6 +17,7 @@ import {
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { fetchPainel, mensagemErro } from "../lib/api";
 import { Carregando, Erro } from "./comum";
+import { SecaoClimaObrasConstrutora } from "./SecaoClimaObrasConstrutora.tsx";
 import "./PainelAutomacoesConstrutora.css";
 
 type Severidade = "info" | "atencao" | "critica";
@@ -139,7 +141,7 @@ const SAUDE: Record<Rotina["saude"], { texto: string; classe: string }> = {
   nunca_executada: { texto: "Aguardando 1ª execução", classe: "saude-neutra" },
 };
 const OPCOES_INTERVALO = [60, 360, 720, 1440, 4320, 10080];
-type Aba = "rotinas" | "pendencias" | "historico" | "boletins";
+type Aba = "rotinas" | "pendencias" | "clima" | "historico" | "boletins";
 
 async function pedir<T>(caminho: string, init?: RequestInit): Promise<T> {
   return fetchPainel<T>(`/api/construtora/automacoes${caminho}`, init);
@@ -316,6 +318,7 @@ export function PainelAutomacoesConstrutora() {
               <BellRing key="p" size={14} aria-hidden="true" />,
               `Pendências (${resumo.pendencias.total})`,
             ],
+            ["clima", <CloudRain key="c" size={14} aria-hidden="true" />, "Clima das obras"],
             ["historico", <History key="h" size={14} aria-hidden="true" />, "Histórico"],
             ["boletins", <FileBarChart key="b" size={14} aria-hidden="true" />, "Boletins"],
           ] as [Aba, ReactNode, string][]
@@ -580,6 +583,8 @@ export function PainelAutomacoesConstrutora() {
           )}
         </section>
       )}
+
+      {aba === "clima" && <SecaoClimaObrasConstrutora />}
 
       {aba === "boletins" && (
         <section className="auto-constr-boletins">
