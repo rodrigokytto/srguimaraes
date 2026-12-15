@@ -21,6 +21,97 @@ declare global {
 }
 
 const ARQUIVO_CUSTOMIZADOS = join(process.cwd(), "dados/materiais-customizados.json");
+const ARQUIVO_PEDIDOS_COTACAO = join(process.cwd(), "dados/pedidos-compra-cotacao.json");
+
+export interface ItemPedidoCotacao {
+  itemId: string;
+  codigo: string;
+  descricao: string;
+  categoria: string;
+  unidade: string;
+  quantidade: number;
+  precoUnitarioCentavos: number;
+  subtotalCentavos: number;
+  ncm?: string;
+  creditoCbsCentavos?: number;
+  creditoIbsCentavos?: number;
+}
+
+export interface PedidoCompraCotacao {
+  id: string;
+  numeroOc: string;
+  dataEmissao: string;
+  dataPrevisaoEntrega: string;
+  status: "rascunho" | "emitido" | "confirmado_fornecedor" | "em_transito" | "entregue_canteiro" | "cancelado";
+  comprador: {
+    nome: string;
+    cargo: string;
+    empresa: string;
+    cnpj: string;
+    cidade: string;
+    uf: string;
+    telefone: string;
+    email: string;
+  };
+  obraDestino: {
+    nome: string;
+    cidade: string;
+    uf: string;
+    enderecoCanteiro: string;
+    responsavelRecebimento: string;
+    contatoCanteiro: string;
+  };
+  fornecedor: {
+    id: string;
+    codigo: string;
+    nome: string;
+    categoria: string;
+    ufOrigem: string;
+    cidadeOrigem: string;
+    tipoFrete: "CIF" | "FOB";
+    condicaoPagamento: string;
+    slaDias: number;
+  };
+  itens: ItemPedidoCotacao[];
+  totais: {
+    totalItensCentavos: number;
+    totalFreteCentavos: number;
+    totalDifalCentavos: number;
+    totalGeralCentavos: number;
+    creditoTotalRtcCentavos: number;
+    custoLiquidoAposCreditosCentavos: number;
+    savingVsSinapiCentavos: number;
+    savingVsSinapiPct: number;
+  };
+  estrategiaOrigem?: string;
+  observacoes: string;
+  aprovadorNome?: string;
+  chaveAcessoPreviaNfe?: string;
+}
+
+function lerPedidosCotacao(): PedidoCompraCotacao[] {
+  try {
+    if (existsSync(ARQUIVO_PEDIDOS_COTACAO)) {
+      const data = JSON.parse(readFileSync(ARQUIVO_PEDIDOS_COTACAO, "utf-8"));
+      if (Array.isArray(data)) return data;
+    }
+  } catch (e) {
+    console.warn("Aviso ao ler pedidos-compra-cotacao.json:", e);
+  }
+  return [];
+}
+
+function salvarPedidosCotacao(lista: PedidoCompraCotacao[]): void {
+  try {
+    const pasta = dirname(ARQUIVO_PEDIDOS_COTACAO);
+    if (!existsSync(pasta)) {
+      mkdirSync(pasta, { recursive: true });
+    }
+    writeFileSync(ARQUIVO_PEDIDOS_COTACAO, JSON.stringify(lista, null, 2), "utf-8");
+  } catch (e) {
+    console.warn("Aviso ao salvar pedidos-compra-cotacao.json:", e);
+  }
+}
 
 function lerMateriaisCustomizados(): ItemCatalogoBrasil[] {
   try {
@@ -717,6 +808,204 @@ export function registrarRotasMateriaisEReforma(app: FastifyInstance) {
     return reply.code(200).send({
       sucesso: true,
       danfse: espelho,
+    });
+  });
+
+  // ─────────────────────────────────────────────────────────────────────────────
+  // 3. ROTAS DO MÓDULO DE COTAÇÃO MULTI-LOCAIS E ORDENS DE COMPRA (34 REDES)
+  // ─────────────────────────────────────────────────────────────────────────────
+
+  // Lista dos 34 Fornecedores e Redes Homologadas
+  app.get("/api/construtora/cotacao-multi-locais/redes", async () => {
+    return {
+      sucesso: true,
+      totalRedes: 34,
+      categorias: {
+        marketplaces: 13,
+        fabricantesDiretos: 9,
+        regionaisMatoGrosso: 9,
+        basesGovernamentais: 3,
+      },
+      coberturaLogistica: {
+        poloPrincipal: "Tangará da Serra - MT",
+        poloLogisticoRegional: "Cuiabá & Várzea Grande - MT",
+        poloCimenteiro: "Nobres - MT (Votorantim)",
+        poloSiderurgico: "São Paulo / Rio de Janeiro / Minas Gerais",
+      },
+      regrasFiscaisAtivas: {
+        icmsInternoMtPct: 17,
+        difalInterestadualPadraoPct: 10,
+        reformaTributariaRtc: "LC 214/2025 - Crédito Pleno Art. 295 para Construção Civil",
+      },
+    };
+  });
+
+  // Listar Pedidos de Compra (Ordens de Compra) Emitidos
+  app.get("/api/construtora/cotacao-multi-locais/pedidos", async () => {
+    const pedidos = lerPedidosCotacao();
+    return {
+      sucesso: true,
+      total: pedidos.length,
+      pedidos,
+    };
+  });
+
+  // Emitir Nova Ordem de Compra / Pedido a partir da Cotação Vencedora
+  app.post<{ Body: Partial<PedidoCompraCotacao> }>(
+    "/api/construtora/cotacao-multi-locais/pedidos",
+    async (req, reply) => {
+      const dados = req.body;
+      if (!dados?.fornecedor?.nome || !Array.isArray(dados?.itens) || dados.itens.length === 0) {
+        return reply.code(400).send({ erro: "Fornecedor e itens são obrigatórios para emitir a Ordem de Compra." });
+      }
+
+      const seq = Math.floor(1000 + Math.random() * 9000);
+      const numeroOc = dados.numeroOc || `OC-2026-${seq}`;
+      const id = dados.id || `ped-${Date.now()}`;
+
+      // Calcular créditos RTC e totais se não vierem calculados
+      let somaItens = 0;
+      let somaCreditoRtc = 0;
+      const itensProcessados: ItemPedidoCotacao[] = dados.itens.map((it, idx) => {
+        const subtotal = it.subtotalCentavos || (it.precoUnitarioCentavos || 0) * (it.quantidade || 1);
+        somaItens += subtotal;
+        // Art. 295 da LC 214/2025: CBS 0.9% teste + IBS 0.1% teste = 1% teste (ou 26.5% plena)
+        const credCbs = Math.round(subtotal * 0.009);
+        const credIbs = Math.round(subtotal * 0.001);
+        somaCreditoRtc += credCbs + credIbs;
+        return {
+          itemId: it.itemId || `item-${idx + 1}`,
+          codigo: it.codigo || `MAT-${idx + 1}`,
+          descricao: it.descricao || "Item sem descrição",
+          categoria: it.categoria || "Geral",
+          unidade: it.unidade || "UN",
+          quantidade: it.quantidade || 1,
+          precoUnitarioCentavos: it.precoUnitarioCentavos || 0,
+          subtotalCentavos: subtotal,
+          ncm: it.ncm || "2523.29.00",
+          creditoCbsCentavos: credCbs,
+          creditoIbsCentavos: credIbs,
+        };
+      });
+
+      const totalFrete = dados.totais?.totalFreteCentavos ?? 0;
+      const totalDifal = dados.totais?.totalDifalCentavos ?? 0;
+      const totalGeral = dados.totais?.totalGeralCentavos ?? somaItens + totalFrete + totalDifal;
+      const custoLiquidoAposCreditos = totalGeral - somaCreditoRtc;
+
+      const novoPedido: PedidoCompraCotacao = {
+        id,
+        numeroOc,
+        dataEmissao: dados.dataEmissao || new Date().toISOString(),
+        dataPrevisaoEntrega:
+          dados.dataPrevisaoEntrega ||
+          new Date(Date.now() + (dados.fornecedor?.slaDias || 2) * 86400000).toISOString().slice(0, 10),
+        status: dados.status || "emitido",
+        comprador: {
+          nome: dados.comprador?.nome || "Departamento de Suprimentos Guimarães",
+          cargo: dados.comprador?.cargo || "Engenharia de Custos & Compras",
+          empresa: "Guimarães Construtora & Engenharia LTDA",
+          cnpj: "08.851.359/0001-08",
+          cidade: "Tangará da Serra",
+          uf: "MT",
+          telefone: "(65) 3326-1000",
+          email: "suprimentos@guimaraes.eng.br",
+        },
+        obraDestino: {
+          nome: dados.obraDestino?.nome || "Residencial Guimarães Park Tangará",
+          cidade: dados.obraDestino?.cidade || "Tangará da Serra",
+          uf: dados.obraDestino?.uf || "MT",
+          enderecoCanteiro: dados.obraDestino?.enderecoCanteiro || "Av. Lions Internacional, s/n - Canteiro Central",
+          responsavelRecebimento: dados.obraDestino?.responsavelRecebimento || "Mestre de Obras / Almoxarifado Central",
+          contatoCanteiro: dados.obraDestino?.contatoCanteiro || "(65) 99988-7711",
+        },
+        fornecedor: {
+          id: dados.fornecedor?.id || "forn-auto",
+          codigo: dados.fornecedor?.codigo || "FORN_PADRAO",
+          nome: dados.fornecedor.nome,
+          categoria: dados.fornecedor.categoria || "distribuidor",
+          ufOrigem: dados.fornecedor.ufOrigem || "MT",
+          cidadeOrigem: dados.fornecedor.cidadeOrigem || "Tangará da Serra - MT",
+          tipoFrete: dados.fornecedor.tipoFrete || "CIF",
+          condicaoPagamento: dados.fornecedor.condicaoPagamento || "Faturamento 28 dias Boleto PJ",
+          slaDias: dados.fornecedor.slaDias ?? 2,
+        },
+        itens: itensProcessados,
+        totais: {
+          totalItensCentavos: somaItens,
+          totalFreteCentavos: totalFrete,
+          totalDifalCentavos: totalDifal,
+          totalGeralCentavos: totalGeral,
+          creditoTotalRtcCentavos: somaCreditoRtc,
+          custoLiquidoAposCreditosCentavos: custoLiquidoAposCreditos,
+          savingVsSinapiCentavos: dados.totais?.savingVsSinapiCentavos ?? 0,
+          savingVsSinapiPct: dados.totais?.savingVsSinapiPct ?? 0,
+        },
+        estrategiaOrigem: dados.estrategiaOrigem || "Cotação Multi-Locais 34 Redes",
+        observacoes:
+          dados.observacoes ||
+          "Entrega autorizada em canteiro mediante nota fiscal eletrônica com destaque do NCM e romaneio de carga.",
+        aprovadorNome: dados.aprovadorNome || "Diretoria de Obras & Suprimentos",
+        chaveAcessoPreviaNfe: `512612088513590001085500100000${seq}1234567890`,
+      };
+
+      const lista = lerPedidosCotacao();
+      lista.unshift(novoPedido);
+      salvarPedidosCotacao(lista);
+
+      return reply.code(201).send({
+        sucesso: true,
+        mensagem: `Ordem de Compra ${numeroOc} emitida e registrada com sucesso para ${novoPedido.fornecedor.nome}.`,
+        pedido: novoPedido,
+      });
+    },
+  );
+
+  // Atualizar Status do Pedido de Compra
+  app.patch<{
+    Params: { id: string };
+    Body: { status: PedidoCompraCotacao["status"]; observacaoStatus?: string };
+  }>("/api/construtora/cotacao-multi-locais/pedidos/:id/status", async (req, reply) => {
+    const { id } = req.params;
+    const { status, observacaoStatus } = req.body ?? {};
+    if (!status) {
+      return reply.code(400).send({ erro: "Status é obrigatório." });
+    }
+
+    const lista = lerPedidosCotacao();
+    const idx = lista.findIndex((p) => p.id === id || p.numeroOc === id);
+    const pedidoExistente = idx >= 0 ? lista[idx] : undefined;
+    if (!pedidoExistente) {
+      return reply.code(404).send({ erro: `Ordem de Compra ${id} não localizada.` });
+    }
+
+    pedidoExistente.status = status;
+    if (observacaoStatus) {
+      pedidoExistente.observacoes = `${pedidoExistente.observacoes}\n[${new Date().toLocaleDateString("pt-BR")}] ${observacaoStatus}`;
+    }
+    salvarPedidosCotacao(lista);
+
+    return reply.code(200).send({
+      sucesso: true,
+      mensagem: `Status da Ordem de Compra ${pedidoExistente.numeroOc} alterado para '${status}'.`,
+      pedido: pedidoExistente,
+    });
+  });
+
+  // Excluir ou Cancelar Pedido de Compra
+  app.delete<{ Params: { id: string } }>("/api/construtora/cotacao-multi-locais/pedidos/:id", async (req, reply) => {
+    const { id } = req.params;
+    const lista = lerPedidosCotacao();
+    const filtrados = lista.filter((p) => p.id !== id && p.numeroOc !== id);
+
+    if (filtrados.length === lista.length) {
+      return reply.code(404).send({ erro: `Ordem de Compra ${id} não encontrada para exclusão.` });
+    }
+
+    salvarPedidosCotacao(filtrados);
+    return reply.code(200).send({
+      sucesso: true,
+      mensagem: `Ordem de Compra ${id} removida com sucesso.`,
     });
   });
 }

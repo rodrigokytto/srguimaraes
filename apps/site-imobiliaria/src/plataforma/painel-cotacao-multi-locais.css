@@ -1,0 +1,443 @@
+/* ==========================================================================
+   PAINEL DE COTAÇÃO MULTI-LOCAIS (34 REDES) - GUIMARÃES CONSTRUTORA
+   Design System Corporativo Minimalista · Zero-Dependency Pure CSS
+   ========================================================================== */
+
+:root {
+  --pcm-primary: #e0531a;
+  --pcm-primary-hover: #c84612;
+  --pcm-primary-light: #fff7ed;
+  --pcm-primary-border: #ffedd5;
+  --pcm-dark: #0f172a;
+  --pcm-dark-surface: #1e293b;
+  --pcm-text-main: #0f172a;
+  --pcm-text-body: #334155;
+  --pcm-text-muted: #64748b;
+  --pcm-border: #e2e8f0;
+  --pcm-border-subtle: #f1f5f9;
+  --pcm-bg-surface: #ffffff;
+  --pcm-bg-alt: #f8fafc;
+  --pcm-shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --pcm-shadow-sm: 0 1px 3px 0 rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+  --pcm-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.07), 0 2px 4px -2px rgba(0, 0, 0, 0.05);
+  --pcm-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.08), 0 4px 6px -4px rgba(0, 0, 0, 0.04);
+  --pcm-shadow-drawer: -4px 0 24px rgba(0, 0, 0, 0.14);
+  --pcm-radius-sm: 8px;
+  --pcm-radius-md: 12px;
+  --pcm-radius-lg: 16px;
+  --pcm-radius-full: 9999px;
+  --pcm-emerald: #16a34a;
+  --pcm-emerald-bg: #ecfdf5;
+  --pcm-emerald-border: #a7f3d0;
+  --pcm-blue: #2563eb;
+  --pcm-blue-bg: #eff6ff;
+  --pcm-amber: #d97706;
+  --pcm-amber-bg: #fffbeb;
+  --pcm-purple: #7c3aed;
+  --pcm-purple-bg: #faf5ff;
+}
+
+/* Layout Principal */
+.pcm-container {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1540px;
+  margin-inline: auto;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  color: var(--pcm-text-body);
+  box-sizing: border-box;
+}
+
+/* Header Executivo Minimalista */
+.pcm-header {
+  background: var(--pcm-bg-surface);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-lg);
+  padding: 24px 28px;
+  box-shadow: var(--pcm-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 1024px) {
+  .pcm-header {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.pcm-header-info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 820px;
+}
+
+.pcm-header-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.pcm-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--pcm-radius-full);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.pcm-badge-brand {
+  background: var(--pcm-primary-light);
+  color: var(--pcm-primary);
+  border: 1px solid var(--pcm-primary-border);
+}
+
+.pcm-badge-success {
+  background: var(--pcm-emerald-bg);
+  color: var(--pcm-emerald);
+  border: 1px solid var(--pcm-emerald-border);
+}
+
+.pcm-badge-neutral {
+  background: var(--pcm-bg-alt);
+  color: var(--pcm-text-body);
+  border: 1px solid var(--pcm-border);
+}
+
+.pcm-header-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--pcm-text-main);
+  margin: 0;
+  letter-spacing: -0.02em;
+}
+
+.pcm-header-desc {
+  font-size: 13px;
+  color: var(--pcm-text-muted);
+  line-height: 1.5;
+  margin: 0;
+}
+
+.pcm-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Botões Estilizados */
+.pcm-btn-primary {
+  background: var(--pcm-primary);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--pcm-radius-sm);
+  padding: 9px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 2px 8px rgba(224, 83, 26, 0.25);
+  transition: all 0.15s ease;
+}
+
+.pcm-btn-primary:hover {
+  background: var(--pcm-primary-hover);
+  transform: translateY(-1px);
+}
+
+.pcm-btn-secondary {
+  background: var(--pcm-bg-surface);
+  color: var(--pcm-text-main);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-sm);
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.pcm-btn-secondary:hover {
+  background: var(--pcm-bg-alt);
+  border-color: #cbd5e1;
+}
+
+.pcm-btn-dark {
+  background: var(--pcm-dark);
+  color: #ffffff;
+  border: none;
+  border-radius: var(--pcm-radius-sm);
+  padding: 9px 16px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.15s ease;
+}
+
+.pcm-btn-dark:hover {
+  background: var(--pcm-dark-surface);
+}
+
+/* Seletor de Canteiro e Destino */
+.pcm-destination-card {
+  background: var(--pcm-bg-surface);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-md);
+  padding: 18px 22px;
+  box-shadow: var(--pcm-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pcm-destination-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.pcm-logistics-grid {
+  background: var(--pcm-bg-alt);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-sm);
+  padding: 12px 16px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  font-size: 12px;
+}
+
+/* Cards de Métricas e Performance */
+.pcm-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.pcm-kpi-card {
+  background: var(--pcm-bg-surface);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-md);
+  padding: 18px 20px;
+  box-shadow: var(--pcm-shadow-xs);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pcm-kpi-card.highlight {
+  border-color: var(--pcm-emerald-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--pcm-emerald-bg) 180%);
+}
+
+.pcm-kpi-card.brand {
+  border-color: var(--pcm-primary-border);
+  background: linear-gradient(180deg, #ffffff 0%, var(--pcm-primary-light) 180%);
+}
+
+.pcm-kpi-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--pcm-text-muted);
+}
+
+.pcm-kpi-val {
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--pcm-text-main);
+  letter-spacing: -0.02em;
+}
+
+.pcm-kpi-sub {
+  font-size: 12px;
+  color: var(--pcm-text-muted);
+}
+
+/* Abas Corporativas */
+.pcm-nav-tabs {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid var(--pcm-border);
+  overflow-x: auto;
+  padding-bottom: 0;
+}
+
+.pcm-tab-btn {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 12px 18px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--pcm-text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+  margin-bottom: -2px;
+}
+
+.pcm-tab-btn:hover {
+  color: var(--pcm-text-main);
+}
+
+.pcm-tab-btn.active {
+  color: var(--pcm-primary);
+  border-bottom-color: var(--pcm-primary);
+}
+
+/* Cards de Itens Cotados */
+.pcm-item-card {
+  background: var(--pcm-bg-surface);
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-md);
+  overflow: hidden;
+  box-shadow: var(--pcm-shadow-xs);
+  transition: border-color 0.15s ease;
+}
+
+.pcm-item-card:hover {
+  border-color: #cbd5e1;
+}
+
+.pcm-item-summary {
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.pcm-proposal-row {
+  border: 1px solid var(--pcm-border);
+  border-radius: var(--pcm-radius-sm);
+  padding: 14px 16px;
+  background: var(--pcm-bg-surface);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+
+.pcm-proposal-row.winner {
+  border-color: var(--pcm-emerald);
+  background: rgba(22, 163, 74, 0.04);
+}
+
+/* Drawer e Modais */
+.pcm-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  backdrop-filter: blur(4px);
+  z-index: 9999;
+  display: flex;
+  justify-content: flex-end;
+  animation: pcmFadeIn 0.2s ease-out;
+}
+
+.pcm-drawer-content {
+  width: 100%;
+  max-width: 640px;
+  height: 100vh;
+  background: var(--pcm-bg-surface);
+  box-shadow: var(--pcm-shadow-drawer);
+  display: flex;
+  flex-direction: column;
+  animation: pcmSlideLeft 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.pcm-drawer-header {
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--pcm-border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pcm-drawer-body {
+  padding: 24px;
+  overflow-y: auto;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.pcm-drawer-footer {
+  padding: 16px 24px;
+  border-top: 1px solid var(--pcm-border);
+  background: var(--pcm-bg-alt);
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@keyframes pcmFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pcmSlideLeft {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+/* Espelho de Ordem de Compra para Impressão */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  .pcm-print-area,
+  .pcm-print-area * {
+    visibility: visible;
+  }
+  .pcm-print-area {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 20px;
+  }
+}

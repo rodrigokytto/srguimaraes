@@ -184,4 +184,100 @@ describe("Integração Completa: Catálogo de Materiais e Reforma Tributária RT
     expect(body.totalClasses).toBeGreaterThan(0);
     expect(body.classes.some((cl: any) => cl.codigo === "820001")).toBe(true);
   });
+
+  it("11. Deve retornar as 34 redes e fornecedores homologados na rota de cotação multi-locais", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/construtora/cotacao-multi-locais/redes",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.sucesso).toBe(true);
+    expect(body.totalRedes).toBe(34);
+    expect(body.categorias.marketplaces).toBe(13);
+    expect(body.categorias.fabricantesDiretos).toBe(9);
+    expect(body.categorias.regionaisMatoGrosso).toBe(9);
+    expect(body.categorias.basesGovernamentais).toBe(3);
+    expect(body.coberturaLogistica.poloPrincipal).toContain("Tangará da Serra");
+  });
+
+  it("12. Deve emitir e salvar uma Ordem de Compra oficial a partir da cotação", async () => {
+    const payload = {
+      fornecedor: {
+        id: "loc-reg-todimo",
+        codigo: "TODIMO_MATERIAIS_MT",
+        nome: "Todimo Materiais de Construção (Rede MT)",
+        categoria: "regional_mt",
+        ufOrigem: "MT",
+        cidadeOrigem: "Tangará da Serra - MT",
+        tipoFrete: "CIF" as const,
+        condicaoPagamento: "Faturamento 28 dias",
+        slaDias: 1,
+      },
+      obraDestino: {
+        nome: "Edifício Residencial Guimarães Imperial",
+        cidade: "Tangará da Serra",
+        uf: "MT",
+        enderecoCanteiro: "Rua Antônio Hortolani, 450 - Centro",
+        responsavelRecebimento: "Engº Lucas Guimarães",
+        contatoCanteiro: "(65) 99988-1122",
+      },
+      itens: [
+        {
+          codigo: "SINAPI-1111",
+          descricao: "Cimento Portland CP II-Z-32 saco 50kg",
+          categoria: "Cimento e Cal",
+          unidade: "sc 50kg",
+          quantidade: 200,
+          precoUnitarioCentavos: 3690,
+          subtotalCentavos: 738000,
+        },
+      ],
+      totais: {
+        totalItensCentavos: 738000,
+        totalFreteCentavos: 0,
+        totalDifalCentavos: 0,
+        totalGeralCentavos: 738000,
+        creditoTotalRtcCentavos: 7380, // Art. 295 LC 214/2025
+        custoLiquidoAposCreditosCentavos: 730620,
+        savingVsSinapiCentavos: 40000,
+        savingVsSinapiPct: 5.1,
+      },
+    };
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/construtora/cotacao-multi-locais/pedidos",
+      payload,
+    });
+    expect(res.statusCode).toBe(201);
+    const body = res.json();
+    expect(body.sucesso).toBe(true);
+    expect(body.pedido.numeroOc).toMatch(/^OC-2026-/);
+    expect(body.pedido.status).toBe("emitido");
+    expect(body.pedido.itens[0].creditoCbsCentavos).toBeGreaterThan(0);
+    expect(body.pedido.itens[0].creditoIbsCentavos).toBeGreaterThan(0);
+
+    // Listar pedidos e verificar persistência
+    const resLista = await app.inject({
+      method: "GET",
+      url: "/api/construtora/cotacao-multi-locais/pedidos",
+    });
+    expect(resLista.statusCode).toBe(200);
+    const bodyLista = resLista.json();
+    expect(bodyLista.total).toBeGreaterThanOrEqual(1);
+    expect(bodyLista.pedidos.some((p: any) => p.numeroOc === body.pedido.numeroOc)).toBe(true);
+
+    // Atualizar status
+    const resPatch = await app.inject({
+      method: "PATCH",
+      url: `/api/construtora/cotacao-multi-locais/pedidos/${body.pedido.id}/status`,
+      payload: {
+        status: "confirmado_fornecedor",
+        observacaoStatus: "Fornecedor confirmou entrega para 24h em Tangará da Serra.",
+      },
+    });
+    expect(resPatch.statusCode).toBe(200);
+    expect(resPatch.json().pedido.status).toBe("confirmado_fornecedor");
+  });
 });
