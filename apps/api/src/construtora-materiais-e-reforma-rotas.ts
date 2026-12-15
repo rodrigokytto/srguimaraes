@@ -16,6 +16,10 @@ import {
 } from "@plataforma/mod-fiscal";
 import type { FastifyInstance } from "fastify";
 
+declare global {
+  var __intervaloSyncMateriais: ReturnType<typeof setInterval> | undefined;
+}
+
 const ARQUIVO_CUSTOMIZADOS = join(process.cwd(), "dados/materiais-customizados.json");
 
 function lerMateriaisCustomizados(): ItemCatalogoBrasil[] {
