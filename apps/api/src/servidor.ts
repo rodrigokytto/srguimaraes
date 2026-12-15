@@ -82,7 +82,11 @@ import {
 import { provisionarDadosCompletosRodrigo } from "./cliente-homologacao-dados.ts";
 import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAppCampo } from "./construtora-app-campo.ts";
-import { iniciarAgendadorAutomacoes, registrarConstrutoraAutomacoesRotas } from "./construtora-automacoes-rotas.ts";
+import {
+  automacoesConstrutoraHabilitadas,
+  iniciarAgendadorAutomacoes,
+  registrarConstrutoraAutomacoesRotas,
+} from "./construtora-automacoes-rotas.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
 import { registrarRotasMateriaisEReforma } from "./construtora-materiais-e-reforma-rotas.ts";
@@ -1726,7 +1730,9 @@ await registrarConstrutoraIndicesFiscal(app, {
 });
 await registrarConstrutoraObraRotas(app, { sessao: sessaoVigente, repositorio: construtora.servico.repo });
 // Automações agendadas da Construtora: rotas HTTP, servidor MCP e agendador em processo.
+const automacoesConstrutoraLigadas = automacoesConstrutoraHabilitadas();
 const motorAutomacoesConstrutora = await registrarConstrutoraAutomacoesRotas(app, {
+  habilitado: automacoesConstrutoraLigadas,
   sessao: sessaoVigente,
   repositorio: construtora.servico.repo,
   resolverSite: async (slug) => imobiliaria.repositorio.resolverSite(slug),
@@ -1735,16 +1741,15 @@ iniciarAgendadorAutomacoes(
   motorAutomacoesConstrutora,
   async () => {
     const site = await imobiliaria.repositorio.resolverSite(process.env.IMOB_SITE_PADRAO ?? "guimaraes");
-    return site
-      ? [
-          {
-            tenantId: site.tenantId,
-            empresaId: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(site.tenantId),
-          },
-        ]
-      : [];
+    if (!site || !automacoesConstrutoraLigadas) return [];
+    return [
+      {
+        tenantId: site.tenantId,
+        empresaId: process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(site.tenantId),
+      },
+    ];
   },
-  { log: (m) => app.log.info(m) },
+  { habilitado: () => automacoesConstrutoraLigadas, log: (m) => app.log.info(m) },
 );
 await registrarOticaAvancadaRotas(app, {
   sessao: (req) => sessaoVigente(req.headers.authorization),

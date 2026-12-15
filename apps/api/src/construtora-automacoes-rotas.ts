@@ -45,6 +45,8 @@ export interface DepsAutomacoesConstrutora {
   /** Token do Cloud Scheduler (padrão: AGENDADOR_TOKEN). */
   tokenAgendador?: () => string | undefined;
   agendadorHabilitado?: () => boolean;
+  /** Quando false, não registra nenhuma rota (automações somente Guimarães). */
+  habilitado?: boolean;
   /** Resolve o site (slug) em tenant para o gatilho externo. */
   resolverSite?: (site: string) => Promise<{ tenantId: string; empresaId?: string | null } | null>;
   mcpEscritaHabilitada?: () => boolean;
@@ -92,6 +94,19 @@ export async function rodarCicloAutomacoes(
   return resumo;
 }
 
+/**
+ * Regra de ouro Guimarães × Casa Nova: as automações da Construtora só ligam no site Guimarães.
+ * `CONSTRUTORA_AUTOMACOES_SITES` (lista separada por vírgula) permite exceção explícita; padrão "guimaraes".
+ */
+export function automacoesConstrutoraHabilitadas(env: NodeJS.ProcessEnv = process.env): boolean {
+  const permitidos = (env.CONSTRUTORA_AUTOMACOES_SITES ?? "guimaraes")
+    .split(",")
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+  const site = (env.IMOB_SITE_PADRAO ?? "guimaraes").trim().toLowerCase();
+  return permitidos.includes(site);
+}
+
 /** Agendador em processo (Render/Cloud Run): primeira rodada após 20 s e depois a cada `intervaloMs`. */
 export function iniciarAgendadorAutomacoes(
   motor: MotorAutomacoesObra,
@@ -127,6 +142,14 @@ export function iniciarAgendadorAutomacoes(
 }
 
 export async function registrarConstrutoraAutomacoesRotas(app: FastifyInstance, deps: DepsAutomacoesConstrutora) {
+  const motorDesligado = deps.motor ?? criarMotorAutomacoes(deps.repositorio, deps.agora);
+  if (deps.habilitado === false) {
+    // Site fora da lista (ex.: Casa Nova): nenhuma rota, nenhum MCP e nenhum dado tocado.
+    for (const u of ["/api/construtora/automacoes", "/api/construtora/automacoes/*", "/api/construtora/mcp"]) {
+      app.all(u, async (_req, reply) => reply.code(404).send({ erro: "recurso inexistente neste site" }));
+    }
+    return motorDesligado;
+  }
   const resolverEmpresa =
     deps.resolverEmpresa ?? ((t: string) => process.env.CONSTRUTORA_EMPRESA_ID ?? empresaConstrutoraPadrao(t));
   const motor = deps.motor ?? criarMotorAutomacoes(deps.repositorio, deps.agora);
