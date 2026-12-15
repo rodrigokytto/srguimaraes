@@ -22,9 +22,19 @@ export function AbaBimRaioX({
   areas: _areas,
 }: PropsAbaBimRaioX) {
   // Laje atualmente selecionada
+  const fallbackLaje = linhaBalanco.lajes[0] ?? {
+    nivel: 0,
+    rotulo: "Térreo",
+    cotaMetros: 0,
+    status: "concluido" as const,
+    volumeM3: 160,
+    fck: 40,
+    pesoAcoTon: 15.6,
+  };
   const lajeAtiva =
     linhaBalanco.lajes.find((l) => l.nivel === pavimentoSelecionado) ??
-    linhaBalanco.lajes[Math.min(8, linhaBalanco.lajes.length - 1)];
+    linhaBalanco.lajes[Math.min(8, linhaBalanco.lajes.length - 1)] ??
+    fallbackLaje;
 
   // Cálculo de unidades e métricas específicas do pavimento selecionado
   const isSubsolo = lajeAtiva.nivel < 0;

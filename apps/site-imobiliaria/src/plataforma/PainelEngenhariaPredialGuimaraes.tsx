@@ -69,7 +69,7 @@ export default function PainelEngenhariaPredialGuimaraes() {
   // Configurações do Edifício & Tipologia Ativa
   const [tipologiaId, setTipologiaId] = useState<string>("ob-prime");
   const tipologia: TipologiaPredial = useMemo(
-    () => TIPOLOGIAS_PREDIAIS.find((t) => t.id === tipologiaId) ?? TIPOLOGIAS_PREDIAIS[0],
+    () => TIPOLOGIAS_PREDIAIS.find((t) => t.id === tipologiaId) ?? (TIPOLOGIAS_PREDIAIS[0] as TipologiaPredial),
     [tipologiaId],
   );
 

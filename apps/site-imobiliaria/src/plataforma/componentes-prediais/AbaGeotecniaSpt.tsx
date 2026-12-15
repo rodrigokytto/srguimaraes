@@ -8,9 +8,33 @@ interface PropsAbaGeotecniaSpt {
   areas: CalculosAreas;
 }
 
+// Perfil Geotécnico de Sondagem SPT de Tangará da Serra (20 metros)
+const PERFIL_SPT_TANGARA = [
+  { prof: 1, nspt: 4, solo: "Argila siltosa marrom fofa", cor: "#b45309" },
+  { prof: 2, nspt: 5, solo: "Argila siltosa marrom fofa", cor: "#b45309" },
+  { prof: 3, nspt: 6, solo: "Argila arenosa avermelhada", cor: "#c2410c" },
+  { prof: 4, nspt: 8, solo: "Argila arenosa avermelhada", cor: "#c2410c" },
+  { prof: 5, nspt: 10, solo: "Silte argiloso vermelho média", cor: "#9a3412" },
+  { prof: 6, nspt: 12, solo: "Silte argiloso vermelho média", cor: "#9a3412" },
+  { prof: 7, nspt: 13, solo: "Nível do Lençol Freático (-6.8m)", cor: "#0284c7" },
+  { prof: 8, nspt: 15, solo: "Areia fina argilosa compacta", cor: "#d97706" },
+  { prof: 9, nspt: 17, solo: "Areia fina argilosa compacta", cor: "#d97706" },
+  { prof: 10, nspt: 19, solo: "Areia fina argilosa compacta", cor: "#d97706" },
+  { prof: 11, nspt: 21, solo: "Silte arenoso com pedregulhos", cor: "#78716c" },
+  { prof: 12, nspt: 24, solo: "Silte arenoso com pedregulhos", cor: "#78716c" },
+  { prof: 13, nspt: 27, solo: "Basalto decomposto alterado", cor: "#57534e" },
+  { prof: 14, nspt: 31, solo: "Basalto decomposto alterado", cor: "#57534e" },
+  { prof: 15, nspt: 36, solo: "Basalto decomposto alterado", cor: "#57534e" },
+  { prof: 16, nspt: 42, solo: "Basalto muito fraturado", cor: "#44403c" },
+  { prof: 17, nspt: 48, solo: "Basalto muito fraturado", cor: "#44403c" },
+  { prof: 18, nspt: 50, solo: "Impenetrável ao SPT (>50 golpes)", cor: "#1c1917" },
+  { prof: 19, nspt: 50, solo: "Rocha sã basáltica contínua", cor: "#1c1917" },
+  { prof: 20, nspt: 50, solo: "Rocha sã basáltica contínua", cor: "#1c1917" },
+];
+
 export function AbaGeotecniaSpt({
   tipologia: _tipologia,
-  numPavimentos: _numPavimentos,
+  numPavimentos,
   numSubsolos: _numSubsolos,
   areas,
 }: PropsAbaGeotecniaSpt) {
@@ -19,30 +43,6 @@ export function AbaGeotecniaSpt({
   const [comprimentoEstacaM, setComprimentoEstacaM] = useState<number>(16);
 
   const canvasSptRef = useRef<HTMLCanvasElement | null>(null);
-
-  // Perfil Geotécnico de Sondagem SPT de Tangará da Serra (22 metros)
-  const perfilSptTangara = [
-    { prof: 1, nspt: 4, solo: "Argila siltosa marrom fofa", cor: "#b45309" },
-    { prof: 2, nspt: 5, solo: "Argila siltosa marrom fofa", cor: "#b45309" },
-    { prof: 3, nspt: 6, solo: "Argila arenosa avermelhada", cor: "#c2410c" },
-    { prof: 4, nspt: 8, solo: "Argila arenosa avermelhada", cor: "#c2410c" },
-    { prof: 5, nspt: 10, solo: "Silte argiloso vermelho média", cor: "#9a3412" },
-    { prof: 6, nspt: 12, solo: "Silte argiloso vermelho média", cor: "#9a3412" },
-    { prof: 7, nspt: 13, solo: "Nível do Lençol Freático (-6.8m)", cor: "#0284c7" },
-    { prof: 8, nspt: 15, solo: "Areia fina argilosa compacta", cor: "#d97706" },
-    { prof: 9, nspt: 17, solo: "Areia fina argilosa compacta", cor: "#d97706" },
-    { prof: 10, nspt: 19, solo: "Areia fina argilosa compacta", cor: "#d97706" },
-    { prof: 11, nspt: 21, solo: "Silte arenoso com pedregulhos", cor: "#78716c" },
-    { prof: 12, nspt: 24, solo: "Silte arenoso com pedregulhos", cor: "#78716c" },
-    { prof: 13, nspt: 27, solo: "Basalto decomposto alterado", cor: "#57534e" },
-    { prof: 14, nspt: 31, solo: "Basalto decomposto alterado", cor: "#57534e" },
-    { prof: 15, nspt: 36, solo: "Basalto decomposto alterado", cor: "#57534e" },
-    { prof: 16, nspt: 42, solo: "Basalto muito fraturado", cor: "#44403c" },
-    { prof: 17, nspt: 48, solo: "Basalto muito fraturado", cor: "#44403c" },
-    { prof: 18, nspt: 50, solo: "Impenetrável ao SPT (>50 golpes)", cor: "#1c1917" },
-    { prof: 19, nspt: 50, solo: "Rocha sã basáltica contínua", cor: "#1c1917" },
-    { prof: 20, nspt: 50, solo: "Rocha sã basáltica contínua", cor: "#1c1917" },
-  ];
 
   // Cálculo da capacidade de carga pelo método Décourt-Quaresma e Aoki-Velloso
   const cargaTotalTorreTf = Math.round(areas.areaConstruidaTotal * 1.18); // ~1.18 tf/m² de carga total
@@ -78,7 +78,7 @@ export function AbaGeotecniaSpt({
     const alturaLinha = (h - 50) / 20;
 
     // Fundo das camadas de solo
-    perfilSptTangara.forEach((item, i) => {
+    PERFIL_SPT_TANGARA.forEach((item, i) => {
       const y = 30 + i * alturaLinha;
       ctx.fillStyle = item.cor;
       ctx.globalAlpha = 0.12;
@@ -104,7 +104,7 @@ export function AbaGeotecniaSpt({
     ctx.lineWidth = 2.5;
     ctx.beginPath();
 
-    perfilSptTangara.forEach((item, i) => {
+    PERFIL_SPT_TANGARA.forEach((item, i) => {
       const x = margemEsquerda + (item.nspt / 50) * larguraGrafico;
       const y = 30 + i * alturaLinha + alturaLinha / 2;
       if (i === 0) ctx.moveTo(x, y);
@@ -113,7 +113,7 @@ export function AbaGeotecniaSpt({
     ctx.stroke();
 
     // Pontos dos golpes
-    perfilSptTangara.forEach((item, i) => {
+    PERFIL_SPT_TANGARA.forEach((item, i) => {
       const x = margemEsquerda + (item.nspt / 50) * larguraGrafico;
       const y = 30 + i * alturaLinha + alturaLinha / 2;
       ctx.fillStyle = "#ffffff";
@@ -139,10 +139,7 @@ export function AbaGeotecniaSpt({
     ctx.fillStyle = "#0284c7";
     ctx.font = "bold 9px sans-serif";
     ctx.fillText("Lençol Freático (-6.80m)", margemEsquerda + 8, yAgua - 4);
-  }, [
-    // Pontos dos golpes
-    perfilSptTangara.forEach,
-  ]);
+  }, []);
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
