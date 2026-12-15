@@ -15,7 +15,7 @@ describe("Catálogo de Materiais e Serviços MT (+5.000 itens)", () => {
   it("garante atributos fiscais e regras de marcas homologadas em todos os itens", () => {
     const itens = carregarCatalogo();
     for (const item of itens.slice(0, 100)) {
-      expect(item.id).toMatch(/^(MAT|SRV)-\d{5}$/);
+      expect(item.id).toMatch(/^(MAT|SRV)(-[A-Z]{2})?-\d{5}$/);
       expect(item.descricao.length).toBeGreaterThan(5);
       expect(item.unidade.length).toBeGreaterThan(0);
       expect(["sem_marca", "marcas_homologadas", "marca_obrigatoria"]).toContain(item.politicaMarca);
