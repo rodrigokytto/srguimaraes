@@ -118,11 +118,11 @@ const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/Kytto
 const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
 const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
 const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
-const PainelCadastroMateriaisGuimaraes = lazy(() => import("./plataforma/PainelCadastroMateriaisGuimaraes"));
 const PainelEngenhariaPredialGuimaraes = lazy(() => import("./plataforma/PainelEngenhariaPredialGuimaraes"));
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
+import PainelCadastroMateriaisGuimaraes from "./plataforma/PainelCadastroMateriaisGuimaraes";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
 
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
@@ -858,14 +858,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="construtora/cadastro-materiais"
-          element={
-            <Suspense fallback={espera}>
-              <PainelCadastroMateriaisGuimaraes />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/cadastro-materiais" element={<PainelCadastroMateriaisGuimaraes />} />
         <Route
           path="construtora/predios-engenharia"
           element={
