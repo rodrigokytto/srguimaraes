@@ -26,6 +26,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { ItemCatalogoMt } from "./CatalogoMateriaisMt";
 import ModalCadastroMaterial, { CATEGORIAS_OFICIAIS, UNIDADES_MEDIDA } from "./ModalCadastroMaterial";
 import ModalImportacaoLoteMateriais from "./ModalImportacaoLoteMateriais";
+import "./painel-materiais-rtc.css";
 
 export interface ItemCatalogoCompleto extends ItemCatalogoMt {
   aliquotaCbsTeste2026?: number;
@@ -723,18 +724,18 @@ export default function PainelCadastroMateriaisGuimaraes() {
   }, [buscaCstRtc]);
 
   return (
-    <div className="w-full max-w-[1440px] mx-auto px-4 py-6 md:px-6 md:py-8 font-sans text-slate-800">
+    <div className="pmr-layout">
       {/* Toast Flutuante Elegante */}
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-2xl border-l-4 border-[#E0531A] text-sm font-medium animate-in fade-in slide-in-from-bottom-5 duration-200">
+        <div className="pmr-toast">
           <CheckCircle2 size={18} className="text-emerald-400 shrink-0" />
           <span>{toastMsg}</span>
         </div>
       )}
 
       {/* HEADER EXECUTIVO & MINIMALISTA */}
-      <header className="mb-6 bg-white border border-slate-200/80 rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <header className="pmr-header">
+        <div className="pmr-header" style={{ border: "none", padding: 0, margin: 0, boxShadow: "none" }}>
           <div className="space-y-1.5">
             <div className="flex items-center gap-2.5 flex-wrap">
               <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-semibold uppercase tracking-wider bg-slate-100 text-slate-700 border border-slate-200">
@@ -747,11 +748,9 @@ export default function PainelCadastroMateriaisGuimaraes() {
               </span>
             </div>
 
-            <h1 className="text-2xl md:text-3xl font-bold text-slate-900 tracking-tight">
-              Catálogo de Materiais & Inteligência Fiscal
-            </h1>
+            <h1 className="pmr-title">Catálogo de Materiais & Inteligência Fiscal</h1>
 
-            <p className="text-xs md:text-sm text-slate-500 max-w-3xl leading-relaxed">
+            <p className="pmr-subtitle">
               Base nacional unificada de <strong>19.000 insumos e serviços</strong> com sincronização contínua ao{" "}
               <strong>SINAPI (Caixa/IBGE)</strong>, <strong>CUB 27 UFs</strong>, <strong>SEFAZ-MT</strong> e aos
               repositórios oficiais da <strong>Receita Federal do Brasil</strong> (CBS/IBS, Split Payment e créditos do
@@ -810,7 +809,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
       </header>
 
       {/* CARDS DE MÉTRICAS EXECUTIVAS (KPIs) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
+      <div className="pmr-kpi-grid">
         {/* Card 1: Carga Homologada */}
         <div className="bg-white border border-slate-200/80 rounded-2xl p-4 md:p-5 shadow-xs transition hover:border-slate-300">
           <div className="flex items-center justify-between text-xs text-slate-500 mb-1">
@@ -868,7 +867,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
       </div>
 
       {/* NAVEGAÇÃO DE ABAS SEGMENTADAS (PILL TABS) */}
-      <div className="flex items-center gap-1.5 p-1 bg-slate-100 rounded-xl mb-6 overflow-x-auto">
+      <div className="pmr-tabs-bar">
         <button
           type="button"
           onClick={() => setAbaPrincipal("gerenciador")}
@@ -934,10 +933,10 @@ export default function PainelCadastroMateriaisGuimaraes() {
       {abaPrincipal === "gerenciador" && (
         <div className="space-y-4">
           {/* BARRA UNIFICADA DE FILTROS E PESQUISA */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl p-4 shadow-xs space-y-3.5">
-            <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+          <div className="pmr-filter-card">
+            <div className="pmr-search-row">
               {/* Campo de Busca Reativa */}
-              <div className="relative flex-1">
+              <div className="pmr-search-input-wrap">
                 <Search
                   size={16}
                   className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
@@ -950,7 +949,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
                     setPagina(1);
                   }}
                   placeholder="Buscar por descrição técnica, código SINAPI, NCM ou marca..."
-                  className="w-full pl-10 pr-9 py-2 text-xs md:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#E0531A] focus:outline-none transition"
+                  className="pmr-search-input"
                 />
                 {busca && (
                   <button
@@ -974,7 +973,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
                     setFiltroCategoria(e.target.value);
                     setPagina(1);
                   }}
-                  className="w-full py-2 px-3 text-xs md:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-[#E0531A] focus:outline-none transition text-slate-700"
+                  className="pmr-select-categoria"
                 >
                   <option value="">Todas as Categorias (18)</option>
                   {CATEGORIAS_OFICIAIS.map((cat) => (
@@ -998,7 +997,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
             </div>
 
             {/* Pills de Filtro Rápido */}
-            <div className="flex items-center gap-2 flex-wrap pt-1 border-t border-slate-100 text-xs">
+            <div className="pmr-origin-pills">
               <span className="text-slate-400 font-medium text-[11px] uppercase tracking-wider mr-1">
                 Filtro rápido:
               </span>
@@ -1085,9 +1084,9 @@ export default function PainelCadastroMateriaisGuimaraes() {
           </div>
 
           {/* TABELA DE MATERIAIS */}
-          <div className="bg-white border border-slate-200/80 rounded-2xl shadow-xs overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
+          <div className="pmr-table-container">
+            <div className="pmr-table-scroll">
+              <table className="pmr-table">
                 <thead>
                   <tr className="bg-slate-50/80 border-b border-slate-200/80 text-slate-500 uppercase tracking-wider text-[11px] font-semibold select-none">
                     <th className="py-3 px-4 w-32">Código / Origem</th>
@@ -1810,8 +1809,8 @@ export default function PainelCadastroMateriaisGuimaraes() {
               </div>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
+            <div className="pmr-table-scroll">
+              <table className="pmr-table">
                 <thead>
                   <tr className="bg-slate-50 text-slate-500 uppercase tracking-wider text-[10px] font-semibold">
                     <th className="py-2.5 px-3 w-16">CST</th>
@@ -1838,7 +1837,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
 
       {/* DRAWER LATERAL: FICHA TÉCNICA E TRIBUTÁRIA COMPLETA DO INSUMO */}
       {materialSelecionadoDrawer && (
-        <div className="fixed inset-0 z-50 overflow-hidden">
+        <div className="pmr-drawer-backdrop">
           {/* Backdrop */}
           <div
             className="absolute inset-0 bg-slate-900/40 backdrop-blur-xs transition-opacity"
@@ -1846,7 +1845,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="w-screen max-w-lg bg-white shadow-2xl border-l border-slate-200 flex flex-col justify-between overflow-y-auto animate-in slide-in-from-right duration-200">
+            <div className="pmr-drawer">
               <div className="p-6 space-y-6">
                 {/* Topo do Drawer */}
                 <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
