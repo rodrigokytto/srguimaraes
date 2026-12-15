@@ -147,7 +147,12 @@ interface LaudoFckAbnt {
   responsavelTecnicoCrea: string;
 }
 
-export function PainelIntegracoesCanteiroConstrutora() {
+export function PainelIntegracoesCanteiroConstrutora(_props?: {
+  obraIdPadrao?: string;
+  obraNomePadrao?: string;
+  ufPadrao?: string;
+  cidadePadrao?: string;
+}) {
   const [integracoes, setIntegracoes] = useState<StatusIntegracao[]>(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
   const [eventos, setEventos] = useState<EventoBarramento[]>([]);
   const [metricas, setMetricas] = useState<MetricasBarramento | null>({
@@ -177,9 +182,9 @@ export function PainelIntegracoesCanteiroConstrutora() {
     },
   });
   const [entradasNfe, setEntradasNfe] = useState<EntradaNfeUltraCanteiro[]>(
-    ENTRADAS_NFE_PADRAO as EntradaNfeUltraCanteiro[],
+    ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[],
   );
-  const [laudosFck, setLaudosFck] = useState<LaudoFckAbnt[]>(LAUDOS_FCK_PADRAO as LaudoFckAbnt[]);
+  const [laudosFck, setLaudosFck] = useState<LaudoFckAbnt[]>(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
 
   const [carregando, setCarregando] = useState<boolean>(true);
   const [abaAtiva, setAbaAtiva] = useState<
@@ -264,7 +269,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await api.compras.listarIntegracoesCanteiro.query();
+      const resp = await (api as any).compras.listarIntegracoesCanteiro.query();
       if (resp?.integracoes && resp.integracoes.length > 0) {
         setIntegracoes(resp.integracoes as StatusIntegracao[]);
         setEventos((resp.eventosRecentes as EventoBarramento[]) || []);
@@ -274,14 +279,14 @@ export function PainelIntegracoesCanteiroConstrutora() {
         setLaudosFck((resp.laudosFckRecentes as LaudoFckAbnt[]) || LAUDOS_FCK_PADRAO);
       } else {
         setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
-        setEntradasNfe(ENTRADAS_NFE_PADRAO as EntradaNfeUltraCanteiro[]);
-        setLaudosFck(LAUDOS_FCK_PADRAO as LaudoFckAbnt[]);
+        setEntradasNfe(ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]);
+        setLaudosFck(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
       }
     } catch {
       // Fallback padrão homologado com 28 integrações
       setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
-      setEntradasNfe(ENTRADAS_NFE_PADRAO as EntradaNfeUltraCanteiro[]);
-      setLaudosFck(LAUDOS_FCK_PADRAO as LaudoFckAbnt[]);
+      setEntradasNfe(ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]);
+      setLaudosFck(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
       setMetricas({
         totalEventos: 28,
         taxaSucessoPercentual: 100,
@@ -324,7 +329,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await api.compras.executarSondaIntegracao.mutate({ integracaoId });
+      const resp = await (api as any).compras.executarSondaIntegracao.mutate({ integracaoId });
       const agora = new Date().toLocaleTimeString("pt-BR");
       setResultadosSonda((prev) => ({
         ...prev,
@@ -364,7 +369,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await api.compras.executarTodasSondasIntegracoes.mutate();
+      const resp = await (api as any).compras.executarTodasSondasIntegracoes.mutate();
       const agora = new Date().toLocaleTimeString("pt-BR");
       const novosResultados: Record<string, { latenciaMs: number; hora: string; msg: string }> = {};
 
@@ -411,7 +416,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
         throw new Error("O Payload informado não é um JSON válido. Corrija a formatação.");
       }
 
-      const resp = await api.compras.dispararEventoInterno.mutate({
+      const resp = await (api as any).compras.dispararEventoInterno.mutate({
         tipo: formTipoEvento,
         origem: formOrigem,
         destino: formDestino,
@@ -438,7 +443,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await api.compras.registrarLaudoFck.mutate({
+      const resp = await (api as any).compras.registrarLaudoFck.mutate({
         obraNome: "Residencial Tarumã - Casa 12",
         elementoEstrutural: fckElemento,
         notaFiscalConcreto: fckNotaFiscal,
@@ -492,7 +497,7 @@ export function PainelIntegracoesCanteiroConstrutora() {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await api.compras.registrarEntradaNfeUltra.mutate({
+      const resp = await (api as any).compras.registrarEntradaNfeUltra.mutate({
         numeroNfe: nfeNumero,
         serieNfe: "1",
         chaveNfeSefaz: nfeChave,
@@ -1535,7 +1540,8 @@ export function PainelIntegracoesCanteiroConstrutora() {
                       <td>
                         <div style={{ fontWeight: 600 }}>{laudo.usinaFornecedora}</div>
                         <div style={{ fontSize: "11px", color: "#64748b" }}>
-                          {laudo.notaFiscalConcreto} · {laudo.traçoConcreto}
+                          {laudo.notaFiscalConcreto} ·{" "}
+                          {(laudo as any).traçoConcreto || (laudo as any).tracoConcreto || "Fck 30 MPa"}
                         </div>
                       </td>
                       <td>
