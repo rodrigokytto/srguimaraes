@@ -83,6 +83,7 @@ import { comprimir, escolherCodificacao } from "./compressao-site.ts";
 import { registrarConstrutoraAppCampo } from "./construtora-app-campo.ts";
 import { registrarConstrutoraAvancadaRotas } from "./construtora-avancada-rotas.ts";
 import { registrarConstrutoraIndicesFiscal } from "./construtora-indices-fiscal-rotas.ts";
+import { registrarRotasMateriaisEReforma } from "./construtora-materiais-e-reforma-rotas.ts";
 import { registrarConstrutoraObraFinanceiro } from "./construtora-obra-financeiro.ts";
 import { registrarConstrutoraObraRotas } from "./construtora-obra-rotas.ts";
 import { registrarConsultaCpf360Rotas } from "./consulta-cpf-360-rotas.ts";
@@ -2504,6 +2505,8 @@ app.post<{
   }
   return reply.code(200).send(calcularLogisticaEDifal(params));
 });
+
+registrarRotasMateriaisEReforma(app);
 
 // Bloqueia chamadas a módulos que o tenant/instalação não contratou.
 app.addHook("onRequest", async (req, reply) => {
