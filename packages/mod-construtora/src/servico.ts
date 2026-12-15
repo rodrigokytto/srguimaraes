@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import type { RepositorioRegistros, TransacaoRegistros } from "@plataforma/db";
 import type { z } from "zod";
-import { avaliarCompraNoOrcamento, CONTROLE_ORCAMENTO_PADRAO, controleOrcamentario } from "./controle-orcamentario.js";
+import { avaliarCompraNoOrcamento, CONTROLE_ORCAMENTO_PADRAO, controleOrcamentario } from "./controle-orcamentario.ts";
 import { calcularCpm, ErroCronograma } from "./cpm.ts";
 import { diasEntre, hojeCuiaba, maiorData, mesDe, somarDias, somarMeses } from "./datas.ts";
-import { painelEntregas } from "./entrega-materiais.js";
+import { painelEntregas } from "./entrega-materiais.ts";
 import { calcularEvm, curvaS, type IndicadoresEvm } from "./evm.ts";
 import {
   type ComponentesBdi,

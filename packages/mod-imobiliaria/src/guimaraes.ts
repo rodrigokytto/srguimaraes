@@ -2,7 +2,7 @@ import type { SiteImobiliaria } from "./tipos.ts";
 
 /** Ids fixos da Guimarães Construtora & Engenharia */
 export const DEMO_TENANT_GUIMARAES = "00000000-0000-4000-8000-000000000001";
-export const DEMO_EMPRESA_GUIMARAES = "00000000-0000-4000-8000-0000000000g1";
+export const DEMO_EMPRESA_GUIMARAES = "00000000-0000-4000-8000-000000000021";
 
 /**
  * Configuração oficial da Guimarães Construtora & Engenharia.
