@@ -123,12 +123,12 @@ const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
 import KyttoIaImportarProjetoDetalhamento from "./plataforma/KyttoIaImportarProjetoDetalhamento";
 import PainelCadastroMateriaisGuimaraes from "./plataforma/PainelCadastroMateriaisGuimaraes";
+import PainelCotacaoMultiLocais from "./plataforma/PainelCotacaoMultiLocais";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
 
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
 const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
-const PainelCotacaoMultiLocais = lazy(() => import("./plataforma/PainelCotacaoMultiLocais"));
 const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
 const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
@@ -810,14 +810,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="construtora/cotacao-multi-locais"
-          element={
-            <Suspense fallback={espera}>
-              <PainelCotacaoMultiLocais />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/cotacao-multi-locais" element={<PainelCotacaoMultiLocais />} />
         <Route
           path="construtora/lista-materiais"
           element={
