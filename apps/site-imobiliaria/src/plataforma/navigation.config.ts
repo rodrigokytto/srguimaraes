@@ -900,7 +900,7 @@ export const NAV_SECTIONS: NavSection[] = [
   },
   // Construtora › Mercado e suprimentos
   {
-    label: "Hub de IA & Copiloto Engenharia",
+    label: "Hub KyttoIA & Copiloto Engenharia",
     icon: Brain,
     path: "/construtora/ia-hub",
     permissao: "construtora.ler",
@@ -1366,14 +1366,14 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Obras",
       "Engenharia Predial & Torres Verticais",
       "Lista de Materiais (BOM)",
-      "Cadastro de Materiais (IA & Lote)",
+      "Cadastro de Materiais (KyttoIA & Lote)",
       "Cotação Multi-Locais (34 Redes)",
       "Sincronização & Canteiro Ultra",
       "Cronograma & SINAPI-MT",
       "Vídeo 3D SketchUp & Índices",
     ],
   },
-  { label: "IA de engenharia", icon: Brain, sections: ["Hub de IA & Copiloto Engenharia"] },
+  { label: "KyttoIA de engenharia", icon: Brain, sections: ["Hub KyttoIA & Copiloto Engenharia"] },
   {
     label: "Mercado e suprimentos",
     icon: Truck,
@@ -1439,7 +1439,7 @@ export const MODULES: { label: string; icon: Icon; domains: string[]; inicial: s
   {
     label: "Construtora",
     icon: HardHat,
-    domains: ["Obras", "Mercado e suprimentos", "IA de engenharia"],
+    domains: ["Obras", "Mercado e suprimentos", "KyttoIA de engenharia"],
     inicial: "Obras",
   },
   { label: "Ótica", icon: Glasses, domains: ["Ótica"], inicial: "Ótica" },

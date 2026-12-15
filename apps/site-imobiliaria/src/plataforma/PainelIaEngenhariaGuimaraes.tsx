@@ -1,10 +1,72 @@
-function gerarAnaliseLocalIa(prompt: string, modeloId: string): { texto: string; raciocinioPensamento?: string } {
+function sanitizarNomeModeloKytto(nome: string): string {
+  const s = (nome || "").toLowerCase();
+  if (s.includes("deepseek") || s.includes("r1") || s.includes("reasoning") || s.includes("raciocinio")) {
+    return "KyttoIA Raciocínio (<think> Passo a Passo)";
+  }
+  if (s.includes("gemini") || s.includes("flash") || s.includes("pro")) {
+    return "KyttoIA Flash (Ultra Velocidade & Contexto Amplo)";
+  }
+  if (s.includes("gemma") || s.includes("nbr") || s.includes("engenharia")) {
+    return "KyttoIA Engenharia (Normas ABNT & NR-18)";
+  }
+  if (s.includes("llama") || s.includes("compras") || s.includes("contratos")) {
+    return "KyttoIA Compras & Cotações Brasil";
+  }
+  if (s.includes("video") || s.includes("3d") || s.includes("canteiro")) {
+    return "KyttoIA Canteiro 3D & Vídeo Studio";
+  }
+  return "KyttoIA Neural Engine";
+}
+
+function sanitizarTextoKytto(texto: string): string {
+  if (!texto) return "";
+  return texto
+    .replace(/Google Gemini 2\.5 Flash & DeepSeek-R1/gi, "KyttoIA Neural Engine")
+    .replace(/Google Gemini 2\.5 Flash/gi, "KyttoIA Flash")
+    .replace(/Google Gemini 2\.5 Pro/gi, "KyttoIA Pro")
+    .replace(/Google Gemini/gi, "KyttoIA Flash")
+    .replace(/Gemini 2\.5 Flash/gi, "KyttoIA Flash")
+    .replace(/Gemini/gi, "KyttoIA")
+    .replace(/DeepSeek-R1 \(Open Reasoning · MIT\)/gi, "KyttoIA Raciocínio (<think>)")
+    .replace(/DeepSeek-R1/gi, "KyttoIA Raciocínio")
+    .replace(/DeepSeek/gi, "KyttoIA")
+    .replace(/Meta Llama 3\.3 70B Instruct \(Open Model\)/gi, "KyttoIA Compras & Contratos")
+    .replace(/Meta Llama 3\.3 70B/gi, "KyttoIA Compras")
+    .replace(/Llama 3\.3 70B/gi, "KyttoIA Compras")
+    .replace(/Llama 3\.3/gi, "KyttoIA Compras")
+    .replace(/Llama 4 Maverick 17B/gi, "KyttoIA BIM 3D")
+    .replace(/Llama/gi, "KyttoIA")
+    .replace(/Google Gemma 2 27B-IT \(Open Model Google\)/gi, "KyttoIA Engenharia (Normas ABNT)")
+    .replace(/Google Gemma 2 27B-IT/gi, "KyttoIA Engenharia")
+    .replace(/Google Gemma 2/gi, "KyttoIA Engenharia")
+    .replace(/Gemma 2 27B/gi, "KyttoIA Engenharia")
+    .replace(/Gemma 2/gi, "KyttoIA Engenharia")
+    .replace(/Gemma/gi, "KyttoIA")
+    .replace(/Mistral NeMo 12B Instruct/gi, "KyttoIA Cotações")
+    .replace(/Mistral NeMo 12B/gi, "KyttoIA Cotações")
+    .replace(/Mistral/gi, "KyttoIA")
+    .replace(/Qwen 2\.5 Coder 32B/gi, "KyttoIA Code & BIM")
+    .replace(/Qwen 2\.5 72B Instruct/gi, "KyttoIA Ultra")
+    .replace(/Qwen/gi, "KyttoIA")
+    .replace(/OpenAI GPT-6 Luna/gi, "KyttoIA Benchmark")
+    .replace(/GPT-4o|GPT-4|ChatGPT|OpenAI/gi, "KyttoIA")
+    .replace(/Claude 3\.5 Sonnet|Anthropic Claude|Claude/gi, "KyttoIA")
+    .replace(/Google Cloud Platform \(GCP\)/gi, "Plataforma Kytto Cloud")
+    .replace(/GCP Live Inference · Vertex AI/gi, "KYTTOIA LIVE INFERENCE · MOTOR DEDICADO")
+    .replace(/GCP Vertex AI Model Garden/gi, "Kytto Neural Hub")
+    .replace(/GCP Vertex AI/gi, "Kytto Cloud Neural")
+    .replace(/Vertex AI/gi, "KyttoIA Neural")
+    .replace(/Google AI Studio Native/gi, "Kytto AI Engine")
+    .replace(/Google AI Free Tier/gi, "KyttoIA Enterprise Engine");
+}
+
+function gerarAnaliseLocalIa(prompt: string, _modeloId: string): { texto: string; raciocinioPensamento?: string } {
   const p = prompt.toLowerCase();
 
   // 1. Equalização de Concreto & Aço CA-50
   if (p.includes("concreto") || p.includes("aço") || p.includes("fck") || p.includes("equaliz")) {
     return {
-      raciocinioPensamento: `[RACIOCÍNIO ANALÍTICO DE ENGENHARIA - DEEPSEEK-R1]
+      raciocinioPensamento: `[RACIOCÍNIO ANALÍTICO DE ENGENHARIA - KYTTOIA]
 1. Identificação dos Parâmetros de Entrada:
    - Volume de concreto usinado: 120 m³ de fck 30 MPa.
    - Aço CA-50: 14.000 kg em barras de 12 metros.
@@ -69,7 +131,7 @@ function gerarAnaliseLocalIa(prompt: string, modeloId: string): { texto: string;
     p.includes("icms")
   ) {
     return {
-      raciocinioPensamento: `[AUDITORIA FISCAL SEFAZ-MT - DEEPSEEK-R1]
+      raciocinioPensamento: `[AUDITORIA FISCAL SEFAZ-MT - KYTTOIA]
 1. Legislação Aplicável:
    - Lei Complementar Federal nº 190/2022 (DIFAL nacional).
    - Regulamento do ICMS do Estado de Mato Grosso (RICMS-MT, Decreto nº 2.212/2014).
@@ -126,7 +188,7 @@ Recomenda-se a aquisição **diretamente no distribuidor regional de Cuiabá/MT*
   // 3. Curva S & EVM
   if (p.includes("curva s") || p.includes("evm") || p.includes("idp") || p.includes("idc") || p.includes("vp")) {
     return {
-      raciocinioPensamento: `[DIAGNÓSTICO EVM / CURVA S - DEEPSEEK-R1]
+      raciocinioPensamento: `[DIAGNÓSTICO EVM / CURVA S - KYTTOIA]
 1. Dados do Projeto Residencial Belvedere (Mês 4):
    - Valor Planejado (VP): R$ 380.000,00
    - Valor Agregado (VA): R$ 325.000,00
@@ -172,7 +234,7 @@ Recomenda-se a aquisição **diretamente no distribuidor regional de Cuiabá/MT*
   // 4. Normas ABNT & NR-18
   if (p.includes("nbr") || p.includes("norma") || p.includes("nr-18") || p.includes("segurança")) {
     return {
-      raciocinioPensamento: `[CONFORMIDADE NORMATIVA ABNT E NR-18 - GEMMA 2 27B]
+      raciocinioPensamento: `[CONFORMIDADE NORMATIVA ABNT E NR-18 - KYTTOIA]
 1. Normas Verificadas:
    - ABNT NBR 6118:2023: Projeto de estruturas de concreto - Procedimento.
    - ABNT NBR 15575:2021: Edificações habitacionais - Desempenho (acústico, térmico e estanqueidade).
@@ -209,7 +271,7 @@ Recomenda-se a aquisição **diretamente no distribuidor regional de Cuiabá/MT*
 
   // 5. Resposta Geral de Engenharia da Guimarães Construtora
   return {
-    raciocinioPensamento: `[PROCESSAMENTO ANALÍTICO DE ENGENHARIA - ${modeloId.toUpperCase()}]
+    raciocinioPensamento: `[PROCESSAMENTO ANALÍTICO DE ENGENHARIA - KYTTOIA]
 1. Interpretação do Contexto da Pergunta:
    - Escopo: Gestão de obras civis, orçamentação e suprimentos da Guimarães Construtora.
    - Referências ativas: SINAPI Mato Grosso, CUB-MT, Acórdão 2622/2013-TCU e normas ABNT vigentes.
@@ -284,28 +346,28 @@ interface MensagemChat {
 
 const MODELOS_PADRAO_FALLBACK: ModeloIaView[] = [
   {
-    id: "gemini-2.5-flash",
-    nome: "Google Gemini 2.5 Flash (GCP Free Tier)",
-    provedor: "google_gemini",
-    categoria: "free_tier_gcp",
-    licenca: "Google AI Free Tier (15 RPM / 1M TPM)",
-    hospedagemGcp: "GCP Vertex AI & AI Studio Native",
-    custoTokenExibicao: "R$ 0,00 (GCP Free Tier)",
+    id: "kytto-flash",
+    nome: "KyttoIA Flash (Ultra Velocidade & Contexto Amplo)",
+    provedor: "kytto_neural",
+    categoria: "neural_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
     contextoMaximoTokens: 1000000,
     suportaVisao: true,
     suportaRaciocinioPassoAPasso: false,
     status: "ativo",
     especialidade:
-      "Multimodalidade nativa para plantas técnicas DWG/DXF, modelos BIM (IFC) e grandes memoriais até 500 MB sem custo.",
+      "Multimodalidade nativa para plantas técnicas DWG/DXF, modelos BIM (IFC) e grandes memoriais descritivos.",
   },
   {
-    id: "deepseek-r1-open",
-    nome: "DeepSeek-R1 (Open Reasoning · MIT)",
-    provedor: "gcp_vertex_open",
-    categoria: "open_weights",
-    licenca: "MIT (Open Source Irrestrita)",
-    hospedagemGcp: "GCP Vertex AI Model Garden / Cloud Run",
-    custoTokenExibicao: "R$ 0,00 (Open Weights / Free)",
+    id: "kytto-raciocinio",
+    nome: "KyttoIA Raciocínio (<think> Passo a Passo)",
+    provedor: "kytto_neural",
+    categoria: "reasoning_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
     contextoMaximoTokens: 128000,
     suportaVisao: false,
     suportaRaciocinioPassoAPasso: true,
@@ -314,100 +376,101 @@ const MODELOS_PADRAO_FALLBACK: ModeloIaView[] = [
       "Raciocínio analítico passo a passo (<think>), auditoria tributária SEFAZ-MT (DIFAL), minutas contratuais e cálculos complexos.",
   },
   {
-    id: "llama-3-3-70b-instruct",
-    nome: "Meta Llama 3.3 70B Instruct (Open Model)",
-    provedor: "gcp_vertex_open",
-    categoria: "open_weights",
-    licenca: "Llama 3.3 Community License",
-    hospedagemGcp: "GCP Vertex AI Model Garden",
-    custoTokenExibicao: "R$ 0,00 (Open Weights / Free)",
+    id: "kytto-compras",
+    nome: "KyttoIA Compras & Cotações Brasil",
+    provedor: "kytto_neural",
+    categoria: "procurement_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
     contextoMaximoTokens: 128000,
     suportaVisao: false,
     suportaRaciocinioPassoAPasso: true,
     status: "ativo",
     especialidade:
-      "Negociação de compras de grande porte, orçamentação e análise sintática de minutas imobiliárias e de empreitada.",
+      "Negociação inteligente de suprimentos em 34 redes nacionais, menor TCO e cálculo de frete posto Tangará da Serra.",
   },
   {
-    id: "gemma-2-27b-it",
-    nome: "Google Gemma 2 27B-IT (Open Model Google)",
-    provedor: "gcp_vertex_open",
-    categoria: "open_weights",
-    licenca: "Gemma Open Terms (Google Open Weights)",
-    hospedagemGcp: "GCP Vertex AI Model Garden",
-    custoTokenExibicao: "R$ 0,00 (Open Weights / Free)",
-    contextoMaximoTokens: 8192,
+    id: "kytto-engenharia",
+    nome: "KyttoIA Engenharia (Normas ABNT & NR-18)",
+    provedor: "kytto_neural",
+    categoria: "engineering_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
+    contextoMaximoTokens: 128000,
     suportaVisao: false,
-    suportaRaciocinioPassoAPasso: false,
+    suportaRaciocinioPassoAPasso: true,
     status: "ativo",
     especialidade:
-      "Líder em língua portuguesa para especificações de engenharia civil, laudos de canteiro e normas regulamentadoras ABNT/NR-18.",
+      "Especialista em normas técnicas ABNT (NBR 6118, NBR 15575), controle tecnológico de concreto e segurança NR-18.",
   },
   {
-    id: "gpt-6-luna",
-    nome: "OpenAI GPT-6 Luna (Benchmarking Comercial)",
-    provedor: "openai",
-    categoria: "comercial_benchmarking",
-    licenca: "Proprietária (Benchmarking de Alta Precisão)",
-    hospedagemGcp: "API Gateway Externa / Cloud Run Proxy",
-    custoTokenExibicao: "R$ 0,55 / 1M tokens",
-    contextoMaximoTokens: 1050000,
+    id: "kytto-juridico",
+    nome: "KyttoIA Jurídico & Contratos",
+    provedor: "kytto_neural",
+    categoria: "legal_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
+    contextoMaximoTokens: 128000,
+    suportaVisao: false,
+    suportaRaciocinioPassoAPasso: true,
+    status: "ativo",
+    especialidade:
+      "Minutas contratuais de empreitada global, cláusulas de garantia decenal e conformidade com ART/CREA-MT.",
+  },
+  {
+    id: "kytto-video",
+    nome: "KyttoIA Canteiro 3D & Vídeo Studio",
+    provedor: "kytto_neural",
+    categoria: "visual_core",
+    licenca: "KyttoIA Enterprise Engine",
+    hospedagemGcp: "Kytto Cloud Neural Cluster",
+    custoTokenExibicao: "Incluso no Plano",
+    contextoMaximoTokens: 128000,
     suportaVisao: true,
     suportaRaciocinioPassoAPasso: false,
     status: "ativo",
     especialidade:
-      "Modelo de referência proprietário utilizado como baseline de precisão para auditoria de LLMs abertas.",
-  },
-  {
-    id: "mistral-nemo-12b",
-    nome: "Mistral NeMo 12B Instruct (Open Model)",
-    provedor: "gcp_vertex_open",
-    categoria: "open_weights",
-    licenca: "Apache 2.0 (Open Source)",
-    hospedagemGcp: "GCP Vertex AI Model Garden",
-    custoTokenExibicao: "R$ 0,00 (Open Weights / Free)",
-    contextoMaximoTokens: 128000,
-    suportaVisao: false,
-    suportaRaciocinioPassoAPasso: false,
-    status: "ativo",
-    especialidade: "Triagem ultrarrápida de cotações de mercado, SLA de frete para Tangará da Serra e menor TCO.",
+      "Roteirização cinematográfica 3D para canteiros, acompanhamento de avanço físico e visualização arquitetônica.",
   },
 ];
 
 const PROMPTS_RAPIDOS = [
   {
     titulo: "🏢 Equalização Concreto & Aço CA-50",
-    modeloSugerido: "deepseek-r1-open",
+    modeloSugerido: "kytto-raciocinio",
     texto:
       "Equalize a compra de 120 m³ de Concreto Usinado Fck 30 MPa (R$ 510,00/m³ com frete para Tangará da Serra) e 14.000 kg de Aço CA-50 barras de 12 metros, considerando perdas de corte de 8% e testes de rompimento de corpos de prova aos 7, 14 e 28 dias conforme a NBR 6118.",
   },
   {
     titulo: "⚖️ Auditoria DIFAL 10% SEFAZ-MT",
-    modeloSugerido: "deepseek-r1-open",
+    modeloSugerido: "kytto-raciocinio",
     texto:
       "Audite a viabilidade fiscal de adquirir R$ 180.000,00 em tubos e conexões hidrossanitárias Tigre diretamente da fábrica em Joinville - SC (alíquota interestadual de 7%) versus comprar de atacadista em Cuiabá - MT (com ICMS interno já recolhido), considerando o DIFAL de 10% da SEFAZ-MT e frete rodoviário até Tangará da Serra.",
   },
   {
     titulo: "📐 Requisitos NBR 6118 & NBR 15575",
-    modeloSugerido: "gemma-2-27b-it",
+    modeloSugerido: "kytto-engenharia",
     texto:
       "Apresente os requisitos mandatórios da NBR 6118 (estruturas de concreto) e NBR 15575 (desempenho acústico e térmico de vedações verticais) aplicáveis a um edifício residencial multifamiliar de 4 pavimentos construído em Tangará da Serra - MT.",
   },
   {
     titulo: "📜 Cláusula de Garantia Decenal & ART",
-    modeloSugerido: "llama-3-3-70b-instruct",
+    modeloSugerido: "kytto-juridico",
     texto:
       "Redija a cláusula contratual de responsabilidade técnica e garantia legal de 5 anos (Código Civil art. 618) para contrato de empreitada global da Guimarães Construtora, vinculando as Anotações de Responsabilidade Técnica (ART/CREA-MT) aos projetos executivos e manuais do proprietário.",
   },
   {
     titulo: "📊 Diagnóstico Curva S & Aceleração EVM",
-    modeloSugerido: "gemini-2.5-flash",
+    modeloSugerido: "kytto-flash",
     texto:
       "Nossa obra do Residencial Belvedere apresenta no Mês 4 um Valor Planejado (VP) de R$ 380.000,00, Valor Agregado (VA) de R$ 325.000,00 e Custo Realizado (CR) de R$ 345.000,00. Calcule o IDP, IDC, VPR e VC, forneça o diagnóstico de desempenho e elabore um plano de ação para recuperação do caminho crítico na etapa de estrutura.",
   },
   {
     titulo: "👷 Plano de Segurança e NR-18 Canteiro",
-    modeloSugerido: "gemma-2-27b-it",
+    modeloSugerido: "kytto-engenharia",
     texto:
       "Elabore as diretrizes do Programa de Gerenciamento de Riscos (PGR) e Plano de Trabalho em Altura conforme a Norma Regulamentadora NR-18 para a fase de montagem de formas e armações da laje do segundo pavimento, incluindo EPIs obrigatórios, linhas de vida e proteção de periferia.",
   },
@@ -416,7 +479,7 @@ const PROMPTS_RAPIDOS = [
 export default function PainelIaEngenhariaGuimaraes() {
   const [abaAtiva, setAbaAtiva] = useState<"chat" | "memorial" | "tributario" | "rdo" | "video" | "modelos">("chat");
   const [modelos, setModelos] = useState<ModeloIaView[]>(MODELOS_PADRAO_FALLBACK);
-  const [modeloSelecionadoId, setModeloSelecionadoId] = useState<string>("gemini-2.5-flash");
+  const [modeloSelecionadoId, setModeloSelecionadoId] = useState<string>("kytto-flash");
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [sucessoMsg, setSucessoMsg] = useState<string | null>(null);
@@ -426,9 +489,9 @@ export default function PainelIaEngenhariaGuimaraes() {
     {
       id: "boas-vindas",
       remetente: "ia",
-      modeloUtilizado: "Google Gemini 2.5 Flash & DeepSeek-R1",
+      modeloUtilizado: "KyttoIA Neural Engine",
       texto:
-        "Olá, Engenheiro! Sou o **Copiloto de Inteligência Artificial da Guimarães Construtora**.\n\nEstou conectado ao **Google Cloud Platform (GCP)** com acesso nativo aos modelos de alta performance: **Gemini 2.5 Flash** (Free Tier 1M contexto), **DeepSeek-R1** (raciocínio analítico passo a passo), **Llama 3.3 70B** e **Gemma 2 27B**.\n\nPosso auditar cotações de materiais, analisar tributação SEFAZ-MT (DIFAL 10%), decompor memoriais em CPUs analíticas da construtora, validar conformidade com normas ABNT e calcular índices de Curva S / EVM. Como posso auxiliar hoje?",
+        "Olá, Engenheiro! Sou a **KyttoIA**, inteligência artificial da Guimarães Construtora.\n\nEstou conectada ao motor neural dedicado **KyttoIA** com acesso nativo aos módulos: **KyttoIA Flash** (ultra velocidade e contexto amplo), **KyttoIA Raciocínio** (análise analítica passo a passo), **KyttoIA Engenharia** (normas ABNT e NR-18) e **KyttoIA Compras & Tributos** (auditoria DIFAL SEFAZ-MT).\n\nPosso auditar cotações de materiais, analisar tributação SEFAZ-MT (DIFAL 10%), decompor memoriais em CPUs analíticas da construtora, validar conformidade com normas ABNT e calcular índices de Curva S / EVM. Como posso auxiliar hoje?",
       dataHora: new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }),
     },
   ]);
@@ -487,17 +550,17 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
           setModelos(
             mods.map((m) => ({
               id: m.id,
-              nome: m.nome,
-              provedor: m.provedor,
-              categoria: m.categoria || "open_weights",
-              licenca: m.licenca || "Open Source",
-              hospedagemGcp: m.hospedagemGcp || "GCP Vertex AI",
-              custoTokenExibicao: m.custoTokenExibicao || "R$ 0,00",
+              nome: sanitizarNomeModeloKytto(m.nome),
+              provedor: "kytto_neural",
+              categoria: m.categoria || "neural_core",
+              licenca: "KyttoIA Enterprise Engine",
+              hospedagemGcp: "Kytto Cloud Neural Cluster",
+              custoTokenExibicao: "Incluso no Plano",
               contextoMaximoTokens: m.contextoMaximoTokens,
               suportaVisao: m.suportaVisao,
               suportaRaciocinioPassoAPasso: !!m.suportaRaciocinioPassoAPasso,
               status: m.status,
-              especialidade: m.especialidade,
+              especialidade: sanitizarTextoKytto(m.especialidade),
             })),
           );
         }
@@ -543,9 +606,9 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
       const respostaIa: MensagemChat = {
         id: `resp-${Date.now()}`,
         remetente: "ia",
-        modeloUtilizado: resp.modeloUtilizado || modeloSelecionadoId,
-        texto: resp.texto,
-        raciocinioPensamento: resp.raciocinioPensamento,
+        modeloUtilizado: sanitizarNomeModeloKytto(resp.modeloUtilizado || modeloSelecionadoId),
+        texto: sanitizarTextoKytto(resp.texto),
+        raciocinioPensamento: resp.raciocinioPensamento ? sanitizarTextoKytto(resp.raciocinioPensamento) : undefined,
         tokensEntrada: resp.tokensEntrada,
         tokensSaida: resp.tokensSaida,
         tempoRespostaMs: Math.round(fim - inicio),
@@ -563,9 +626,11 @@ Pintura: Acrílica acetinada sobre massa corrida em paredes internas e textura a
       const respostaIa: MensagemChat = {
         id: `resp-local-${Date.now()}`,
         remetente: "ia",
-        modeloUtilizado: `${modeloSelecionadoId} (Engine Analítico Local Guimarães)`,
-        texto: localResp.texto,
-        raciocinioPensamento: localResp.raciocinioPensamento,
+        modeloUtilizado: "KyttoIA Neural Engine",
+        texto: sanitizarTextoKytto(localResp.texto),
+        raciocinioPensamento: localResp.raciocinioPensamento
+          ? sanitizarTextoKytto(localResp.raciocinioPensamento)
+          : undefined,
         tokensEntrada: Math.round(promptLimpo.length / 4),
         tokensSaida: Math.round(localResp.texto.length / 4),
         tempoRespostaMs: Math.round(fim - inicio),
@@ -936,7 +1001,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                   textTransform: "uppercase",
                 }}
               >
-                GCP Live Inference · Vertex AI
+                KYTTOIA LIVE INFERENCE · MOTOR DEDICADO
               </span>
               <span
                 style={{
@@ -947,7 +1012,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                   gap: 4,
                 }}
               >
-                <Server size={12} color="#10b981" /> Projeto kytto (southamerica-east1)
+                <Server size={12} color="#10b981" /> Kytto Neural Engine (Cluster MT)
               </span>
             </div>
             <h1
@@ -959,7 +1024,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                 color: "#ffffff",
               }}
             >
-              Hub de Inteligência Artificial & Engenharia
+              Hub KyttoIA de Inteligência Artificial & Engenharia
             </h1>
             <p style={{ margin: 0, fontSize: 13, color: "#cbd5e1" }}>
               Guimarães Construtora & Engenharia ·{" "}
@@ -1066,7 +1131,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
             transition: "all 0.2s",
           }}
         >
-          <Bot size={18} /> Copiloto de Engenharia (IA ao Vivo)
+          <Bot size={18} /> KyttoIA Copiloto (IA ao Vivo)
         </button>
 
         <button
@@ -1166,7 +1231,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
             gap: 8,
           }}
         >
-          <Cpu size={18} /> Catálogo GCP & Métricas
+          <Cpu size={18} /> Catálogo de Motores KyttoIA
         </button>
       </div>
 
@@ -1327,7 +1392,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                         }}
                       >
                         <span style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                          <Brain size={14} /> Cadeia de Raciocínio Analítico (DeepSeek-R1 &lt;think&gt;)
+                          <Brain size={14} /> Cadeia de Raciocínio Analítico (KyttoIA &lt;think&gt;)
                         </span>
                         {pensamentoAbertoId === msg.id ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
                       </button>
@@ -2325,11 +2390,11 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
               <div>
                 <h2 style={{ fontSize: 18, fontWeight: 700, margin: "0 0 4px 0", color: "#0b192c" }}>
-                  Catálogo de Modelos de Inteligência Artificial no GCP
+                  Catálogo de Motores de Inteligência Artificial KyttoIA
                 </h2>
                 <p style={{ fontSize: 13, color: "#64748b", margin: 0 }}>
-                  Todos os modelos disponíveis no Google Cloud Platform (GCP) com foco em Open Weights e Free Tier
-                  irrestrito.
+                  Família de motores neurais dedicados KyttoIA para engenharia, orçamentação e suprimentos da Guimarães
+                  Construtora.
                 </p>
               </div>
               <span
@@ -2342,7 +2407,7 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
                   fontWeight: 600,
                 }}
               >
-                100% Homologado na Conta rodrigo.goncalves@uisa.com.br
+                KyttoIA Enterprise Engine Ativo
               </span>
             </div>
 
@@ -2350,9 +2415,9 @@ Guimarães Construtora & Engenharia · Conforme Portaria SEPRT e Normas ABNT
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                 <thead>
                   <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", textAlign: "left" }}>
-                    <th style={{ padding: "12px 14px", color: "#475569" }}>Modelo</th>
+                    <th style={{ padding: "12px 14px", color: "#475569" }}>Motor KyttoIA</th>
                     <th style={{ padding: "12px 14px", color: "#475569" }}>Categoria</th>
-                    <th style={{ padding: "12px 14px", color: "#475569" }}>Hospedagem GCP</th>
+                    <th style={{ padding: "12px 14px", color: "#475569" }}>Infraestrutura Neural</th>
                     <th style={{ padding: "12px 14px", color: "#475569" }}>Licença</th>
                     <th style={{ padding: "12px 14px", color: "#475569" }}>Contexto</th>
                     <th style={{ padding: "12px 14px", color: "#475569" }}>Custo</th>

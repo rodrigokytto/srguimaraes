@@ -16,7 +16,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
   const _ehGuimaraes = ehGuimaraesConstrutora(site);
   const [aberto, setAberto] = useState<boolean>(false);
   const [expandido, setExpandido] = useState<boolean>(false);
-  const [modeloSelecionado, setModeloSelecionado] = useState<"gemini-2.5-flash" | "deepseek-r1">("gemini-2.5-flash");
+  const [modeloSelecionado, setModeloSelecionado] = useState<"kytto-flash" | "kytto-raciocinio">("kytto-flash");
   const [inputTexto, setInputTexto] = useState<string>("");
   const [carregando, setCarregando] = useState<boolean>(false);
   const [mostrarPensamento, setMostrarPensamento] = useState<Record<string, boolean>>({});
@@ -25,9 +25,9 @@ export function AssistenteFlutuanteIaGuimaraes() {
     {
       id: "msg-1",
       autor: "ia",
-      modelo: "gemini-2.5-flash",
+      modelo: "kytto-flash",
       texto:
-        "Olá! Sou o **Copiloto de Inteligência Artificial da Guimarães Construtora**. Estou conectado ao Google Gemini 2.5 Flash e ao DeepSeek-R1. Como posso auxiliar na sua obra, cálculo de traço, análise de memorial ou consulta ao SINAPI-MT hoje?",
+        "Olá! Sou a **KyttoIA**, inteligência artificial da Guimarães Construtora. Estou conectada aos motores KyttoIA Flash e KyttoIA Raciocínio Analítico. Como posso auxiliar na sua obra, cálculo de traço, análise de memorial ou consulta ao SINAPI-MT hoje?",
       timestamp: "Agora",
     },
   ]);
@@ -93,9 +93,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
           "• **Taxa Resultante:** **24,18%** (enquadrada rigorosamente na faixa recomendada pelo TCU de 20,34% a 25,00%).";
       } else {
         pensamentoTexto =
-          "Processando solicitação com o modelo " +
-          modeloSelecionado +
-          " com foco em engenharia civil, normas ABNT e gestão de obras da Guimarães Construtora.";
+          "Processando solicitação com o motor neural KyttoIA com foco em engenharia civil, normas ABNT e gestão de obras da Guimarães Construtora.";
         respostaTexto =
           `Recebi sua mensagem: "${texto}".\n\n` +
           `A plataforma Guimarães Construtora possui as 24 CPUs analíticas de engenharia, catálogo SINAPI-MT com 7.549 insumos e suporte a cálculo de Curva S, EVM e RDO digital. Como posso aprofundar essa análise para sua obra?`;
@@ -104,9 +102,9 @@ export function AssistenteFlutuanteIaGuimaraes() {
       const novaIa: MensagemChat = {
         id: `ia-${Date.now()}`,
         autor: "ia",
-        modelo: modeloSelecionado,
+        modelo: modeloSelecionado === "kytto-raciocinio" ? "KyttoIA Raciocínio" : "KyttoIA Flash",
         texto: respostaTexto,
-        pensamento: modeloSelecionado === "deepseek-r1" ? pensamentoTexto : undefined,
+        pensamento: modeloSelecionado === "kytto-raciocinio" ? pensamentoTexto : undefined,
         timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       };
 
@@ -124,7 +122,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
 
   return (
     <aside
-      aria-label="Copiloto de IA da Guimarães Construtora"
+      aria-label="KyttoIA Copiloto da Guimarães Construtora"
       style={{
         position: "fixed",
         bottom: "20px",
@@ -166,7 +164,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
           >
             <Sparkles size={16} color="#ffffff" />
           </div>
-          <span style={{ fontSize: "14px", fontWeight: 800, letterSpacing: "-0.2px" }}>Guimarães IA Copiloto</span>
+          <span style={{ fontSize: "14px", fontWeight: 800, letterSpacing: "-0.2px" }}>KyttoIA Copiloto</span>
           <span
             style={{
               width: "8px",
@@ -224,7 +222,7 @@ export function AssistenteFlutuanteIaGuimaraes() {
                 <Sparkles size={16} color="#ffffff" />
               </div>
               <div>
-                <strong style={{ fontSize: "14px", display: "block", lineHeight: 1.2 }}>Guimarães IA Copiloto</strong>
+                <strong style={{ fontSize: "14px", display: "block", lineHeight: 1.2 }}>KyttoIA Copiloto</strong>
                 <span style={{ fontSize: "11px", color: "#94a3b8" }}>Engenharia & Obras ao Vivo</span>
               </div>
             </div>
@@ -265,35 +263,35 @@ export function AssistenteFlutuanteIaGuimaraes() {
             <div style={{ display: "flex", gap: "6px" }}>
               <button
                 type="button"
-                onClick={() => setModeloSelecionado("gemini-2.5-flash")}
+                onClick={() => setModeloSelecionado("kytto-flash")}
                 style={{
                   padding: "3px 8px",
                   borderRadius: "6px",
-                  border: modeloSelecionado === "gemini-2.5-flash" ? "1px solid #E0531A" : "1px solid #cbd5e1",
-                  background: modeloSelecionado === "gemini-2.5-flash" ? "#fff7ed" : "#ffffff",
-                  color: modeloSelecionado === "gemini-2.5-flash" ? "#c2410c" : "#475569",
+                  border: modeloSelecionado === "kytto-flash" ? "1px solid #E0531A" : "1px solid #cbd5e1",
+                  background: modeloSelecionado === "kytto-flash" ? "#fff7ed" : "#ffffff",
+                  color: modeloSelecionado === "kytto-flash" ? "#c2410c" : "#475569",
                   fontSize: "11px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
-                Gemini 2.5 Flash
+                KyttoIA Flash
               </button>
               <button
                 type="button"
-                onClick={() => setModeloSelecionado("deepseek-r1")}
+                onClick={() => setModeloSelecionado("kytto-raciocinio")}
                 style={{
                   padding: "3px 8px",
                   borderRadius: "6px",
-                  border: modeloSelecionado === "deepseek-r1" ? "1px solid #2563eb" : "1px solid #cbd5e1",
-                  background: modeloSelecionado === "deepseek-r1" ? "#eff6ff" : "#ffffff",
-                  color: modeloSelecionado === "deepseek-r1" ? "#1d4ed8" : "#475569",
+                  border: modeloSelecionado === "kytto-raciocinio" ? "1px solid #2563eb" : "1px solid #cbd5e1",
+                  background: modeloSelecionado === "kytto-raciocinio" ? "#eff6ff" : "#ffffff",
+                  color: modeloSelecionado === "kytto-raciocinio" ? "#1d4ed8" : "#475569",
                   fontSize: "11px",
                   fontWeight: 700,
                   cursor: "pointer",
                 }}
               >
-                DeepSeek-R1 (&lt;think&gt;)
+                KyttoIA Raciocínio (&lt;think&gt;)
               </button>
             </div>
           </div>
@@ -350,7 +348,9 @@ export function AssistenteFlutuanteIaGuimaraes() {
                         }}
                       >
                         <Brain size={12} />
-                        {mostrarPensamento[msg.id] ? "Ocultar Raciocínio <think>" : "Ver Raciocínio Técnico <think>"}
+                        {mostrarPensamento[msg.id]
+                          ? "Ocultar Raciocínio KyttoIA <think>"
+                          : "Ver Raciocínio Técnico KyttoIA <think>"}
                         {mostrarPensamento[msg.id] ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
                       </button>
 
