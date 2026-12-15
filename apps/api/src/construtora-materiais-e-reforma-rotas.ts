@@ -381,8 +381,9 @@ export function registrarRotasMateriaisEReforma(app: FastifyInstance) {
   // ─────────────────────────────────────────────────────────────────────────────
 
   // Agendador Automático e Contínuo no Servidor (Ciclos de 30 minutos)
-  if (!globalThis.__intervaloSyncMateriais) {
-    globalThis.__intervaloSyncMateriais = setInterval(
+  const globalObj = globalThis as typeof globalThis & { __intervaloSyncMateriais?: ReturnType<typeof setInterval> };
+  if (!globalObj.__intervaloSyncMateriais) {
+    globalObj.__intervaloSyncMateriais = setInterval(
       () => {
         ultimaSincronizacao = new Date().toISOString();
         totalSincronizacoes++;
