@@ -110,27 +110,26 @@ const MesaCredito = lazy(() => import("./plataforma/MesaCredito"));
 const GestaoBoletosCobrancas = lazy(() => import("./plataforma/GestaoBoletosCobrancas"));
 const CorbanEsteira = lazy(() => import("./plataforma/CorbanEsteira"));
 const GestaoPortal = lazy(() => import("./portal/GestaoPortal"));
-const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaConstrutora"));
 const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
-const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
-const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
-const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
-const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
-const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
-const PainelEngenhariaPredialGuimaraes = lazy(() => import("./plataforma/PainelEngenhariaPredialGuimaraes"));
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
+import CatalogoMateriaisBrasil from "./plataforma/CatalogoMateriaisBrasil";
+import CentralContratosMinutas from "./plataforma/CentralContratosMinutas";
+import CompradorInteligenteOperacional from "./plataforma/CompradorInteligenteOperacional";
+import CompradorSemiAutonomoPainel from "./plataforma/CompradorSemiAutonomoPainel";
+import ConstrutoraGrupo from "./plataforma/ConstrutoraGrupo";
+import InteligenciaConstrutora from "./plataforma/InteligenciaConstrutora";
 import KyttoIaImportarProjetoDetalhamento from "./plataforma/KyttoIaImportarProjetoDetalhamento";
+import ListaMateriaisObraPainel from "./plataforma/ListaMateriaisObraPainel";
 import PainelCadastroMateriaisGuimaraes from "./plataforma/PainelCadastroMateriaisGuimaraes";
+import PainelCalculadoraBdiTcu from "./plataforma/PainelCalculadoraBdiTcu";
 import PainelCotacaoMultiLocais from "./plataforma/PainelCotacaoMultiLocais";
+import PainelDiarioObrasGuimaraes from "./plataforma/PainelDiarioObrasGuimaraes";
+import PainelEngenhariaPredialGuimaraes from "./plataforma/PainelEngenhariaPredialGuimaraes";
+import PainelIaEngenhariaGuimaraes from "./plataforma/PainelIaEngenhariaGuimaraes";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
-
-const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
-const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
-const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriaisBrasil"));
-const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
-const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
+import SuprimentosConstrutora from "./plataforma/SuprimentosConstrutora";
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -753,106 +752,25 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="construtora/inteligencia"
-          element={
-            <Suspense fallback={espera}>
-              <InteligenciaConstrutora />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora"
-          element={
-            <Suspense fallback={espera}>
-              <ConstrutoraGrupo />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora/suprimentos"
-          element={
-            <Suspense fallback={espera}>
-              <SuprimentosConstrutora />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora/ia-hub"
-          element={
-            <Suspense fallback={espera}>
-              <PainelIaEngenhariaGuimaraes />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/inteligencia" element={<InteligenciaConstrutora />} />
+        <Route path="construtora" element={<ConstrutoraGrupo />} />
+        <Route path="construtora/suprimentos" element={<SuprimentosConstrutora />} />
+        <Route path="construtora/ia-hub" element={<PainelIaEngenhariaGuimaraes />} />
         <Route path="construtora/importar-projeto-ia" element={<KyttoIaImportarProjetoDetalhamento />} />
-        <Route
-          path="construtora/comprador-inteligente"
-          element={
-            <Suspense fallback={espera}>
-              <CompradorInteligenteOperacional />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora/contratos-minutas"
-          element={
-            <Suspense fallback={espera}>
-              <CentralContratosMinutas />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora/catalogo-brasil"
-          element={
-            <Suspense fallback={espera}>
-              <CatalogoMateriaisBrasil />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/comprador-inteligente" element={<CompradorInteligenteOperacional />} />
+        <Route path="construtora/contratos-minutas" element={<CentralContratosMinutas />} />
+        <Route path="construtora/catalogo-brasil" element={<CatalogoMateriaisBrasil />} />
         <Route path="construtora/cotacao-multi-locais" element={<PainelCotacaoMultiLocais />} />
         <Route
           path="construtora/lista-materiais"
-          element={
-            <Suspense fallback={espera}>
-              <ListaMateriaisObraPainel obraId="obra-central" obraNome="Residencial Guimarães & Castro" />
-            </Suspense>
-          }
+          element={<ListaMateriaisObraPainel obraId="obra-central" obraNome="Residencial Guimarães & Castro" />}
         />
-        <Route
-          path="construtora/comprador-semi-autonomo"
-          element={
-            <Suspense fallback={espera}>
-              <CompradorSemiAutonomoPainel />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/comprador-semi-autonomo" element={<CompradorSemiAutonomoPainel />} />
         <Route path="construtora/sincronizacao-ultra" element={<PainelIntegracoesCanteiroConstrutora />} />
-        <Route
-          path="construtora/rdo"
-          element={
-            <Suspense fallback={espera}>
-              <PainelDiarioObrasGuimaraes />
-            </Suspense>
-          }
-        />
-        <Route
-          path="construtora/calculadora-bdi-tcu"
-          element={
-            <Suspense fallback={espera}>
-              <PainelCalculadoraBdiTcu />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/rdo" element={<PainelDiarioObrasGuimaraes />} />
+        <Route path="construtora/calculadora-bdi-tcu" element={<PainelCalculadoraBdiTcu />} />
         <Route path="construtora/cadastro-materiais" element={<PainelCadastroMateriaisGuimaraes />} />
-        <Route
-          path="construtora/predios-engenharia"
-          element={
-            <Suspense fallback={espera}>
-              <PainelEngenhariaPredialGuimaraes />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/predios-engenharia" element={<PainelEngenhariaPredialGuimaraes />} />
         <Route
           path="cadastro-imovel-ia"
           element={

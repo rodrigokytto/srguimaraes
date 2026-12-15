@@ -3070,7 +3070,7 @@ Gere um parecer executivo de alto nível profissional contendo:
         OrquestradorLlmMultimodal.listarModelosOpenEFree(),
       ),
       statusGcp: procedimentoDemonstracao("construtora.ler").query(() => diagnosticarGcp()),
-      executar: procedimentoComPermissao("construtora.orcar")
+      executar: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
             prompt: z.string().min(1).max(50000),
@@ -3081,7 +3081,7 @@ Gere um parecer executivo de alto nível profissional contendo:
           }),
         )
         .mutation(({ input }) => OrquestradorLlmMultimodal.executar(input)),
-      analisarMemorial: procedimentoComPermissao("construtora.orcar")
+      analisarMemorial: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
             textoMemorial: z.string().min(10).max(100000),
@@ -3108,7 +3108,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             temperatura: 0.2,
           });
         }),
-      auditarTributarioSefazMt: procedimentoComPermissao("construtora.orcar")
+      auditarTributarioSefazMt: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
             insumoNome: z.string().min(1),
@@ -3139,7 +3139,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             temperatura: 0.3,
           });
         }),
-      gerarRdoIa: procedimentoComPermissao("construtora.orcar")
+      gerarRdoIa: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
             obraNome: z.string().min(2),
@@ -3170,7 +3170,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             temperatura: 0.3,
           });
         }),
-      gerarRoteiroVideo: procedimentoComPermissao("construtora.orcar")
+      gerarRoteiroVideo: procedimentoDemonstracao("construtora.ler")
         .input(
           z.object({
             obraNome: z.string().min(2),

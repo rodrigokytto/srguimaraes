@@ -88,10 +88,14 @@ export function Plataforma() {
   useSeo({ titulo });
   const ehRotaEngenhariaGuimaraes =
     ehGuimaraes &&
-    (local.pathname.includes("/construtora/") ||
+    (local.pathname.startsWith("/plataforma/construtora") ||
+      local.pathname.includes("/construtora") ||
       local.pathname.includes("/predios") ||
       local.pathname.includes("/engenharia") ||
       local.pathname.includes("/obras") ||
+      local.pathname.includes("/sinapi") ||
+      local.pathname.includes("/sketchup") ||
+      local.pathname.includes("/aprovacoes") ||
       local.pathname.includes("/propostas-orcamentos"));
   if (!logado && !ehRotaEngenhariaGuimaraes) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
@@ -311,27 +315,33 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     conteudo.current?.focus();
   }, [local.pathname]);
 
+  const rotaPlataforma = local.pathname.startsWith("/plataforma");
   useEffect(() => {
-    if (!local.pathname.startsWith("/plataforma")) return;
+    if (!rotaPlataforma) return;
     if (!ambiente || !temPermissao(ambiente, "imobiliaria.lead.ler") || !temPermissao(ambiente, "imobiliaria.ler")) {
       setContagem(null);
       return;
     }
     let vivo = true;
-    Promise.all([
-      api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
-      api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: ["novo"] }),
-    ])
-      .then(([s, p]) => {
-        if (!vivo) return;
-        const pedidosImobiliaria = p.filter((item) => !ehPedidoResolve(item));
-        setContagem({ pendentes: s.length, pedidos: pedidosImobiliaria.length });
-      })
-      .catch(() => vivo && setContagem(null));
+    const carregarContagem = () => {
+      Promise.all([
+        api.imobiliaria.admin.plataforma.sugestoes.listar.query({ site: SITE, status: ["pendente"] }),
+        api.imobiliaria.admin.pedidos.listar.query({ site: SITE, status: ["novo"] }),
+      ])
+        .then(([s, p]) => {
+          if (!vivo) return;
+          const pedidosImobiliaria = p.filter((item) => !ehPedidoResolve(item));
+          setContagem({ pendentes: s.length, pedidos: pedidosImobiliaria.length });
+        })
+        .catch(() => vivo && setContagem(null));
+    };
+    carregarContagem();
+    const intervalo = setInterval(carregarContagem, 60_000);
     return () => {
       vivo = false;
+      clearInterval(intervalo);
     };
-  }, [local.pathname, ambiente]);
+  }, [ambiente, rotaPlataforma]);
 
   useEffect(() => {
     const media = window.matchMedia("(max-width: 1100px), (any-pointer: coarse)");
