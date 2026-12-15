@@ -174,7 +174,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
       params.set("pagina", String(pagina));
       params.set("limite", String(ITENS_POR_PAGINA));
 
-      fetch()
+      fetch(`/api/construtora/materiais?${params.toString()}`)
         .then((res) => (res.ok ? res.json() : null))
         .then((data) => {
           if (data && Array.isArray(data.itens)) {
