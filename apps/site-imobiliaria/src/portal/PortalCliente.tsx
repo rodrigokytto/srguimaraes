@@ -21,7 +21,7 @@ import { Link } from "react-router-dom";
 import { CertificadoCreditoImpresso } from "../components/CertificadoCreditoImpresso";
 import { MODO_ESTATICO, SITE } from "../lib/api";
 import { emAppNativo } from "../lib/app-nativo";
-import { useSite } from "../lib/marca";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import { useSeo } from "../lib/seo";
 import {
   type CobrancaExterna,
@@ -84,12 +84,13 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
   useSeo({ titulo: "Portal do cliente" });
   const site = useSite();
   const ehGama = site.chave === "domus" || site.marca.nome.toLowerCase().includes("gama");
+  const ehGuimaraes = ehGuimaraesConstrutora(site);
   const nomeMarca = site.marca?.nome || "Casa Nova Imóveis";
   const corPrimaria = ehGama ? "#065f46" : "#E0531A";
   const corFundoClaro = ehGama ? "#f0fdf4" : "#f0f9ff";
   const nomeCorban = ehGama ? "Gama Corban · Soluções Financeiras BACEN" : `${nomeMarca} Corban`;
   const razaoSocial = ehGama ? "GAMA PATRIMONIAL & SOLUÇÕES FINANCEIRAS LTDA" : `${nomeMarca.toUpperCase()} LTDA`;
-  const abasDisponiveis = abas.filter(([id]) => !(ehGama && id === "ordens_servico"));
+  const abasDisponiveis = abas.filter(([id]) => !((ehGama || ehGuimaraes) && id === "ordens_servico"));
   const [painel, setPainel] = useState<PainelCliente | null>(null),
     [carregando, setCarregando] = useState(true),
     [erro, setErro] = useState(""),
@@ -255,7 +256,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
       badge: "IR 2026",
       keywords: ["irpf", "imposto de renda", "rendimentos", "receita federal", "informe", "fiscal", "aluguel pago"],
     },
-    ...(!ehGama
+    ...(!ehGama && !ehGuimaraes
       ? [
           {
             id: "ordens_servico" as Aba | "pwas",
@@ -661,7 +662,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
                   <span className="portal-drawer-atalho-nome">Consultar boletos e Pix</span>
                 </button>
 
-                {!ehGama && (
+                {!ehGama && !ehGuimaraes && (
                   <button
                     type="button"
                     className="portal-drawer-atalho-btn"
@@ -1526,7 +1527,9 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
               {aba === "contratos" && (
                 <PainelContratosCliente contratos={painel.contratos} documentos={painel.documentos} />
               )}
-              {!ehGama && aba === "ordens_servico" && <PainelOrdensServicoResolveCliente aoSolicitar={carregar} />}
+              {!ehGama && !ehGuimaraes && aba === "ordens_servico" && (
+                <PainelOrdensServicoResolveCliente aoSolicitar={carregar} />
+              )}
               {aba === "vistorias" && (
                 <section className="portal-card">
                   <PainelVistoriasCliente />
@@ -2528,7 +2531,7 @@ export default function PortalCliente({ abaInicial }: { abaInicial?: Aba } = {})
             <span className="portal-nav-mobile-icone">📄</span>
             <span>Contratos</span>
           </button>
-          {!ehGama && (
+          {!ehGama && !ehGuimaraes && (
             <button
               type="button"
               onClick={() => {

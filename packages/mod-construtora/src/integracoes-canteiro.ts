@@ -127,6 +127,7 @@ export type EntradaNfeCanteiro = z.infer<typeof entradaNfeCanteiroSchema>;
 
 export class ServicoIntegracoesConstrutora {
   private static repositorio: RepositorioRegistros = new RegistrosMemoria();
+  private static barramento: BarramentoEventos | null = null;
 
   static configurar(repo: RepositorioRegistros | null, barramento: BarramentoEventos | null) {
     if (repo) {
@@ -884,6 +885,14 @@ export class ServicoIntegracoesConstrutora {
         verificadoEm: agora,
       },
     });
+    if (ServicoIntegracoesConstrutora.barramento) {
+      await ServicoIntegracoesConstrutora.barramento.publicar("construtora.integracao.sincronizada", tenantId, {
+        integracaoId,
+        latenciaMs: latenciaCalculada,
+        mensagem: configIntegracao.msg,
+        verificadoEm: agora,
+      });
+    }
 
     return {
       ok: true,

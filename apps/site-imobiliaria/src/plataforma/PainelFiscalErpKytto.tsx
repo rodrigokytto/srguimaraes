@@ -38,6 +38,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { fetchAutenticado } from "../lib/api";
 import { reais } from "../lib/formato";
+import { ehGuimaraesConstrutora, useSite } from "../lib/marca";
 import {
   ALIQUOTAS_MT,
   REGRAS_MATRIZ_TRIBUTARIA,
@@ -472,6 +473,14 @@ export default function PainelFiscalErpKytto({
 
   // ESTADOS DA MATRIZ TRIBUTÁRIA
   // ---------------------------------------------------------------------------
+  const site = useSite();
+  const isGuimaraes = ehGuimaraesConstrutora(site);
+  // A Guimarães não atua com locação nem com a linha Resolve: o simulador só mostra as regras dela.
+  const regrasDaEmpresa = isGuimaraes
+    ? REGRAS_MATRIZ_TRIBUTARIA.filter((r) => r.tipoOperacao !== "locacao_administracao").map((r) =>
+        r.codigoRegra === "KYT-SRV-001" ? { ...r, descricaoGrupo: "Serviços de Engenharia & Manutenção Predial" } : r,
+      )
+    : REGRAS_MATRIZ_TRIBUTARIA;
   const [regras, _setRegras] = useState<RegraMatrizTributaria[]>(REGRAS_MATRIZ_TRIBUTARIA);
   const [filtroTipo, setFiltroTipo] = useState<string>("TODAS");
   const [busca, setBusca] = useState<string>("");
@@ -1684,7 +1693,7 @@ export default function PainelFiscalErpKytto({
                     fontWeight: 600,
                   }}
                 >
-                  {REGRAS_MATRIZ_TRIBUTARIA.map((r) => (
+                  {regrasDaEmpresa.map((r) => (
                     <option key={r.id} value={r.id}>
                       [{r.codigoRegra}] {r.descricaoGrupo}
                     </option>
@@ -1776,7 +1785,9 @@ export default function PainelFiscalErpKytto({
                       fontSize: 13,
                     }}
                   >
-                    <option value="lucro_presumido">Lucro Presumido (Kytto / Casa Nova)</option>
+                    <option value="lucro_presumido">
+                      {isGuimaraes ? "Lucro Presumido (Kytto / Guimarães)" : "Lucro Presumido (Kytto / Casa Nova)"}
+                    </option>
                     <option value="simples_nacional">Simples Nacional</option>
                     <option value="lucro_real">Lucro Real</option>
                   </select>
@@ -2113,7 +2124,7 @@ export default function PainelFiscalErpKytto({
                 <div style={{ color: "#e2e8f0" }}>
                   Tributos retidos para o Fisco:{" "}
                   <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaTributosContaGoverno)}</strong> ·
-                  Crédito líquido Casa Nova:{" "}
+                  Crédito líquido {isGuimaraes ? "Guimarães" : "Casa Nova"}:{" "}
                   <strong>{reais(simulacaoResultado.splitPaymentSugerido.parcelaLiquidaEmpresa)}</strong>
                 </div>
               </div>

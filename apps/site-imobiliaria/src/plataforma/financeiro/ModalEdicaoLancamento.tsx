@@ -1,6 +1,7 @@
 import { Building2, Calendar, DollarSign, FileText, Save, Tag, User, X } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { ehGuimaraesConstrutora, useSite } from "../../lib/marca";
 import type { CategoriaFinanceira, CentroCusto, ContaBancaria, Lancamento } from "./types";
 
 interface Props {
@@ -22,6 +23,8 @@ export default function ModalEdicaoLancamento({
   aoSalvar,
   exibirToast,
 }: Props) {
+  const site = useSite();
+  const isGuimaraes = ehGuimaraesConstrutora(site);
   const isEdicao = Boolean(lancamento?.id);
   const [salvando, setSalvando] = useState(false);
 
@@ -33,7 +36,12 @@ export default function ModalEdicaoLancamento({
   );
   const [contraparteNome, setContraparteNome] = useState(lancamento?.contraparteNome || "");
   const [categoria, setCategoria] = useState(
-    lancamento?.categoria || (tipo === "receita" ? "Receitas de Locação" : "Manutenção e Obras"),
+    lancamento?.categoria ||
+      (isGuimaraes
+        ? "Construção, Obras e Engenharia"
+        : tipo === "receita"
+          ? "Receitas de Locação"
+          : "Manutenção e Obras"),
   );
   const [contaBancariaId, setContaBancariaId] = useState(lancamento?.contaBancariaId || contas[0]?.id || "cta-sicredi");
   const [documentoRef, setDocumentoRef] = useState(lancamento?.documentoRef || "");
@@ -49,7 +57,7 @@ export default function ModalEdicaoLancamento({
       return;
     }
     const valorNum = Number(valor);
-    if (isNaN(valorNum) || valorNum <= 0) {
+    if (Number.isNaN(valorNum) || valorNum <= 0) {
       exibirToast("Informe um valor válido maior que zero.", true);
       return;
     }
@@ -333,10 +341,15 @@ export default function ModalEdicaoLancamento({
                   background: "#ffffff",
                 }}
               >
-                <option value="Locação Residencial & Comercial">Locação Residencial & Comercial</option>
-                <option value="Manutenção, Reformas e Obras Resolve 360">
-                  Manutenção, Reformas e Obras Resolve 360
-                </option>
+                {!isGuimaraes && (
+                  <option value="Locação Residencial & Comercial">Locação Residencial & Comercial</option>
+                )}
+                {!isGuimaraes && (
+                  <option value="Manutenção, Reformas e Obras Resolve 360">
+                    Manutenção, Reformas e Obras Resolve 360
+                  </option>
+                )}
+                {isGuimaraes && <option value="Construção, Obras e Engenharia">Construção, Obras e Engenharia</option>}
                 <option value="Materiais de Construção & Insumos">Materiais de Construção & Insumos</option>
                 <option value="Nutrição Esportiva & Loja">Nutrição Esportiva & Loja</option>
                 <option value="Honorários & Comissões">Honorários & Comissões</option>

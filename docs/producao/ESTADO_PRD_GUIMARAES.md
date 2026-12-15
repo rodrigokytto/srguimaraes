@@ -96,3 +96,11 @@ Data: 14/12/2026
 - Assistente de IA e Inteligência comercial: abas "Orçamento Resolve", "Triagem Resolve" e "Valorizar com a Resolve" ocultas.
 - Varredura automática do HTML renderizado de todas as áreas do ERP (visão geral, financeiro, comissões, compras, fiscal, clientes, fechamento, patrimônio, governança, loja e resolve): zero menções a Resolve, Casa Nova, CasaNossa, Gama, Ótica ou locação.
 - Testes: site 415/420 (as 4 falhas de FichaOnpageCliente, CompradorInteligente e assinatura são pré-existentes; `consultaCep` é dependente de rede e expirou no ambiente) e API 1382/1405 (23 skip), com teste novo garantindo a base da Guimarães. Commits `9c2f6857`, `424227ca` e `f193c4bf`.
+
+## 14/12/2026 20:35 (Brasília) — Blindagem adicional de marca
+
+- Simulador fiscal: sob a marca Guimarães, remove regras de locação e renomeia a linha herdada `KYT-SRV-001` para **Serviços de Engenharia & Manutenção Predial**; o regime exibe `Lucro Presumido (Kytto / Guimarães)` e o resultado financeiro usa `Crédito líquido Guimarães`.
+- Modais financeiros: as categorias **Locação Residencial & Comercial** e **Manutenção, Reformas e Obras Resolve 360** não são oferecidas à Guimarães; entra a categoria própria **Construção, Obras e Engenharia**. As outras marcas continuam com as opções anteriores.
+- Portal do Cliente: as abas, atalhos do drawer, navegação móvel e a renderização da O.S. Resolve são suprimidos para a Guimarães. A linha Resolve permanece disponível apenas para as marcas às quais pertence.
+- Integrações de canteiro: corrigida a declaração/publicação do barramento configurado, eliminando o erro de typecheck do pacote da Construtora.
+- Verificações locais: `tsc --noEmit` verde; testes focados do ERP `8/8` verdes; Biome sem erros (somente dois avisos preexistentes: parâmetro `url` não usado no QR fiscal e classe estática legada); `git diff --check` verde.

@@ -1,6 +1,7 @@
-import { ArrowRightLeft, Building2, Calendar, CheckCircle2, Split, Tag, X } from "lucide-react";
+import { ArrowRightLeft, Building2, Calendar, Split, Tag, X } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
+import { ehGuimaraesConstrutora, useSite } from "../../lib/marca";
 import type { ContaBancaria, Lancamento } from "./types";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 }
 
 export default function ModalMovimentacaoTitulo({ lancamento, contas, onFechar, aoMovimentar, exibirToast }: Props) {
+  const site = useSite();
+  const isGuimaraes = ehGuimaraesConstrutora(site);
   const [tipoAcao, setTipoAcao] = useState<"transferir_conta" | "prorrogar_vencimento" | "reclassificar" | "desdobrar">(
     "transferir_conta",
   );
@@ -311,10 +314,15 @@ export default function ModalMovimentacaoTitulo({ lancamento, contas, onFechar, 
                   background: "#ffffff",
                 }}
               >
-                <option value="Locação Residencial & Comercial">Locação Residencial & Comercial</option>
-                <option value="Manutenção, Reformas e Obras Resolve 360">
-                  Manutenção, Reformas e Obras Resolve 360
-                </option>
+                {!isGuimaraes && (
+                  <option value="Locação Residencial & Comercial">Locação Residencial & Comercial</option>
+                )}
+                {!isGuimaraes && (
+                  <option value="Manutenção, Reformas e Obras Resolve 360">
+                    Manutenção, Reformas e Obras Resolve 360
+                  </option>
+                )}
+                {isGuimaraes && <option value="Construção, Obras e Engenharia">Construção, Obras e Engenharia</option>}
                 <option value="Materiais de Construção & Insumos">Materiais de Construção & Insumos</option>
                 <option value="Nutrição Esportiva & Loja">Nutrição Esportiva & Loja</option>
                 <option value="Honorários & Comissões">Honorários & Comissões</option>
