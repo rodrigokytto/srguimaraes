@@ -619,6 +619,210 @@ export class ServicoIntegracoesConstrutora {
         itensTrafegadosTotal: 520,
         taxaConformidadePct: 100,
       },
+      // 29. Conaz (QuintoAndar Suprimentos)
+      {
+        id: "int-conaz-quintoandar",
+        nome: "Conaz (QuintoAndar Suprimentos) · Maior Hub B2B de Cotação de Materiais (+30.000 Fornecedores Brasil)",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Conaz Tecnologia em Suprimentos / Grupo QuintoAndar",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 18,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "CONAZ-B2B-RFQ-REST",
+        detalhes:
+          "Cotação automática simultânea em rede de mais de 30 mil distribuidores e indústrias em todo o Brasil com mapa comparativo de menores preços e prazos.",
+        itensTrafegadosTotal: 6850,
+        taxaConformidadePct: 100,
+      },
+      // 30. Sienge Suprimentos & CV
+      {
+        id: "int-sienge-compras",
+        nome: "Sienge Suprimentos & CV · Cotações Automáticas e Pedidos Integrados de Construtoras",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Softplan / Sienge Plataforma de Suprimentos",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 22,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "SIENGE-SUPRIMENTOS-OPENAPI",
+        detalhes:
+          "Sincronização bidirecional de pedidos de compras, requisições de canteiro, alçadas e conciliação de fornecedores credenciados.",
+        itensTrafegadosTotal: 3410,
+        taxaConformidadePct: 100,
+      },
+      // 31. Mercado Eletrônico (ME B2B)
+      {
+        id: "int-mercado-eletronico",
+        nome: "Mercado Eletrônico (ME B2B) · Portal de E-Procurement e Compras de Grande Porte",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Mercado Eletrônico S/A · Compras Corporativas Brasil",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 25,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ME-B2B-EDI-JSON-V2",
+        detalhes:
+          "Canal de e-procurement com fabricantes multinacionais para insumos pesados, geradores, transformadores e ferragens industriais.",
+        itensTrafegadosTotal: 1890,
+        taxaConformidadePct: 100,
+      },
+      // 32. Gerdau Mais B2B
+      {
+        id: "int-gerdau-b2b",
+        nome: "Gerdau Mais B2B · Cotação Direta de Usina de Aço CA-50, Cordoalhas e Corte & Dobra",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Gerdau Aços Longos S/A · Portal de Venda Direta",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 14,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "GERDAU-MAIS-B2B-COTACAO",
+        detalhes:
+          "Cotação com preço de usina siderúrgica para carretas fechadas de vergalhões CA-50/60, malhas soldadas e estribos pré-montados.",
+        itensTrafegadosTotal: 2980,
+        taxaConformidadePct: 100,
+      },
+      // 33. Votorantim Cimentos (VC Digital)
+      {
+        id: "int-votorantim-vc",
+        nome: "Votorantim Cimentos (VC Digital) · Cotação de Cimento, Argamassa e Agregados em Usina",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Votorantim Cimentos Brasil / Planta Nobres MT",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 12,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "VOTORANTIM-VC-DIGITAL-EDI",
+        detalhes:
+          "Cotação direta de fábrica com simulação de frete FOB/CIF de cimento a granel e ensacado saindo das usinas Nobres e Corumbá.",
+        itensTrafegadosTotal: 3120,
+        taxaConformidadePct: 100,
+      },
+      // 34. Obramax Atacado da Construção
+      {
+        id: "int-obramax-b2b",
+        nome: "Obramax Atacado da Construção · Cotação e Pronta-Entrega para Construtoras no Brasil",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Obramax B2B / Grupo Adeo",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "ativa",
+        latenciaMs: 16,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "OBRAMAX-B2B-PRICE-CATALOG",
+        detalhes:
+          "Cotação em tempo real de preços no atacado para compras em paletes inteiros de materiais básicos, hidráulica e elétrica.",
+        itensTrafegadosTotal: 4210,
+        taxaConformidadePct: 100,
+      },
+      // 35. Fretebras & CargoX (Ultra Logística Integrada)
+      {
+        id: "int-fretebras-cargax",
+        nome: "Fretebras & CargoX · Cotação de Frete Pesado Rodoviário (FTL / Carreta) para Todo o Brasil",
+        categoria: "Ultra Operações & Canteiro",
+        provedor: "Fretebras & CargoX / Ultra Logística Canteiro MT",
+        tipoConexao: "evento_interno",
+        sistemaParceiro: "ultra_operacoes",
+        estado: "ativa",
+        latenciaMs: 6,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ULTRA-FRETE-RODOVIARIO-ACK",
+        detalhes:
+          "Cotação dinâmica de carretas carga fechada e bitrens de polos industriais (SP, MG, GO, PR) até Tangará da Serra com rastreamento GPS Ultra.",
+        itensTrafegadosTotal: 1840,
+        taxaConformidadePct: 100,
+      },
+      // 36. ANTT Pisos Mínimos de Frete Rodoviário
+      {
+        id: "int-antt-frete-minimo",
+        nome: "ANTT · Tabela Oficial de Pisos Mínimos de Frete Rodoviário e Coeficientes por Km/Eixo",
+        categoria: "Fiscal & Governamental",
+        provedor: "Agência Nacional de Transportes Terrestres (ANTT)",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "governo_federal",
+        estado: "ativa",
+        latenciaMs: 45,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ANTT-PISO-MINIMO-RES-5867",
+        detalhes:
+          "Cálculo legal e auditoria de piso mínimo de frete rodoviário de cargas de construção por tipo de composição (lotação e granel sólido).",
+        itensTrafegadosTotal: 1120,
+        taxaConformidadePct: 100,
+      },
+      // 37. ORSE (Obras e Habitação)
+      {
+        id: "int-orse-se",
+        nome: "ORSE (Obras e Habitação) · Base Pública Nacional de Composições de Custos e Insumos",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Companhia Estadual de Habitação e Obras Públicas",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "sincronizada",
+        latenciaMs: 110,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "ORSE-BASE-NACIONAL-PUBLICO",
+        detalhes:
+          "Base pública referencial de custos de construção civil com mais de 9.000 composições de custos unitários e coeficientes de produtividade.",
+        itensTrafegadosTotal: 9240,
+        taxaConformidadePct: 100,
+      },
+      // 38. FDE-SP & EMOP-RJ
+      {
+        id: "int-fde-emop",
+        nome: "FDE-SP & EMOP-RJ · Tabelas Regionais Oficiais de Custos de Edificações Sudeste",
+        categoria: "Mercado & Suprimentos",
+        provedor: "FDE São Paulo & EMOP Rio de Janeiro",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "sincronizada",
+        latenciaMs: 125,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "FDE-EMOP-EDIFICACOES-REGIONAL",
+        detalhes:
+          "Tabelas referenciais de custo para edificações institucionais, prédios públicos e padrões de acabamento do Sudeste.",
+        itensTrafegadosTotal: 4850,
+        taxaConformidadePct: 100,
+      },
+      // 39. SINFRA-MT
+      {
+        id: "int-sinfra-mt-obras",
+        nome: "SINFRA-MT · Tabela Oficial de Obras Públicas, Pavimentação e Infraestrutura de MT",
+        categoria: "Fiscal & Governamental",
+        provedor: "Secretaria de Estado de Infraestrutura e Logística de Mato Grosso",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "governo_estadual",
+        estado: "ativa",
+        latenciaMs: 85,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "SINFRA-MT-INFRA-REFERENCIAL",
+        detalhes:
+          "Tabela de custos de obras de infraestrutura, drenagem, terraplenagem e pavimentação asfáltica em todo o território de Mato Grosso.",
+        itensTrafegadosTotal: 2680,
+        taxaConformidadePct: 100,
+      },
+      // 40. Banco Central (SGS) & FGV Commodities
+      {
+        id: "int-bcb-incc-commodities",
+        nome: "Banco Central (SGS) & FGV · Monitor de Commodities da Construção, Aço, CUB e INCC-M",
+        categoria: "Mercado & Suprimentos",
+        provedor: "Banco Central do Brasil & Fundação Getulio Vargas",
+        tipoConexao: "api_governo",
+        sistemaParceiro: "mercado_suprimentos",
+        estado: "sincronizada",
+        latenciaMs: 95,
+        ultimaSincronizacaoEm: agora,
+        protocoloOuContrato: "BCB-SGS-API-SERIES-TEMPORAIS",
+        detalhes:
+          "Índices oficiais diários e mensais de inflação da construção civil (INCC-M, IGP-M), variação do minério de ferro e cotações de commodities metálicas.",
+        itensTrafegadosTotal: 1540,
+        taxaConformidadePct: 100,
+      },
     ];
   }
 
@@ -1028,6 +1232,54 @@ export class ServicoIntegracoesConstrutora {
       "int-pbqph-qualidade": {
         latenciaBase: 8,
         msg: "PBQP-H Nível A & ABNT NBR 15575 operacionais. Fichas de Verificação de Materiais (FVM) e ensaios de desempenho acústico e térmico validados.",
+      },
+      "int-conaz-quintoandar": {
+        latenciaBase: 18,
+        msg: "Conaz (QuintoAndar Suprimentos) ativa. Conexão com mais de 30 mil fornecedores e cotação de RFQ automatizada 100% operacional.",
+      },
+      "int-sienge-compras": {
+        latenciaBase: 22,
+        msg: "Sienge Suprimentos & CV operacional. Sincronização de pedidos de compras de construtoras e mapa de cotação homologados.",
+      },
+      "int-mercado-eletronico": {
+        latenciaBase: 25,
+        msg: "Mercado Eletrônico (ME B2B) ativo. Protocolo EDI corporativo para aquisições de grande porte e insumos pesados operacional.",
+      },
+      "int-gerdau-b2b": {
+        latenciaBase: 14,
+        msg: "Gerdau Mais B2B conectado. Cotação direta de fábrica para aço CA-50/60, telas e corte e dobra com preço de usina validada.",
+      },
+      "int-votorantim-vc": {
+        latenciaBase: 12,
+        msg: "Votorantim Cimentos VC Digital ativo. Cálculo de frete CIF/FOB e pedidos diretos da usina de Nobres/MT operacionais.",
+      },
+      "int-obramax-b2b": {
+        latenciaBase: 16,
+        msg: "Obramax Atacado B2B sincronizado. Tabela progressiva de preços por volume e pronta-entrega para canteiros confirmada.",
+      },
+      "int-fretebras-cargax": {
+        latenciaBase: 6,
+        msg: "Fretebras & CargoX Ultra Logística ativa. Cotação de frete pesado rodoviário (carretas FTL) com telemetria GPS Ultra validada.",
+      },
+      "int-antt-frete-minimo": {
+        latenciaBase: 45,
+        msg: "ANTT Pisos Mínimos de Frete conectado. Auditoria legal de valores por km/eixo conforme Resolução 5.867/2019 operacional.",
+      },
+      "int-orse-se": {
+        latenciaBase: 110,
+        msg: "Base Pública ORSE sincronizada. Mais de 9.000 composições de custos unitários e insumos de construção validados.",
+      },
+      "int-fde-emop": {
+        latenciaBase: 125,
+        msg: "Tabelas FDE-SP e EMOP-RJ ativas. Preços referenciais de custos de edificações e padrões arquitetônicos do Sudeste sincronizados.",
+      },
+      "int-sinfra-mt-obras": {
+        latenciaBase: 85,
+        msg: "SINFRA-MT Obras Públicas ativa. Tabela referencial de terraplenagem, drenagem e pavimentação de MT sincronizada.",
+      },
+      "int-bcb-incc-commodities": {
+        latenciaBase: 95,
+        msg: "Banco Central (SGS) & FGV ativos. Séries históricas de INCC-M, IGP-M, CUB Médio Brasil e commodities metálicas atualizadas.",
       },
     };
 

@@ -14,7 +14,7 @@ describe("PainelIntegracoesCanteiroConstrutora", () => {
     expect(html).toContain("Hub de Integrações da Construtora &amp; Sincronização Ultra");
     expect(html).toContain("Ultra (Logística &amp; Canteiro)");
     expect(html).toContain("Nossa Gente (RH &amp; Engenharia)");
-    expect(html).toContain("Todas as Integrações (28)");
+    expect(html).toContain("Todas as Integrações (40)");
     expect(html).toContain("Barramento de Eventos");
     expect(html).toContain("Topologia dos Sistemas");
     expect(html).toContain("Three-Way Match Ultra");
@@ -47,5 +47,11 @@ describe("PainelIntegracoesCanteiroConstrutora", () => {
     expect(html).toContain("Nossa Gente Folha");
     expect(html).toContain("Prefeitura de Tangará da Serra");
     expect(html).toContain("PBQP-H Nível A");
+    expect(html).toContain("Conaz (QuintoAndar Suprimentos)");
+    expect(html).toContain("Sienge Suprimentos &amp; CV");
+    expect(html).toContain("Mercado Eletrônico (ME B2B)");
+    expect(html).toContain("Gerdau Mais B2B");
+    expect(html).toContain("Fretebras &amp; CargoX");
+    expect(html).toContain("ORSE (Obras e Habitação)");
   });
 });

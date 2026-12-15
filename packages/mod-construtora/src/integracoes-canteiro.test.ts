@@ -25,7 +25,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
   it("deve listar o status ativo das 20 integrações de canteiro e ecossistema da Construtora", async () => {
     const lista = await ServicoIntegracoesConstrutora.obterStatusIntegracoes(tenantId);
 
-    expect(lista).toHaveLength(28);
+    expect(lista).toHaveLength(40);
     const ids = lista.map((i) => i.id);
     expect(ids).toContain("int-sefaz-mt");
     expect(ids).toContain("int-crea-mt");
@@ -55,6 +55,18 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     expect(ids).toContain("int-caixa-pls");
     expect(ids).toContain("int-pmts-alvara");
     expect(ids).toContain("int-pbqph-qualidade");
+    expect(ids).toContain("int-conaz-quintoandar");
+    expect(ids).toContain("int-sienge-compras");
+    expect(ids).toContain("int-mercado-eletronico");
+    expect(ids).toContain("int-gerdau-b2b");
+    expect(ids).toContain("int-votorantim-vc");
+    expect(ids).toContain("int-obramax-b2b");
+    expect(ids).toContain("int-fretebras-cargax");
+    expect(ids).toContain("int-antt-frete-minimo");
+    expect(ids).toContain("int-orse-se");
+    expect(ids).toContain("int-fde-emop");
+    expect(ids).toContain("int-sinfra-mt-obras");
+    expect(ids).toContain("int-bcb-incc-commodities");
 
     for (const item of lista) {
       expect(item.latenciaMs).toBeGreaterThan(0);
@@ -164,7 +176,7 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
 
   it("deve executar todas as 20 sondas simultaneamente com sucesso", async () => {
     const mapa = await ServicoIntegracoesConstrutora.executarTodasSondas(tenantId);
-    expect(Object.keys(mapa)).toHaveLength(28);
+    expect(Object.keys(mapa)).toHaveLength(40);
     expect(mapa["int-ultra-almoxarifado"]?.ok).toBe(true);
     expect(mapa["int-sefaz-mt"]?.ok).toBe(true);
   });

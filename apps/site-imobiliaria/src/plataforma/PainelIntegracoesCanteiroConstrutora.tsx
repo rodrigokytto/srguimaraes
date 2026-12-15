@@ -145,14 +145,18 @@ interface LaudoFckAbnt {
   }>;
   statusLaudo: "em_cura" | "aprovado" | "reprovado";
   responsavelTecnicoCrea: string;
+  traçoConcreto?: string;
+  tracoConcreto?: string;
 }
 
-export function PainelIntegracoesCanteiroConstrutora(_props?: {
+export interface PainelIntegracoesCanteiroConstrutoraProps {
   obraIdPadrao?: string;
   obraNomePadrao?: string;
   ufPadrao?: string;
   cidadePadrao?: string;
-}) {
+}
+
+export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesCanteiroConstrutoraProps) {
   const [integracoes, setIntegracoes] = useState<StatusIntegracao[]>(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
   const [eventos, setEventos] = useState<EventoBarramento[]>([]);
   const [metricas, setMetricas] = useState<MetricasBarramento | null>({
@@ -269,30 +273,35 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: {
     setMensagemErroLocal(null);
 
     try {
-      const resp = await (api as any).compras.listarIntegracoesCanteiro.query();
+      const resp = await (api as any).compras?.listarIntegracoesCanteiro?.query();
       if (resp?.integracoes && resp.integracoes.length > 0) {
         setIntegracoes(resp.integracoes as StatusIntegracao[]);
         setEventos((resp.eventosRecentes as EventoBarramento[]) || []);
         setMetricas(resp.metricasBarramento as MetricasBarramento);
         setClima(resp.telemetriaClimaTangara as TelemetriaClimaTangara);
-        setEntradasNfe((resp.entradasNfeUltra as EntradaNfeUltraCanteiro[]) || ENTRADAS_NFE_PADRAO);
-        setLaudosFck((resp.laudosFckRecentes as LaudoFckAbnt[]) || LAUDOS_FCK_PADRAO);
+        setEntradasNfe(
+          (resp.entradasNfeUltra as unknown as EntradaNfeUltraCanteiro[]) ||
+            (ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]),
+        );
+        setLaudosFck(
+          (resp.laudosFckRecentes as unknown as LaudoFckAbnt[]) || (LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]),
+        );
       } else {
         setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
         setEntradasNfe(ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]);
         setLaudosFck(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
       }
     } catch {
-      // Fallback padrão homologado com 28 integrações
+      // Fallback padrão homologado com 40 integrações
       setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
       setEntradasNfe(ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]);
       setLaudosFck(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
       setMetricas({
-        totalEventos: 28,
+        totalEventos: 40,
         taxaSucessoPercentual: 100,
         latenciaMediaMs: 6,
         eventosPendentes: 0,
-        integracoesAtivasTotal: 28,
+        integracoesAtivasTotal: 40,
       });
       setClima({
         temperaturaCelsius: 28.4,
@@ -633,10 +642,10 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: {
             className="btn-ultra btn-ultra-outline-verde"
             onClick={executarTodasSondasSimultaneas}
             disabled={testandoTodasSondas}
-            title="Executar sonda funcional nas 28 integrações simultaneamente"
+            title="Executar sonda funcional nas 40 integrações simultaneamente"
           >
             <Activity size={14} className={testandoTodasSondas ? "icone-rotativo" : ""} />
-            {testandoTodasSondas ? "Testando Todas as 28..." : "Testar Todas as Sondas"}
+            {testandoTodasSondas ? "Testando Todas as 40..." : "Testar Todas as Sondas"}
           </button>
           <button type="button" className="btn-ultra btn-ultra-primario" onClick={() => setModalNovoEvento(true)}>
             <Send size={14} />
@@ -695,7 +704,7 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: {
           </div>
           <div className="ultra-metrica-corpo">
             <span className="ultra-metrica-label">Integrações Construtora</span>
-            <div className="ultra-metrica-valor">{integracoes.length || 28} Ativas</div>
+            <div className="ultra-metrica-valor">{integracoes.length || 40} Ativas</div>
             <span className="ultra-metrica-subtexto" style={{ color: "#059669" }}>
               <ShieldCheck size={13} /> 100% Homologadas & Funcionais
             </span>
@@ -810,7 +819,7 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: {
           onClick={() => setAbaAtiva("integracoes")}
         >
           <ShieldCheck size={15} />
-          Todas as Integrações ({integracoes.length || 28})
+          Todas as Integrações ({integracoes.length || 40})
         </button>
         <button
           type="button"
@@ -1540,8 +1549,7 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: {
                       <td>
                         <div style={{ fontWeight: 600 }}>{laudo.usinaFornecedora}</div>
                         <div style={{ fontSize: "11px", color: "#64748b" }}>
-                          {laudo.notaFiscalConcreto} ·{" "}
-                          {(laudo as any).traçoConcreto || (laudo as any).tracoConcreto || "Fck 30 MPa"}
+                          {laudo.notaFiscalConcreto} · {laudo.traçoConcreto || laudo.tracoConcreto || "Traço Canteiro"}
                         </div>
                       </td>
                       <td>
