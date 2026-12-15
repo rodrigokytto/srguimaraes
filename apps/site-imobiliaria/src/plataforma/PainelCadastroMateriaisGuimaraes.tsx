@@ -1396,8 +1396,8 @@ export default function PainelCadastroMateriaisGuimaraes() {
                     className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-[#E0531A]"
                   >
                     {UNIDADES_MEDIDA.map((u) => (
-                      <option key={u} value={u}>
-                        {u}
+                      <option key={u.sigla} value={u.sigla}>
+                        {u.sigla} — {u.nome}
                       </option>
                     ))}
                   </select>

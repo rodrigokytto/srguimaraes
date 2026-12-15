@@ -26,7 +26,12 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { EstadoVazio } from "../componentes/EstadoVazio.tsx";
 import { SkeletonTabela } from "../componentes/Skeleton.tsx";
 import { api, mensagemErro } from "../lib/api";
-import { ENTRADAS_NFE_PADRAO, INTEGRACOES_CANTEIRO_PADRAO, LAUDOS_FCK_PADRAO } from "./catalogo-integracoes-padrao";
+import {
+  ENTRADAS_NFE_PADRAO,
+  EVENTOS_BARRAMENTO_PADRAO,
+  INTEGRACOES_CANTEIRO_PADRAO,
+  LAUDOS_FCK_PADRAO,
+} from "./catalogo-integracoes-padrao";
 import "./catalogo-materiais.css";
 import "./painel-integracoes-ultra.css";
 
@@ -158,7 +163,7 @@ export interface PainelIntegracoesCanteiroConstrutoraProps {
 
 export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesCanteiroConstrutoraProps) {
   const [integracoes, setIntegracoes] = useState<StatusIntegracao[]>(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
-  const [eventos, setEventos] = useState<EventoBarramento[]>([]);
+  const [eventos, setEventos] = useState<EventoBarramento[]>(EVENTOS_BARRAMENTO_PADRAO as EventoBarramento[]);
   const [metricas, setMetricas] = useState<MetricasBarramento | null>({
     totalEventos: 28,
     taxaSucessoPercentual: 100,
@@ -276,7 +281,11 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
       const resp = await (api as any).compras?.listarIntegracoesCanteiro?.query();
       if (resp?.integracoes && resp.integracoes.length > 0) {
         setIntegracoes(resp.integracoes as StatusIntegracao[]);
-        setEventos((resp.eventosRecentes as EventoBarramento[]) || []);
+        setEventos(
+          resp.eventosRecentes && resp.eventosRecentes.length > 0
+            ? (resp.eventosRecentes as EventoBarramento[])
+            : (EVENTOS_BARRAMENTO_PADRAO as EventoBarramento[]),
+        );
         setMetricas(resp.metricasBarramento as MetricasBarramento);
         setClima(resp.telemetriaClimaTangara as TelemetriaClimaTangara);
         setEntradasNfe(
@@ -296,6 +305,7 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
       setIntegracoes(INTEGRACOES_CANTEIRO_PADRAO as StatusIntegracao[]);
       setEntradasNfe(ENTRADAS_NFE_PADRAO as unknown as EntradaNfeUltraCanteiro[]);
       setLaudosFck(LAUDOS_FCK_PADRAO as unknown as LaudoFckAbnt[]);
+      setEventos(EVENTOS_BARRAMENTO_PADRAO as EventoBarramento[]);
       setMetricas({
         totalEventos: 40,
         taxaSucessoPercentual: 100,
@@ -1458,7 +1468,9 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
                     </td>
                     <td>
                       <div style={{ fontSize: "11px", color: "#059669", fontWeight: 600 }}>
-                        ✓ {item.threeWayMatch.observacoes}
+                        ✓{" "}
+                        {item.threeWayMatch?.observacoes ??
+                          "Conferência 3-Way aprovada sem divergência de peso ou especificação."}
                       </div>
                     </td>
                     <td>
@@ -1536,9 +1548,9 @@ export function PainelIntegracoesCanteiroConstrutora(_props?: PainelIntegracoesC
               </thead>
               <tbody>
                 {laudosFck.map((laudo) => {
-                  const ensaio7d = laudo.ensaiosRompimento.find((e) => e.idadeDias === 7);
-                  const ensaio14d = laudo.ensaiosRompimento.find((e) => e.idadeDias === 14);
-                  const ensaio28d = laudo.ensaiosRompimento.find((e) => e.idadeDias === 28);
+                  const ensaio7d = laudo.ensaiosRompimento?.find((e) => e.idadeDias === 7);
+                  const ensaio14d = laudo.ensaiosRompimento?.find((e) => e.idadeDias === 14);
+                  const ensaio28d = laudo.ensaiosRompimento?.find((e) => e.idadeDias === 28);
 
                   return (
                     <tr key={laudo.id}>

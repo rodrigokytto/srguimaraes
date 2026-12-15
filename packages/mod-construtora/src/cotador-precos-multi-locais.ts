@@ -752,7 +752,7 @@ export const LOCAIS_COTACAO_INTEGRADOS: LocalCotacaoInfo[] = [
     abrangencia: "Nacional",
     slaDiasPadraoTangara: 4,
     tipoFretePadrao: "CIF",
-    cnpjOuRegistro: "24.512.890/0001-44",
+    cnpjOuRegistro: "24.512.890/0001-89",
     condicaoPagamentoPadrao: "Faturamento Faturado PJ / QuintoAndar Suprimentos",
     descontoVolumePctMax: 14,
     fatorPrecoRelativo: 0.91,

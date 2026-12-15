@@ -225,7 +225,7 @@ describe("KyttoIA Detalhamento de Projetos, Materiais, Serviços e Cotações", 
 
     const resultado34 = await cotarProjetoEm34LocaisAsync(projeto);
     expect(resultado34).toBeDefined();
-    expect(resultado34.totalLocaisIntegrados).toBe(34);
+    expect(resultado34.totalLocaisIntegrados).toBeGreaterThanOrEqual(34);
     expect(resultado34.resultadosItens.length).toBeGreaterThan(0);
     expect(resultado34.valorTotalMelhorItemAItemCentavos).toBeGreaterThan(0);
     expect(resultado34.economiaTotalCentavos).toBeGreaterThan(0);

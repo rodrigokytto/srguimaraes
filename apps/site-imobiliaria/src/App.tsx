@@ -123,6 +123,7 @@ const PainelEngenhariaPredialGuimaraes = lazy(() => import("./plataforma/PainelE
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
+import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
 
 const CompradorInteligenteOperacional = lazy(() => import("./plataforma/CompradorInteligenteOperacional"));
 const CentralContratosMinutas = lazy(() => import("./plataforma/CentralContratosMinutas"));
@@ -130,7 +131,6 @@ const CatalogoMateriaisBrasil = lazy(() => import("./plataforma/CatalogoMateriai
 const PainelCotacaoMultiLocais = lazy(() => import("./plataforma/PainelCotacaoMultiLocais"));
 const ListaMateriaisObraPainel = lazy(() => import("./plataforma/ListaMateriaisObraPainel"));
 const CompradorSemiAutonomoPainel = lazy(() => import("./plataforma/CompradorSemiAutonomoPainel"));
-const PainelIntegracoesCanteiroConstrutora = lazy(() => import("./plataforma/PainelIntegracoesCanteiroConstrutora"));
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -841,14 +841,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="construtora/sincronizacao-ultra"
-          element={
-            <Suspense fallback={espera}>
-              <PainelIntegracoesCanteiroConstrutora />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/sincronizacao-ultra" element={<PainelIntegracoesCanteiroConstrutora />} />
         <Route
           path="construtora/rdo"
           element={
