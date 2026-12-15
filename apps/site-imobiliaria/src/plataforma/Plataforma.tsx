@@ -157,7 +157,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const [favoritos, setFavoritos] = useState<string[]>(() => lerGuardado<string[]>(CHAVE_FAVORITOS, []));
   const [buscaAberta, setBuscaAberta] = useState(false);
   const [usuario, setUsuario] = useState<SessaoUsuario>(() =>
-    ehGuimaraes ? { nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" } : null,
+    ehGuimaraes ? { nome: "Engenharia Guimarães", perfil: "engenheiro_chefe" } : null,
   );
   // Breadcrumb só aponta telas que existem no menu da empresa: na Guimarães, uma URL herdada da linha Resolve
   // (ex.: /erp?area=resolve_servicos) mostra a seção visível do caminho, não o rótulo antigo.
@@ -229,11 +229,11 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         if (d?.usuario) {
           setUsuario({ nome: d.usuario.nome, perfil: d.usuario.perfil });
         } else if (ehGuimaraes) {
-          setUsuario({ nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" });
+          setUsuario({ nome: "Engenharia Guimarães", perfil: "engenheiro_chefe" });
         }
       })
       .catch(() => {
-        if (vivo && ehGuimaraes) setUsuario({ nome: "Engenharia Guimarães", perfil: "Engenheiro(a) Chefe" });
+        if (vivo && ehGuimaraes) setUsuario({ nome: "Engenharia Guimarães", perfil: "engenheiro_chefe" });
       });
     return () => {
       vivo = false;

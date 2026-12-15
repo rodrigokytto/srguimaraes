@@ -8,6 +8,7 @@ export type Perfil =
   | "otica_atendente"
   | "otica_optometrista"
   | "construtora_engenheiro"
+  | "engenheiro_chefe"
   | "construtora_mestre"
   | "construtora_comercial"
   | "atendente"
@@ -33,6 +34,7 @@ export const ROTULO_PERFIL: Record<Perfil, string> = {
   otica_atendente: "Ótica · atendente",
   otica_optometrista: "Ótica · optometrista",
   construtora_engenheiro: "Construtora · engenheiro",
+  engenheiro_chefe: "Engenheiro(a) Chefe",
   construtora_mestre: "Construtora · mestre de obras",
   construtora_comercial: "Construtora · comercial",
   atendente: "Atendimento WhatsApp",
