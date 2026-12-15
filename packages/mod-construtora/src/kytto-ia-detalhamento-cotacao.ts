@@ -48,7 +48,103 @@ export const ETAPAS_OBRA_NOMES: Record<EtapaObraDetalhamento, string> = {
   SERVICOS_COMPLEMENTARES: "15. Mão de Obra Especializada, Caçambas & Limpeza Fina",
 };
 
-export type PadraoAcabamento = "economico" | "padrao" | "premium" | "comercial";
+export type PadraoAcabamento =
+  | "economico"
+  | "padrao"
+  | "premium"
+  | "comercial"
+  | "mcmv"
+  | "medio_padrao"
+  | "alto_padrao"
+  | "luxo"
+  | "super_luxo"
+  | "top_luxo";
+
+export interface ConfigPadraoImovel {
+  id: PadraoAcabamento;
+  rotulo: string;
+  subtitulo: string;
+  descricao: string;
+  fatorAcabamento: number;
+  cubMedioM2Centavos: number;
+  normaRef: string;
+  materiaisDestaque: string;
+}
+
+export const CONFIG_PADROES_IMOVEL: Record<string, ConfigPadraoImovel> = {
+  mcmv: {
+    id: "mcmv",
+    rotulo: "Minha Casa Minha Vida",
+    subtitulo: "Econômico · Programa Habitacional & Caixa FGTS",
+    descricao:
+      "Otimização máxima de custos, racionalização construtiva e atendimento estrito aos requisitos do programa habitacional.",
+    fatorAcabamento: 0.88,
+    cubMedioM2Centavos: 218000,
+    normaRef: "NBR 12721 Padrão Baixo (R1-B / R8-B)",
+    materiaisDestaque:
+      "Cerâmica PEI-4 45x45, louças Celite Saveiro, esquadrias alumínio natural linha 25 e tubulação Tigre/Krona.",
+  },
+  medio_padrao: {
+    id: "medio_padrao",
+    rotulo: "Médio Padrão",
+    subtitulo: "Convencional · Qualidade, Durabilidade e Conforto",
+    descricao:
+      "Construção equilibrada com materiais de alta durabilidade, porcelanatos retificados e metais com excelente garantia.",
+    fatorAcabamento: 1.0,
+    cubMedioM2Centavos: 312000,
+    normaRef: "NBR 12721 Padrão Normal (R1-N / R8-N)",
+    materiaisDestaque:
+      "Porcelanato 60x60 acetinado, metais Deca Monte Carlo / Docol City, esquadrias linha Suprema preta.",
+  },
+  alto_padrao: {
+    id: "alto_padrao",
+    rotulo: "Alto Padrão",
+    subtitulo: "Refinado · Porcelanatos Polidos e Design Moderno",
+    descricao:
+      "Empreendimento com acabamentos nobres, forro de gesso tabicado com cortineiro e esquadrias de alta performance.",
+    fatorAcabamento: 1.45,
+    cubMedioM2Centavos: 485000,
+    normaRef: "NBR 12721 Padrão Alto (R1-A / R16-A)",
+    materiaisDestaque:
+      "Porcelanatos 90x90 ou 120x60 polidos, monocomandos Docol Stillo / Deca Polo e esquadrias linha Gold integradas.",
+  },
+  luxo: {
+    id: "luxo",
+    rotulo: "Luxo",
+    subtitulo: "Sofisticado · Grandes Formatos, Fechadura Biometria & Automação",
+    descricao:
+      "Espaços amplos com porcelanatos 120x120, metais nobres em preto fosco ou dourado e infraestrutura de automação.",
+    fatorAcabamento: 1.95,
+    cubMedioM2Centavos: 740000,
+    normaRef: "ABNT NBR 15575 Desempenho Superior",
+    materiaisDestaque:
+      "Porcelanato 120x120, metais Deca Link Black Matte / Brushed Gold, fechadura digital e automação cabeada.",
+  },
+  super_luxo: {
+    id: "super_luxo",
+    rotulo: "Super Luxo",
+    subtitulo: "Exclusivo · Lastras Importadas, Mármores & Vidro Acústico",
+    descricao:
+      "Acabamentos de altíssimo padrão com lastras italianas 160x320, mármore Calacatta/Nero e esquadrias acústicas piso-teto.",
+    fatorAcabamento: 2.75,
+    cubMedioM2Centavos: 1180000,
+    normaRef: "NBR 15575 + Alta Engenharia Acústica",
+    materiaisDestaque:
+      "Lastras 160x320, mármores nobres, louças/metais Hansgrohe Axor / Kohler e climatização central VRF.",
+  },
+  top_luxo: {
+    id: "top_luxo",
+    rotulo: "Exclusiva Top Luxo",
+    subtitulo: "Monumental · Engenharia de Vanguarda, Sustentabilidade & Spa",
+    descricao:
+      "Projeto exclusivo e personalizado: esquadrias alemãs termoacústicas, usina solar com backup de lítio, subestação e spa privativo.",
+    fatorAcabamento: 4.2,
+    cubMedioM2Centavos: 1950000,
+    normaRef: "Padrão Internacional Triple A / LEED Ready",
+    materiaisDestaque:
+      "Mármores exóticos paginados, esquadrias Schüco/Reynaers, Kohler Purist Gold, subestação 150kVA e spa privativo.",
+  },
+};
 
 export type TipoItemObra = "MATERIAL" | "SERVICO" | "EQUIPAMENTO";
 
@@ -3965,10 +4061,48 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
 
     const opcaoEscolhida =
       opcoesDisponiveis.find((o) => o.padrao === padrao) ||
+      opcoesDisponiveis.find((o) => {
+        const equiv =
+          padrao === "mcmv"
+            ? "economico"
+            : padrao === "medio_padrao"
+              ? "padrao"
+              : padrao === "alto_padrao" || padrao === "luxo" || padrao === "super_luxo" || padrao === "top_luxo"
+                ? "premium"
+                : padrao;
+        return o.padrao === equiv;
+      }) ||
+      opcoesDisponiveis.find((o) => o.padrao === padrao) ||
       opcoesDisponiveis.find((o) => o.padrao === "padrao") ||
       opcoesDisponiveis[0]!;
 
-    const subtotalMateriais = qtdFinal * opcaoEscolhida.precoUnitarioCentavos;
+    const cfgPadrao = CONFIG_PADROES_IMOVEL[padrao];
+    const ehAcabamento =
+      base.etapa === "REVESTIMENTO" ||
+      base.etapa === "PISOS" ||
+      base.etapa === "LOUCAS_METAIS" ||
+      base.etapa === "ESQUADRIAS" ||
+      base.etapa === "PINTURA" ||
+      base.etapa === "SERVICOS_COMPLEMENTARES" ||
+      base.etapa === "IMPERMEABILIZACAO" ||
+      base.etapa === "ELETRICA";
+
+    let precoUnitarioCentavos = opcaoEscolhida.precoUnitarioCentavos;
+    let modeloAtual = opcaoEscolhida.modelo;
+    if (ehAcabamento && cfgPadrao && cfgPadrao.fatorAcabamento !== 1.0) {
+      precoUnitarioCentavos = Math.round(opcaoEscolhida.precoUnitarioCentavos * cfgPadrao.fatorAcabamento);
+      if (padrao === "luxo") {
+        modeloAtual = `${opcaoEscolhida.modelo} (Linha Luxo / Acabamento Superior)`;
+      } else if (padrao === "super_luxo") {
+        modeloAtual = `${opcaoEscolhida.modelo} (Super Luxo / Grandes Formatos)`;
+      } else if (padrao === "top_luxo") {
+        modeloAtual = `${opcaoEscolhida.modelo} (Exclusiva Top Luxo / Alta Engenharia)`;
+      } else if (padrao === "mcmv") {
+        modeloAtual = `${opcaoEscolhida.modelo} (Padrão MCMV / Caixa)`;
+      }
+    }
+
+    const subtotalMateriais = qtdFinal * precoUnitarioCentavos;
     const subtotalFrete = qtdFinal * opcaoEscolhida.freteUnitarioCentavos;
     const totalGeral = subtotalMateriais + subtotalFrete;
 
@@ -3991,9 +4125,9 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
       volumeTotalM3,
       opcaoSelecionadaId: opcaoEscolhida.id,
       marcaAtual: opcaoEscolhida.marca,
-      modeloAtual: opcaoEscolhida.modelo,
-      padraoAtual: opcaoEscolhida.padrao,
-      precoUnitarioCentavos: opcaoEscolhida.precoUnitarioCentavos,
+      modeloAtual,
+      padraoAtual: padrao,
+      precoUnitarioCentavos,
       subtotalMateriaisCentavos: subtotalMateriais,
       freteUnitarioCentavos: opcaoEscolhida.freteUnitarioCentavos,
       subtotalFreteCentavos: subtotalFrete,
@@ -4189,13 +4323,53 @@ export function aplicarPadraoGlobalObra(
   projeto: ProjetoDetalhamentoKyttoIa,
   novoPadrao: PadraoAcabamento,
 ): ProjetoDetalhamentoKyttoIa {
+  const cfgPadrao = CONFIG_PADROES_IMOVEL[novoPadrao];
   const novosItens = projeto.itens.map((item) => {
     const opcaoCompativel =
       item.opcoesDisponiveis.find((o) => o.padrao === novoPadrao) ||
+      item.opcoesDisponiveis.find((o) => {
+        const equiv =
+          novoPadrao === "mcmv"
+            ? "economico"
+            : novoPadrao === "medio_padrao"
+              ? "padrao"
+              : novoPadrao === "alto_padrao" ||
+                  novoPadrao === "luxo" ||
+                  novoPadrao === "super_luxo" ||
+                  novoPadrao === "top_luxo"
+                ? "premium"
+                : novoPadrao;
+        return o.padrao === equiv;
+      }) ||
       item.opcoesDisponiveis.find((o) => o.padrao === "padrao") ||
       item.opcoesDisponiveis[0]!;
 
-    const subtotalMateriais = item.quantidadeFinal * opcaoCompativel.precoUnitarioCentavos;
+    const ehAcabamento =
+      item.etapa === "REVESTIMENTO" ||
+      item.etapa === "PISOS" ||
+      item.etapa === "LOUCAS_METAIS" ||
+      item.etapa === "ESQUADRIAS" ||
+      item.etapa === "PINTURA" ||
+      item.etapa === "SERVICOS_COMPLEMENTARES" ||
+      item.etapa === "IMPERMEABILIZACAO" ||
+      item.etapa === "ELETRICA";
+
+    let precoUnitarioCentavos = opcaoCompativel.precoUnitarioCentavos;
+    let modeloAtual = opcaoCompativel.modelo;
+    if (ehAcabamento && cfgPadrao && cfgPadrao.fatorAcabamento !== 1.0) {
+      precoUnitarioCentavos = Math.round(opcaoCompativel.precoUnitarioCentavos * cfgPadrao.fatorAcabamento);
+      if (novoPadrao === "luxo") {
+        modeloAtual = `${opcaoCompativel.modelo} (Linha Luxo / Acabamento Superior)`;
+      } else if (novoPadrao === "super_luxo") {
+        modeloAtual = `${opcaoCompativel.modelo} (Super Luxo / Grandes Formatos)`;
+      } else if (novoPadrao === "top_luxo") {
+        modeloAtual = `${opcaoCompativel.modelo} (Exclusiva Top Luxo / Alta Engenharia)`;
+      } else if (novoPadrao === "mcmv") {
+        modeloAtual = `${opcaoCompativel.modelo} (Padrão MCMV / Caixa)`;
+      }
+    }
+
+    const subtotalMateriais = item.quantidadeFinal * precoUnitarioCentavos;
     const subtotalFrete = item.quantidadeFinal * opcaoCompativel.freteUnitarioCentavos;
     const totalGeral = subtotalMateriais + subtotalFrete;
 
@@ -4203,10 +4377,10 @@ export function aplicarPadraoGlobalObra(
       ...item,
       opcaoSelecionadaId: opcaoCompativel.id,
       marcaAtual: opcaoCompativel.marca,
-      modeloAtual: opcaoCompativel.modelo,
-      padraoAtual: opcaoCompativel.padrao,
+      modeloAtual,
+      padraoAtual: novoPadrao,
       especificacaoProjeto: opcaoCompativel.especificacaoTecnica,
-      precoUnitarioCentavos: opcaoCompativel.precoUnitarioCentavos,
+      precoUnitarioCentavos,
       subtotalMateriaisCentavos: subtotalMateriais,
       freteUnitarioCentavos: opcaoCompativel.freteUnitarioCentavos,
       subtotalFreteCentavos: subtotalFrete,

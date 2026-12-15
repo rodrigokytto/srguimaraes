@@ -2951,7 +2951,20 @@ Gere um parecer executivo de alto nível profissional contendo:
             distanciaKmHubTangara: z.number().nonnegative().optional(),
             areaConstruidaM2: z.number().positive().optional(),
             areaTerrenoM2: z.number().positive().optional(),
-            padraoConstrucao: z.enum(["economico", "padrao", "premium", "comercial"]).optional(),
+            padraoConstrucao: z
+              .enum([
+                "economico",
+                "padrao",
+                "premium",
+                "comercial",
+                "mcmv",
+                "medio_padrao",
+                "alto_padrao",
+                "luxo",
+                "super_luxo",
+                "top_luxo",
+              ])
+              .optional(),
             tipoImovel: z.string().optional(),
             numeroPavimentos: z.number().int().positive().optional(),
             formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
@@ -3006,7 +3019,18 @@ Gere um parecer executivo de alto nível profissional contendo:
         .input(
           z.object({
             projetoId: z.string(),
-            novoPadrao: z.enum(["economico", "padrao", "premium", "comercial"]),
+            novoPadrao: z.enum([
+              "economico",
+              "padrao",
+              "premium",
+              "comercial",
+              "mcmv",
+              "medio_padrao",
+              "alto_padrao",
+              "luxo",
+              "super_luxo",
+              "top_luxo",
+            ]),
           }),
         )
         .mutation(async ({ ctx, input }) => {

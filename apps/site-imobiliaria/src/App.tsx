@@ -114,7 +114,6 @@ const InteligenciaConstrutora = lazy(() => import("./plataforma/InteligenciaCons
 const CadastroInicial = lazy(() => import("./plataforma/CadastroInicial"));
 const ConstrutoraGrupo = lazy(() => import("./plataforma/ConstrutoraGrupo"));
 const SuprimentosConstrutora = lazy(() => import("./plataforma/SuprimentosConstrutora"));
-const KyttoIaImportarProjetoDetalhamento = lazy(() => import("./plataforma/KyttoIaImportarProjetoDetalhamento"));
 const PainelIaEngenhariaGuimaraes = lazy(() => import("./plataforma/PainelIaEngenhariaGuimaraes"));
 const PainelDiarioObrasGuimaraes = lazy(() => import("./plataforma/PainelDiarioObrasGuimaraes"));
 const PainelCalculadoraBdiTcu = lazy(() => import("./plataforma/PainelCalculadoraBdiTcu"));
@@ -122,6 +121,7 @@ const PainelEngenhariaPredialGuimaraes = lazy(() => import("./plataforma/PainelE
 const SimuladorObraPublico = lazy(() => import("./pages/SimuladorObraPublico"));
 
 import { AssistenteFlutuanteIaGuimaraes } from "./components/AssistenteFlutuanteIaGuimaraes";
+import KyttoIaImportarProjetoDetalhamento from "./plataforma/KyttoIaImportarProjetoDetalhamento";
 import PainelCadastroMateriaisGuimaraes from "./plataforma/PainelCadastroMateriaisGuimaraes";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
 
@@ -785,14 +785,7 @@ export function App() {
             </Suspense>
           }
         />
-        <Route
-          path="construtora/importar-projeto-ia"
-          element={
-            <Suspense fallback={espera}>
-              <KyttoIaImportarProjetoDetalhamento />
-            </Suspense>
-          }
-        />
+        <Route path="construtora/importar-projeto-ia" element={<KyttoIaImportarProjetoDetalhamento />} />
         <Route
           path="construtora/comprador-inteligente"
           element={

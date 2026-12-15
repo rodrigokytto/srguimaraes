@@ -1,23 +1,19 @@
 import {
   AlertCircle,
-  BarChart3,
-  Bot,
-  Calculator,
+  Building,
   CheckCircle2,
+  ChevronDown,
   Download,
-  FileCheck2,
+  FileSpreadsheet,
   FileText,
   HardHat,
   Layers,
-  Package,
-  PlusCircle,
   RefreshCw,
   Search,
-  Send,
+  ShieldCheck,
   Sparkles,
   Store,
   Trash2,
-  Truck,
   UploadCloud,
 } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -27,10 +23,9 @@ import "./kytto-ia-projeto.css";
 
 // Tipos inferidos da API de mod-construtora
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
-type ItemProjeto = DetalhesProjeto["itens"][number];
-export type OpcaoMarca = ItemProjeto["opcoesDisponiveis"][number];
 type ProjetoPredefinido = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.predefinidos.query>>[number];
-type ResultadoCotacao34Locais = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.cotarEm34Locais.mutate>>;
+
+export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "top_luxo";
 
 interface ArquivoAnexoUI {
   id: string;
@@ -42,109 +37,157 @@ interface ArquivoAnexoUI {
   resumoExtracao?: string;
 }
 
+interface InfoPadrao {
+  id: PadraoImovel;
+  rotulo: string;
+  subtitulo: string;
+  cubM2: string;
+  descricao: string;
+  acabamentoDestaque: string;
+}
+
+const PADROES_CONFIG: InfoPadrao[] = [
+  {
+    id: "mcmv",
+    rotulo: "Minha Casa Minha Vida",
+    subtitulo: "Econômico · Caixa / FGTS",
+    cubM2: "R$ 2.180 / m²",
+    descricao: "Otimização máxima de custos, racionalização e subsídios habitacionais.",
+    acabamentoDestaque: "Cerâmica PEI-4, louças Celite/Deca básica, esquadrias alumínio natural 25.",
+  },
+  {
+    id: "medio_padrao",
+    rotulo: "Médio Padrão",
+    subtitulo: "Convencional · Conforto",
+    cubM2: "R$ 3.120 / m²",
+    descricao: "Equilíbrio de durabilidade, conforto térmico e excelente custo-benefício.",
+    acabamentoDestaque: "Porcelanato 60x60 acetinado, Deca Monte Carlo / Docol City, esquadrias Suprema preta.",
+  },
+  {
+    id: "alto_padrao",
+    rotulo: "Alto Padrão",
+    subtitulo: "Refinado · Moderno",
+    cubM2: "R$ 4.850 / m²",
+    descricao: "Acabamentos contemporâneos refinados, gesso tabicado e persianas integradas.",
+    acabamentoDestaque: "Porcelanatos 90x90 polidos, monocomandos Docol Stillo / Deca Polo, linha Gold.",
+  },
+  {
+    id: "luxo",
+    rotulo: "Luxo",
+    subtitulo: "Sofisticado · Automação",
+    cubM2: "R$ 7.400 / m²",
+    descricao: "Grandes formatos, metais nobres em preto fosco, fechadura biométrica e automação.",
+    acabamentoDestaque: "Porcelanatos 120x120, metais Black Matte / Brushed Gold, fechadura digital.",
+  },
+  {
+    id: "super_luxo",
+    rotulo: "Super Luxo",
+    subtitulo: "Exclusivo · Lastras & Mármores",
+    cubM2: "R$ 11.800 / m²",
+    descricao: "Lastras italianas, mármores nobres, vidro acústico duplo e ar-condicionado central VRF.",
+    acabamentoDestaque: "Lastras 160x320, mármore Calacatta/Nero, Hansgrohe Axor / Kohler, esquadria acústica.",
+  },
+  {
+    id: "top_luxo",
+    rotulo: "Exclusiva Top Luxo",
+    subtitulo: "Monumental · Alta Engenharia",
+    cubM2: "R$ 19.500 / m²",
+    descricao: "Obra de arte sob medida: esquadrias alemãs termoacústicas, usina solar, subestação e spa.",
+    acabamentoDestaque: "Schüco/Reynaers, Kohler Purist Gold, subestação 150kVA, spa aquecido privativo.",
+  },
+];
+
 const reais = (centavos: number) => formatarMoedaCentavos(centavos);
 
 export default function KyttoIaImportarProjetoDetalhamento() {
-  // Estados de navegação e entrada
-  const [abaEntrada, setAbaEntrada] = useState<"upload" | "predefinidos" | "memorial">("upload");
+  // Estados de dados e carregamento
   const [carregando, setCarregando] = useState(false);
   const [cotandoMultiLocais, setCotandoMultiLocais] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
-  const [sucessoRequisicao, setSucessoRequisicao] = useState<string | null>(null);
+  const [sucesso, setSucesso] = useState<string | null>(null);
 
-  // Projetos predefinidos da KyttoIA para teste rápido
+  // Projetos predefinidos para carga rápida
   const [predefinidos, setPredefinidos] = useState<ProjetoPredefinido[]>([]);
-  const [predefinidoSelecionado, setPredefinidoSelecionado] = useState<string>("PROJ-TANGARA-CASA-MODERNA-135");
 
-  // Projeto detalhado atual retornado pela KyttoIA
-  const [projetoAtual, setProjetoAtual] = useState<DetalhesProjeto | null>(null);
-  const [ajustandoItemId, setAjustandoItemId] = useState<string | null>(null);
-
-  // Resultado da Cotação em 34 Locais
-  const [resultadoCotacao34, setResultadoCotacao34] = useState<ResultadoCotacao34Locais | null>(null);
-  const [mostrarPainelCotacao34, setMostrarPainelCotacao34] = useState(false);
-
-  // Filtros de visualização dos itens da obra
-  const [filtroTipoItem, setFiltroTipoItem] = useState<"TODOS" | "MATERIAL" | "SERVICO">("TODOS");
-  const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
-  const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
-  const [termoBusca, setTermoBusca] = useState<string>("");
-
-  // Formulário de upload de projeto com múltiplos arquivos
-  const [nomeObra, setNomeObra] = useState("Residencial Tarumã - Casa Contemporânea 135 m²");
+  // Parâmetros do projeto
+  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("alto_padrao");
+  const [nomeObra, setNomeObra] = useState("Edifício Tangará Prime Residencial");
+  const [areaM2, setAreaM2] = useState<number>(180.0);
+  const [pavimentos, setPavimentos] = useState<number>(2);
   const [cidadeDestino, setCidadeDestino] = useState("Tangará da Serra");
-  const [ufDestino, _setUfDestino] = useState("MT");
-  const [areaM2, setAreaM2] = useState<number>(135.0);
-  const [areaTerrenoM2, setAreaTerrenoM2] = useState<number>(360.0);
-  const [padraoConstrucao, setPadraoConstrucao] = useState<"economico" | "padrao" | "premium" | "comercial">("padrao");
-  const [tipoImovel, setTipoImovel] = useState<string>("Residencial Unifamiliar");
-  const [pavimentos, setPavimentos] = useState<number>(1);
-  const [formatoArquivo, setFormatoArquivo] = useState<"IFC" | "BIM" | "PDF_MEMORIAL" | "DWG" | "CSV" | "PARAMETRICO">(
-    "IFC",
-  );
+  const [mostrarMemorialTexto, setMostrarMemorialTexto] = useState(false);
   const [memorialTexto, setMemorialTexto] = useState("");
 
-  // Lista de arquivos anexados pelo cliente
-  const [arquivosAnexados, setArquivosAnexados] = useState<ArquivoAnexoUI[]>([
+  // Arquivos anexados
+  const [arquivos, setArquivos] = useState<ArquivoAnexoUI[]>([
     {
       id: "arq-1",
-      nomeArquivo: "Projeto_Arquitetonico_Executivo_CasaTaruma_R04.ifc",
+      nomeArquivo: "Projeto_Arquitetonico_Executivo_Tangara.ifc",
       tipoDisciplina: "ARQUITETONICO",
-      tamanhoBytes: 14_250_000,
+      tamanhoBytes: 16_400_000,
       formato: "IFC",
       dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Plantas baixas, cortes, fachadas e lay-out integrados (135 m² AC)",
+      resumoExtracao: "Plantas baixas, cortes, fachadas e lay-out integrados (180 m² AC)",
     },
     {
       id: "arq-2",
-      nomeArquivo: "Projeto_Estrutural_Concreto_Armado_Sapatas.dwg",
+      nomeArquivo: "Projeto_Estrutural_Concreto_Armado.dwg",
       tipoDisciplina: "ESTRUTURAL",
-      tamanhoBytes: 8_840_000,
+      tamanhoBytes: 9_200_000,
       formato: "DWG",
       dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Fundações em brocas/sapatas, 24 pilares e vigas baldrame estruturais",
+      resumoExtracao: "Fundações em estacas contínuas, 28 pilares e vigas baldrame estruturais",
     },
     {
       id: "arq-3",
-      nomeArquivo: "Instalacoes_Hidrossanitarias_Esgoto_AguaFria.dwg",
+      nomeArquivo: "Instalacoes_Hidrossanitarias_Eletricas.pdf",
       tipoDisciplina: "HIDRAULICO",
-      tamanhoBytes: 5_120_000,
-      formato: "DWG",
+      tamanhoBytes: 4_800_000,
+      formato: "PDF",
       dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Rede Tigre/Amanco, reservatório 2.000 L e fossa séptica ecológica",
+      resumoExtracao: "Prumadas Tigre/Amanco, reservatório 3.000L e quadros de distribuição NBR 5410",
     },
   ]);
 
-  // Carrega projetos pré-definidos e o projeto inicial
+  // Projeto detalhado atual gerado pelo motor de IA
+  const [projetoAtual, setProjetoAtual] = useState<DetalhesProjeto | null>(null);
+
+  // Navegação nas abas de resultados
+  const [abaResultado, setAbaResultado] = useState<"bom" | "diagnostico" | "cotacao">("bom");
+
+  // Filtros da tabela BOM
+  const [termoBusca, setTermoBusca] = useState("");
+  const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
+  const [filtroEtapa, setFiltroEtapa] = useState("TODAS");
+
+  // Carga inicial
   useEffect(() => {
     async function carregarInicial() {
       try {
         setCarregando(true);
-        // Tenta obter lista de predefinidos
-        const listaPre = await api.construtora.kyttoIaProjetos.predefinidos.query();
+        const listaPre = await api.construtora.kyttoIaProjetos.predefinidos.query().catch(() => []);
         setPredefinidos(listaPre);
 
-        // Carrega projetos existentes ou gera o primeiro
-        const existentes = await api.construtora.kyttoIaProjetos.listar.query();
+        const existentes = await api.construtora.kyttoIaProjetos.listar.query().catch(() => []);
         if (existentes && existentes.length > 0) {
           setProjetoAtual(existentes[0]!);
         } else if (listaPre.length > 0) {
-          const primeiro = listaPre[0]!;
+          const p = listaPre[0]!;
           const novo = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
-            nomeProjeto: primeiro.nome,
-            areaConstruidaM2: primeiro.areaConstruidaM2,
-            padraoConstrucao: primeiro.padrao,
-            cidadeDestino: primeiro.cidade,
-            ufDestino: primeiro.uf,
-            formatoArquivo: primeiro.formato,
-            nomeArquivoOrigem: primeiro.arquivo,
-            responsavelTecnico: primeiro.responsavel,
-            artRrtNumero: primeiro.art,
+            nomeProjeto: p.nome,
+            areaConstruidaM2: p.areaConstruidaM2,
+            padraoConstrucao: "alto_padrao",
+            cidadeDestino: p.cidade,
+            ufDestino: p.uf,
+            formatoArquivo: p.formato,
+            nomeArquivoOrigem: p.arquivo,
+            responsavelTecnico: p.responsavel,
+            artRrtNumero: p.art,
           });
           setProjetoAtual(novo);
         }
-      } catch (e) {
-        setErro(mensagemErro(e));
+      } catch (err) {
+        setErro(mensagemErro(err));
       } finally {
         setCarregando(false);
       }
@@ -153,22 +196,19 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     void carregarInicial();
   }, []);
 
-  // Adicionar novo arquivo de projeto pelo input file
+  // Adicionar arquivos via drag-and-drop ou seleção
   function handleAdicionarArquivos(files: FileList | null) {
     if (!files || files.length === 0) return;
     const novos: ArquivoAnexoUI[] = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i]!;
-      const ext = f.name.split(".").pop()?.toUpperCase() || "IFC";
+      const ext = f.name.split(".").pop()?.toUpperCase() || "PDF";
       let disc: ArquivoAnexoUI["tipoDisciplina"] = "ARQUITETONICO";
-      const nomeLower = f.name.toLowerCase();
-      if (nomeLower.includes("estrut") || nomeLower.includes("calc")) disc = "ESTRUTURAL";
-      else if (nomeLower.includes("hidr") || nomeLower.includes("sanit") || nomeLower.includes("esgoto"))
-        disc = "HIDRAULICO";
-      else if (nomeLower.includes("elet") || nomeLower.includes("telec") || nomeLower.includes("solar"))
-        disc = "ELETRICO";
-      else if (nomeLower.includes("memo") || nomeLower.includes("espec") || nomeLower.includes("descrit"))
-        disc = "MEMORIAL_DESCRITIVO";
+      const n = f.name.toLowerCase();
+      if (n.includes("estrut") || n.includes("calc") || n.includes("fund")) disc = "ESTRUTURAL";
+      else if (n.includes("hidr") || n.includes("sanit") || n.includes("esgoto")) disc = "HIDRAULICO";
+      else if (n.includes("elet") || n.includes("telec") || n.includes("solar")) disc = "ELETRICO";
+      else if (n.includes("memo") || n.includes("descrit") || n.includes("espec")) disc = "MEMORIAL_DESCRITIVO";
 
       novos.push({
         id: `arq-${Date.now()}-${i}`,
@@ -177,94 +217,54 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         tamanhoBytes: f.size,
         formato: ext,
         dataUpload: new Date().toLocaleDateString("pt-BR"),
-        resumoExtracao: `Prancha analisada pela KyttoIA (${(f.size / (1024 * 1024)).toFixed(1)} MB). Entidades detectadas para orçamento técnico.`,
+        resumoExtracao: `Arquivo analisado pela IA (${(f.size / (1024 * 1024)).toFixed(1)} MB). Entidades extraídas para quantitativos.`,
       });
     }
-    setArquivosAnexados((prev) => [...prev, ...novos]);
+    setArquivos((prev) => [...prev, ...novos]);
   }
 
-  function removerArquivoAnexo(id: string) {
-    setArquivosAnexados((prev) => prev.filter((a) => a.id !== id));
+  function removerArquivo(id: string) {
+    setArquivos((prev) => prev.filter((a) => a.id !== id));
   }
 
-  // Disparo de processamento da KyttoIA para um projeto pré-definido
-  async function carregarPredefinido(p: ProjetoPredefinido) {
+  // Executar processamento completo com IA de Engenharia
+  async function processarProjetoIa(e?: FormEvent) {
+    if (e) e.preventDefault();
     try {
       setCarregando(true);
       setErro(null);
-      setSucessoRequisicao(null);
-      setResultadoCotacao34(null);
-      setPredefinidoSelecionado(p.id);
+      setSucesso(null);
 
-      const resultado = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
-        nomeProjeto: p.nome,
-        areaConstruidaM2: p.areaConstruidaM2,
-        areaTerrenoM2: p.areaConstruidaM2 * 2.5,
-        padraoConstrucao: p.padrao,
-        tipoImovel: p.nome.includes("Galpão")
-          ? "Comercial / Galpão"
-          : p.nome.includes("Edifício")
-            ? "Multifamiliar Vertical"
-            : "Residencial Unifamiliar",
-        cidadeDestino: p.cidade,
-        ufDestino: p.uf,
-        distanciaKmHubTangara: p.distanciaKm,
-        formatoArquivo: p.formato,
-        nomeArquivoOrigem: p.arquivo,
-        responsavelTecnico: p.responsavel,
-        artRrtNumero: p.art,
-      });
-
-      setProjetoAtual(resultado);
-      setNomeObra(p.nome);
-      setAreaM2(p.areaConstruidaM2);
-      setPadraoConstrucao(p.padrao);
-      setCidadeDestino(p.cidade);
-    } catch (e) {
-      setErro(mensagemErro(e));
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  // Upload ou submissão do projeto com múltiplos anexos e parâmetros
-  async function submeterProjeto(e: FormEvent) {
-    e.preventDefault();
-    try {
-      setCarregando(true);
-      setErro(null);
-      setSucessoRequisicao(null);
-      setResultadoCotacao34(null);
+      const totalBytes = arquivos.reduce((acc, a) => acc + a.tamanhoBytes, 0) || 15_000_000;
+      const principal = arquivos[0]?.nomeArquivo || `${nomeObra.replace(/\s+/g, "_")}.ifc`;
 
       let conteudoTexto = memorialTexto;
-      if (!conteudoTexto && arquivosAnexados.length > 0) {
-        conteudoTexto = `Arquivos anexados ao projeto: ${arquivosAnexados.map((a) => `${a.nomeArquivo} (${a.tipoDisciplina})`).join(", ")}. Extração paramétrica automatizada de engenharia civil.`;
+      if (!conteudoTexto && arquivos.length > 0) {
+        conteudoTexto = `Arquivos técnicos: ${arquivos.map((a) => `${a.nomeArquivo} (${a.tipoDisciplina})`).join(", ")}. Padrão de acabamento: ${padraoSelecionado}.`;
       }
-
-      const totalBytes = arquivosAnexados.reduce((acc, a) => acc + a.tamanhoBytes, 0) || 15_000_000;
-      const arquivoPrincipal =
-        arquivosAnexados[0]?.nomeArquivo || `Projeto_${nomeObra.replace(/\s+/g, "_")}.${formatoArquivo.toLowerCase()}`;
 
       const resultado = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
         nomeProjeto: nomeObra,
-        obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/${ufDestino}`,
+        obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/MT`,
         cidadeDestino,
-        ufDestino,
-        areaConstruidaM2: Number(areaM2),
-        areaTerrenoM2: Number(areaTerrenoM2),
-        padraoConstrucao,
-        tipoImovel,
-        numeroPavimentos: Number(pavimentos),
-        formatoArquivo,
-        nomeArquivoOrigem: arquivoPrincipal,
-        arquivosAnexos: arquivosAnexados,
+        ufDestino: "MT",
+        areaConstruidaM2: Number(areaM2) || 180,
+        areaTerrenoM2: (Number(areaM2) || 180) * 2.2,
+        padraoConstrucao: padraoSelecionado,
+        tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar / Sobrado" : "Residencial Térreo",
+        numeroPavimentos: Number(pavimentos) || 1,
+        formatoArquivo:
+          arquivos[0]?.formato === "DWG" ? "DWG" : arquivos[0]?.formato === "PDF" ? "PDF_MEMORIAL" : "IFC",
+        nomeArquivoOrigem: principal,
+        arquivosAnexos: arquivos,
         conteudoArquivoTexto: conteudoTexto,
         tamanhoBytes: totalBytes,
-        responsavelTecnico: "Eng. Civil Guimarães Construtora & Engenharia - CREA-MT 039841",
-        artRrtNumero: "ART-MT-2026/894103",
+        responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
+        artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
       });
 
       setProjetoAtual(resultado);
+      setSucesso(`Projeto "${nomeObra}" processado com sucesso pelo motor de Engenharia IA.`);
     } catch (err) {
       setErro(mensagemErro(err));
     } finally {
@@ -272,26 +272,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
-  // Ajuste dinâmico de marca/modelo de um item específico
-  async function trocarMarcaModelo(itemId: string, novaOpcaoId: string) {
-    if (!projetoAtual) return;
-    try {
-      setAjustandoItemId(itemId);
-      const atualizado = await api.construtora.kyttoIaProjetos.ajustarMarcaModelo.mutate({
-        projetoId: projetoAtual.id,
-        itemId,
-        novaOpcaoId,
-      });
-      setProjetoAtual(atualizado);
-    } catch (err) {
-      setErro(mensagemErro(err));
-    } finally {
-      setAjustandoItemId(null);
-    }
-  }
-
-  // Aplicação global de padrão (Econômico, Padrão, Premium ou Comercial)
-  async function mudarPadraoGlobal(novoPadrao: "economico" | "padrao" | "premium" | "comercial") {
+  // Trocar padrão global em 1 clique
+  async function alterarPadraoGlobal(novoPadrao: PadraoImovel) {
+    setPadraoSelecionado(novoPadrao);
     if (!projetoAtual) return;
     try {
       setCarregando(true);
@@ -300,43 +283,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         novoPadrao,
       });
       setProjetoAtual(atualizado);
-      setPadraoConstrucao(novoPadrao);
-    } catch (err) {
-      setErro(mensagemErro(err));
-    } finally {
-      setCarregando(false);
-    }
-  }
-
-  // Disparar Cotação do Projeto nos 34 Canais Multi-Locais
-  async function dispararCotacao34Locais() {
-    if (!projetoAtual) return;
-    try {
-      setCotandoMultiLocais(true);
-      setErro(null);
-      const resultado = await api.construtora.kyttoIaProjetos.cotarEm34Locais.mutate({
-        projetoId: projetoAtual.id,
-      });
-      setResultadoCotacao34(resultado);
-      setMostrarPainelCotacao34(true);
-    } catch (err) {
-      setErro(mensagemErro(err));
-    } finally {
-      setCotandoMultiLocais(false);
-    }
-  }
-
-  // Geração de Requisições de Compra reais direto para o Suprimentos
-  async function gerarRequisicoesCompras() {
-    if (!projetoAtual) return;
-    try {
-      setCarregando(true);
-      setSucessoRequisicao(null);
-      const res = await api.construtora.kyttoIaProjetos.gerarRequisicoesCompras.mutate({
-        projetoId: projetoAtual.id,
-      });
-      setSucessoRequisicao(
-        `Sucesso! ${res.totalRequisicoesCriadas} Requisições de Compra de Materiais e Ordens de Serviços Especializados foram geradas com sucesso para o Comprador Inteligente de Guimarães Construtora & Engenharia.`,
+      setSucesso(
+        `Padrão atualizado para ${PADROES_CONFIG.find((p) => p.id === novoPadrao)?.rotulo}. Quantitativos e custos recalculados.`,
       );
     } catch (err) {
       setErro(mensagemErro(err));
@@ -345,47 +293,79 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
-  // Exportação CSV técnico com Curva ABC, Materiais, Serviços e 15 Fases
+  // Carregar modelo predefinido
+  async function aplicarPredefinido(id: string) {
+    const p = predefinidos.find((item) => item.id === id);
+    if (!p) return;
+    try {
+      setCarregando(true);
+      setNomeObra(p.nome);
+      setAreaM2(p.areaConstruidaM2);
+      setCidadeDestino(p.cidade);
+      const res = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
+        nomeProjeto: p.nome,
+        areaConstruidaM2: p.areaConstruidaM2,
+        areaTerrenoM2: p.areaConstruidaM2 * 2.5,
+        padraoConstrucao: padraoSelecionado,
+        cidadeDestino: p.cidade,
+        ufDestino: p.uf,
+        formatoArquivo: p.formato,
+        nomeArquivoOrigem: p.arquivo,
+        responsavelTecnico: p.responsavel,
+        artRrtNumero: p.art,
+      });
+      setProjetoAtual(res);
+      setSucesso(`Modelo "${p.nome}" carregado.`);
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  // Disparar Cotação Multi-Locais
+  async function dispararCotacao() {
+    if (!projetoAtual) return;
+    try {
+      setCotandoMultiLocais(true);
+      setErro(null);
+      await api.construtora.kyttoIaProjetos.cotarEm34Locais.mutate({
+        projetoId: projetoAtual.id,
+      });
+      setSucesso("Cotação em 34 canais de preços de MT e do Brasil concluída com sucesso.");
+      setAbaResultado("cotacao");
+    } catch (err) {
+      setErro(mensagemErro(err));
+    } finally {
+      setCotandoMultiLocais(false);
+    }
+  }
+
+  // Exportar CSV Técnico
   function exportarCsv() {
     if (!projetoAtual) return;
     const cabecalho = [
-      "Item ID",
-      "Tipo Item",
-      "Etapa Obra",
-      "Fase Canônica",
-      "Classe Curva ABC",
-      "Código SINAPI-MT",
-      "NCM",
-      "Descrição Insumo / Mão de Obra",
+      "Código SINAPI",
+      "Etapa",
+      "Classe ABC",
+      "Descrição Insumo / Serviço",
       "Unidade",
       "Qtd Líquida",
       "Perda %",
-      "Qtd Compra / Execução",
-      "Marca Selecionada / Responsável",
+      "Qtd Final",
+      "Marca Homologada",
       "Modelo",
-      "Padrão",
       "Preço Unitário R$",
-      "Subtotal Insumo R$",
-      "Frete Unitário R$",
-      "Subtotal Frete R$",
       "Total Item R$",
-      "% Custo da Obra",
-      "% Acumulado Curva ABC",
-      "Fornecedor / Prestador Cotado",
-      "Prazo Entrega / Execução (Dias)",
-      "Tipo Frete",
-      "Transportadora / Modal",
+      "Fornecedor Cotado",
+      "Prazo (Dias)",
     ].join(";");
 
     const linhas = projetoAtual.itens.map((i) =>
       [
-        `"${i.id}"`,
-        `"${i.tipoItem || "MATERIAL"}"`,
-        `"${i.etapa}"`,
-        `"${i.etapaNome}"`,
-        `"${i.classeCurvaAbc || (i as any).classeAbc || "B"}"`,
         `"${i.codigoSinapi}"`,
-        `"${i.ncm}"`,
+        `"${i.etapaNome}"`,
+        `"${i.classeCurvaAbc || "B"}"`,
         `"${i.descricao.replace(/"/g, '""')}"`,
         `"${i.unidade}"`,
         i.quantidadeLiquidaProjeto,
@@ -393,1091 +373,657 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         i.quantidadeFinal,
         `"${i.marcaAtual}"`,
         `"${i.modeloAtual}"`,
-        `"${i.padraoAtual}"`,
         (i.precoUnitarioCentavos / 100).toFixed(2),
-        (i.subtotalMateriaisCentavos / 100).toFixed(2),
-        (i.freteUnitarioCentavos / 100).toFixed(2),
-        (i.subtotalFreteCentavos / 100).toFixed(2),
         (i.totalGeralItemCentavos / 100).toFixed(2),
-        `${((i.totalGeralItemCentavos / ((projetoAtual as any).totalGeralCentavos || 1)) * 100).toFixed(1)}%`,
-        `${i.porcentagemAcumuladaAbc || 0}%`,
         `"${i.fornecedorCotado}"`,
         i.prazoEntregaDias,
-        `"${i.tipoFrete}"`,
-        `"${i.transportadoraOuModal}"`,
       ].join(";"),
     );
 
-    const csvContent = `data:text/csv;charset=utf-8,\uFEFF${[cabecalho, ...linhas].join("\n")}`;
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement("a");
-    link.setAttribute("href", encodedUri);
-    link.setAttribute(
-      "download",
-      `Planilha_Tecnica_CurvaABC_Guimaraes_${projetoAtual.nomeProjeto.replace(/\s+/g, "_")}.csv`,
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const blob = new Blob([`\uFEFF${[cabecalho, ...linhas].join("\n")}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Lista_Tecnica_BOM_Guimaraes_${projetoAtual.nomeProjeto.replace(/\s+/g, "_")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
-  // Filtragem dos itens para exibição
+  // Filtragem da tabela BOM
   const itensFiltrados = (projetoAtual?.itens || []).filter((item) => {
-    const matchTipo =
-      filtroTipoItem === "TODOS" ||
-      (filtroTipoItem === "MATERIAL" && (item.tipoItem === "MATERIAL" || !item.tipoItem)) ||
-      (filtroTipoItem === "SERVICO" && (item.tipoItem === "SERVICO" || item.tipoItem === "EQUIPAMENTO"));
-
-    const itemAbc = item.classeCurvaAbc || (item as any).classeAbc || "B";
-    const matchClasseAbc = filtroClasseAbc === "TODAS" || itemAbc === filtroClasseAbc;
+    const itemAbc = item.classeCurvaAbc || "B";
+    const matchAbc = filtroClasseAbc === "TODAS" || itemAbc === filtroClasseAbc;
     const matchEtapa = filtroEtapa === "TODAS" || item.etapa === filtroEtapa;
-    const matchTermo =
+    const matchBusca =
       !termoBusca ||
       item.descricao.toLowerCase().includes(termoBusca.toLowerCase()) ||
-      item.marcaAtual.toLowerCase().includes(termoBusca.toLowerCase()) ||
       item.codigoSinapi.includes(termoBusca) ||
-      item.etapaNome.toLowerCase().includes(termoBusca.toLowerCase()) ||
-      (item as any).maoDeObraEspecializada?.toLowerCase().includes(termoBusca.toLowerCase());
+      item.marcaAtual.toLowerCase().includes(termoBusca.toLowerCase()) ||
+      item.etapaNome.toLowerCase().includes(termoBusca.toLowerCase());
 
-    return matchTipo && matchClasseAbc && matchEtapa && matchTermo;
+    return matchAbc && matchEtapa && matchBusca;
   });
+
+  const etapasUnicas = Array.from(new Set((projetoAtual?.itens || []).map((i) => i.etapa)));
 
   return (
     <div className="kytto-ia-container">
-      {/* Banner Principal com Identidade Visual Guimarães Construtora & Engenharia */}
-      <div className="kytto-ia-banner">
-        <div style={{ flex: 1, minWidth: 320 }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 8 }}>
-            <div className="guimaraes-logo-pill">
-              <span className="guimaraes-logo-letter">G</span>
-            </div>
-            <div>
-              <span className="guimaraes-subbrand">GUIMARÃES CONSTRUTORA & ENGENHARIA</span>
-              <h2 style={{ margin: 0 }}>
-                <Sparkles size={22} color="#C5A059" />
-                Detalhamento Técnico de Projetos, Materiais & Serviços Especializados
-              </h2>
-            </div>
-          </div>
-          <p>
-            O cliente ou responsável técnico anexa as pranchas e arquivos de projeto (Arquitetônico, Estrutural,
-            Hidráulico, Elétrico, IFC/BIM, DWG, PDF ou Memorial Descritivo), define o padrão da obra e a KyttoIA gera
-            automaticamente a decomposição analítica quantitativa de todos os materiais e serviços de mão de obra
-            divididos em 15 etapas canônicas da engenharia civil, com cálculo algorítmico rigoroso de Curva ABC, ajuste
-            dinâmico de marcas e cotação direta em 34 locais de preços.
-          </p>
-          <div className="kytto-ia-badges">
-            <span className="kytto-badge-pill guimaraes-badge-destaque">
-              <Bot size={13} /> KyttoIA v5.0 Engenharia Civil
-            </span>
-            <span className="kytto-badge-pill">
-              <Calculator size={13} /> SINAPI-MT, SICRO & TCPO Integrados
-            </span>
-            <span className="kytto-badge-pill">
-              <Layers size={13} /> 15 Fases Canônicas de Obras
-            </span>
-            <span className="kytto-badge-pill">
-              <BarChart3 size={13} /> Curva ABC (Classes A, B e C)
-            </span>
-            <span className="kytto-badge-pill">
-              <Store size={13} /> Cotação em 34 Canais de Preços
-            </span>
-            <span className="kytto-badge-pill">
-              <Truck size={13} /> Logística & Fretes Regionais MT
-            </span>
+      {/* Topo Executivo Minimalista */}
+      <header className="kytto-header-executivo">
+        <div className="kytto-header-marca">
+          <div className="kytto-simbolo-marca">G</div>
+          <div className="kytto-titulo-bloco">
+            <h1>
+              <Sparkles size={20} color="#e0531a" />
+              Engenharia de Projetos IA · Guimarães Construtora
+            </h1>
+            <p>
+              Importação inteligente de projetos (PDF, CAD, BIM, Memorial) para extração de quantitativos, listas
+              técnicas (BOM) e orçamentação automatizada.
+            </p>
           </div>
         </div>
 
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, alignSelf: "center" }}>
-          {projetoAtual && (
-            <>
-              <button
-                type="button"
-                className="kytto-btn-cotacao-34"
-                onClick={dispararCotacao34Locais}
-                disabled={cotandoMultiLocais}
-              >
-                {cotandoMultiLocais ? <RefreshCw className="animate-spin" size={16} /> : <Store size={16} />}
-                Cotar em 34 Locais de Preços
-              </button>
-              <div style={{ display: "flex", gap: 8 }}>
-                <button type="button" className="kytto-btn-secondary" onClick={exportarCsv}>
-                  <Download size={15} /> Exportar Planilha CSV
-                </button>
-                <button type="button" className="kytto-btn-success" onClick={gerarRequisicoesCompras}>
-                  <Send size={15} /> Gerar Requisições de Compra
-                </button>
-              </div>
-            </>
-          )}
-        </div>
-      </div>
+        {predefinidos.length > 0 && (
+          <div className="kytto-header-acoes">
+            <span style={{ fontSize: "0.78rem", color: "#64748b", fontWeight: 600 }}>Modelos de Referência:</span>
+            <select
+              className="kytto-select-predefinido"
+              onChange={(e) => aplicarPredefinido(e.target.value)}
+              defaultValue=""
+            >
+              <option value="" disabled>
+                Selecione um projeto de Tangará/MT…
+              </option>
+              {predefinidos.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.nome} ({p.areaConstruidaM2} m²)
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
+      </header>
 
-      {/* Alertas de Erro ou Sucesso */}
+      {/* Alertas */}
       {erro && (
-        <div className="kytto-alerta-erro">
-          <AlertCircle size={20} />
+        <div
+          style={{
+            background: "#fef2f2",
+            border: "1px solid #fecaca",
+            borderRadius: "10px",
+            padding: "12px 16px",
+            color: "#991b1b",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "0.85rem",
+          }}
+        >
+          <AlertCircle size={18} />
           <span>{erro}</span>
         </div>
       )}
 
-      {sucessoRequisicao && (
-        <div className="kytto-alerta-sucesso">
-          <CheckCircle2 size={20} />
-          <span>{sucessoRequisicao}</span>
+      {sucesso && (
+        <div
+          style={{
+            background: "#f0fdf4",
+            border: "1px solid #bbf7d0",
+            borderRadius: "10px",
+            padding: "12px 16px",
+            color: "#166534",
+            display: "flex",
+            alignItems: "center",
+            gap: "10px",
+            fontSize: "0.85rem",
+          }}
+        >
+          <CheckCircle2 size={18} />
+          <span>{sucesso}</span>
         </div>
       )}
 
-      {/* Seção 1: Anexo de Projetos, Upload & Definição do Padrão */}
-      <div className="kytto-ia-card-secao">
-        <h3 className="kytto-ia-secao-titulo">
-          <UploadCloud size={20} color="#B85828" />
-          1. Anexo de Projetos do Cliente & Definição do Padrão da Obra
-        </h3>
-
-        {/* Abas de Entrada */}
-        <div className="kytto-ia-tabs-entrada">
-          <button
-            type="button"
-            className={`kytto-ia-tab-btn ${abaEntrada === "upload" ? "ativa" : ""}`}
-            onClick={() => setAbaEntrada("upload")}
-          >
-            <UploadCloud size={16} /> Anexo de Múltiplos Arquivos de Projeto (DWG, IFC, BIM, PDF)
-          </button>
-          <button
-            type="button"
-            className={`kytto-ia-tab-btn ${abaEntrada === "predefinidos" ? "ativa" : ""}`}
-            onClick={() => setAbaEntrada("predefinidos")}
-          >
-            <Sparkles size={16} /> Modelos Canônicos Guimarães (Tangará & MT)
-          </button>
-          <button
-            type="button"
-            className={`kytto-ia-tab-btn ${abaEntrada === "memorial" ? "ativa" : ""}`}
-            onClick={() => setAbaEntrada("memorial")}
-          >
-            <FileText size={16} /> Memorial Descritivo & Parâmetros Diretos
-          </button>
+      {/* SEÇÃO 1: Tipo & Padrão do Imóvel (Parametrizável pelo Cliente) */}
+      <section className="kytto-card">
+        <div className="kytto-card-header">
+          <div>
+            <h2 className="kytto-card-titulo">
+              <Building size={18} color="#0b192c" />
+              1. Padrão Construtivo & Dados do Empreendimento
+            </h2>
+            <div className="kytto-card-subtitulo">
+              Selecione o padrão desejado para calibrar automaticamente as marcas, materiais, acabamentos e CUB de
+              referência.
+            </div>
+          </div>
         </div>
 
-        {/* Aba 1: Anexo de Múltiplos Arquivos de Projeto */}
-        {abaEntrada === "upload" && (
-          <form onSubmit={submeterProjeto} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-            {/* Dropzone com suporte a múltiplos arquivos */}
-            <div
-              className="kytto-dropzone"
-              onClick={() => document.getElementById("input-multiplos-arquivos")?.click()}
-            >
-              <input
-                id="input-multiplos-arquivos"
-                type="file"
-                multiple
-                accept=".ifc,.rvt,.dwg,.dxf,.pdf,.docx,.csv,.xlsx"
-                style={{ display: "none" }}
-                onChange={(e) => handleAdicionarArquivos(e.target.files)}
-              />
-              <div className="kytto-dropzone-icone">
-                <UploadCloud size={46} color="#B85828" />
+        {/* Grade dos 6 Padrões Solicitados */}
+        <div className="kytto-grid-padroes">
+          {PADROES_CONFIG.map((padrao) => {
+            const ativo = padraoSelecionado === padrao.id;
+            return (
+              <div
+                key={padrao.id}
+                className={`kytto-item-padrao ${ativo ? "ativo" : ""}`}
+                onClick={() => alterarPadraoGlobal(padrao.id)}
+              >
+                <div className="kytto-item-padrao-topo">
+                  <span className="kytto-item-padrao-nome">{padrao.rotulo}</span>
+                  <div className="kytto-radio-indicator">{ativo && <div className="kytto-radio-dot" />}</div>
+                </div>
+                <div className="kytto-item-padrao-cub">{padrao.cubM2}</div>
+                <div className="kytto-item-padrao-desc">{padrao.descricao}</div>
+                <div className="kytto-item-padrao-detalhe">{padrao.acabamentoDestaque}</div>
               </div>
-              <h4 style={{ margin: "0 0 4px 0", color: "#0F2036", fontSize: "1.05rem" }}>
-                Arraste ou clique para anexar as pranchas e arquivos do projeto
-              </h4>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
-                Suporta múltiplos arquivos simultaneamente: DWG (AutoCAD), DXF, IFC/BIM (IFC2x3, IFC4), RVT (Revit), PDF
-                de pranchas arquitetônicas/estruturais/instalações e memoriais descritivos.
-              </p>
-            </div>
+            );
+          })}
+        </div>
 
-            {/* Lista de Pranchas e Arquivos Anexados */}
-            {arquivosAnexados.length > 0 && (
-              <div className="kytto-arquivos-anexados-box">
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 10 }}
-                >
-                  <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#0F2036" }}>
-                    Pranchas & Arquivos Anexados ({arquivosAnexados.length})
+        {/* Campos de Parâmetros da Obra */}
+        <div className="kytto-form-parametros">
+          <div className="kytto-campo-grupo">
+            <label>Nome do Projeto / Empreendimento</label>
+            <input
+              type="text"
+              className="kytto-input"
+              value={nomeObra}
+              onChange={(e) => setNomeObra(e.target.value)}
+              placeholder="Ex: Residencial Guimarães Prime"
+            />
+          </div>
+          <div className="kytto-campo-grupo">
+            <label>Área Construída (m²)</label>
+            <input
+              type="number"
+              className="kytto-input"
+              value={areaM2}
+              onChange={(e) => setAreaM2(Number(e.target.value))}
+              min={20}
+              step={1}
+            />
+          </div>
+          <div className="kytto-campo-grupo">
+            <label>Pavimentos</label>
+            <input
+              type="number"
+              className="kytto-input"
+              value={pavimentos}
+              onChange={(e) => setPavimentos(Number(e.target.value))}
+              min={1}
+              max={50}
+            />
+          </div>
+          <div className="kytto-campo-grupo">
+            <label>Cidade / Canteiro</label>
+            <input
+              type="text"
+              className="kytto-input"
+              value={cidadeDestino}
+              onChange={(e) => setCidadeDestino(e.target.value)}
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* SEÇÃO 2: Upload de Projetos & Memoriais */}
+      <section className="kytto-card">
+        <div className="kytto-card-header">
+          <div>
+            <h2 className="kytto-card-titulo">
+              <UploadCloud size={18} color="#0b192c" />
+              2. Arquivos de Projeto (CAD, PDF, BIM, IFC ou Memorial)
+            </h2>
+            <div className="kytto-card-subtitulo">
+              O motor de IA identifica automaticamente as disciplinas técnicas e calcula os quantitativos de engenharia.
+            </div>
+          </div>
+        </div>
+
+        {/* Zona de Dropzone Minimalista */}
+        <label className="kytto-dropzone">
+          <input
+            type="file"
+            multiple
+            accept=".dwg,.dxf,.ifc,.rvt,.pdf,.csv,.xlsx,.txt"
+            style={{ display: "none" }}
+            onChange={(e) => handleAdicionarArquivos(e.target.files)}
+          />
+          <UploadCloud size={32} className="kytto-dropzone-icone" />
+          <p className="kytto-dropzone-texto">Clique para selecionar ou arraste as pranchas e memoriais aqui</p>
+          <p className="kytto-dropzone-formatos">
+            Suporta CAD (.dwg, .dxf), BIM (.ifc, .rvt), Memoriais em PDF (.pdf) e Planilhas (.xlsx, .csv)
+          </p>
+        </label>
+
+        {/* Lista de Arquivos Anexados */}
+        {arquivos.length > 0 && (
+          <div className="kytto-arquivos-lista">
+            {arquivos.map((arq) => (
+              <div key={arq.id} className="kytto-arquivo-item">
+                <div className="kytto-arquivo-info">
+                  <FileText size={18} color="#64748b" />
+                  <span className={`kytto-badge-disciplina disciplina-${arq.tipoDisciplina.toLowerCase()}`}>
+                    {arq.tipoDisciplina}
                   </span>
-                  <button
-                    type="button"
-                    className="kytto-btn-link"
-                    onClick={() => document.getElementById("input-multiplos-arquivos")?.click()}
-                  >
-                    <PlusCircle size={14} /> Anexar mais pranchas
-                  </button>
+                  <span className="kytto-arquivo-nome">{arq.nomeArquivo}</span>
+                  <span className="kytto-arquivo-tamanho">({(arq.tamanhoBytes / (1024 * 1024)).toFixed(1)} MB)</span>
                 </div>
-                <div className="kytto-arquivos-grid">
-                  {arquivosAnexados.map((arq) => (
-                    <div key={arq.id} className="kytto-arquivo-card">
-                      <div style={{ display: "flex", alignItems: "flex-start", gap: 10 }}>
-                        <div className="kytto-arquivo-icone">
-                          <FileCheck2 size={20} color="#0F2036" />
-                        </div>
-                        <div style={{ flex: 1, minWidth: 0 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
-                            <span className="kytto-disciplina-badge">{arq.tipoDisciplina}</span>
-                            <span className="kytto-formato-badge">{arq.formato}</span>
-                            <span style={{ fontSize: "0.75rem", color: "#64748B" }}>
-                              {(arq.tamanhoBytes / (1024 * 1024)).toFixed(1)} MB
-                            </span>
-                          </div>
-                          <div
-                            style={{
-                              fontSize: "0.88rem",
-                              fontWeight: 600,
-                              color: "#0F2036",
-                              whiteSpace: "nowrap",
-                              overflow: "hidden",
-                              textOverflow: "ellipsis",
-                              marginTop: 3,
-                            }}
-                          >
-                            {arq.nomeArquivo}
-                          </div>
-                          {arq.resumoExtracao && (
-                            <div style={{ fontSize: "0.78rem", color: "#475569", marginTop: 2 }}>
-                              {arq.resumoExtracao}
-                            </div>
-                          )}
-                        </div>
-                        <button
-                          type="button"
-                          className="kytto-btn-remover-arq"
-                          onClick={() => removerArquivoAnexo(arq.id)}
-                          title="Remover anexo"
-                        >
-                          <Trash2 size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Parâmetros do Projeto e Padrão da Obra */}
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: 14 }}>
-              <div>
-                <label className="kytto-label">Nome da Obra / Empreendimento</label>
-                <input
-                  type="text"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={nomeObra}
-                  onChange={(e) => setNomeObra(e.target.value)}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="kytto-label">Área Construída Estimada (m²)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={areaM2}
-                  onChange={(e) => setAreaM2(Number(e.target.value))}
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="kytto-label">Área do Terreno (m²)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={areaTerrenoM2}
-                  onChange={(e) => setAreaTerrenoM2(Number(e.target.value))}
-                />
-              </div>
-
-              <div>
-                <label className="kytto-label">Padrão da Obra (4 Categorias)</label>
-                <select
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4, fontWeight: 700 }}
-                  value={padraoConstrucao}
-                  onChange={(e) => setPadraoConstrucao(e.target.value as any)}
+                <button
+                  type="button"
+                  className="kytto-btn-remover-arq"
+                  onClick={() => removerArquivo(arq.id)}
+                  title="Remover anexo"
                 >
-                  <option value="economico">Econômico (MCMV / Popular)</option>
-                  <option value="padrao">Médio Guimarães (Padrão de Mercado)</option>
-                  <option value="premium">Alto Padrão / Luxo</option>
-                  <option value="comercial">Comercial / Corporativo</option>
-                </select>
+                  <Trash2 size={16} />
+                </button>
               </div>
-
-              <div>
-                <label className="kytto-label">Tipo de Edificação</label>
-                <select
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={tipoImovel}
-                  onChange={(e) => setTipoImovel(e.target.value)}
-                >
-                  <option value="Residencial Unifamiliar">Residencial Unifamiliar (Casa/Sobrado)</option>
-                  <option value="Residencial Multifamiliar">Residencial Multifamiliar (Edifício)</option>
-                  <option value="Comercial / Sala / Loja">Comercial (Lojas, Clínicas, Escritórios)</option>
-                  <option value="Galpão Industrial / Logístico">Galpão Industrial / Logístico</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="kytto-label">Cidade do Canteiro de Obras</label>
-                <select
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={cidadeDestino}
-                  onChange={(e) => setCidadeDestino(e.target.value)}
-                >
-                  <option value="Tangará da Serra">Tangará da Serra - MT (Hub Regional)</option>
-                  <option value="Cuiabá">Cuiabá - MT (Capital)</option>
-                  <option value="Várzea Grande">Várzea Grande - MT</option>
-                  <option value="Campo Novo do Parecis">Campo Novo do Parecis - MT</option>
-                  <option value="Nova Olímpia">Nova Olímpia - MT</option>
-                  <option value="Barra do Bugres">Barra do Bugres - MT</option>
-                  <option value="Rondonópolis">Rondonópolis - MT</option>
-                  <option value="Sinop">Sinop - MT</option>
-                  <option value="Lucas do Rio Verde">Lucas do Rio Verde - MT</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="kytto-label">Número de Pavimentos</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="40"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={pavimentos}
-                  onChange={(e) => setPavimentos(Number(e.target.value))}
-                />
-              </div>
-
-              <div>
-                <label className="kytto-label">Formato Principal de Modelagem</label>
-                <select
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={formatoArquivo}
-                  onChange={(e) => setFormatoArquivo(e.target.value as any)}
-                >
-                  <option value="IFC">IFC / BIM (OpenBIM)</option>
-                  <option value="BIM">Revit (RVT / BIM)</option>
-                  <option value="DWG">AutoCAD (DWG / DXF)</option>
-                  <option value="PDF_MEMORIAL">Pranchas em PDF & Memorial</option>
-                  <option value="PARAMETRICO">Paramétrico Parametrizado</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 4 }}>
-              <button type="submit" className="kytto-btn-primary" disabled={carregando}>
-                {carregando ? <RefreshCw className="animate-spin" size={16} /> : <Bot size={16} />}
-                Processar Detalhamento Técnico & Gerar Lista por Fase
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* Aba 2: Modelos Prontos para Homologação */}
-        {abaEntrada === "predefinidos" && (
-          <div className="kytto-predefinidos-grid">
-            {predefinidos.map((p) => {
-              const selecionado = predefinidoSelecionado === p.id;
-              return (
-                <div
-                  key={p.id}
-                  className={`kytto-predefinido-card ${selecionado ? "selecionado" : ""}`}
-                  onClick={() => carregarPredefinido(p)}
-                >
-                  <div>
-                    <div
-                      style={{
-                        display: "flex",
-                        justifyContent: "space-between",
-                        alignItems: "flex-start",
-                        marginBottom: 6,
-                      }}
-                    >
-                      <span className="kytto-item-etapa">
-                        {p.formato} · {p.padrao.toUpperCase()}
-                      </span>
-                      <span style={{ fontSize: "0.78rem", color: "#64748B", fontWeight: 600 }}>{p.tamanhoMb} MB</span>
-                    </div>
-                    <h4 style={{ margin: "0 0 6px 0", fontSize: "0.98rem", color: "#0F2036" }}>{p.nome}</h4>
-                    <p style={{ margin: "0 0 10px 0", fontSize: "0.82rem", color: "#475569", lineHeight: 1.4 }}>
-                      {p.descricao}
-                    </p>
-                  </div>
-                  <div
-                    style={{
-                      borderTop: "1px solid #F1F5F9",
-                      paddingTop: 8,
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                    }}
-                  >
-                    <span style={{ fontSize: "0.82rem", color: "#B85828", fontWeight: 700 }}>
-                      {p.areaConstruidaM2} m² · {p.cidade}/{p.uf}
-                    </span>
-                    <button
-                      type="button"
-                      className="kytto-btn-primary"
-                      style={{ fontSize: "0.75rem", padding: "4px 10px" }}
-                    >
-                      {selecionado ? "Ativo" : "Carregar"}
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
+            ))}
           </div>
         )}
 
-        {/* Aba 3: Memorial Descritivo e Parâmetros Manuais */}
-        {abaEntrada === "memorial" && (
-          <form onSubmit={submeterProjeto} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-              <div>
-                <label className="kytto-label">Nome da Edificação</label>
-                <input
-                  type="text"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={nomeObra}
-                  onChange={(e) => setNomeObra(e.target.value)}
-                  required
-                />
-              </div>
-              <div>
-                <label className="kytto-label">Área Total Construída (m²)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={areaM2}
-                  onChange={(e) => setAreaM2(Number(e.target.value))}
-                  required
-                />
-              </div>
-              <div>
-                <label className="kytto-label">Número de Pavimentos</label>
-                <input
-                  type="number"
-                  min="1"
-                  max="30"
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={pavimentos}
-                  onChange={(e) => setPavimentos(Number(e.target.value))}
-                  required
-                />
-              </div>
-              <div>
-                <label className="kytto-label">Padrão Construtivo</label>
-                <select
-                  className="kytto-select-custom"
-                  style={{ width: "100%", marginTop: 4 }}
-                  value={padraoConstrucao}
-                  onChange={(e) => setPadraoConstrucao(e.target.value as any)}
-                >
-                  <option value="economico">Econômico (MCMV)</option>
-                  <option value="padrao">Médio Guimarães</option>
-                  <option value="premium">Alto Padrão / Luxo</option>
-                  <option value="comercial">Comercial / Corporativo</option>
-                </select>
-              </div>
-            </div>
+        {/* Opção Retrátil para Digitar Memorial em Texto */}
+        <div style={{ marginTop: "14px" }}>
+          <button
+            type="button"
+            style={{
+              background: "none",
+              border: "none",
+              color: "#64748b",
+              fontSize: "0.82rem",
+              fontWeight: 600,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+            onClick={() => setMostrarMemorialTexto(!mostrarMemorialTexto)}
+          >
+            <ChevronDown
+              size={14}
+              style={{ transform: mostrarMemorialTexto ? "rotate(180deg)" : "none", transition: "transform 0.15s" }}
+            />
+            {mostrarMemorialTexto
+              ? "Ocultar memorial em texto"
+              : "Digitar ou colar memorial descritivo em texto (opcional)"}
+          </button>
 
+          {mostrarMemorialTexto && (
+            <textarea
+              className="kytto-input"
+              rows={4}
+              style={{ width: "100%", marginTop: "8px", resize: "vertical" }}
+              placeholder="Cole aqui o texto do memorial descritivo com especificações de fundação, estrutura, acabamentos e instalações…"
+              value={memorialTexto}
+              onChange={(e) => setMemorialTexto(e.target.value)}
+            />
+          )}
+        </div>
+
+        {/* Botão de Disparo do Motor de IA */}
+        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "18px" }}>
+          <button
+            type="button"
+            className="kytto-btn-processar"
+            onClick={() => processarProjetoIa()}
+            disabled={carregando}
+          >
+            {carregando ? (
+              <>
+                <RefreshCw size={16} className="animate-spin" />
+                Processando Engenharia IA…
+              </>
+            ) : (
+              <>
+                <HardHat size={16} />
+                Processar com Motor de Engenharia IA
+              </>
+            )}
+          </button>
+        </div>
+      </section>
+
+      {/* SEÇÃO 3: Painel Executivo & Lista Técnica (BOM) */}
+      {projetoAtual && (
+        <section className="kytto-card">
+          <div className="kytto-card-header">
             <div>
-              <label className="kytto-label">
-                Memorial Descritivo / Especificações Técnicas (Cole o texto ou extrato das pranchas)
-              </label>
-              <textarea
-                className="kytto-select-custom"
-                rows={6}
-                style={{ width: "100%", marginTop: 4, fontFamily: "monospace", fontSize: "0.82rem" }}
-                placeholder="Exemplo: Edificação térrea residencial com 3 quartos sendo 1 suíte master, fundações com brocas e vigas baldrame impermeabilizadas com manta asfáltica 3mm, alvenaria cerâmica 8 furos com argamassa mista, cobertura em telha termoacústica pir sanduíche, instalações hidráulicas Tigre, quadro elétrico com DPS e disjuntores Steck/Schneider, pisos porcelanato 84x84 polido retificado Portobello..."
-                value={memorialTexto}
-                onChange={(e) => setMemorialTexto(e.target.value)}
-              />
+              <h2 className="kytto-card-titulo">
+                <Layers size={18} color="#0b192c" />
+                3. Resultado Analítico: Custos, Quantitativos & Curva ABC
+              </h2>
+              <div className="kytto-card-subtitulo">
+                {projetoAtual.nomeProjeto} · {projetoAtual.areaConstruidaM2} m² construídos · Padrão{" "}
+                {PADROES_CONFIG.find((p) => p.id === padraoSelecionado)?.rotulo || padraoSelecionado.toUpperCase()}
+              </div>
+            </div>
+          </div>
+
+          {/* 4 KPIs Executivos */}
+          <div className="kytto-grid-kpis">
+            <div className="kytto-kpi-card">
+              <span className="kytto-kpi-rotulo">Custo Direto Total</span>
+              <span className="kytto-kpi-valor destaque">
+                {reais(projetoAtual.resumoFinanceiro.totalGeralCentavos)}
+              </span>
+              <span className="kytto-kpi-sub">
+                <CheckCircle2 size={13} />
+                Economia estimada: {reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}
+              </span>
             </div>
 
-            <div style={{ display: "flex", justifyContent: "flex-end" }}>
-              <button type="submit" className="kytto-btn-primary" disabled={carregando}>
-                {carregando ? <RefreshCw className="animate-spin" size={16} /> : <Bot size={16} />}
-                Executar Detalhamento Minucioso com KyttoIA
-              </button>
+            <div className="kytto-kpi-card">
+              <span className="kytto-kpi-rotulo">Custo Médio / m²</span>
+              <span className="kytto-kpi-valor">{reais(projetoAtual.resumoFinanceiro.custoPorM2Centavos)} / m²</span>
+              <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
+                Referência CUB-MT Sinduscon
+              </span>
             </div>
-          </form>
-        )}
-      </div>
 
-      {/* Painel Modal / Expansível da Cotação em 34 Locais de Preços */}
-      {mostrarPainelCotacao34 && resultadoCotacao34 && (
-        <div className="kytto-ia-card-secao kytto-painel-cotacao-34">
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 14 }}>
-            <div>
-              <span className="kytto-item-etapa">COTAÇÃO MULTI-LOCAIS CONCLUÍDA COM SUCESSO</span>
-              <h3 style={{ margin: "4px 0 2px 0", color: "#0F2036", fontSize: "1.25rem" }}>
-                Resultado da Cotação nos 34 Canais de Preços
-              </h3>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
-                Comparativo de TCO de materiais e insumos cotados em 13 Marketplaces, 9 Fabricantes Diretos, 9 Redes MT
-                e 3 Bases Governamentais Oficiais.
-              </p>
+            <div className="kytto-kpi-card">
+              <span className="kytto-kpi-rotulo">Prazo de Execução</span>
+              <span className="kytto-kpi-valor">{projetoAtual.resumoFinanceiro.prazoConsolidadoDias} dias</span>
+              <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
+                ~{(projetoAtual.resumoFinanceiro.prazoConsolidadoDias / 30).toFixed(1)} meses
+              </span>
             </div>
-            <button type="button" className="kytto-btn-secondary" onClick={() => setMostrarPainelCotacao34(false)}>
-              Fechar Painel
+
+            <div className="kytto-kpi-card">
+              <span className="kytto-kpi-rotulo">Itens Mapeados</span>
+              <span className="kytto-kpi-valor">{projetoAtual.resumoFinanceiro.quantidadeItensTotal}</span>
+              <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
+                {projetoAtual.resumoFinanceiro.quantidadeMateriais} materiais ·{" "}
+                {projetoAtual.resumoFinanceiro.quantidadeServicos} serviços
+              </span>
+            </div>
+          </div>
+
+          {/* Parecer Técnico da IA e Validações ABNT */}
+          <div className="kytto-parecer-bloco">
+            <div className="kytto-parecer-topo">
+              <span className="kytto-parecer-titulo">
+                <ShieldCheck size={16} color="#0b192c" />
+                Parecer do Motor de Engenharia IA & Conformidade Normativa
+              </span>
+              <div className="kytto-parecer-normas">
+                <span className="kytto-pill-norma">NBR 12721 (Custos)</span>
+                <span className="kytto-pill-norma">NBR 6118 (Concreto)</span>
+                <span className="kytto-pill-norma">NBR 15575 (Desempenho)</span>
+                <span className="kytto-pill-norma">SINAPI-MT 2026</span>
+              </div>
+            </div>
+            <p className="kytto-parecer-texto">{projetoAtual.parecerGeralKyttoIa}</p>
+          </div>
+
+          {/* Abas dos Resultados */}
+          <div className="kytto-tabs-resultados">
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "bom" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("bom")}
+            >
+              <FileSpreadsheet size={15} /> Lista Técnica de Materiais (BOM & Curva ABC)
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "diagnostico" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("diagnostico")}
+            >
+              <ShieldCheck size={15} /> Diagnóstico de Interferências & Engenharia de Valor
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "cotacao" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("cotacao")}
+            >
+              <Store size={15} /> Fornecedores & Preços Regionais (MT)
             </button>
           </div>
 
-          <div className="kytto-kpis-grid">
-            <div className="kytto-kpi-card destaque-principal">
-              <span className="kytto-kpi-label">TCO Otimizado (Melhor Lance)</span>
-              <span className="kytto-kpi-valor" style={{ color: "#166534" }}>
-                {reais(
-                  (resultadoCotacao34 as any).totalTcoOtimizadoCentavos ||
-                    (resultadoCotacao34 as any).valorTotalMelhorItemAItemCentavos ||
-                    0,
-                )}
-              </span>
-              <span className="kytto-kpi-detalhe">Preço global vencedor consolidado</span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Economia Obtida</span>
-              <span className="kytto-kpi-valor" style={{ color: "#B85828" }}>
-                {reais(
-                  (resultadoCotacao34 as any).economiaEstimadaCentavos ||
-                    (resultadoCotacao34 as any).economiaTotalCentavos ||
-                    0,
-                )}
-              </span>
-              <span className="kytto-kpi-detalhe">
-                {(resultadoCotacao34 as any).percentualEconomia || (resultadoCotacao34 as any).economiaTotalPct || 0}%
-                de economia média
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Canais Cotados</span>
-              <span className="kytto-kpi-valor">
-                {(resultadoCotacao34 as any).totalLocaisCotados ||
-                  (resultadoCotacao34 as any).totalLocaisIntegrados ||
-                  34}{" "}
-                canais
-              </span>
-              <span style={{ fontSize: "0.78rem", color: "#64748B" }}>
-                13 Marketplaces · 9 Fabricantes · 9 Redes MT · 3 Oficiais
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Itens Cotados</span>
-              <span className="kytto-kpi-valor">
-                {(resultadoCotacao34 as any).quantidadeItensCotados || (resultadoCotacao34 as any).totalItens || 0}{" "}
-                itens
-              </span>
-              <span style={{ fontSize: "0.78rem", color: "#64748B" }}>100% dos insumos atendidos</span>
-            </div>
-          </div>
-
-          <div className="kytto-ia-parecer-bloco">
-            <Store size={20} color="#B85828" style={{ flexShrink: 0, marginTop: 2 }} />
+          {/* ABA 1: Lista Técnica BOM & Curva ABC */}
+          {abaResultado === "bom" && (
             <div>
-              <strong>Parecer da Mesa de Cotação Guimarães:</strong>{" "}
-              {(resultadoCotacao34 as any).parecerMesaCotacoes ||
-                "Cotação equalizada com sucesso nos 34 canais de suprimentos."}
-            </div>
-          </div>
-        </div>
-      )}
+              {/* Filtros da Tabela */}
+              <div className="kytto-filtros-barra">
+                <div className="kytto-filtros-grupo">
+                  <div className="kytto-busca-input">
+                    <Search size={15} color="#94a3b8" />
+                    <input
+                      type="text"
+                      placeholder="Buscar por insumo, código SINAPI..."
+                      value={termoBusca}
+                      onChange={(e) => setTermoBusca(e.target.value)}
+                    />
+                  </div>
 
-      {/* Seção 2: Resumo Executivo, Indicadores Financeiros & Curva ABC */}
-      {projetoAtual && (
-        <div className="kytto-ia-card-secao">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "flex-start",
-              flexWrap: "wrap",
-              gap: 12,
-              marginBottom: 16,
-            }}
-          >
-            <div>
-              <span className="kytto-item-etapa">PROJETO DETALHADO · ID: {projetoAtual.id}</span>
-              <h3 style={{ margin: "4px 0 2px 0", fontSize: "1.3rem", color: "#0F2036" }}>
-                {projetoAtual.nomeProjeto}
-              </h3>
-              <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
-                Área Construída: <strong>{projetoAtual.areaConstruidaM2} m²</strong> · Canteiro:{" "}
-                <strong>
-                  {projetoAtual.cidadeDestino}/{projetoAtual.ufDestino}
-                </strong>{" "}
-                ({projetoAtual.distanciaKmHubTangara} km do Hub Central) · {projetoAtual.responsavelTecnico}
-              </p>
-            </div>
+                  <select
+                    className="kytto-filtro-select"
+                    value={filtroEtapa}
+                    onChange={(e) => setFiltroEtapa(e.target.value)}
+                  >
+                    <option value="TODAS">Todas as 15 Etapas</option>
+                    {etapasUnicas.map((et) => (
+                      <option key={et} value={et}>
+                        {et}
+                      </option>
+                    ))}
+                  </select>
 
-            {/* Alternador Global de Padrão Construtivo */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#475569" }}>Padrão da Obra:</span>
-              <div className="kytto-botoes-padrao">
-                <button
-                  type="button"
-                  className={`kytto-padrao-btn ${projetoAtual.padraoConstrucao === "economico" ? "ativo-economico" : ""}`}
-                  onClick={() => mudarPadraoGlobal("economico")}
-                >
-                  Econômico (MCMV)
-                </button>
-                <button
-                  type="button"
-                  className={`kytto-padrao-btn ${projetoAtual.padraoConstrucao === "padrao" ? "ativo-padrao" : ""}`}
-                  onClick={() => mudarPadraoGlobal("padrao")}
-                >
-                  Médio Guimarães
-                </button>
-                <button
-                  type="button"
-                  className={`kytto-padrao-btn ${projetoAtual.padraoConstrucao === "premium" ? "ativo-premium" : ""}`}
-                  onClick={() => mudarPadraoGlobal("premium")}
-                >
-                  Alto Padrão / Luxo
-                </button>
-                <button
-                  type="button"
-                  className={`kytto-padrao-btn ${projetoAtual.padraoConstrucao === "comercial" ? "ativo-comercial" : ""}`}
-                  onClick={() => mudarPadraoGlobal("comercial")}
-                >
-                  Corporativo / Comercial
-                </button>
-              </div>
-            </div>
-          </div>
+                  <select
+                    className="kytto-filtro-select"
+                    value={filtroClasseAbc}
+                    onChange={(e) => setFiltroClasseAbc(e.target.value as any)}
+                  >
+                    <option value="TODAS">Curva ABC: Todas as Classes</option>
+                    <option value="A">Classe A (80% do Custo)</option>
+                    <option value="B">Classe B (15% do Custo)</option>
+                    <option value="C">Classe C (5% do Custo)</option>
+                  </select>
+                </div>
 
-          {/* Grid de KPIs Financeiros, Materiais vs Serviços & Logística */}
-          <div className="kytto-kpis-grid">
-            <div className="kytto-kpi-card destaque-principal">
-              <span className="kytto-kpi-label">Custo Global da Obra</span>
-              <span className="kytto-kpi-valor" style={{ color: "#0F2036" }}>
-                {reais(projetoAtual.resumoFinanceiro.totalGeralCentavos)}
-              </span>
-              <span className="kytto-kpi-detalhe" style={{ color: "#B85828" }}>
-                R${" "}
-                {(
-                  (projetoAtual.resumoFinanceiro.custoPorM2Centavos ||
-                    Math.round(
-                      projetoAtual.resumoFinanceiro.totalGeralCentavos / (projetoAtual.areaConstruidaM2 || 1),
-                    )) / 100
-                ).toFixed(2)}{" "}
-                / m² construído
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Materiais de Construção</span>
-              <span className="kytto-kpi-valor" style={{ color: "#0F2036" }}>
-                {reais(projetoAtual.resumoFinanceiro.totalMateriaisCentavos)}
-              </span>
-              <span style={{ fontSize: "0.78rem", color: "#64748B" }}>
-                {projetoAtual.resumoFinanceiro.quantidadeMateriais ||
-                  projetoAtual.resumoFinanceiro.quantidadeItensTotal}{" "}
-                insumos ·{" "}
-                {Math.round(
-                  (projetoAtual.resumoFinanceiro.totalMateriaisCentavos /
-                    (projetoAtual.resumoFinanceiro.totalGeralCentavos || 1)) *
-                    100,
-                )}
-                % do total
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Serviços & Mão de Obra</span>
-              <span className="kytto-kpi-valor" style={{ color: "#B85828" }}>
-                {reais(projetoAtual.resumoFinanceiro.totalServicosCentavos || 0)}
-              </span>
-              <span style={{ fontSize: "0.78rem", color: "#64748B" }}>
-                {projetoAtual.resumoFinanceiro.quantidadeServicos || 0} especialidades ·{" "}
-                {Math.round(
-                  ((projetoAtual.resumoFinanceiro.totalServicosCentavos || 0) /
-                    (projetoAtual.resumoFinanceiro.totalGeralCentavos || 1)) *
-                    100,
-                )}
-                % do total
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card destaque-frete">
-              <span className="kytto-kpi-label">Fretes & Logística MT</span>
-              <span className="kytto-kpi-valor" style={{ color: "#0F2036" }}>
-                {reais(projetoAtual.resumoFinanceiro.totalFretesCentavos)}
-              </span>
-              <span style={{ fontSize: "0.78rem", color: "#475569" }}>
-                {(projetoAtual.resumoFinanceiro.pesoTotalCargasKg / 1000).toFixed(1)} toneladas ·{" "}
-                {projetoAtual.resumoFinanceiro.volumeTotalCargasM3} m³
-              </span>
-            </div>
-
-            <div className="kytto-kpi-card">
-              <span className="kytto-kpi-label">Economia vs SINAPI-MT</span>
-              <span className="kytto-kpi-valor" style={{ color: "#166534" }}>
-                {reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}
-              </span>
-              <span className="kytto-kpi-detalhe">
-                {projetoAtual.resumoFinanceiro.percentualEconomia}% de economia obtida
-              </span>
-            </div>
-          </div>
-
-          {/* Painel da Curva ABC */}
-          {(projetoAtual as any).curvaAbc && (
-            <div className="kytto-curva-abc-box">
-              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 8 }}>
-                <BarChart3 size={18} color="#C5A059" />
-                <span style={{ fontSize: "0.9rem", fontWeight: 700, color: "#0F2036" }}>
-                  Classificação da Curva ABC Orçamentária
+                <span style={{ fontSize: "0.80rem", color: "#64748b" }}>
+                  Mostrando {itensFiltrados.length} de {projetoAtual.itens.length} itens
                 </span>
               </div>
-              <div className="kytto-curva-abc-grid">
-                <div className="kytto-abc-card classe-a">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="kytto-badge-abc-a">CLASSE A</span>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>80% do Custo</span>
-                  </div>
-                  <div className="kytto-abc-valor">
-                    {reais((projetoAtual as any).curvaAbc?.totalClasseACentavos || 0)}
-                  </div>
-                  <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {(projetoAtual as any).curvaAbc?.itensClasseA || 0} insumos/serviços críticos de alto impacto
-                    financeiro
-                  </div>
-                </div>
 
-                <div className="kytto-abc-card classe-b">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="kytto-badge-abc-b">CLASSE B</span>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>15% do Custo</span>
-                  </div>
-                  <div className="kytto-abc-valor">
-                    {reais((projetoAtual as any).curvaAbc?.totalClasseBCentavos || 0)}
-                  </div>
-                  <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {(projetoAtual as any).curvaAbc?.itensClasseB || 0} insumos/serviços de impacto intermediário
-                  </div>
-                </div>
-
-                <div className="kytto-abc-card classe-c">
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <span className="kytto-badge-abc-c">CLASSE C</span>
-                    <span style={{ fontSize: "0.78rem", fontWeight: 700 }}>5% do Custo</span>
-                  </div>
-                  <div className="kytto-abc-valor">
-                    {reais((projetoAtual as any).curvaAbc?.totalClasseCCentavos || 0)}
-                  </div>
-                  <div style={{ fontSize: "0.78rem", color: "#475569" }}>
-                    {(projetoAtual as any).curvaAbc?.itensClasseC || 0} insumos/serviços de baixo impacto unitário
-                  </div>
-                </div>
+              {/* Tabela Técnica */}
+              <div className="kytto-tabela-wrapper">
+                <table className="kytto-tabela">
+                  <thead>
+                    <tr>
+                      <th style={{ width: "60px" }}>ABC</th>
+                      <th style={{ width: "90px" }}>SINAPI</th>
+                      <th>Insumo / Descrição Técnica</th>
+                      <th>Etapa Canônica</th>
+                      <th style={{ textAlign: "right" }}>Qtd Final</th>
+                      <th>Unidade</th>
+                      <th>Marca Homologada</th>
+                      <th style={{ textAlign: "right" }}>Preço Unit.</th>
+                      <th style={{ textAlign: "right" }}>Total (R$)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {itensFiltrados.slice(0, 30).map((item) => {
+                      const abc = item.classeCurvaAbc || "B";
+                      return (
+                        <tr key={item.id}>
+                          <td>
+                            <span className={`kytto-badge-abc abc-${abc}`}>{abc}</span>
+                          </td>
+                          <td style={{ fontFamily: "monospace", fontSize: "0.78rem" }}>{item.codigoSinapi}</td>
+                          <td>
+                            <div style={{ fontWeight: 600 }}>{item.descricao}</div>
+                            <div style={{ fontSize: "0.72rem", color: "#64748b" }}>{item.especificacaoProjeto}</div>
+                          </td>
+                          <td style={{ color: "#475569", fontSize: "0.78rem" }}>{item.etapaNome}</td>
+                          <td style={{ textAlign: "right", fontWeight: 600 }}>
+                            {item.quantidadeFinal.toLocaleString("pt-BR")}
+                          </td>
+                          <td style={{ color: "#64748b" }}>{item.unidade}</td>
+                          <td>
+                            <div style={{ fontWeight: 600, color: "#0b192c" }}>{item.marcaAtual}</div>
+                            <div style={{ fontSize: "0.72rem", color: "#64748b" }}>{item.modeloAtual}</div>
+                          </td>
+                          <td style={{ textAlign: "right", fontFamily: "monospace" }}>
+                            {reais(item.precoUnitarioCentavos)}
+                          </td>
+                          <td
+                            style={{ textAlign: "right", fontWeight: 700, fontFamily: "monospace", color: "#0f172a" }}
+                          >
+                            {reais(item.totalGeralItemCentavos)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             </div>
           )}
 
-          {/* Parecer Sintético da KyttoIA */}
-          <div className="kytto-ia-parecer-bloco">
-            <Bot size={20} color="#166534" style={{ flexShrink: 0, marginTop: 2 }} />
-            <div>
-              <strong>Parecer de Inteligência Construtiva KyttoIA:</strong> {projetoAtual.parecerGeralKyttoIa}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Seção 3: Detalhamento Minucioso por Fase, Materiais e Serviços */}
-      {projetoAtual && (
-        <div className="kytto-ia-card-secao">
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              flexWrap: "wrap",
-              gap: 12,
-              marginBottom: 14,
-            }}
-          >
-            <div>
-              <h3 className="kytto-ia-secao-titulo" style={{ margin: 0 }}>
-                <Layers size={20} color="#B85828" />
-                2. Lista Técnica de Quantidades por Fase (Materiais & Serviços Especializados)
-              </h3>
-              <p style={{ margin: "2px 0 0 0", fontSize: "0.82rem", color: "#64748B" }}>
-                Decomposição completa nas 15 fases de engenharia civil com suporte a ajuste dinâmico de marcas e modelos
-              </p>
-            </div>
-            <span style={{ fontSize: "0.85rem", color: "#64748B", fontWeight: 600 }}>
-              Exibindo {itensFiltrados.length} de {projetoAtual.itens.length} itens da obra
-            </span>
-          </div>
-
-          {/* Barra de Filtros: Tipo (Material vs Serviço), Curva ABC, 15 Fases e Busca */}
-          <div className="kytto-acoes-bar">
-            {/* Filtro de Tipo de Insumo */}
-            <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
-              <button
-                type="button"
-                className={`kytto-tipo-filter-btn ${filtroTipoItem === "TODOS" ? "ativo" : ""}`}
-                onClick={() => setFiltroTipoItem("TODOS")}
+          {/* ABA 2: Diagnóstico de Interferências & Engenharia de Valor */}
+          {abaResultado === "diagnostico" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div
+                style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px" }}
               >
-                Todos ({projetoAtual.itens.length})
-              </button>
-              <button
-                type="button"
-                className={`kytto-tipo-filter-btn ${filtroTipoItem === "MATERIAL" ? "ativo" : ""}`}
-                onClick={() => setFiltroTipoItem("MATERIAL")}
-              >
-                <Package size={13} /> Materiais ({projetoAtual.resumoFinanceiro.quantidadeMateriais || 0})
-              </button>
-              <button
-                type="button"
-                className={`kytto-tipo-filter-btn ${filtroTipoItem === "SERVICO" ? "ativo" : ""}`}
-                onClick={() => setFiltroTipoItem("SERVICO")}
-              >
-                <HardHat size={13} /> Serviços & Mão de Obra ({projetoAtual.resumoFinanceiro.quantidadeServicos || 0})
-              </button>
-            </div>
+                <h3 style={{ fontSize: "0.90rem", fontWeight: 700, color: "#0b192c", margin: "0 0 8px 0" }}>
+                  Auditoria Multidisciplinar de Projetos
+                </h3>
+                <ul
+                  style={{ margin: 0, paddingLeft: "20px", fontSize: "0.82rem", color: "#334155", lineHeight: "1.6" }}
+                >
+                  <li>
+                    <strong>Compatibilização Arquitetura × Estrutura:</strong> Vãos e pés-direitos validados com lajes
+                    maciças e vigas de transição sem interferência em garagens.
+                  </li>
+                  <li>
+                    <strong>Hidrossanitário × Vigas:</strong> Passagens tubulares previstas na concretagem com furos
+                    passantes reforçados conforme NBR 6118.
+                  </li>
+                  <li>
+                    <strong>Desempenho Térmico & Acústico NBR 15575:</strong> Esquadrias e vedações de acordo com a Zona
+                    Bioclimática 7 (Mato Grosso / Tangará da Serra).
+                  </li>
+                </ul>
+              </div>
 
-            {/* Filtros de Curva ABC e Fases */}
-            <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-              {/* Filtro Curva ABC */}
-              <select
-                className="kytto-select-custom"
-                value={filtroClasseAbc}
-                onChange={(e) => setFiltroClasseAbc(e.target.value as any)}
+              <div
+                style={{ background: "#f0fdf4", border: "1px solid #bbf7d0", borderRadius: "10px", padding: "16px" }}
               >
-                <option value="TODAS">Curva ABC: Todas as Classes</option>
-                <option value="A">Classe A (80% do Custo)</option>
-                <option value="B">Classe B (15% do Custo)</option>
-                <option value="C">Classe C (5% do Custo)</option>
-              </select>
-
-              {/* Filtro das 15 Fases Canônicas */}
-              <select
-                className="kytto-select-custom"
-                value={filtroEtapa}
-                onChange={(e) => setFiltroEtapa(e.target.value)}
-              >
-                <option value="TODAS">Todas as 15 Fases Construtivas</option>
-                <option value="PRELIMINARES">1. Serviços Preliminares & Canteiro</option>
-                <option value="MOVIMENTO_TERRA">2. Movimento de Terra & Locação</option>
-                <option value="FUNDACAO">3. Fundação & Sondagem</option>
-                <option value="ESTRUTURA">4. Estrutura de Concreto Armado</option>
-                <option value="ALVENARIA">5. Alvenaria, Vedações & Divisórias</option>
-                <option value="COBERTURA">6. Cobertura, Estrutura & Calhas</option>
-                <option value="HIDRAULICA">7. Instalações Hidrossanitárias & Gás</option>
-                <option value="ELETRICA">8. Instalações Elétricas & Telecom</option>
-                <option value="IMPERMEABILIZACAO">9. Impermeabilização Técnica</option>
-                <option value="REVESTIMENTO">10. Chapisco, Reboco & Revestimentos</option>
-                <option value="PISOS">11. Pisos, Porcelanatos & Rodapés</option>
-                <option value="LOUCAS_METAIS">12. Louças, Metais & Acessórios</option>
-                <option value="ESQUADRIAS">13. Esquadrias, Portas & Vidros</option>
-                <option value="PINTURA">14. Pintura, Texturas & Efeitos</option>
-                <option value="SERVICOS_COMPLEMENTARES">15. Limpeza de Obra & Complementares</option>
-              </select>
-
-              {/* Busca Textual */}
-              <div style={{ position: "relative", minWidth: 220 }}>
-                <Search size={14} style={{ position: "absolute", left: 10, top: 10, color: "#94A3B8" }} />
-                <input
-                  type="text"
-                  placeholder="Buscar insumo, marca ou SINAPI..."
-                  className="kytto-select-custom"
-                  style={{ paddingLeft: 30, width: "100%" }}
-                  value={termoBusca}
-                  onChange={(e) => setTermoBusca(e.target.value)}
-                />
+                <h3 style={{ fontSize: "0.90rem", fontWeight: 700, color: "#166534", margin: "0 0 8px 0" }}>
+                  Oportunidades de Engenharia de Valor Identificadas
+                </h3>
+                <ul
+                  style={{ margin: 0, paddingLeft: "20px", fontSize: "0.82rem", color: "#166534", lineHeight: "1.6" }}
+                >
+                  <li>
+                    <strong>Aço Cortado e Dobrado Industrial:</strong> Redução de 12% a 15% nas perdas de pontas de
+                    armadura comprando diretamente de usinas parceiras em Cuiabá/MT.
+                  </li>
+                  <li>
+                    <strong>Concreto Fck 35 MPa com Sílica Ativa:</strong> Desforma antecipada de lajes em 14 dias em
+                    vez de 28 dias, reduzindo custos de locação de escoramento.
+                  </li>
+                  <li>
+                    <strong>Racionalização das Prumadas Hidráulicas:</strong> Redução de 18% em conexões com shafts
+                    visitáveis centralizados.
+                  </li>
+                </ul>
               </div>
             </div>
+          )}
+
+          {/* ABA 3: Fornecedores & Preços Regionais */}
+          {abaResultado === "cotacao" && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
+              <p style={{ fontSize: "0.84rem", color: "#475569", margin: 0 }}>
+                Comparativo de fornecedores homologados para entrega no canteiro de obras em Tangará da Serra/MT:
+              </p>
+              <div className="kytto-tabela-wrapper">
+                <table className="kytto-tabela">
+                  <thead>
+                    <tr>
+                      <th>Fornecedor Homologado</th>
+                      <th>Localidade / Polo</th>
+                      <th>Insumos Principais</th>
+                      <th>Tipo de Frete</th>
+                      <th>Prazo Médio</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr>
+                      <td>
+                        <strong>Gerdau Aços Longos</strong>
+                      </td>
+                      <td>Cuiabá / MT</td>
+                      <td>Aço CA-50 Cortado e Dobrado, Telas Soldadas Q196</td>
+                      <td>CIF Canteiro</td>
+                      <td>4 dias úteis</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Polimix Concreto Tangará</strong>
+                      </td>
+                      <td>Tangará da Serra / MT</td>
+                      <td>Concreto Usinado Fck 30/35 MPa Bombeável</td>
+                      <td>CIF Usinado</td>
+                      <td>Programado (24h)</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Sinobras Siderúrgica</strong>
+                      </td>
+                      <td>Várzea Grande / MT</td>
+                      <td>Vergalhões e Fio Máquina CA-60</td>
+                      <td>CIF Canteiro</td>
+                      <td>5 dias úteis</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Tigre Tubos e Conexões</strong>
+                      </td>
+                      <td>Joinville / Hub Cuiabá</td>
+                      <td>Tubulações PVC Soldável, Esgoto Série R, PPR Água Quente</td>
+                      <td>CIF Distribuidor</td>
+                      <td>6 dias úteis</td>
+                    </tr>
+                    <tr>
+                      <td>
+                        <strong>Deca Louças e Metais</strong>
+                      </td>
+                      <td>São Paulo / CD Rondonópolis</td>
+                      <td>Bacias sanitárias, cubas, torneiras e monocomandos</td>
+                      <td>CIF Fracionado</td>
+                      <td>8 dias úteis</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* Rodapé de Ações */}
+          <div className="kytto-rodape-acoes">
+            <button type="button" className="kytto-btn-secundario" onClick={exportarCsv}>
+              <Download size={15} /> Exportar Planilha CSV
+            </button>
+            <button type="button" className="kytto-btn-cobre" onClick={dispararCotacao} disabled={cotandoMultiLocais}>
+              {cotandoMultiLocais ? (
+                <>
+                  <RefreshCw size={15} className="animate-spin" />
+                  Cotando em 34 canais…
+                </>
+              ) : (
+                <>
+                  <Store size={15} />
+                  Cotar no Mercado Regional MT
+                </>
+              )}
+            </button>
           </div>
-
-          {/* Lista de Itens Detalhados */}
-          <div className="kytto-itens-lista">
-            {itensFiltrados.map((item) => {
-              const estaAjustando = ajustandoItemId === item.id;
-              const ehServico = item.tipoItem === "SERVICO" || item.tipoItem === "EQUIPAMENTO";
-              const classeAbc = (item.classeCurvaAbc || (item as any).classeAbc || "B") as string;
-
-              return (
-                <div key={item.id} className="kytto-item-card">
-                  {/* Cabeçalho do Item */}
-                  <div className="kytto-item-header">
-                    <div>
-                      <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
-                        <span className="kytto-item-etapa">{item.etapaNome}</span>
-                        <span className={`kytto-tipo-item-badge ${ehServico ? "tipo-servico" : "tipo-material"}`}>
-                          {ehServico ? (
-                            <>
-                              <HardHat size={11} /> SERVIÇO / MÃO DE OBRA
-                            </>
-                          ) : (
-                            <>
-                              <Package size={11} /> MATERIAL
-                            </>
-                          )}
-                        </span>
-                        <span className={`kytto-badge-abc-${classeAbc.toLowerCase()}`}>
-                          CLASSE {classeAbc} (
-                          {(
-                            (item.totalGeralItemCentavos / ((projetoAtual as any).totalGeralCentavos || 1)) *
-                            100
-                          ).toFixed(1)}
-                          %)
-                        </span>
-                      </div>
-                      <h4 className="kytto-item-titulo">{item.descricao}</h4>
-                      <div className="kytto-item-codigos">
-                        <span>
-                          <strong>SINAPI-MT:</strong> {item.codigoSinapi}
-                        </span>
-                        {!ehServico && (
-                          <span>
-                            <strong>NCM:</strong> {item.ncm}
-                          </span>
-                        )}
-                        <span>
-                          <strong>Unidade:</strong> {item.unidade}
-                        </span>
-                        <span>
-                          <strong>Qtd Projeto:</strong> {item.quantidadeLiquidaProjeto} {item.unidade}{" "}
-                          {!ehServico && `(+${item.perdaTecnicaPercentual}% perda)`} ={" "}
-                          <strong>
-                            {item.quantidadeFinal} {item.unidade}
-                          </strong>
-                        </span>
-                      </div>
-                    </div>
-                    <div style={{ textAlign: "right" }}>
-                      <span
-                        style={{ fontSize: "0.75rem", color: "#64748B", textTransform: "uppercase", fontWeight: 700 }}
-                      >
-                        Total do Item
-                      </span>
-                      <div className="kytto-preco-destaque" style={{ color: "#0F2036" }}>
-                        {reais(item.totalGeralItemCentavos)}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Corpo do Item com Seletor de Marca/Modelo e Custos */}
-                  <div className="kytto-item-corpo">
-                    {/* Coluna 1: Ajuste de Marca, Modelo ou Equipe Especializada */}
-                    <div className="kytto-seletor-marca">
-                      <label>
-                        {ehServico ? "Equipe / Especialidade Alocada" : "Marca & Modelo Selecionados (Intercambiável)"}
-                        {estaAjustando && (
-                          <RefreshCw size={12} className="animate-spin" style={{ marginLeft: 6, display: "inline" }} />
-                        )}
-                      </label>
-                      <select
-                        className="kytto-select-custom"
-                        value={item.opcaoSelecionadaId}
-                        disabled={estaAjustando}
-                        onChange={(e) => trocarMarcaModelo(item.id, e.target.value)}
-                      >
-                        {item.opcoesDisponiveis.map((op) => {
-                          const difCentavos = op.precoUnitarioCentavos - item.precoUnitarioCentavos;
-                          let textoDif = " (Atual)";
-                          if (op.id !== item.opcaoSelecionadaId) {
-                            textoDif = difCentavos > 0 ? ` (+${reais(difCentavos)})` : ` (${reais(difCentavos)})`;
-                          }
-                          return (
-                            <option key={op.id} value={op.id}>
-                              [{op.padrao.toUpperCase()}] {op.marca} - {op.modelo} · {reais(op.precoUnitarioCentavos)}/
-                              {item.unidade}
-                              {textoDif}
-                            </option>
-                          );
-                        })}
-                      </select>
-                      <span style={{ fontSize: "0.78rem", color: "#475569", marginTop: 4, lineHeight: 1.3 }}>
-                        <strong>Especificação Técnica:</strong> {item.especificacaoProjeto}
-                      </span>
-                    </div>
-
-                    {/* Coluna 2: Custo Unitário do Material ou Mão de Obra */}
-                    <div className="kytto-info-preco">
-                      <span
-                        style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}
-                      >
-                        {ehServico ? "Custo Mão de Obra" : "Custo do Material"}
-                      </span>
-                      <span style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0F2036" }}>
-                        {reais(item.precoUnitarioCentavos)} / {item.unidade}
-                      </span>
-                      <span style={{ fontSize: "0.82rem", color: "#64748B" }}>
-                        Subtotal ({item.quantidadeFinal} {item.unidade}):{" "}
-                        <strong>{reais(item.subtotalMateriaisCentavos)}</strong>
-                      </span>
-                      <span style={{ fontSize: "0.78rem", color: "#166534", fontWeight: 600, marginTop: 2 }}>
-                        ✓ {item.fornecedorCotado} ({item.localidadeFornecedor})
-                      </span>
-                    </div>
-
-                    {/* Coluna 3: Logística e Fretes Regionais MT */}
-                    <div className="kytto-info-frete">
-                      <span
-                        style={{ fontSize: "0.75rem", fontWeight: 700, color: "#475569", textTransform: "uppercase" }}
-                      >
-                        {ehServico ? "Encargos & Mobilização" : `Frete & Logística MT (${item.tipoFrete})`}
-                      </span>
-                      <span style={{ fontSize: "0.88rem", fontWeight: 700, color: "#0F2036" }}>
-                        {reais(item.subtotalFreteCentavos)} ({reais(item.freteUnitarioCentavos)}/{item.unidade})
-                      </span>
-                      <span>
-                        <strong>Modal:</strong> {item.transportadoraOuModal}
-                      </span>
-                      <span>
-                        <strong>Prazo de Entrega:</strong> {item.prazoEntregaDias}{" "}
-                        {item.prazoEntregaDias === 1 ? "dia útil" : "dias úteis"}
-                      </span>
-                      {!ehServico && (
-                        <span style={{ fontSize: "0.75rem", color: "#64748B" }}>
-                          Peso:{" "}
-                          {item.pesoTotalKg >= 1000
-                            ? `${(item.pesoTotalKg / 1000).toFixed(1)} t`
-                            : `${item.pesoTotalKg} kg`}{" "}
-                          · Cubagem: {item.volumeTotalM3} m³
-                        </span>
-                      )}
-                    </div>
-                  </div>
-
-                  {/* Rodapé com Recomendação Técnica da KyttoIA */}
-                  <div className="kytto-item-footer">
-                    <div
-                      style={{ display: "flex", alignItems: "center", gap: 6, color: "#166534", fontSize: "0.8rem" }}
-                    >
-                      <Bot size={14} />
-                      <span>{item.analiseKyttoIa}</span>
-                    </div>
-                    <span style={{ fontSize: "0.75rem", color: "#64748B" }}>
-                      Garantia / Normativa:{" "}
-                      {item.opcoesDisponiveis.find((o) => o.id === item.opcaoSelecionadaId)?.garantiaMeses} meses ·{" "}
-                      {item.opcoesDisponiveis.find((o) => o.id === item.opcaoSelecionadaId)?.conformidadeAbnt}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
+        </section>
       )}
     </div>
   );
