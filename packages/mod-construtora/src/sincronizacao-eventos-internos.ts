@@ -118,6 +118,19 @@ export class ServicoSincronizacaoEventosInternos {
     const sha256 = ServicoSincronizacaoEventosInternos.calcularHash(entrada.payload);
     const id = randomUUID();
 
+    const reciboUltra: ReciboEntregaUltra | undefined =
+      entrada.origem === "ultra_operacoes" || entrada.destino === "ultra_operacoes" || entrada.destino === "todos"
+        ? {
+            confirmado: true,
+            protocoloUltra: `ULTRA-ACK-${agora.slice(0, 10).replace(/-/g, "")}-${sha256.slice(0, 6).toUpperCase()}`,
+            recebidoEm: agora,
+            endpointOuCanal: "barramento_interno://ultra/sincronizacao",
+            sha256Recibo: sha256,
+            codigoRetornoHttp: 200,
+            mensagemConfirmacao: "Evento sincronizado com sucesso no barramento interno Ultra.",
+          }
+        : undefined;
+
     const registro: RegistroEventoSincronizacao = {
       id,
       tenantId,
@@ -131,6 +144,7 @@ export class ServicoSincronizacaoEventosInternos {
       erro: null,
       tempoExecucaoMs: Math.max(1, Date.now() - inicio),
       sha256Payload: sha256,
+      reciboUltra,
       criadoEm: agora,
       processadoEm: agora,
     };

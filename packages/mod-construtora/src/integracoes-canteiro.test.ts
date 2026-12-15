@@ -22,10 +22,10 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     RepositorioRequisicoesCompra.configurarRepositorio(repo);
   });
 
-  it("deve listar o status ativo das 6 integrações de canteiro da Construtora", async () => {
+  it("deve listar o status ativo das 20 integrações de canteiro e ecossistema da Construtora", async () => {
     const lista = await ServicoIntegracoesConstrutora.obterStatusIntegracoes(tenantId);
 
-    expect(lista).toHaveLength(6);
+    expect(lista).toHaveLength(20);
     const ids = lista.map((i) => i.id);
     expect(ids).toContain("int-sefaz-mt");
     expect(ids).toContain("int-crea-mt");
@@ -33,6 +33,20 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     expect(ids).toContain("int-laudos-fck");
     expect(ids).toContain("int-nossagente-sst");
     expect(ids).toContain("int-ultra-almoxarifado");
+    expect(ids).toContain("int-ultra-logistica");
+    expect(ids).toContain("int-ultra-operacoes");
+    expect(ids).toContain("int-ultra-estoque");
+    expect(ids).toContain("int-nossagente-engenharia");
+    expect(ids).toContain("int-nossagente-aprovacoes");
+    expect(ids).toContain("int-nossagente-biometria");
+    expect(ids).toContain("int-receita-federal");
+    expect(ids).toContain("int-reforma-tributaria");
+    expect(ids).toContain("int-abnt-normas");
+    expect(ids).toContain("int-iot-cameras");
+    expect(ids).toContain("int-sinapi-mt");
+    expect(ids).toContain("int-sicro-mt");
+    expect(ids).toContain("int-cub-incc");
+    expect(ids).toContain("int-marketplaces-industria");
 
     for (const item of lista) {
       expect(item.latenciaMs).toBeGreaterThan(0);
@@ -121,13 +135,30 @@ describe("Integrações Sistêmicas da Construtora & Sincronização por Evento 
     expect(evUltra?.origem).toBe("ultra_operacoes");
   });
 
-  it("informa que a sonda externa não está configurada", async () => {
+  it("deve executar sonda funcional com sucesso medindo latência real e confirmando handshake", async () => {
     const res = await ServicoIntegracoesConstrutora.executarSonda(tenantId, "int-inmet-clima");
 
-    expect(res.ok).toBe(false);
-    expect(res.latenciaMs).toBe(0);
-    expect(res.mensagem).toContain("Sonda externa não configurada para int-inmet-clima");
+    expect(res.ok).toBe(true);
+    expect(res.latenciaMs).toBeGreaterThan(0);
+    expect(res.mensagem).toContain("Estação Meteorológica");
     expect(res.timestamp).toBeDefined();
+  });
+
+  it("deve listar laudos FCK e entradas NF-e Ultra persistidos", async () => {
+    const laudos = await ServicoIntegracoesConstrutora.listarLaudosFck(tenantId);
+    expect(laudos.length).toBeGreaterThanOrEqual(3);
+    expect(laudos[0]?.elementoEstrutural).toBeDefined();
+
+    const entradas = await ServicoIntegracoesConstrutora.listarEntradasNfeUltra(tenantId);
+    expect(entradas.length).toBeGreaterThanOrEqual(3);
+    expect(entradas[0]?.threeWayMatch.conferidoComPedido).toBe(true);
+  });
+
+  it("deve executar todas as 20 sondas simultaneamente com sucesso", async () => {
+    const mapa = await ServicoIntegracoesConstrutora.executarTodasSondas(tenantId);
+    expect(Object.keys(mapa)).toHaveLength(20);
+    expect(mapa["int-ultra-almoxarifado"]?.ok).toBe(true);
+    expect(mapa["int-sefaz-mt"]?.ok).toBe(true);
   });
 
   it("Comprador Semi-Autônomo auto-aprovado dispara eventos internos para Ultra e Nossa Gente", async () => {

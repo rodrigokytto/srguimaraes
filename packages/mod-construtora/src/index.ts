@@ -2116,6 +2116,10 @@ Gere um parecer executivo de alto nível profissional contendo:
       consultarClimaCanteiro: procedimentoComPermissao("construtora.ler")
         .input(z.object({ municipio: z.string().optional(), uf: z.string().optional() }).optional())
         .query(({ input }) => ServicoIntegracoesConstrutora.obterTelemetriaClimatica(input?.municipio, input?.uf)),
+      listarLaudosFck: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+        return ServicoIntegracoesConstrutora.listarLaudosFck(ctx.tenantId);
+      }),
       registrarLaudoFck: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -2139,6 +2143,10 @@ Gere um parecer executivo de alto nível profissional contendo:
           ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
           return ServicoIntegracoesConstrutora.registrarLaudoFck(ctx.tenantId, input);
         }),
+      listarEntradasNfeUltra: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+        return ServicoIntegracoesConstrutora.listarEntradasNfeUltra(ctx.tenantId);
+      }),
       registrarEntradaNfeUltra: procedimentoComPermissao("construtora.orcar")
         .input(
           z.object({
@@ -2174,6 +2182,10 @@ Gere um parecer executivo de alto nível profissional contendo:
           ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
           return ServicoIntegracoesConstrutora.executarSonda(ctx.tenantId, input.integracaoId);
         }),
+      executarTodasSondasIntegracao: procedimentoComPermissao("construtora.orcar").mutation(async ({ ctx }) => {
+        ServicoIntegracoesConstrutora.configurar(config.repositorio, ctx.eventos);
+        return ServicoIntegracoesConstrutora.executarTodasSondas(ctx.tenantId);
+      }),
       listarModelosLlm: procedimentoComPermissao("construtora.ler").query(() =>
         OrquestradorLlmMultimodal.listarModelos(),
       ),
