@@ -3494,6 +3494,7 @@ export * from "./almoxarifado-obra.ts";
 export * from "./app-campo-inspecoes.ts";
 export * from "./atendimento-lancamentos-ia.ts";
 export * from "./auditoria-juridica-minutas.ts";
+export * from "./automacoes-obra.ts";
 export * from "./bim-ifc-integrador.ts";
 export * from "./carimbo-tempo-rfc3161.ts";
 export * from "./comercial-vendas-planta.ts";

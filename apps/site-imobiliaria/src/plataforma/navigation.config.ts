@@ -892,6 +892,13 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/sincronizacao-ultra", "/plataforma/construtora/sincronizacao-ultra"],
   },
   {
+    label: "Automações Agendadas",
+    icon: Zap,
+    path: "/construtora/rotinas-automaticas",
+    permissao: "construtora.ler",
+    outrosCaminhos: ["/plataforma/construtora/rotinas-automaticas"],
+  },
+  {
     label: "Cronograma & SINAPI-MT",
     icon: Calculator,
     path: "/obras-sinapi-cronograma",
@@ -942,7 +949,7 @@ export const NAV_SECTIONS: NavSection[] = [
     outrosCaminhos: ["/catalogo-brasil", "/plataforma/construtora/catalogo-brasil"],
   },
   {
-    label: "Cadastro de Materiais (IA & Lote)",
+    label: "Cadastro de Materiais (KyttoIA & Lote)",
     icon: PlusCircle,
     path: "/construtora/cadastro-materiais",
     permissao: "construtora.ler",
@@ -1373,7 +1380,11 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
       "Vídeo 3D SketchUp & Índices",
     ],
   },
-  { label: "KyttoIA de engenharia", icon: Brain, sections: ["Hub KyttoIA & Copiloto Engenharia"] },
+  {
+    label: "KyttoIA de engenharia",
+    icon: Brain,
+    sections: ["Hub KyttoIA & Copiloto Engenharia", "Automações Agendadas"],
+  },
   {
     label: "Mercado e suprimentos",
     icon: Truck,

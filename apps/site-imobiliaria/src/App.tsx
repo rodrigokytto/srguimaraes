@@ -122,6 +122,7 @@ import ConstrutoraGrupo from "./plataforma/ConstrutoraGrupo";
 import InteligenciaConstrutora from "./plataforma/InteligenciaConstrutora";
 import KyttoIaImportarProjetoDetalhamento from "./plataforma/KyttoIaImportarProjetoDetalhamento";
 import ListaMateriaisObraPainel from "./plataforma/ListaMateriaisObraPainel";
+import PainelAutomacoesConstrutora from "./plataforma/PainelAutomacoesConstrutora";
 import PainelCadastroMateriaisGuimaraes from "./plataforma/PainelCadastroMateriaisGuimaraes";
 import PainelCalculadoraBdiTcu from "./plataforma/PainelCalculadoraBdiTcu";
 import PainelCotacaoMultiLocais from "./plataforma/PainelCotacaoMultiLocais";
@@ -130,6 +131,7 @@ import PainelEngenhariaPredialGuimaraes from "./plataforma/PainelEngenhariaPredi
 import PainelIaEngenhariaGuimaraes from "./plataforma/PainelIaEngenhariaGuimaraes";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
 import SuprimentosConstrutora from "./plataforma/SuprimentosConstrutora";
+
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
 const CentralAprovacoes = lazy(() => import("./plataforma/CentralAprovacoes"));
 const OticaGrupo = lazy(() => import("./plataforma/OticaGrupo"));
@@ -383,6 +385,14 @@ export function App() {
         element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />}
       />
       <Route path="/materiais" element={<Navigate to="/plataforma/construtora/cadastro-materiais" replace />} />
+      <Route
+        path="/construtora/automacoes"
+        element={<Navigate to="/plataforma/construtora/rotinas-automaticas" replace />}
+      />
+      <Route
+        path="/automacoes-construtora"
+        element={<Navigate to="/plataforma/construtora/rotinas-automaticas" replace />}
+      />
       <Route
         path="/construtora/predios-engenharia"
         element={<Navigate to="/plataforma/construtora/predios-engenharia" replace />}
@@ -768,6 +778,7 @@ export function App() {
         <Route path="construtora/comprador-semi-autonomo" element={<CompradorSemiAutonomoPainel />} />
         <Route path="construtora/sincronizacao-ultra" element={<PainelIntegracoesCanteiroConstrutora />} />
         <Route path="construtora/rdo" element={<PainelDiarioObrasGuimaraes />} />
+        <Route path="construtora/rotinas-automaticas" element={<PainelAutomacoesConstrutora />} />
         <Route path="construtora/calculadora-bdi-tcu" element={<PainelCalculadoraBdiTcu />} />
         <Route path="construtora/cadastro-materiais" element={<PainelCadastroMateriaisGuimaraes />} />
         <Route path="construtora/predios-engenharia" element={<PainelEngenhariaPredialGuimaraes />} />
