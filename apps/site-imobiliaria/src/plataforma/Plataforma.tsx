@@ -51,6 +51,7 @@ import {
   type ModuloMontado,
   moduloAtivo,
   montarMenu,
+  ROTULOS_GUIMARAES,
   registrarRecente,
   secaoDaRota,
   telaInicial,
@@ -165,9 +166,14 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   const rotulosVisiveis = new Set(
     menuMontado.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes.map((s) => s.label))),
   );
+  const rotuloAtual = secaoDaRotaAtual
+    ? ehGuimaraes
+      ? (ROTULOS_GUIMARAES[secaoDaRotaAtual.label] ?? secaoDaRotaAtual.label)
+      : secaoDaRotaAtual.label
+    : null;
   const secaoAtual =
-    secaoDaRotaAtual && (rotulosVisiveis.size === 0 || rotulosVisiveis.has(secaoDaRotaAtual.label))
-      ? secaoDaRotaAtual
+    secaoDaRotaAtual && rotuloAtual && (rotulosVisiveis.size === 0 || rotulosVisiveis.has(rotuloAtual))
+      ? { ...secaoDaRotaAtual, label: rotuloAtual }
       : secaoDaRota(local.pathname);
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
   const ultimoDominioRef = useRef<string | undefined>(undefined);
