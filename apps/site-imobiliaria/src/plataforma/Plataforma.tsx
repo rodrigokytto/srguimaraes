@@ -71,7 +71,8 @@ function lerMenu(): boolean {
   } catch {
     /* sem armazenamento */
   }
-  return false;
+  // Padrão: menu lateral recolhido (ícone + rótulo em tooltip), para não espremer o conteúdo.
+  return true;
 }
 
 export function Plataforma() {
@@ -166,19 +167,25 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
   );
   // Breadcrumb só aponta telas que existem no menu da empresa: na Guimarães, uma URL herdada da linha Resolve
   // (ex.: /erp?area=resolve_servicos) mostra a seção visível do caminho, não o rótulo antigo.
-  const secaoDaRotaAtual = secaoDaRota(local.pathname + local.search);
-  const rotulosVisiveis = new Set(
-    menuMontado.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes.map((s) => s.label))),
+  const secaoDaRotaAtual = useMemo(() => secaoDaRota(local.pathname + local.search), [local.pathname, local.search]);
+  const rotulosVisiveis = useMemo(
+    () => new Set(menuMontado.modulos.flatMap((m) => m.dominios.flatMap((d) => d.secoes.map((s) => s.label)))),
+    [menuMontado],
   );
   const rotuloAtual = secaoDaRotaAtual
     ? ehGuimaraes
       ? (ROTULOS_GUIMARAES[secaoDaRotaAtual.label] ?? secaoDaRotaAtual.label)
       : secaoDaRotaAtual.label
     : null;
-  const secaoAtual =
-    secaoDaRotaAtual && rotuloAtual && (rotulosVisiveis.size === 0 || rotulosVisiveis.has(rotuloAtual))
-      ? { ...secaoDaRotaAtual, label: rotuloAtual }
-      : secaoDaRota(local.pathname);
+  // Memoizado: um objeto novo a cada render fazia o efeito de "Recentes" rodar sem parar (loop infinito
+  // que travava a navegação entre telas da Construtora).
+  const secaoAtual = useMemo(
+    () =>
+      secaoDaRotaAtual && rotuloAtual && (rotulosVisiveis.size === 0 || rotulosVisiveis.has(rotuloAtual))
+        ? { ...secaoDaRotaAtual, label: rotuloAtual }
+        : secaoDaRota(local.pathname),
+    [local.pathname, rotuloAtual, secaoDaRotaAtual, rotulosVisiveis],
+  );
   const dominioAtual = secaoAtual ? dominioDaSecao(secaoAtual.label) : undefined;
   const ultimoDominioRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -220,14 +227,16 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     }
   }, [ambiente, ativo, guardado]);
 
+  const rotuloRecente = secaoAtual && !INICIO_SECTIONS.includes(secaoAtual.label) ? secaoAtual.label : null;
   useEffect(() => {
-    if (!secaoAtual || INICIO_SECTIONS.includes(secaoAtual.label)) return;
+    if (!rotuloRecente) return;
     setRecentes((lista) => {
-      const nova = registrarRecente(lista, secaoAtual.label);
+      if (lista[0] === rotuloRecente) return lista;
+      const nova = registrarRecente(lista, rotuloRecente);
       gravarGuardado(CHAVE_RECENTES, nova);
       return nova;
     });
-  }, [secaoAtual]);
+  }, [rotuloRecente]);
 
   useEffect(() => {
     if (MODO_ESTATICO) return;
@@ -422,14 +431,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
         ref={menu}
         aria-hidden={celular && !abertoCelular ? true : undefined}
         aria-label="Menu da plataforma"
-        onMouseEnter={() => {
-          if (!celular) setHoverMenu(true);
-        }}
-        onMouseLeave={() => {
-          if (!celular) {
-            setHoverMenu(false);
-          }
-        }}
+        // Menu sempre fechado: só abre pelo botão "Expandir menu" (sem expansão automática no hover).
         onClick={(e) => {
           const el = e.target as HTMLElement;
           if (el.closest("a") && !el.closest(".plat-modulo")) {

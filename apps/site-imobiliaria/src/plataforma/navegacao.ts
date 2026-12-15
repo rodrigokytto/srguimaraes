@@ -339,6 +339,8 @@ export function entradaSemHoje(menu: MenuMontado, guardado: string | null): stri
 
 /** Lista curta de labels, sem repetição, mais recente primeiro. */
 export function registrarRecente(lista: string[], label: string, limite = 5): string[] {
+  // Mesma referência quando nada muda: evita re-render/efeito em loop no menu (travava a navegação).
+  if (lista[0] === label) return lista;
   return [label, ...lista.filter((l) => l !== label)].slice(0, limite);
 }
 

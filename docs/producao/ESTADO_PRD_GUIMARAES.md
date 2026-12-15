@@ -125,3 +125,11 @@ Data: 14/12/2026
 - Rotas: `GET /api/construtora/clima/obras?servico=`, `GET /api/construtora/clima?cidade=&uf=&servico=`, `GET /api/construtora/clima/servicos` (401/403/400; 404 fora de Guimarães).
 - UI: aba "Clima das obras" no painel Automações Agendadas, com 7 dias por obra, risco, chuva da semana, vento e janela para o serviço escolhido.
 - Testes: clima-obra 18, rotas 9, seção SSR 3; automações 41 (contagem atualizada para 20 rotinas); build Vite OK.
+
+## 15/12/2026 16:55 (Brasília) — Correção: navegação travada na Construtora + menu recolhido + tela predial minimalista
+
+- Causa raiz: `Plataforma.tsx` criava `secaoAtual` (novo objeto a cada render) e o efeito "Recentes" chamava `setRecentes` com um array novo sempre → loop infinito de efeitos ("Maximum update depth exceeded") em todas as telas da Construtora; a transição do router nunca commitava (URL mudava, tela não).
+- Correções: `secaoAtual`, `secaoDaRotaAtual` e `rotulosVisiveis` memoizados; efeito de recentes depende do rótulo (string) e não grava quando nada muda; `registrarRecente` devolve a mesma referência quando o rótulo já é o primeiro (com teste); painéis validam a resposta do servidor antes de renderizar.
+- Menu lateral: recolhido por padrão e sem expansão no hover (só abre pelo botão "Expandir menu").
+- `predios-engenharia`: cabeçalho compacto (sem hero escuro), KPIs pequenos, abas em pílulas e lista de projetos-padrão recolhível.
+- Validado localmente com Playwright: 5 navegações consecutivas saindo de predios-engenharia sem erros e sem loop.

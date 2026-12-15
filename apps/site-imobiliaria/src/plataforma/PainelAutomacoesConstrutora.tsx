@@ -175,10 +175,13 @@ export function PainelAutomacoesConstrutora() {
         pedir<{ execucoes: Execucao[] }>(`/historico?limite=80${rotinaFiltro ? `&rotinaId=${rotinaFiltro}` : ""}`),
         pedir<{ boletins: Record<string, unknown>[] }>("/boletins?limite=12"),
       ]);
+      if (!s || !Array.isArray(s.rotinas) || !s.resumo) {
+        throw new Error("Resposta incompleta do servidor. Entre novamente e tente outra vez.");
+      }
       setStatus(s);
-      setPendencias(p.pendencias);
-      setHistorico(h.execucoes);
-      setBoletins(b.boletins);
+      setPendencias(p?.pendencias ?? []);
+      setHistorico(h?.execucoes ?? []);
+      setBoletins(b?.boletins ?? []);
     } catch (e) {
       setErro(mensagemErro(e));
     } finally {

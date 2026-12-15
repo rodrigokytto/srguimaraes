@@ -30,6 +30,28 @@ import {
   type TipologiaPredial,
 } from "./componentes-prediais/tipos-prediais";
 
+function KpiCompacto({ rotulo, valor, detalhe }: { rotulo: string; valor: string; detalhe: string }) {
+  return (
+    <div
+      style={{
+        border: "1px solid #e2e8f0",
+        borderRadius: "10px",
+        padding: "6px 12px",
+        minWidth: "120px",
+        background: "#fafafa",
+      }}
+    >
+      <span
+        style={{ display: "block", fontSize: "10.5px", color: "#64748b", fontWeight: 700, textTransform: "uppercase" }}
+      >
+        {rotulo}
+      </span>
+      <strong style={{ display: "block", fontSize: "14px", color: "#0B192C", fontWeight: 800 }}>{valor}</strong>
+      <span style={{ fontSize: "11px", color: "#94a3b8" }}>{detalhe}</span>
+    </div>
+  );
+}
+
 export default function PainelEngenhariaPredialGuimaraes() {
   const site = useSite();
   const _ehGuimaraes = ehGuimaraesConstrutora(site);
@@ -372,7 +394,7 @@ export default function PainelEngenhariaPredialGuimaraes() {
       style={{
         maxWidth: "1440px",
         margin: "0 auto",
-        padding: "16px 20px 80px 20px",
+        padding: "8px 16px 80px 16px",
         fontFamily: "system-ui, -apple-system, sans-serif",
         color: "#0f172a",
       }}
@@ -380,91 +402,61 @@ export default function PainelEngenhariaPredialGuimaraes() {
       {/* 1. BARRA SUPERIOR DE NAVEGAÇÃO 360 */}
       <BarraNavegacaoRapidaModulos360 tituloModulo="Engenharia de Edifícios Verticais, Torres & NBR 12721" />
 
-      {/* 2. HERO HEADER EXECUTIVO GUIMARÃES CONSTRUTORA */}
-      <div
+      {/* 2. CABEÇALHO COMPACTO (minimalista) */}
+      <header
         style={{
-          background: "linear-gradient(135deg, #090e17 0%, #0f172a 50%, #1e293b 100%)",
-          borderRadius: "16px",
-          padding: "26px 30px",
-          color: "#ffffff",
-          marginBottom: "20px",
-          boxShadow: "0 10px 30px rgba(0, 0, 0, 0.2)",
-          border: "1px solid rgba(224, 83, 26, 0.25)",
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          padding: "4px 0 14px",
+          marginBottom: "8px",
+          borderBottom: "1px solid #e2e8f0",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            flexWrap: "wrap",
-            gap: "18px",
-          }}
-        >
-          <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "8px" }}>
-              <span
-                style={{
-                  background: "#E0531A",
-                  color: "#ffffff",
-                  fontSize: "10.5px",
-                  fontWeight: 800,
-                  padding: "3px 9px",
-                  borderRadius: "5px",
-                  letterSpacing: "0.06em",
-                  textTransform: "uppercase",
-                }}
-              >
-                Guimarães Construtora · Módulo Predial
-              </span>
-              <span style={{ fontSize: "12px", color: "#94a3b8" }}>
-                ABNT NBR 12721 · NBR 6118 · CUB-MT Sinduscon · Tangará da Serra
-              </span>
-            </div>
+        <div style={{ minWidth: "260px" }}>
+          <h1 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0B192C", letterSpacing: "-0.01em" }}>
+            Engenharia de Torres
+          </h1>
+          <span style={{ fontSize: "12.5px", color: "#64748b" }}>
+            NBR 12721 · NBR 6118 · CUB-MT Sinduscon · Tangará da Serra
+          </span>
+        </div>
 
-            <h1
-              style={{
-                margin: "0 0 6px 0",
-                fontSize: "24px",
-                fontWeight: 900,
-                color: "#ffffff",
-                letterSpacing: "-0.01em",
-              }}
-            >
-              Engenharia de Torres & Edifícios Verticais
-            </h1>
-
-            <p style={{ margin: 0, fontSize: "13px", color: "#cbd5e1", maxWidth: "820px", lineHeight: 1.5 }}>
-              Suíte integrada para modelagem paramétrica, planejamento rítmico Lean (Linha de Balanço), cálculo de
-              tráfego de elevadores, raio-x estrutural BIM 4D, geotecnia NBR 6122 e orçamentação executiva CUB-MT.
-            </p>
-          </div>
-
-          {/* SELETOR DE OBRA ATIVA NO BANCO DE DADOS */}
-          <div
-            style={{
-              background: "rgba(255, 255, 255, 0.05)",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
-              borderRadius: "10px",
-              padding: "10px 14px",
-              backdropFilter: "blur(6px)",
-            }}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", alignItems: "center" }}>
+          <KpiCompacto
+            rotulo="Custo"
+            valor={fmtMoedaInt(custos.custoTotalObra)}
+            detalhe={`${fmtMoeda(custos.custoM2Construido)}/m²`}
+          />
+          <KpiCompacto
+            rotulo="VGV"
+            valor={fmtMoedaInt(custos.vgvProjetado)}
+            detalhe={`margem ${custos.margemBrutaPercentual.toFixed(1)}%`}
+          />
+          <KpiCompacto
+            rotulo="Área"
+            valor={`${fmtNumero(areas.areaConstruidaTotal)} m²`}
+            detalhe={`${linhaBalanco.totalLajes} lajes · ${diasPorLaje}d/laje`}
+          />
+          <label
+            style={{ display: "flex", flexDirection: "column", fontSize: "11px", color: "#64748b", fontWeight: 600 }}
           >
-            <span style={{ fontSize: "10.5px", color: "#94a3b8", display: "block", marginBottom: "4px" }}>
-              Empreendimento Ativo:
-            </span>
+            Empreendimento
             <select
               value={tipologiaId}
               onChange={(e) => mudarTipologia(e.target.value)}
               style={{
-                background: "#0f172a",
-                color: "#ffffff",
-                border: "1px solid #E0531A",
-                borderRadius: "6px",
-                padding: "6px 10px",
+                marginTop: "2px",
+                border: "1px solid #cbd5e1",
+                borderRadius: "8px",
+                padding: "6px 8px",
                 fontSize: "12.5px",
-                fontWeight: 700,
-                cursor: "pointer",
+                background: "#fff",
+                color: "#0B192C",
+                fontWeight: 600,
+                maxWidth: "260px",
               }}
             >
               {TIPOLOGIAS_PREDIAIS.map((t) => (
@@ -473,69 +465,9 @@ export default function PainelEngenhariaPredialGuimaraes() {
                 </option>
               ))}
             </select>
-          </div>
+          </label>
         </div>
-
-        {/* 3. FAIXA DE KPIS EXECUTIVOS REAIS (SEM VALORES BILIONÁRIOS) */}
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: "12px",
-            marginTop: "22px",
-            paddingTop: "20px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
-          }}
-        >
-          <div>
-            <span style={{ fontSize: "11px", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>
-              Custo Estimado da Obra
-            </span>
-            <div style={{ fontSize: "20px", fontWeight: 900, color: "#fb923c", marginTop: "2px" }}>
-              {fmtMoedaInt(custos.custoTotalObra)}
-            </div>
-            <span style={{ fontSize: "11.5px", color: "#fdba74" }}>
-              {fmtMoeda(custos.custoM2Construido)} / m² const.
-            </span>
-          </div>
-
-          <div>
-            <span style={{ fontSize: "11px", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>
-              VGV Projetado da Torre
-            </span>
-            <div style={{ fontSize: "20px", fontWeight: 900, color: "#4ade80", marginTop: "2px" }}>
-              {fmtMoedaInt(custos.vgvProjetado)}
-            </div>
-            <span style={{ fontSize: "11.5px", color: "#86efac" }}>
-              Margem: {fmtMoedaInt(custos.margemBrutaEstimada)} ({custos.margemBrutaPercentual.toFixed(1)}%)
-            </span>
-          </div>
-
-          <div>
-            <span style={{ fontSize: "11px", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>
-              Área Total NBR 12721
-            </span>
-            <div style={{ fontSize: "20px", fontWeight: 900, color: "#60a5fa", marginTop: "2px" }}>
-              {fmtNumero(areas.areaConstruidaTotal)} m²
-            </div>
-            <span style={{ fontSize: "11.5px", color: "#93c5fd" }}>
-              {fmtNumero(areas.areaEquivalenteNbr12721)} m² equiv. (Coef. {areas.coeficienteEquivalencia})
-            </span>
-          </div>
-
-          <div>
-            <span style={{ fontSize: "11px", color: "#94a3b8", textTransform: "uppercase", fontWeight: 700 }}>
-              Ritmo Lean & Estrutura
-            </span>
-            <div style={{ fontSize: "20px", fontWeight: 900, color: "#ffffff", marginTop: "2px" }}>
-              {linhaBalanco.totalLajes} Lajes · {diasPorLaje}d/laje
-            </div>
-            <span style={{ fontSize: "11.5px", color: "#cbd5e1" }}>
-              Prazo: {linhaBalanco.mesesEstimados} meses · FCK {tipologia.fckPadrao} MPa
-            </span>
-          </div>
-        </div>
-      </div>
+      </header>
 
       {/* 4. BARRA DE ABAS MINIMALISTA & RESPONSIVA */}
       <div
@@ -558,18 +490,17 @@ export default function PainelEngenhariaPredialGuimaraes() {
               style={{
                 display: "inline-flex",
                 alignItems: "center",
-                gap: "8px",
-                padding: "8px 14px",
-                borderRadius: "8px",
-                border: ativo ? "1px solid #E0531A" : "1px solid #e2e8f0",
-                background: ativo ? "#0f172a" : "#ffffff",
+                gap: "6px",
+                padding: "6px 12px",
+                borderRadius: "999px",
+                border: ativo ? "1px solid #0B192C" : "1px solid #e2e8f0",
+                background: ativo ? "#0B192C" : "#ffffff",
                 color: ativo ? "#ffffff" : "#475569",
-                fontSize: "12.5px",
-                fontWeight: ativo ? 800 : 600,
+                fontSize: "12px",
+                fontWeight: ativo ? 700 : 500,
                 whiteSpace: "nowrap",
                 cursor: "pointer",
-                boxShadow: ativo ? "0 2px 6px rgba(0,0,0,0.1)" : "none",
-                transition: "all 0.12s ease",
+                transition: "background 0.12s ease, color 0.12s ease",
               }}
             >
               <span style={{ color: ativo ? "#E0531A" : "#64748b" }}>{aba.icone}</span>

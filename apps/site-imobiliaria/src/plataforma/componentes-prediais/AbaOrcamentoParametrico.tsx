@@ -119,142 +119,142 @@ export function AbaOrcamentoParametrico({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "24px" }}>
       {/* 1. SELETOR DE TIPOLOGIAS PREDIAIS NBR 12721 */}
-      <div>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
-          <div>
-            <h3 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a", textTransform: "uppercase" }}>
-              Projetos-Padrão Prediais & Obras Reais de Tangará da Serra
-            </h3>
-            <span style={{ fontSize: "12px", color: "#64748b" }}>
-              Selecione o projeto ativo para carregar parâmetros de engenharia e CUB Sinduscon-MT
+      <details className="engpred-projetos" open={false}>
+        <summary style={{ cursor: "pointer", fontSize: "13px", fontWeight: 700, color: "#334155", padding: "6px 0" }}>
+          Projetos-padrão & obras reais · {tipologia.codigo} · CUB-MT R${" "}
+          {tipologia.cubBaseM2.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/m²{" "}
+          <span style={{ fontWeight: 500, color: "#64748b" }}>(mostrar/ocultar)</span>
+        </summary>
+        <div style={{ paddingTop: "10px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "12px" }}>
+            <div />
+            <span
+              style={{
+                fontSize: "11px",
+                background: "#f1f5f9",
+                color: "#334155",
+                padding: "4px 10px",
+                borderRadius: "6px",
+                fontWeight: 700,
+              }}
+            >
+              CUB Sinduscon-MT: R$ {tipologia.cubBaseM2.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/m²
             </span>
           </div>
-          <span
+
+          <div
             style={{
-              fontSize: "11px",
-              background: "#f1f5f9",
-              color: "#334155",
-              padding: "4px 10px",
-              borderRadius: "6px",
-              fontWeight: 700,
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+              gap: "12px",
             }}
           >
-            CUB Sinduscon-MT: R$ {tipologia.cubBaseM2.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}/m²
-          </span>
-        </div>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: "12px",
-          }}
-        >
-          {TIPOLOGIAS_PREDIAIS.map((t) => {
-            const ativo = t.id === tipologia.id;
-            const ehReal = t.obraVinculadaId !== undefined;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={() => onMudarTipologia(t.id)}
-                style={{
-                  background: ativo ? "#fff7ed" : "#ffffff",
-                  border: ativo ? "2px solid #E0531A" : "1px solid #e2e8f0",
-                  borderRadius: "10px",
-                  padding: "14px",
-                  textAlign: "left",
-                  cursor: "pointer",
-                  boxShadow: ativo ? "0 4px 14px rgba(224, 83, 26, 0.12)" : "0 1px 3px rgba(0,0,0,0.02)",
-                  transition: "all 0.15s ease",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
-                }}
-              >
-                <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
-                      <span
-                        style={{
-                          background: ativo ? "#E0531A" : "#0f172a",
-                          color: "#ffffff",
-                          fontSize: "10px",
-                          fontWeight: 800,
-                          padding: "2px 7px",
-                          borderRadius: "4px",
-                        }}
-                      >
-                        {t.codigo}
-                      </span>
-                      {ehReal && (
+            {TIPOLOGIAS_PREDIAIS.map((t) => {
+              const ativo = t.id === tipologia.id;
+              const ehReal = t.obraVinculadaId !== undefined;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => onMudarTipologia(t.id)}
+                  style={{
+                    background: ativo ? "#fff7ed" : "#ffffff",
+                    border: ativo ? "2px solid #E0531A" : "1px solid #e2e8f0",
+                    borderRadius: "10px",
+                    padding: "14px",
+                    textAlign: "left",
+                    cursor: "pointer",
+                    boxShadow: ativo ? "0 4px 14px rgba(224, 83, 26, 0.12)" : "0 1px 3px rgba(0,0,0,0.02)",
+                    transition: "all 0.15s ease",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  <div>
+                    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                      <div style={{ display: "flex", gap: "6px", alignItems: "center" }}>
                         <span
                           style={{
-                            background: "#dcfce7",
-                            color: "#15803d",
+                            background: ativo ? "#E0531A" : "#0f172a",
+                            color: "#ffffff",
                             fontSize: "10px",
-                            fontWeight: 700,
-                            padding: "2px 6px",
+                            fontWeight: 800,
+                            padding: "2px 7px",
                             borderRadius: "4px",
                           }}
                         >
-                          Obra Real MT
+                          {t.codigo}
                         </span>
-                      )}
+                        {ehReal && (
+                          <span
+                            style={{
+                              background: "#dcfce7",
+                              color: "#15803d",
+                              fontSize: "10px",
+                              fontWeight: 700,
+                              padding: "2px 6px",
+                              borderRadius: "4px",
+                            }}
+                          >
+                            Obra Real MT
+                          </span>
+                        )}
+                      </div>
+                      <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669" }}>
+                        R$ {t.cubBaseM2.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}/m²
+                      </span>
                     </div>
-                    <span style={{ fontSize: "11px", fontWeight: 700, color: "#059669" }}>
-                      R$ {t.cubBaseM2.toLocaleString("pt-BR", { minimumFractionDigits: 0 })}/m²
-                    </span>
+
+                    <h4 style={{ margin: "10px 0 2px 0", fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
+                      {t.nome}
+                    </h4>
+                    <span style={{ fontSize: "11px", color: "#E0531A", fontWeight: 600 }}>{t.subtitulo}</span>
+                    <p
+                      style={{
+                        margin: "8px 0 0 0",
+                        fontSize: "11.5px",
+                        color: "#64748b",
+                        lineHeight: 1.4,
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {t.descricao}
+                    </p>
                   </div>
 
-                  <h4 style={{ margin: "10px 0 2px 0", fontSize: "13px", fontWeight: 800, color: "#0f172a" }}>
-                    {t.nome}
-                  </h4>
-                  <span style={{ fontSize: "11px", color: "#E0531A", fontWeight: 600 }}>{t.subtitulo}</span>
-                  <p
+                  <div
                     style={{
-                      margin: "8px 0 0 0",
-                      fontSize: "11.5px",
-                      color: "#64748b",
-                      lineHeight: 1.4,
-                      display: "-webkit-box",
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: "vertical",
-                      overflow: "hidden",
+                      display: "flex",
+                      gap: "10px",
+                      marginTop: "10px",
+                      paddingTop: "8px",
+                      borderTop: "1px solid #f1f5f9",
+                      fontSize: "11px",
+                      color: "#475569",
                     }}
                   >
-                    {t.descricao}
-                  </p>
-                </div>
-
-                <div
-                  style={{
-                    display: "flex",
-                    gap: "10px",
-                    marginTop: "10px",
-                    paddingTop: "8px",
-                    borderTop: "1px solid #f1f5f9",
-                    fontSize: "11px",
-                    color: "#475569",
-                  }}
-                >
-                  <span>
-                    <strong>{t.pavimentosPadrao}</strong> pav.
-                  </span>
-                  <span>·</span>
-                  <span>
-                    <strong>{t.subsolosPadrao}</strong> sub.
-                  </span>
-                  <span>·</span>
-                  <span>
-                    <strong>{t.areaPavimentoPadrao}</strong> m²/andar
-                  </span>
-                </div>
-              </button>
-            );
-          })}
+                    <span>
+                      <strong>{t.pavimentosPadrao}</strong> pav.
+                    </span>
+                    <span>·</span>
+                    <span>
+                      <strong>{t.subsolosPadrao}</strong> sub.
+                    </span>
+                    <span>·</span>
+                    <span>
+                      <strong>{t.areaPavimentoPadrao}</strong> m²/andar
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      </details>
 
       {/* 2. GRID DE CONTROLE E RESULTADOS */}
       <div

@@ -86,7 +86,10 @@ async function carregar(servico: string): Promise<{ clima: RespostaClima; servic
     fetchPainel<RespostaClima>(`/api/construtora/clima/obras${q}`),
     fetchPainel<{ servicos: ServicoClima[] }>("/api/construtora/clima/servicos"),
   ]);
-  return { clima, servicos: cat.servicos ?? [] };
+  if (!clima || clima.ok === false || !Array.isArray(clima.obras)) {
+    throw new Error(clima?.erro || "Resposta incompleta do servidor de clima.");
+  }
+  return { clima, servicos: cat?.servicos ?? [] };
 }
 
 export function SecaoClimaObrasConstrutora() {

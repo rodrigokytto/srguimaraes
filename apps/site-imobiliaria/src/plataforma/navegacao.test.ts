@@ -361,3 +361,14 @@ describe("busca de telas", () => {
     expect(buscarTelas(montarMenu(acesso("otica.ler")), "crédito")).toEqual([]);
   });
 });
+
+describe("registrarRecente (menu sem loop)", () => {
+  it("mantém a mesma referência quando o rótulo já é o primeiro", async () => {
+    const { registrarRecente } = await import("./navegacao");
+    const lista = ["Obras", "RDO"];
+    expect(registrarRecente(lista, "Obras")).toBe(lista);
+    const nova = registrarRecente(lista, "Suprimentos");
+    expect(nova).toEqual(["Suprimentos", "Obras", "RDO"]);
+    expect(nova).not.toBe(lista);
+  });
+});
