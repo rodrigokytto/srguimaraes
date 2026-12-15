@@ -1,4 +1,18 @@
-import { Check, DollarSign, FileText, Package, RefreshCw, ShieldCheck, Sparkles, X } from "lucide-react";
+import {
+  Building2,
+  Check,
+  Copy,
+  DollarSign,
+  FileText,
+  Package,
+  Plus,
+  RefreshCw,
+  Scale,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  X,
+} from "lucide-react";
 import type React from "react";
 import { useEffect, useState } from "react";
 import type { ItemCatalogoMt } from "./CatalogoMateriaisMt";
@@ -7,6 +21,7 @@ export interface ModalCadastroMaterialProps {
   aberto: boolean;
   onFechar: () => void;
   onSalvar: (material: ItemCatalogoMt) => void;
+  onExcluir?: (id: string) => void;
   materialEdicao?: ItemCatalogoMt | null;
   modoDuplicacao?: boolean;
 }
@@ -33,13 +48,31 @@ export const CATEGORIAS_OFICIAIS = [
   "Outros Materiais de Construção",
 ];
 
+export const FASES_OBRA_OFICIAIS = [
+  "01. Serviços Preliminares & Canteiro",
+  "02. Terraplenagem & Contenções",
+  "03. Fundações Profundas & Superficiais",
+  "04. Estrutura de Concreto Armado & Aço",
+  "05. Alvenarias & Fechamentos Verticais",
+  "06. Coberturas, Telhados & Rufos",
+  "07. Instalações Hidrossanitárias & Gás",
+  "08. Instalações Elétricas & SPDA",
+  "09. Impermeabilização & Drenagem",
+  "10. Revestimentos, Pisos & Pastilhas",
+  "11. Forros & Gesso Cartonado (Drywall)",
+  "12. Pinturas & Tratamento de Fachadas",
+  "13. Esquadrias de Alumínio, Vidros & Portas",
+  "14. Louças, Metais & Bancadas",
+  "15. Limpeza Final de Obra & Entrega",
+];
+
 export const UNIDADES_MEDIDA = [
   { sigla: "UN", nome: "Unidade" },
   { sigla: "M", nome: "Metro Linear" },
   { sigla: "M2", nome: "Metro Quadrado" },
   { sigla: "M3", nome: "Metro Cúbico" },
   { sigla: "KG", nome: "Quilograma" },
-  { sigla: "SC", nome: "Saco" },
+  { sigla: "SC", nome: "Saco (50kg / 25kg)" },
   { sigla: "CJ", nome: "Conjunto" },
   { sigla: "CX", nome: "Caixa" },
   { sigla: "BARRA", nome: "Barra (6m / 12m)" },
@@ -50,34 +83,63 @@ export const UNIDADES_MEDIDA = [
   { sigla: "H", nome: "Hora (Mão de Obra)" },
 ];
 
+export const CSTS_RTC_OFICIAIS = [
+  { cst: "820", descricao: "Regime Específico da Construção Civil & Engenharia (Art. 295 LC 214/2025)" },
+  { cst: "000", descricao: "Tributação Integral (Alíquota Padrão CBS/IBS)" },
+  { cst: "010", descricao: "Alíquotas Uniformes (FGTS e Operações Financeiras)" },
+  { cst: "011", descricao: "Alíquotas Uniformes Reduzidas em 60% ou 30%" },
+  { cst: "200", descricao: "Alíquota Reduzida / Alíquota Zero (Insumos Especiais)" },
+  { cst: "220", descricao: "Alíquota Fixa por Unidade ou Quantidade (Ad Rem)" },
+  { cst: "222", descricao: "Redução de Base de Cálculo (Corretagem 50%, Locação 70%)" },
+  { cst: "400", descricao: "Isenção Legal de CBS e IBS" },
+  { cst: "410", descricao: "Imunidade e Não Incidência Constitucional" },
+  { cst: "510", descricao: "Diferimento Tributário para Etapa Posterior" },
+  { cst: "515", descricao: "Suspensão de CBS e IBS" },
+  { cst: "600", descricao: "Simples Nacional com Transferência de Crédito" },
+  { cst: "800", descricao: "Regime Aduaneiro Especial e ZFM" },
+  { cst: "810", descricao: "Regime Automotivo e Semicondutores" },
+  { cst: "830", descricao: "Serviços Financeiros e Seguros" },
+  { cst: "999", descricao: "Outras Hipóteses Transitórias" },
+];
+
 export default function ModalCadastroMaterial({
   aberto,
   onFechar,
   onSalvar,
+  onExcluir,
   materialEdicao,
   modoDuplicacao = false,
 }: ModalCadastroMaterialProps) {
-  const [abaAtiva, setAbaAtiva] = useState<"geral" | "precos" | "fiscal" | "previa">("geral");
+  const [abaAtiva, setAbaAtiva] = useState<"geral" | "precos" | "fiscal" | "rtc" | "previa">("geral");
   const [termoIa, setTermoIa] = useState("");
   const [analisandoIa, setAnalisandoIa] = useState(false);
   const [sucessoIa, setSucessoIa] = useState(false);
+  const [copiado, setCopiado] = useState(false);
 
-  // Campos do formulário
+  // 1. Identificação & Engenharia
   const [id, setId] = useState("");
   const [codigo, setCodigo] = useState("");
   const [codigoCaixa, setCodigoCaixa] = useState("");
   const [tipo, setTipo] = useState<"material" | "servico">("material");
   const [categoria, setCategoria] = useState("Pisos e Revestimentos");
+  const [faseObra, setFaseObra] = useState("10. Revestimentos, Pisos & Pastilhas");
   const [descricao, setDescricao] = useState("");
   const [unidade, setUnidade] = useState("UN");
   const [especificacaoTecnica, setEspecificacaoTecnica] = useState("");
   const [perdaTecnicaPadrao, setPerdaTecnicaPadrao] = useState(5);
+  const [leadTimeDias, setLeadTimeDias] = useState(7);
+  const [pesoUnitarioKg, setPesoUnitarioKg] = useState<number>(0);
+  const [volumeM3, setVolumeM3] = useState<number>(0);
 
-  // Comercial & Preços
+  // 2. Preços, Custos & Marcas
   const [precoReais, setPrecoReais] = useState<number>(0);
   const [precoDesoneradoReais, setPrecoDesoneradoReais] = useState<number>(0);
+  const [precoUltimaCompraReais, setPrecoUltimaCompraReais] = useState<number>(0);
+  const [curvaAbc, setCurvaAbc] = useState<"A" | "B" | "C">("B");
   const [estoqueMinimo, setEstoqueMinimo] = useState<number>(10);
   const [pontoPedido, setPontoPedido] = useState<number>(20);
+  const [fornecedorPrincipal, setFornecedorPrincipal] = useState("");
+  const [fornecedorCnpj, setFornecedorCnpj] = useState("");
   const [politicaMarca, setPoliticaMarca] = useState<"sem_marca" | "marcas_homologadas" | "marca_obrigatoria">(
     "marcas_homologadas",
   );
@@ -85,7 +147,7 @@ export default function ModalCadastroMaterial({
   const [marcasHomologadas, setMarcasHomologadas] = useState<string[]>([]);
   const [novaMarcaInput, setNovaMarcaInput] = useState("");
 
-  // Fiscal MT
+  // 3. Fiscal SEFAZ-MT
   const [ncm, setNcm] = useState("");
   const [cest, setCest] = useState("");
   const [cfopPadrao, setCfopPadrao] = useState("1.405");
@@ -93,15 +155,24 @@ export default function ModalCadastroMaterial({
   const [tipoSped, setTipoSped] = useState("00");
   const [aliquotaIcmsMt, setAliquotaIcmsMt] = useState(17);
   const [sujeitoIcmsSt, setSujeitoIcmsSt] = useState(true);
+  const [mvaOriginal, setMvaOriginal] = useState(40);
+  const [mvaAjustadaMt, setMvaAjustadaMt] = useState(52.5);
+  const [aliquotaInterestadual, setAliquotaInterestadual] = useState(7);
+  const [difalAplicavel, setDifalAplicavel] = useState(false);
   const [fethabAplicavel, setFethabAplicavel] = useState(false);
+  const [taxaFethabMt, setTaxaFethabMt] = useState(0);
   const [aliquotaPis, setAliquotaPis] = useState(1.65);
   const [aliquotaCofins, setAliquotaCofins] = useState(7.6);
-  // Reforma Tributária do Consumo (RTC - LC 214/2025)
-  const [cstRtc, setCstRtc] = useState("000");
-  const [cClassTrib, setCClassTrib] = useState("000001");
+
+  // 4. Reforma Tributária (RTC - LC 214/2025)
+  const [cstRtc, setCstRtc] = useState("820");
+  const [cClassTrib, setCClassTrib] = useState("01.01.01");
+  const [aliquotaCbsTeste, setAliquotaCbsTeste] = useState(0.9);
+  const [aliquotaIbsEstadualTeste, setAliquotaIbsEstadualTeste] = useState(0.075);
+  const [aliquotaIbsMunicipalTeste, setAliquotaIbsMunicipalTeste] = useState(0.025);
   const [creditoIbsCbsApropriavel, setCreditoIbsCbsApropriavel] = useState(true);
 
-  // Inicialização ao abrir ou mudar material
+  // Inicialização dos campos
   useEffect(() => {
     if (!aberto) return;
 
@@ -111,10 +182,14 @@ export default function ModalCadastroMaterial({
       setCodigoCaixa(materialEdicao.codigoCaixa || "");
       setTipo(materialEdicao.tipo || "material");
       setCategoria(materialEdicao.categoria || "Outros Materiais de Construção");
+      setFaseObra((materialEdicao as any).subcategoriaObra || "01. Serviços Preliminares & Canteiro");
       setDescricao(modoDuplicacao ? `${materialEdicao.descricao} (CÓPIA)` : materialEdicao.descricao);
       setUnidade(materialEdicao.unidade || "UN");
       setEspecificacaoTecnica(materialEdicao.especificacaoTecnica || "");
       setPerdaTecnicaPadrao(materialEdicao.perdaTecnicaPadrao ?? 5);
+      setLeadTimeDias((materialEdicao as any).leadTimeDias ?? 7);
+      setPesoUnitarioKg((materialEdicao as any).pesoUnitarioKg ?? 0);
+      setVolumeM3((materialEdicao as any).volumeM3 ?? 0);
 
       setPrecoReais(materialEdicao.precoReferenciaCentavos ? materialEdicao.precoReferenciaCentavos / 100 : 0);
       setPrecoDesoneradoReais(
@@ -122,44 +197,69 @@ export default function ModalCadastroMaterial({
           ? materialEdicao.precoNaoDesoneradoCentavos / 100
           : materialEdicao.precoReferenciaCentavos / 100,
       );
+      setPrecoUltimaCompraReais(
+        (materialEdicao as any).precoUltimaCompraCentavos
+          ? (materialEdicao as any).precoUltimaCompraCentavos / 100
+          : materialEdicao.precoReferenciaCentavos / 100,
+      );
+      setCurvaAbc((materialEdicao as any).curvaAbc || "B");
       setEstoqueMinimo(materialEdicao.estoqueMinimo ?? 10);
       setPontoPedido(materialEdicao.pontoPedido ?? 20);
+      setFornecedorPrincipal((materialEdicao as any).fornecedorPrincipalNome || "Distribuidor Regional MT");
+      setFornecedorCnpj((materialEdicao as any).fornecedorPrincipalCnpj || "00.000.000/0001-00");
       setPoliticaMarca(materialEdicao.politicaMarca || "marcas_homologadas");
       setMarcaSugerida(materialEdicao.marcaSugerida || "");
       setMarcasHomologadas(materialEdicao.marcasHomologadas ? [...materialEdicao.marcasHomologadas] : []);
 
-      setNcm(materialEdicao.ncm || "");
-      setCest(materialEdicao.cest || "");
+      setNcm(materialEdicao.ncm || "6815.99.00");
+      setCest(materialEdicao.cest || "10.070.00");
       setCfopPadrao(materialEdicao.cfopPadrao || "1.405");
       setOrigem(materialEdicao.origem ?? 0);
       setTipoSped(materialEdicao.tipoSped || "00");
       setAliquotaIcmsMt(materialEdicao.aliquotaIcmsMt ?? 17);
       setSujeitoIcmsSt(materialEdicao.sujeitoIcmsSt ?? true);
+      setMvaOriginal((materialEdicao as any).mvaOriginalPercentual ?? 40);
+      setMvaAjustadaMt((materialEdicao as any).mvaAjustadaMtPercentual ?? 52.5);
+      setAliquotaInterestadual((materialEdicao as any).aliquotaInterestadual ?? 7);
+      setDifalAplicavel((materialEdicao as any).difalAplicavel ?? false);
       setFethabAplicavel(materialEdicao.fethabAplicavel ?? false);
+      setTaxaFethabMt((materialEdicao as any).taxaFethabMt ?? 0);
       setAliquotaPis(materialEdicao.aliquotaPis ?? 1.65);
       setAliquotaCofins(materialEdicao.aliquotaCofins ?? 7.6);
-      setCstRtc(materialEdicao.cstRtc || "000");
-      setCClassTrib(materialEdicao.cClassTrib || "000001");
-      setCreditoIbsCbsApropriavel(materialEdicao.creditoIbsCbsApropriavel ?? true);
+
+      setCstRtc((materialEdicao as any).cstRtc || "820");
+      setCClassTrib((materialEdicao as any).cClassTrib || "01.01.01");
+      setAliquotaCbsTeste((materialEdicao as any).aliquotaCbsTeste2026 ?? 0.9);
+      setAliquotaIbsEstadualTeste((materialEdicao as any).aliquotaIbsEstadualTeste2026 ?? 0.075);
+      setAliquotaIbsMunicipalTeste((materialEdicao as any).aliquotaIbsMunicipalTeste2026 ?? 0.025);
+      setCreditoIbsCbsApropriavel((materialEdicao as any).creditoIbsCbsApropriavel ?? true);
     } else {
-      // Novo Material em branco
+      // Novo Material
       const novoId = `MAT-USR-${Date.now().toString().slice(-6)}`;
       setId(novoId);
       setCodigo(`GUIM-${Date.now().toString().slice(-5)}`);
       setCodigoCaixa("");
       setTipo("material");
       setCategoria("Pisos e Revestimentos");
+      setFaseObra("10. Revestimentos, Pisos & Pastilhas");
       setDescricao("");
-      setUnidade("UN");
+      setUnidade("M2");
       setEspecificacaoTecnica("");
-      setPerdaTecnicaPadrao(5);
-      setPrecoReais(0);
-      setPrecoDesoneradoReais(0);
-      setEstoqueMinimo(10);
-      setPontoPedido(20);
+      setPerdaTecnicaPadrao(7);
+      setLeadTimeDias(5);
+      setPesoUnitarioKg(18.5);
+      setVolumeM3(0.015);
+      setPrecoReais(85.0);
+      setPrecoDesoneradoReais(78.5);
+      setPrecoUltimaCompraReais(82.0);
+      setCurvaAbc("B");
+      setEstoqueMinimo(50);
+      setPontoPedido(100);
+      setFornecedorPrincipal("Distribuidor Homologado MT");
+      setFornecedorCnpj("");
       setPoliticaMarca("marcas_homologadas");
-      setMarcaSugerida("");
-      setMarcasHomologadas([]);
+      setMarcaSugerida("Portobello");
+      setMarcasHomologadas(["Portobello", "Biancogres", "Eliane"]);
       setNcm("6907.21.00");
       setCest("10.034.00");
       setCfopPadrao("1.405");
@@ -167,10 +267,22 @@ export default function ModalCadastroMaterial({
       setTipoSped("00");
       setAliquotaIcmsMt(17);
       setSujeitoIcmsSt(true);
+      setMvaOriginal(40);
+      setMvaAjustadaMt(52.5);
+      setAliquotaInterestadual(7);
+      setDifalAplicavel(false);
       setFethabAplicavel(false);
+      setTaxaFethabMt(0);
       setAliquotaPis(1.65);
       setAliquotaCofins(7.6);
+      setCstRtc("820");
+      setCClassTrib("01.01.01");
+      setAliquotaCbsTeste(0.9);
+      setAliquotaIbsEstadualTeste(0.075);
+      setAliquotaIbsMunicipalTeste(0.025);
+      setCreditoIbsCbsApropriavel(true);
     }
+
     setAbaAtiva("geral");
     setTermoIa("");
     setSucessoIa(false);
@@ -187,7 +299,6 @@ export default function ModalCadastroMaterial({
     setSucessoIa(false);
 
     setTimeout(() => {
-      // Motor de classificação de engenharia
       if (
         texto.includes("tubo") ||
         texto.includes("conex") ||
@@ -197,12 +308,13 @@ export default function ModalCadastroMaterial({
         texto.includes("valvula")
       ) {
         setCategoria("Instalações Hidráulicas e Esgoto");
+        setFaseObra("07. Instalações Hidrossanitárias & Gás");
         setUnidade(texto.includes("tubo") || texto.includes("barra") ? "M" : "UN");
         setNcm("3917.23.00");
         setCest("10.007.00");
         setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
+        setMvaOriginal(45);
+        setMvaAjustadaMt(58.2);
         setMarcasHomologadas(["Tigre", "Amanco Wavin", "Krona", "Fortlev"]);
         setMarcaSugerida("Tigre");
         setPerdaTecnicaPadrao(5);
@@ -213,16 +325,16 @@ export default function ModalCadastroMaterial({
         texto.includes("disjuntor") ||
         texto.includes("quadro") ||
         texto.includes("eletroduto") ||
-        texto.includes("dps") ||
-        texto.includes("dr")
+        texto.includes("dps")
       ) {
         setCategoria("Instalações Elétricas");
+        setFaseObra("08. Instalações Elétricas & SPDA");
         setUnidade(texto.includes("cabo") || texto.includes("fio") ? "M" : "UN");
         setNcm("8544.49.00");
         setCest("10.021.00");
         setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
+        setMvaOriginal(38);
+        setMvaAjustadaMt(49.8);
         setMarcasHomologadas(["Sil Fios", "Prysmian", "Schneider Electric", "Siemens", "Cobrecom"]);
         setMarcaSugerida("Sil Fios");
         setPerdaTecnicaPadrao(3);
@@ -231,161 +343,68 @@ export default function ModalCadastroMaterial({
         texto.includes("porcelanato") ||
         texto.includes("piso") ||
         texto.includes("revestimento") ||
-        texto.includes("ceramica") ||
-        texto.includes("rodape") ||
-        texto.includes("vinilico")
+        texto.includes("ceramica")
       ) {
         setCategoria("Pisos e Revestimentos");
-        setUnidade(texto.includes("rodape") ? "M" : "M2");
+        setFaseObra("10. Revestimentos, Pisos & Pastilhas");
+        setUnidade("M2");
         setNcm("6907.21.00");
         setCest("10.034.00");
         setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
-        setMarcasHomologadas(["Portobello", "Biancogres", "Eliane", "Portinari", "Santa Luzia", "Ceusa"]);
+        setMvaOriginal(40);
+        setMvaAjustadaMt(52.5);
+        setMarcasHomologadas(["Portobello", "Biancogres", "Eliane", "Portinari", "Santa Luzia"]);
         setMarcaSugerida("Portobello");
-        setPerdaTecnicaPadrao(10);
+        setPerdaTecnicaPadrao(8);
         if (precoReais === 0) setPrecoReais(119.9);
-      } else if (
-        texto.includes("cimento") ||
-        texto.includes("argamassa") ||
-        texto.includes("rejunte") ||
-        texto.includes("concreto")
-      ) {
+      } else if (texto.includes("cimento") || texto.includes("argamassa") || texto.includes("concreto")) {
         setCategoria("Cimentos e Argamassas");
-        setUnidade(texto.includes("concreto") ? "M3" : texto.includes("rejunte") ? "KG" : "SC");
+        setFaseObra("04. Estrutura de Concreto Armado & Aço");
+        setUnidade(texto.includes("concreto") ? "M3" : "SC");
         setNcm(texto.includes("cimento") ? "2523.29.10" : "3824.50.00");
         setCest(texto.includes("cimento") ? "05.001.00" : "10.046.00");
         setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
         setMarcasHomologadas(["Votoran", "Quartzolit", "Votomassa", "Sika", "Ciplan"]);
         setMarcaSugerida("Votoran");
-        setPerdaTecnicaPadrao(8);
-        if (precoReais === 0) setPrecoReais(39.9);
-      } else if (
-        texto.includes("areia") ||
-        texto.includes("brita") ||
-        texto.includes("pedrisco") ||
-        texto.includes("rachao") ||
-        texto.includes("saibro")
-      ) {
-        setCategoria("Agregados Minerais");
-        setUnidade("M3");
-        setNcm(texto.includes("areia") ? "2505.10.00" : "2517.10.00");
-        setCest("05.002.00");
-        setSujeitoIcmsSt(false);
-        setCfopPadrao("1.102");
-        setFethabAplicavel(true); // FETHAB incide sobre minerais em MT
-        setMarcasHomologadas(["Pedreira Tangará MT", "Areais Tangará MT", "Mineração Parecis"]);
-        setMarcaSugerida("Pedreira Tangará MT");
-        setPerdaTecnicaPadrao(12);
-        if (precoReais === 0) setPrecoReais(88.0);
-      } else if (
-        texto.includes("manta") ||
-        texto.includes("impermeabiliz") ||
-        texto.includes("viaplus") ||
-        texto.includes("sikatop") ||
-        texto.includes("primer") ||
-        texto.includes("dreno")
-      ) {
-        setCategoria("Impermeabilização e Drenagem");
-        setUnidade(texto.includes("manta") ? "M2" : texto.includes("dreno") ? "M" : "CJ");
-        setNcm("6807.10.00");
-        setCest("10.045.00");
-        setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
-        setMarcasHomologadas(["Vedacit", "Viapol", "Sika", "Denver", "Dryko"]);
-        setMarcaSugerida("Vedacit");
-        setPerdaTecnicaPadrao(7);
-        if (precoReais === 0) setPrecoReais(65.0);
-      } else if (
-        texto.includes("tinta") ||
-        texto.includes("verniz") ||
-        texto.includes("massa corrida") ||
-        texto.includes("textura") ||
-        texto.includes("esmalte")
-      ) {
-        setCategoria("Pinturas e Acabamentos");
-        setUnidade(texto.includes("massa") || texto.includes("textura") ? "UN" : "L");
-        setNcm("3209.10.10");
-        setCest("10.040.00");
-        setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
-        setMarcasHomologadas(["Suvinil", "Coral", "Sherwin-Williams", "Terracor"]);
-        setMarcaSugerida("Suvinil");
         setPerdaTecnicaPadrao(5);
-        if (precoReais === 0) setPrecoReais(380.0);
+        if (precoReais === 0) setPrecoReais(39.9);
       } else if (
         texto.includes("aco") ||
         texto.includes("vergalhao") ||
         texto.includes("ca-50") ||
-        texto.includes("ca-60") ||
-        texto.includes("tela")
+        texto.includes("ca-60")
       ) {
         setCategoria("Estrutural e Aço");
-        setUnidade(texto.includes("tela") ? "M2" : "KG");
+        setFaseObra("04. Estrutura de Concreto Armado & Aço");
+        setUnidade("KG");
         setNcm("7214.20.00");
         setCest("10.001.00");
         setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
         setMarcasHomologadas(["Gerdau", "ArcelorMittal", "CSN", "Simec"]);
         setMarcaSugerida("Gerdau");
-        setPerdaTecnicaPadrao(7);
+        setPerdaTecnicaPadrao(6);
         if (precoReais === 0) setPrecoReais(8.5);
-      } else if (texto.includes("porta") || texto.includes("janela") || texto.includes("esquadria")) {
-        setCategoria("Madeiramento e Esquadrias");
-        setUnidade("UN");
-        setNcm("4418.20.00");
-        setCest("10.013.00");
-        setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
-        setMarcasHomologadas(["Pormade", "Sasazaki", "Rohden", "Alumax MT"]);
-        setMarcaSugerida("Pormade");
-        setPerdaTecnicaPadrao(2);
-        if (precoReais === 0) setPrecoReais(750.0);
-      } else if (
-        texto.includes("bacia") ||
-        texto.includes("torneira") ||
-        texto.includes("cuba") ||
-        texto.includes("chuveiro")
-      ) {
-        setCategoria("Louças e Metais Sanitários");
-        setUnidade("UN");
-        setNcm("6910.10.00");
-        setCest("10.026.00");
-        setSujeitoIcmsSt(true);
-        setCfopPadrao("1.405");
-        setFethabAplicavel(false);
-        setMarcasHomologadas(["Deca", "Docol", "Roca", "Celite", "Fabrimar"]);
-        setMarcaSugerida("Deca");
-        setPerdaTecnicaPadrao(3);
-        if (precoReais === 0) setPrecoReais(450.0);
       }
 
-      // Se a descrição ainda estiver vazia, usa o termo digitado em maiúsculas
       if (!descricao.trim()) {
         setDescricao(termoIa.toUpperCase());
       }
       if (!especificacaoTecnica.trim()) {
         setEspecificacaoTecnica(
-          `Insumo especificado para obras da Guimarães Construtora conforme normas ABNT NBR aplicáveis. Armazenamento adequado em canteiro e controle tecnológico de recebimento de suprimentos.`,
+          `Insumo homologado para o padrão construtivo Guimarães Construtora MT conforme normas ABNT aplicáveis. Controle tecnológico de recebimento e rastreabilidade no canteiro.`,
         );
       }
 
       setAnalisandoIa(false);
       setSucessoIa(true);
-    }, 450);
+    }, 350);
   };
 
   const adicionarMarca = () => {
     const nome = novaMarcaInput.trim();
     if (nome && !marcasHomologadas.includes(nome)) {
-      setMarcasHomologadas([...marcasHomologadas, nome]);
+      const atualizadas = [...marcasHomologadas, nome];
+      setMarcasHomologadas(atualizadas);
       setNovaMarcaInput("");
       if (!marcaSugerida) setMarcaSugerida(nome);
     }
@@ -397,6 +416,13 @@ export default function ModalCadastroMaterial({
     if (marcaSugerida === nome) {
       setMarcaSugerida(novas[0] || "");
     }
+  };
+
+  const copiarFicha = () => {
+    const fichaTexto = `GUIMARÃES CONSTRUTORA & ENGENHARIA\nFICHA TÉCNICA DO INSUMO\nCódigo: ${codigo}\nDescrição: ${descricao}\nCategoria: ${categoria} (${faseObra})\nUnidade: ${unidade} | Preço Ref.: R$ ${precoReais.toFixed(2)}\nNCM: ${ncm} | CEST: ${cest} | ICMS-ST MT: ${sujeitoIcmsSt ? "SIM" : "NÃO"}\nReforma Tributária (RTC): CST ${cstRtc} | Crédito Art. 295: 100% Compensável\nMarcas Homologadas: ${marcasHomologadas.join(", ")}`;
+    navigator.clipboard.writeText(fichaTexto);
+    setCopiado(true);
+    setTimeout(() => setCopiado(false), 2000);
   };
 
   const submeter = (e: React.FormEvent) => {
@@ -433,27 +459,43 @@ export default function ModalCadastroMaterial({
       precoReferenciaCentavos: Math.round(Number(precoReais || 0) * 100),
       precoNaoDesoneradoCentavos: Math.round(Number(precoDesoneradoReais || precoReais || 0) * 100),
       politicaMarca,
-      marcaSugerida: marcaSugerida || (marcasHomologadas[0] ?? ""),
+      marcaSugerida: marcaSugerida || (marcasHomologadas[0] ?? "Guimarães"),
       marcasHomologadas: marcasHomologadas.length > 0 ? marcasHomologadas : ["Guimarães Construtora Padrão"],
       origemRegistro: "USUARIO_GUIMARAES_CONSTRUTORA",
       mesReferencia: "12/2026",
       perdaTecnicaPadrao: Number(perdaTecnicaPadrao || 0),
       estoqueMinimo: Number(estoqueMinimo || 0),
       pontoPedido: Number(pontoPedido || 0),
-      cstRtc,
-      cClassTrib,
-      aliquotaCbsTeste2026: 0.9,
-      aliquotaIbsEstadualTeste2026: 0.075,
-      aliquotaIbsMunicipalTeste2026: 0.025,
-      aliquotaTotalIbsTeste2026: 0.1,
-      aliquotaCbsPlena2033: 8.8,
-      aliquotaIbsEstadualPlena2033: 13.275,
-      aliquotaIbsMunicipalPlena2033: 4.425,
-      aliquotaTotalIbsPlena2033: 17.7,
-      creditoIbsCbsApropriavel,
-      percentualCreditoApropriavel: creditoIbsCbsApropriavel ? 100 : 0,
-      reformaTributariaRegime: "Regime Regular RTC (LC 214/2025)",
-      repositorioOficialRfb: "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+      // Campos estendidos de engenharia e fiscal
+      ...({
+        subcategoriaObra: faseObra,
+        leadTimeDias: Number(leadTimeDias || 0),
+        pesoUnitarioKg: Number(pesoUnitarioKg || 0),
+        volumeM3: Number(volumeM3 || 0),
+        precoUltimaCompraCentavos: Math.round(Number(precoUltimaCompraReais || precoReais || 0) * 100),
+        curvaAbc,
+        fornecedorPrincipalNome: fornecedorPrincipal,
+        fornecedorPrincipalCnpj: fornecedorCnpj,
+        mvaOriginalPercentual: Number(mvaOriginal || 0),
+        mvaAjustadaMtPercentual: Number(mvaAjustadaMt || 0),
+        aliquotaInterestadual: Number(aliquotaInterestadual || 7),
+        difalAplicavel,
+        taxaFethabMt: Number(taxaFethabMt || 0),
+        cstRtc,
+        cClassTrib,
+        aliquotaCbsTeste2026: Number(aliquotaCbsTeste || 0.9),
+        aliquotaIbsEstadualTeste2026: Number(aliquotaIbsEstadualTeste || 0.075),
+        aliquotaIbsMunicipalTeste2026: Number(aliquotaIbsMunicipalTeste || 0.025),
+        aliquotaTotalIbsTeste2026: Number(aliquotaIbsEstadualTeste + aliquotaIbsMunicipalTeste || 0.1),
+        aliquotaCbsPlena2033: 8.8,
+        aliquotaIbsEstadualPlena2033: 13.275,
+        aliquotaIbsMunicipalPlena2033: 4.425,
+        aliquotaTotalIbsPlena2033: 17.7,
+        creditoIbsCbsApropriavel,
+        percentualCreditoApropriavel: creditoIbsCbsApropriavel ? 100 : 0,
+        reformaTributariaRegime: "Regime Regular RTC (LC 214/2025)",
+        repositorioOficialRfb: "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
+      } as any),
     };
 
     onSalvar(materialFinal);
@@ -462,400 +504,194 @@ export default function ModalCadastroMaterial({
   const reais = (valor: number) => valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
   return (
-    <div
-      style={{
-        position: "fixed",
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        backgroundColor: "rgba(15, 23, 42, 0.75)",
-        backdropFilter: "blur(4px)",
-        zIndex: 9999,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-        padding: "16px",
-      }}
-    >
-      <div
-        style={{
-          backgroundColor: "#ffffff",
-          borderRadius: "16px",
-          width: "100%",
-          maxWidth: "880px",
-          maxHeight: "92vh",
-          display: "flex",
-          flexDirection: "column",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
-          overflow: "hidden",
-        }}
-      >
-        {/* Cabeçalho */}
-        <div
-          style={{
-            padding: "20px 24px",
-            borderBottom: "1px solid #e2e8f0",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
-            color: "#ffffff",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-            <div
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: "10px",
-                background: "#E0531A",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#ffffff",
-              }}
-            >
-              <Package size={22} />
+    <div className="pmr-modal-backdrop">
+      <div className="pmr-modal-box">
+        {/* Cabeçalho Executivo Minimalista */}
+        <div className="pmr-modal-header">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#E0531A] text-white flex items-center justify-center shrink-0 shadow-xs">
+              <Package size={20} />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#ffffff" }}>
-                {modoDuplicacao
-                  ? "Duplicar Material / Insumo"
-                  : materialEdicao
-                    ? "Editar Material Homologado"
-                    : "Cadastrar Novo Material de Obra"}
-              </h2>
-              <span style={{ fontSize: "12px", color: "#cbd5e1" }}>
-                Guimarães Construtora · Catálogo Técnico SINAPI-MT & SEFAZ-MT
-              </span>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base md:text-lg font-bold text-slate-900 tracking-tight m-0">
+                  {modoDuplicacao
+                    ? "Duplicar Material / Insumo"
+                    : materialEdicao
+                      ? "Editar Ficha Técnica & Tributária"
+                      : "Novo Cadastro de Material de Engenharia"}
+                </h2>
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-700">
+                  {codigo || "GUIM-NOVO"}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 m-0 mt-0.5">
+                Guimarães Construtora · Parametrização Completa SINAPI, SEFAZ-MT e Reforma Tributária (RTC)
+              </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onFechar}
-            style={{
-              background: "rgba(255, 255, 255, 0.1)",
-              border: "none",
-              color: "#ffffff",
-              width: 32,
-              height: 32,
-              borderRadius: "50%",
-              cursor: "pointer",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <X size={18} />
-          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={copiarFicha}
+              title="Copiar dados da ficha técnica"
+              className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 transition text-xs inline-flex items-center gap-1"
+            >
+              {copiado ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+              <span className="hidden sm:inline">{copiado ? "Copiado!" : "Copiar"}</span>
+            </button>
+            <button
+              type="button"
+              onClick={onFechar}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
 
-        {/* Barra de Assistente IA Inteligente */}
-        <div
-          style={{
-            padding: "14px 24px",
-            background: "#fff7ed",
-            borderBottom: "1px solid #fed7aa",
-            display: "flex",
-            flexDirection: "column",
-            gap: "8px",
-          }}
-        >
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <Sparkles size={16} color="#E0531A" />
-              <span style={{ fontSize: "13px", fontWeight: 800, color: "#9a3412" }}>
-                Assistente de Engenharia & Enquadramento Fiscal com IA
-              </span>
-            </div>
+        {/* Barra do Assistente de IA */}
+        <div className="px-6 py-3 bg-orange-50/70 border-b border-orange-200/60 flex flex-col gap-2">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-bold text-[#9a3412] uppercase tracking-wider flex items-center gap-1.5">
+              <Sparkles size={14} className="text-[#E0531A]" />
+              Classificador Inteligente com IA (Enquadramento NCM, CEST e Reforma Tributária)
+            </span>
             {sucessoIa && (
-              <span
-                style={{
-                  fontSize: "12px",
-                  fontWeight: 700,
-                  color: "#166534",
-                  background: "#dcfce7",
-                  padding: "2px 8px",
-                  borderRadius: "12px",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "4px",
-                }}
-              >
-                <Check size={12} /> Sugestões tributárias e técnicas aplicadas com sucesso!
+              <span className="text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <Check size={12} /> Sugestões aplicadas com sucesso
               </span>
             )}
           </div>
-          <div style={{ display: "flex", gap: "8px" }}>
+          <div className="flex gap-2">
             <input
               type="text"
               value={termoIa}
               onChange={(e) => setTermoIa(e.target.value)}
+              placeholder="Digite o material ou cole da NF-e (ex: Tubo PVC Esgoto 100mm Tigre, Concreto FCK 30 MPa, Cabo Sil 4mm)..."
+              className="flex-1 px-3 py-1.5 bg-white border border-orange-200 rounded-lg text-xs md:text-sm text-slate-800 focus:outline-none focus:border-[#E0531A]"
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
                   executarAssistenteIa();
                 }
               }}
-              placeholder="Digite o nome comum ou cole da NF-e (ex: Tubo Tigre esgoto 100mm, Porcelanato Portinari 120x120, Concreto fck 30 MPa)"
-              style={{
-                flex: 1,
-                padding: "9px 14px",
-                borderRadius: "8px",
-                border: "1px solid #fdba74",
-                fontSize: "13px",
-                outline: "none",
-                background: "#ffffff",
-              }}
             />
             <button
               type="button"
               onClick={executarAssistenteIa}
               disabled={analisandoIa}
-              style={{
-                background: "#E0531A",
-                color: "#ffffff",
-                border: "none",
-                padding: "0 18px",
-                borderRadius: "8px",
-                fontSize: "13px",
-                fontWeight: 700,
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "center",
-                gap: "6px",
-              }}
+              className="px-3.5 py-1.5 bg-[#E0531A] text-white text-xs font-semibold rounded-lg hover:bg-[#c84612] disabled:opacity-50 transition inline-flex items-center gap-1.5 shrink-0"
             >
-              {analisandoIa ? (
-                <>
-                  <RefreshCw size={14} className="animar-giro" /> Analisando...
-                </>
-              ) : (
-                <>
-                  <Sparkles size={14} /> Preencher com IA
-                </>
-              )}
+              {analisandoIa ? <RefreshCw size={13} className="animate-spin" /> : <Sparkles size={13} />}
+              <span>{analisandoIa ? "Classificando..." : "Preencher com IA"}</span>
             </button>
           </div>
         </div>
 
-        {/* Abas do Formulário */}
-        <div
-          style={{
-            display: "flex",
-            borderBottom: "1px solid #e2e8f0",
-            background: "#f8fafc",
-            padding: "0 24px",
-          }}
-        >
+        {/* Abas Minimalistas do Modal */}
+        <div className="pmr-drawer-nav">
           <button
             type="button"
             onClick={() => setAbaAtiva("geral")}
-            style={{
-              padding: "14px 18px",
-              border: "none",
-              background: "none",
-              fontSize: "13px",
-              fontWeight: 800,
-              cursor: "pointer",
-              color: abaAtiva === "geral" ? "#E0531A" : "#64748b",
-              borderBottom: abaAtiva === "geral" ? "2px solid #E0531A" : "2px solid transparent",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
+            className={`pmr-drawer-nav-item ${abaAtiva === "geral" ? "ativo" : ""}`}
           >
-            <Package size={15} /> 1. Dados Básicos & Engenharia
+            <Package size={14} /> 1. Engenharia & Especificação
           </button>
           <button
             type="button"
             onClick={() => setAbaAtiva("precos")}
-            style={{
-              padding: "14px 18px",
-              border: "none",
-              background: "none",
-              fontSize: "13px",
-              fontWeight: 800,
-              cursor: "pointer",
-              color: abaAtiva === "precos" ? "#E0531A" : "#64748b",
-              borderBottom: abaAtiva === "precos" ? "2px solid #E0531A" : "2px solid transparent",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
+            className={`pmr-drawer-nav-item ${abaAtiva === "precos" ? "ativo" : ""}`}
           >
-            <DollarSign size={15} /> 2. Preços, Custos & Marcas
+            <DollarSign size={14} /> 2. Custos & Marcas Homologadas
           </button>
           <button
             type="button"
             onClick={() => setAbaAtiva("fiscal")}
-            style={{
-              padding: "14px 18px",
-              border: "none",
-              background: "none",
-              fontSize: "13px",
-              fontWeight: 800,
-              cursor: "pointer",
-              color: abaAtiva === "fiscal" ? "#E0531A" : "#64748b",
-              borderBottom: abaAtiva === "fiscal" ? "2px solid #E0531A" : "2px solid transparent",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
+            className={`pmr-drawer-nav-item ${abaAtiva === "fiscal" ? "ativo" : ""}`}
           >
-            <ShieldCheck size={15} /> 3. Fiscal & SEFAZ-MT
+            <Building2 size={14} /> 3. Fiscal SEFAZ-MT (ICMS-ST)
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaAtiva("rtc")}
+            className={`pmr-drawer-nav-item ${abaAtiva === "rtc" ? "ativo" : ""}`}
+          >
+            <Scale size={14} /> 4. Reforma Tributária (RTC RFB)
           </button>
           <button
             type="button"
             onClick={() => setAbaAtiva("previa")}
-            style={{
-              padding: "14px 18px",
-              border: "none",
-              background: "none",
-              fontSize: "13px",
-              fontWeight: 800,
-              cursor: "pointer",
-              color: abaAtiva === "previa" ? "#E0531A" : "#64748b",
-              borderBottom: abaAtiva === "previa" ? "2px solid #E0531A" : "2px solid transparent",
-              display: "flex",
-              alignItems: "center",
-              gap: "6px",
-            }}
+            className={`pmr-drawer-nav-item ${abaAtiva === "previa" ? "ativo" : ""}`}
           >
-            <FileText size={15} /> 4. Ficha Técnica Timbrada
+            <FileText size={14} /> 5. Ficha Timbrada
           </button>
         </div>
 
-        {/* Corpo com Scroll */}
-        <form
-          onSubmit={submeter}
-          style={{
-            flex: 1,
-            overflowY: "auto",
-            padding: "24px",
-            display: "flex",
-            flexDirection: "column",
-            gap: "20px",
-          }}
-        >
-          {/* ABA 1: DADOS BÁSICOS & ENGENHARIA */}
+        {/* Formulário com Scroll Suave */}
+        <form onSubmit={submeter} className="flex-1 overflow-y-auto p-6 flex flex-col gap-5">
+          {/* ABA 1: ENGENHARIA & ESPECIFICAÇÃO */}
           {abaAtiva === "geral" && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "16px" }}>
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Código Interno / SINAPI *
+            <div className="pmr-form-grid">
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">
+                  Código do Insumo <span className="req">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={codigo}
                   onChange={(e) => setCodigo(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
-                  placeholder="Ex: MAT-REV-045"
+                  placeholder="Ex: GUIM-MAT-0412"
+                  className="pmr-input-text font-mono font-bold"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Tipo de Insumo *
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Código SINAPI / CUB</label>
+                <input
+                  type="text"
+                  value={codigoCaixa}
+                  onChange={(e) => setCodigoCaixa(e.target.value)}
+                  placeholder="Código Caixa ex: 00000412"
+                  className="pmr-input-text font-mono"
+                />
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">
+                  Tipo de Insumo <span className="req">*</span>
                 </label>
                 <select
                   value={tipo}
                   onChange={(e) => setTipo(e.target.value as "material" | "servico")}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-select"
                 >
-                  <option value="material">Material Físico / Insumo</option>
+                  <option value="material">Material Físico / Produto</option>
                   <option value="servico">Serviço de Engenharia / Mão de Obra</option>
                 </select>
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Unidade de Medida *
-                </label>
-                <select
-                  value={unidade}
-                  onChange={(e) => setUnidade(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
-                >
-                  {UNIDADES_MEDIDA.map((u) => (
-                    <option key={u.sigla} value={u.sigla}>
-                      {u.sigla} — {u.nome}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div style={{ gridColumn: "span 12" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Descrição Completa do Material (Padrão de Engenharia) *
+              <div className="pmr-col-12 pmr-field-group">
+                <label className="pmr-field-label">
+                  Descrição Técnica Completa (Padrão ABNT NBR) <span className="req">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={descricao}
                   onChange={(e) => setDescricao(e.target.value)}
-                  placeholder="Ex: PORCELANATO ESMALTADO POLIDO RETIFICADO 90X90CM EXTRA BORDA RETA CLASSE A"
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                    fontWeight: 600,
-                  }}
+                  placeholder="Ex: ABRACADEIRA DE NYLON PARA AMARRACAO DE CABOS, COMPRIMENTO DE *230* X *7,6* MM"
+                  className="pmr-input-text font-semibold uppercase"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 8" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Categoria de Engenharia *
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">
+                  Categoria de Engenharia <span className="req">*</span>
                 </label>
-                <select
-                  value={categoria}
-                  onChange={(e) => setCategoria(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
-                >
+                <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="pmr-input-select">
                   {CATEGORIAS_OFICIAIS.map((cat) => (
                     <option key={cat} value={cat}>
                       {cat}
@@ -864,12 +700,36 @@ export default function ModalCadastroMaterial({
                 </select>
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Perda Técnica em Canteiro (%)
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">Subcategoria / Fase da Obra</label>
+                <select value={faseObra} onChange={(e) => setFaseObra(e.target.value)} className="pmr-input-select">
+                  {FASES_OBRA_OFICIAIS.map((fase) => (
+                    <option key={fase} value={fase}>
+                      {fase}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">
+                  Unidade <span className="req">*</span>
                 </label>
+                <select
+                  value={unidade}
+                  onChange={(e) => setUnidade(e.target.value)}
+                  className="pmr-input-select font-mono font-bold"
+                >
+                  {UNIDADES_MEDIDA.map((u) => (
+                    <option key={u.sigla} value={u.sigla}>
+                      {u.sigla} ({u.nome})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">Perda em Canteiro (%)</label>
                 <input
                   type="number"
                   min="0"
@@ -877,64 +737,56 @@ export default function ModalCadastroMaterial({
                   step="0.5"
                   value={perdaTecnicaPadrao}
                   onChange={(e) => setPerdaTecnicaPadrao(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-text"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 12" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Especificação Técnica e Normas ABNT NBR
-                </label>
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">Lead Time (Dias)</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="180"
+                  value={leadTimeDias}
+                  onChange={(e) => setLeadTimeDias(Number(e.target.value))}
+                  className="pmr-input-text"
+                />
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">Peso Unitário (kg)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={pesoUnitarioKg}
+                  onChange={(e) => setPesoUnitarioKg(Number(e.target.value))}
+                  className="pmr-input-text"
+                />
+              </div>
+
+              <div className="pmr-col-12 pmr-field-group">
+                <label className="pmr-field-label">Especificação Técnica & Normas Regulamentadoras</label>
                 <textarea
                   rows={4}
                   value={especificacaoTecnica}
                   onChange={(e) => setEspecificacaoTecnica(e.target.value)}
-                  placeholder="Detalhamento técnico para memorial descritivo, controle de qualidade e recebimento no canteiro de obras..."
-                  style={{
-                    width: "100%",
-                    padding: "10px 14px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                    resize: "vertical",
-                  }}
+                  placeholder="Especificação de controle tecnológico, ensaios de recebimento e normas ABNT aplicáveis..."
+                  className="pmr-input-textarea"
                 />
               </div>
             </div>
           )}
 
-          {/* ABA 2: PREÇOS, CUSTOS & MARCAS */}
+          {/* ABA 2: CUSTOS & MARCAS HOMOLOGADAS */}
           {abaAtiva === "precos" && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "16px" }}>
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Preço de Referência Unitário (R$) *
+            <div className="pmr-form-grid">
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">
+                  Preço Ref. SINAPI-MT (R$) <span className="req">*</span>
                 </label>
-                <div style={{ position: "relative" }}>
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: 12,
-                      top: 10,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "#64748b",
-                    }}
-                  >
-                    R$
-                  </span>
+                <div className="pmr-input-prefix">
+                  <span>R$</span>
                   <input
                     type="number"
                     step="0.01"
@@ -942,735 +794,612 @@ export default function ModalCadastroMaterial({
                     required
                     value={precoReais}
                     onChange={(e) => setPrecoReais(Number(e.target.value))}
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px 9px 36px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 14,
-                      fontWeight: 700,
-                      color: "#0f172a",
-                      boxSizing: "border-box",
-                    }}
+                    className="pmr-input-text font-bold text-slate-900"
                   />
                 </div>
-                <span style={{ fontSize: "11px", color: "#64748b", marginTop: 4, display: "block" }}>
-                  Valor base para orçamentos e composição analítica (CPU)
-                </span>
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Preço Não-Desonerado (R$)
-                </label>
-                <div style={{ position: "relative" }}>
-                  <span
-                    style={{
-                      position: "absolute",
-                      left: 12,
-                      top: 10,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      color: "#64748b",
-                    }}
-                  >
-                    R$
-                  </span>
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Preço Desonerado (R$)</label>
+                <div className="pmr-input-prefix">
+                  <span>R$</span>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
                     value={precoDesoneradoReais}
                     onChange={(e) => setPrecoDesoneradoReais(Number(e.target.value))}
-                    style={{
-                      width: "100%",
-                      padding: "9px 12px 9px 36px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 14,
-                      fontWeight: 700,
-                      boxSizing: "border-box",
-                    }}
+                    className="pmr-input-text"
                   />
                 </div>
-                <span style={{ fontSize: "11px", color: "#64748b", marginTop: 4, display: "block" }}>
-                  Valor considerando encargos sociais convencionais (sem desoneração CPRB)
-                </span>
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Última Compra / Cotação</label>
+                <div className="pmr-input-prefix">
+                  <span>R$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0"
+                    value={precoUltimaCompraReais}
+                    onChange={(e) => setPrecoUltimaCompraReais(Number(e.target.value))}
+                    className="pmr-input-text text-emerald-700 font-semibold"
+                  />
+                </div>
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Curva ABC de Suprimentos</label>
+                <select
+                  value={curvaAbc}
+                  onChange={(e) => setCurvaAbc(e.target.value as "A" | "B" | "C")}
+                  className="pmr-input-select font-bold"
                 >
-                  Estoque Mínimo em Canteiro ({unidade})
-                </label>
+                  <option value="A">Classe A (Alto Impacto Financeiro - Top 20%)</option>
+                  <option value="B">Classe B (Médio Impacto - Intermediário 30%)</option>
+                  <option value="C">Classe C (Baixo Impacto - Volume 50%)</option>
+                </select>
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Estoque Mínimo Canteiro</label>
                 <input
                   type="number"
                   min="0"
                   value={estoqueMinimo}
                   onChange={(e) => setEstoqueMinimo(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-text"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Ponto de Ressuprimento / Pedido ({unidade})
-                </label>
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Ponto de Ressuprimento (Pedido)</label>
                 <input
                   type="number"
                   min="0"
                   value={pontoPedido}
                   onChange={(e) => setPontoPedido(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-text"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Política de Marcas
-                </label>
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">Fornecedor Principal Homologado</label>
+                <input
+                  type="text"
+                  value={fornecedorPrincipal}
+                  onChange={(e) => setFornecedorPrincipal(e.target.value)}
+                  placeholder="Nome fantasia ou razão social do fornecedor"
+                  className="pmr-input-text"
+                />
+              </div>
+
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">CNPJ do Fornecedor</label>
+                <input
+                  type="text"
+                  value={fornecedorCnpj}
+                  onChange={(e) => setFornecedorCnpj(e.target.value)}
+                  placeholder="00.000.000/0001-00"
+                  className="pmr-input-text font-mono"
+                />
+              </div>
+
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">Política de Marcas na Obra</label>
                 <select
                   value={politicaMarca}
                   onChange={(e) =>
                     setPoliticaMarca(e.target.value as "sem_marca" | "marcas_homologadas" | "marca_obrigatoria")
                   }
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-select"
                 >
-                  <option value="marcas_homologadas">Marcas Homologadas (Padrão de Qualidade)</option>
-                  <option value="marca_obrigatoria">Marca Obrigatória (Especificação Rígida)</option>
-                  <option value="sem_marca">Sem Restrição de Marca (Commodity)</option>
+                  <option value="marcas_homologadas">Marcas Homologadas (Permite similares aprovadas)</option>
+                  <option value="marca_obrigatoria">Marca Obrigatória (Memorial Travado)</option>
+                  <option value="sem_marca">Sem Exigência de Marca (Commodity)</option>
                 </select>
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Marca Sugerida / Preferencial
-                </label>
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">Marca Sugerida da Engenharia</label>
                 <input
                   type="text"
                   value={marcaSugerida}
                   onChange={(e) => setMarcaSugerida(e.target.value)}
-                  placeholder="Ex: Tigre, Portobello, Votoran"
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  placeholder="Marca principal recomendada"
+                  className="pmr-input-text font-bold text-blue-900"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 12" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Marcas Homologadas na Guimarães Construtora
-                </label>
-                <div style={{ display: "flex", gap: "8px", marginBottom: "10px" }}>
+              {/* Gerenciador Dinâmico de Marcas */}
+              <div className="pmr-col-12 pmr-field-group">
+                <label className="pmr-field-label">Marcas Homologadas pela Construtora</label>
+                <div className="flex gap-2 mb-2">
                   <input
                     type="text"
                     value={novaMarcaInput}
                     onChange={(e) => setNovaMarcaInput(e.target.value)}
+                    placeholder="Adicionar nova marca homologada..."
+                    className="pmr-input-text flex-1"
                     onKeyDown={(e) => {
                       if (e.key === "Enter") {
                         e.preventDefault();
                         adicionarMarca();
                       }
                     }}
-                    placeholder="Adicionar marca homologada (ex: Deca, Suvinil, Sil) e pressione Enter"
-                    style={{
-                      flex: 1,
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
                   />
                   <button
                     type="button"
                     onClick={adicionarMarca}
-                    style={{
-                      padding: "8px 14px",
-                      background: "#0f172a",
-                      color: "#ffffff",
-                      border: "none",
-                      borderRadius: 6,
-                      fontSize: 13,
-                      fontWeight: 700,
-                      cursor: "pointer",
-                    }}
+                    className="px-4 py-2 bg-slate-900 text-white rounded-lg text-xs font-semibold hover:bg-slate-800 transition inline-flex items-center gap-1 shrink-0"
                   >
-                    Adicionar
+                    <Plus size={14} /> Adicionar
                   </button>
                 </div>
-                <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
-                  {marcasHomologadas.map((m) => (
-                    <span
-                      key={m}
-                      style={{
-                        background: "#f1f5f9",
-                        color: "#1e293b",
-                        border: "1px solid #cbd5e1",
-                        padding: "4px 10px",
-                        borderRadius: "16px",
-                        fontSize: "12px",
-                        fontWeight: 700,
-                        display: "inline-flex",
-                        alignItems: "center",
-                        gap: "6px",
-                      }}
-                    >
-                      {m}
-                      <button
-                        type="button"
-                        onClick={() => removerMarca(m)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "#94a3b8",
-                          cursor: "pointer",
-                          padding: 0,
-                          display: "flex",
-                          alignItems: "center",
-                        }}
-                      >
-                        <X size={12} />
-                      </button>
-                    </span>
-                  ))}
-                  {marcasHomologadas.length === 0 && (
-                    <span style={{ fontSize: "12px", color: "#94a3b8", fontStyle: "italic" }}>
-                      Nenhuma marca homologada adicionada ainda.
-                    </span>
+
+                <div className="pmr-tags-container">
+                  {marcasHomologadas.length === 0 ? (
+                    <span className="text-xs text-slate-400">Nenhuma marca adicionada ainda.</span>
+                  ) : (
+                    marcasHomologadas.map((m) => (
+                      <span key={m} className={`pmr-tag-brand ${m === marcaSugerida ? "suggested" : ""}`}>
+                        <span>{m}</span>
+                        {m === marcaSugerida && (
+                          <span className="text-[10px] font-bold text-blue-600">(Principal)</span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removerMarca(m)}
+                          className="pmr-tag-remove-btn"
+                          title="Remover marca"
+                        >
+                          <X size={12} />
+                        </button>
+                      </span>
+                    ))
                   )}
                 </div>
               </div>
             </div>
           )}
 
-          {/* ABA 3: FISCAL & SEFAZ-MT */}
+          {/* ABA 3: FISCAL SEFAZ-MT */}
           {abaAtiva === "fiscal" && (
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "16px" }}>
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  NCM (8 dígitos) *
+            <div className="pmr-form-grid">
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">
+                  NCM (Nomenclatura Comum Mercosul) <span className="req">*</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={ncm}
                   onChange={(e) => setNcm(e.target.value)}
-                  placeholder="Ex: 6907.21.00"
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  placeholder="0000.00.00"
+                  className="pmr-input-text font-mono font-bold"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  CEST (Substituição Tributária)
-                </label>
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">CEST (Substituição Tributária MT)</label>
                 <input
                   type="text"
                   value={cest}
                   onChange={(e) => setCest(e.target.value)}
-                  placeholder="Ex: 10.034.00"
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  placeholder="00.000.00"
+                  className="pmr-input-text font-mono font-bold"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  CFOP Padrão de Entrada
-                </label>
-                <select
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">CFOP Padrão de Entrada</label>
+                <input
+                  type="text"
                   value={cfopPadrao}
                   onChange={(e) => setCfopPadrao(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
-                >
-                  <option value="1.405">1.405 — Compra com ICMS-ST Retido</option>
-                  <option value="1.102">1.102 — Compra para Comercialização / Aplicação</option>
-                  <option value="1.126">1.126 — Compra para Utilização na Prestação de Serviço</option>
-                  <option value="2.405">2.405 — Compra Interestadual com ST</option>
-                  <option value="2.102">2.102 — Compra Interestadual Normal</option>
-                </select>
-              </div>
-
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Alíquota ICMS Interna MT (%)
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  max="35"
-                  step="0.5"
-                  value={aliquotaIcmsMt}
-                  onChange={(e) => setAliquotaIcmsMt(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  placeholder="1.405 ou 1.102"
+                  className="pmr-input-text font-mono"
                 />
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Origem da Mercadoria
-                </label>
-                <select
-                  value={origem}
-                  onChange={(e) => setOrigem(Number(e.target.value))}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
-                >
-                  <option value={0}>0 — Nacional</option>
-                  <option value={1}>1 — Estrangeira (Importação Direta)</option>
-                  <option value={2}>2 — Estrangeira (Adquirida no Mercado Interno)</option>
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Origem da Mercadoria</label>
+                <select value={origem} onChange={(e) => setOrigem(Number(e.target.value))} className="pmr-input-select">
+                  <option value={0}>0 - Nacional</option>
+                  <option value={1}>1 - Estrangeira (Importação Direta)</option>
+                  <option value={2}>2 - Estrangeira (Mercado Interno)</option>
+                  <option value={3}>3 - Nacional (&gt;40% Conteúdo Importado)</option>
                 </select>
               </div>
 
-              <div style={{ gridColumn: "span 4" }}>
-                <label
-                  style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#475569", marginBottom: 6 }}
-                >
-                  Tipo SPED Fiscal
-                </label>
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">Tipo Item SPED Fiscal</label>
                 <select
                   value={tipoSped}
                   onChange={(e) => setTipoSped(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                    boxSizing: "border-box",
-                  }}
+                  className="pmr-input-select font-mono"
                 >
-                  <option value="00">00 — Mercadoria para Revenda</option>
-                  <option value="01">01 — Matéria-Prima</option>
-                  <option value="02">02 — Embalagem</option>
-                  <option value="07">07 — Material de Uso e Consumo</option>
-                  <option value="08">08 — Ativo Imobilizado</option>
+                  <option value="00">00 - Mercadoria Revenda</option>
+                  <option value="01">01 - Matéria-Prima</option>
+                  <option value="07">07 - Uso e Consumo</option>
+                  <option value="08">08 - Ativo Imobilizado</option>
                 </select>
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <div
-                  style={{
-                    background: sujeitoIcmsSt ? "#eff6ff" : "#f8fafc",
-                    border: `1px solid ${sujeitoIcmsSt ? "#bfdbfe" : "#e2e8f0"}`,
-                    borderRadius: "8px",
-                    padding: "12px 14px",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: "10px",
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    id="chk-icms-st"
-                    checked={sujeitoIcmsSt}
-                    onChange={(e) => setSujeitoIcmsSt(e.target.checked)}
-                    style={{ marginTop: 3, cursor: "pointer" }}
-                  />
+              <div className="pmr-col-6">
+                <label className={`pmr-checkbox-card ${sujeitoIcmsSt ? "checked" : ""}`}>
+                  <input type="checkbox" checked={sujeitoIcmsSt} onChange={(e) => setSujeitoIcmsSt(e.target.checked)} />
                   <div>
-                    <label
-                      htmlFor="chk-icms-st"
-                      style={{ fontSize: 13, fontWeight: 700, color: "#1e3a8a", cursor: "pointer" }}
-                    >
-                      Sujeito a Substituição Tributária (ICMS-ST)
-                    </label>
-                    <p style={{ margin: "2px 0 0 0", fontSize: 11.5, color: "#475569" }}>
-                      Insumo com retenção antecipada na fonte conforme Convênio ICMS 142/2018 e regulamento de MT.
-                    </p>
+                    <strong className="text-xs text-slate-800 block">Sujeito a ICMS-ST no Estado de MT</strong>
+                    <span className="text-[11px] text-slate-500">
+                      Mercadoria sujeita a antecipação ou substituição tributária na SEFAZ-MT conforme Anexo X do RICMS.
+                    </span>
                   </div>
-                </div>
+                </label>
               </div>
 
-              <div style={{ gridColumn: "span 6" }}>
-                <div
-                  style={{
-                    background: fethabAplicavel ? "#fff7ed" : "#f8fafc",
-                    border: `1px solid ${fethabAplicavel ? "#fed7aa" : "#e2e8f0"}`,
-                    borderRadius: "8px",
-                    padding: "12px 14px",
-                    display: "flex",
-                    alignItems: "flex-start",
-                    gap: "10px",
-                  }}
-                >
+              <div className="pmr-col-6">
+                <label className={`pmr-checkbox-card ${fethabAplicavel ? "checked" : ""}`}>
                   <input
                     type="checkbox"
-                    id="chk-fethab"
                     checked={fethabAplicavel}
                     onChange={(e) => setFethabAplicavel(e.target.checked)}
-                    style={{ marginTop: 3, cursor: "pointer" }}
                   />
                   <div>
-                    <label
-                      htmlFor="chk-fethab"
-                      style={{ fontSize: 13, fontWeight: 700, color: "#9a3412", cursor: "pointer" }}
-                    >
-                      Contribuição FETHAB-MT Aplicável
-                    </label>
-                    <p style={{ margin: "2px 0 0 0", fontSize: 11.5, color: "#475569" }}>
-                      Incide sobre circulação e extração mineral (areia, brita, saibro) e madeiras nativas em MT.
+                    <strong className="text-xs text-slate-800 block">Incidência de FETHAB MT</strong>
+                    <span className="text-[11px] text-slate-500">
+                      Fundo Estadual de Transporte e Habitação aplicável a madeira, areia, brita e agregados minerais.
+                    </span>
+                  </div>
+                </label>
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">Alíquota Interna MT (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={aliquotaIcmsMt}
+                  onChange={(e) => setAliquotaIcmsMt(Number(e.target.value))}
+                  className="pmr-input-text font-bold"
+                />
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">MVA Original (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={mvaOriginal}
+                  onChange={(e) => setMvaOriginal(Number(e.target.value))}
+                  className="pmr-input-text"
+                />
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">MVA Ajustada MT (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={mvaAjustadaMt}
+                  onChange={(e) => setMvaAjustadaMt(Number(e.target.value))}
+                  className="pmr-input-text font-bold text-blue-700"
+                />
+              </div>
+
+              <div className="pmr-col-3 pmr-field-group">
+                <label className="pmr-field-label">Alíq. Interestadual (%)</label>
+                <input
+                  type="number"
+                  step="0.1"
+                  value={aliquotaInterestadual}
+                  onChange={(e) => setAliquotaInterestadual(Number(e.target.value))}
+                  className="pmr-input-text"
+                />
+              </div>
+
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">PIS / COFINS (Regime Geral)</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="pmr-input-prefix">
+                    <span>PIS:</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={aliquotaPis}
+                      onChange={(e) => setAliquotaPis(Number(e.target.value))}
+                      className="pmr-input-text text-xs"
+                    />
+                  </div>
+                  <div className="pmr-input-prefix">
+                    <span>COF:</span>
+                    <input
+                      type="number"
+                      step="0.01"
+                      value={aliquotaCofins}
+                      onChange={(e) => setAliquotaCofins(Number(e.target.value))}
+                      className="pmr-input-text text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">Taxa FETHAB Estimada (R$ / UN)</label>
+                <div className="pmr-input-prefix">
+                  <span>R$</span>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={taxaFethabMt}
+                    onChange={(e) => setTaxaFethabMt(Number(e.target.value))}
+                    className="pmr-input-text"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ABA 4: REFORMA TRIBUTÁRIA (RTC - LC 214/2025) */}
+          {abaAtiva === "rtc" && (
+            <div className="pmr-form-grid">
+              <div className="pmr-col-12 p-3.5 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-between">
+                <div className="flex items-center gap-2.5">
+                  <ShieldCheck size={20} className="text-emerald-600 shrink-0" />
+                  <div>
+                    <h4 className="text-xs font-bold text-emerald-950 uppercase tracking-wider m-0">
+                      Reforma Tributária do Consumo (IVA Dual · CBS União + IBS Estados/Municípios)
+                    </h4>
+                    <p className="text-[11px] text-emerald-800 m-0 mt-0.5">
+                      Repositórios oficiais da Receita Federal do Brasil (MIT) · Portaria Cotec nº 342/2026.
                     </p>
                   </div>
                 </div>
+                <span className="px-2.5 py-1 bg-emerald-200 text-emerald-900 rounded-lg text-[10px] font-bold shrink-0">
+                  LC 214/2025
+                </span>
               </div>
 
-              {/* PAINEL OFICIAL REFORMA TRIBUTÁRIA (RTC / RECEITA FEDERAL - LC 214/2025) */}
-              <div style={{ gridColumn: "span 12", marginTop: "10px" }}>
-                <div
-                  style={{
-                    background: "linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)",
-                    border: "1px solid #86efac",
-                    borderRadius: "12px",
-                    padding: "16px 20px",
-                    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
-                  }}
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">
+                  CST RTC Oficial da Receita Federal <span className="req">*</span>
+                </label>
+                <select
+                  value={cstRtc}
+                  onChange={(e) => setCstRtc(e.target.value)}
+                  className="pmr-input-select font-semibold"
                 >
-                  <div
-                    style={{
-                      display: "flex",
-                      justifyContent: "space-between",
-                      alignItems: "center",
-                      marginBottom: "12px",
-                    }}
-                  >
-                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                      <span style={{ fontSize: "16px" }}>🏛️</span>
-                      <span style={{ fontSize: "14px", fontWeight: 800, color: "#166534" }}>
-                        Reforma Tributária do Consumo (RTC) · Portaria Cotec nº 342/2026 & LC 214/2025
+                  {CSTS_RTC_OFICIAIS.map((c) => (
+                    <option key={c.cst} value={c.cst}>
+                      CST {c.cst} — {c.descricao}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="pmr-col-6 pmr-field-group">
+                <label className="pmr-field-label">
+                  Código de Classificação Tributária (cClassTrib) <span className="req">*</span>
+                </label>
+                <input
+                  type="text"
+                  value={cClassTrib}
+                  onChange={(e) => setCClassTrib(e.target.value)}
+                  placeholder="01.01.01"
+                  className="pmr-input-text font-mono font-bold"
+                />
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">CBS Teste 2026 (%)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  value={aliquotaCbsTeste}
+                  onChange={(e) => setAliquotaCbsTeste(Number(e.target.value))}
+                  className="pmr-input-text font-bold"
+                />
+                <span className="text-[10px] text-slate-500 mt-1">Alíquota Federal de teste (0,90%)</span>
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">IBS Estadual MT (%)</label>
+                <input
+                  type="number"
+                  step="0.001"
+                  value={aliquotaIbsEstadualTeste}
+                  onChange={(e) => setAliquotaIbsEstadualTeste(Number(e.target.value))}
+                  className="pmr-input-text font-bold"
+                />
+                <span className="text-[10px] text-slate-500 mt-1">Cota MT teste (0,075%)</span>
+              </div>
+
+              <div className="pmr-col-4 pmr-field-group">
+                <label className="pmr-field-label">IBS Tangará (%)</label>
+                <input
+                  type="number"
+                  step="0.001"
+                  value={aliquotaIbsMunicipalTeste}
+                  onChange={(e) => setAliquotaIbsMunicipalTeste(Number(e.target.value))}
+                  className="pmr-input-text font-bold"
+                />
+                <span className="text-[10px] text-slate-500 mt-1">Cota Tangará da Serra (0,025%)</span>
+              </div>
+
+              <div className="pmr-col-12">
+                <label className={`pmr-checkbox-card ${creditoIbsCbsApropriavel ? "checked" : ""}`}>
+                  <input
+                    type="checkbox"
+                    checked={creditoIbsCbsApropriavel}
+                    onChange={(e) => setCreditoIbsCbsApropriavel(e.target.checked)}
+                  />
+                  <div>
+                    <strong className="text-xs text-slate-900 block flex items-center gap-1.5">
+                      <span>Apropriação Integral de Crédito (Art. 295 da Lei Complementar nº 214/2025)</span>
+                      <span className="px-1.5 py-0.2 rounded text-[10px] font-bold bg-emerald-200 text-emerald-900">
+                        100% Compensável
                       </span>
-                    </div>
-                    <span
-                      style={{
-                        fontSize: "11px",
-                        fontWeight: 700,
-                        color: "#0369a1",
-                        background: "#e0f2fe",
-                        padding: "2px 8px",
-                        borderRadius: "8px",
-                      }}
-                    >
-                      Receita Federal do Brasil (MIT)
+                    </strong>
+                    <span className="text-[11px] text-slate-600 block mt-0.5">
+                      A Construção Civil e Incorporação Imobiliária possui direito irrevogável ao crédito de 100% de CBS
+                      e IBS recolhidos pelo fornecedor na aquisição de insumos físicos e serviços de engenharia.
                     </span>
                   </div>
+                </label>
+              </div>
 
-                  <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "14px" }}>
-                    <div style={{ gridColumn: "span 6" }}>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "11.5px",
-                          fontWeight: 700,
-                          color: "#1e293b",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        CST RTC Oficial da Receita Federal
-                      </label>
-                      <select
-                        value={cstRtc}
-                        onChange={(e) => setCstRtc(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          border: "1px solid #86efac",
-                          fontSize: "12px",
-                          background: "#ffffff",
-                        }}
-                      >
-                        <option value="000">000 — Tributação Integral (Padrão de Mercado)</option>
-                        <option value="010">010 — Alíquotas Uniformes (FGTS e Operações Financeiras)</option>
-                        <option value="011">011 — Alíquotas Uniformes Reduzidas em 60% ou 30%</option>
-                        <option value="200">200 — Alíquota Reduzida / Alíquota Zero</option>
-                        <option value="222">222 — Redução de Base de Cálculo</option>
-                        <option value="400">400 — Isenção Legal (LC 214/2025)</option>
-                        <option value="510">510 — Diferimento Tributário</option>
-                        <option value="820">820 — Regime Específico da Construção Civil (Art. 295)</option>
-                      </select>
-                    </div>
-
-                    <div style={{ gridColumn: "span 6" }}>
-                      <label
-                        style={{
-                          display: "block",
-                          fontSize: "11.5px",
-                          fontWeight: 700,
-                          color: "#1e293b",
-                          marginBottom: "4px",
-                        }}
-                      >
-                        Classificação Tributária (cClassTrib - 6 dígitos)
-                      </label>
-                      <select
-                        value={cClassTrib}
-                        onChange={(e) => setCClassTrib(e.target.value)}
-                        style={{
-                          width: "100%",
-                          padding: "8px 10px",
-                          borderRadius: "6px",
-                          border: "1px solid #86efac",
-                          fontSize: "12px",
-                          background: "#ffffff",
-                        }}
-                      >
-                        <option value="000001">000001 — Tributação Integral pelo IBS e CBS (Geral)</option>
-                        <option value="820001">820001 — Construção Civil: Insumos com Crédito Amplo (Art. 295)</option>
-                        <option value="820002">820002 — Incorporação Imobiliária sob RET 4% (Lei 10.931/2004)</option>
-                        <option value="222001">222001 — Operações com Imóveis: Redução de 70% na Base</option>
-                        <option value="222002">222002 — Corretagem de Imóveis: Redução de 50% na Base</option>
-                        <option value="400001">400001 — Isenção de CBS e IBS</option>
-                        <option value="510001">510001 — Diferimento Total de CBS e IBS</option>
-                      </select>
-                    </div>
-
-                    <div style={{ gridColumn: "span 12" }}>
-                      <div
-                        style={{
-                          background: "#ffffff",
-                          border: "1px solid #bbf7d0",
-                          borderRadius: "8px",
-                          padding: "10px 14px",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "space-between",
-                        }}
-                      >
-                        <div>
-                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#15803d", display: "block" }}>
-                            ✅ Apropriação Integral de Crédito Fiscal (Artigo 295 da LC 214/2025)
-                          </span>
-                          <span style={{ fontSize: "11px", color: "#475569" }}>
-                            100% da CBS (0,9% em 2026 / 8,8% em 2033) e do IBS (0,1% em 2026 / 17,7% em 2033) pagos na
-                            compra deste material geram créditos compensáveis diretos para a Guimarães Construtora.
-                          </span>
-                        </div>
-                        <input
-                          type="checkbox"
-                          checked={creditoIbsCbsApropriavel}
-                          onChange={(e) => setCreditoIbsCbsApropriavel(e.target.checked)}
-                          style={{ width: "18px", height: "18px", cursor: "pointer" }}
-                        />
-                      </div>
-                    </div>
+              {/* Prévia de Retenção Split Payment */}
+              <div className="pmr-col-12 p-4 bg-slate-900 text-white rounded-xl">
+                <div className="flex items-center justify-between text-xs text-slate-300 pb-2 border-b border-slate-800">
+                  <span className="font-bold uppercase tracking-wider text-[11px]">
+                    Simulação de Split Payment Unitário
+                  </span>
+                  <span>Preço: {reais(precoReais)}</span>
+                </div>
+                <div className="grid grid-cols-3 gap-4 pt-3 text-center">
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">CBS (0,9%)</span>
+                    <strong className="text-sm text-white">{reais((precoReais * aliquotaCbsTeste) / 100)}</strong>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-slate-400 block">IBS Subnacional (0,1%)</span>
+                    <strong className="text-sm text-white">
+                      {reais((precoReais * (aliquotaIbsEstadualTeste + aliquotaIbsMunicipalTeste)) / 100)}
+                    </strong>
+                  </div>
+                  <div>
+                    <span className="text-[10px] text-emerald-400 block">Crédito Guimarães (Art. 295)</span>
+                    <strong className="text-sm text-emerald-400">
+                      {reais(
+                        (precoReais * (aliquotaCbsTeste + aliquotaIbsEstadualTeste + aliquotaIbsMunicipalTeste)) / 100,
+                      )}
+                    </strong>
                   </div>
                 </div>
               </div>
             </div>
           )}
 
-          {/* ABA 4: PRÉVIA DA FICHA TÉCNICA */}
+          {/* ABA 5: FICHA TÉCNICA TIMBRADA */}
           {abaAtiva === "previa" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-              <div
-                style={{
-                  border: "1px solid #fed7aa",
-                  borderRadius: "12px",
-                  padding: "20px",
-                  background: "linear-gradient(135deg, #ffffff 0%, #fff7ed 100%)",
-                  boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.05)",
-                }}
-              >
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    alignItems: "flex-start",
-                    marginBottom: 12,
-                  }}
-                >
-                  <div>
-                    <span
-                      style={{
-                        fontSize: 11,
-                        fontWeight: 800,
-                        textTransform: "uppercase",
-                        color: "#E0531A",
-                        letterSpacing: "0.05em",
-                      }}
-                    >
-                      {categoria} · {tipo === "material" ? "Insumo Físico" : "Serviço de Obra"}
-                    </span>
-                    <h3 style={{ margin: "4px 0", fontSize: 16, fontWeight: 800, color: "#0f172a" }}>
-                      {descricao || "NOME DO MATERIAL NÃO INFORMADO"}
-                    </h3>
-                    <span style={{ fontSize: 12, color: "#64748b", fontFamily: "monospace" }}>
-                      Código: {codigo || "GUIM-NOVO"} · Unidade: {unidade}
-                    </span>
+            <div className="pmr-timbrada-doc">
+              <div className="pmr-timbrada-header">
+                <div>
+                  <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
+                    Guimarães Construtora · Departamento Técnico de Engenharia & Suprimentos
                   </div>
-                  <div style={{ textAlign: "right" }}>
-                    <div style={{ fontSize: 20, fontWeight: 900, color: "#E0531A" }}>{reais(precoReais)}</div>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>Preço Ref. por {unidade}</span>
+                  <h3 className="pmr-timbrada-title mt-1">{descricao || "MATERIAL DE ENGENHARIA"}</h3>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="font-mono text-xs font-bold text-[#E0531A]">{codigo}</span>
+                    <span className="text-slate-300">·</span>
+                    <span className="text-xs text-slate-600">{categoria}</span>
                   </div>
                 </div>
+                <div className="text-right">
+                  <div className="text-xl font-extrabold text-slate-900">{reais(precoReais)}</div>
+                  <span className="text-[11px] text-slate-500 font-mono">Unidade: {unidade}</span>
+                </div>
+              </div>
 
-                <p style={{ fontSize: 12.5, color: "#334155", lineHeight: 1.5, margin: "10px 0" }}>
-                  {especificacaoTecnica || "Sem especificação técnica detalhada informada."}
+              <div className="pmr-timbrada-grid">
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Código SINAPI / CUB</span>
+                  <span className="val">{codigoCaixa || "Insumo Próprio"}</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Fase da Obra</span>
+                  <span className="val">{faseObra}</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Classificação Fiscal NCM</span>
+                  <span className="val font-mono">{ncm}</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Código CEST (MT)</span>
+                  <span className="val font-mono">{cest}</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">ICMS-ST SEFAZ-MT</span>
+                  <span className="val">
+                    {sujeitoIcmsSt ? `Sim (MVA Ajustada ${mvaAjustadaMt}%)` : "Não Sujeito a ST"}
+                  </span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">FETHAB MT</span>
+                  <span className="val">{fethabAplicavel ? `Aplicável (R$ ${taxaFethabMt}/un)` : "Isento"}</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">CST Reforma Tributária</span>
+                  <span className="val">CST {cstRtc} (Regime Construção Civil)</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Crédito Art. 295 LC 214/2025</span>
+                  <span className="val text-emerald-700">100% Apropriável Financeiramente</span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Marca Sugerida</span>
+                  <span className="val text-blue-800">
+                    {marcaSugerida || marcasHomologadas[0] || "Padrão Construtora"}
+                  </span>
+                </div>
+                <div className="pmr-timbrada-item">
+                  <span className="lbl">Lead Time de Entrega</span>
+                  <span className="val">{leadTimeDias} dias úteis</span>
+                </div>
+              </div>
+
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+                <span className="font-bold text-slate-500 uppercase text-[10px] block">
+                  Marcas Homologadas pela Engenharia
+                </span>
+                <p className="text-slate-800 font-medium m-0">
+                  {marcasHomologadas.length > 0 ? marcasHomologadas.join(" · ") : "Padrão Guimarães Construtora"}
                 </p>
+              </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(4, 1fr)",
-                    gap: 10,
-                    paddingTop: 12,
-                    borderTop: "1px dashed #cbd5e1",
-                    fontSize: 12,
-                  }}
-                >
-                  <div>
-                    <span style={{ color: "#64748b", display: "block" }}>NCM:</span>
-                    <strong>{ncm || "—"}</strong>
-                  </div>
-                  <div>
-                    <span style={{ color: "#64748b", display: "block" }}>ICMS-ST:</span>
-                    <strong style={{ color: sujeitoIcmsSt ? "#166534" : "#64748b" }}>
-                      {sujeitoIcmsSt ? "Sim (ST Retida)" : "Não"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span style={{ color: "#64748b", display: "block" }}>FETHAB-MT:</span>
-                    <strong style={{ color: fethabAplicavel ? "#9a3412" : "#64748b" }}>
-                      {fethabAplicavel ? "Sim" : "Não"}
-                    </strong>
-                  </div>
-                  <div>
-                    <span style={{ color: "#64748b", display: "block" }}>Marca Sugerida:</span>
-                    <strong>{marcaSugerida || (marcasHomologadas[0] ?? "—")}</strong>
-                  </div>
-                </div>
+              <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg text-xs space-y-1">
+                <span className="font-bold text-slate-500 uppercase text-[10px] block">
+                  Especificação Técnica e Procedimentos de Canteiro
+                </span>
+                <p className="text-slate-700 leading-relaxed m-0">
+                  {especificacaoTecnica ||
+                    "Material homologado pela diretoria técnica da Guimarães Construtora em estrita observância às normas ABNT NBR aplicáveis."}
+                </p>
               </div>
             </div>
           )}
+        </form>
 
-          {/* Rodapé de Ações */}
-          <div
-            style={{
-              paddingTop: "16px",
-              borderTop: "1px solid #e2e8f0",
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <button
-              type="button"
-              onClick={onFechar}
-              style={{
-                padding: "10px 18px",
-                borderRadius: 8,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#475569",
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: "pointer",
-              }}
-            >
+        {/* Rodapé Executivo de Ações */}
+        <div className="pmr-modal-footer">
+          <div>
+            {materialEdicao && onExcluir && !modoDuplicacao && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (confirm(`Tem certeza que deseja excluir o material "${descricao}" do catálogo?`)) {
+                    onExcluir(materialEdicao.id);
+                  }
+                }}
+                className="pmr-btn-danger-subtle"
+              >
+                <Trash2 size={14} /> Excluir Material
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={onFechar} className="pmr-btn-secundario">
               Cancelar
             </button>
-            <div style={{ display: "flex", gap: "10px" }}>
-              <button
-                type="submit"
-                style={{
-                  padding: "10px 24px",
-                  borderRadius: 8,
-                  border: "none",
-                  background: "#E0531A",
-                  color: "#ffffff",
-                  fontSize: 13,
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  boxShadow: "0 2px 4px rgba(224, 83, 26, 0.2)",
-                }}
-              >
-                <Check size={16} /> Salvar no Catálogo Guimarães
-              </button>
-            </div>
+
+            <button type="button" onClick={submeter} className="pmr-btn-primario">
+              <Check size={14} />
+              <span>Salvar Material & Regras Fiscais</span>
+            </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

@@ -10,9 +10,11 @@ import {
   Edit3,
   ExternalLink,
   Eye,
+  FileText,
   Package,
   Plus,
   RefreshCw,
+  Save,
   Scale,
   Search,
   ShieldCheck,
@@ -144,6 +146,11 @@ export default function PainelCadastroMateriaisGuimaraes() {
   const [materialEmEdicao, setMaterialEmEdicao] = useState<ItemCatalogoMt | null>(null);
   const [modoDuplicacao, setModoDuplicacao] = useState(false);
   const [materialSelecionadoDrawer, setMaterialSelecionadoDrawer] = useState<ItemCatalogoCompleto | null>(null);
+  const [drawerAba, setDrawerAba] = useState<"geral" | "marcas" | "fiscal" | "rtc" | "editar" | "timbrada">("geral");
+  const [drawerItemEditando, setDrawerItemEditando] = useState<ItemCatalogoCompleto | null>(null);
+  const [drawerNovaMarca, setDrawerNovaMarca] = useState("");
+  const [drawerSalvando, setDrawerSalvando] = useState(false);
+  const [drawerQtdSimulacao, setDrawerQtdSimulacao] = useState(100);
 
   // Busca e Filtros na aba de Gerenciador
   const [busca, setBusca] = useState("");
@@ -581,6 +588,101 @@ export default function PainelCadastroMateriaisGuimaraes() {
     setMaterialEmEdicao(item);
     setModoDuplicacao(false);
     setModalCadastroAberto(true);
+  };
+
+  const abrirDrawer = (
+    item: ItemCatalogoCompleto,
+    aba: "geral" | "marcas" | "fiscal" | "rtc" | "editar" | "timbrada" = "geral",
+  ) => {
+    setMaterialSelecionadoDrawer(item);
+    setDrawerItemEditando({
+      ...item,
+      marcasHomologadas:
+        item.marcasHomologadas && item.marcasHomologadas.length > 0
+          ? [...item.marcasHomologadas]
+          : ["Guimarães Construtora"],
+    });
+    setDrawerAba(aba);
+    setDrawerNovaMarca("");
+  };
+
+  const salvarEdicaoDrawer = async () => {
+    if (!drawerItemEditando) return;
+    setDrawerSalvando(true);
+    try {
+      await fetch(`/api/construtora/materiais/${drawerItemEditando.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(drawerItemEditando),
+      });
+
+      const idxCustom = itensCustomizados.findIndex((x) => x.id === drawerItemEditando.id);
+      let novosCustom = [...itensCustomizados];
+      if (idxCustom >= 0) {
+        novosCustom[idxCustom] = drawerItemEditando;
+      } else {
+        novosCustom = [drawerItemEditando, ...novosCustom];
+      }
+      await persistirCustomizados(novosCustom);
+
+      setBaseEstatica((prev) => prev.map((it) => (it.id === drawerItemEditando.id ? drawerItemEditando : it)));
+
+      setMaterialSelecionadoDrawer(drawerItemEditando);
+      setDrawerAba("geral");
+      exibirToast(`Material "${drawerItemEditando.descricao}" atualizado com sucesso no catálogo!`);
+    } catch {
+      exibirToast("Alteração gravada localmente na construtora.");
+    } finally {
+      setDrawerSalvando(false);
+    }
+  };
+
+  const excluirMaterialDireto = async (id: string, descricao: string) => {
+    if (window.confirm(`Deseja realmente remover o material "${descricao}" do catálogo da Guimarães Construtora?`)) {
+      try {
+        await fetch(`/api/construtora/materiais/${id}`, { method: "DELETE" });
+      } catch {
+        // Ignora
+      }
+      const filtrados = itensCustomizados.filter((x) => x.id !== id);
+      await persistirCustomizados(filtrados);
+      setBaseEstatica((prev) => prev.filter((x) => x.id !== id));
+      if (materialSelecionadoDrawer?.id === id) {
+        setMaterialSelecionadoDrawer(null);
+      }
+      exibirToast(`Material "${descricao}" removido com sucesso.`);
+    }
+  };
+
+  const copiarFichaDrawer = () => {
+    if (!materialSelecionadoDrawer) return;
+    const m = materialSelecionadoDrawer;
+    const texto = `GUIMARÃES CONSTRUTORA & ENGENHARIA\nFICHA TÉCNICA DE HOMOLOGAÇÃO DE INSUMO\n\nCÓDIGO: ${m.codigo}\nDESCRIÇÃO: ${m.descricao}\nCATEGORIA: ${m.categoria} | TIPO: ${m.tipo?.toUpperCase() || "MATERIAL"}\nUNIDADE: ${m.unidade} | PREÇO REF.: ${reais(m.precoReferenciaCentavos)}\n\nESPECIFICAÇÃO TÉCNICA:\n${m.especificacaoTecnica || "Insumo conforme especificações de projeto e normas ABNT aplicáveis."}\n\nMARCAS HOMOLOGADAS:\n${(m.marcasHomologadas || []).join(", ") || "Padrão Guimarães Construtora"}\nMarca Sugerida: ${m.marcaSugerida || "Conforme edital"}\n\nDADOS FISCAIS SEFAZ-MT:\nNCM: ${m.ncm || "0000.00.00"} | CEST: ${m.cest || "00.000.00"}\nICMS Interno: ${m.aliquotaIcmsPadrao || 17}% | ICMS-ST MT: ${m.sujeitoIcmsSt ? "SIM" : "NÃO"}\nCFOP Entrada: ${m.cfopPadrao || "1.102"}\n\nREFORMA TRIBUTÁRIA (RTC RECEITA FEDERAL - LC 214/2025):\nCST: 820 (Construção Civil & Obras de Engenharia)\ncClassTrib: 01.01.01 | Apropriação de Crédito: 100% (Art. 295 LC 214/2025)\nCBS Teste 2026: 0,90% | IBS Subnacional Teste: 0,10% (MT 0,075% / Tangará 0,025%)\n\nEmitido por: Departamento de Engenharia & Suprimentos - Guimarães Construtora`;
+
+    navigator.clipboard.writeText(texto);
+    exibirToast("Ficha técnica completa copiada para a área de transferência!");
+  };
+
+  const adicionarMarcaDrawer = () => {
+    if (!drawerNovaMarca.trim() || !drawerItemEditando) return;
+    const mTrim = drawerNovaMarca.trim();
+    const atuais = drawerItemEditando.marcasHomologadas || [];
+    if (!atuais.includes(mTrim)) {
+      setDrawerItemEditando({
+        ...drawerItemEditando,
+        marcasHomologadas: [...atuais, mTrim],
+      });
+    }
+    setDrawerNovaMarca("");
+  };
+
+  const removerMarcaDrawer = (marcaParaRemover: string) => {
+    if (!drawerItemEditando) return;
+    const atuais = drawerItemEditando.marcasHomologadas || [];
+    setDrawerItemEditando({
+      ...drawerItemEditando,
+      marcasHomologadas: atuais.filter((m) => m !== marcaParaRemover),
+    });
   };
 
   // Exportação CSV instantânea
@@ -1123,7 +1225,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
                         <tr
                           key={item.id}
                           className="hover:bg-slate-50/80 transition-colors group cursor-pointer"
-                          onClick={() => setMaterialSelecionadoDrawer(item)}
+                          onClick={() => abrirDrawer(item, "geral")}
                         >
                           {/* Código e Origem */}
                           <td className="py-3 px-4 font-mono">
@@ -1206,7 +1308,7 @@ export default function PainelCadastroMateriaisGuimaraes() {
                             <div className="inline-flex items-center gap-1">
                               <button
                                 type="button"
-                                onClick={() => setMaterialSelecionadoDrawer(item)}
+                                onClick={() => abrirDrawer(item, "geral")}
                                 title="Ver Ficha Técnica Completa"
                                 className="p-1.5 text-slate-400 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition"
                               >
@@ -1845,141 +1947,767 @@ export default function PainelCadastroMateriaisGuimaraes() {
           />
 
           <div className="fixed inset-y-0 right-0 max-w-full flex pl-10">
-            <div className="pmr-drawer">
-              <div className="p-6 space-y-6">
-                {/* Topo do Drawer */}
-                <div className="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-[#E0531A]">
+            <div className="pmr-drawer wide flex flex-col h-full bg-white shadow-2xl">
+              {/* TOPO DO DRAWER: Identificação & Abas de Navegação */}
+              <div className="border-b border-slate-100 bg-white shrink-0">
+                <div className="p-5 pb-3 flex items-start justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono text-xs font-bold text-[#E0531A] bg-orange-50 px-2 py-0.5 rounded border border-orange-200">
                         {materialSelecionadoDrawer.codigo}
                       </span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-600">
+                      <span className="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-100 text-slate-700">
                         {materialSelecionadoDrawer.categoria}
                       </span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
+                        {materialSelecionadoDrawer.tipo === "servico" ? "Serviço de Obra" : "Material Físico"}
+                      </span>
+                      {materialSelecionadoDrawer.origemRegistro === "USUARIO_GUIMARAES_CONSTRUTORA" && (
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">
+                          Personalizado
+                        </span>
+                      )}
                     </div>
-                    <h2 className="text-base font-bold text-slate-900 mt-1">{materialSelecionadoDrawer.descricao}</h2>
+                    <h2 className="text-base font-bold text-slate-900 leading-snug">
+                      {materialSelecionadoDrawer.descricao}
+                    </h2>
                   </div>
                   <button
                     type="button"
                     onClick={() => setMaterialSelecionadoDrawer(null)}
-                    className="p-1 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition"
+                    className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0"
+                    title="Fechar"
                   >
                     <X size={18} />
                   </button>
                 </div>
 
-                {/* Bloco 1: Parâmetros Técnicos */}
-                <div className="space-y-3">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Ficha Técnica & Homologação
-                  </h3>
-                  <div className="grid grid-cols-2 gap-3 text-xs">
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                      <span className="text-[10px] text-slate-400 block">Preço de Referência</span>
-                      <strong className="text-slate-900 text-sm">
-                        {reais(materialSelecionadoDrawer.precoReferenciaCentavos)}
-                      </strong>
-                    </div>
-                    <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl">
-                      <span className="text-[10px] text-slate-400 block">Unidade de Medida</span>
-                      <strong className="text-slate-900 text-sm">{materialSelecionadoDrawer.unidade}</strong>
-                    </div>
-                  </div>
-
-                  <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl text-xs space-y-1">
-                    <span className="text-[10px] text-slate-400 block">Especificação de Engenharia</span>
-                    <p className="text-slate-700 leading-relaxed">
-                      {materialSelecionadoDrawer.especificacaoTecnica ||
-                        "Insumo homologado para projetos prediais da Guimarães Construtora conforme normas ABNT aplicáveis."}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Bloco 2: Marcas Homologadas */}
-                <div className="space-y-2">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Marcas Homologadas na Construtora
-                  </h3>
-                  <div className="flex flex-wrap gap-1.5">
-                    {materialSelecionadoDrawer.marcasHomologadas &&
-                    materialSelecionadoDrawer.marcasHomologadas.length > 0 ? (
-                      materialSelecionadoDrawer.marcasHomologadas.map((m) => (
-                        <span
-                          key={m}
-                          className="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200"
-                        >
-                          {m}
-                        </span>
-                      ))
-                    ) : (
-                      <span className="text-xs text-slate-500">Padrão Guimarães Construtora</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Bloco 3: Reforma Tributária (RTC Receita Federal) */}
-                <div className="p-4 bg-emerald-50/60 border border-emerald-200/80 rounded-2xl space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-emerald-900 uppercase tracking-wider flex items-center gap-1.5">
-                      <ShieldCheck size={16} className="text-emerald-600" />
-                      Reforma Tributária (RTC RFB)
-                    </span>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-900">
-                      CST 820
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2 text-xs">
-                    <div className="p-2.5 bg-white rounded-xl border border-emerald-100">
-                      <span className="text-[10px] text-slate-400 block">NCM Canônico</span>
-                      <strong className="text-slate-800 font-mono">{materialSelecionadoDrawer.ncm}</strong>
-                    </div>
-                    <div className="p-2.5 bg-white rounded-xl border border-emerald-100">
-                      <span className="text-[10px] text-slate-400 block">CEST (MT)</span>
-                      <strong className="text-slate-800 font-mono">{materialSelecionadoDrawer.cest}</strong>
-                    </div>
-                  </div>
-
-                  <div className="p-2.5 bg-white rounded-xl border border-emerald-100 text-xs space-y-1">
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">CBS Teste 2026:</span>
-                      <strong className="text-slate-800">0,90%</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-slate-500">IBS Subnacional Teste:</span>
-                      <strong className="text-slate-800">0,10% (MT 0,075% / Tangará 0,025%)</strong>
-                    </div>
-                    <div className="flex justify-between pt-1 border-t border-slate-100">
-                      <span className="text-emerald-800 font-medium">Crédito Art. 295 LC 214:</span>
-                      <strong className="text-emerald-700">100% Apropriável</strong>
-                    </div>
-                  </div>
+                {/* Abas Minimalistas do Drawer */}
+                <div className="pmr-drawer-nav">
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("geral")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "geral" ? "ativo" : ""}`}
+                  >
+                    Visão Geral
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("marcas")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "marcas" ? "ativo" : ""}`}
+                  >
+                    Custos & Marcas
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("fiscal")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "fiscal" ? "ativo" : ""}`}
+                  >
+                    Fiscal SEFAZ-MT
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("rtc")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "rtc" ? "ativo" : ""}`}
+                  >
+                    Reforma RTC RFB
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("editar")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "editar" ? "ativo" : ""}`}
+                  >
+                    <Edit3 size={12} />
+                    Modificar / Editar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDrawerAba("timbrada")}
+                    className={`pmr-drawer-nav-item ${drawerAba === "timbrada" ? "ativo" : ""}`}
+                  >
+                    <FileText size={12} />
+                    Ficha Timbrada
+                  </button>
                 </div>
               </div>
 
-              {/* Ações no Rodapé do Drawer */}
-              <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    abrirDuplicar(materialSelecionadoDrawer);
-                    setMaterialSelecionadoDrawer(null);
-                  }}
-                  className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition shadow-xs"
-                >
-                  Duplicar
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    abrirEditar(materialSelecionadoDrawer);
-                    setMaterialSelecionadoDrawer(null);
-                  }}
-                  className="px-4 py-2 text-xs font-semibold text-white bg-[#E0531A] hover:bg-[#c84612] rounded-xl transition shadow-xs"
-                >
-                  Editar Material
-                </button>
+              {/* CORPO DO DRAWER: COM ROLAGEM SUAVE */}
+              <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                {/* ABA 1: VISÃO GERAL */}
+                {drawerAba === "geral" && (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Preço de Referência
+                        </span>
+                        <strong className="text-slate-900 text-lg font-bold">
+                          {reais(materialSelecionadoDrawer.precoReferenciaCentavos)}
+                        </strong>
+                        <span className="text-[10px] text-slate-500 block mt-0.5">Base SINAPI MT</span>
+                      </div>
+
+                      <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Unidade de Medida
+                        </span>
+                        <strong className="text-slate-900 text-lg font-bold">
+                          {materialSelecionadoDrawer.unidade}
+                        </strong>
+                        <span className="text-[10px] text-slate-500 block mt-0.5">Padrão SINAPI / CUB</span>
+                      </div>
+
+                      <div className="p-3.5 bg-slate-50 border border-slate-200/80 rounded-xl">
+                        <span className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider block">
+                          Perda Técnica Estimada
+                        </span>
+                        <strong className="text-slate-900 text-lg font-bold">
+                          {materialSelecionadoDrawer.perdaTecnicaPadrao ?? 5}%
+                        </strong>
+                        <span className="text-[10px] text-slate-500 block mt-0.5">Margem em Obra</span>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-1.5">
+                      <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+                        Especificação Técnica de Engenharia
+                      </span>
+                      <p className="text-xs text-slate-700 leading-relaxed">
+                        {materialSelecionadoDrawer.especificacaoTecnica ||
+                          "Insumo homologado para execução de projetos prediais e de infraestrutura da Guimarães Construtora conforme normas ABNT aplicáveis."}
+                      </p>
+                    </div>
+
+                    <div className="p-4 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2.5">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                          Marcas Homologadas na Construtora
+                        </span>
+                        {materialSelecionadoDrawer.marcaSugerida && (
+                          <span className="text-[10px] font-medium text-[#E0531A]">
+                            Sugerida: <strong>{materialSelecionadoDrawer.marcaSugerida}</strong>
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {materialSelecionadoDrawer.marcasHomologadas &&
+                        materialSelecionadoDrawer.marcasHomologadas.length > 0 ? (
+                          materialSelecionadoDrawer.marcasHomologadas.map((m) => (
+                            <span
+                              key={m}
+                              className="px-2.5 py-1 rounded-lg text-xs font-medium bg-white text-slate-700 border border-slate-200 shadow-2xs"
+                            >
+                              {m}
+                            </span>
+                          ))
+                        ) : (
+                          <span className="text-xs text-slate-500">Padrão Guimarães Construtora</span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Resumo Rápido RTC */}
+                    <div className="p-4 bg-emerald-50/70 border border-emerald-200/80 rounded-xl flex items-center justify-between">
+                      <div className="space-y-0.5">
+                        <span className="text-xs font-bold text-emerald-950 flex items-center gap-1.5">
+                          <ShieldCheck size={15} className="text-emerald-600" />
+                          Reforma Tributária: CST 820 Oficial
+                        </span>
+                        <p className="text-[11px] text-emerald-800">
+                          CBS 0,90% · IBS MT/Tangará 0,10% · Crédito Integral Art. 295 LC 214/2025
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerAba("rtc")}
+                        className="px-2.5 py-1 text-xs font-semibold text-emerald-800 bg-white border border-emerald-200 hover:bg-emerald-50 rounded-lg transition"
+                      >
+                        Simular Split
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 2: CUSTOS & MARCAS */}
+                {drawerAba === "marcas" && (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-white border border-slate-200/80 rounded-xl space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                        Composição de Custos & Referências
+                      </h4>
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">Preço Desonerado</span>
+                          <strong className="text-slate-900 text-sm">
+                            {reais(materialSelecionadoDrawer.precoReferenciaCentavos)}
+                          </strong>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">Preço Não Desonerado</span>
+                          <strong className="text-slate-900 text-sm">
+                            {reais(
+                              materialSelecionadoDrawer.precoNaoDesoneradoCentavos ||
+                                materialSelecionadoDrawer.precoReferenciaCentavos,
+                            )}
+                          </strong>
+                        </div>
+                      </div>
+                      <div className="p-2.5 bg-blue-50/60 border border-blue-200/60 rounded-lg text-xs text-blue-900">
+                        <strong>Fator Regional MT:</strong> Custos indexados com coeficiente médio de +8% sobre a
+                        referência nacional (SINAPI SP), refletindo o frete e mercado de Tangará da Serra e região
+                        central de Mato Grosso.
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-white border border-slate-200/80 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                          Marcas & Fabricantes Homologados
+                        </h4>
+                        <span className="text-[10px] text-slate-400">
+                          {materialSelecionadoDrawer.marcasHomologadas?.length || 0} marcas aceitas
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {materialSelecionadoDrawer.marcasHomologadas &&
+                        materialSelecionadoDrawer.marcasHomologadas.length > 0 ? (
+                          materialSelecionadoDrawer.marcasHomologadas.map((m, idx) => (
+                            <div
+                              key={m}
+                              className="p-2.5 bg-slate-50 border border-slate-200/80 rounded-lg flex items-center justify-between text-xs"
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="font-mono text-slate-400 text-[10px]">0{idx + 1}</span>
+                                <strong className="text-slate-800">{m}</strong>
+                                {m === materialSelecionadoDrawer.marcaSugerida && (
+                                  <span className="px-1.5 py-0.5 rounded text-[9.5px] font-bold bg-orange-100 text-[#E0531A]">
+                                    Sugerida
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[10px] text-emerald-700 font-medium">✓ Homologado</span>
+                            </div>
+                          ))
+                        ) : (
+                          <p className="text-xs text-slate-400">Nenhuma marca cadastrada individualmente.</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 3: FISCAL SEFAZ-MT */}
+                {drawerAba === "fiscal" && (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-white border border-slate-200/80 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                          Classificação Fiscal & Códigos Oficiais
+                        </h4>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">
+                          SEFAZ-MT
+                        </span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-3 text-xs">
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">NCM Canônico</span>
+                          <strong className="text-slate-900 font-mono text-sm">
+                            {materialSelecionadoDrawer.ncm || "0000.00.00"}
+                          </strong>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">CEST (MT)</span>
+                          <strong className="text-slate-900 font-mono text-sm">
+                            {materialSelecionadoDrawer.cest || "00.000.00"}
+                          </strong>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">CFOP Padrão de Entrada</span>
+                          <strong className="text-slate-900 font-mono text-sm">
+                            {materialSelecionadoDrawer.cfopPadrao ||
+                              (materialSelecionadoDrawer.sujeitoIcmsSt ? "1.405" : "1.102")}
+                          </strong>
+                        </div>
+                        <div className="p-3 bg-slate-50 rounded-lg">
+                          <span className="text-slate-400 block text-[10px]">Origem da Mercadoria</span>
+                          <strong className="text-slate-900 font-mono text-sm">0 - Nacional</strong>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="p-4 bg-white border border-slate-200/80 rounded-xl space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800">
+                        ICMS MT, ST & FETHAB
+                      </h4>
+                      <div className="space-y-2 text-xs">
+                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                          <span className="text-slate-600">Alíquota Interna ICMS (Mato Grosso):</span>
+                          <strong className="text-slate-900">
+                            {materialSelecionadoDrawer.aliquotaIcmsPadrao ?? 17}%
+                          </strong>
+                        </div>
+                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                          <span className="text-slate-600">Substituição Tributária (ICMS-ST MT):</span>
+                          {materialSelecionadoDrawer.sujeitoIcmsSt ? (
+                            <span className="font-bold text-blue-700">Sim (Retenção na Fonte)</span>
+                          ) : (
+                            <span className="text-slate-500">Não (Regime Normal)</span>
+                          )}
+                        </div>
+                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                          <span className="text-slate-600">FETHAB MT (Construção Civil):</span>
+                          <span className="font-medium text-slate-800">Conforme RICMS-MT</span>
+                        </div>
+                        <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                          <span className="text-slate-600">PIS / COFINS (Não-Cumulativo):</span>
+                          <span className="font-mono text-slate-900">1,65% / 7,60%</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 4: REFORMA TRIBUTÁRIA RTC RFB */}
+                {drawerAba === "rtc" && (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-emerald-50/70 border border-emerald-200/80 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-bold text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
+                          <ShieldCheck size={16} className="text-emerald-600" />
+                          Enquadramento Oficial RTC (Portaria Cotec nº 342/2026)
+                        </span>
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-200 text-emerald-950">
+                          CST 820
+                        </span>
+                      </div>
+                      <p className="text-xs text-emerald-900 leading-relaxed">
+                        Classificado no <strong>CST 820 (Regime Específico da Construção Civil & Incorporação)</strong>{" "}
+                        da LC 214/2025. Garante o <strong>crédito integral (100%)</strong> de todos os tributos
+                        incidentes na aquisição deste insumo para dedução no recolhimento da construtora.
+                      </p>
+
+                      <div className="grid grid-cols-2 gap-2.5 text-xs pt-1">
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-[10px] text-slate-400 block">CBS Teste 2026</span>
+                          <strong className="text-slate-800 text-sm">0,90%</strong>
+                        </div>
+                        <div className="p-2.5 bg-white rounded-lg border border-emerald-100">
+                          <span className="text-[10px] text-slate-400 block">IBS Subnacional 2026</span>
+                          <strong className="text-slate-800 text-sm">0,10%</strong>
+                          <span className="text-[9px] text-slate-400 block">MT 0,075% · Tangará 0,025%</span>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Simulador Interativo do Item */}
+                    <div className="p-4 bg-white border border-slate-200/80 rounded-xl space-y-3">
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                          <Calculator size={14} className="text-[#E0531A]" />
+                          Simulador de Split Payment do Insumo
+                        </h4>
+                        <div className="flex items-center gap-1.5 text-xs">
+                          <span className="text-slate-400">Qtd:</span>
+                          <input
+                            type="number"
+                            min={1}
+                            value={drawerQtdSimulacao}
+                            onChange={(e) => setDrawerQtdSimulacao(Math.max(1, Number(e.target.value)))}
+                            className="w-16 px-2 py-0.5 text-xs text-center border border-slate-300 rounded font-semibold text-slate-800 focus:outline-none focus:border-[#E0531A]"
+                          />
+                          <span className="text-slate-500 font-medium">{materialSelecionadoDrawer.unidade}</span>
+                        </div>
+                      </div>
+
+                      {(() => {
+                        const precoUnit = materialSelecionadoDrawer.precoReferenciaCentavos / 100;
+                        const total = precoUnit * drawerQtdSimulacao;
+                        const cbs = Math.round(total * 0.009 * 100) / 100;
+                        const ibs = Math.round(total * 0.001 * 100) / 100;
+                        const split = cbs + ibs;
+                        const liqFornec = total - split;
+                        return (
+                          <div className="space-y-2 text-xs">
+                            <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                              <span className="text-slate-600">Total da Compra Bruta:</span>
+                              <strong className="text-slate-900 font-mono text-sm">
+                                {reais(Math.round(total * 100))}
+                              </strong>
+                            </div>
+                            <div className="flex justify-between p-2.5 bg-amber-50/60 border border-amber-200/60 rounded-lg">
+                              <span className="text-amber-900">Retenção Bancária no Split Payment (1,0%):</span>
+                              <strong className="text-amber-950 font-mono">{reais(Math.round(split * 100))}</strong>
+                            </div>
+                            <div className="flex justify-between p-2.5 bg-slate-50 rounded-lg">
+                              <span className="text-slate-600">Valor Líquido Transferido ao Fornecedor:</span>
+                              <strong className="text-slate-900 font-mono">{reais(Math.round(liqFornec * 100))}</strong>
+                            </div>
+                            <div className="flex justify-between p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg">
+                              <span className="text-emerald-900 font-semibold">
+                                Crédito Art. 295 Apropriável no Caixa:
+                              </span>
+                              <strong className="text-emerald-700 font-mono text-sm">
+                                +{reais(Math.round(split * 100))}
+                              </strong>
+                            </div>
+                          </div>
+                        );
+                      })()}
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 5: MODIFICAR / EDITAR DIRETAMENTE NO DRAWER */}
+                {drawerAba === "editar" && drawerItemEditando && (
+                  <div className="space-y-4">
+                    <div className="p-3 bg-orange-50/60 border border-orange-200/60 rounded-xl text-xs text-orange-950 flex items-center justify-between">
+                      <span>Edição direta no catálogo com sincronização de base.</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          abrirEditar(materialSelecionadoDrawer);
+                          setMaterialSelecionadoDrawer(null);
+                        }}
+                        className="text-[11px] font-bold text-[#E0531A] hover:underline"
+                      >
+                        Abrir em Modal Expandido com IA →
+                      </button>
+                    </div>
+
+                    <div className="space-y-3 text-xs">
+                      <div className="pmr-field-group">
+                        <label className="pmr-field-label">
+                          Descrição do Material <span className="req">*</span>
+                        </label>
+                        <input
+                          type="text"
+                          value={drawerItemEditando.descricao}
+                          onChange={(e) => setDrawerItemEditando({ ...drawerItemEditando, descricao: e.target.value })}
+                          className="pmr-input-text font-medium"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">Categoria</label>
+                          <select
+                            value={drawerItemEditando.categoria}
+                            onChange={(e) =>
+                              setDrawerItemEditando({ ...drawerItemEditando, categoria: e.target.value })
+                            }
+                            className="pmr-input-select"
+                          >
+                            {CATEGORIAS_OFICIAIS.map((c) => (
+                              <option key={c} value={c}>
+                                {c}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">Unidade de Medida</label>
+                          <select
+                            value={drawerItemEditando.unidade}
+                            onChange={(e) => setDrawerItemEditando({ ...drawerItemEditando, unidade: e.target.value })}
+                            className="pmr-input-select"
+                          >
+                            {UNIDADES_MEDIDA.map((u) => (
+                              <option key={u} value={u}>
+                                {u}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">Preço de Referência (R$)</label>
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={(drawerItemEditando.precoReferenciaCentavos / 100).toFixed(2)}
+                            onChange={(e) =>
+                              setDrawerItemEditando({
+                                ...drawerItemEditando,
+                                precoReferenciaCentavos: Math.round(Number(e.target.value) * 100),
+                              })
+                            }
+                            className="pmr-input-text font-mono font-semibold"
+                          />
+                        </div>
+
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">Perda Técnica Estimada (%)</label>
+                          <input
+                            type="number"
+                            value={drawerItemEditando.perdaTecnicaPadrao ?? 5}
+                            onChange={(e) =>
+                              setDrawerItemEditando({
+                                ...drawerItemEditando,
+                                perdaTecnicaPadrao: Number(e.target.value),
+                              })
+                            }
+                            className="pmr-input-text font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="pmr-field-group">
+                        <label className="pmr-field-label">Especificação Técnica de Engenharia</label>
+                        <textarea
+                          rows={3}
+                          value={drawerItemEditando.especificacaoTecnica || ""}
+                          onChange={(e) =>
+                            setDrawerItemEditando({
+                              ...drawerItemEditando,
+                              especificacaoTecnica: e.target.value,
+                            })
+                          }
+                          className="pmr-input-textarea"
+                          placeholder="Norma ABNT, resistência, acabamento..."
+                        />
+                      </div>
+
+                      {/* Marcas Homologadas Dinâmicas */}
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl space-y-2">
+                        <label className="pmr-field-label">Marcas Homologadas</label>
+                        <div className="flex gap-2">
+                          <input
+                            type="text"
+                            value={drawerNovaMarca}
+                            onChange={(e) => setDrawerNovaMarca(e.target.value)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                adicionarMarcaDrawer();
+                              }
+                            }}
+                            placeholder="Digitar marca e pressionar Enter..."
+                            className="pmr-input-text text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={adicionarMarcaDrawer}
+                            className="px-3 py-1 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 transition shrink-0"
+                          >
+                            + Adicionar
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 pt-1">
+                          {drawerItemEditando.marcasHomologadas?.map((m) => (
+                            <span
+                              key={m}
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white border border-slate-200 rounded-lg text-xs text-slate-800"
+                            >
+                              {m}
+                              <button
+                                type="button"
+                                onClick={() => removerMarcaDrawer(m)}
+                                className="text-slate-400 hover:text-red-500 font-bold"
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+
+                      {/* Fiscal e RTC */}
+                      <div className="grid grid-cols-2 gap-3">
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">NCM (8 dígitos)</label>
+                          <input
+                            type="text"
+                            value={drawerItemEditando.ncm || ""}
+                            onChange={(e) => setDrawerItemEditando({ ...drawerItemEditando, ncm: e.target.value })}
+                            className="pmr-input-text font-mono"
+                          />
+                        </div>
+
+                        <div className="pmr-field-group">
+                          <label className="pmr-field-label">CEST (MT)</label>
+                          <input
+                            type="text"
+                            value={drawerItemEditando.cest || ""}
+                            onChange={(e) => setDrawerItemEditando({ ...drawerItemEditando, cest: e.target.value })}
+                            className="pmr-input-text font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-xl flex items-center justify-between">
+                        <span className="text-xs font-medium text-slate-700">Sujeito a ICMS-ST em Mato Grosso</span>
+                        <input
+                          type="checkbox"
+                          checked={drawerItemEditando.sujeitoIcmsSt ?? false}
+                          onChange={(e) =>
+                            setDrawerItemEditando({
+                              ...drawerItemEditando,
+                              sujeitoIcmsSt: e.target.checked,
+                              cfopPadrao: e.target.checked ? "1.405" : "1.102",
+                            })
+                          }
+                          className="w-4 h-4 accent-[#E0531A] cursor-pointer"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* ABA 6: FICHA TIMBRADA EXECUTIVA */}
+                {drawerAba === "timbrada" && (
+                  <div className="space-y-4">
+                    <div className="pmr-timbrada-doc">
+                      <div className="pmr-timbrada-header">
+                        <div>
+                          <div className="text-[10px] font-bold tracking-widest text-[#E0531A] uppercase">
+                            Guimarães Construtora & Engenharia
+                          </div>
+                          <div className="pmr-timbrada-title">Ficha Técnica de Homologação</div>
+                          <div className="text-[10px] text-slate-400">
+                            Tangará da Serra - MT · SGI Engenharia & Suprimentos
+                          </div>
+                        </div>
+                        <div className="text-right">
+                          <span className="font-mono text-xs font-bold text-slate-800">
+                            {materialSelecionadoDrawer.codigo}
+                          </span>
+                          <span className="block text-[10px] text-slate-400">
+                            {new Date().toLocaleDateString("pt-BR")}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="space-y-3 text-xs">
+                        <div>
+                          <strong className="text-slate-900 block text-sm">
+                            {materialSelecionadoDrawer.descricao}
+                          </strong>
+                          <span className="text-slate-500">
+                            Categoria: {materialSelecionadoDrawer.categoria} · Unidade:{" "}
+                            {materialSelecionadoDrawer.unidade}
+                          </span>
+                        </div>
+
+                        <div className="p-3 bg-slate-50 rounded-lg text-slate-700 leading-relaxed">
+                          <strong>Memorial Técnico:</strong>{" "}
+                          {materialSelecionadoDrawer.especificacaoTecnica ||
+                            "Insumo certificado conforme normas ABNT aplicáveis à construção civil."}
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-2 text-[11px]">
+                          <div className="p-2 border border-slate-200 rounded">
+                            <span className="text-slate-400 block">Preço SINAPI Ref:</span>
+                            <strong className="text-slate-800">
+                              {reais(materialSelecionadoDrawer.precoReferenciaCentavos)}
+                            </strong>
+                          </div>
+                          <div className="p-2 border border-slate-200 rounded">
+                            <span className="text-slate-400 block">Marcas Aprovadas:</span>
+                            <strong className="text-slate-800">
+                              {(materialSelecionadoDrawer.marcasHomologadas || []).join(", ") || "Guimarães"}
+                            </strong>
+                          </div>
+                          <div className="p-2 border border-slate-200 rounded">
+                            <span className="text-slate-400 block">NCM / CEST MT:</span>
+                            <strong className="text-slate-800 font-mono">
+                              {materialSelecionadoDrawer.ncm || "-"} / {materialSelecionadoDrawer.cest || "-"}
+                            </strong>
+                          </div>
+                          <div className="p-2 border border-slate-200 rounded">
+                            <span className="text-slate-400 block">Reforma Tributária:</span>
+                            <strong className="text-emerald-700">CST 820 · 100% Crédito</strong>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={copiarFichaDrawer}
+                      className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 shadow-xs"
+                    >
+                      <Copy size={14} />
+                      Copiar Ficha Completa para Área de Transferência
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* RODAPÉ DO DRAWER COM AÇÕES EXECUTIVAS */}
+              <div className="p-4 border-t border-slate-200 bg-slate-50/90 flex flex-wrap items-center justify-between gap-2 shrink-0">
+                {/* Ações Destrutivas / Secundárias */}
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      excluirMaterialDireto(materialSelecionadoDrawer.id, materialSelecionadoDrawer.descricao)
+                    }
+                    className="px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 rounded-xl transition inline-flex items-center gap-1.5"
+                    title="Excluir Material"
+                  >
+                    <Trash2 size={14} />
+                    Excluir
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      abrirDuplicar(materialSelecionadoDrawer);
+                      setMaterialSelecionadoDrawer(null);
+                    }}
+                    className="px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200/60 rounded-xl transition inline-flex items-center gap-1.5"
+                    title="Criar cópia a partir deste insumo"
+                  >
+                    <Copy size={14} />
+                    Duplicar
+                  </button>
+                </div>
+
+                {/* Ações Principais */}
+                <div className="flex items-center gap-2">
+                  {drawerAba === "editar" ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerAba("geral")}
+                        className="px-3.5 py-2 text-xs font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100 rounded-xl transition shadow-2xs"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={salvarEdicaoDrawer}
+                        disabled={drawerSalvando}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#E0531A] hover:bg-[#c84612] disabled:opacity-50 rounded-xl transition shadow-xs inline-flex items-center gap-1.5"
+                      >
+                        <Save size={14} />
+                        {drawerSalvando ? "Salvando..." : "Salvar Modificações"}
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={copiarFichaDrawer}
+                        className="px-3.5 py-2 text-xs font-semibold text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-xl transition shadow-2xs inline-flex items-center gap-1.5"
+                      >
+                        <Copy size={13} />
+                        Copiar Dados
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setDrawerAba("editar")}
+                        className="px-4 py-2 text-xs font-semibold text-white bg-[#E0531A] hover:bg-[#c84612] rounded-xl transition shadow-xs inline-flex items-center gap-1.5"
+                      >
+                        <Edit3 size={14} />
+                        Editar Material
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
