@@ -126,17 +126,34 @@ export default function PainelCotacaoMultiLocais() {
     fetch("/api/construtora/cotacao-multi-locais/pedidos")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
-        if (data && Array.isArray(data.pedidos)) {
+        if (data && Array.isArray(data.pedidos) && data.pedidos.length > 0) {
           setPedidosEmitidos(data.pedidos);
+          try {
+            localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify(data.pedidos));
+          } catch {}
         } else {
           // Fallback para localStorage
-          const local = localStorage.getItem("guimaraes_pedidos_cotacao");
-          if (local) setPedidosEmitidos(JSON.parse(local));
+          try {
+            const local = localStorage.getItem("guimaraes_pedidos_cotacao");
+            if (local) {
+              const parsed = JSON.parse(local);
+              if (Array.isArray(parsed) && parsed.length > 0) {
+                setPedidosEmitidos(parsed);
+              }
+            }
+          } catch {}
         }
       })
       .catch(() => {
-        const local = localStorage.getItem("guimaraes_pedidos_cotacao");
-        if (local) setPedidosEmitidos(JSON.parse(local));
+        try {
+          const local = localStorage.getItem("guimaraes_pedidos_cotacao");
+          if (local) {
+            const parsed = JSON.parse(local);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              setPedidosEmitidos(parsed);
+            }
+          }
+        } catch {}
       })
       .finally(() => setCarregandoPedidos(false));
   }, []);
@@ -447,8 +464,16 @@ export default function PainelCotacaoMultiLocais() {
 
       if (res.ok) {
         const data = await res.json();
-        setPedidoEmitidoSucesso(data.pedido);
-        carregarPedidosBackend();
+        const pedidoRetornado: PedidoCompraCotacaoFront = data.pedido;
+        setPedidoEmitidoSucesso(pedidoRetornado);
+        setPedidosEmitidos((prev) => {
+          const filtrado = prev.filter((p) => p.id !== pedidoRetornado.id);
+          const atualizado = [pedidoRetornado, ...filtrado];
+          try {
+            localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify(atualizado));
+          } catch {}
+          return atualizado;
+        });
       } else {
         throw new Error("Erro na resposta");
       }
@@ -478,10 +503,13 @@ export default function PainelCotacaoMultiLocais() {
         observacoes: payload.observacoes,
       };
       setPedidoEmitidoSucesso(pedidoLocal);
-      setPedidosEmitidos((prev) => [pedidoLocal, ...prev]);
-      try {
-        localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify([pedidoLocal, ...pedidosEmitidos]));
-      } catch {}
+      setPedidosEmitidos((prev) => {
+        const atualizado = [pedidoLocal, ...prev];
+        try {
+          localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify(atualizado));
+        } catch {}
+        return atualizado;
+      });
     } finally {
       setEmitindoOc(false);
     }
@@ -489,16 +517,37 @@ export default function PainelCotacaoMultiLocais() {
 
   // Atualizar status do pedido
   const atualizarStatusPedido = async (id: string, novoStatus: PedidoCompraCotacaoFront["status"]) => {
+    setPedidosEmitidos((prev) => {
+      const atualizados = prev.map((p) => (p.id === id ? { ...p, status: novoStatus } : p));
+      try {
+        localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify(atualizados));
+      } catch {}
+      return atualizados;
+    });
     try {
       await fetch(`/api/construtora/cotacao-multi-locais/pedidos/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: novoStatus }),
       });
-      carregarPedidosBackend();
-    } catch {
-      setPedidosEmitidos((prev) => prev.map((p) => (p.id === id ? { ...p, status: novoStatus } : p)));
-    }
+    } catch {}
+  };
+
+  // Excluir pedido
+  const excluirPedido = async (id: string, numeroOc: string) => {
+    if (!window.confirm(`Deseja realmente excluir a Ordem de Compra ${numeroOc}?`)) return;
+    setPedidosEmitidos((prev) => {
+      const atualizados = prev.filter((p) => p.id !== id);
+      try {
+        localStorage.setItem("guimaraes_pedidos_cotacao", JSON.stringify(atualizados));
+      } catch {}
+      return atualizados;
+    });
+    try {
+      await fetch(`/api/construtora/cotacao-multi-locais/pedidos/${id}`, {
+        method: "DELETE",
+      });
+    } catch {}
   };
 
   // Copiar mensagem para WhatsApp do fornecedor
@@ -1961,6 +2010,16 @@ Por gentileza, confirmar recebimento desta OC e faturamento da carga.`;
                         style={{ padding: "6px 12px", fontSize: 12 }}
                       >
                         <FileText size={13} /> Ver Espelho / Imprimir
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => excluirPedido(oc.id, oc.numeroOc)}
+                        className="pcm-btn-secondary"
+                        style={{ padding: "6px 10px", fontSize: 12, color: "var(--pcm-danger)" }}
+                        title="Excluir Ordem de Compra"
+                      >
+                        <Trash2 size={13} />
                       </button>
                     </div>
                   </div>

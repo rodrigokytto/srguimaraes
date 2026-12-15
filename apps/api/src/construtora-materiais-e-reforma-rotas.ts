@@ -89,27 +89,39 @@ export interface PedidoCompraCotacao {
   chaveAcessoPreviaNfe?: string;
 }
 
+const ARQUIVOS_PEDIDOS_ROTAS = [ARQUIVO_PEDIDOS_COTACAO, "/tmp/pedidos-compra-cotacao.json"];
+
+let cachePedidosMemoria: PedidoCompraCotacao[] = [];
+
 function lerPedidosCotacao(): PedidoCompraCotacao[] {
-  try {
-    if (existsSync(ARQUIVO_PEDIDOS_COTACAO)) {
-      const data = JSON.parse(readFileSync(ARQUIVO_PEDIDOS_COTACAO, "utf-8"));
-      if (Array.isArray(data)) return data;
-    }
-  } catch (e) {
-    console.warn("Aviso ao ler pedidos-compra-cotacao.json:", e);
+  if (cachePedidosMemoria.length > 0) {
+    return cachePedidosMemoria;
   }
-  return [];
+  for (const arq of ARQUIVOS_PEDIDOS_ROTAS) {
+    try {
+      if (existsSync(arq)) {
+        const data = JSON.parse(readFileSync(arq, "utf-8"));
+        if (Array.isArray(data) && data.length > 0) {
+          cachePedidosMemoria = data;
+          return data;
+        }
+      }
+    } catch {}
+  }
+  return cachePedidosMemoria;
 }
 
 function salvarPedidosCotacao(lista: PedidoCompraCotacao[]): void {
-  try {
-    const pasta = dirname(ARQUIVO_PEDIDOS_COTACAO);
-    if (!existsSync(pasta)) {
-      mkdirSync(pasta, { recursive: true });
-    }
-    writeFileSync(ARQUIVO_PEDIDOS_COTACAO, JSON.stringify(lista, null, 2), "utf-8");
-  } catch (e) {
-    console.warn("Aviso ao salvar pedidos-compra-cotacao.json:", e);
+  cachePedidosMemoria = [...lista];
+  for (const arq of ARQUIVOS_PEDIDOS_ROTAS) {
+    try {
+      const pasta = dirname(arq);
+      if (!existsSync(pasta)) {
+        mkdirSync(pasta, { recursive: true });
+      }
+      writeFileSync(arq, JSON.stringify(lista, null, 2), "utf-8");
+      break;
+    } catch {}
   }
 }
 
