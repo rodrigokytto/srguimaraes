@@ -1,6 +1,8 @@
 import {
   Building2,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Download,
   Edit,
   FileText,
@@ -9,400 +11,53 @@ import {
   Paperclip,
   Plus,
   Printer,
+  RefreshCw,
   ShieldAlert,
+  Sparkles,
   Sun,
   Trash2,
+  TrendingUp,
   Upload,
   X,
 } from "lucide-react";
+import AbaGanttCaminhoCritico from "./obras-sinapi/AbaGanttCaminhoCritico";
+import AbaListaTecnicaEap from "./obras-sinapi/AbaListaTecnicaEap";
+import { OBRAS_CADASTRO_COMPLETO } from "./obras-sinapi/dadosObrasCompletas";
+import { gerarObraCompletaComIa } from "./obras-sinapi/geradorAutomaticoIaObras";
+import ModalEdicaoServicoTecnico from "./obras-sinapi/ModalEdicaoServicoTecnico";
+import ModalGeradorIaObra from "./obras-sinapi/ModalGeradorIaObra";
+import ModalImportacaoPlanilha from "./obras-sinapi/ModalImportacaoPlanilha";
+import { calcularPrazosCronogramaComIa, formatarDataBr } from "./obras-sinapi/motorIaPrazosCronograma";
+import type {
+  AnexoObra,
+  EtapaObra,
+  IaCronogramaInfo,
+  LinhaImportacaoPlanilha,
+  MedicaoObraItem,
+  ObraConstrucao,
+  RdoObraItem,
+  RequisicaoGeracaoIa,
+  ServicoTecnicoObra,
+} from "./obras-sinapi/tiposObrasSinapi";
+
+export type {
+  AnexoObra,
+  EtapaObra,
+  IaCronogramaInfo,
+  LinhaImportacaoPlanilha,
+  MedicaoObraItem,
+  ObraConstrucao,
+  RdoObraItem,
+  RequisicaoGeracaoIa,
+  ServicoTecnicoObra,
+};
+
 import type React from "react";
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 
-export interface AnexoObra {
-  id: string;
-  nome: string;
-  tipo: "art_crea" | "rdo_diario" | "boletim_medicao" | "foto_canteiro" | "alvara";
-  tamanhoKb: number;
-  dataUpload: string;
-}
-
-export interface EtapaObra {
-  nome: string;
-  pesoPct: number;
-  previstoPct: number;
-  realizadoPct: number;
-  status: "concluido" | "em_andamento" | "pendente";
-}
-
-export interface MedicaoObraItem {
-  id: string;
-  obraId: string;
-  numero: string;
-  dataMedicao: string;
-  etapaReferencia: string;
-  percentualAvanco: number;
-  valorBruto: number;
-  retencaoCaucaoPct: number;
-  retencaoCaucaoValor: number;
-  retencaoInssPct: number;
-  retencaoInssValor: number;
-  retencaoIssPct: number;
-  retencaoIssValor: number;
-  valorLiquidoLiberado: number;
-  status: "paga" | "aprovada" | "em_analise";
-  observacoes: string;
-}
-
-export interface RdoObraItem {
-  id: string;
-  obraId: string;
-  data: string;
-  climaManha: "ensolarado" | "nublado" | "chuva_fraca" | "chuva_forte";
-  climaTarde: "ensolarado" | "nublado" | "chuva_fraca" | "chuva_forte";
-  praticabilidade: "praticavel" | "impraticavel";
-  temperaturaGraus: number;
-  efetivoTotal: number;
-  detalheEfetivo: string;
-  equipamentosAtivos: string;
-  ddsRealizado: boolean;
-  temaDds: string;
-  acidentes: number;
-  atividadesDia: string;
-  fotosQtd: number;
-}
-
-interface ResultadoConcretoUsina {
-  protocoloBoletim: string;
-  especificacao: {
-    fckRequerido: string;
-    volumeTotalM3: number;
-    tipoLancamento: string;
-    slumpTestPrevisto: string;
-  };
-  consumoTotalMateriais: {
-    cimentoCpIiKg: number;
-    sacosCimento50kg: number;
-    areiaM3: number;
-    britaM3: number;
-  };
-  logisticaBetoneiras: {
-    viagensNecessarias: number;
-    intervaloRecomendadoDescargaMin: number;
-  };
-  orcamentoSinapiMt: {
-    precoUnitarioM3: number;
-    custoTotalEstimadoReais: number;
-  };
-}
-
-export interface ObraConstrucao {
-  id: string;
-  nome: string;
-  localizacao: string;
-  bairro: string;
-  tipo: "Residencial Alto Padrão" | "Sobrado Moderno" | "Comercial / Loja" | "Condomínio Fechado";
-  areaM2: number;
-  engenheiroResponsavel: string;
-  creaRt: string;
-  artNumero: string;
-  dataInicio: string;
-  previsaoTermino: string;
-  percentualConcluido: number;
-  percentualPrevisto: number;
-  custoOrcadoSinapi: number;
-  custoRealizado: number;
-  status: "No Prazo" | "Atenção" | "Fase Final" | "Medição Aprovada" | "Habite-se Concluído";
-  etapas: EtapaObra[];
-  anexos?: AnexoObra[];
-}
-
-const STORAGE_KEY = "guimaraes_obras_sinapi_v2";
-
-const OBRAS_CADASTRO: ObraConstrucao[] = [
-  {
-    id: "obra-01",
-    nome: "Residencial Tarumã · Casa Padrão A",
-    localizacao: "Rua 19-A, nº 450",
-    bairro: "Residencial Tarumã",
-    tipo: "Residencial Alto Padrão",
-    areaM2: 245.5,
-    engenheiroResponsavel: "Eng. Paulo Henrique Zanin",
-    creaRt: "CREA-MT 120489/D",
-    artNumero: "ART-MT-2026-004812",
-    dataInicio: "15/02/2026",
-    previsaoTermino: "20/12/2026",
-    percentualConcluido: 78.5,
-    percentualPrevisto: 75.0,
-    custoOrcadoSinapi: 687400.0,
-    custoRealizado: 539609.0,
-    status: "No Prazo",
-    etapas: [
-      {
-        nome: "Serviços Preliminares & Sondagem",
-        pesoPct: 5,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      {
-        nome: "Fundações Profundas (Estacas Hélice)",
-        pesoPct: 12,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      { nome: "Estrutura de Concreto Armado", pesoPct: 25, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      {
-        nome: "Alvenaria Estrutural & Vedação",
-        pesoPct: 15,
-        previstoPct: 100,
-        realizadoPct: 95,
-        status: "em_andamento",
-      },
-      {
-        nome: "Instalações Hidrossanitárias & Elétricas",
-        pesoPct: 18,
-        previstoPct: 80,
-        realizadoPct: 75,
-        status: "em_andamento",
-      },
-      {
-        nome: "Acabamentos, Porcelanatos & Pintura",
-        pesoPct: 25,
-        previstoPct: 40,
-        realizadoPct: 35,
-        status: "em_andamento",
-      },
-    ],
-    anexos: [
-      {
-        id: "anx-o1-1",
-        nome: "ART_CREA_MT_2026_004812_Assinada.pdf",
-        tipo: "art_crea",
-        tamanhoKb: 540,
-        dataUpload: "15/02/2026",
-      },
-      {
-        id: "anx-o1-2",
-        nome: "RDO_Diario_Obras_Novembro_2026.pdf",
-        tipo: "rdo_diario",
-        tamanhoKb: 1420,
-        dataUpload: "17/11/2026",
-      },
-      {
-        id: "anx-o1-3",
-        nome: "Boletim_Medicao_04_Aprovado.pdf",
-        tipo: "boletim_medicao",
-        tamanhoKb: 890,
-        dataUpload: "10/11/2026",
-      },
-      {
-        id: "anx-o1-4",
-        nome: "Fotos_Concretagem_Laje_Carimbo_GPS.jpg",
-        tipo: "foto_canteiro",
-        tamanhoKb: 2450,
-        dataUpload: "14/11/2026",
-      },
-    ],
-  },
-  {
-    id: "obra-02",
-    nome: "Sobrado Moderno · Jardim São Paulo",
-    localizacao: "Av. Brasil, esq. Rua 07",
-    bairro: "Jardim São Paulo",
-    tipo: "Sobrado Moderno",
-    areaM2: 310.0,
-    engenheiroResponsavel: "Engª. Juliana Mendes Prado",
-    creaRt: "CREA-MT 098432/D",
-    artNumero: "ART-MT-2026-003921",
-    dataInicio: "10/04/2026",
-    previsaoTermino: "28/02/2027",
-    percentualConcluido: 52.0,
-    percentualPrevisto: 55.0,
-    custoOrcadoSinapi: 892000.0,
-    custoRealizado: 463840.0,
-    status: "Atenção",
-    etapas: [
-      {
-        nome: "Serviços Preliminares & Sondagem",
-        pesoPct: 5,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      {
-        nome: "Fundações Profundas (Estacas Hélice)",
-        pesoPct: 12,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      { nome: "Estrutura de Concreto Armado", pesoPct: 28, previstoPct: 100, realizadoPct: 90, status: "em_andamento" },
-      {
-        nome: "Alvenaria Estrutural & Vedação",
-        pesoPct: 15,
-        previstoPct: 80,
-        realizadoPct: 60,
-        status: "em_andamento",
-      },
-      {
-        nome: "Instalações Hidrossanitárias & Elétricas",
-        pesoPct: 18,
-        previstoPct: 40,
-        realizadoPct: 30,
-        status: "em_andamento",
-      },
-      { nome: "Acabamentos, Porcelanatos & Pintura", pesoPct: 22, previstoPct: 0, realizadoPct: 0, status: "pendente" },
-    ],
-    anexos: [
-      {
-        id: "anx-o2-1",
-        nome: "ART_CREA_MT_2026_003921.pdf",
-        tipo: "art_crea",
-        tamanhoKb: 510,
-        dataUpload: "10/04/2026",
-      },
-      {
-        id: "anx-o2-2",
-        nome: "Alvara_Construcao_Prefeitura_Tangara.pdf",
-        tipo: "alvara",
-        tamanhoKb: 680,
-        dataUpload: "12/04/2026",
-      },
-    ],
-  },
-  {
-    id: "obra-03",
-    nome: "Residencial Fabiano · Vila 8 Casas",
-    localizacao: "Rua 24, nº 1.100",
-    bairro: "Vila Fabiano",
-    tipo: "Condomínio Fechado",
-    areaM2: 680.0,
-    engenheiroResponsavel: "Eng. Paulo Henrique Zanin",
-    creaRt: "CREA-MT 120489/D",
-    artNumero: "ART-MT-2026-005118",
-    dataInicio: "01/06/2026",
-    previsaoTermino: "30/04/2027",
-    percentualConcluido: 34.0,
-    percentualPrevisto: 30.0,
-    custoOrcadoSinapi: 1450000.0,
-    custoRealizado: 493000.0,
-    status: "No Prazo",
-    etapas: [
-      {
-        nome: "Terraplenagem & Canteiro Central",
-        pesoPct: 8,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      { nome: "Fundações & Baldrames em Série", pesoPct: 20, previstoPct: 100, realizadoPct: 100, status: "concluido" },
-      {
-        nome: "Alvenarias Simultâneas (LOB Rítmico)",
-        pesoPct: 25,
-        previstoPct: 60,
-        realizadoPct: 70,
-        status: "em_andamento",
-      },
-      {
-        nome: "Coberturas Metálicas & Telhas Termoacústicas",
-        pesoPct: 17,
-        previstoPct: 10,
-        realizadoPct: 15,
-        status: "em_andamento",
-      },
-      {
-        nome: "Instalações Elétricas & Redes de Esgoto",
-        pesoPct: 15,
-        previstoPct: 0,
-        realizadoPct: 0,
-        status: "pendente",
-      },
-      {
-        nome: "Acabamentos & Pavimentação Intertravada",
-        pesoPct: 15,
-        previstoPct: 0,
-        realizadoPct: 0,
-        status: "pendente",
-      },
-    ],
-    anexos: [
-      {
-        id: "anx-o3-1",
-        nome: "ART_CREA_MT_Residencial_Fabiano.pdf",
-        tipo: "art_crea",
-        tamanhoKb: 620,
-        dataUpload: "01/06/2026",
-      },
-    ],
-  },
-  {
-    id: "obra-04",
-    nome: "Comercial Léo Pastel · Retrofit & Ampliação",
-    localizacao: "Av. Tancredo Neves, nº 880",
-    bairro: "Centro",
-    tipo: "Comercial / Loja",
-    areaM2: 180.0,
-    engenheiroResponsavel: "Engª. Juliana Mendes Prado",
-    creaRt: "CREA-MT 098432/D",
-    artNumero: "ART-MT-2026-006204",
-    dataInicio: "01/09/2026",
-    previsaoTermino: "30/11/2026",
-    percentualConcluido: 91.0,
-    percentualPrevisto: 90.0,
-    custoOrcadoSinapi: 215000.0,
-    custoRealizado: 195650.0,
-    status: "Fase Final",
-    etapas: [
-      {
-        nome: "Demolições Controladas & Reforço Metálico",
-        pesoPct: 15,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      {
-        nome: "Adequação de Cozinha Industrial & Exaustão",
-        pesoPct: 30,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      {
-        nome: "Instalações de Gás GLP & Spoilers",
-        pesoPct: 20,
-        previstoPct: 100,
-        realizadoPct: 100,
-        status: "concluido",
-      },
-      {
-        nome: "Revestimento Epóxi & Pisos Antiderrapantes",
-        pesoPct: 20,
-        previstoPct: 100,
-        realizadoPct: 95,
-        status: "em_andamento",
-      },
-      {
-        nome: "Fachada ACM, Letreiro LED & AVCB Bombeiros",
-        pesoPct: 15,
-        previstoPct: 80,
-        realizadoPct: 75,
-        status: "em_andamento",
-      },
-    ],
-    anexos: [
-      {
-        id: "anx-o4-1",
-        nome: "ART_Reforma_Leo_Pastel_CREA.pdf",
-        tipo: "art_crea",
-        tamanhoKb: 490,
-        dataUpload: "01/09/2026",
-      },
-      { id: "anx-o4-2", nome: "Laudo_AVCB_Bombeiros_MT.pdf", tipo: "alvara", tamanhoKb: 780, dataUpload: "15/11/2026" },
-    ],
-  },
-];
+const STORAGE_KEY = "guimaraes_obras_sinapi_v5";
+const _OBRAS_CADASTRO = OBRAS_CADASTRO_COMPLETO;
 
 const COMPOSICOES_SINAPI_MT = [
   {
@@ -449,24 +104,80 @@ const COMPOSICOES_SINAPI_MT = [
   },
 ];
 
+interface ResultadoConcretoUsina {
+  protocoloBoletim: string;
+  especificacao: {
+    fckRequerido: string;
+    volumeTotalM3: number;
+    tipoLancamento: string;
+    slumpTestPrevisto: string;
+  };
+  consumoTotalMateriais: {
+    cimentoCpIiKg: number;
+    sacosCimento50kg: number;
+    areiaM3: number;
+    britaM3: number;
+  };
+  logisticaBetoneiras: {
+    viagensNecessarias: number;
+    intervaloRecomendadoDescargaMin: number;
+  };
+  orcamentoSinapiMt: {
+    precoUnitarioM3: number;
+    custoTotalEstimadoReais: number;
+  };
+}
+
 export default function PainelObrasCronogramaSinapi() {
   const [obras, setObras] = useState<ObraConstrucao[]>(() => {
     try {
       const salvo = localStorage.getItem(STORAGE_KEY);
-      if (salvo) return JSON.parse(salvo);
+      if (salvo) {
+        const parsed: ObraConstrucao[] = JSON.parse(salvo);
+        // Hidrata com serviços analíticos caso venha sem
+        return parsed.map((p) => {
+          if (!p.servicosTecnicos || p.servicosTecnicos.length === 0) {
+            const padrao = OBRAS_CADASTRO_COMPLETO.find((o) => o.id === p.id);
+            if (padrao) return padrao;
+            return calcularPrazosCronogramaComIa(p).obraAtualizada;
+          }
+          return p;
+        });
+      }
     } catch (e) {
       console.warn("Erro ao ler localStorage de obras", e);
     }
-    return OBRAS_CADASTRO;
+    return OBRAS_CADASTRO_COMPLETO;
   });
 
-  const [obraAtivaId, setObraAtivaId] = useState<string>(() => obras[0]?.id || "obra-01");
+  // Comercial Léo Pastel (obra-04) como preferencial caso exista
+  const [obraAtivaId, setObraAtivaId] = useState<string>(() => {
+    const lp = obras.find((o) => o.id === "obra-04");
+    return lp ? lp.id : obras[0]?.id || "obra-04";
+  });
 
   const obraAtiva = obras.find((o) => o.id === obraAtivaId) || obras[0]!;
 
   const [abaSecao, setAbaSecao] = useState<
-    "cronograma" | "sinapi" | "incc" | "diario" | "concreto" | "medicoes" | "curva_s" | "portal_cliente"
+    | "cronograma"
+    | "lista_tecnica"
+    | "gantt"
+    | "sinapi"
+    | "incc"
+    | "diario"
+    | "concreto"
+    | "medicoes"
+    | "curva_s"
+    | "portal_cliente"
   >("cronograma");
+
+  // Novos estados para Gerador IA, Importação e Edição Técnica
+  const [modalGeradorIaAberto, setModalGeradorIaAberto] = useState(false);
+  const [modalImportacaoAberto, setModalImportacaoAberto] = useState(false);
+  const [modalEdicaoServicoAberto, setModalEdicaoServicoAberto] = useState(false);
+  const [servicoEmEdicao, setServicoEmEdicao] = useState<ServicoTecnicoObra | null>(null);
+  const [etapasExpandidasModal, setEtapasExpandidasModal] = useState<Record<string, boolean>>({});
+  const [_etapasExpandidasPrincipal, _setEtapasExpandidasPrincipal] = useState<Record<string, boolean>>({});
 
   // MÓDULO MEDIÇÕES E RETENÇÕES TÉCNICAS (Caução 5%, INSS RFB 2110/22, ISSQN Tangará LC 163/12)
   const [medicoes, setMedicoes] = useState<MedicaoObraItem[]>([
@@ -727,6 +438,192 @@ export default function PainelObrasCronogramaSinapi() {
     } catch (e) {
       console.warn("Erro ao salvar localStorage", e);
     }
+  };
+
+  // RECALCULAR PRAZOS VIA IA E ENGENHARIA CPM
+  const handleRecalcularPrazosIa = (obraAlvoId?: string) => {
+    const id = obraAlvoId || obraAtiva.id;
+    const obraParaRecalcular = obras.find((o) => o.id === id) || obraAtiva;
+    const { obraAtualizada, iaInfo } = calcularPrazosCronogramaComIa(obraParaRecalcular);
+
+    const atualizadas = obras.map((o) => (o.id === id ? obraAtualizada : o));
+    atualizarEGuardarObras(atualizadas);
+    if (formObra.id === id) {
+      setFormObra({
+        ...obraAtualizada,
+        etapas: obraAtualizada.etapas.map((et) => ({ ...et })),
+      });
+    }
+    exibirToast(
+      `⚡ Prazos recalculados pela IA! Duração: ${iaInfo.totalDiasUteis} dias úteis (${iaInfo.dataInicioProjeto} a ${iaInfo.dataTerminoCalculada}) · ${iaInfo.caminhoCriticoIds.length} serviços no caminho crítico.`,
+    );
+  };
+
+  // GERAR OBRA COMPLETA VIA IA
+  const handleGerarComIa = (req: RequisicaoGeracaoIa) => {
+    const novaObra = gerarObraCompletaComIa(req);
+    const atualizadas = [novaObra, ...obras];
+    atualizarEGuardarObras(atualizadas);
+    setObraAtivaId(novaObra.id);
+    setAbaSecao("lista_tecnica");
+    exibirToast(
+      `✨ Obra "${novaObra.nome}" gerada automaticamente pela IA com ${novaObra.servicosTecnicos?.length} serviços e cronograma físico-financeiro!`,
+    );
+  };
+
+  // CONFIRMAR IMPORTAÇÃO DE PLANILHA
+  const handleConfirmarImportacao = (
+    servicosImportados: ServicoTecnicoObra[],
+    modo: "substituir_ativa" | "criar_nova",
+    nomeNovaObra?: string,
+  ) => {
+    if (modo === "substituir_ativa") {
+      const { obraAtualizada } = calcularPrazosCronogramaComIa(obraAtiva, servicosImportados);
+      const atualizadas = obras.map((o) => (o.id === obraAtiva.id ? obraAtualizada : o));
+      atualizarEGuardarObras(atualizadas);
+      setAbaSecao("lista_tecnica");
+      exibirToast(`✓ ${servicosImportados.length} serviços importados e integrados à obra "${obraAtiva.nome}"!`);
+    } else {
+      const novaId = `obra-imp-${Date.now()}`;
+      const servicosComNovoId = servicosImportados.map((s, idx) => ({
+        ...s,
+        id: `srv-${novaId}-${idx + 1}`,
+        obraId: novaId,
+      }));
+      const novaObraBase: ObraConstrucao = {
+        id: novaId,
+        nome: nomeNovaObra || "Nova Obra Importada SINAPI",
+        localizacao: "Av. Brasil, nº 1000",
+        bairro: "Centro",
+        tipo: "Comercial / Loja",
+        areaM2: 200,
+        engenheiroResponsavel: "Eng. Paulo Henrique Zanin",
+        creaRt: "CREA-MT 120489/D",
+        artNumero: `ART-MT-2026-${Date.now().toString().slice(-6)}`,
+        dataInicio: formatarDataBr(new Date()),
+        previsaoTermino: "",
+        percentualConcluido: 0,
+        percentualPrevisto: 10,
+        custoOrcadoSinapi: 0,
+        custoRealizado: 0,
+        status: "No Prazo",
+        etapas: [],
+        servicosTecnicos: servicosComNovoId,
+      };
+      const { obraAtualizada } = calcularPrazosCronogramaComIa(novaObraBase, servicosComNovoId);
+      const atualizadas = [obraAtualizada, ...obras];
+      atualizarEGuardarObras(atualizadas);
+      setObraAtivaId(novaId);
+      setAbaSecao("lista_tecnica");
+      exibirToast(`✓ Nova obra "${obraAtualizada.nome}" criada com sucesso a partir da planilha importada!`);
+    }
+  };
+
+  // EXPORTAR EAP EM CSV
+  const handleExportarEapCsv = () => {
+    const servicos = obraAtiva.servicosTecnicos || [];
+    if (servicos.length === 0) {
+      exibirToast("Esta obra ainda não possui serviços técnicos para exportar.");
+      return;
+    }
+    const cabecalho =
+      "Item EAP;Código SINAPI;Descrição;Macro-Etapa;Quantidade;Unidade;Preço Unitário (R$);Total Orçado (R$);Duração (dias úteis);Início;Término;Caminho Crítico;Realizado (%);Custo Realizado (R$);Status\r\n";
+    const linhas = servicos
+      .map(
+        (s) =>
+          `"${s.itemEap}";"${s.codigoSinapi}";"${s.descricao.replace(/"/g, '""')}";"${s.etapaNome}";"${s.quantidade}";"${s.unidade}";"${s.custoUnitario.toFixed(2)}";"${s.custoTotal.toFixed(2)}";"${s.duracaoDias}";"${s.dataInicio}";"${s.dataFim}";"${s.caminhoCritico ? "SIM" : "NÃO"}";"${s.realizadoPct}%";"${s.custoRealizado.toFixed(2)}";"${s.status}"`,
+      )
+      .join("\r\n");
+
+    const blob = new Blob([`\uFEFF${cabecalho}${linhas}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `EAP_Cronograma_${obraAtiva.nome.replace(/[^a-zA-Z0-9]/g, "_")}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    exibirToast("✓ Planilha EAP e Cronograma SINAPI exportados em CSV com sucesso!");
+  };
+
+  // ATUALIZAR SERVIÇOS DA OBRA ATIVA
+  const handleAtualizarServicosDaObraAtiva = (novosServicos: ServicoTecnicoObra[]) => {
+    const { obraAtualizada } = calcularPrazosCronogramaComIa(obraAtiva, novosServicos);
+    const atualizadas = obras.map((o) => (o.id === obraAtiva.id ? obraAtualizada : o));
+    atualizarEGuardarObras(atualizadas);
+  };
+
+  // EDITAR SERVIÇO TÉCNICO
+  const handleEditarServico = (servico: ServicoTecnicoObra) => {
+    setServicoEmEdicao(servico);
+    setModalEdicaoServicoAberto(true);
+  };
+
+  // ADICIONAR NOVO SERVIÇO TÉCNICO
+  const handleAdicionarServico = (etapaNome?: string) => {
+    const etapaPadrao = etapaNome || obraAtiva.etapas?.[0]?.nome || "Serviços Preliminares";
+    const novoServico: ServicoTecnicoObra = {
+      id: `srv-${Date.now()}`,
+      obraId: obraAtiva.id,
+      itemEap: `${(obraAtiva.servicosTecnicos?.length || 0) + 1}.0`,
+      codigoSinapi: "SINAPI-NOVO",
+      descricao: "Novo Serviço Técnico Analítico",
+      etapaNome: etapaPadrao,
+      unidade: "m²",
+      quantidade: 50,
+      custoUnitario: 85.0,
+      custoTotal: 4250.0,
+      produtividadeDiaria: 10,
+      equipePadrao: "1 Pedreiro + 1 Servente",
+      equipeQtdOperarios: 2,
+      duracaoDias: 5,
+      dataInicio: formatarDataBr(new Date()),
+      dataFim: formatarDataBr(new Date(Date.now() + 5 * 86400000)),
+      predecessoras: [],
+      caminhoCritico: false,
+      folgaDias: 2,
+      realizadoPct: 0,
+      custoRealizado: 0,
+      status: "pendente",
+    };
+    setServicoEmEdicao(novoServico);
+    setModalEdicaoServicoAberto(true);
+  };
+
+  // SALVAR SERVIÇO TÉCNICO APÓS EDIÇÃO
+  const handleSalvarServicoTecnico = (servicoAtualizado: ServicoTecnicoObra) => {
+    const listaExistente = obraAtiva.servicosTecnicos || [];
+    const existe = listaExistente.some((s) => s.id === servicoAtualizado.id);
+    const novaLista = existe
+      ? listaExistente.map((s) => (s.id === servicoAtualizado.id ? servicoAtualizado : s))
+      : [...listaExistente, servicoAtualizado];
+
+    handleAtualizarServicosDaObraAtiva(novaLista);
+    setModalEdicaoServicoAberto(false);
+    setServicoEmEdicao(null);
+    exibirToast(`✓ Serviço "${servicoAtualizado.descricao}" salvo com sucesso!`);
+  };
+
+  // ALTERAR PERCENTUAL EXECUTADO DE UM SERVIÇO DIRETO NA TABELA
+  const handleAlterarPercentualServico = (servicoId: string, percentual: number) => {
+    const listaExistente = obraAtiva.servicosTecnicos || [];
+    const novaLista = listaExistente.map((s) => {
+      if (s.id === servicoId) {
+        const realizadoPct = Math.min(100, Math.max(0, percentual));
+        const custoRealizado = (s.custoTotal * realizadoPct) / 100;
+        const status: ServicoTecnicoObra["status"] =
+          realizadoPct >= 100 ? "concluido" : realizadoPct > 0 ? "em_andamento" : "pendente";
+        return {
+          ...s,
+          realizadoPct,
+          custoRealizado,
+          status,
+        };
+      }
+      return s;
+    });
+
+    handleAtualizarServicosDaObraAtiva(novaLista);
   };
 
   // ABRIR FORMULÁRIO DE NOVA OBRA
@@ -991,6 +888,70 @@ export default function PainelObrasCronogramaSinapi() {
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          {/* BOTÕES DE AÇÃO RÁPIDA IA & IMPORTAÇÃO */}
+          <button
+            type="button"
+            onClick={() => setModalGeradorIaAberto(true)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "none",
+              background: "linear-gradient(135deg, #d97706 0%, #b45309 100%)",
+              color: "#ffffff",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(217, 119, 6, 0.4)",
+            }}
+          >
+            <Sparkles size={16} /> ✨ Gerar Obra com IA
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setModalImportacaoAberto(true)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "none",
+              background: "#0284c7",
+              color: "#ffffff",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(2, 132, 199, 0.3)",
+            }}
+          >
+            <Upload size={16} /> 📥 Importar Planilha
+          </button>
+
+          <button
+            type="button"
+            onClick={() => handleRecalcularPrazosIa(obraAtiva.id)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 8,
+              padding: "10px 16px",
+              borderRadius: 8,
+              border: "1px solid #d97706",
+              background: "#fffbeb",
+              color: "#b45309",
+              fontWeight: 700,
+              fontSize: 13,
+              cursor: "pointer",
+            }}
+            title="Recalcula todas as durações, produtividades e caminho crítico com IA"
+          >
+            <RefreshCw size={15} /> ⚡ Recalcular Prazos IA
+          </button>
+
           <button
             type="button"
             onClick={abrirModalNovaObra}
@@ -1000,16 +961,15 @@ export default function PainelObrasCronogramaSinapi() {
               gap: 8,
               padding: "10px 18px",
               borderRadius: 8,
-              border: "none",
-              background: "#d97706",
-              color: "#ffffff",
+              border: "1px solid #cbd5e1",
+              background: "#f8fafc",
+              color: "#334155",
               fontWeight: 700,
               fontSize: 13,
               cursor: "pointer",
-              boxShadow: "0 2px 5px rgba(217, 119, 6, 0.3)",
             }}
           >
-            <Plus size={16} />+ Nova Obra / Canteiro
+            <Plus size={16} />+ Nova Obra Manual
           </button>
 
           {/* NAVEGAÇÃO ENTRE ABAS */}
@@ -1030,6 +990,40 @@ export default function PainelObrasCronogramaSinapi() {
               }}
             >
               Cronograma & Curva S
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("lista_tecnica")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "lista_tecnica" ? "#ffffff" : "transparent",
+                color: abaSecao === "lista_tecnica" ? "#0f172a" : "#64748b",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "lista_tecnica" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              }}
+            >
+              📋 Lista Técnica & EAP ({obraAtiva.servicosTecnicos?.length || 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("gantt")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "gantt" ? "#ffffff" : "transparent",
+                color: abaSecao === "gantt" ? "#0f172a" : "#64748b",
+                fontWeight: 700,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "gantt" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+              }}
+            >
+              📅 Gantt & CPM (IA)
             </button>
             <button
               type="button"
@@ -1533,6 +1527,54 @@ export default function PainelObrasCronogramaSinapi() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ABA: LISTA TÉCNICA & EAP DE SERVIÇOS (IA) */}
+      {abaSecao === "lista_tecnica" && (
+        <AbaListaTecnicaEap
+          obra={obraAtiva}
+          onAtualizarServicos={handleAtualizarServicosDaObraAtiva}
+          onRecalcularPrazosIa={() => handleRecalcularPrazosIa(obraAtiva.id)}
+          onAbrirImportacao={() => setModalImportacaoAberto(true)}
+          onExportarCsv={handleExportarEapCsv}
+          onEditarServico={(s) => {
+            setServicoEmEdicao(s);
+            setModalEdicaoServicoAberto(true);
+          }}
+          onCriarNovoServico={() => {
+            const novoSrv: ServicoTecnicoObra = {
+              id: `srv-${obraAtiva.id}-${Date.now()}`,
+              obraId: obraAtiva.id,
+              etapaNome: obraAtiva.etapas[0]?.nome || "Serviços Gerais",
+              itemEap: `${(obraAtiva.servicosTecnicos?.length || 0) + 1}`,
+              codigoSinapi: `SINAPI-${93000 + Math.floor(Math.random() * 5000)}`,
+              descricao: "Novo Serviço de Engenharia Especializado",
+              unidade: "m²",
+              quantidade: 50,
+              custoUnitario: 120,
+              custoTotal: 6000,
+              produtividadeDiaria: 15,
+              equipePadrao: "1 Oficial + 1 Servente",
+              equipeQtdOperarios: 2,
+              duracaoDias: 4,
+              dataInicio: obraAtiva.dataInicio,
+              dataFim: obraAtiva.previsaoTermino,
+              predecessoras: [],
+              caminhoCritico: false,
+              folgaDias: 2,
+              realizadoPct: 0,
+              custoRealizado: 0,
+              status: "pendente",
+            };
+            setServicoEmEdicao(novoSrv);
+            setModalEdicaoServicoAberto(true);
+          }}
+        />
+      )}
+
+      {/* ABA: GANTT & CAMINHO CRÍTICO (IA) */}
+      {abaSecao === "gantt" && (
+        <AbaGanttCaminhoCritico obra={obraAtiva} onRecalcularPrazosIa={() => handleRecalcularPrazosIa(obraAtiva.id)} />
       )}
 
       {/* ABA 2: ORÇAMENTO SINAPI-MT ANALÍTICO */}
@@ -3088,15 +3130,15 @@ export default function PainelObrasCronogramaSinapi() {
       )}
 
       {/* ========================================================================= */}
-      {/* MODAL 2: EDITAR OBRA & CRONOGRAMA */}
+      {/* MODAL 2: EDITAR OBRA & CRONOGRAMA COM LISTA TÉCNICA E IA */}
       {/* ========================================================================= */}
       {modalEdicaoObraAberto && (
         <div
           style={{
             position: "fixed",
             inset: 0,
-            background: "rgba(15, 23, 42, 0.65)",
-            backdropFilter: "blur(4px)",
+            background: "rgba(15, 23, 42, 0.75)",
+            backdropFilter: "blur(6px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
@@ -3107,48 +3149,169 @@ export default function PainelObrasCronogramaSinapi() {
           <div
             style={{
               background: "#ffffff",
-              borderRadius: 14,
-              maxWidth: 720,
+              borderRadius: 16,
+              maxWidth: 960,
               width: "100%",
-              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.25)",
+              boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.35)",
               maxHeight: "92vh",
               display: "flex",
               flexDirection: "column",
               overflow: "hidden",
+              border: "1px solid #cbd5e1",
             }}
           >
+            {/* CABEÇALHO DO MODAL */}
             <div
               style={{
-                background: "#d97706",
+                background: "linear-gradient(135deg, #1e293b 0%, #0f172a 100%)",
                 color: "#ffffff",
-                padding: "16px 20px",
+                padding: "18px 24px",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
+                borderBottom: "1px solid #334155",
               }}
             >
               <div>
-                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800 }}>Editar Obra: {obraAtiva.nome}</h3>
-                <span style={{ fontSize: 12, opacity: 0.9 }}>
-                  Atualize percentuais executados das etapas para recalcular o avanço físico e a Curva S
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <HardHat size={20} color="#f59e0b" />
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#f8fafc" }}>
+                    Editar Obra: {obraAtiva.nome}
+                  </h3>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: 12,
+                      background: "rgba(245, 158, 11, 0.2)",
+                      color: "#fbbf24",
+                      border: "1px solid rgba(245, 158, 11, 0.4)",
+                    }}
+                  >
+                    SINAPI-MT & CPM
+                  </span>
+                </div>
+                <span style={{ fontSize: 12, color: "#94a3b8" }}>
+                  Ajuste quantitativos, percentuais executados, recalcule durações por IA e gerencie serviços técnicos
+                  analíticos
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setModalEdicaoObraAberto(false)}
-                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+                style={{
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "none",
+                  color: "#ffffff",
+                  cursor: "pointer",
+                  borderRadius: 8,
+                  padding: 6,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
               >
                 <X size={20} />
               </button>
             </div>
 
+            {/* BARRA DE AÇÕES RÁPIDAS DE ENGENHARIA */}
+            <div
+              style={{
+                background: "#f8fafc",
+                padding: "12px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                flexWrap: "wrap",
+                gap: 10,
+                alignItems: "center",
+                justifyContent: "space-between",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+                <button
+                  type="button"
+                  onClick={() => handleRecalcularPrazosIa(obraAtiva.id)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #8b5cf6",
+                    background: "#ede9fe",
+                    color: "#6d28d9",
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Sparkles size={14} /> Recalcular Prazos com IA
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setModalImportacaoAberto(true)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#334155",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Upload size={14} /> Importar Planilha
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleAdicionarServico()}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#334155",
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Plus size={14} /> Adicionar Serviço Analítico
+                </button>
+              </div>
+
+              <div style={{ fontSize: 12, color: "#64748b" }}>
+                <span style={{ fontWeight: 700, color: "#0f172a" }}>
+                  {(obraAtiva.servicosTecnicos || []).length} serviços
+                </span>{" "}
+                técnicos cadastrados
+              </div>
+            </div>
+
+            {/* CORPO DO FORMULÁRIO */}
             <form
               onSubmit={handleSalvarEdicaoObra}
-              style={{ padding: 20, overflowY: "auto", display: "flex", flexDirection: "column", gap: 14 }}
+              style={{
+                padding: "20px 24px",
+                overflowY: "auto",
+                display: "flex",
+                flexDirection: "column",
+                gap: 18,
+              }}
             >
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+              {/* DADOS GERAIS */}
+              <div style={{ display: "grid", gridTemplateColumns: "1.5fr 1fr 1fr", gap: 14 }}>
                 <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 5 }}>
                     Nome da Obra
                   </label>
                   <input
@@ -3158,25 +3321,44 @@ export default function PainelObrasCronogramaSinapi() {
                     onChange={(e) => setFormObra({ ...formObra, nome: e.target.value })}
                     style={{
                       width: "100%",
-                      padding: "8px 10px",
-                      borderRadius: 6,
+                      padding: "8px 12px",
+                      borderRadius: 8,
                       border: "1px solid #cbd5e1",
                       fontSize: 13,
+                      background: "#ffffff",
                     }}
                   />
                 </div>
                 <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Orçamento SINAPI (R$)
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 5 }}>
+                    Orçamento SINAPI Total (R$)
                   </label>
                   <input
                     type="number"
                     value={formObra.custoOrcadoSinapi || ""}
-                    onChange={(e) => setFormObra({ ...formObra, custoOrcadoSinapi: parseFloat(e.target.value) })}
+                    onChange={(e) => setFormObra({ ...formObra, custoOrcadoSinapi: parseFloat(e.target.value) || 0 })}
                     style={{
                       width: "100%",
-                      padding: "8px 10px",
-                      borderRadius: 6,
+                      padding: "8px 12px",
+                      borderRadius: 8,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                      fontWeight: 700,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 5 }}>
+                    Data de Início da Obra
+                  </label>
+                  <input
+                    type="date"
+                    value={formObra.dataInicio || ""}
+                    onChange={(e) => setFormObra({ ...formObra, dataInicio: e.target.value })}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 8,
                       border: "1px solid #cbd5e1",
                       fontSize: 13,
                     }}
@@ -3184,102 +3366,404 @@ export default function PainelObrasCronogramaSinapi() {
                 </div>
               </div>
 
-              {/* TABELA EDITÁVEL DE ETAPAS */}
-              <div>
-                <span style={{ fontSize: 13, fontWeight: 800, color: "#0f172a", display: "block", marginBottom: 8 }}>
-                  Etapas Construtivas (Ajuste o Realizado %):
-                </span>
-                <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                  {formObra.etapas?.map((et, idx) => (
-                    <div
-                      key={et.nome}
-                      style={{
-                        display: "grid",
-                        gridTemplateColumns: "2fr 70px 80px 120px",
-                        gap: 10,
-                        alignItems: "center",
-                        background: "#f8fafc",
-                        padding: "8px 12px",
-                        borderRadius: 6,
-                        border: "1px solid #e2e8f0",
-                      }}
-                    >
-                      <span style={{ fontSize: 12, fontWeight: 600, color: "#0f172a" }}>{et.nome}</span>
-                      <div style={{ fontSize: 11, color: "#64748b" }}>Peso: {et.pesoPct}%</div>
-                      <div>
-                        <input
-                          type="number"
-                          min={0}
-                          max={100}
-                          value={et.realizadoPct}
-                          onChange={(e) => {
-                            const val = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
-                            const novasEtapas = [...formObra.etapas!];
-                            novasEtapas[idx] = {
-                              ...novasEtapas[idx]!,
-                              realizadoPct: val,
-                              status: val >= 100 ? "concluido" : val > 0 ? "em_andamento" : "pendente",
-                            };
-                            setFormObra({ ...formObra, etapas: novasEtapas });
-                          }}
-                          style={{
-                            width: "100%",
-                            padding: "4px 6px",
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                            fontSize: 12,
-                            fontWeight: 700,
-                          }}
-                        />
-                      </div>
-                      <div>
-                        <select
-                          value={et.status}
-                          onChange={(e) => {
-                            const st = e.target.value as EtapaObra["status"];
-                            const novasEtapas = [...formObra.etapas!];
-                            novasEtapas[idx] = { ...novasEtapas[idx]!, status: st };
-                            setFormObra({ ...formObra, etapas: novasEtapas });
-                          }}
-                          style={{
-                            width: "100%",
-                            padding: "4px 6px",
-                            borderRadius: 4,
-                            border: "1px solid #cbd5e1",
-                            fontSize: 11,
-                          }}
-                        >
-                          <option value="concluido">Concluído</option>
-                          <option value="em_andamento">Em Andamento</option>
-                          <option value="pendente">Pendente</option>
-                        </select>
-                      </div>
-                    </div>
-                  ))}
+              {/* CARD DE INFORMAÇÕES DE ENGENHARIA & CPM */}
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 10,
+                  padding: "12px 16px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                  <TrendingUp size={20} color="#16a34a" />
+                  <div>
+                    <span style={{ fontSize: 12, fontWeight: 800, color: "#166534", display: "block" }}>
+                      Diagnóstico do Caminho Crítico (CPM) & Produtividade
+                    </span>
+                    <span style={{ fontSize: 11, color: "#15803d" }}>
+                      Os serviços no caminho crítico determinam a data final da obra. Atrasos neles impactam a entrega
+                      final.
+                    </span>
+                  </div>
+                </div>
+                <div style={{ display: "flex", gap: 16 }}>
+                  <div>
+                    <span style={{ fontSize: 10, color: "#475569", display: "block" }}>DURAÇÃO TOTAL IA</span>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                      {obraAtiva.duracaoEstimadaIaDias || 120} dias úteis
+                    </span>
+                  </div>
+                  <div>
+                    <span style={{ fontSize: 10, color: "#475569", display: "block" }}>CRÍTICOS</span>
+                    <span style={{ fontSize: 14, fontWeight: 800, color: "#dc2626" }}>
+                      {(obraAtiva.servicosTecnicos || []).filter((s) => s.caminhoCritico).length} serviços
+                    </span>
+                  </div>
                 </div>
               </div>
 
+              {/* TABELA DE ETAPAS CONSTRUTIVAS COM SUB-TABELA DE SERVIÇOS TÉCNICOS */}
+              <div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginBottom: 10,
+                  }}
+                >
+                  <span style={{ fontSize: 14, fontWeight: 800, color: "#0f172a" }}>
+                    Etapas Construtivas & Sub-serviços Analíticos
+                  </span>
+                  <span style={{ fontSize: 11, color: "#64748b" }}>
+                    Clique na seta para expandir os serviços analíticos de cada etapa
+                  </span>
+                </div>
+
+                <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                  {formObra.etapas?.map((et, idx) => {
+                    const servicosDaEtapa = (obraAtiva.servicosTecnicos || []).filter((s) => s.etapaNome === et.nome);
+                    const estaExpandida = etapasExpandidasModal[et.nome] ?? false;
+
+                    return (
+                      <div
+                        key={et.nome}
+                        style={{
+                          background: "#ffffff",
+                          borderRadius: 10,
+                          border: "1px solid #e2e8f0",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {/* CABEÇALHO DA ETAPA */}
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "32px 1.8fr 90px 100px 140px",
+                            gap: 10,
+                            alignItems: "center",
+                            background: "#f8fafc",
+                            padding: "10px 14px",
+                            borderBottom: estaExpandida ? "1px solid #e2e8f0" : "none",
+                          }}
+                        >
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEtapasExpandidasModal((prev) => ({
+                                ...prev,
+                                [et.nome]: !estaExpandida,
+                              }))
+                            }
+                            style={{
+                              background: "none",
+                              border: "none",
+                              cursor: "pointer",
+                              display: "flex",
+                              alignItems: "center",
+                              justifyContent: "center",
+                              color: "#475569",
+                              padding: 2,
+                            }}
+                            title="Expandir / Recolher serviços analíticos"
+                          >
+                            {estaExpandida ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                          </button>
+
+                          <div>
+                            <span style={{ fontSize: 13, fontWeight: 700, color: "#0f172a", display: "block" }}>
+                              {et.nome}
+                            </span>
+                            <span style={{ fontSize: 11, color: "#64748b" }}>
+                              {servicosDaEtapa.length} serviços técnicos vinculados
+                            </span>
+                          </div>
+
+                          <div style={{ fontSize: 11, color: "#64748b" }}>
+                            Peso: <strong>{et.pesoPct}%</strong>
+                          </div>
+
+                          <div>
+                            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                              <input
+                                type="number"
+                                min={0}
+                                max={100}
+                                value={et.realizadoPct}
+                                onChange={(e) => {
+                                  const val = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
+                                  const novasEtapas = [...formObra.etapas!];
+                                  novasEtapas[idx] = {
+                                    ...novasEtapas[idx]!,
+                                    realizadoPct: val,
+                                    status: val >= 100 ? "concluido" : val > 0 ? "em_andamento" : "pendente",
+                                  };
+                                  setFormObra({ ...formObra, etapas: novasEtapas });
+                                }}
+                                style={{
+                                  width: "100%",
+                                  padding: "5px 8px",
+                                  borderRadius: 6,
+                                  border: "1px solid #cbd5e1",
+                                  fontSize: 12,
+                                  fontWeight: 700,
+                                  textAlign: "center",
+                                }}
+                              />
+                              <span style={{ fontSize: 12, fontWeight: 700, color: "#64748b" }}>%</span>
+                            </div>
+                          </div>
+
+                          <div>
+                            <select
+                              value={et.status}
+                              onChange={(e) => {
+                                const st = e.target.value as EtapaObra["status"];
+                                const novasEtapas = [...formObra.etapas!];
+                                novasEtapas[idx] = { ...novasEtapas[idx]!, status: st };
+                                setFormObra({ ...formObra, etapas: novasEtapas });
+                              }}
+                              style={{
+                                width: "100%",
+                                padding: "6px 8px",
+                                borderRadius: 6,
+                                border: "1px solid #cbd5e1",
+                                fontSize: 12,
+                                fontWeight: 600,
+                                background:
+                                  et.status === "concluido"
+                                    ? "#dcfce7"
+                                    : et.status === "em_andamento"
+                                      ? "#eff6ff"
+                                      : "#f1f5f9",
+                                color:
+                                  et.status === "concluido"
+                                    ? "#166534"
+                                    : et.status === "em_andamento"
+                                      ? "#1d4ed8"
+                                      : "#475569",
+                              }}
+                            >
+                              <option value="concluido">✓ Concluído</option>
+                              <option value="em_andamento">⏳ Em Andamento</option>
+                              <option value="pendente">⏱ Pendente</option>
+                            </select>
+                          </div>
+                        </div>
+
+                        {/* SUB-TABELA DE SERVIÇOS TÉCNICOS QUANDO EXPANDIDA */}
+                        {estaExpandida && (
+                          <div style={{ padding: "10px 14px", background: "#fafafa" }}>
+                            {servicosDaEtapa.length === 0 ? (
+                              <div
+                                style={{
+                                  padding: "12px 16px",
+                                  fontSize: 12,
+                                  color: "#64748b",
+                                  textAlign: "center",
+                                  background: "#ffffff",
+                                  borderRadius: 6,
+                                  border: "1px dashed #cbd5e1",
+                                }}
+                              >
+                                Nenhum serviço analítico individual cadastrado para esta etapa.{" "}
+                                <button
+                                  type="button"
+                                  onClick={() => handleAdicionarServico(et.nome)}
+                                  style={{
+                                    color: "#d97706",
+                                    fontWeight: 700,
+                                    background: "none",
+                                    border: "none",
+                                    cursor: "pointer",
+                                    textDecoration: "underline",
+                                  }}
+                                >
+                                  Clique aqui para adicionar
+                                </button>
+                              </div>
+                            ) : (
+                              <div style={{ overflowX: "auto" }}>
+                                <table
+                                  style={{
+                                    width: "100%",
+                                    borderCollapse: "collapse",
+                                    fontSize: 11,
+                                    background: "#ffffff",
+                                    borderRadius: 6,
+                                    overflow: "hidden",
+                                    border: "1px solid #e2e8f0",
+                                  }}
+                                >
+                                  <thead>
+                                    <tr style={{ background: "#f1f5f9", color: "#475569", textAlign: "left" }}>
+                                      <th style={{ padding: "6px 10px", width: 50 }}>EAP</th>
+                                      <th style={{ padding: "6px 10px", width: 80 }}>SINAPI</th>
+                                      <th style={{ padding: "6px 10px" }}>Descrição do Serviço</th>
+                                      <th style={{ padding: "6px 10px", width: 80, textAlign: "right" }}>Qtd / Un</th>
+                                      <th style={{ padding: "6px 10px", width: 80, textAlign: "right" }}>Duração IA</th>
+                                      <th style={{ padding: "6px 10px", width: 75, textAlign: "center" }}>CPM</th>
+                                      <th style={{ padding: "6px 10px", width: 85, textAlign: "center" }}>Realizado</th>
+                                      <th style={{ padding: "6px 10px", width: 60, textAlign: "center" }}>Ação</th>
+                                    </tr>
+                                  </thead>
+                                  <tbody>
+                                    {servicosDaEtapa.map((srv) => (
+                                      <tr
+                                        key={srv.id}
+                                        style={{
+                                          borderTop: "1px solid #f1f5f9",
+                                          background: srv.caminhoCritico ? "rgba(239, 68, 68, 0.04)" : "transparent",
+                                        }}
+                                      >
+                                        <td style={{ padding: "6px 10px", fontWeight: 700, color: "#334155" }}>
+                                          {srv.itemEap}
+                                        </td>
+                                        <td style={{ padding: "6px 10px", fontFamily: "monospace", color: "#64748b" }}>
+                                          {srv.codigoSinapi}
+                                        </td>
+                                        <td style={{ padding: "6px 10px", color: "#0f172a", fontWeight: 500 }}>
+                                          {srv.descricao}
+                                        </td>
+                                        <td style={{ padding: "6px 10px", textAlign: "right", color: "#475569" }}>
+                                          {srv.quantidade.toLocaleString("pt-BR")} {srv.unidade}
+                                        </td>
+                                        <td style={{ padding: "6px 10px", textAlign: "right", color: "#475569" }}>
+                                          {srv.duracaoDias} d
+                                        </td>
+                                        <td style={{ padding: "6px 10px", textAlign: "center" }}>
+                                          {srv.caminhoCritico ? (
+                                            <span
+                                              style={{
+                                                fontSize: 9,
+                                                fontWeight: 800,
+                                                background: "#fee2e2",
+                                                color: "#b91c1c",
+                                                padding: "2px 5px",
+                                                borderRadius: 4,
+                                                border: "1px solid #fca5a5",
+                                              }}
+                                            >
+                                              CRÍTICO
+                                            </span>
+                                          ) : (
+                                            <span style={{ fontSize: 10, color: "#94a3b8" }}>+{srv.folgaDias}d</span>
+                                          )}
+                                        </td>
+                                        <td style={{ padding: "6px 10px", textAlign: "center" }}>
+                                          <div
+                                            style={{
+                                              display: "flex",
+                                              alignItems: "center",
+                                              justifyContent: "center",
+                                              gap: 3,
+                                            }}
+                                          >
+                                            <input
+                                              type="number"
+                                              min={0}
+                                              max={100}
+                                              value={srv.realizadoPct}
+                                              onChange={(e) => {
+                                                const p = Math.min(100, Math.max(0, parseFloat(e.target.value) || 0));
+                                                handleAlterarPercentualServico(srv.id, p);
+                                              }}
+                                              style={{
+                                                width: 48,
+                                                padding: "2px 4px",
+                                                borderRadius: 4,
+                                                border: "1px solid #cbd5e1",
+                                                fontSize: 11,
+                                                fontWeight: 700,
+                                                textAlign: "center",
+                                              }}
+                                            />
+                                            <span style={{ fontSize: 10, color: "#64748b" }}>%</span>
+                                          </div>
+                                        </td>
+                                        <td style={{ padding: "6px 10px", textAlign: "center" }}>
+                                          <button
+                                            type="button"
+                                            onClick={() => handleEditarServico(srv)}
+                                            style={{
+                                              background: "none",
+                                              border: "none",
+                                              color: "#d97706",
+                                              cursor: "pointer",
+                                              fontSize: 11,
+                                              fontWeight: 700,
+                                              padding: "2px 6px",
+                                            }}
+                                            title="Editar serviço analítico completo"
+                                          >
+                                            Editar
+                                          </button>
+                                        </td>
+                                      </tr>
+                                    ))}
+                                  </tbody>
+                                </table>
+                              </div>
+                            )}
+
+                            <div style={{ marginTop: 8, display: "flex", justifyContent: "flex-end" }}>
+                              <button
+                                type="button"
+                                onClick={() => handleAdicionarServico(et.nome)}
+                                style={{
+                                  display: "inline-flex",
+                                  alignItems: "center",
+                                  gap: 4,
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  color: "#0284c7",
+                                  background: "#f0f9ff",
+                                  border: "1px solid #bae6fd",
+                                  borderRadius: 6,
+                                  padding: "4px 8px",
+                                  cursor: "pointer",
+                                }}
+                              >
+                                <Plus size={12} /> Novo Serviço em {et.nome}
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* BOTÕES DE SALVAR */}
               <div
                 style={{
                   display: "flex",
                   justifyContent: "flex-end",
-                  gap: 10,
+                  gap: 12,
                   marginTop: 10,
                   borderTop: "1px solid #e2e8f0",
-                  paddingTop: 14,
+                  paddingTop: 16,
                 }}
               >
                 <button
                   type="button"
                   onClick={() => setModalEdicaoObraAberto(false)}
                   style={{
-                    padding: "8px 16px",
-                    borderRadius: 6,
+                    padding: "9px 18px",
+                    borderRadius: 8,
                     border: "1px solid #cbd5e1",
                     background: "#f8fafc",
                     fontWeight: 600,
                     fontSize: 13,
                     cursor: "pointer",
+                    color: "#334155",
                   }}
                 >
                   Cancelar
@@ -3287,14 +3771,15 @@ export default function PainelObrasCronogramaSinapi() {
                 <button
                   type="submit"
                   style={{
-                    padding: "8px 20px",
-                    borderRadius: 6,
+                    padding: "9px 22px",
+                    borderRadius: 8,
                     border: "none",
                     background: "#d97706",
                     color: "#ffffff",
                     fontWeight: 700,
                     fontSize: 13,
                     cursor: "pointer",
+                    boxShadow: "0 2px 4px rgba(217, 119, 6, 0.2)",
                   }}
                 >
                   Salvar Alterações
@@ -3305,7 +3790,6 @@ export default function PainelObrasCronogramaSinapi() {
         </div>
       )}
 
-      {/* ========================================================================= */}
       {/* MODAL 3: MOVIMENTAR STATUS DA OBRA */}
       {modalMovimentarAberto && (
         <div
@@ -4164,6 +4648,38 @@ export default function PainelObrasCronogramaSinapi() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* ========================================================================= */}
+      {/* MODAL 7: GERADOR DE OBRA COMPLETA VIA IA */}
+      <ModalGeradorIaObra
+        aberto={modalGeradorIaAberto}
+        onFechar={() => setModalGeradorIaAberto(false)}
+        onGerar={handleGerarComIa}
+      />
+
+      {/* ========================================================================= */}
+      {/* MODAL 8: IMPORTADOR DE PLANILHAS ORÇAMENTÁRIAS / TABELAS */}
+      <ModalImportacaoPlanilha
+        aberto={modalImportacaoAberto}
+        obraAtiva={obraAtiva}
+        onFechar={() => setModalImportacaoAberto(false)}
+        onConfirmarImportacao={handleConfirmarImportacao}
+      />
+
+      {/* ========================================================================= */}
+      {/* MODAL 9: EDIÇÃO DE SERVIÇO TÉCNICO ANALÍTICO */}
+      {servicoEmEdicao && (
+        <ModalEdicaoServicoTecnico
+          aberto={modalEdicaoServicoAberto}
+          servico={servicoEmEdicao}
+          etapasDisponiveis={(obraAtiva.etapas || []).map((e: EtapaObra) => e.nome)}
+          onFechar={() => {
+            setModalEdicaoServicoAberto(false);
+            setServicoEmEdicao(null);
+          }}
+          onSalvar={handleSalvarServicoTecnico}
+        />
       )}
     </div>
   );
