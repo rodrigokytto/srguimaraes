@@ -402,6 +402,24 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
     };
   }, [celular, abertoCelular]);
 
+  // Abre ao passar o mouse (e ao focar pelo teclado) sobrepondo o conteúdo, sem empurrá-lo.
+  const timerSair = useRef<number | undefined>(undefined);
+  const abrirNoHover = () => {
+    if (celular || !recolhido) return;
+    window.clearTimeout(timerSair.current);
+    setHoverMenu(true);
+  };
+  const fecharNoHover = () => {
+    if (!hoverMenu || celular || !recolhido) return;
+    window.clearTimeout(timerSair.current);
+    timerSair.current = window.setTimeout(() => setHoverMenu(false), 180);
+  };
+  const sairDoMenuPeloFoco = (e: { relatedTarget: EventTarget | null }) => {
+    const destino = e.relatedTarget as Node | null;
+    if (destino && menu.current?.contains(destino)) return;
+    fecharNoHover();
+  };
+
   const alternarMenu = () => {
     const estaRecolhidoAgora = recolhido && !hoverMenu;
     const novo = !estaRecolhidoAgora;
@@ -426,12 +444,17 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
       <a href="#conteudo-plataforma" className="pular">
         Ir para o conteúdo
       </a>
+      {recolhido && hoverMenu && !celular && <div className="plat-menu-espaco" aria-hidden="true" />}
       <nav
         id="menu-plataforma"
         ref={menu}
         aria-hidden={celular && !abertoCelular ? true : undefined}
         aria-label="Menu da plataforma"
-        // Menu sempre fechado: só abre pelo botão "Expandir menu" (sem expansão automática no hover).
+        // Fechado por padrão; abre ao passar o mouse/foco e fecha após navegar ou sair.
+        onMouseEnter={abrirNoHover}
+        onMouseLeave={fecharNoHover}
+        onFocusCapture={abrirNoHover}
+        onBlurCapture={sairDoMenuPeloFoco}
         onClick={(e) => {
           const el = e.target as HTMLElement;
           if (el.closest("a") && !el.closest(".plat-modulo")) {
@@ -446,7 +469,7 @@ function Moldura({ aoSair }: { aoSair: () => void }) {
             setRecolhido(true);
           }
         }}
-        className={`plat-menu ${menuRecolhido ? "recolhido" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
+        className={`plat-menu ${menuRecolhido ? "recolhido" : ""} ${recolhido && hoverMenu && !celular ? "flutuante" : ""} ${abertoCelular ? "aberto-celular" : ""}`}
       >
         {celular && (
           <button type="button" className="plat-botao sec" onClick={() => setAbertoCelular(false)}>

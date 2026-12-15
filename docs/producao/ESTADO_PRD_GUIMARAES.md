@@ -133,3 +133,6 @@ Data: 14/12/2026
 - Menu lateral: recolhido por padrão e sem expansão no hover (só abre pelo botão "Expandir menu").
 - `predios-engenharia`: cabeçalho compacto (sem hero escuro), KPIs pequenos, abas em pílulas e lista de projetos-padrão recolhível.
 - Validado localmente com Playwright: 5 navegações consecutivas saindo de predios-engenharia sem erros e sem loop.
+
+## 15/12/2026 16:30 (Brasília) — Menu lateral abre ao passar o mouse
+- Fechado por padrão (64 px). Ao passar o mouse ou focar pelo teclado, expande para 248 px como sobreposição (não empurra o conteúdo); fecha ao sair (180 ms) ou após navegar. Celular/toque continua com gaveta pelo botão.

@@ -89,6 +89,18 @@
   padding-inline: 8px;
   overflow-x: hidden;
 }
+/* Expansão no hover/foco: sobrepõe o conteúdo (o espaço de 64px fica reservado). */
+.plat-menu-espaco {
+  flex: 0 0 64px;
+  width: 64px;
+}
+.plat-menu.flutuante {
+  position: fixed;
+  left: 0;
+  top: 0;
+  box-shadow: 6px 0 28px rgb(0 0 0 / 30%);
+  z-index: 45;
+}
 .plat-menu.recolhido .rotulo:not(.plat-modulo-lista .rotulo),
 .plat-menu.recolhido .plat-secao,
 .plat-menu.recolhido .plat-marca-texto,
