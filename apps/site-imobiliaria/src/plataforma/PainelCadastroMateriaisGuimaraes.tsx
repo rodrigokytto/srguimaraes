@@ -2195,6 +2195,151 @@ export default function PainelCadastroMateriaisGuimaraes() {
               </div>
             </div>
           </div>
+
+          {/* Seção 4: Tabelas Oficiais de CST RTC & cClassTrib da Receita Federal */}
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "14px",
+              border: "1px solid #e2e8f0",
+              padding: "24px",
+              boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "16px",
+                flexWrap: "wrap",
+                gap: "10px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <Scale size={20} color="#2563eb" />
+                <h3 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
+                  Tabelas Oficiais da Receita Federal: Situações Tributárias (CST) & Classes (cClassTrib)
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 700,
+                  color: "#2563eb",
+                  background: "#eff6ff",
+                  padding: "4px 10px",
+                  borderRadius: "12px",
+                }}
+              >
+                Portaria Cotec nº 342/2026 · Tabela SITUACAO_TRIBUTARIA Oficial
+              </span>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "12.5px" }}>
+                <thead>
+                  <tr style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", textAlign: "left" }}>
+                    <th style={{ padding: "10px 12px", fontWeight: 800, color: "#475569" }}>CST RTC</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 800, color: "#475569" }}>Descrição Oficial RFB</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 800, color: "#475569" }}>Fundamentação Legal</th>
+                    <th style={{ padding: "10px 12px", fontWeight: 800, color: "#475569" }}>
+                      Crédito Construção Civil (Art. 295)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {[
+                    {
+                      cst: "000",
+                      desc: "Tributação integral (alíquota padrão nacional)",
+                      fund: "Art. 153-A e 156-A CF/88; LC 214/2025",
+                      cred: "Sim (100% de crédito na compra)",
+                    },
+                    {
+                      cst: "010",
+                      desc: "Tributação com alíquotas uniformes (FGTS e financeiro)",
+                      fund: "LC 214/2025",
+                      cred: "Sim (Integral)",
+                    },
+                    {
+                      cst: "011",
+                      desc: "Tributação com alíquotas uniformes reduzidas em 60% ou 30%",
+                      fund: "LC 214/2025",
+                      cred: "Sim (Proporcional)",
+                    },
+                    {
+                      cst: "200",
+                      desc: "Alíquota reduzida / Alíquota zero (saúde, educação, cesta)",
+                      fund: "Art. 153-A §1º CF/88",
+                      cred: "Sim (Crédito amplo)",
+                    },
+                    {
+                      cst: "220",
+                      desc: "Alíquota fixa por unidade ou quantidade (ad rem)",
+                      fund: "LC 214/2025",
+                      cred: "Conforme norma específica",
+                    },
+                    {
+                      cst: "222",
+                      desc: "Redução de Base de Cálculo (Corretagem 50%, Locação 70%)",
+                      fund: "Art. 288 PLP 68/2024",
+                      cred: "Sim (Compensação direta)",
+                    },
+                    {
+                      cst: "400",
+                      desc: "Isenção legal de CBS e IBS",
+                      fund: "LC 214/2025",
+                      cred: "Sem apropriação (Isento)",
+                    },
+                    {
+                      cst: "410",
+                      desc: "Imunidade e não incidência constitucional",
+                      fund: "CF/88 Art. 150 VI",
+                      cred: "Não aplicável",
+                    },
+                    {
+                      cst: "510",
+                      desc: "Diferimento tributário (transferência para etapa posterior)",
+                      fund: "LC 214/2025",
+                      cred: "Diferido para a saída",
+                    },
+                    {
+                      cst: "820",
+                      desc: "Regime específico da Construção Civil & Incorporação",
+                      fund: "Art. 295 da LC 214/2025",
+                      cred: "✅ 100% dos insumos apropriáveis",
+                    },
+                  ].map((row, idx) => (
+                    <tr
+                      key={row.cst}
+                      style={{ borderBottom: "1px solid #f1f5f9", background: idx % 2 === 0 ? "#ffffff" : "#fbfcfe" }}
+                    >
+                      <td style={{ padding: "9px 12px", fontWeight: 800, color: "#1e3a8a", fontFamily: "monospace" }}>
+                        {row.cst}
+                      </td>
+                      <td style={{ padding: "9px 12px", color: "#1e293b", fontWeight: 600 }}>{row.desc}</td>
+                      <td style={{ padding: "9px 12px", color: "#64748b", fontSize: "11.5px" }}>{row.fund}</td>
+                      <td style={{ padding: "9px 12px" }}>
+                        <span
+                          style={{
+                            fontSize: "11px",
+                            fontWeight: 700,
+                            padding: "2px 8px",
+                            borderRadius: "10px",
+                            background: row.cred.includes("✅") || row.cred.includes("Sim") ? "#dcfce7" : "#f1f5f9",
+                            color: row.cred.includes("✅") || row.cred.includes("Sim") ? "#166534" : "#475569",
+                          }}
+                        >
+                          {row.cred}
+                        </span>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
       )}
 

@@ -160,4 +160,28 @@ describe("Integração Completa: Catálogo de Materiais e Reforma Tributária RT
     expect(body.danfse.tributacaoIbsCbs.valorCbs).toBe(90.0);
     expect(body.danfse.splitPayment.retencaoTotal).toBe(100.0);
   });
+
+  it("9. Deve retornar catalogo oficial de CST RTC com 16 situacoes tributarias da RFB", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/reforma-tributaria/cst-catalogo",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.sucesso).toBe(true);
+    expect(body.totalCsts).toBe(16);
+    expect(body.csts.some((c: any) => c.codigo === "820")).toBe(true);
+  });
+
+  it("10. Deve retornar catalogo oficial de cClassTrib da Receita Federal", async () => {
+    const res = await app.inject({
+      method: "GET",
+      url: "/api/reforma-tributaria/classtrib-catalogo",
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.sucesso).toBe(true);
+    expect(body.totalClasses).toBeGreaterThan(0);
+    expect(body.classes.some((cl: any) => cl.codigo === "820001")).toBe(true);
+  });
 });

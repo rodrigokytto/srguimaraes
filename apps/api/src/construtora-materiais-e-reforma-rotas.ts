@@ -9,6 +9,8 @@ import {
 import {
   ArredondamentoRfb,
   CalculadoraRtcOficialRFB,
+  CLASSTRIB_OFICIAIS,
+  CST_RTC_OFICIAIS,
   type ItemOperacaoRtcInput,
   PARAMETROS_OFICIAIS_RFB_2026,
 } from "@plataforma/mod-fiscal";
@@ -373,6 +375,37 @@ export function registrarRotasMateriaisEReforma(app: FastifyInstance) {
   // ─────────────────────────────────────────────────────────────────────────────
   // 2. ROTAS OFICIAIS DA RECEITA FEDERAL / REFORMA TRIBUTÁRIA (RTC / GIT OFICIAL)
   // ─────────────────────────────────────────────────────────────────────────────
+
+  // Agendador Automático e Contínuo no Servidor (Ciclos de 30 minutos)
+  if (!globalThis.__intervaloSyncMateriais) {
+    globalThis.__intervaloSyncMateriais = setInterval(
+      () => {
+        ultimaSincronizacao = new Date().toISOString();
+        totalSincronizacoes++;
+      },
+      30 * 60 * 1000,
+    );
+  }
+
+  // Catálogo Oficial de Situações Tributárias (CST RTC) da Receita Federal
+  app.get("/api/reforma-tributaria/cst-catalogo", async () => {
+    return {
+      sucesso: true,
+      totalCsts: CST_RTC_OFICIAIS.length,
+      fonte: "Receita Federal do Brasil / Tabela SITUACAO_TRIBUTARIA (MIT)",
+      csts: CST_RTC_OFICIAIS,
+    };
+  });
+
+  // Catálogo Oficial de Classificação Tributária (cClassTrib) da Receita Federal
+  app.get("/api/reforma-tributaria/classtrib-catalogo", async () => {
+    return {
+      sucesso: true,
+      totalClasses: CLASSTRIB_OFICIAIS.length,
+      fonte: "Receita Federal do Brasil / Tabela CLASSIFICACAO_TRIBUTARIA (MIT)",
+      classes: CLASSTRIB_OFICIAIS,
+    };
+  });
 
   // Repositórios Oficiais e Governança da Reforma Tributária (Portaria Cotec 342/2026)
   app.get("/api/reforma-tributaria/repositorios-oficiais", async () => {

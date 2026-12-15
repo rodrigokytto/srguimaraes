@@ -360,6 +360,169 @@ export const PARAMETROS_OFICIAIS_RFB_2026 = Object.freeze({
 });
 
 /**
+ * Situações Tributárias (CST) Oficiais da Reforma Tributária (RTC)
+ * Fonte: Tabela SITUACAO_TRIBUTARIA do repositório oficial da Receita Federal (MIT).
+ */
+export const CST_RTC_OFICIAIS = Object.freeze([
+  {
+    codigo: "000",
+    descricao: "Tributação integral",
+    aliquotaPadrao: true,
+    geraCreditoIntegral: true,
+    fundamentacao: "Art. 153-A e 156-A CF/88; LC 214/2025",
+  },
+  {
+    codigo: "010",
+    descricao: "Tributação com alíquotas uniformes (FGTS e setor financeiro)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "011",
+    descricao: "Tributação com alíquotas uniformes reduzidas em 60% ou 30%",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "200",
+    descricao: "Alíquota reduzida / Alíquota zero (saúde, educação, cesta básica)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "Art. 153-A §1º CF/88",
+  },
+  {
+    codigo: "220",
+    descricao: "Alíquota fixa por unidade ou quantidade (ad rem)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "221",
+    descricao: "Alíquota fixa proporcional",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "222",
+    descricao: "Redução de Base de Cálculo (Corretagem 50%, Locação 70%)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "Art. 288 PLP 68/2024",
+  },
+  {
+    codigo: "400",
+    descricao: "Isenção legal",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "410",
+    descricao: "Imunidade e não incidência constitucional",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "CF/88 Art. 150 VI",
+  },
+  {
+    codigo: "510",
+    descricao: "Diferimento tributário (transferência para etapa posterior)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "550",
+    descricao: "Suspensão da exigibilidade",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "620",
+    descricao: "Tributação monofásica concentrada (combustíveis e derivados)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: false,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "800",
+    descricao: "Transferência de crédito entre estabelecimentos da mesma empresa",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "810",
+    descricao: "Ajustes e compensações tributárias",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+  {
+    codigo: "820",
+    descricao: "Regime específico da Construção Civil & Incorporação (Art. 295)",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "Art. 295 LC 214/2025",
+  },
+  {
+    codigo: "830",
+    descricao: "Outras operações tributárias especiais",
+    aliquotaPadrao: false,
+    geraCreditoIntegral: true,
+    fundamentacao: "LC 214/2025",
+  },
+]);
+
+/**
+ * Classificação Tributária (cClassTrib) Oficial da Receita Federal
+ * Código de 6 dígitos que identifica o tratamento tributário no DF-e e DANFSe nacional.
+ * Fonte: Tabela CLASSIFICACAO_TRIBUTARIA do repositório oficial da Receita Federal (MIT).
+ */
+export const CLASSTRIB_OFICIAIS = Object.freeze([
+  {
+    codigo: "000001",
+    cst: "000",
+    descricao: "Situações tributadas integralmente pelo IBS e CBS (Insumos Civis Gerais)",
+    creditoAdquirente: true,
+    memoriaCalculo: "Operação tributada integralmente com base na alíquota padrão de referência nacional.",
+  },
+  {
+    codigo: "200001",
+    cst: "200",
+    descricao: "Bens e serviços com redução de alíquota em 60%",
+    creditoAdquirente: true,
+    memoriaCalculo: "Operação com alíquota reduzida em 60% com apropriação proporcional de créditos.",
+  },
+  {
+    codigo: "222001",
+    cst: "222",
+    descricao: "Operações com bens imóveis — Redução de 70% na base de cálculo (Locação)",
+    creditoAdquirente: true,
+    memoriaCalculo: "Base reduzida em 70% com dedução social mensal aplicável para locação residencial.",
+  },
+  {
+    codigo: "222002",
+    cst: "222",
+    descricao: "Intermediação e corretagem imobiliária — Redução de 50% na base de cálculo",
+    creditoAdquirente: true,
+    memoriaCalculo: "Base reduzida em 50% com liquidação imediata por Split Payment.",
+  },
+  {
+    codigo: "820001",
+    cst: "820",
+    descricao: "Construção Civil — Aquisição de materiais com crédito amplo (Artigo 295 LC 214/2025)",
+    creditoAdquirente: true,
+    memoriaCalculo:
+      "100% dos insumos e materiais civis adquiridos geram créditos financeiros compensáveis de CBS e IBS.",
+  },
+]);
+
+/**
  * ----------------------------------------------------------------------------
  * 4. MOTOR DE CÁLCULO OFICIAL DA RECEITA FEDERAL (CLASSE EXECUTORA)
  * ----------------------------------------------------------------------------

@@ -60,6 +60,21 @@ export interface ItemCatalogoMt {
   pontoPedido?: number;
   origemRegistro?: string;
   mesReferencia?: string;
+  // Reforma Tributária RTC (EC 132/2023, LC 214/2025, Portaria Cotec nº 342/2026)
+  cstRtc?: string;
+  cClassTrib?: string;
+  aliquotaCbsTeste2026?: number;
+  aliquotaIbsEstadualTeste2026?: number;
+  aliquotaIbsMunicipalTeste2026?: number;
+  aliquotaTotalIbsTeste2026?: number;
+  aliquotaCbsPlena2033?: number;
+  aliquotaIbsEstadualPlena2033?: number;
+  aliquotaIbsMunicipalPlena2033?: number;
+  aliquotaTotalIbsPlena2033?: number;
+  creditoIbsCbsApropriavel?: boolean;
+  percentualCreditoApropriavel?: number;
+  reformaTributariaRegime?: string;
+  repositorioOficialRfb?: string;
 }
 
 interface Props {

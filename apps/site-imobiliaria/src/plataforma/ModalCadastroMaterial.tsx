@@ -96,6 +96,10 @@ export default function ModalCadastroMaterial({
   const [fethabAplicavel, setFethabAplicavel] = useState(false);
   const [aliquotaPis, setAliquotaPis] = useState(1.65);
   const [aliquotaCofins, setAliquotaCofins] = useState(7.6);
+  // Reforma Tributária do Consumo (RTC - LC 214/2025)
+  const [cstRtc, setCstRtc] = useState("000");
+  const [cClassTrib, setCClassTrib] = useState("000001");
+  const [creditoIbsCbsApropriavel, setCreditoIbsCbsApropriavel] = useState(true);
 
   // Inicialização ao abrir ou mudar material
   useEffect(() => {
@@ -134,6 +138,9 @@ export default function ModalCadastroMaterial({
       setFethabAplicavel(materialEdicao.fethabAplicavel ?? false);
       setAliquotaPis(materialEdicao.aliquotaPis ?? 1.65);
       setAliquotaCofins(materialEdicao.aliquotaCofins ?? 7.6);
+      setCstRtc(materialEdicao.cstRtc || "000");
+      setCClassTrib(materialEdicao.cClassTrib || "000001");
+      setCreditoIbsCbsApropriavel(materialEdicao.creditoIbsCbsApropriavel ?? true);
     } else {
       // Novo Material em branco
       const novoId = `MAT-USR-${Date.now().toString().slice(-6)}`;
@@ -433,6 +440,20 @@ export default function ModalCadastroMaterial({
       perdaTecnicaPadrao: Number(perdaTecnicaPadrao || 0),
       estoqueMinimo: Number(estoqueMinimo || 0),
       pontoPedido: Number(pontoPedido || 0),
+      cstRtc,
+      cClassTrib,
+      aliquotaCbsTeste2026: 0.9,
+      aliquotaIbsEstadualTeste2026: 0.075,
+      aliquotaIbsMunicipalTeste2026: 0.025,
+      aliquotaTotalIbsTeste2026: 0.1,
+      aliquotaCbsPlena2033: 8.8,
+      aliquotaIbsEstadualPlena2033: 13.275,
+      aliquotaIbsMunicipalPlena2033: 4.425,
+      aliquotaTotalIbsPlena2033: 17.7,
+      creditoIbsCbsApropriavel,
+      percentualCreditoApropriavel: creditoIbsCbsApropriavel ? 100 : 0,
+      reformaTributariaRegime: "Regime Regular RTC (LC 214/2025)",
+      repositorioOficialRfb: "https://github.com/ReceitaFederal/calculadora-rtc-regime-regular",
     };
 
     onSalvar(materialFinal);
@@ -1369,6 +1390,148 @@ export default function ModalCadastroMaterial({
                     <p style={{ margin: "2px 0 0 0", fontSize: 11.5, color: "#475569" }}>
                       Incide sobre circulação e extração mineral (areia, brita, saibro) e madeiras nativas em MT.
                     </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* PAINEL OFICIAL REFORMA TRIBUTÁRIA (RTC / RECEITA FEDERAL - LC 214/2025) */}
+              <div style={{ gridColumn: "span 12", marginTop: "10px" }}>
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%)",
+                    border: "1px solid #86efac",
+                    borderRadius: "12px",
+                    padding: "16px 20px",
+                    boxShadow: "0 2px 4px rgba(0,0,0,0.02)",
+                  }}
+                >
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "center",
+                      marginBottom: "12px",
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                      <span style={{ fontSize: "16px" }}>🏛️</span>
+                      <span style={{ fontSize: "14px", fontWeight: 800, color: "#166534" }}>
+                        Reforma Tributária do Consumo (RTC) · Portaria Cotec nº 342/2026 & LC 214/2025
+                      </span>
+                    </div>
+                    <span
+                      style={{
+                        fontSize: "11px",
+                        fontWeight: 700,
+                        color: "#0369a1",
+                        background: "#e0f2fe",
+                        padding: "2px 8px",
+                        borderRadius: "8px",
+                      }}
+                    >
+                      Receita Federal do Brasil (MIT)
+                    </span>
+                  </div>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "repeat(12, 1fr)", gap: "14px" }}>
+                    <div style={{ gridColumn: "span 6" }}>
+                      <label
+                        style={{
+                          display: "block",
+                          fontSize: "11.5px",
+                          fontWeight: 700,
+                          color: "#1e293b",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        CST RTC Oficial da Receita Federal
+                      </label>
+                      <select
+                        value={cstRtc}
+                        onChange={(e) => setCstRtc(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #86efac",
+                          fontSize: "12px",
+                          background: "#ffffff",
+                        }}
+                      >
+                        <option value="000">000 — Tributação Integral (Padrão de Mercado)</option>
+                        <option value="010">010 — Alíquotas Uniformes (FGTS e Operações Financeiras)</option>
+                        <option value="011">011 — Alíquotas Uniformes Reduzidas em 60% ou 30%</option>
+                        <option value="200">200 — Alíquota Reduzida / Alíquota Zero</option>
+                        <option value="222">222 — Redução de Base de Cálculo</option>
+                        <option value="400">400 — Isenção Legal (LC 214/2025)</option>
+                        <option value="510">510 — Diferimento Tributário</option>
+                        <option value="820">820 — Regime Específico da Construção Civil (Art. 295)</option>
+                      </select>
+                    </div>
+
+                    <div style={{ gridColumn: "span 6" }}>
+                      <label
+                        style={{
+                          display: "block",
+                          fontSize: "11.5px",
+                          fontWeight: 700,
+                          color: "#1e293b",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        Classificação Tributária (cClassTrib - 6 dígitos)
+                      </label>
+                      <select
+                        value={cClassTrib}
+                        onChange={(e) => setCClassTrib(e.target.value)}
+                        style={{
+                          width: "100%",
+                          padding: "8px 10px",
+                          borderRadius: "6px",
+                          border: "1px solid #86efac",
+                          fontSize: "12px",
+                          background: "#ffffff",
+                        }}
+                      >
+                        <option value="000001">000001 — Tributação Integral pelo IBS e CBS (Geral)</option>
+                        <option value="820001">820001 — Construção Civil: Insumos com Crédito Amplo (Art. 295)</option>
+                        <option value="820002">820002 — Incorporação Imobiliária sob RET 4% (Lei 10.931/2004)</option>
+                        <option value="222001">222001 — Operações com Imóveis: Redução de 70% na Base</option>
+                        <option value="222002">222002 — Corretagem de Imóveis: Redução de 50% na Base</option>
+                        <option value="400001">400001 — Isenção de CBS e IBS</option>
+                        <option value="510001">510001 — Diferimento Total de CBS e IBS</option>
+                      </select>
+                    </div>
+
+                    <div style={{ gridColumn: "span 12" }}>
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          border: "1px solid #bbf7d0",
+                          borderRadius: "8px",
+                          padding: "10px 14px",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                        }}
+                      >
+                        <div>
+                          <span style={{ fontSize: "12px", fontWeight: 800, color: "#15803d", display: "block" }}>
+                            ✅ Apropriação Integral de Crédito Fiscal (Artigo 295 da LC 214/2025)
+                          </span>
+                          <span style={{ fontSize: "11px", color: "#475569" }}>
+                            100% da CBS (0,9% em 2026 / 8,8% em 2033) e do IBS (0,1% em 2026 / 17,7% em 2033) pagos na
+                            compra deste material geram créditos compensáveis diretos para a Guimarães Construtora.
+                          </span>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={creditoIbsCbsApropriavel}
+                          onChange={(e) => setCreditoIbsCbsApropriavel(e.target.checked)}
+                          style={{ width: "18px", height: "18px", cursor: "pointer" }}
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
