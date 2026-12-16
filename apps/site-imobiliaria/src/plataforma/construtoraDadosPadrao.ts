@@ -200,12 +200,18 @@ export function gerarOrcamentoPadrao(obra: Obra): Orcamento {
   };
 }
 
+function somarDiasData(d: string, n: number): string {
+  const dt = new Date(`${d.slice(0, 10)}T12:00:00Z`);
+  dt.setUTCDate(dt.getUTCDate() + n);
+  return dt.toISOString().slice(0, 10);
+}
+
 /**
  * Gera um cronograma executivo oficial com linha de base e tarefas do caminho crítico.
  */
 export function gerarCronogramaPadrao(obra: Obra): Cronograma {
   const inicio = obra.inicioPrevisto || "2026-12-16";
-  const fim = obra.fimPrevisto || "2028-06-16";
+  const pctObra = obra.status === "em_andamento" ? 45 : obra.status === "planejada" ? 0 : 100;
 
   const t1Id = `tar-1-${obra.id}`;
   const t2Id = `tar-2-${obra.id}`;
@@ -215,99 +221,144 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
   const t6Id = `tar-6-${obra.id}`;
   const t7Id = `tar-7-${obra.id}`;
 
-  const pctObra = obra.status === "em_andamento" ? 45 : obra.status === "planejada" ? 0 : 100;
+  const defs = [
+    {
+      id: t1Id,
+      nome: "1. Canteiro, Sondagem e Locação de Obra",
+      etapaId: `et-1-${obra.id}`,
+      duracaoDias: 45,
+      predecessoras: [] as string[],
+      offsetInicio: 0,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: pctObra > 0 ? 100 : 0,
+      situacao: (pctObra > 0 ? "concluida" : "a_iniciar") as const,
+    },
+    {
+      id: t2Id,
+      nome: "2. Escavação, Estacas e Blocos de Fundação",
+      etapaId: `et-2-${obra.id}`,
+      duracaoDias: 90,
+      predecessoras: [t1Id],
+      offsetInicio: 45,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: pctObra > 20 ? 100 : pctObra > 0 ? 60 : 0,
+      situacao: (pctObra > 20 ? "concluida" : pctObra > 0 ? "em_andamento" : "a_iniciar") as const,
+    },
+    {
+      id: t3Id,
+      nome: "3. Estrutura de Concreto Armado (Pilares, Vigas, Lajes)",
+      etapaId: `et-3-${obra.id}`,
+      duracaoDias: 150,
+      predecessoras: [t2Id],
+      offsetInicio: 135,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: pctObra > 40 ? 55 : 0,
+      situacao: (pctObra > 40 ? "em_andamento" : "a_iniciar") as const,
+    },
+    {
+      id: t4Id,
+      nome: "4. Alvenarias e Fechamento Externo",
+      etapaId: `et-4-${obra.id}`,
+      duracaoDias: 80,
+      predecessoras: [t3Id],
+      offsetInicio: 285,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: 0,
+      situacao: "a_iniciar" as const,
+    },
+    {
+      id: t5Id,
+      nome: "5. Prumadas e Redes Elétricas/Hidráulicas",
+      etapaId: `et-5-${obra.id}`,
+      duracaoDias: 75,
+      predecessoras: [t4Id],
+      offsetInicio: 300,
+      critica: false,
+      folgaTotal: 20,
+      folgaLivre: 20,
+      percentual: 0,
+      situacao: "a_iniciar" as const,
+    },
+    {
+      id: t6Id,
+      nome: "6. Revestimentos Cerâmicos, Gesso e Pintura",
+      etapaId: `et-6-${obra.id}`,
+      duracaoDias: 90,
+      predecessoras: [t4Id],
+      offsetInicio: 365,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: 0,
+      situacao: "a_iniciar" as const,
+    },
+    {
+      id: t7Id,
+      nome: "7. Vistoria Final, As-Built e Entrega das Chaves",
+      etapaId: `et-7-${obra.id}`,
+      duracaoDias: 30,
+      predecessoras: [t6Id],
+      offsetInicio: 455,
+      critica: true,
+      folgaTotal: 0,
+      folgaLivre: 0,
+      percentual: 0,
+      situacao: "a_iniciar" as const,
+    },
+  ];
+
+  const tarefas = defs.map((d) => {
+    const ini = somarDiasData(inicio, d.offsetInicio);
+    const fimTarefa = somarDiasData(ini, Math.max(0, d.duracaoDias - 1));
+    return {
+      id: d.id,
+      nome: d.nome,
+      etapaId: d.etapaId,
+      duracaoDias: d.duracaoDias,
+      predecessoras: d.predecessoras,
+      percentual: d.percentual,
+      inicioReal: d.percentual > 0 ? ini : null,
+      fimReal: d.percentual === 100 ? fimTarefa : null,
+      ic: d.offsetInicio,
+      tc: d.offsetInicio + d.duracaoDias,
+      folgaTotal: d.folgaTotal,
+      folgaLivre: d.folgaLivre,
+      critica: d.critica,
+      inicio: ini,
+      fim: fimTarefa,
+      inicioTarde: ini,
+      fimTarde: fimTarefa,
+      base: { inicio: ini, fim: fimTarefa, duracao: d.duracaoDias },
+      desvioDias: 0,
+      situacao: d.situacao,
+    };
+  });
+
+  const fimTotal = tarefas.at(-1)?.fim || somarDiasData(inicio, 485);
 
   return {
-    obraId: obra.id,
+    inicio,
+    fim: fimTotal,
+    duracaoDias: 485,
+    tarefas,
+    caminhoCritico: [t1Id, t2Id, t3Id, t4Id, t6Id, t7Id],
     linhaBase: {
       definidaEm: `${inicio}T10:00:00.000Z`,
-      autor: "Eng. Rodrigo Ribeiro Gonçalves",
+      autor: "Eng. Rodrigo Ribeiro Gonçalves (CREA-MT 039218/D)",
       inicio,
-      fim,
-      tarefas: [
-        { id: t1Id, etapaId: `et-1-${obra.id}`, inicio, fim, duracao: 45 },
-        { id: t2Id, etapaId: `et-2-${obra.id}`, inicio, fim, duracao: 90 },
-        { id: t3Id, etapaId: `et-3-${obra.id}`, inicio, fim, duracao: 150 },
-        { id: t4Id, etapaId: `et-4-${obra.id}`, inicio, fim, duracao: 80 },
-        { id: t5Id, etapaId: `et-5-${obra.id}`, inicio, fim, duracao: 75 },
-        { id: t6Id, etapaId: `et-6-${obra.id}`, inicio, fim, duracao: 90 },
-        { id: t7Id, etapaId: `et-7-${obra.id}`, inicio, fim, duracao: 30 },
-      ],
+      fim: fimTotal,
     },
+    desvioFimDias: 0,
     historico: [],
-    tarefas: [
-      {
-        id: t1Id,
-        nome: "1. Canteiro, Sondagem e Locação de Obra",
-        etapaId: `et-1-${obra.id}`,
-        duracaoDias: 45,
-        predecessoras: [],
-        percentual: pctObra > 0 ? 100 : 0,
-        inicioReal: pctObra > 0 ? inicio : null,
-        fimReal: pctObra > 10 ? inicio : null,
-      },
-      {
-        id: t2Id,
-        nome: "2. Escavação, Estacas e Blocos de Fundação",
-        etapaId: `et-2-${obra.id}`,
-        duracaoDias: 90,
-        predecessoras: [t1Id],
-        percentual: pctObra > 20 ? 100 : pctObra > 0 ? 60 : 0,
-        inicioReal: pctObra > 0 ? inicio : null,
-        fimReal: null,
-      },
-      {
-        id: t3Id,
-        nome: "3. Estrutura de Concreto Armado (Pilares, Vigas, Lajes)",
-        etapaId: `et-3-${obra.id}`,
-        duracaoDias: 150,
-        predecessoras: [t2Id],
-        percentual: pctObra > 40 ? 55 : 0,
-        inicioReal: null,
-        fimReal: null,
-      },
-      {
-        id: t4Id,
-        nome: "4. Alvenarias e Fechamento Externo",
-        etapaId: `et-4-${obra.id}`,
-        duracaoDias: 80,
-        predecessoras: [t3Id],
-        percentual: 0,
-        inicioReal: null,
-        fimReal: null,
-      },
-      {
-        id: t5Id,
-        nome: "5. Prumadas e Redes Elétricas/Hidráulicas",
-        etapaId: `et-5-${obra.id}`,
-        duracaoDias: 75,
-        predecessoras: [t4Id],
-        percentual: 0,
-        inicioReal: null,
-        fimReal: null,
-      },
-      {
-        id: t6Id,
-        nome: "6. Revestimentos Cerâmicos, Gesso e Pintura",
-        etapaId: `et-6-${obra.id}`,
-        duracaoDias: 90,
-        predecessoras: [t5Id],
-        percentual: 0,
-        inicioReal: null,
-        fimReal: null,
-      },
-      {
-        id: t7Id,
-        nome: "7. Vistoria Final, As-Built e Entrega das Chaves",
-        etapaId: `et-7-${obra.id}`,
-        duracaoDias: 30,
-        predecessoras: [t6Id],
-        percentual: 0,
-        inicioReal: null,
-        fimReal: null,
-      },
-    ],
-  };
+  } as unknown as Cronograma;
 }
 
 /**
@@ -325,22 +376,46 @@ export function gerarIndicadoresPadrao(obra: Obra): Indicadores {
   const cr = emAndamento ? Math.round(va / 1.02) : 0;
   const idc = cr > 0 ? Number((va / cr).toFixed(2)) : 1.0;
   const idp = vp > 0 ? Number((va / vp).toFixed(2)) : 1.0;
+  const eac = cr > 0 && idc > 0 ? Math.round(ont / idc) : ont;
+
+  const inicio = obra.inicioPrevisto || "2026-12-16";
+  const fim = obra.fimPrevisto || "2028-06-16";
 
   return {
     obraId: obra.id,
     avisos: [
       "Controle orçamentário e físico sincronizado com canteiro Guimarães & SINAPI-MT.",
-      "Índices de desempenho no prazo e no custo (semáforos positivos).",
+      "Índices de desempenho no prazo e no custo com métricas de valor agregado (EVM).",
     ],
     evm: {
+      dataStatus: new Date().toISOString().slice(0, 10),
       ontCentavos: ont,
       vpCentavos: vp,
       vaCentavos: va,
       crCentavos: cr,
       idc,
       idp,
+      eacCentavos: eac,
+      percentualPrevisto: pctPrev,
+      percentualRealizado: pctReal,
     },
-  };
+    curva: [
+      { data: inicio, previstoCentavos: 0, realizadoCentavos: 0, custoRealCentavos: 0 },
+      {
+        data: somarDiasData(inicio, 120),
+        previstoCentavos: Math.round(ont * 0.25),
+        realizadoCentavos: emAndamento ? Math.round(ont * 0.28) : 0,
+        custoRealCentavos: emAndamento ? Math.round(ont * 0.27) : 0,
+      },
+      {
+        data: somarDiasData(inicio, 260),
+        previstoCentavos: Math.round(ont * 0.65),
+        realizadoCentavos: emAndamento ? Math.round(ont * 0.448) : null,
+        custoRealCentavos: emAndamento ? Math.round(ont * 0.44) : null,
+      },
+      { data: fim, previstoCentavos: ont, realizadoCentavos: null, custoRealCentavos: null },
+    ],
+  } as unknown as Indicadores;
 }
 
 /**

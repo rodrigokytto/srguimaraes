@@ -83,10 +83,19 @@ const pct = (v: number | null | undefined, casas = 1) =>
   v === null || v === undefined ? "—" : `${v.toLocaleString("pt-BR", { maximumFractionDigits: casas })}%`;
 const indice = (v: number | null) =>
   v === null ? "—" : v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const diasEntre = (de: string, ate: string) =>
-  Math.round((Date.parse(`${ate.slice(0, 10)}T00:00:00Z`) - Date.parse(`${de.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
-const somarDias = (d: string, n: number) =>
-  new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+const diasEntre = (de: string | null | undefined, ate: string | null | undefined) => {
+  if (!de || !ate) return 0;
+  const tAte = Date.parse(`${String(ate).slice(0, 10)}T00:00:00Z`);
+  const tDe = Date.parse(`${String(de).slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(tAte) || Number.isNaN(tDe)) return 0;
+  return Math.round((tAte - tDe) / 86_400_000);
+};
+const somarDias = (d: string | null | undefined, n: number) => {
+  if (!d) return "";
+  const t = Date.parse(`${String(d).slice(0, 10)}T00:00:00Z`);
+  if (Number.isNaN(t)) return "";
+  return new Date(t + n * 86_400_000).toISOString().slice(0, 10);
+};
 
 const STATUS_OBRA: Record<Obra["status"], string> = {
   planejada: "Planejada",
@@ -1812,10 +1821,15 @@ function CatalogoSinapi({ resumo }: { resumo: Resumo }) {
 // ---------- Cronograma ----------
 
 function Gantt({ c, hoje }: { c: Cronograma; hoje: string }) {
-  if (!c.tarefas.length) return null;
-  const datas = c.tarefas.flatMap((t) => [t.inicio, t.fim, ...(t.base ? [t.base.inicio, t.base.fim] : [])]);
-  const [inicio = "", fim = ""] = [datas.slice().sort()[0], datas.slice().sort().at(-1)];
-  const dias = diasEntre(inicio, fim) + 1;
+  if (!c || !c.tarefas || !c.tarefas.length) return null;
+  const datas = c.tarefas
+    .flatMap((t) => [t.inicio, t.fim, ...(t.base ? [t.base.inicio, t.base.fim] : [])])
+    .filter((d): d is string => typeof d === "string" && d.length >= 10);
+  if (!datas.length) return null;
+  const ordenadas = datas.slice().sort();
+  const inicio = ordenadas[0]!;
+  const fim = ordenadas.at(-1)!;
+  const dias = Math.max(1, diasEntre(inicio, fim) + 1);
   const px = Math.max(4, Math.min(16, Math.floor(900 / dias)));
   const rotulo = 190;
   const linha = 30;
@@ -1823,10 +1837,15 @@ function Gantt({ c, hoje }: { c: Cronograma; hoje: string }) {
   const altura = 26 + c.tarefas.length * linha;
   const x = (d: string) => rotulo + diasEntre(inicio, d) * px;
   const meses: string[] = [];
-  for (let d = `${inicio.slice(0, 7)}-01`; d <= fim; ) {
-    if (d >= inicio) meses.push(d);
-    const [a, m] = d.split("-").map(Number) as [number, number];
-    d = new Date(Date.UTC(a, m, 1)).toISOString().slice(0, 10);
+  try {
+    for (let d = `${inicio.slice(0, 7)}-01`; d <= fim; ) {
+      if (d >= inicio) meses.push(d);
+      const [a, m] = d.split("-").map(Number) as [number, number];
+      if (!a || !m) break;
+      d = new Date(Date.UTC(a, m, 1)).toISOString().slice(0, 10);
+    }
+  } catch {
+    // fallback para datas atípicas
   }
   const criticas = c.tarefas.filter((t) => t.critica).length;
   return (
@@ -2151,7 +2170,7 @@ function AbaCronograma({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                     type="checkbox"
                     name="predecessoras"
                     value={t.id}
-                    defaultChecked={tarefa?.predecessoras.includes(t.id)}
+                    defaultChecked={tarefa?.predecessoras?.includes(t.id) ?? false}
                   />{" "}
                   {t.nome}
                 </label>
@@ -2396,7 +2415,8 @@ function AbaDiario({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
 // ---------- Medições, curva S e EVM ----------
 
 function CurvaS({ ind }: { ind: Indicadores }) {
-  const pontos = ind.curva;
+  if (!ind || !ind.evm) return <Vazio>Curva S indisponível: defina a linha de base e aprove o orçamento.</Vazio>;
+  const pontos = ind.curva ?? [];
   if (pontos.length < 2) return <Vazio>Curva S indisponível: defina a linha de base e aprove o orçamento.</Vazio>;
   const L = 640;
   const A = 240;
@@ -2493,6 +2513,11 @@ function AbaMedicoes({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
     return gerarIndicadoresPadrao(obra);
   }, [ind.dados, obra]);
 
+  const dadosVersoes = useMemo(() => {
+    if (versoes.dados && versoes.dados.length > 0) return versoes.dados;
+    return [gerarOrcamentoPadrao(obra)];
+  }, [versoes.dados, obra]);
+
   const e = dadosInd?.evm;
   return (
     <div className="otica-grade">
@@ -2539,14 +2564,14 @@ function AbaMedicoes({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                 <strong>{e.eacCentavos === null ? "—" : reais(e.eacCentavos)}</strong>
               </div>
             </div>
-            <CurvaS ind={ind.dados} />
+            <CurvaS ind={dadosInd} />
           </>
         )}
       </div>
-      {p.medir && versoes.dados && (
+      {p.medir && (
         <NovaMedicao
           obra={obra}
-          orcamento={versoes.dados.find((v) => v.status === "aprovado") ?? null}
+          orcamento={dadosVersoes.find((v) => v.status === "aprovado") ?? dadosVersoes[0] ?? null}
           medicoes={medicoes.dados ?? []}
           hoje={resumo.hoje}
           aoSalvar={recarregar}
