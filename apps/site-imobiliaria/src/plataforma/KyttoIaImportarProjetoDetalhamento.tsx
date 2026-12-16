@@ -906,7 +906,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       });
     }
 
-    if (carregando || novoId === pacoteAtivoId) return;
+    setProjetoAtual(null);
+    setDocumentosCadernos([]);
+    setPacoteAtivoId(novoId);
     salvarIdPacoteAtivo(novoId);
 
     const def = obterPacoteHomologado(novoId);
