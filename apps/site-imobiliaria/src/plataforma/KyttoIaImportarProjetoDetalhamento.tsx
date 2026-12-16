@@ -25,7 +25,7 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
@@ -64,6 +64,53 @@ export interface PrefillMesaCompras {
     perdaTecnicaPct?: number;
   }>;
 }
+
+/** Arquivo do projeto pronto para a leitura inteligente (PDF/imagem em base64; IFC/DXF/TXT em texto). */
+export interface ConteudoArquivoIa {
+  nome: string;
+  tipoMime: string;
+  base64?: string;
+  texto?: string;
+}
+
+const EXT_IMAGEM_PDF = new Set(["pdf", "png", "jpg", "jpeg", "webp", "gif"]);
+const EXT_TEXTO_PROJETO = new Set(["ifc", "dxf", "txt"]);
+const MIME_IMAGEM_PDF: Record<string, string> = {
+  pdf: "application/pdf",
+  png: "image/png",
+  jpg: "image/jpeg",
+  jpeg: "image/jpeg",
+  webp: "image/webp",
+  gif: "image/gif",
+};
+export const LIMITE_ARQUIVO_IA_BYTES = 14 * 1024 * 1024;
+export const LIMITE_TOTAL_IA_BYTES = 18 * 1024 * 1024;
+
+function extensao(nome: string): string {
+  return (nome.toLowerCase().split(".").pop() ?? "").trim();
+}
+
+/** Lê o arquivo do projeto no navegador: PDF/imagem → base64; IFC/DXF/TXT → texto. */
+export async function lerConteudoProjetoIa(f: File): Promise<ConteudoArquivoIa | null> {
+  const ext = extensao(f.name);
+  if (EXT_IMAGEM_PDF.has(ext)) {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    let bin = "";
+    const passo = 0x8000;
+    for (let i = 0; i < buf.length; i += passo) bin += String.fromCharCode(...buf.subarray(i, i + passo));
+    return { nome: f.name, tipoMime: MIME_IMAGEM_PDF[ext] ?? f.type, base64: btoa(bin) };
+  }
+  if (EXT_TEXTO_PROJETO.has(ext)) {
+    return { nome: f.name, tipoMime: "text/plain", texto: await f.text() };
+  }
+  return null;
+}
+
+const nomeDeArquivo = (nome: string) =>
+  nome
+    .replace(/\.[^.]+$/, "")
+    .replace(/[_-]+/g, " ")
+    .trim();
 
 // Tipos inferidos da API de mod-construtora
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
@@ -154,10 +201,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [predefinidos, setPredefinidos] = useState<ProjetoPredefinido[]>([]);
 
   // Parâmetros do projeto
-  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("alto_padrao");
-  const [nomeObra, setNomeObra] = useState("Edifício Tangará Prime Residencial");
-  const [areaM2, setAreaM2] = useState<number>(180.0);
-  const [pavimentos, setPavimentos] = useState<number>(2);
+  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("medio_padrao");
+  const [nomeObra, setNomeObra] = useState("");
+  // Vazio = a IA descobre no próprio projeto (área, pavimentos e padrão).
+  const [areaM2, setAreaM2] = useState<number | undefined>(undefined);
+  const [pavimentos, setPavimentos] = useState<number | undefined>(undefined);
   const [cidadeDestino, setCidadeDestino] = useState("Tangará da Serra");
   const [mostrarMemorialTexto, setMostrarMemorialTexto] = useState(false);
   const [memorialTexto, setMemorialTexto] = useState("");
@@ -173,9 +221,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [marcaTintas, setMarcaTintas] = useState("Suvinil");
   const [marcaEsquadrias, setMarcaEsquadrias] = useState("Linha Suprema Alumínio");
   const [marcaEletrica, setMarcaEletrica] = useState("Schneider Electric");
-  const [marcasPersonalizadas, setMarcasPersonalizadas] = useState(
-    "Cliente exige louças e monocomandos Deca linha Polo, porcelanatos retificados Portobello 90x90 e fechadura digital Yale.",
-  );
+  const [marcasPersonalizadas, setMarcasPersonalizadas] = useState("");
 
   // =========================================================================
   // PARÂMETROS TÉCNICOS & ESTRUTURAIS PÓS-ANEXO
@@ -195,6 +241,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     aba?: string;
   } | null>(null);
   const [avisoPlanilha, setAvisoPlanilha] = useState<string | null>(null);
+  // Conteúdo lido no navegador dos projetos (PDF, imagem, IFC, DXF, TXT) — chave = id do anexo.
+  const conteudosIa = useRef<Record<string, ConteudoArquivoIa>>({});
   const navegar = useNavigate();
   // (dados de exemplo removidos)
 
@@ -215,23 +263,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         setCarregando(true);
         const lista = await api.construtora.kyttoIaProjetos.predefinidos.query();
         setPredefinidos(lista);
-
-        if (lista.length > 0 && !projetoAtual) {
-          const p = lista[0]!;
-          const novo = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
-            nomeProjeto: p.nome,
-            areaConstruidaM2: p.areaConstruidaM2,
-            areaTerrenoM2: p.areaConstruidaM2 * 2.5,
-            padraoConstrucao: padraoSelecionado,
-            cidadeDestino: p.cidade,
-            ufDestino: p.uf,
-            formatoArquivo: p.formato,
-            nomeArquivoOrigem: p.arquivo,
-            responsavelTecnico: p.responsavel,
-            artRrtNumero: p.art,
-          });
-          setProjetoAtual(novo);
-        }
+        // Nada de exemplo: a lista só nasce do projeto que o usuário enviar.
       } catch (err) {
         setErro(mensagemErro(err));
       } finally {
@@ -247,6 +279,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     if (!files || files.length === 0) return;
     setAvisoPlanilha(null);
     const novos: ArquivoAnexoUI[] = [];
+    const avisosLeitura: string[] = [];
+    let bytesIa = Object.values(conteudosIa.current).reduce(
+      (a, c) => a + (c.base64 ? Math.floor((c.base64.length * 3) / 4) : (c.texto?.length ?? 0)),
+      0,
+    );
     for (let i = 0; i < files.length; i++) {
       const f = files[i]!;
       const ext = f.name.split(".").pop()?.toUpperCase() || "PDF";
@@ -257,16 +294,32 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       else if (n.includes("elet") || n.includes("telec") || n.includes("solar")) disc = "ELETRICO";
       else if (n.includes("memo") || n.includes("descrit") || n.includes("espec")) disc = "MEMORIAL_DESCRITIVO";
 
+      const id = `arq-${Date.now()}-${i}`;
+      let resumo = "";
+      if (ehPlanilha(f.name)) {
+        resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";
+      } else if (f.size > LIMITE_ARQUIVO_IA_BYTES || bytesIa + f.size > LIMITE_TOTAL_IA_BYTES) {
+        resumo = "Não enviado à IA: excede 14 MB por arquivo / 18 MB no total. Exporte uma versão menor.";
+        avisosLeitura.push(`${f.name} excede o limite de tamanho da leitura por IA.`);
+      } else {
+        const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
+        if (conteudo) {
+          conteudosIa.current[id] = conteudo;
+          bytesIa += f.size;
+          resumo = "Projeto enviado — a IA lê e compõe a lista de materiais automaticamente.";
+        } else {
+          resumo = `Formato ${ext} fechado: a IA não lê. Exporte em PDF, IFC ou DXF.`;
+          avisosLeitura.push(`${f.name}: formato ${ext} fechado — exporte em PDF, IFC ou DXF para a IA ler.`);
+        }
+      }
       novos.push({
-        id: `arq-${Date.now()}-${i}`,
+        id,
         nomeArquivo: f.name,
         tipoDisciplina: disc,
         tamanhoBytes: f.size,
         formato: ext,
         dataUpload: new Date().toLocaleDateString("pt-BR"),
-        resumoExtracao: ehPlanilha(f.name)
-          ? "Planilha de quantitativos — lida para gerar a lista de materiais real."
-          : `Anexado ao dossiê da obra (${(f.size / (1024 * 1024)).toFixed(1)} MB).`,
+        resumoExtracao: resumo,
       });
       if (ehPlanilha(f.name)) {
         try {
@@ -289,9 +342,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       }
     }
     setArquivos((prev) => [...prev, ...novos]);
-    if (!files || novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
+    if (avisosLeitura.length > 0) setAvisoPlanilha(avisosLeitura.join(" "));
+    if (novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
+      const lidos = novos.filter((n) => conteudosIa.current[n.id]).length;
       setSucesso(
-        `${novos.length} arquivo(s) anexado(s) ao dossiê. Para lista de materiais real, envie a planilha de quantitativos (.xlsx/.csv) ou use a estimativa por área.`,
+        lidos > 0
+          ? `${lidos} projeto(s) pronto(s) para a leitura pela IA. Informe o nome da obra (opcional) e clique em Processar.`
+          : null,
       );
     }
   }
@@ -310,6 +367,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   );
 
   function removerArquivo(id: string) {
+    delete conteudosIa.current[id];
     setArquivos((prev) => prev.filter((a) => a.id !== id));
   }
 
@@ -324,6 +382,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       const totalBytes = arquivos.reduce((acc, a) => acc + a.tamanhoBytes, 0) || 15_000_000;
       const principal = arquivos[0]?.nomeArquivo || `${nomeObra.replace(/\s+/g, "_")}.ifc`;
 
+      const arquivosProjetoIa = arquivos
+        .map((a) => conteudosIa.current[a.id])
+        .filter((c): c is ConteudoArquivoIa => Boolean(c));
       const especificacoesTexto =
         `MEMORIAL E ESPECIFICAÇÕES TÉCNICAS DO CLIENTE:\n` +
         `• Padrão da Edificação: ${padraoSelecionado.toUpperCase()}\n` +
@@ -343,7 +404,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               areaConstruidaM2: Number(areaM2) || undefined,
               areaTerrenoM2: Number(areaM2) ? Number(areaM2) * 2.2 : undefined,
               padraoConstrucao: padraoSelecionado,
-              tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar" : "Residencial Térreo",
+              tipoImovel: Number(pavimentos) > 1 ? "Residencial Multifamiliar" : "Residencial Térreo",
               numeroPavimentos: Number(pavimentos) || 1,
               formatoArquivo: planilha.nome.toLowerCase().endsWith(".csv") ? "CSV" : "PARAMETRICO",
               nomeArquivoOrigem: planilha.nome,
@@ -351,25 +412,43 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               tamanhoBytes: arquivos.reduce((acc, a) => acc + a.tamanhoBytes, 0),
               linhas: planilha.linhas,
             })
-          : await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
-              nomeProjeto: nomeObra,
-              obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/MT`,
-              cidadeDestino,
-              ufDestino: "MT",
-              areaConstruidaM2: Number(areaM2) || 180,
-              areaTerrenoM2: (Number(areaM2) || 180) * 2.2,
-              padraoConstrucao: padraoSelecionado,
-              tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar / Sobrado" : "Residencial Térreo",
-              numeroPavimentos: Number(pavimentos) || 1,
-              formatoArquivo:
-                arquivos[0]?.formato === "DWG" ? "DWG" : arquivos[0]?.formato === "PDF" ? "PDF_MEMORIAL" : "IFC",
-              nomeArquivoOrigem: principal,
-              arquivosAnexos: arquivos,
-              conteudoArquivoTexto: especificacoesTexto,
-              tamanhoBytes: totalBytes,
-              responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
-              artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
-            });
+          : arquivosProjetoIa.length > 0
+            ? await api.construtora.kyttoIaProjetos.extrairProjetoIa.mutate({
+                nomeProjeto: nomeObra.trim() || nomeDeArquivo(arquivosProjetoIa[0]!.nome) || "Projeto enviado",
+                obraDestino: `${nomeObra.trim() || nomeDeArquivo(arquivosProjetoIa[0]!.nome) || "Projeto enviado"} - Canteiro ${cidadeDestino}/MT`,
+                cidadeDestino,
+                ufDestino: "MT",
+                areaConstruidaM2: Number(areaM2) > 0 ? Number(areaM2) : undefined,
+                numeroPavimentos: Number(pavimentos) > 0 ? Number(pavimentos) : undefined,
+                padraoConstrucao: padraoSelecionado,
+                contexto: especificacoesTexto,
+                arquivos: arquivosProjetoIa,
+              })
+            : arquivos.length > 0
+              ? (() => {
+                  throw new Error(
+                    "Nenhum arquivo enviado pode ser lido pela IA. Envie o projeto em PDF, imagem (PNG/JPG), IFC, DXF, TXT ou CSV.",
+                  );
+                })()
+              : await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
+                  nomeProjeto: nomeObra.trim() || "Obra sem projeto enviado",
+                  obraDestino: `${nomeObra.trim() || "Obra"} - Canteiro ${cidadeDestino}/MT`,
+                  cidadeDestino,
+                  ufDestino: "MT",
+                  areaConstruidaM2: Number(areaM2) || 180,
+                  areaTerrenoM2: (Number(areaM2) || 180) * 2.2,
+                  padraoConstrucao: padraoSelecionado,
+                  tipoImovel: Number(pavimentos) > 1 ? "Residencial Multifamiliar / Sobrado" : "Residencial Térreo",
+                  numeroPavimentos: Number(pavimentos) || 1,
+                  formatoArquivo:
+                    arquivos[0]?.formato === "DWG" ? "DWG" : arquivos[0]?.formato === "PDF" ? "PDF_MEMORIAL" : "IFC",
+                  nomeArquivoOrigem: principal,
+                  arquivosAnexos: arquivos,
+                  conteudoArquivoTexto: especificacoesTexto,
+                  tamanhoBytes: totalBytes,
+                  responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
+                  artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
+                });
 
       // Aplica as marcas escolhidas aos itens do projeto se houver opção disponível compatível
       if (resultado?.itens) {
@@ -417,10 +496,15 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       }
 
       setProjetoAtual(resultado);
+      const diagRes = (
+        resultado as { diagnosticoQuantitativos?: { modeloIa?: string; arquivosLidos?: string[] } } | null
+      )?.diagnosticoQuantitativos;
       setSucesso(
         planilha && planilha.linhas.length > 0
           ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
-          : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhuma planilha de quantitativos enviada).`,
+          : diagRes?.modeloIa
+            ? `Projeto lido pela IA (${diagRes.modeloIa}): ${resultado?.itens?.length ?? 0} itens de materiais e serviços compõem a lista de "${nomeObra.trim() || nomeDeArquivo(arquivosProjetoIa[0]!.nome)}".`
+            : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
       setErro(mensagemErro(err));
@@ -661,6 +745,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             casadasPorDescricao: number;
             semCasamento: number;
             semPreco: number;
+            origem?: string;
+            modeloIa?: string;
+            resumoIa?: string;
+            observacoesIa?: string[];
+            arquivosLidos?: string[];
           };
         })
       | null
@@ -784,26 +873,26 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               className="kytto-input"
               value={nomeObra}
               onChange={(e) => setNomeObra(e.target.value)}
-              placeholder="Ex: Edifício Tangará Prime"
+              placeholder="Opcional — a IA usa o nome do arquivo se ficar vazio"
             />
           </div>
           <div className="kytto-campo-grupo">
-            <label>Área Construída (m²)</label>
+            <label>Área Construída (m²) — opcional</label>
             <input
               type="number"
               className="kytto-input"
-              value={areaM2}
+              value={areaM2 ?? ""}
               onChange={(e) => setAreaM2(Number(e.target.value))}
               min={25}
               max={50000}
             />
           </div>
           <div className="kytto-campo-grupo">
-            <label>Nº Pavimentos</label>
+            <label>Nº Pavimentos — opcional</label>
             <input
               type="number"
               className="kytto-input"
-              value={pavimentos}
+              value={pavimentos ?? ""}
               onChange={(e) => setPavimentos(Number(e.target.value))}
               min={1}
               max={50}
@@ -827,11 +916,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div>
             <h2 className="kytto-card-titulo">
               <UploadCloud size={18} color="#0b192c" />
-              2. Envie o projeto e a planilha de quantitativos
+              2. Envie apenas o projeto — a KyttoIA compõe lista, detalhamento e quantitativos
             </h2>
             <div className="kytto-card-subtitulo">
-              A planilha de quantitativos (Excel ou CSV) é lida de verdade: cada linha vira um item da lista de
-              materiais, casado com o catálogo SINAPI, com Curva ABC e preços de referência.
+              Plantas, cortes, memoriais, lista do projetista, BIM (IFC), CAD (DXF) ou planilha: a IA lê o conteúdo e
+              monta a lista completa de materiais e serviços, casada com o catálogo SINAPI, Curva ABC e preços.
             </div>
           </div>
         </div>
@@ -840,12 +929,14 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div>
             <strong>1. Envie</strong>
             <span>
-              Planilha de quantitativos (.xlsx ou .csv) com Código, Descrição, Unidade, Quantidade e Preço (opcional).
+              O projeto: PDF, imagem (PNG/JPG), IFC, DXF, TXT ou planilha (.xlsx/.csv). Nada de arquivos de exemplo.
             </span>
           </div>
           <div>
             <strong>2. Processe</strong>
-            <span>O sistema monta a lista de materiais, classifica por etapa, calcula custos e a Curva ABC.</span>
+            <span>
+              A IA lê o projeto, calcula quantidades e classifica por etapa; o sistema aplica preços e Curva ABC.
+            </span>
           </div>
           <div>
             <strong>3. Compre</strong>
@@ -858,7 +949,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <input
             type="file"
             multiple
-            accept=".csv,.xlsx,.xls,.txt,.dwg,.dxf,.ifc,.rvt,.pdf,.docx"
+            accept=".csv,.xlsx,.xls,.txt,.pdf,.png,.jpg,.jpeg,.webp,.ifc,.dxf,.dwg,.rvt"
             style={{ display: "none" }}
             onChange={(e) => {
               void handleAdicionarArquivos(e.target.files);
@@ -866,10 +957,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             }}
           />
           <UploadCloud size={32} className="kytto-dropzone-icone" />
-          <p className="kytto-dropzone-texto">Clique para selecionar ou arraste a planilha de quantitativos aqui</p>
+          <p className="kytto-dropzone-texto">Clique ou arraste o projeto aqui (plantas, memorial, lista, BIM)</p>
           <p className="kytto-dropzone-formatos">
-            Planilhas .xlsx / .xls / .csv geram a lista real · CAD/BIM/PDF (.dwg, .ifc, .rvt, .pdf) ficam anexados ao
-            dossiê da obra
+            PDF, imagens, IFC, DXF, TXT e planilhas: a KyttoIA lê o projeto e compõe lista, detalhamento e quantitativos
+            automaticamente
           </p>
         </label>
 
@@ -947,6 +1038,23 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   </span>
                   <span className="kytto-arquivo-nome">{arq.nomeArquivo}</span>
                   <span className="kytto-arquivo-tamanho">({(arq.tamanhoBytes / (1024 * 1024)).toFixed(1)} MB)</span>
+                  {arq.resumoExtracao ? (
+                    <span
+                      style={{
+                        display: "block",
+                        width: "100%",
+                        fontSize: "0.75rem",
+                        color: conteudosIa.current[arq.id]
+                          ? "#047857"
+                          : ehPlanilha(arq.nomeArquivo)
+                            ? "#0369a1"
+                            : "#b45309",
+                        marginTop: "2px",
+                      }}
+                    >
+                      {arq.resumoExtracao}
+                    </span>
+                  ) : null}
                 </div>
                 <button
                   type="button"
@@ -1346,12 +1454,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             {carregando ? (
               <>
                 <RefreshCw size={16} className="animate-spin" />
-                Processando KyttoIA & Aplicando Marcas do Cliente…
+                Lendo o projeto e compondo a lista de materiais…
               </>
             ) : (
               <>
                 <HardHat size={16} />
-                Processar com KyttoIA e Aplicar Marcas do Cliente
+                Processar projeto com KyttoIA
               </>
             )}
           </button>
@@ -1606,6 +1714,34 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           {/* ABA 2: Diagnóstico de Interferências & Engenharia de Valor */}
           {abaResultado === "diagnostico" && (
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              {diag?.modeloIa && (
+                <div
+                  style={{ background: "#eff6ff", border: "1px solid #bfdbfe", borderRadius: "10px", padding: "16px" }}
+                >
+                  <h3 style={{ fontSize: "0.90rem", fontWeight: 700, color: "#1e3a8a", margin: "0 0 8px 0" }}>
+                    Projeto lido pela IA · {diag.modeloIa}
+                  </h3>
+                  {diag.arquivosLidos?.length ? (
+                    <p style={{ margin: "0 0 8px 0", fontSize: "0.82rem", color: "#1e40af" }}>
+                      Arquivos lidos: {diag.arquivosLidos.join(", ")}
+                    </p>
+                  ) : null}
+                  {diag.resumoIa ? (
+                    <p style={{ margin: "0 0 8px 0", fontSize: "0.82rem", color: "#334155", lineHeight: 1.6 }}>
+                      {diag.resumoIa}
+                    </p>
+                  ) : null}
+                  {diag.observacoesIa?.length ? (
+                    <ul
+                      style={{ margin: 0, paddingLeft: "20px", fontSize: "0.80rem", color: "#475569", lineHeight: 1.6 }}
+                    >
+                      {diag.observacoesIa.slice(0, 12).map((o) => (
+                        <li key={o}>{o}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+              )}
               <div
                 style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "16px" }}
               >

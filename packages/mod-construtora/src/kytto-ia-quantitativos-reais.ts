@@ -434,10 +434,19 @@ export interface EntradaDetalhamentoQuantitativos {
   responsavelTecnico?: string;
   artRrtNumero?: string;
   linhas: Array<Omit<LinhaQuantitativoLida, "linha"> & { linha?: number }>;
+  /** Quando a lista veio da leitura do projeto pela IA. */
+  resumoIa?: string;
+  modeloIa?: string;
+  observacoesIa?: string[];
+  arquivosLidos?: string[];
 }
 
 export interface DiagnosticoQuantitativosReais {
-  origem: "PLANILHA_REAL";
+  origem: "PLANILHA_REAL" | "PROJETO_IA";
+  modeloIa?: string;
+  resumoIa?: string;
+  observacoesIa?: string[];
+  arquivosLidos?: string[];
   linhasLidas: number;
   casadasPorCodigo: number;
   casadasPorDescricao: number;
@@ -621,13 +630,18 @@ export function executarDetalhamentoQuantitativosReais(
 
   const fornecedores = new Set(itensComAbc.map((i) => i.fornecedorCotado).filter((f) => f !== "—"));
   const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+  const viaIa = Boolean(params.modeloIa);
   const parecer =
-    `Lista de materiais gerada a partir da PLANILHA DE QUANTITATIVOS da obra (${nomeArquivo}). ` +
+    (viaIa
+      ? `Lista de materiais composta pela IA (${params.modeloIa}) a partir do PROJETO enviado (${(params.arquivosLidos ?? [nomeArquivo]).join(", ")}). `
+      : `Lista de materiais gerada a partir da PLANILHA DE QUANTITATIVOS da obra (${nomeArquivo}). `) +
     `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). ` +
     `${semPreco} itens ainda sem preço. ` +
     (totalGeralCentavos > 0
       ? `Custo estimado dos itens com referência: R$ ${brl(totalGeralCentavos)} (R$ ${brl(custoPorM2Centavos)}/m² sobre ${areaM2} m²). `
       : "") +
+    (params.resumoIa ? `Leitura do projeto: ${params.resumoIa} ` : "") +
+    (params.observacoesIa?.length ? `Premissas: ${params.observacoesIa.slice(0, 6).join("; ")}. ` : "") +
     "Os quantitativos vêm do seu projeto; os preços são referências do catálogo SINAPI e devem ser confirmados na cotação.";
 
   return {
@@ -660,8 +674,10 @@ export function executarDetalhamentoQuantitativosReais(
     artRrtNumero: params.artRrtNumero || `ART-MT-2026${Date.now().toString().slice(-6)}`,
     criadoEm: new Date().toISOString(),
     atualizadoEm: new Date().toISOString(),
-    modeloIaUtilizado: "Leitura direta da planilha de quantitativos + catálogo SINAPI/Guimarães",
-    precisaoIaPercentual: 100,
+    modeloIaUtilizado: params.modeloIa
+      ? `${params.modeloIa} (leitura do projeto) + catálogo SINAPI/Guimarães`
+      : "Leitura direta da planilha de quantitativos + catálogo SINAPI/Guimarães",
+    precisaoIaPercentual: viaIa ? 85 : 100,
     parecerGeralKyttoIa: parecer,
     curvaAbc: {
       totalClasseACentavos: curvaAbcResumo.valorItensACentavos,
@@ -694,7 +710,15 @@ export function executarDetalhamentoQuantitativosReais(
     resumoPorEtapa,
     itens: itensComAbc,
     diagnosticoQuantitativos: {
-      origem: "PLANILHA_REAL",
+      origem: viaIa ? "PROJETO_IA" : "PLANILHA_REAL",
+      ...(viaIa
+        ? {
+            modeloIa: params.modeloIa,
+            resumoIa: params.resumoIa,
+            observacoesIa: params.observacoesIa,
+            arquivosLidos: params.arquivosLidos,
+          }
+        : {}),
       linhasLidas: params.linhas.length,
       casadasPorCodigo: casadasCodigo,
       casadasPorDescricao: casadasDescricao,
