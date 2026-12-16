@@ -1,7 +1,7 @@
 export interface AnexoObra {
   id: string;
   nome: string;
-  tipo: "art_crea" | "rdo_diario" | "boletim_medicao" | "foto_canteiro" | "alvara";
+  tipo: "art_crea" | "rdo_diario" | "boletim_medicao" | "foto_canteiro" | "alvara" | "comprovante_baixa";
   tamanhoKb: number;
   dataUpload: string;
   url?: string;
