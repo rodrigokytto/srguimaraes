@@ -171,12 +171,7 @@ export const CATALOGO_PROVEDORES: ItemCatalogoProvedor[] = [
     politica: "gratuito_pode_treinar",
     custo: "Plano gratuito com limite; plano pago por uso.",
     ondeObter: "https://console.groq.com/keys",
-    modelosSugeridos: [
-      "llama-3.3-70b-versatile",
-      "deepseek-r1-distill-llama-70b",
-      "mixtral-8x7b-32768",
-      "llama-3.1-8b-instant",
-    ],
+    modelosSugeridos: ["openai/gpt-oss-120b", "openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
     aviso:
       "Tratado como plano gratuito: só em tarefas sem dado pessoal. Use 'Listar modelos' depois de salvar a chave.",
   },
