@@ -682,7 +682,7 @@ function TabelaEtapas({
           <details key={e.etapa} className="pom-etapa">
             <summary>
               <span className="pom-etapa-nome">{e.nome}</span>
-              <span className="pom-barra">
+              <span className="pom-progresso">
                 <i style={{ width: `${(e.participacaoPct / maior) * 100}%` }} />
               </span>
               <b>{e.participacaoPct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%</b>

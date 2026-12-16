@@ -1818,3 +1818,48 @@
     justify-content: center;
   }
 }
+
+/* ==========================================================================
+   Correções de layout importar-projeto-ia (dez/2026): contraste do cabeçalho,
+   barra de mercado visível e folga inferior para não ficar sob o Copiloto flutuante
+   ========================================================================== */
+.kytto-ia-container {
+  padding-bottom: 112px;
+}
+.plat .kytto-header-executivo .kytto-titulo-bloco h1,
+.plat-app .kytto-header-executivo .kytto-titulo-bloco h1,
+.kytto-ia-container .kytto-header-executivo .kytto-titulo-bloco h1 {
+  color: #ffffff;
+  text-align: left;
+  background: none;
+  -webkit-text-fill-color: #ffffff;
+  line-height: 1.3;
+}
+.kytto-ia-container .kytto-header-executivo .kytto-titulo-bloco h1 svg {
+  color: #f59e0b !important;
+  flex-shrink: 0;
+}
+.plat .kytto-header-executivo .kytto-titulo-bloco p,
+.kytto-ia-container .kytto-header-executivo .kytto-titulo-bloco p {
+  color: #cbd5e1;
+  text-align: left;
+}
+.kytto-ia-container .pom-barra {
+  display: flex;
+  height: auto;
+  overflow: visible;
+  min-height: 48px;
+}
+.kytto-ia-container .pom-progresso {
+  display: block;
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+.kytto-ia-container .pom-progresso i {
+  display: block;
+  height: 100%;
+  background: #c2410c;
+  border-radius: 999px;
+}
