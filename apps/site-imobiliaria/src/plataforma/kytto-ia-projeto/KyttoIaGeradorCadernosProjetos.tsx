@@ -236,7 +236,15 @@ export default function KyttoIaGeradorCadernosProjetos({
               {areaConstruidaM2 > 0 ? `${areaConstruidaM2.toFixed(1)} m²` : "88,68 m²"})
             </span>
           </div>
-          <h2 style={{ fontSize: "1.25rem", fontWeight: 700, margin: "8px 0 4px 0", letterSpacing: "-0.01em" }}>
+          <h2
+            style={{
+              fontSize: "1.25rem",
+              fontWeight: 700,
+              margin: "8px 0 4px 0",
+              letterSpacing: "-0.01em",
+              color: "#ffffff",
+            }}
+          >
             Engenharia Completa em PDF & Word (Edição, Modificação e Ajustes KyttoIA)
           </h2>
           <p style={{ margin: 0, fontSize: "0.85rem", color: "#94a3b8", maxWidth: "800px" }}>
