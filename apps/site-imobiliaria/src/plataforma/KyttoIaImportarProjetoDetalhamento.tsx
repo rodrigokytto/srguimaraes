@@ -350,6 +350,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Adicionar arquivos via drag-and-drop ou seleção
   async function handleAdicionarArquivos(files: FileList | null) {
     if (!files || files.length === 0) return;
+    // Copia a FileList: o input é limpo logo após o onChange e o FileList vivo fica vazio durante os awaits.
+    const lista = Array.from(files);
     setAvisoPlanilha(null);
     const novos: ArquivoAnexoUI[] = [];
     const avisosLeitura: string[] = [];
@@ -357,8 +359,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       (a, c) => a + (c.base64 ? Math.floor((c.base64.length * 3) / 4) : (c.texto?.length ?? 0)),
       0,
     );
-    for (let i = 0; i < files.length; i++) {
-      const f = files[i]!;
+    for (let i = 0; i < lista.length; i++) {
+      const f = lista[i]!;
       const ext = f.name.split(".").pop()?.toUpperCase() || "PDF";
       let disc: ArquivoAnexoUI["tipoDisciplina"] = "ARQUITETONICO";
       const n = f.name.toLowerCase();
@@ -367,7 +369,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       else if (n.includes("elet") || n.includes("telec") || n.includes("solar")) disc = "ELETRICO";
       else if (n.includes("memo") || n.includes("descrit") || n.includes("espec")) disc = "MEMORIAL_DESCRITIVO";
 
-      const id = `arq-${Date.now()}-${i}`;
+      const id = `arq-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
       let resumo = "";
       if (ehPlanilha(f.name)) {
         resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";

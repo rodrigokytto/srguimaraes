@@ -1863,3 +1863,11 @@
   background: #c2410c;
   border-radius: 999px;
 }
+.plat .kytto-parecer-bloco .kytto-parecer-texto,
+.plat-app .kytto-parecer-bloco .kytto-parecer-texto,
+.kytto-ia-container .kytto-parecer-bloco .kytto-parecer-texto {
+  color: #e2e8f0;
+  opacity: 1;
+  text-align: left;
+  line-height: 1.6;
+}
