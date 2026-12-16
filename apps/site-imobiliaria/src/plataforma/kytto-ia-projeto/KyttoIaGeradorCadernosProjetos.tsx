@@ -3,12 +3,11 @@
  * KYTTO-IA: CENTRAL DE CADERNOS & PROJETOS TÉCNICOS DA EDIFICAÇÃO
  * Guimarães Construtora & Engenharia
  * Visualização, Edição, Modificação, Ajustes com IA, Exclusão e Exportação
- * em PDF e Word (.doc/.docx) de todos os projetos detalhados da obra.
+ * em PDF e Word (.doc/.docx) de todos os projetos detalhados da obra (22 Cadernos).
  * ============================================================================
  */
 
 import {
-  Bot,
   Building,
   Calendar,
   CheckCircle2,
@@ -16,20 +15,24 @@ import {
   Edit3,
   Eye,
   FileText,
+  Filter,
   Layers,
+  Paintbrush,
   Pipette,
   PlusCircle,
   RotateCcw,
   Save,
+  Search,
   Send,
   ShieldCheck,
   Sparkles,
+  SunMedium,
   Tag,
   Trash2,
   X,
   Zap,
 } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { abrirJanelaImpressaoPdf, exportarDocumentoParaWord } from "./exportadorDocumentosObra";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
@@ -43,6 +46,15 @@ interface Props {
   carregando?: boolean;
 }
 
+type CategoriaFiltro =
+  | "TODOS"
+  | "ARQUITETURA"
+  | "ELETRICO_LUM"
+  | "ACABAMENTOS"
+  | "HIDROSSANITARIO"
+  | "ESTRUTURAL"
+  | "PLANEJAMENTO_CONF";
+
 export default function KyttoIaGeradorCadernosProjetos({
   documentos,
   nomeObra,
@@ -51,6 +63,10 @@ export default function KyttoIaGeradorCadernosProjetos({
   onExcluirDocumento,
   onAdicionarNovoDocumento,
 }: Props) {
+  // Filtro por categoria e busca
+  const [categoriaAtiva, setCategoriaAtiva] = useState<CategoriaFiltro>("TODOS");
+  const [termoBusca, setTermoBusca] = useState("");
+
   // Estado de documento selecionado para visualização/edição
   const [docVisualizando, setDocVisualizando] = useState<DocumentoProjetoGerado | null>(null);
   const [docEditando, setDocEditando] = useState<DocumentoProjetoGerado | null>(null);
@@ -79,6 +95,10 @@ export default function KyttoIaGeradorCadernosProjetos({
         return <Pipette size={16} color="#0284c7" />;
       case "ELETRICO":
         return <Zap size={16} color="#d97706" />;
+      case "LUMINOTECNICO":
+        return <SunMedium size={16} color="#eab308" />;
+      case "ACABAMENTOS":
+        return <Paintbrush size={16} color="#ec4899" />;
       case "ESPECIFICACOES":
         return <Tag size={16} color="#059669" />;
       case "PLANEJAMENTO":
@@ -89,6 +109,56 @@ export default function KyttoIaGeradorCadernosProjetos({
         return <FileText size={16} color="#64748b" />;
     }
   };
+
+  // Filtragem dos documentos
+  const documentosFiltrados = useMemo(() => {
+    return documentos.filter((doc) => {
+      // Filtro de Categoria
+      let matchCategoria = true;
+      if (categoriaAtiva === "ARQUITETURA") {
+        matchCategoria = doc.disciplina === "ARQUITETURA";
+      } else if (categoriaAtiva === "ELETRICO_LUM") {
+        matchCategoria = doc.disciplina === "ELETRICO" || doc.disciplina === "LUMINOTECNICO";
+      } else if (categoriaAtiva === "ACABAMENTOS") {
+        matchCategoria = doc.disciplina === "ACABAMENTOS";
+      } else if (categoriaAtiva === "HIDROSSANITARIO") {
+        matchCategoria = doc.disciplina === "HIDROSSANITARIO";
+      } else if (categoriaAtiva === "ESTRUTURAL") {
+        matchCategoria = doc.disciplina === "ESTRUTURAL";
+      } else if (categoriaAtiva === "PLANEJAMENTO_CONF") {
+        matchCategoria =
+          doc.disciplina === "PLANEJAMENTO" || doc.disciplina === "CONFORMIDADE" || doc.disciplina === "ESPECIFICACOES";
+      }
+
+      // Filtro de Texto
+      let matchTexto = true;
+      if (termoBusca.trim()) {
+        const busca = termoBusca.toLowerCase();
+        matchTexto =
+          doc.codigo.toLowerCase().includes(busca) ||
+          doc.titulo.toLowerCase().includes(busca) ||
+          doc.subtitulo.toLowerCase().includes(busca) ||
+          doc.normaRef.toLowerCase().includes(busca);
+      }
+
+      return matchCategoria && matchTexto;
+    });
+  }, [documentos, categoriaAtiva, termoBusca]);
+
+  // Contagens por categoria
+  const contagens = useMemo(() => {
+    return {
+      todos: documentos.length,
+      arq: documentos.filter((d) => d.disciplina === "ARQUITETURA").length,
+      ele: documentos.filter((d) => d.disciplina === "ELETRICO" || d.disciplina === "LUMINOTECNICO").length,
+      acab: documentos.filter((d) => d.disciplina === "ACABAMENTOS").length,
+      hid: documentos.filter((d) => d.disciplina === "HIDROSSANITARIO").length,
+      est: documentos.filter((d) => d.disciplina === "ESTRUTURAL").length,
+      gest: documentos.filter(
+        (d) => d.disciplina === "PLANEJAMENTO" || d.disciplina === "CONFORMIDADE" || d.disciplina === "ESPECIFICACOES",
+      ).length,
+    };
+  }, [documentos]);
 
   // Abrir editor
   const handleAbrirEdicao = (doc: DocumentoProjetoGerado) => {
@@ -194,7 +264,7 @@ export default function KyttoIaGeradorCadernosProjetos({
     documentos.forEach((doc, idx) => {
       setTimeout(() => {
         exportarDocumentoParaWord(doc, nomeObra);
-      }, idx * 400);
+      }, idx * 300);
     });
     setMensagemSucesso(`✓ Iniciado o download de todos os ${documentos.length} cadernos técnicos em Word (.doc).`);
   };
@@ -232,7 +302,7 @@ export default function KyttoIaGeradorCadernosProjetos({
               PROJETOS EXECUTIVOS & CADERNOS IA
             </span>
             <span style={{ fontSize: "0.82rem", color: "#cbd5e1" }}>
-              {documentos.length} Projetos Completos Gerados (
+              {documentos.length} Projetos Completos da Obra (
               {areaConstruidaM2 > 0 ? `${areaConstruidaM2.toFixed(1)} m²` : "88,68 m²"})
             </span>
           </div>
@@ -247,10 +317,10 @@ export default function KyttoIaGeradorCadernosProjetos({
           >
             Engenharia Completa em PDF & Word (Edição, Modificação e Ajustes KyttoIA)
           </h2>
-          <p style={{ margin: 0, fontSize: "0.85rem", color: "#94a3b8", maxWidth: "800px" }}>
-            A partir da planta baixa enviada, a KyttoIA desenvolveu todos os projetos complementares, memoriais de
-            cálculo e especificações. Você pode editar, pedir ajustes à IA, excluir ou baixar em Word (.docx) e PDF
-            oficial com carimbo técnico.
+          <p style={{ margin: 0, fontSize: "0.85rem", color: "#94a3b8", maxWidth: "840px" }}>
+            A partir da planta baixa enviada, a KyttoIA desenvolveu todo o restante do projeto da edificação:
+            Arquitetura (Layout, Caixilhos, Climatização), Elétrica & Luminotécnico, Acabamentos (Piso, Parede, Teto,
+            Revestimentos), Hidráulica 01/02/03, Estrutural EF 1.5 a 5.5, Cronograma e Laudo NBR 15575.
           </p>
         </div>
 
@@ -274,8 +344,9 @@ export default function KyttoIaGeradorCadernosProjetos({
               transition: "transform 0.15s ease",
             }}
           >
-            <Download size={16} /> Baixar Todos em Word (.doc)
+            <Download size={16} /> Baixar Todos em Word ({documentos.length})
           </button>
+
           <button
             type="button"
             onClick={() => setModalNovoDoc(true)}
@@ -327,6 +398,187 @@ export default function KyttoIaGeradorCadernosProjetos({
         </div>
       )}
 
+      {/* Barra de Filtros e Busca Rápida */}
+      <div
+        style={{
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          borderRadius: "10px",
+          padding: "12px 16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        {/* Abas de Disciplinas */}
+        <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
+          <span style={{ fontSize: "0.80rem", color: "#64748b", fontWeight: 600, marginRight: "4px" }}>
+            Disciplinas:
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("TODOS")}
+            style={{
+              background: categoriaAtiva === "TODOS" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "TODOS" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Todos ({contagens.todos})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("ARQUITETURA")}
+            style={{
+              background: categoriaAtiva === "ARQUITETURA" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "ARQUITETURA" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Arquitetura ({contagens.arq})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("ELETRICO_LUM")}
+            style={{
+              background: categoriaAtiva === "ELETRICO_LUM" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "ELETRICO_LUM" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Elétrica & Luz ({contagens.ele})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("ACABAMENTOS")}
+            style={{
+              background: categoriaAtiva === "ACABAMENTOS" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "ACABAMENTOS" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Acabamentos & Gesso ({contagens.acab})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("HIDROSSANITARIO")}
+            style={{
+              background: categoriaAtiva === "HIDROSSANITARIO" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "HIDROSSANITARIO" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Hidráulica & Pluvial ({contagens.hid})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("ESTRUTURAL")}
+            style={{
+              background: categoriaAtiva === "ESTRUTURAL" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "ESTRUTURAL" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Estrutural & Fundações ({contagens.est})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setCategoriaAtiva("PLANEJAMENTO_CONF")}
+            style={{
+              background: categoriaAtiva === "PLANEJAMENTO_CONF" ? "#0b192c" : "#f1f5f9",
+              color: categoriaAtiva === "PLANEJAMENTO_CONF" ? "#ffffff" : "#475569",
+              border: "none",
+              borderRadius: "6px",
+              padding: "6px 12px",
+              fontSize: "0.80rem",
+              fontWeight: 600,
+              cursor: "pointer",
+            }}
+          >
+            Gestão & Normas ({contagens.gest})
+          </button>
+        </div>
+
+        {/* Campo de Busca Rápida */}
+        <div style={{ position: "relative", minWidth: "240px" }}>
+          <Search
+            size={16}
+            style={{ position: "absolute", left: "10px", top: "50%", transform: "translateY(-50%)", color: "#94a3b8" }}
+          />
+          <input
+            type="text"
+            placeholder="Buscar por código ou nome (ex: ARQ-102, EF-01, Piso)..."
+            value={termoBusca}
+            onChange={(e) => setTermoBusca(e.target.value)}
+            style={{
+              width: "100%",
+              padding: "7px 12px 7px 34px",
+              fontSize: "0.82rem",
+              border: "1px solid #cbd5e1",
+              borderRadius: "6px",
+              outline: "none",
+            }}
+          />
+          {termoBusca && (
+            <button
+              type="button"
+              onClick={() => setTermoBusca("")}
+              style={{
+                position: "absolute",
+                right: "8px",
+                top: "50%",
+                transform: "translateY(-50%)",
+                background: "none",
+                border: "none",
+                color: "#94a3b8",
+                cursor: "pointer",
+              }}
+            >
+              <X size={14} />
+            </button>
+          )}
+        </div>
+      </div>
+
       {/* Grade de Cartões dos Documentos Técnicos Gerados */}
       <div
         style={{
@@ -335,7 +587,7 @@ export default function KyttoIaGeradorCadernosProjetos({
           gap: "18px",
         }}
       >
-        {documentos.map((doc) => (
+        {documentosFiltrados.map((doc) => (
           <div
             key={doc.id}
             style={{
@@ -356,49 +608,60 @@ export default function KyttoIaGeradorCadernosProjetos({
                 style={{
                   display: "flex",
                   justifyContent: "space-between",
-                  alignItems: "center",
-                  marginBottom: "10px",
+                  alignItems: "flex-start",
+                  marginBottom: "12px",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                  <span
+                  <div
                     style={{
                       background: "#f1f5f9",
-                      padding: "4px 8px",
+                      padding: "6px",
                       borderRadius: "6px",
                       display: "flex",
                       alignItems: "center",
-                      gap: "5px",
+                      justifyContent: "center",
                     }}
                   >
                     {obterIconeDisciplina(doc.disciplina)}
-                    <span style={{ fontSize: "0.72rem", fontWeight: 700, color: "#334155" }}>{doc.disciplina}</span>
-                  </span>
+                  </div>
                   <span
                     style={{
                       fontSize: "0.72rem",
                       fontWeight: 700,
+                      color: "#475569",
+                      letterSpacing: "0.5px",
+                    }}
+                  >
+                    {doc.disciplina}
+                  </span>
+                  <span
+                    style={{
                       background: "#e0f2fe",
                       color: "#0369a1",
-                      padding: "3px 8px",
-                      borderRadius: "4px",
+                      fontSize: "0.72rem",
+                      fontWeight: 700,
+                      padding: "2px 8px",
+                      borderRadius: "12px",
                     }}
                   >
                     {doc.versao}
                   </span>
                 </div>
 
-                <span style={{ fontSize: "0.75rem", color: "#94a3b8", fontFamily: "monospace" }}>{doc.codigo}</span>
+                <span style={{ fontSize: "0.75rem", fontFamily: "monospace", color: "#94a3b8", fontWeight: 600 }}>
+                  {doc.codigo}
+                </span>
               </div>
 
               {/* Título e Subtítulo */}
               <h3
                 style={{
-                  fontSize: "1.02rem",
+                  fontSize: "1rem",
                   fontWeight: 700,
                   color: "#0b192c",
                   margin: "0 0 6px 0",
-                  lineHeight: 1.35,
+                  lineHeight: "1.35",
                 }}
               >
                 {doc.titulo}
@@ -407,200 +670,214 @@ export default function KyttoIaGeradorCadernosProjetos({
                 style={{
                   fontSize: "0.82rem",
                   color: "#64748b",
-                  margin: "0 0 12px 0",
-                  lineHeight: 1.45,
+                  margin: "0 0 14px 0",
+                  lineHeight: "1.4",
+                  minHeight: "36px",
                 }}
               >
                 {doc.subtitulo}
               </p>
 
-              {/* Pílulas de Metadados */}
+              {/* Metadados Técnicos */}
               <div
                 style={{
                   display: "flex",
-                  flexWrap: "wrap",
-                  gap: "6px",
-                  fontSize: "0.74rem",
-                  color: "#475569",
+                  gap: "12px",
+                  fontSize: "0.75rem",
+                  color: "#64748b",
+                  background: "#f8fafc",
+                  padding: "8px 12px",
+                  borderRadius: "6px",
                   marginBottom: "16px",
                 }}
               >
-                <span
-                  style={{
-                    background: "#f8fafc",
-                    padding: "2px 7px",
-                    borderRadius: "4px",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <strong>Norma:</strong> {doc.normaRef.slice(0, 24)}...
-                </span>
-                <span
-                  style={{
-                    background: "#f8fafc",
-                    padding: "2px 7px",
-                    borderRadius: "4px",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <strong>Páginas:</strong> ~{doc.paginasEstimadas} pág.
-                </span>
-                <span
-                  style={{
-                    background: "#f8fafc",
-                    padding: "2px 7px",
-                    borderRadius: "4px",
-                    border: "1px solid #e2e8f0",
-                  }}
-                >
-                  <strong>Atualizado:</strong> {doc.dataAtualizacao}
-                </span>
+                <div>
+                  <span style={{ fontWeight: 600, color: "#334155" }}>Norma: </span>
+                  {doc.normaRef.length > 28 ? `${doc.normaRef.slice(0, 28)}...` : doc.normaRef}
+                </div>
+                <div>
+                  <span style={{ fontWeight: 600, color: "#334155" }}>Páginas: </span>~{doc.paginasEstimadas} pág.
+                </div>
               </div>
+
+              {doc.historicoAjustesIa.length > 0 && (
+                <div
+                  style={{
+                    fontSize: "0.74rem",
+                    color: "#0369a1",
+                    background: "#f0f9ff",
+                    border: "1px dashed #bae6fd",
+                    padding: "6px 10px",
+                    borderRadius: "6px",
+                    marginBottom: "14px",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  <Sparkles size={13} />
+                  <span>{doc.historicoAjustesIa.length} ajuste(s) incorporado(s) pela KyttoIA</span>
+                </div>
+              )}
             </div>
 
-            {/* Barra de Ações do Documento */}
-            <div
-              style={{
-                borderTop: "1px solid #f1f5f9",
-                paddingTop: "12px",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-                flexWrap: "wrap",
-                gap: "8px",
-              }}
-            >
-              <div style={{ display: "flex", gap: "6px" }}>
+            {/* Ações do Card */}
+            <div>
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  fontSize: "0.74rem",
+                  color: "#94a3b8",
+                  paddingBottom: "12px",
+                  borderBottom: "1px solid #f1f5f9",
+                  marginBottom: "12px",
+                }}
+              >
+                <span>Atualizado: {doc.dataAtualizacao}</span>
+              </div>
+
+              <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
                 {/* Visualizar */}
                 <button
                   type="button"
-                  title="Visualizar documento completo"
                   onClick={() => setDocVisualizando(doc)}
+                  title="Visualizar documento completo"
                   style={{
-                    background: "#f1f5f9",
-                    color: "#0b192c",
+                    flex: 1,
+                    minWidth: "60px",
+                    background: "#f8fafc",
                     border: "1px solid #cbd5e1",
-                    padding: "6px 10px",
                     borderRadius: "6px",
+                    padding: "6px 8px",
                     fontSize: "0.78rem",
                     fontWeight: 600,
+                    color: "#334155",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
+                    justifyContent: "center",
                     gap: "4px",
                   }}
                 >
-                  <Eye size={13} /> Ver
+                  <Eye size={14} /> Ver
                 </button>
 
                 {/* Editar */}
                 <button
                   type="button"
-                  title="Editar e modificar conteúdo"
                   onClick={() => handleAbrirEdicao(doc)}
+                  title="Editar e modificar conteúdo"
                   style={{
-                    background: "#ffffff",
-                    color: "#0b192c",
+                    flex: 1,
+                    minWidth: "60px",
+                    background: "#f8fafc",
                     border: "1px solid #cbd5e1",
-                    padding: "6px 10px",
                     borderRadius: "6px",
+                    padding: "6px 8px",
                     fontSize: "0.78rem",
                     fontWeight: 600,
+                    color: "#334155",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
+                    justifyContent: "center",
                     gap: "4px",
                   }}
                 >
-                  <Edit3 size={13} /> Editar
+                  <Edit3 size={14} /> Editar
                 </button>
 
-                {/* Pedir Ajuste com IA */}
+                {/* Pedir Ajuste IA */}
                 <button
                   type="button"
-                  title="Pedir ajustes em linguagem natural à KyttoIA"
                   onClick={() => setDocParaAjusteIa(doc)}
+                  title="Pedir ajustes em linguagem natural à KyttoIA"
                   style={{
-                    background: "#ffede6",
-                    color: "#b85828",
-                    border: "1px solid #fed7aa",
-                    padding: "6px 10px",
+                    flex: 1,
+                    minWidth: "80px",
+                    background: "#fffbeb",
+                    border: "1px solid #fde68a",
                     borderRadius: "6px",
+                    padding: "6px 8px",
                     fontSize: "0.78rem",
                     fontWeight: 700,
+                    color: "#b45309",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
+                    justifyContent: "center",
                     gap: "4px",
                   }}
                 >
-                  <Bot size={13} /> Ajustar IA
+                  <Sparkles size={14} /> Ajustar IA
                 </button>
-              </div>
 
-              {/* Botões de Download e Excluir */}
-              <div style={{ display: "flex", gap: "6px" }}>
-                {/* Exportar Word */}
+                {/* Baixar Word */}
                 <button
                   type="button"
-                  title="Baixar em formato Word (.doc)"
                   onClick={() => exportarDocumentoParaWord(doc, nomeObra)}
+                  title="Baixar em formato Word (.doc)"
                   style={{
                     background: "#2563eb",
-                    color: "#ffffff",
                     border: "none",
-                    padding: "6px 10px",
                     borderRadius: "6px",
-                    fontSize: "0.76rem",
+                    padding: "6px 10px",
+                    fontSize: "0.78rem",
                     fontWeight: 700,
+                    color: "#ffffff",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
                   }}
                 >
-                  <FileText size={13} /> Word
+                  <FileText size={14} /> Word
                 </button>
 
-                {/* Exportar PDF */}
+                {/* Baixar PDF */}
                 <button
                   type="button"
-                  title="Visualizar e Imprimir / Salvar em PDF"
                   onClick={() => abrirJanelaImpressaoPdf(doc, nomeObra)}
+                  title="Visualizar e Imprimir / Salvar em PDF"
                   style={{
                     background: "#dc2626",
-                    color: "#ffffff",
                     border: "none",
-                    padding: "6px 10px",
                     borderRadius: "6px",
-                    fontSize: "0.76rem",
+                    padding: "6px 10px",
+                    fontSize: "0.78rem",
                     fontWeight: 700,
+                    color: "#ffffff",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "4px",
                   }}
                 >
-                  <Download size={13} /> PDF
+                  <Download size={14} /> PDF
                 </button>
 
                 {/* Excluir */}
                 <button
                   type="button"
-                  title="Excluir documento"
                   onClick={() => {
                     if (confirm(`Tem certeza que deseja remover o caderno "${doc.titulo}"?`)) {
                       onExcluirDocumento(doc.id);
-                      setMensagemSucesso(`Caderno "${doc.titulo}" excluído.`);
+                      setMensagemSucesso(`✓ Caderno "${doc.titulo}" excluído.`);
                     }
                   }}
+                  title="Excluir documento"
                   style={{
-                    background: "transparent",
-                    color: "#94a3b8",
-                    border: "none",
-                    padding: "6px",
-                    borderRadius: "4px",
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    borderRadius: "6px",
+                    padding: "6px 8px",
+                    color: "#dc2626",
                     cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
                   }}
                 >
                   <Trash2 size={14} />
@@ -611,9 +888,30 @@ export default function KyttoIaGeradorCadernosProjetos({
         ))}
       </div>
 
-      {/* ========================================================================= */}
-      {/* MODAL 1: VISUALIZADOR DE DOCUMENTO                                        */}
-      {/* ========================================================================= */}
+      {documentosFiltrados.length === 0 && (
+        <div
+          style={{
+            background: "#f8fafc",
+            border: "1px dashed #cbd5e1",
+            borderRadius: "10px",
+            padding: "40px",
+            textAlign: "center",
+            color: "#64748b",
+          }}
+        >
+          <Filter size={32} style={{ margin: "0 auto 12px auto", opacity: 0.5 }} />
+          <h4 style={{ margin: "0 0 6px 0", color: "#334155" }}>
+            Nenhum caderno técnico encontrado com os filtros atuais
+          </h4>
+          <p style={{ margin: 0, fontSize: "0.85rem" }}>
+            Tente buscar por outro termo ou selecione a categoria "Todos".
+          </p>
+        </div>
+      )}
+
+      {/* ================================================================== */}
+      {/* MODAL 1: VISUALIZADOR DE DOCUMENTO TÉCNICO */}
+      {/* ================================================================== */}
       {docVisualizando && (
         <div
           style={{
@@ -622,32 +920,32 @@ export default function KyttoIaGeradorCadernosProjetos({
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(11, 25, 44, 0.75)",
+            background: "rgba(11, 25, 44, 0.65)",
             backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
           }}
         >
           <div
             style={{
               background: "#ffffff",
-              borderRadius: "14px",
+              borderRadius: "12px",
               width: "100%",
               maxWidth: "880px",
               maxHeight: "90vh",
               display: "flex",
               flexDirection: "column",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              boxShadow: "0 20px 40px rgba(0, 0, 0, 0.25)",
               overflow: "hidden",
             }}
           >
-            {/* Topo do Modal */}
+            {/* Header da Modal */}
             <div
               style={{
-                padding: "16px 22px",
+                padding: "16px 20px",
                 borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
@@ -656,13 +954,14 @@ export default function KyttoIaGeradorCadernosProjetos({
               }}
             >
               <div>
-                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#e0531a", textTransform: "uppercase" }}>
+                <span style={{ fontSize: "0.75rem", fontFamily: "monospace", color: "#64748b", fontWeight: 700 }}>
                   {docVisualizando.codigo} · {docVisualizando.disciplina}
                 </span>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "2px 0 0 0", color: "#0b192c" }}>
+                <h3 style={{ margin: "2px 0 0 0", fontSize: "1.1rem", fontWeight: 700, color: "#0b192c" }}>
                   {docVisualizando.titulo}
                 </h3>
               </div>
+
               <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <button
                   type="button"
@@ -671,18 +970,19 @@ export default function KyttoIaGeradorCadernosProjetos({
                     background: "#2563eb",
                     color: "#ffffff",
                     border: "none",
-                    padding: "6px 12px",
                     borderRadius: "6px",
+                    padding: "6px 12px",
                     fontSize: "0.80rem",
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "6px",
                   }}
                 >
                   <FileText size={14} /> Word (.doc)
                 </button>
+
                 <button
                   type="button"
                   onClick={() => abrirJanelaImpressaoPdf(docVisualizando, nomeObra)}
@@ -690,36 +990,51 @@ export default function KyttoIaGeradorCadernosProjetos({
                     background: "#dc2626",
                     color: "#ffffff",
                     border: "none",
-                    padding: "6px 12px",
                     borderRadius: "6px",
+                    padding: "6px 12px",
                     fontSize: "0.80rem",
-                    fontWeight: 700,
+                    fontWeight: 600,
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "4px",
+                    gap: "6px",
                   }}
                 >
                   <Download size={14} /> PDF
                 </button>
+
                 <button
                   type="button"
                   onClick={() => setDocVisualizando(null)}
-                  style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer", padding: "4px" }}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    color: "#64748b",
+                    cursor: "pointer",
+                    padding: "4px",
+                  }}
                 >
                   <X size={20} />
                 </button>
               </div>
             </div>
 
-            {/* Conteúdo com Scroll */}
-            <div style={{ padding: "24px", overflowY: "auto", flex: 1, lineHeight: 1.6, fontSize: "0.90rem" }}>
+            {/* Conteúdo Markdown com Rolagem */}
+            <div
+              style={{
+                padding: "24px",
+                overflowY: "auto",
+                fontFamily: "system-ui, -apple-system, sans-serif",
+                fontSize: "0.90rem",
+                lineHeight: "1.65",
+                color: "#1e293b",
+              }}
+            >
               <pre
                 style={{
                   whiteSpace: "pre-wrap",
                   fontFamily: "inherit",
                   margin: 0,
-                  color: "#1e293b",
                 }}
               >
                 {docVisualizando.conteudoMarkdown}
@@ -729,9 +1044,9 @@ export default function KyttoIaGeradorCadernosProjetos({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 2: EDITOR COMPLETO (MODIFICAR E SALVAR)                             */}
-      {/* ========================================================================= */}
+      {/* ================================================================== */}
+      {/* MODAL 2: EDITOR DE CONTEÚDO TÉCNICO */}
+      {/* ================================================================== */}
       {docEditando && (
         <div
           style={{
@@ -740,32 +1055,32 @@ export default function KyttoIaGeradorCadernosProjetos({
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(11, 25, 44, 0.75)",
+            background: "rgba(11, 25, 44, 0.65)",
             backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
           }}
         >
           <div
             style={{
               background: "#ffffff",
-              borderRadius: "14px",
+              borderRadius: "12px",
               width: "100%",
               maxWidth: "920px",
               height: "85vh",
               display: "flex",
               flexDirection: "column",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              boxShadow: "0 20px 40px rgba(0, 0, 0, 0.25)",
               overflow: "hidden",
             }}
           >
-            {/* Topo do Editor */}
+            {/* Header da Edição */}
             <div
               style={{
-                padding: "16px 22px",
+                padding: "16px 20px",
                 borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
@@ -774,41 +1089,41 @@ export default function KyttoIaGeradorCadernosProjetos({
               }}
             >
               <div>
-                <span style={{ fontSize: "0.75rem", fontWeight: 700, color: "#e0531a" }}>
-                  EDITANDO PROJETO · {docEditando.codigo} ({docEditando.versao})
+                <span style={{ fontSize: "0.75rem", fontFamily: "monospace", color: "#64748b", fontWeight: 700 }}>
+                  MODIFICAR CADERNO · {docEditando.codigo}
                 </span>
-                <h3 style={{ fontSize: "1.1rem", fontWeight: 700, margin: "2px 0 0 0", color: "#0b192c" }}>
+                <h3 style={{ margin: "2px 0 0 0", fontSize: "1.1rem", fontWeight: 700, color: "#0b192c" }}>
                   {docEditando.titulo}
                 </h3>
               </div>
-              <div style={{ display: "flex", gap: "8px" }}>
+
+              <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
                 <button
                   type="button"
-                  onClick={() => setTextoEdicao(docEditando.conteudoMarkdown)}
+                  onClick={() => setDocEditando(null)}
                   style={{
-                    background: "none",
-                    border: "1px solid #cbd5e1",
-                    color: "#64748b",
-                    padding: "6px 12px",
+                    background: "#f1f5f9",
+                    color: "#475569",
+                    border: "none",
                     borderRadius: "6px",
-                    fontSize: "0.80rem",
+                    padding: "8px 14px",
+                    fontSize: "0.82rem",
+                    fontWeight: 600,
                     cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "4px",
                   }}
                 >
-                  <RotateCcw size={13} /> Restaurar
+                  Cancelar
                 </button>
+
                 <button
                   type="button"
                   onClick={handleSalvarEdicao}
                   style={{
-                    background: "#0b192c",
+                    background: "#059669",
                     color: "#ffffff",
                     border: "none",
-                    padding: "7px 16px",
                     borderRadius: "6px",
+                    padding: "8px 16px",
                     fontSize: "0.82rem",
                     fontWeight: 700,
                     cursor: "pointer",
@@ -817,35 +1132,28 @@ export default function KyttoIaGeradorCadernosProjetos({
                     gap: "6px",
                   }}
                 >
-                  <Save size={14} /> Salvar Alterações
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDocEditando(null)}
-                  style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer" }}
-                >
-                  <X size={20} />
+                  <Save size={15} /> Salvar & Criar Nova Revisão
                 </button>
               </div>
             </div>
 
-            {/* Caixa de Texto do Editor */}
+            {/* Área de Texto com Rolagem */}
             <div style={{ flex: 1, padding: "16px", display: "flex", flexDirection: "column" }}>
               <textarea
                 value={textoEdicao}
                 onChange={(e) => setTextoEdicao(e.target.value)}
                 style={{
                   width: "100%",
-                  height: "100%",
-                  boxSizing: "border-box",
-                  fontFamily: "monospace",
-                  fontSize: "0.88rem",
-                  lineHeight: 1.6,
+                  flex: 1,
                   padding: "16px",
+                  fontFamily: "monospace",
+                  fontSize: "0.86rem",
+                  lineHeight: "1.55",
                   border: "1px solid #cbd5e1",
                   borderRadius: "8px",
                   outline: "none",
                   resize: "none",
+                  background: "#fafafa",
                   color: "#0f172a",
                 }}
               />
@@ -854,9 +1162,9 @@ export default function KyttoIaGeradorCadernosProjetos({
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 3: ASSISTENTE DE AJUSTES COM IA ("PEDIR AJUSTES À KYTTOIA")         */}
-      {/* ========================================================================= */}
+      {/* ================================================================== */}
+      {/* MODAL 3: PEDIR AJUSTES TÉCNICOS COM IA EM LINGUAGEM NATURAL */}
+      {/* ================================================================== */}
       {docParaAjusteIa && (
         <div
           style={{
@@ -865,12 +1173,12 @@ export default function KyttoIaGeradorCadernosProjetos({
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(11, 25, 44, 0.75)",
+            background: "rgba(11, 25, 44, 0.65)",
             backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
           }}
         >
@@ -880,129 +1188,140 @@ export default function KyttoIaGeradorCadernosProjetos({
               borderRadius: "14px",
               width: "100%",
               maxWidth: "600px",
+              padding: "24px",
+              boxShadow: "0 20px 40px rgba(0, 0, 0, 0.25)",
               display: "flex",
               flexDirection: "column",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
-              overflow: "hidden",
+              gap: "16px",
             }}
           >
-            {/* Topo do Ajuste */}
             <div
               style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
-                alignItems: "center",
-                background: "linear-gradient(135deg, #0b192c 0%, #1e3a5f 100%)",
-                color: "#ffffff",
+                alignItems: "flex-start",
+                borderBottom: "1px solid #e2e8f0",
+                paddingBottom: "12px",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                <Sparkles size={18} color="#e0531a" />
+                <div
+                  style={{
+                    background: "linear-gradient(135deg, #b85828 0%, #e0531a 100%)",
+                    color: "#ffffff",
+                    padding: "8px",
+                    borderRadius: "8px",
+                  }}
+                >
+                  <Sparkles size={18} />
+                </div>
                 <div>
-                  <h3 style={{ fontSize: "1.05rem", fontWeight: 700, margin: 0 }}>Pedir Ajuste Técnico à KyttoIA</h3>
-                  <div style={{ fontSize: "0.78rem", color: "#cbd5e1" }}>{docParaAjusteIa.titulo}</div>
+                  <h3 style={{ margin: 0, fontSize: "1.05rem", fontWeight: 700, color: "#0b192c" }}>
+                    Pedir Ajuste Técnico à KyttoIA
+                  </h3>
+                  <span style={{ fontSize: "0.78rem", color: "#64748b" }}>{docParaAjusteIa.titulo}</span>
                 </div>
               </div>
+
               <button
                 type="button"
                 onClick={() => setDocParaAjusteIa(null)}
-                style={{ background: "none", border: "none", color: "#ffffff", cursor: "pointer" }}
+                style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer" }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            {/* Corpo do Ajuste */}
-            <div style={{ padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div style={{ fontSize: "0.85rem", color: "#475569", lineHeight: 1.5 }}>
-                Descreva a modificação que você deseja aplicar neste projeto técnico (ex: materiais, dimensões, marcas,
-                pontos elétricos ou normas). A IA de engenharia atualizará o caderno e registrará a nova revisão.
-              </div>
+            <p style={{ margin: 0, fontSize: "0.85rem", color: "#475569", lineHeight: "1.5" }}>
+              Descreva a modificação que você deseja aplicar neste projeto técnico (ex: materiais, dimensões, marcas,
+              pontos elétricos ou normas). A IA de engenharia atualizará o caderno e registrará a nova revisão.
+            </p>
 
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: "6px",
-                  }}
-                >
-                  Instrução ou Mudança Solicitada:
-                </label>
-                <textarea
-                  rows={4}
-                  value={pedidoAjusteIa}
-                  onChange={(e) => setPedidoAjusteIa(e.target.value)}
-                  placeholder="Ex: Trocar a bancada da suíte para mármore quartzito com cuba de sobrepor e acrescentar tubulação de cobre para ar-condicionado de 12.000 BTU na sala..."
-                  style={{
-                    width: "100%",
-                    boxSizing: "border-box",
-                    padding: "12px",
-                    borderRadius: "8px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.88rem",
-                    outline: "none",
-                    fontFamily: "inherit",
-                    resize: "vertical",
-                  }}
-                />
-              </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.80rem",
+                  fontWeight: 600,
+                  color: "#334155",
+                  marginBottom: "6px",
+                }}
+              >
+                Instrução ou Mudança Solicitada:
+              </label>
+              <textarea
+                placeholder="Ex: Trocar a bancada da suíte para mármore quartzito Taj Mahal com cuba esculpida e acrescentar nicho iluminado em LED no box..."
+                value={pedidoAjusteIa}
+                onChange={(e) => setPedidoAjusteIa(e.target.value)}
+                rows={4}
+                style={{
+                  width: "100%",
+                  padding: "12px",
+                  fontSize: "0.85rem",
+                  borderRadius: "8px",
+                  border: "1px solid #cbd5e1",
+                  outline: "none",
+                  resize: "vertical",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
 
-              {/* Botões */}
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
-                <button
-                  type="button"
-                  onClick={() => setDocParaAjusteIa(null)}
-                  style={{
-                    background: "#f1f5f9",
-                    color: "#475569",
-                    border: "1px solid #cbd5e1",
-                    padding: "9px 16px",
-                    borderRadius: "8px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={!pedidoAjusteIa.trim() || processandoAjuste}
-                  onClick={handleExecutarAjusteIa}
-                  style={{
-                    background: "linear-gradient(135deg, #e0531a 0%, #b85828 100%)",
-                    color: "#ffffff",
-                    border: "none",
-                    padding: "9px 20px",
-                    borderRadius: "8px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  {processandoAjuste ? (
-                    "KyttoIA aplicando ajuste..."
-                  ) : (
-                    <>
-                      <Send size={15} /> Aplicar Ajuste com IA
-                    </>
-                  )}
-                </button>
-              </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => setDocParaAjusteIa(null)}
+                disabled={processandoAjuste}
+                style={{
+                  background: "#f1f5f9",
+                  color: "#475569",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "10px 16px",
+                  fontSize: "0.85rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExecutarAjusteIa}
+                disabled={processandoAjuste || !pedidoAjusteIa.trim()}
+                style={{
+                  background: processandoAjuste ? "#94a3b8" : "#e0531a",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "10px 18px",
+                  fontSize: "0.85rem",
+                  fontWeight: 700,
+                  cursor: processandoAjuste ? "wait" : "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                {processandoAjuste ? (
+                  <>
+                    <RotateCcw size={15} className="animate-spin" /> Atualizando Projeto...
+                  </>
+                ) : (
+                  <>
+                    <Send size={15} /> Aplicar Ajuste com IA
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ========================================================================= */}
-      {/* MODAL 4: CRIAR NOVO CADERNO TÉCNICO AVULSO                                */}
-      {/* ========================================================================= */}
+      {/* ================================================================== */}
+      {/* MODAL 4: NOVO CADERNO TÉCNICO AVULSO */}
+      {/* ================================================================== */}
       {modalNovoDoc && (
         <div
           style={{
@@ -1011,12 +1330,12 @@ export default function KyttoIaGeradorCadernosProjetos({
             left: 0,
             right: 0,
             bottom: 0,
-            background: "rgba(11, 25, 44, 0.75)",
+            background: "rgba(11, 25, 44, 0.65)",
             backdropFilter: "blur(4px)",
+            zIndex: 9999,
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
-            zIndex: 9999,
             padding: "20px",
           }}
         >
@@ -1025,150 +1344,169 @@ export default function KyttoIaGeradorCadernosProjetos({
               background: "#ffffff",
               borderRadius: "14px",
               width: "100%",
-              maxWidth: "540px",
+              maxWidth: "560px",
               padding: "24px",
-              boxShadow: "0 20px 40px rgba(0,0,0,0.3)",
+              boxShadow: "0 20px 40px rgba(0, 0, 0, 0.25)",
+              display: "flex",
+              flexDirection: "column",
+              gap: "16px",
             }}
           >
             <div
-              style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px" }}
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "1px solid #e2e8f0",
+                paddingBottom: "12px",
+              }}
             >
-              <h3 style={{ margin: 0, fontSize: "1.15rem", fontWeight: 700, color: "#0b192c" }}>
-                Adicionar Novo Caderno Técnico da Obra
+              <h3 style={{ margin: 0, fontSize: "1.1rem", fontWeight: 700, color: "#0b192c" }}>
+                Adicionar Novo Caderno Técnico
               </h3>
               <button
                 type="button"
                 onClick={() => setModalNovoDoc(false)}
                 style={{ background: "none", border: "none", color: "#64748b", cursor: "pointer" }}
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             </div>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: "4px",
-                  }}
-                >
-                  Título do Projeto / Caderno:
-                </label>
-                <input
-                  type="text"
-                  value={novoTitulo}
-                  onChange={(e) => setNovoTitulo(e.target.value)}
-                  placeholder="Ex: Projeto Paisagístico & Drenagem de Jardim..."
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.88rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.80rem",
+                  fontWeight: 600,
+                  color: "#334155",
+                  marginBottom: "4px",
+                }}
+              >
+                Título do Caderno Técnico:
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Projeto Executivo de Paisagismo & Irrigação Automatizada"
+                value={novoTitulo}
+                onChange={(e) => setNovoTitulo(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  fontSize: "0.85rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
 
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: "4px",
-                  }}
-                >
-                  Disciplina Técnica:
-                </label>
-                <select
-                  value={novaDisciplina}
-                  onChange={(e) => setNovaDisciplina(e.target.value as any)}
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.88rem",
-                    boxSizing: "border-box",
-                  }}
-                >
-                  <option value="ARQUITETURA">Arquitetura / Urbanismo</option>
-                  <option value="ESTRUTURAL">Estrutural / Fundações</option>
-                  <option value="HIDROSSANITARIO">Hidrossanitário / Pluvial</option>
-                  <option value="ELETRICO">Elétrico / Automação / Fotovoltaico</option>
-                  <option value="ESPECIFICACOES">Caderno de Especificações</option>
-                  <option value="PLANEJAMENTO">Planejamento / Cronograma</option>
-                  <option value="CONFORMIDADE">Conformidade / Laudo Técnico</option>
-                </select>
-              </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.80rem",
+                  fontWeight: 600,
+                  color: "#334155",
+                  marginBottom: "4px",
+                }}
+              >
+                Disciplina Técnica:
+              </label>
+              <select
+                value={novaDisciplina}
+                onChange={(e) => setNovaDisciplina(e.target.value as DocumentoProjetoGerado["disciplina"])}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  fontSize: "0.85rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              >
+                <option value="ARQUITETURA">Arquitetura & Layout</option>
+                <option value="ESTRUTURAL">Estrutural & Fundações</option>
+                <option value="HIDROSSANITARIO">Instalações Hidrossanitárias & Pluviais</option>
+                <option value="ELETRICO">Instalações Elétricas & Automação</option>
+                <option value="LUMINOTECNICO">Luminotécnico & Iluminação</option>
+                <option value="ACABAMENTOS">Acabamentos, Pisos & Gesso</option>
+                <option value="ESPECIFICACOES">Especificações Técnicas de Materiais</option>
+                <option value="PLANEJAMENTO">Planejamento & Cronograma</option>
+                <option value="CONFORMIDADE">Conformidade & Desempenho NBR 15575</option>
+                <option value="OUTRO">Outra Disciplina</option>
+              </select>
+            </div>
 
-              <div>
-                <label
-                  style={{
-                    fontSize: "0.78rem",
-                    fontWeight: 700,
-                    color: "#334155",
-                    display: "block",
-                    marginBottom: "4px",
-                  }}
-                >
-                  Subtítulo / Descrição Rápida:
-                </label>
-                <input
-                  type="text"
-                  value={novoSubtitulo}
-                  onChange={(e) => setNovoSubtitulo(e.target.value)}
-                  placeholder="Ex: Espécies vegetais nativas, irrigação automatizada e piso drenante..."
-                  style={{
-                    width: "100%",
-                    padding: "9px 12px",
-                    borderRadius: "6px",
-                    border: "1px solid #cbd5e1",
-                    fontSize: "0.88rem",
-                    boxSizing: "border-box",
-                  }}
-                />
-              </div>
+            <div>
+              <label
+                style={{
+                  display: "block",
+                  fontSize: "0.80rem",
+                  fontWeight: 600,
+                  color: "#334155",
+                  marginBottom: "4px",
+                }}
+              >
+                Subtítulo / Resumo:
+              </label>
+              <input
+                type="text"
+                placeholder="Ex: Mapeamento de espécies vegetais adaptadas ao cerrado e gotejamento"
+                value={novoSubtitulo}
+                onChange={(e) => setNovoSubtitulo(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "10px 12px",
+                  fontSize: "0.85rem",
+                  borderRadius: "6px",
+                  border: "1px solid #cbd5e1",
+                  outline: "none",
+                  boxSizing: "border-box",
+                }}
+              />
+            </div>
 
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "10px" }}>
-                <button
-                  type="button"
-                  onClick={() => setModalNovoDoc(false)}
-                  style={{
-                    background: "#f1f5f9",
-                    color: "#475569",
-                    border: "1px solid #cbd5e1",
-                    padding: "8px 16px",
-                    borderRadius: "6px",
-                    fontWeight: 600,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  disabled={!novoTitulo.trim()}
-                  onClick={handleCriarNovoDocumento}
-                  style={{
-                    background: "#0b192c",
-                    color: "#ffffff",
-                    border: "none",
-                    padding: "8px 18px",
-                    borderRadius: "6px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Adicionar Caderno
-                </button>
-              </div>
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => setModalNovoDoc(false)}
+                style={{
+                  background: "#f1f5f9",
+                  color: "#475569",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "10px 16px",
+                  fontSize: "0.85rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                onClick={handleCriarNovoDocumento}
+                disabled={!novoTitulo.trim()}
+                style={{
+                  background: "#0b192c",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "10px 18px",
+                  fontSize: "0.85rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <PlusCircle size={15} /> Criar Caderno
+              </button>
             </div>
           </div>
         </div>
