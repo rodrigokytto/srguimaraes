@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 /**
  * ROTAS FASTIFY DA PLATAFORMA AVANÇADA (IA, IMOBILIÁRIA E CONSTRUTORA)
  * Endpoints oficiais de alta completude com conformidade legal e pericial.
@@ -381,120 +380,54 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   // --------------------------------------------------------------------------
   // 13.1 SERVIDORES E FERRAMENTAS MCP (MODEL CONTEXT PROTOCOL v1.2)
   // --------------------------------------------------------------------------
-  app.get("/api/publico/ia/mcp/servidores", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const servidores = [
-      {
-        id: "mcp-server-postgres",
-        nome: "PostgreSQL Database MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "npx -y @modelcontextprotocol/server-postgres",
-        descricao: "Introspecção de esquema relacional e consultas seguras ao PostgreSQL corporativo.",
-        categoria: "banco_de_dados",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["read_query", "list_tables", "describe_table"],
-      },
-      {
-        id: "mcp-server-filesystem",
-        nome: "Filesystem Sandboxed MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "npx -y @modelcontextprotocol/server-filesystem",
-        descricao: "Acesso seguro a arquivos, plantas arquitetônicas DWG/PDF e contratos em sandbox.",
-        categoria: "arquivos",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["read_file", "list_directory", "write_file"],
-      },
-      {
-        id: "mcp-server-git",
-        nome: "Git Version Control MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "uvx mcp-server-git",
-        descricao: "Inspeção de repositórios Git, histórico de commits e diffs de projetos.",
-        categoria: "versao_git",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["git_status", "git_diff", "git_log"],
-      },
-      {
-        id: "mcp-server-memory",
-        nome: "Knowledge Graph Memory MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "npx -y @modelcontextprotocol/server-memory",
-        descricao: "Grafo de conhecimento persistente para a KyttoIA reter decisões de engenharia.",
-        categoria: "memoria",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["create_entities", "create_relations", "search_nodes"],
-      },
-      {
-        id: "mcp-server-fetch",
-        nome: "Web Scraper & Fetch MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "uvx mcp-server-fetch",
-        descricao: "Coleta controlada de páginas web públicas e tabelas de cotação de materiais.",
-        categoria: "web_scraping",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["fetch_url"],
-      },
-      {
-        id: "mcp-server-sequentialthinking",
-        nome: "Sequential Thinking MCP Server",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "npx -y @modelcontextprotocol/server-sequential-thinking",
-        descricao: "Raciocínio reflexivo passo a passo com ramificação de hipóteses e retrocesso.",
-        categoria: "raciocinio_sequencial",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["sequential_thinking"],
-      },
-      {
-        id: "mcp-server-time",
-        nome: "Time & Timezone MCP Server (América/Cuiabá GMT-4)",
-        origem: "oficial_anthropic",
-        transportePadrao: "stdio",
-        comandoStdio: "uvx mcp-server-time --local-timezone America/Cuiaba",
-        descricao: "Sincronização temporal precisa no fuso horário oficial de Mato Grosso.",
-        categoria: "tempo_e_fuso",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["get_current_time", "convert_time"],
-      },
-      {
-        id: "kytto-mcp-sinapi-cub",
-        nome: "KyttoIA SINAPI & CUB-MT MCP Gateway",
-        origem: "kytto_corporativo",
-        transportePadrao: "streamable_http",
-        urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/sinapi",
-        descricao: "Consulta analítica de composições unitárias SINAPI Caixa e índices CUB Sinduscon-MT.",
-        categoria: "engenharia",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["sinapi_consultar_composicao", "cub_consultar_indice"],
-      },
-      {
-        id: "kytto-mcp-fiscal-nfe",
-        nome: "KyttoIA Fiscal & SEFAZ-MT MCP Connector",
-        origem: "kytto_corporativo",
-        transportePadrao: "streamable_http",
-        urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/fiscal",
-        descricao: "Parsing de XML de notas fiscais, auditoria de NCM e cálculo do DIFAL SEFAZ-MT.",
-        categoria: "fiscal_nfe",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["fiscal_calcular_difal", "fiscal_validar_xml_nfe"],
-      },
-      {
-        id: "kytto-mcp-obras-medicoes",
-        nome: "KyttoIA Obras & Diário RDO MCP Connector",
-        origem: "kytto_corporativo",
-        transportePadrao: "streamable_http",
-        urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/obras",
-        descricao: "Registro de diário de obras (RDO), conferência de avanço físico e medições.",
-        categoria: "engenharia",
-        statusHomologacao: "ativo_em_producao",
-        ferramentas: ["obras_registrar_diario", "obras_consultar_medicao"],
-      },
-    ];
-    return reply.send({ ok: true, total: servidores.length, servidores });
+  // Lista os servidores MCP ligados de verdade nesta empresa: sonda o servidor MCP da plataforma
+  // (POST /api/mcp/rpc) com a sessão de quem consulta e mostra as ferramentas que ele respondeu.
+  // Servidores externos (filesystem, git, postgres) só aparecem se estiverem ligados; hoje nenhum está.
+  app.get("/api/publico/ia/mcp/servidores", async (req: FastifyRequest, reply: FastifyReply) => {
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    const em = new Date().toISOString();
+    const inicio = Date.now();
+    const teste = await app.inject({
+      method: "POST",
+      url: "/api/mcp/rpc",
+      headers: { authorization: req.headers.authorization ?? "" },
+      payload: { jsonrpc: "2.0", id: "sondagem", method: "tools/list" },
+    });
+    const msResposta = Date.now() - inicio;
+    let ferramentas: string[] = [];
+    try {
+      const corpo = JSON.parse(teste.body) as { result?: { tools?: { name?: string }[] } };
+      ferramentas = (corpo.result?.tools ?? []).map((t) => String(t.name ?? "")).filter(Boolean);
+    } catch {
+      ferramentas = [];
+    }
+    const ativo = teste.statusCode === 200 && ferramentas.length > 0;
+    return reply.send({
+      ok: true,
+      em,
+      servidores: [
+        {
+          id: "mcp-plataforma",
+          nome: "Servidor MCP da plataforma",
+          origem: "proprio",
+          transportePadrao: "http_streamable",
+          endpoint: "POST /api/mcp/rpc",
+          protocolo: "2025-06-18",
+          descricao: "Liga assistentes de IA aos dados da empresa da sessão, somente leitura e com auditoria.",
+          categoria: "dados_operacao",
+          status: ativo ? "ativo" : "indisponivel",
+          httpResposta: teste.statusCode,
+          msResposta,
+          ferramentas,
+        },
+      ],
+      externosLigados: 0,
+      observacao:
+        "Servidores externos (filesystem, git, PostgreSQL) não estão ligados nesta empresa. Ligue um por vez quando houver necessidade.",
+    });
   });
 
   // ============================================================================

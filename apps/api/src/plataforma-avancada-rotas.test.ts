@@ -557,3 +557,37 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     expect(body.dadosEstruturados.ufEmissora).toBe("51");
   });
 });
+
+describe("Servidores MCP: lista real, sem catálogo fixo", () => {
+  it("sonda o servidor MCP da plataforma e mostra as ferramentas que ele respondeu", async () => {
+    const app = fastify();
+    app.post("/api/mcp/rpc", async (req, reply) => {
+      if (req.headers.authorization !== equipe.authorization) return reply.code(401).send({ ok: false });
+      return { jsonrpc: "2.0", id: "sondagem", result: { tools: [{ name: "consultar_indicadores_operacao" }] } };
+    });
+    await registrarRotasPlataformaAvancada(app, {
+      sessao: sessaoEquipe,
+      resolverSite: async () => ({ tenantId: "00000000-0000-4000-8000-000000000001" }),
+    });
+    const semSessao = await app.inject({ method: "GET", url: "/api/publico/ia/mcp/servidores" });
+    expect(semSessao.statusCode).toBe(401);
+    const r = await app.inject({ method: "GET", url: "/api/publico/ia/mcp/servidores", headers: equipe });
+    expect(r.statusCode).toBe(200);
+    const corpo = r.json();
+    expect(corpo.servidores).toHaveLength(1);
+    expect(corpo.servidores[0].status).toBe("ativo");
+    expect(corpo.servidores[0].ferramentas).toEqual(["consultar_indicadores_operacao"]);
+    expect(corpo.externosLigados).toBe(0);
+  });
+
+  it("marca indisponivel quando o servidor MCP nao responde", async () => {
+    const app = fastify();
+    app.post("/api/mcp/rpc", async (_req, reply) => reply.code(500).send({ ok: false }));
+    await registrarRotasPlataformaAvancada(app, {
+      sessao: sessaoEquipe,
+      resolverSite: async () => ({ tenantId: "00000000-0000-4000-8000-000000000001" }),
+    });
+    const r = await app.inject({ method: "GET", url: "/api/publico/ia/mcp/servidores", headers: equipe });
+    expect(r.json().servidores[0].status).toBe("indisponivel");
+  });
+});
