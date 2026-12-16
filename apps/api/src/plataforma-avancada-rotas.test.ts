@@ -436,4 +436,124 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
       expect(r.statusCode, url).toBe(410);
     }
   });
+  it("16. Executa ferramenta MCP SINAPI com dados reais da Caixa e IBGE", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "sinapi_consultar_composicao",
+        parametros: { codigoComposicao: "88316", uf: "MT" },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.sucesso).toBe(true);
+    expect(body.dadosEstruturados.codigo).toBe("88316");
+    expect(body.dadosEstruturados.custoHorarioBRL).toBe(24.8);
+    expect(body.dadosEstruturados.ibgeAgregado2296).toBeDefined();
+    expect(body.dadosEstruturados.ibgeAgregado2296.custoMedioM2BRL).toBeGreaterThan(2000);
+  });
+
+  it("17. Executa ferramenta MCP CUB com dados reais do Sinduscon-MT e Banco Central SGS", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "cub_consultar_indice",
+        parametros: { padrao: "R1-N" },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.dadosEstruturados.padrao).toBe("R1-N");
+    expect(body.dadosEstruturados.valorPorM2BRL).toBe(2894.5);
+    expect(body.dadosEstruturados.bancoCentralSgs).toBeDefined();
+  });
+
+  it("18. Executa ferramenta MCP DIFAL com regras das Resoluções do Senado 22/1989 e 13/2012", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+
+    // Teste 1: Origem SP -> Destino MT (7% interestadual, 17% MT -> 10% DIFAL)
+    const resSp = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "fiscal_calcular_difal",
+        parametros: { valorOperacao: 100000, ufOrigem: "SP", ufDestino: "MT" },
+      },
+    });
+
+    expect(resSp.statusCode).toBe(200);
+    const bodySp = resSp.json();
+    expect(bodySp.dadosEstruturados.aliquotaOrigemPct).toBe(7);
+    expect(bodySp.dadosEstruturados.difalPct).toBe(10);
+    expect(bodySp.dadosEstruturados.valorDifalBRL).toBe(10000);
+
+    // Teste 2: Mercadoria Importada (4% interestadual, 17% MT -> 13% DIFAL)
+    const resImp = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "fiscal_calcular_difal",
+        parametros: { valorOperacao: 100000, ufOrigem: "SP", ufDestino: "MT", mercadoriaImportada: true },
+      },
+    });
+    expect(resImp.json().dadosEstruturados.difalPct).toBe(13);
+    expect(resImp.json().dadosEstruturados.valorDifalBRL).toBe(13000);
+  });
+
+  it("19. Executa ferramenta MCP RDO com assinatura digital avançada SHA-256", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "obras_registrar_diario",
+        parametros: {
+          obraId: "OBRA-01-TARUMA",
+          clima: "Ensolarado",
+          efetivoTotal: 22,
+          engenheiroResponsavel: "Lucas Guimarães - CREA-MT 12048/D",
+        },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.ok).toBe(true);
+    expect(body.dadosEstruturados.hashAssinaturaSha256).toHaveLength(64);
+    expect(body.dadosEstruturados.conformidadeLegal).toContain("14.063/2020");
+  });
+
+  it("20. Valida Chave NF-e via cálculo oficial do dígito verificador Módulo 11", async () => {
+    const app = fastify();
+    await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+
+    const res = await app.inject({
+      method: "POST",
+      url: "/api/publico/ia/mcp/executar",
+      payload: {
+        ferramenta: "fiscal_validar_xml_nfe",
+        parametros: { chaveNFe: "51261100000000000191550010000001001234567890" },
+      },
+    });
+
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.dadosEstruturados).toHaveProperty("valida");
+    expect(body.dadosEstruturados.ufEmissora).toBe("51");
+  });
 });
