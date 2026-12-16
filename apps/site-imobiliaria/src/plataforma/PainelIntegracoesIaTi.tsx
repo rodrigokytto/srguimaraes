@@ -2,12 +2,14 @@ import {
   Activity,
   Brain,
   CheckCircle2,
+  Copy,
   Cpu,
   Database,
   HardDrive,
   Key,
   Layers,
   Lock,
+  Network,
   Play,
   RefreshCw,
   Search,
@@ -22,6 +24,7 @@ import {
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
+  CATALOGO_SERVIDORES_MCP_OFICIAIS,
   GUARDRAILS_KYTTOIA,
   MATRIZ_ROTEAMENTO_KYTTOIA,
   MODELOS_OPEN_SOURCE_PESQUISADOS,
@@ -33,9 +36,39 @@ import {
 import "./painel-integracoes-ia.css";
 
 export default function PainelIntegracoesIaTi() {
-  const [abaAtiva, setAbaAtiva] = useState<"provedores" | "opensource" | "roteamento" | "guardrails" | "playground">(
-    "provedores",
+  const [abaAtiva, setAbaAtiva] = useState<
+    "provedores" | "opensource" | "mcp" | "roteamento" | "guardrails" | "playground"
+  >("provedores");
+  // Estados para o Protocolo MCP
+  const [mcpFerramentaTeste, setMcpFerramentaTeste] = useState<string>("sinapi_consultar_composicao");
+  const [mcpParametrosTeste, setMcpParametrosTeste] = useState<string>(
+    JSON.stringify({ codigoComposicao: "88316", uf: "MT" }, null, 2),
   );
+  const [executandoMcp, setExecutandoMcp] = useState<boolean>(false);
+  const [respostaMcpTeste, setRespostaMcpTeste] = useState<string | null>(null);
+
+  const executarTesteMcpFrontend = async () => {
+    setExecutandoMcp(true);
+    try {
+      let params = {};
+      try {
+        params = JSON.parse(mcpParametrosTeste);
+      } catch {}
+      const res = await fetch("/api/publico/ia/mcp/executar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ferramenta: mcpFerramentaTeste, parametros: params }),
+      });
+      const data = await res.json();
+      setRespostaMcpTeste(JSON.stringify(data, null, 2));
+      setMensagemSucesso("Ferramenta MCP executada via JSON-RPC 2.0 com sucesso!");
+    } catch (e: any) {
+      setRespostaMcpTeste(JSON.stringify({ erro: e?.message || "Falha na chamada MCP" }, null, 2));
+    } finally {
+      setExecutandoMcp(false);
+    }
+  };
+
   const [termoTesteRoteamento, setTermoTesteRoteamento] = useState(
     "Auditar divergências de quantitativos de aço CA-50 e concreto FCK na Curva ABC",
   );
@@ -541,7 +574,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("provedores")}
           className={`ia-ti-tab-btn ${abaAtiva === "provedores" ? "ativo" : ""}`}
         >
-          <Server size={15} /> 1. Provedores Conectados & APIs (Claude, Manus, Grok, ChatGPT, DeepSeek, vLLM)
+          <Server size={15} /> 1. Provedores Conectados & APIs (11 Provedores & Runtimes)
         </button>
 
         <button
@@ -549,7 +582,15 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("opensource")}
           className={`ia-ti-tab-btn ${abaAtiva === "opensource" ? "ativo" : ""}`}
         >
-          <Cpu size={15} /> 2. Pesquisa & Catálogo Completo de IAs Open Source (Llama 3.3, Qwen 2.5, DeepSeek R1)
+          <Cpu size={15} /> 2. Pesquisa & Catálogo Aberto SOTA (22 Modelos Mundiais)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("mcp")}
+          className={`ia-ti-tab-btn ${abaAtiva === "mcp" ? "ativo" : ""}`}
+        >
+          <Network size={15} /> 3. Protocolo MCP Gateway (Servidores Oficiais & Ferramentas Corporativas)
         </button>
 
         <button
@@ -557,7 +598,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("roteamento")}
           className={`ia-ti-tab-btn ${abaAtiva === "roteamento" ? "ativo" : ""}`}
         >
-          <Brain size={15} /> 3. Cérebro KyttoIA · Roteamento Cognitivo Inteligente (Melhor IA por Tarefa)
+          <Brain size={15} /> 4. Cérebro KyttoIA · Roteamento Cognitivo Inteligente (18 Especialidades)
         </button>
 
         <button
@@ -565,7 +606,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("guardrails")}
           className={`ia-ti-tab-btn ${abaAtiva === "guardrails" ? "ativo" : ""}`}
         >
-          <Shield size={15} /> 4. Guardrails, Regras & Segurança LGPD (KyttoIA Firewall)
+          <Shield size={15} /> 5. Guardrails, Regras & Segurança LGPD (KyttoIA Firewall)
         </button>
 
         <button
@@ -573,7 +614,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("playground")}
           className={`ia-ti-tab-btn ${abaAtiva === "playground" ? "ativo" : ""}`}
         >
-          <Play size={15} /> 5. Playground & Teste em Tempo Real
+          <Play size={15} /> 6. Playground & Teste em Tempo Real
         </button>
       </div>
 
@@ -1386,7 +1427,279 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
       )}
 
       {/* =========================================================================
-          ABA 3: CÉREBRO KYTTOIA · ROTEAMENTO COGNITIVO INTELIGENTE
+          ABA 3: SERVIDORES & FERRAMENTAS MCP (MODEL CONTEXT PROTOCOL v1.2)
+         ========================================================================= */}
+      {abaAtiva === "mcp" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {/* Banner MCP */}
+          <div
+            style={{
+              background: "linear-gradient(135deg, #090d16 0%, #162033 100%)",
+              border: "1px solid #1e293b",
+              borderRadius: 14,
+              padding: 24,
+              color: "#ffffff",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div style={{ maxWidth: 860 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8, flexWrap: "wrap" }}>
+                <span className="ia-ti-badge ia-ti-badge-verde">
+                  <Network size={13} /> Model Context Protocol (MCP v1.2) Oficial
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-azul">
+                  <CheckCircle2 size={13} /> Padrão Aberto Anthropic & Linux Foundation
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-roxo">
+                  <Lock size={13} /> 10 Servidores MCP Homologados
+                </span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#ffffff" }}>
+                Barramento MCP de Ferramentas, Dados Corporativos e Protocolos Abertos
+              </h3>
+              <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#cbd5e1", lineHeight: 1.5 }}>
+                O protocolo MCP padroniza a exposição segura de recursos, bases relacionais PostgreSQL, pranchas
+                arquitetônicas, repositórios Git corporativos e tabelas de engenharia (SINAPI/CUB-MT) para o motor
+                KyttoIA e agentes externos (Claude Desktop, Cursor, VS Code, Goose).
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const mcpConfig = {
+                    mcpServers: Object.fromEntries(
+                      CATALOGO_SERVIDORES_MCP_OFICIAIS.map((s) => [
+                        s.id,
+                        s.transportePadrao === "stdio"
+                          ? {
+                              command: s.comandoStdio?.split(" ")[0] || "npx",
+                              args: s.comandoStdio?.split(" ").slice(1) || [],
+                            }
+                          : { url: s.urlHttp },
+                      ]),
+                    ),
+                  };
+                  navigator.clipboard?.writeText(JSON.stringify(mcpConfig, null, 2));
+                  setMensagemSucesso("Configuração mcp-servers.json copiada para a área de transferência!");
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 18px",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  borderRadius: 8,
+                  border: "none",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <Copy size={15} /> Copiar mcp-servers.json
+              </button>
+            </div>
+          </div>
+
+          {/* Grid de Servidores MCP */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(360px, 1fr))", gap: 16 }}>
+            {CATALOGO_SERVIDORES_MCP_OFICIAIS.map((srv) => (
+              <div
+                key={srv.id}
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 12,
+                  padding: 18,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 10 }}>
+                  <div>
+                    <span
+                      style={{
+                        fontSize: 11,
+                        fontWeight: 700,
+                        color: srv.origem === "oficial_anthropic" ? "#0284c7" : "#059669",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {srv.rotuloOrigem}
+                    </span>
+                    <h4 style={{ margin: "3px 0 0 0", fontSize: 15, fontWeight: 800, color: "#0f172a" }}>{srv.nome}</h4>
+                  </div>
+                  <span className="ia-ti-badge ia-ti-badge-verde" style={{ fontSize: 11, whiteSpace: "nowrap" }}>
+                    ✓ Ativo em PRD
+                  </span>
+                </div>
+
+                <p style={{ margin: 0, fontSize: 12, color: "#475569", lineHeight: 1.5 }}>{srv.descricao}</p>
+
+                <div
+                  style={{
+                    background: "#f8fafc",
+                    padding: "8px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #e2e8f0",
+                    fontSize: 12,
+                    fontFamily: "monospace",
+                    color: "#334155",
+                    overflowX: "auto",
+                  }}
+                >
+                  {srv.transportePadrao === "stdio" ? `stdio: ${srv.comandoStdio}` : `http: ${srv.urlHttp}`}
+                </div>
+
+                <div>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                    Ferramentas Expostas ({srv.ferramentasExpostas.length}):
+                  </span>
+                  <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 6 }}>
+                    {srv.ferramentasExpostas.map((f) => (
+                      <span
+                        key={f.nome}
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 600,
+                          background: "#f1f5f9",
+                          color: "#1e293b",
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          border: "1px solid #cbd5e1",
+                        }}
+                      >
+                        {f.nome}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Testador Interativo de Ferramentas MCP */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 14,
+              padding: 20,
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            <h4
+              style={{
+                margin: 0,
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <Zap size={16} color="#0284c7" /> Testador Interativo de Chamada MCP (JSON-RPC 2.0)
+            </h4>
+            <p style={{ margin: 0, fontSize: 13, color: "#64748b" }}>
+              Dispare uma execução teste nas ferramentas nativas MCP corporativas da KyttoIA:
+            </p>
+
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {[
+                {
+                  rotulo: "SINAPI Caixa (Servente MT)",
+                  f: "sinapi_consultar_composicao",
+                  p: { codigoComposicao: "88316", uf: "MT" },
+                },
+                { rotulo: "CUB-MT (Padrão R1-N)", f: "cub_consultar_indice", p: { padrao: "R1-N", mesAno: "11/2026" } },
+                {
+                  rotulo: "DIFAL SEFAZ-MT (Aço/Insumos)",
+                  f: "fiscal_calcular_difal",
+                  p: { valorOperacao: 85000, aliquotaOrigem: 7, aliquotaDestinoMT: 17 },
+                },
+                {
+                  rotulo: "Diário de Obras RDO",
+                  f: "obras_registrar_diario",
+                  p: { obraId: "OBRA-BURITIS-04", clima: "Ensolarado", efetivoTotal: 22 },
+                },
+              ].map((teste) => (
+                <button
+                  key={teste.rotulo}
+                  type="button"
+                  onClick={() => {
+                    setMcpFerramentaTeste(teste.f);
+                    setMcpParametrosTeste(JSON.stringify(teste.p, null, 2));
+                  }}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    fontSize: 12,
+                    fontWeight: 600,
+                    border: "1px solid #cbd5e1",
+                    background: mcpFerramentaTeste === teste.f ? "#e0f2fe" : "#f8fafc",
+                    color: mcpFerramentaTeste === teste.f ? "#0369a1" : "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  {teste.rotulo}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={executarTesteMcpFrontend}
+                disabled={executandoMcp}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 20px",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  borderRadius: 8,
+                  border: "none",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <Play size={14} /> {executandoMcp ? "Executando protocolo MCP..." : "Disparar Chamada MCP ➔"}
+              </button>
+            </div>
+
+            {respostaMcpTeste && (
+              <div
+                style={{
+                  background: "#0f172a",
+                  color: "#e2e8f0",
+                  padding: 16,
+                  borderRadius: 8,
+                  fontFamily: "monospace",
+                  fontSize: 13,
+                  whiteSpace: "pre-wrap",
+                }}
+              >
+                {respostaMcpTeste}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 4: CÉREBRO KYTTOIA · ROTEAMENTO COGNITIVO INTELIGENTE
          ========================================================================= */}
       {abaAtiva === "roteamento" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>

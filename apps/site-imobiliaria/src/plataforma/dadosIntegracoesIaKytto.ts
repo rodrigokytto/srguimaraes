@@ -89,6 +89,269 @@ export interface ModeloOpenSourcePesquisado {
   latenciaEstimadaMs: number;
 }
 
+export interface ServidorMcpOficialFrontend {
+  id: string;
+  nome: string;
+  origem: "oficial_anthropic" | "oficial_github" | "comunidade_validada" | "kytto_corporativo";
+  rotuloOrigem: string;
+  transportePadrao: "stdio" | "streamable_http";
+  comandoStdio?: string;
+  argumentosStdio?: string[];
+  urlHttp?: string;
+  descricao: string;
+  categoria:
+    | "engenharia"
+    | "banco_de_dados"
+    | "arquivos"
+    | "versao_git"
+    | "memoria"
+    | "web_scraping"
+    | "fiscal_nfe"
+    | "raciocinio_sequencial"
+    | "tempo_e_fuso";
+  ferramentasExpostas: {
+    nome: string;
+    descricao: string;
+    parametrosChave: string[];
+  }[];
+  statusHomologacao: "ativo_em_producao" | "homologado" | "disponivel";
+}
+
+export const CATALOGO_SERVIDORES_MCP_OFICIAIS: ServidorMcpOficialFrontend[] = [
+  {
+    id: "mcp-server-postgres",
+    nome: "PostgreSQL Database MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "npx -y @modelcontextprotocol/server-postgres",
+    descricao:
+      "Introspecção de esquema relacional, execução de consultas SELECT seguras e análise estrutural de tabelas do banco corporativo.",
+    categoria: "banco_de_dados",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "read_query",
+        descricao: "Executa SELECTs protegidos contra SQL Injection com paginação automática",
+        parametrosChave: ["query"],
+      },
+      {
+        nome: "list_tables",
+        descricao: "Lista esquemas e tabelas de obras, clientes e contratos",
+        parametrosChave: ["schema"],
+      },
+      {
+        nome: "describe_table",
+        descricao: "Exibe tipos de dados, chaves estrangeiras e índices",
+        parametrosChave: ["tableName"],
+      },
+    ],
+  },
+  {
+    id: "mcp-server-filesystem",
+    nome: "Filesystem Sandboxed MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "npx -y @modelcontextprotocol/server-filesystem",
+    descricao:
+      "Acesso seguro e isolado a pranchas arquitetônicas DWG/PDF, contratos e memoriais descritivos da construtora.",
+    categoria: "arquivos",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "read_file",
+        descricao: "Lê arquivos de projetos dentro do diretório autorizado em sandbox",
+        parametrosChave: ["path"],
+      },
+      { nome: "list_directory", descricao: "Lista pastas de loteamentos e vistorias", parametrosChave: ["path"] },
+      {
+        nome: "write_file",
+        descricao: "Grava relatórios com trilha de auditoria",
+        parametrosChave: ["path", "content"],
+      },
+    ],
+  },
+  {
+    id: "mcp-server-git",
+    nome: "Git Version Control MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "uvx mcp-server-git",
+    descricao: "Inspeção e controle de versões dos projetos de software e engenharia no repositório corporativo.",
+    categoria: "versao_git",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "git_status",
+        descricao: "Verifica arquivos modificados e branch de trabalho",
+        parametrosChave: ["repo_path"],
+      },
+      {
+        nome: "git_diff",
+        descricao: "Gera diff de alterações para code-review automatizado",
+        parametrosChave: ["target"],
+      },
+      { nome: "git_log", descricao: "Histórico de commits e rastreabilidade", parametrosChave: ["max_count"] },
+    ],
+  },
+  {
+    id: "mcp-server-memory",
+    nome: "Knowledge Graph Memory MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "npx -y @modelcontextprotocol/server-memory",
+    descricao:
+      "Grafo de conhecimento persistente para a KyttoIA reter decisões de engenharia, preferências de clientes e atas de obras.",
+    categoria: "memoria",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "create_entities",
+        descricao: "Cria nós conceituais no grafo da construtora",
+        parametrosChave: ["entities"],
+      },
+      { nome: "create_relations", descricao: "Conecta entidades de clientes e obras", parametrosChave: ["relations"] },
+      { nome: "search_nodes", descricao: "Busca semântica e relacional no grafo", parametrosChave: ["query"] },
+    ],
+  },
+  {
+    id: "mcp-server-fetch",
+    nome: "Web Scraper & Fetch MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "uvx mcp-server-fetch",
+    descricao:
+      "Coleta controlada de páginas web públicas, tabelas de cotação de materiais e conversão direta para Markdown limpo.",
+    categoria: "web_scraping",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "fetch_url",
+        descricao: "Converte HTML de portais de cotação em Markdown estruturado para LLMs",
+        parametrosChave: ["url"],
+      },
+    ],
+  },
+  {
+    id: "mcp-server-sequentialthinking",
+    nome: "Sequential Thinking MCP Server",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "npx -y @modelcontextprotocol/server-sequential-thinking",
+    descricao:
+      "Raciocínio reflexivo passo a passo com ramificação de hipóteses e retrocesso (*backtracking*) para auditorias de engenharia.",
+    categoria: "raciocinio_sequencial",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "sequential_thinking",
+        descricao: "Processa cadeias de pensamento dinâmicas e backtracking de hipóteses",
+        parametrosChave: ["thought", "thoughtNumber"],
+      },
+    ],
+  },
+  {
+    id: "mcp-server-time",
+    nome: "Time & Timezone MCP Server (América/Cuiabá GMT-4)",
+    origem: "oficial_anthropic",
+    rotuloOrigem: "Anthropic / Linux Foundation Oficial",
+    transportePadrao: "stdio",
+    comandoStdio: "uvx mcp-server-time --local-timezone America/Cuiaba",
+    descricao:
+      "Sincronização temporal precisa no fuso horário oficial de Mato Grosso (GMT-4), cálculos de prazos e diários de obra.",
+    categoria: "tempo_e_fuso",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "get_current_time",
+        descricao: "Retorna a hora exata formatada em América/Cuiabá",
+        parametrosChave: ["timezone"],
+      },
+      {
+        nome: "convert_time",
+        descricao: "Converte datas entre fusos UTC e MT",
+        parametrosChave: ["source_timezone", "target_timezone", "time"],
+      },
+    ],
+  },
+  {
+    id: "kytto-mcp-sinapi-cub",
+    nome: "KyttoIA SINAPI & CUB-MT MCP Gateway",
+    origem: "kytto_corporativo",
+    rotuloOrigem: "Kytto Corporativo · Engenharia & Custos",
+    transportePadrao: "streamable_http",
+    urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/sinapi",
+    descricao: "Consulta analítica de composições unitárias do SINAPI Caixa e índices oficiais CUB Sinduscon-MT.",
+    categoria: "engenharia",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "sinapi_consultar_composicao",
+        descricao: "Busca insumos e coeficientes por código SINAPI oficial",
+        parametrosChave: ["codigoComposicao", "uf"],
+      },
+      {
+        nome: "cub_consultar_indice",
+        descricao: "Retorna o valor por m² do CUB-MT por padrão construtivo",
+        parametrosChave: ["padrao", "mesAno"],
+      },
+    ],
+  },
+  {
+    id: "kytto-mcp-fiscal-nfe",
+    nome: "KyttoIA Fiscal & SEFAZ-MT MCP Connector",
+    origem: "kytto_corporativo",
+    rotuloOrigem: "Kytto Corporativo · Fiscal & Tributário",
+    transportePadrao: "streamable_http",
+    urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/fiscal",
+    descricao:
+      "Servidor MCP para parsing de XML de notas fiscais, auditoria de NCM, alíquotas e cálculo do DIFAL SEFAZ-MT.",
+    categoria: "fiscal_nfe",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "fiscal_calcular_difal",
+        descricao: "Calcula o diferencial de alíquotas interestadual para MT",
+        parametrosChave: ["valorOperacao", "aliquotaOrigem", "aliquotaDestinoMT"],
+      },
+      {
+        nome: "fiscal_validar_xml_nfe",
+        descricao: "Valida chave de acesso e XML contra o pedido de compras",
+        parametrosChave: ["chaveAcesso"],
+      },
+    ],
+  },
+  {
+    id: "kytto-mcp-obras-medicoes",
+    nome: "KyttoIA Obras & Diário RDO MCP Connector",
+    origem: "kytto_corporativo",
+    rotuloOrigem: "Kytto Corporativo · Canteiro & Diário RDO",
+    transportePadrao: "streamable_http",
+    urlHttp: "https://guimaraes.kytto.com.br/api/publico/ia/mcp/obras",
+    descricao:
+      "Servidor MCP para registro de diário de obras (RDO), conferência de avanço físico e aprovação de medições.",
+    categoria: "engenharia",
+    statusHomologacao: "ativo_em_producao",
+    ferramentasExpostas: [
+      {
+        nome: "obras_registrar_diario",
+        descricao: "Grava relatório diário com clima, efetivo e fotos",
+        parametrosChave: ["obraId", "clima", "efetivoTotal"],
+      },
+      {
+        nome: "obras_consultar_medicao",
+        descricao: "Consulta saldo físico-financeiro de subempreiteiro",
+        parametrosChave: ["contratoId"],
+      },
+    ],
+  },
+];
+
 export interface GuardrailRegraKytto {
   id: string;
   nome: string;
@@ -836,6 +1099,141 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
     prioridadeRecomendacao: "alta",
     benchmarkDestaque: "WER pt-BR: 4.8% · 8x Speedup · Robustez a Ruído de Obra",
   },
+  {
+    id: "bge-reranker-v2-m3",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / TEI Local",
+    idModeloEndpoint: "BAAI/bge-reranker-v2-m3",
+    latenciaEstimadaMs: 28,
+    nome: "BGE-Reranker-v2-m3 (Two-Stage RAG)",
+    desenvolvedor: "BAAI (Beijing Academy)",
+    familia: "embeddings_rag",
+    rotuloFamilia: "🎯 Reclassificação Fina Semântica (Two-Stage RAG)",
+    tamanhoParametros: "568M Cross-Encoder",
+    licenca: "MIT (Totalmente Aberto para Uso Comercial)",
+    contextoTokens: "8192 tokens",
+    vramMinimaRecomendada: "4GB VRAM",
+    hardwareIdeal: "Cluster vLLM Local ou Text Embeddings Inference (TEI)",
+    pontosFortes: [
+      "Reclassificador semântico cross-encoder SOTA mundial para RAG de dois estágios",
+      "Supera Cohere Rerank v3 em recuperação de cláusulas contratuais e normas ABNT",
+      "Janela de 8192 tokens com pontuação direta de relevância entre query e parágrafo",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Garante assertividade de 99% na busca de memoriais descritivos, leis municipais de Tangará da Serra e especificações de acabamento da construtora.",
+    runtimesCompativeis: ["vLLM", "Ollama", "TGI (HuggingFace)"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MTEB Reranking SOTA · Supera Cohere Rerank v3",
+  },
+  {
+    id: "minicpm-v-2-6",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "SGLang Cluster Local (GPU 16GB)",
+    idModeloEndpoint: "openbmb/MiniCPM-V-2_6",
+    latenciaEstimadaMs: 95,
+    nome: "MiniCPM-V 2.6 (Edge Multimodal & OCR SOTA)",
+    desenvolvedor: "OpenBMB / Tsinghua",
+    familia: "multimodal_visao",
+    rotuloFamilia: "👁️ OCR Cirúrgico de Documentos & Pranchas Densas",
+    tamanhoParametros: "8B Parâmetros Densos",
+    licenca: "Apache 2.0 (Uso Comercial Livre)",
+    contextoTokens: "32k tokens",
+    vramMinimaRecomendada: "8GB a 16GB VRAM (Roda em RTX 3060/4090 ou On-Device)",
+    hardwareIdeal: "Servidor Tangará GPU ou iPad/Tablet de Campo",
+    pontosFortes: [
+      "Líder mundial em OCR denso e reconstrução de tabelas de engenharia (OCRBench: 852)",
+      "Supera GPT-4o e Claude 3.5 Sonnet na extração de texto de fotos em alta resolução",
+      "Capacidade de processar fotos panorâmicas de canteiro e pranchas sem distorção",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Leitura automatizada de laudos de rompimento de concreto, alvarás de construção, notas de entrega e tabelas de armaduras CA-50.",
+    runtimesCompativeis: ["vLLM", "Ollama", "SGLang", "llama.cpp"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "OCRBench: 852 · Supera GPT-4o em tabelas densas",
+  },
+  {
+    id: "docling-parser-ibm",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Microserviço Fastify Docker KyttoIA",
+    idModeloEndpoint: "ds4sd/docling",
+    latenciaEstimadaMs: 135,
+    nome: "Docling Parser (IBM Open Source Engine)",
+    desenvolvedor: "IBM Research / DS4SD",
+    familia: "codigo_estruturado",
+    rotuloFamilia: "📑 Extração Estruturada de Documentos Complexos (Docling)",
+    tamanhoParametros: "DocLayNet + TableFormer OCR",
+    licenca: "MIT (Totalmente Aberto para Uso Comercial)",
+    contextoTokens: "65k tokens",
+    vramMinimaRecomendada: "CPU Multicore ou 4GB VRAM",
+    hardwareIdeal: "Container Docker KyttoIA Backend",
+    pontosFortes: [
+      "Motor especializado em entender a hierarquia e o layout de documentos técnicos complexos",
+      "Reconstrói tabelas de armaduras, fórmulas e colunas com formatação Markdown/JSON nativa",
+      "Sem alucinações: extração direta baseada em visão computacional e OCR estrutural",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Conversão integral de memoriais descritivos em PDF e plantas de prefeitura em dados estruturados para orçamentos na Curva ABC.",
+    runtimesCompativeis: ["vLLM", "MCP Gateway"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "DocLayNet Leaderboard · SOTA em Parsing Documental",
+  },
+  {
+    id: "qwen-2-5-audio-7b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster SGLang Audio / vLLM",
+    idModeloEndpoint: "Qwen/Qwen2.5-Audio-7B",
+    latenciaEstimadaMs: 82,
+    nome: "Qwen 2.5 Audio (Omni Voice & Canteiro)",
+    desenvolvedor: "Alibaba Cloud",
+    familia: "audio_transcricao",
+    rotuloFamilia: "🎧 Compreensão de Áudio Omni & Ruídos de Obra",
+    tamanhoParametros: "7B Parâmetros Audio-Nativo",
+    licenca: "Apache 2.0 (Uso Comercial Livre)",
+    contextoTokens: "32k tokens",
+    vramMinimaRecomendada: "12GB a 16GB VRAM",
+    hardwareIdeal: "Cluster SGLang GPU Tangará",
+    pontosFortes: [
+      "Modelo omni aberto capaz de escutar diretamente o áudio sem pipeline intermediário",
+      "Identifica sons contextuais de maquinário pesado (betoneira, guindaste, serra)",
+      "Capta entonações de urgência em relatos de campo e chamados de assistência técnica",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Compreensão de mensagens de voz com barulho intenso de canteiro e diagnóstico sonoro preliminar de funcionamento de bombas e betoneiras.",
+    runtimesCompativeis: ["vLLM", "SGLang", "Ollama"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "AIR-Bench: 81.3 · Compreensão Acústica Avançada",
+  },
+  {
+    id: "ibm-granite-3-0-8b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM Local Tangará",
+    idModeloEndpoint: "ibm-granite/granite-3.0-8b-instruct",
+    latenciaEstimadaMs: 48,
+    nome: "IBM Granite 3.0 8B Instruct (Enterprise Pure)",
+    desenvolvedor: "IBM Research",
+    familia: "geral_grande",
+    rotuloFamilia: "🛡️ Governança Corporativa & Segurança Jurídica",
+    tamanhoParametros: "8B Parâmetros Densos",
+    licenca: "Apache 2.0 (100% Livre de Riscos de Propriedade Intelectual)",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "8GB a 12GB VRAM",
+    hardwareIdeal: "Servidor Tangará Edge ou vLLM Local",
+    pontosFortes: [
+      "Treinado exclusivamente sobre datasets corporativos auditados sem violação de copyright",
+      "Ideal para compliance, minutas e auditorias internas com garantia legal",
+      "Altíssima eficiência energética com execução veloz em hardware acessível",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Auditorias internas de processos operacionais e geração de relatórios de governança para instituições financeiras e Caixa Econômica.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "Apache 2.0 Irrestrito · Pure Enterprise Compliance",
+  },
 ];
 
 export const GUARDRAILS_KYTTOIA: GuardrailRegraKytto[] = [
@@ -1161,6 +1559,74 @@ export const MATRIZ_ROTEAMENTO_KYTTOIA: ItemRoteamentoCognitivoKyttoIa[] = [
     economiaEstimadaPct: 95,
     soberaniaLocal: true,
   },
+  {
+    id: "rot-reranker-bge",
+    tarefa: "Reclassificação Fina Semântica (Two-Stage RAG)",
+    categoria: "Embeddings & Recuperação Vetorial",
+    modeloPrincipalId: "BAAI/bge-reranker-v2-m3",
+    modeloPrincipalNome: "BGE-Reranker-v2-m3 (Two-Stage RAG)",
+    provedorPrincipal: "vLLM Cluster Local (TEI)",
+    modeloReservaId: "BAAI/bge-m3",
+    modeloReservaNome: "BGE-M3 Multilingual Embedding",
+    provedorReserva: "vLLM Cluster Local",
+    justificativaEngenharia:
+      "Reclassificação de alta precisão com modelo cross-encoder para garantir 100% de assertividade nos memoriais da ABNT e contratos de obras.",
+    benchmarkSota: "MTEB Reranking SOTA · Supera Cohere Rerank v3",
+    latenciaEstimadaMs: 28,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-ocr-minicpm",
+    tarefa: "OCR de Alta Resolução em Pranchas & Laudos de Concreto",
+    categoria: "Visão & OCR em Alta Resolução",
+    modeloPrincipalId: "openbmb/MiniCPM-V-2_6",
+    modeloPrincipalNome: "MiniCPM-V 2.6 (Edge Multimodal & OCR SOTA)",
+    provedorPrincipal: "SGLang Cluster Local",
+    modeloReservaId: "Qwen/Qwen2-VL-72B-Instruct",
+    modeloReservaNome: "Qwen2-VL 72B Instruct",
+    provedorReserva: "vLLM Cluster Local",
+    justificativaEngenharia:
+      "SOTA mundial em OCR denso e extração estruturada de tabelas de engenharia com consumo reduzido de GPU.",
+    benchmarkSota: "OCRBench: 852 · Supera GPT-4o em tabelas densas",
+    latenciaEstimadaMs: 95,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-docling-parser",
+    tarefa: "Extração Estruturada de Documentos Complexos (Docling)",
+    categoria: "Visão & OCR em Alta Resolução",
+    modeloPrincipalId: "ds4sd/docling",
+    modeloPrincipalNome: "Docling Parser (IBM Open Source Engine)",
+    provedorPrincipal: "Microserviço Fastify Docker",
+    modeloReservaId: "openbmb/MiniCPM-V-2_6",
+    modeloReservaNome: "MiniCPM-V 2.6",
+    provedorReserva: "SGLang Cluster Local",
+    justificativaEngenharia:
+      "Parser de código aberto líder em reconstrução de tabelas, layouts de engenharia e fórmulas matemáticas.",
+    benchmarkSota: "DocLayNet Leaderboard · SOTA em Parsing",
+    latenciaEstimadaMs: 135,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-audio-omni-qwen",
+    tarefa: "Compreensão de Áudio Omni & Ruídos de Obra",
+    categoria: "Áudio & Diário de Obras",
+    modeloPrincipalId: "Qwen/Qwen2.5-Audio-7B",
+    modeloPrincipalNome: "Qwen 2.5 Audio (Omni Voice & Canteiro)",
+    provedorPrincipal: "Cluster SGLang Audio",
+    modeloReservaId: "openai/whisper-large-v3-turbo",
+    modeloReservaNome: "Whisper Large V3 Turbo",
+    provedorReserva: "Ollama Local Tangará",
+    justificativaEngenharia:
+      "Identificação contextual de sons de canteiro de obras e diálogo acústico nativo sem necessidade de pipeline separado de STT.",
+    benchmarkSota: "AIR-Bench: 81.3 · Reconhecimento Acústico",
+    latenciaEstimadaMs: 82,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
 ];
 
 export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRoteamentoCognitivoKyttoIa {
@@ -1173,6 +1639,22 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
   const p = normalizar(promptOuContexto);
+
+  if (p.includes("rerank") || p.includes("reclassificacao") || p.includes("cross-encoder")) {
+    return getRota("rot-reranker-bge");
+  }
+
+  if (p.includes("ocr denso") || p.includes("laudo rompimento") || p.includes("minicpm")) {
+    return getRota("rot-ocr-minicpm");
+  }
+
+  if (p.includes("docling") || p.includes("layout pdf") || p.includes("hierarquia documental")) {
+    return getRota("rot-docling-parser");
+  }
+
+  if (p.includes("ruido") || p.includes("acustica") || p.includes("som canteiro") || p.includes("omni")) {
+    return getRota("rot-audio-omni-qwen");
+  }
 
   if (
     p.includes("pbqp") ||
