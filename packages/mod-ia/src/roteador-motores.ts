@@ -15,7 +15,16 @@ import { generateText } from "ai";
 import { mascarar, temDadoPessoal } from "./mascara.ts";
 import { type ConfigProvedor, criarModelo, type TipoProvedor } from "./provedores.ts";
 
-export type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "openrouter" | "huggingface" | "proprio";
+export type IdMotor =
+  | "gemini"
+  | "claude"
+  | "gpt"
+  | "groq"
+  | "together"
+  | "openrouter"
+  | "huggingface"
+  | "cloudflare"
+  | "proprio";
 
 export interface DefinicaoMotor {
   id: IdMotor;
@@ -108,6 +117,19 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     modeloPadrao: "meta-llama/Llama-3.3-70B-Instruct",
     politica: "externo",
     ondeObter: "https://huggingface.co/settings/tokens (token com permissão de leitura e inferência)",
+  },
+  {
+    id: "cloudflare",
+    nome: "Cloudflare Workers AI (modelos abertos, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://api.cloudflare.com/client/v4/accounts/985687620046f84b1ccb474e88734145/ai/v1",
+    enderecoEditavel: true,
+    envChave: "CF_AI_TOKEN",
+    envModelo: "IA_MODELO_CLOUDFLARE",
+    modeloPadrao: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    politica: "externo",
+    ondeObter:
+      "https://dash.cloudflare.com/profile/api-tokens (token com a permissão Workers AI: Read). O endereço leva o ID da conta.",
   },
   {
     id: "proprio",
