@@ -40,7 +40,7 @@ export const MODULOS_ESTRATEGICOS_GUIMARAES = [
     curto: "Hub de IA & Copiloto Engenharia",
     area: "Inteligência Artificial",
     descricao:
-      "Copiloto ao vivo com Gemini 2.5 Flash, DeepSeek-R1 com raciocínio matemático e auditoria tributária SEFAZ-MT.",
+      "Copiloto ao vivo KyttoIA com raciocínio matemático, cálculo estrutural e auditoria tributária SEFAZ-MT.",
     cor: "#E0531A",
     bg: "#fff7ed",
     borda: "#fed7aa",

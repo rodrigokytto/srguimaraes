@@ -402,7 +402,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
           livro: raw.livro || "Livro 2 - Registro Geral",
           cartorioComarca: raw.cartorioComarca || "1º Serviço Notarial e Registral de Tangará da Serra - MT",
           municipioUf: raw.municipioUf || "Tangará da Serra - MT",
-          motorUtilizado: raw.motorUtilizado || "Google Gemini 2.5 Flash",
+          motorUtilizado: raw.motorUtilizado || "KyttoIA Notarial & Match",
           hashSha256: raw.hashDocumentoSha256,
           proprietarioAtual: raw.proprietarioAtual || {
             nome: "Titular Identificado na Matrícula",
@@ -1235,7 +1235,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                   <div className="flex items-center justify-between text-[11px] text-slate-500 bg-slate-50 dark:bg-slate-800/40 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-800">
                     <span className="flex items-center gap-1.5 font-medium text-indigo-600 dark:text-indigo-400">
                       <Sparkles className="w-3.5 h-3.5" /> Motor:{" "}
-                      {resultadoMatricula.motorUtilizado || "Google Gemini 2.5 Flash"}
+                      {resultadoMatricula.motorUtilizado || "KyttoIA Notarial & Match"}
                     </span>
                     {resultadoMatricula.hashSha256 && (
                       <span
@@ -1841,7 +1841,7 @@ R-03/45.892: ALIENAÇÃO FIDUCIÁRIA em favor da CAIXA ECONÔMICA FEDERAL para g
                 },
                 {
                   codigo: "GEMINI_25_FLASH",
-                  nome: "Google Gemini 2.5 Flash Oficial (IA Notarial & Match)",
+                  nome: "KyttoIA Engine Notarial & Match Oficial",
                   status: "OPERACIONAL",
                   latenciaMs: 22,
                   categoria: "IA_MENSAGERIA",

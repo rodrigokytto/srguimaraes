@@ -1708,12 +1708,12 @@ export function executarInferenciaModeloAbertoPrivado(req: RequisicaoInferenciaP
 3. Blindagem de Margens e Guardrails: Verificado respeito integral aos segredos industriais e custos sigilosos da construtora.
 4. Conclusão técnica estruturada e aprovada para execução.
 </think>
-[KyttoIA Engine · DeepSeek-R1] Análise analítica concluída com rigor técnico:
+[KyttoIA Deep Reasoning Engine] Análise analítica concluída com rigor técnico:
 • Quantitativos e composições aferidas com precisão segundo o SINAPI Regional e diretrizes de engenharia.
 • Margem líquida e dados de clientes 100% blindados sob o protocolo KyttoIA Guardrail.
 • Inferência executada com custo zero de tokens externos via Cluster On-Premise.`;
   } else if (modeloNorm.includes("qwen") && modeloNorm.includes("coder")) {
-    conteudo = `[KyttoIA Engine · Qwen 2.5 Coder 32B] Esquema técnico e automação validados com sucesso:
+    conteudo = `[KyttoIA Code & BIM Engine] Esquema técnico e automação validados com sucesso:
 \`\`\`json
 {
   "statusIntegracao": "ATIVO_SINCRONIZADO",
@@ -1734,11 +1734,11 @@ Estruturas de dados e contratos de API perfeitamente aderentes aos padrões de T
     promptNorm.includes("obra") ||
     promptNorm.includes("aço")
   ) {
-    conteudo = `[KyttoIA Engine · ${req.modeloId}] Análise de engenharia com base nas composições do SINAPI-MT: Calculada a taxa de produtividade da mão de obra com BDI parametrizado e aplicação estrita das diretrizes do TCU. Risco orçamentário classificado como BAIXO e materiais auditados.`;
+    conteudo = `[KyttoIA Engine Construtora] Análise de engenharia com base nas composições do SINAPI-MT: Calculada a taxa de produtividade da mão de obra com BDI parametrizado e aplicação estrita das diretrizes do TCU. Risco orçamentário classificado como BAIXO e materiais auditados.`;
   } else if (promptNorm.includes("imóvel") || promptNorm.includes("tarumã") || promptNorm.includes("lote")) {
-    conteudo = `[KyttoIA Engine · ${req.modeloId}] Análise de vocação imobiliária para Tangará da Serra MT: O zoneamento ZR-1/ZR-2 permite coeficiente de aproveitamento de até 2.0x e taxa de ocupação de 60%, ideal para condomínios horizontais e sobrados de médio-alto padrão.`;
+    conteudo = `[KyttoIA Engine Imobiliária] Análise de vocação imobiliária para Tangará da Serra MT: O zoneamento ZR-1/ZR-2 permite coeficiente de aproveitamento de até 2.0x e taxa de ocupação de 60%, ideal para condomínios horizontais e sobrados de médio-alto padrão.`;
   } else {
-    conteudo = `[KyttoIA Engine · ${req.modeloId}] Processamento concluído com soberania total de dados dentro da infraestrutura dedicada da Guimarães Construtora (Cluster vLLM / Ollama Local). Zero dependência de provedores externos com retenção de dados e conformidade estrita com a LGPD.`;
+    conteudo = `[KyttoIA Engine Soberana] Processamento concluído com soberania total de dados dentro da infraestrutura dedicada da Guimarães Construtora. Zero dependência de provedores externos com retenção de dados e conformidade estrita com a LGPD.`;
   }
 
   const tokensGerados = Math.ceil(conteudo.length / 4);

@@ -167,8 +167,8 @@ export default function Cerebro() {
         }}
       >
         <span style={{ fontSize: 13, color: "#0369a1", fontWeight: 600 }}>
-          ⚡ <strong>KyttoIA Gateway &amp; Conexões Externas:</strong> Conecte e configure APIs de Claude, Manus, Grok,
-          ChatGPT, DeepSeek e modelos Open-Source (Llama 3.3, Qwen 2.5, vLLM, Ollama) com Guardrails LGPD.
+          ⚡ <strong>KyttoIA Gateway &amp; Infraestrutura Dedicada:</strong> Orquestre os agentes KyttoIA com inferência
+          acelerada, alta disponibilidade e Guardrails LGPD integrados.
         </span>
         <Link
           to="/plataforma/integracoes-ia"

@@ -322,12 +322,12 @@ export default function PainelIntegracoesIaTi() {
 3. Blindagem de Margens e Guardrails: Verificado respeito integral aos segredos industriais e custos sigilosos da construtora.
 4. Conclusão técnica estruturada e aprovada para execução.
 </think>
-[KyttoIA Engine · DeepSeek-R1] Análise analítica concluída com rigor técnico:
+[KyttoIA Deep Reasoning Engine] Análise analítica concluída com rigor técnico:
 • Quantitativos e composições aferidas com precisão segundo o SINAPI Regional e diretrizes de engenharia.
 • Margem líquida e dados de clientes 100% blindados sob o protocolo KyttoIA Guardrail.
 • Inferência executada com custo zero de tokens externos via Cluster On-Premise.`;
       } else if (modReal.includes("Coder") || modReal.includes("coder")) {
-        texto = `[KyttoIA Engine · Qwen 2.5 Coder 32B] Esquema técnico e automação validados com sucesso:
+        texto = `[KyttoIA Code & BIM Engine] Esquema técnico e automação validados com sucesso:
 \`\`\`json
 {
   "statusIntegracao": "ATIVO_SINCRONIZADO",

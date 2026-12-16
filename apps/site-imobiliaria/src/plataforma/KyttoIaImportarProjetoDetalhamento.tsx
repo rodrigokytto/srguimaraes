@@ -370,7 +370,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Estado do Console de Orquestração Multi-Modelos IA
   const [modelosIa, setModelosIa] = useState<ModeloIaEngenharia[]>(() => criarModelosIaIniciais());
   const [logsOrquestracao, setLogsOrquestracao] = useState<string[]>([
-    "[Cluster KyttoIA] Cluster pronto. 7 modelos de IA homologados (Open Source + Proprietários).",
+    "[Cluster KyttoIA] Cluster KyttoIA pronto. 7 agentes especializados de engenharia homologados.",
     "[Cluster KyttoIA] Aguardando acionamento da análise executiva do projeto...",
   ]);
   const [progressoOrquestracao, setProgressoOrquestracao] = useState(0);
@@ -675,7 +675,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
-  // Pipeline de Execução com Cluster de 7 Modelos de IA (Open Source + Multimodais)
+  // Pipeline de Execução com Cluster de 7 Agentes KyttoIA Especializados
   async function executarOrquestracaoMultiModelos(e?: FormEvent) {
     if (e) e.preventDefault();
     setConsoleIaAberto(true);
@@ -688,7 +688,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
     const timestamp = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
     const logs: string[] = [
-      `[${timestamp()}] [Cluster KyttoIA] 🚀 Disparando cluster com 7 modelos de Inteligência Artificial em paralelo...`,
+      `[${timestamp()}] [Cluster KyttoIA] 🚀 Disparando cluster com 7 agentes KyttoIA de engenharia em paralelo...`,
       `[${timestamp()}] [Cluster KyttoIA] 📂 Projeto base detectado: "${nomeObra || "Residencial Suíte Master & Espaço Gourmet"}" (${areaM2 || 88.68} m²).`,
       `[${timestamp()}] [Cluster KyttoIA] 🏷️ Marcas solicitadas: Aço ${marcaAco}, Cimento ${marcaCimento}, Tubos ${marcaTubos}, Louças ${marcaLoucas}, Pisos ${marcaPisos}, Tintas ${marcaTintas}.`,
     ];
@@ -700,13 +700,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     };
 
     // Etapa 1: Visão Computacional e Geometria
-    modelosAtuais[4]!.status = "EXECUTANDO"; // GPT-4o
+    modelosAtuais[4]!.status = "EXECUTANDO"; // KyttoIA Visão & OCR
     modelosAtuais[4]!.progressoPct = 40;
-    modelosAtuais[1]!.status = "EXECUTANDO"; // Llama 3.3
+    modelosAtuais[1]!.status = "EXECUTANDO"; // KyttoIA Geometria
     modelosAtuais[1]!.progressoPct = 35;
     setModelosIa([...modelosAtuais]);
-    addLog("[OpenAI GPT-4o / o3-mini] 👁️ Analisando pranchas de arquitetura, cotas, eixos e cortes executivos...");
-    addLog("[Meta Llama 3.3 70B] 📐 Mapeando ambientes, espessura de alvenarias e vãos de esquadrias (NBR 15575)...");
+    addLog(
+      "[KyttoIA Visão Computacional & Pranchas] 👁️ Analisando pranchas de arquitetura, cotas, eixos e cortes executivos...",
+    );
+    addLog(
+      "[KyttoIA Geometria & Planta Executiva] 📐 Mapeando ambientes, espessura de alvenarias e vãos de esquadrias (NBR 15575)...",
+    );
     setProgressoOrquestracao(25);
 
     // Dispara a mutação real do backend
@@ -717,14 +721,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     // Etapa 2: Raciocínio Estrutural e BIM Long Context
     modelosAtuais[4]!.status = "CONCLUIDO";
     modelosAtuais[4]!.progressoPct = 100;
-    modelosAtuais[0]!.status = "EXECUTANDO"; // DeepSeek R1
+    modelosAtuais[0]!.status = "EXECUTANDO"; // KyttoIA Estrutural
     modelosAtuais[0]!.progressoPct = 50;
-    modelosAtuais[5]!.status = "EXECUTANDO"; // Gemini 2.5
+    modelosAtuais[5]!.status = "EXECUTANDO"; // KyttoIA BIM
     modelosAtuais[5]!.progressoPct = 45;
     setModelosIa([...modelosAtuais]);
-    addLog("[DeepSeek R1] 🧠 Calculando esforços axiais, armaduras CA-50/60 e tensões de fundação (NBR 6118/6122)...");
     addLog(
-      "[Google Gemini 2.5 Flash] ⚡ Processando contexto longo BIM e rastreando colisões de tubulação vs vigas...",
+      "[KyttoIA Estrutural & Fundações] 🧠 Calculando esforços axiais, armaduras CA-50/60 e tensões de fundação (NBR 6118/6122)...",
+    );
+    addLog(
+      "[KyttoIA Compatibilização BIM & MEP] ⚡ Processando contexto espacial BIM e rastreando colisões de tubulação vs vigas...",
     );
     setProgressoOrquestracao(55);
 
@@ -735,14 +741,16 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     modelosAtuais[1]!.progressoPct = 100;
     modelosAtuais[0]!.status = "CONCLUIDO";
     modelosAtuais[0]!.progressoPct = 100;
-    modelosAtuais[2]!.status = "EXECUTANDO"; // Qwen 2.5
+    modelosAtuais[2]!.status = "EXECUTANDO"; // KyttoIA Custos
     modelosAtuais[2]!.progressoPct = 70;
-    modelosAtuais[3]!.status = "EXECUTANDO"; // Mistral Large 2
+    modelosAtuais[3]!.status = "EXECUTANDO"; // KyttoIA Memoriais
     modelosAtuais[3]!.progressoPct = 65;
     setModelosIa([...modelosAtuais]);
-    addLog("[Qwen 2.5 72B] 💰 Explodindo composições de insumos e pareando com tabela oficial SINAPI-MT 2026...");
     addLog(
-      "[Mistral Large 2] 📝 Redigindo especificações dos 22 Cadernos Técnicos, caixilharia e acessibilidade (NBR 9050)...",
+      "[KyttoIA Custos & SINAPI-MT] 💰 Explodindo composições de insumos e pareando com tabela oficial SINAPI-MT 2026...",
+    );
+    addLog(
+      "[KyttoIA Memoriais & Especificações] 📝 Redigindo especificações dos 22 Cadernos Técnicos, caixilharia e acessibilidade (NBR 9050)...",
     );
     setProgressoOrquestracao(78);
 
@@ -753,18 +761,18 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       // Erro gerenciado em processarProjetoIa
     }
 
-    // Etapa 4: Claude 3.7 consolidando os 22 cadernos e dossiê
+    // Etapa 4: KyttoIA Síntese consolidando os 22 cadernos e dossiê
     modelosAtuais[5]!.status = "CONCLUIDO";
     modelosAtuais[5]!.progressoPct = 100;
     modelosAtuais[2]!.status = "CONCLUIDO";
     modelosAtuais[2]!.progressoPct = 100;
     modelosAtuais[3]!.status = "CONCLUIDO";
     modelosAtuais[3]!.progressoPct = 100;
-    modelosAtuais[6]!.status = "EXECUTANDO"; // Claude 3.7
+    modelosAtuais[6]!.status = "EXECUTANDO"; // KyttoIA Síntese
     modelosAtuais[6]!.progressoPct = 90;
     setModelosIa([...modelosAtuais]);
     addLog(
-      "[Anthropic Claude 3.7 Sonnet] 📑 Consolidando 22 Cadernos Técnicos Oficiais com sumário, normas ABNT e formatação executiva Word/PDF...",
+      "[KyttoIA Síntese Executiva & 22 Cadernos] 📑 Consolidando 22 Cadernos Técnicos Oficiais com sumário, normas ABNT e formatação executiva Word/PDF...",
     );
     setProgressoOrquestracao(92);
 
@@ -1908,7 +1916,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     flexWrap: "wrap",
                   }}
                 >
-                  Executar Orquestração Multi-Modelos IA
+                  Executar Pipeline KyttoIA Completo
                   <span
                     style={{
                       fontSize: "0.72rem",
@@ -1919,13 +1927,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       fontWeight: 700,
                     }}
                   >
-                    7 Modelos em Tempo Real
+                    7 Agentes KyttoIA em Tempo Real
                   </span>
                 </div>
                 <div style={{ fontSize: "0.82rem", color: "#cbd5e1", marginTop: 2 }}>
-                  Ativar cluster de modelos Open Source (DeepSeek R1, Llama 3.3, Qwen 2.5, Mistral) e Multimodais
-                  (GPT-4o, Gemini 2.5, Claude 3.7) para gerar todos os 22 Cadernos Técnicos e Lista Técnica BOM com
-                  Curva ABC.
+                  Ativar cluster de agentes KyttoIA (Estrutural, Geometria, Custos SINAPI, Memoriais, Visão
+                  Computacional, BIM e Síntese Executiva) para gerar todos os 22 Cadernos Técnicos e Lista Técnica BOM
+                  com Curva ABC.
                 </div>
               </div>
             </div>
@@ -1938,12 +1946,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               {executandoMultiModelos ? (
                 <>
                   <RefreshCw size={18} className="animate-spin" />
-                  Processando com 7 Modelos IA ({progressoOrquestracao}%)…
+                  KyttoIA Processando Engenharia ({progressoOrquestracao}%)…
                 </>
               ) : (
                 <>
                   <Zap size={18} />
-                  Executar Todos os Modelos Agora
+                  Executar Pipeline KyttoIA Completo
                 </>
               )}
             </button>
@@ -2406,12 +2414,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             {carregando || executandoMultiModelos ? (
               <>
                 <RefreshCw size={18} className="animate-spin" />
-                Processando com 7 Modelos IA ({progressoOrquestracao}%)…
+                KyttoIA Processando Engenharia ({progressoOrquestracao}%)…
               </>
             ) : (
               <>
                 <Zap size={18} />
-                Executar Orquestração Multi-Modelos IA
+                Executar Pipeline KyttoIA Completo
               </>
             )}
           </button>

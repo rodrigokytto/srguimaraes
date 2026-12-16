@@ -371,7 +371,7 @@ export function Inicio() {
                   Copiloto de IA & Consultoria
                 </h3>
                 <p style={{ margin: 0, fontSize: "13px", color: "#94a3b8", lineHeight: 1.5 }}>
-                  Modelos Gemini 2.5 Flash e DeepSeek-R1 para tirar dúvidas de normas ABNT e cálculos de traço.
+                  KyttoIA Copiloto para tirar dúvidas de normas ABNT, engenharia e cálculos de traço.
                 </p>
               </div>
               <strong

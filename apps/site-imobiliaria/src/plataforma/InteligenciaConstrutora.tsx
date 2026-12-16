@@ -932,7 +932,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
       });
       setParecerIa({
         texto: resp.texto,
-        modeloUtilizado: resp.modeloUtilizado || "Google Gemini 2.5 Flash",
+        modeloUtilizado: resp.modeloUtilizado || "KyttoIA Engine Construtora",
         tempoRespostaMs: resp.tempoRespostaMs || 1840,
         geradoEm: resp.geradoEm || new Date().toISOString(),
       });
@@ -956,7 +956,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
 1. **Disparar Lote de Aço CA-50 no Comprador Inteligente IA:** Fechar pacote antecipado para as próximas 3 obras com a Distribuidora Regional Tangará / ArcelorMittal (economia estimada de R$ 8.200).
 2. **Agendamento Preventivo de Agregados (48h):** Programar carga fechada de 14m³ na Pedreira Parecis para evitar paradas na concretagem das fundações.
 3. **Escrituração Fiscal 100% Homologada:** Garantir que todas as NF-es emitidas utilizem o CFOP 1.102/2.102 e passem pelo validador Módulo 11 da SEFAZ-MT sem risco de glosa.`,
-        modeloUtilizado: "Google Gemini 2.5 Flash (Nuvem Kytto Multi-LLM Orchestrator)",
+        modeloUtilizado: "KyttoIA Engine Construtora (Pipeline Inteligente Kytto)",
         tempoRespostaMs: 1240,
         geradoEm: new Date().toISOString(),
       });
@@ -1226,7 +1226,7 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               fontWeight: "600",
             }}
           >
-            <Bot size={14} color="#a7f3d0" /> Gemini & GPT-6 Ativos
+            <Bot size={14} color="#a7f3d0" /> KyttoIA Ativo
           </span>
         </div>
       </div>
@@ -2072,8 +2072,8 @@ export function PainelExecutivoSinapiIa({ dados: d }: PropsPainelExecutivo) {
               </h2>
             </div>
             <p style={{ margin: 0, fontSize: "13px", color: "#6b21a8" }}>
-              Análise executiva em tempo real com Google Gemini 2.5 Flash / GPT-6 sobre custos SINAPI, compras e obras
-              em Tangará da Serra.
+              Análise executiva em tempo real com KyttoIA Copiloto sobre custos SINAPI, compras e obras em Tangará da
+              Serra.
             </p>
           </div>
 
