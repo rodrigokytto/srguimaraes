@@ -8,6 +8,9 @@
  */
 
 import {
+  Award,
+  BookOpen,
+  Brain,
   Building,
   Calendar,
   CheckCircle2,
@@ -16,6 +19,7 @@ import {
   Eye,
   FileText,
   Filter,
+  GraduationCap,
   Layers,
   Paintbrush,
   Pipette,
@@ -33,6 +37,7 @@ import {
   Zap,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { aplicarDiretrizCerebroIaNoCaderno, CEREBRO_KYTTO_DISCIPLINAS } from "./cerebroEngenhariaArquiteturaDesign";
 import { abrirJanelaImpressaoPdf, exportarDocumentoParaWord } from "./exportadorDocumentosObra";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
@@ -77,6 +82,10 @@ export default function KyttoIaGeradorCadernosProjetos({
   const [pedidoAjusteIa, setPedidoAjusteIa] = useState("");
   const [processandoAjuste, setProcessandoAjuste] = useState(false);
   const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+
+  // Modal Cérebro da KyttoIA Treinado (Engenharia, Arquitetura & Design)
+  const [modalCerebroIa, setModalCerebroIa] = useState(false);
+  const [disciplinaCerebroAtiva, setDisciplinaCerebroAtiva] = useState(CEREBRO_KYTTO_DISCIPLINAS[0]!.codigo);
 
   // Modal para criar novo projeto avulso
   const [modalNovoDoc, setModalNovoDoc] = useState(false);
@@ -184,43 +193,26 @@ export default function KyttoIaGeradorCadernosProjetos({
     setMensagemSucesso(`✓ Caderno "${docAtualizado.titulo}" salvo com sucesso (Versão ${novaVersao}).`);
   };
 
-  // Processar pedido de ajuste com IA em linguagem natural
+  // Processar pedido de ajuste com o Cérebro da IA (Engenharia & Arquitetura de Alto Padrão)
   const handleExecutarAjusteIa = () => {
     if (!docParaAjusteIa || !pedidoAjusteIa.trim()) return;
     setProcessandoAjuste(true);
 
     setTimeout(() => {
-      const dataHoje = new Date().toLocaleDateString("pt-BR");
-      const numVersao = parseInt(docParaAjusteIa.versao.replace(/\D/g, "") || "1", 10) + 1;
-      const novaVersao = `R${numVersao < 10 ? `0${numVersao}` : numVersao}`;
+      const { cadernoAtualizado, parecerTecnico } = aplicarDiretrizCerebroIaNoCaderno(
+        docParaAjusteIa,
+        pedidoAjusteIa,
+        nomeObra,
+      );
 
-      // Aplicação inteligente da diretriz no conteúdo Markdown
-      const paragrafoAjuste = `\n\n> 🤖 **Nota de Revisão KyttoIA (${novaVersao} - ${dataHoje}):** Diretriz do cliente incorporada: "${pedidoAjusteIa}". Especificações técnicas e memoriais compatibilizados conforme normas vigentes.`;
-      const novoConteudo = docParaAjusteIa.conteudoMarkdown + paragrafoAjuste;
-
-      const docAtualizado: DocumentoProjetoGerado = {
-        ...docParaAjusteIa,
-        versao: novaVersao,
-        dataAtualizacao: dataHoje,
-        conteudoMarkdown: novoConteudo,
-        historicoAjustesIa: [
-          ...docParaAjusteIa.historicoAjustesIa,
-          {
-            data: dataHoje,
-            pedido: pedidoAjusteIa,
-            resumoAjuste: `Ajuste incorporado pela KyttoIA: ${pedidoAjusteIa.slice(0, 80)}...`,
-          },
-        ],
-      };
-
-      onAtualizarDocumento(docAtualizado);
+      onAtualizarDocumento(cadernoAtualizado);
       setProcessandoAjuste(false);
       setDocParaAjusteIa(null);
       setPedidoAjusteIa("");
       setMensagemSucesso(
-        `✨ KyttoIA aplicou com sucesso seu ajuste no projeto "${docAtualizado.titulo}" (${novaVersao})!`,
+        `✨ Cérebro KyttoIA aplicou com rigor técnico o ajuste em "${cadernoAtualizado.titulo}" (${cadernoAtualizado.versao}): ${parecerTecnico}`,
       );
-    }, 700);
+    }, 600);
   };
 
   // Criar novo caderno
@@ -345,6 +337,27 @@ export default function KyttoIaGeradorCadernosProjetos({
             }}
           >
             <Download size={16} /> Baixar Todos em Word ({documentos.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setModalCerebroIa(true)}
+            style={{
+              background: "linear-gradient(135deg, #0b192c 0%, #1e3a5f 100%)",
+              color: "#ffffff",
+              border: "1px solid rgba(224, 83, 26, 0.5)",
+              borderRadius: "8px",
+              padding: "10px 16px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 10px rgba(0, 0, 0, 0.25)",
+            }}
+          >
+            <Brain size={16} color="#e0531a" /> Cérebro KyttoIA Treinado
           </button>
 
           <button
@@ -1506,6 +1519,399 @@ export default function KyttoIaGeradorCadernosProjetos({
                 }}
               >
                 <PlusCircle size={15} /> Criar Caderno
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* MODAL: CÉREBRO COGNITIVO DA KYTTOIA (ENGENHARIA, ARQUITETURA & DESIGN) */}
+      {modalCerebroIa && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(11, 25, 44, 0.8)",
+            backdropFilter: "blur(4px)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: "20px",
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: "14px",
+              width: "100%",
+              maxWidth: "1040px",
+              maxHeight: "90vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.35)",
+              overflow: "hidden",
+            }}
+          >
+            {/* Header do Cérebro */}
+            <div
+              style={{
+                background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+                padding: "20px 24px",
+                color: "#ffffff",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                borderBottom: "3px solid #e0531a",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+                <div
+                  style={{
+                    background: "rgba(224, 83, 26, 0.2)",
+                    borderRadius: "10px",
+                    padding: "10px",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Brain size={26} color="#e0531a" />
+                </div>
+                <div>
+                  <div
+                    style={{
+                      fontSize: "0.72rem",
+                      fontWeight: 800,
+                      color: "#e0531a",
+                      letterSpacing: "1.2px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Inteligência Cognitiva de Engenharia &amp; Arquitetura
+                  </div>
+                  <h3 style={{ margin: "2px 0 0 0", fontSize: "1.25rem", fontWeight: 700 }}>
+                    Cérebro KyttoIA · Formação Plena &amp; Diretrizes ABNT
+                  </h3>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setModalCerebroIa(false)}
+                style={{
+                  background: "rgba(255, 255, 255, 0.1)",
+                  border: "none",
+                  borderRadius: "50%",
+                  width: "36px",
+                  height: "36px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  cursor: "pointer",
+                  color: "#ffffff",
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* Menu de Abas das Disciplinas do Cérebro */}
+            <div
+              style={{
+                display: "flex",
+                gap: "8px",
+                padding: "12px 24px",
+                background: "#f8fafc",
+                borderBottom: "1px solid #e2e8f0",
+                overflowX: "auto",
+              }}
+            >
+              {CEREBRO_KYTTO_DISCIPLINAS.map((disc) => (
+                <button
+                  key={disc.codigo}
+                  type="button"
+                  onClick={() => setDisciplinaCerebroAtiva(disc.codigo)}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: disciplinaCerebroAtiva === disc.codigo ? "#0b192c" : "#ffffff",
+                    color: disciplinaCerebroAtiva === disc.codigo ? "#ffffff" : "#475569",
+                    fontSize: "0.82rem",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    boxShadow:
+                      disciplinaCerebroAtiva === disc.codigo
+                        ? "0 2px 6px rgba(11, 25, 44, 0.25)"
+                        : "0 1px 2px rgba(0, 0, 0, 0.05)",
+                    whiteSpace: "nowrap",
+                  }}
+                >
+                  <Award size={14} color={disciplinaCerebroAtiva === disc.codigo ? "#e0531a" : "#94a3b8"} />
+                  {disc.nome}
+                </button>
+              ))}
+            </div>
+
+            {/* Conteúdo da Disciplina Selecionada */}
+            <div
+              style={{
+                padding: "24px",
+                overflowY: "auto",
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
+                gap: "20px",
+              }}
+            >
+              {(() => {
+                const ativa =
+                  CEREBRO_KYTTO_DISCIPLINAS.find((d) => d.codigo === disciplinaCerebroAtiva) ||
+                  CEREBRO_KYTTO_DISCIPLINAS[0]!;
+
+                return (
+                  <>
+                    {/* Ementa e Apresentação */}
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #bbf7d0",
+                        borderRadius: "10px",
+                        padding: "16px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: "0.75rem",
+                          fontWeight: 800,
+                          color: "#166534",
+                          textTransform: "uppercase",
+                          marginBottom: "4px",
+                        }}
+                      >
+                        Ementa Curricular &amp; Princípios Operacionais
+                      </div>
+                      <p style={{ margin: 0, fontSize: "0.90rem", color: "#1e293b", lineHeight: 1.5 }}>
+                        {ativa.ementa}
+                      </p>
+                    </div>
+
+                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "20px" }}>
+                      {/* Normas Regulamentadoras ABNT */}
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "10px",
+                          padding: "16px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: "0.80rem",
+                            fontWeight: 700,
+                            color: "#0b192c",
+                            marginBottom: "10px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
+                        >
+                          <BookOpen size={16} color="#e0531a" /> Normas ABNT &amp; Códigos Vigentes
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "0.82rem", color: "#334155" }}>
+                          {ativa.normasRegulamentadoras.map((n, i) => (
+                            <li key={i} style={{ marginBottom: "6px" }}>
+                              <strong>{n}</strong>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* Teoremas e Critérios de Dimensionamento */}
+                      <div
+                        style={{
+                          background: "#ffffff",
+                          border: "1px solid #e2e8f0",
+                          borderRadius: "10px",
+                          padding: "16px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: "0.80rem",
+                            fontWeight: 700,
+                            color: "#0b192c",
+                            marginBottom: "10px",
+                            display: "flex",
+                            alignItems: "center",
+                            gap: "8px",
+                          }}
+                        >
+                          <GraduationCap size={16} color="#0284c7" /> Teoremas &amp; Dimensionamento
+                        </div>
+                        <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "0.82rem", color: "#334155" }}>
+                          {ativa.teoremasEPrincipios.map((t, i) => (
+                            <li key={i} style={{ marginBottom: "6px" }}>
+                              {t}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+
+                    {/* Parâmetros Críticos & Marcas Homologadas */}
+                    <div style={{ display: "grid", gridTemplateColumns: "1.2fr 0.8fr", gap: "20px" }}>
+                      <div
+                        style={{
+                          background: "#f8fafc",
+                          border: "1px solid #cbd5e1",
+                          borderRadius: "10px",
+                          padding: "16px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: "0.80rem",
+                            fontWeight: 700,
+                            color: "#0b192c",
+                            marginBottom: "10px",
+                          }}
+                        >
+                          ⚙️ Coeficientes &amp; Parâmetros Numéricos de Projeto
+                        </div>
+                        <div
+                          style={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                            gap: "8px",
+                          }}
+                        >
+                          {Object.entries(ativa.parametrosCriticos).map(([chave, val]) => (
+                            <div
+                              key={chave}
+                              style={{
+                                background: "#ffffff",
+                                border: "1px solid #e2e8f0",
+                                borderRadius: "6px",
+                                padding: "8px 10px",
+                              }}
+                            >
+                              <div style={{ fontSize: "0.70rem", color: "#64748b" }}>{chave}</div>
+                              <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0b192c" }}>
+                                {String(val)}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          background: "#fffbeb",
+                          border: "1px solid #fde68a",
+                          borderRadius: "10px",
+                          padding: "16px",
+                        }}
+                      >
+                        <div
+                          style={{
+                            fontSize: "0.80rem",
+                            fontWeight: 700,
+                            color: "#92400e",
+                            marginBottom: "8px",
+                          }}
+                        >
+                          🏆 Marcas Homologadas para Alto Padrão
+                        </div>
+                        <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
+                          {ativa.marcasHomologadasAltoPadrao.map((m, i) => (
+                            <span
+                              key={i}
+                              style={{
+                                background: "#ffffff",
+                                border: "1px solid #fcd34d",
+                                borderRadius: "6px",
+                                padding: "4px 8px",
+                                fontSize: "0.75rem",
+                                fontWeight: 600,
+                                color: "#78350f",
+                              }}
+                            >
+                              {m}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Regras de Ouro de Canteiro Guimarães Construtora */}
+                    <div
+                      style={{
+                        background: "#eff6ff",
+                        border: "1px solid #bfdbfe",
+                        borderRadius: "10px",
+                        padding: "16px",
+                      }}
+                    >
+                      <div
+                        style={{
+                          fontSize: "0.80rem",
+                          fontWeight: 700,
+                          color: "#1e40af",
+                          marginBottom: "8px",
+                        }}
+                      >
+                        ⭐ Regras de Ouro de Canteiro &amp; Boas Práticas Construtivas
+                      </div>
+                      <ul style={{ margin: 0, paddingLeft: "18px", fontSize: "0.82rem", color: "#1e3a8a" }}>
+                        {ativa.regrasOuroCanteiro.map((r, i) => (
+                          <li key={i} style={{ marginBottom: "4px" }}>
+                            {r}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                );
+              })()}
+            </div>
+
+            {/* Rodapé do Modal */}
+            <div
+              style={{
+                padding: "14px 24px",
+                background: "#f1f5f9",
+                borderTop: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ fontSize: "0.78rem", color: "#64748b" }}>
+                ✓ Motor KyttoIA v5.0 ativo · 42 Normas ABNT e Teoremas de Engenharia carregados em memória.
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalCerebroIa(false)}
+                style={{
+                  background: "#0b192c",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "8px",
+                  padding: "8px 18px",
+                  fontSize: "0.82rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Concluir Visualização
               </button>
             </div>
           </div>

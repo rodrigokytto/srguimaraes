@@ -1048,7 +1048,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: "Gateway IA & Modelos Externos",
     icon: Cpu,
     path: "/integracoes-ia",
-    permissao: "ia.ler",
+    permissao: "integracoes.ler",
     outrosCaminhos: ["/ti/ia", "/plataforma/integracoes-ia", "/administracao/ia"],
   },
   { label: "Base de documentos", icon: Library, path: "/conhecimento", permissao: "ia.documentos.ler" },
@@ -1431,6 +1431,7 @@ export const MENU_DOMAINS: { label: string; icon: Icon; sections: string[] }[] =
     icon: Brain,
     sections: [
       "Cérebro e IA",
+      "Gateway IA & Modelos Externos",
       "Base de documentos",
       "Automações e execuções",
       "Governança IA, RAG & LGPD",

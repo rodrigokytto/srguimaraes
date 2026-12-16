@@ -329,6 +329,40 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setDocumentosCadernos((prev) => [novoDoc, ...prev]);
   };
 
+  // Sincronização inteligente dos 22 cadernos técnicos com as marcas e parâmetros da obra
+  useEffect(() => {
+    setDocumentosCadernos((cadernosAtuais) => {
+      const novosCadernos = gerarCadernosProjetosPadrao({
+        nomeObra: projetoAtual?.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet",
+        areaConstruidaM2: projetoAtual?.areaConstruidaM2 || areaM2 || 88.68,
+        cidade: cidadeDestino,
+        marcaAco,
+        marcaCimento,
+        marcaTubos,
+        marcaLoucas,
+        marcaPisos,
+        marcaTintas,
+        marcaEletrica,
+      });
+      // Preserva cadernos avulsos customizados pelo usuário
+      const avulsos = cadernosAtuais.filter((c) => c.id.startsWith("DOC-CUSTOM-"));
+      return [...avulsos, ...novosCadernos];
+    });
+  }, [
+    marcaAco,
+    marcaCimento,
+    marcaTubos,
+    marcaLoucas,
+    marcaPisos,
+    marcaTintas,
+    marcaEletrica,
+    nomeObra,
+    areaM2,
+    cidadeDestino,
+    projetoAtual?.nomeProjeto,
+    projetoAtual?.areaConstruidaM2,
+  ]);
+
   // Carregar predefinidos ao montar
   useEffect(() => {
     async function carregarInicial() {
@@ -1212,6 +1246,20 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         artRrtNumero: p.art,
       });
       setProjetoAtual(res);
+      setDocumentosCadernos(
+        gerarCadernosProjetosPadrao({
+          nomeObra: p.nome,
+          areaConstruidaM2: p.areaConstruidaM2,
+          cidade: p.cidade,
+          marcaAco,
+          marcaCimento,
+          marcaTubos,
+          marcaLoucas,
+          marcaPisos,
+          marcaTintas,
+          marcaEletrica,
+        }),
+      );
       setSucesso(`Modelo "${p.nome}" carregado.`);
     } catch (err) {
       setErro(mensagemErro(err));
