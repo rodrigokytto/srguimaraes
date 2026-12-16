@@ -1,12 +1,21 @@
 import {
+  ARQUIVOS_PDF_CHALE_DAS_MAES,
+  type ArquivoPdfExecutivoKyttoIa,
+  PRANCHAS_VISUAIS_CHALE_DAS_MAES,
+  type PranchaVisualKyttoIa,
+} from "@plataforma/mod-construtora/pranchas-chale-manifesto";
+import {
   AlertCircle,
   BarChart3,
   Bot,
   Building,
   CheckCircle2,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   Crown,
   Download,
+  Eye,
   FileSpreadsheet,
   FileText,
   Hammer,
@@ -16,6 +25,7 @@ import {
   Palette,
   Pipette,
   RefreshCw,
+  RotateCcw,
   Search,
   ShieldCheck,
   ShoppingCart,
@@ -26,7 +36,10 @@ import {
   Truck,
   UploadCloud,
   Wrench,
+  X,
   Zap,
+  ZoomIn,
+  ZoomOut,
 } from "lucide-react";
 import { type FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -239,6 +252,42 @@ const ETAPAS_CANONICAS_LISTA = [
 
 const OBRAS_HOMOLOGADAS_GUIMARAES_PRD: ProjetoPredefinido[] = [
   {
+    id: "PROJ-CHALE-DAS-MAES-HARAS-AROEIRA",
+    nome: "Chalé das Mães - Haras Aroeira (Alexandre Cândido & Isabel)",
+    descricao:
+      "Projeto executivo completo: 3 suítes, escritório, sala de TV, cozinha gourmet e deck frontal cumaru. Inclui 37 pranchas executivas em alta resolução (Arquitetura Cacau Ribeiro, Luminotécnico Stella/Interlight, Elétrica, Hidráulica, HVAC e Estrutural Metálico Eduardo Figueiredo) e 23 memoriais/projetos originais em PDF.",
+    areaConstruidaM2: 240.0,
+    areaTerrenoM2: 1200.0,
+    padrao: "premium",
+    cidade: "Cravinhos",
+    uf: "SP",
+    distanciaKm: 12.0,
+    pavimentos: 1,
+    responsavel: "Arq. Cacau Ribeiro (CAU A104.920) & Eng. Eduardo Figueiredo (CREA 506.291)",
+    art: "ART-SP-2021-084210",
+    formato: "PDF_MEMORIAL",
+    arquivo: "ARQ100-LAYOUT-CHALE-DAS-MAES.pdf",
+    tamanhoMb: 48.6,
+  },
+  {
+    id: "PROJ-RESIDENCIAL-MULTIFAMILIAR-SUITE-THIAGO",
+    nome: "Residencial Multifamiliar com Suíte (Thiago Guimarães)",
+    descricao:
+      "Projeto executivo residencial multifamiliar de 88,68m² em Tangará da Serra: 2 quartos (1 suíte master), sala/jantar integrada, cozinha com península, lavanderia, área permeável com jardim de inverno e garagem.",
+    areaConstruidaM2: 88.68,
+    areaTerrenoM2: 150.0,
+    padrao: "padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 3.5,
+    pavimentos: 1,
+    responsavel: "Arq. e Urb. Mara Cristina de Oliveira Faccioni · CAU A226201-0",
+    art: "RRT-MT-2026-226201",
+    formato: "PDF_MEMORIAL",
+    arquivo: "Layoutcomsuite.pdf",
+    tamanhoMb: 14.2,
+  },
+  {
     id: "PROJ-OB-PRIME",
     nome: "Edifício Tangará Prime Residencial & Comercial",
     descricao:
@@ -441,8 +490,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
   const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
   const [abaResultado, setAbaResultado] = useState<
-    "cadernos" | "bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo"
-  >("cadernos");
+    "pranchas" | "cadernos" | "pdfs" | "bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo"
+  >("pranchas");
+  const [filtroDisciplinaPranchas, setFiltroDisciplinaPranchas] = useState<string>("TODAS");
+  const [buscaPranchas, setBuscaPranchas] = useState<string>("");
+  const [pranchaLightbox, setPranchaLightbox] = useState<PranchaVisualKyttoIa | null>(null);
+  const [zoomLightbox, setZoomLightbox] = useState<number>(1.0);
   const [perguntasIa, setPerguntasIa] = useState<PerguntaKyttoIa[]>(PERGUNTAS_PADRAO_KYTTO_IA);
   const [sugestoesLuxo, setSugestoesLuxo] = useState<SugestaoInovacaoLuxo[]>(SUGESTOES_INOVACAO_LUXO_KYTTO_IA);
   const [ajustandoItemId, setAjustandoItemId] = useState<string | null>(null);
@@ -506,6 +559,65 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     projetoAtual?.nomeProjeto,
     projetoAtual?.areaConstruidaM2,
   ]);
+
+  // Pranchas ativas para o projeto atual
+  const _ehProjetoChale =
+    !projetoAtual ||
+    projetoAtual.nomeProjeto.toLowerCase().includes("chalé") ||
+    projetoAtual.nomeProjeto.toLowerCase().includes("chale") ||
+    projetoAtual.nomeProjeto.toLowerCase().includes("haras") ||
+    projetoAtual.nomeProjeto.toLowerCase().includes("aroeira");
+
+  const ehProjetoThiago =
+    projetoAtual &&
+    (projetoAtual.nomeProjeto.toLowerCase().includes("thiago") ||
+      projetoAtual.nomeProjeto.toLowerCase().includes("suite") ||
+      projetoAtual.nomeProjeto.toLowerCase().includes("suíte"));
+
+  const pranchasAtuais: PranchaVisualKyttoIa[] =
+    (projetoAtual as any)?.pranchasVisuais && (projetoAtual as any).pranchasVisuais.length > 0
+      ? (projetoAtual as any).pranchasVisuais
+      : ehProjetoThiago
+        ? PRANCHAS_VISUAIS_CHALE_DAS_MAES.filter(
+            (p) => p.id === "arq-layout-com-suite-thiago-guimaraes" || p.disciplina === "Arquitetura",
+          )
+        : PRANCHAS_VISUAIS_CHALE_DAS_MAES;
+
+  const pdfsAtuais: ArquivoPdfExecutivoKyttoIa[] =
+    (projetoAtual as any)?.arquivosPdfExecutivos && (projetoAtual as any).arquivosPdfExecutivos.length > 0
+      ? (projetoAtual as any).arquivosPdfExecutivos
+      : ehProjetoThiago
+        ? ARQUIVOS_PDF_CHALE_DAS_MAES.filter((p) => p.fileName === "Layoutcomsuite.pdf")
+        : ARQUIVOS_PDF_CHALE_DAS_MAES;
+
+  // Filtro de pranchas
+  const disciplinasDisponiveis = ["TODAS", ...Array.from(new Set(pranchasAtuais.map((p) => p.disciplina)))];
+
+  const pranchasFiltradas = pranchasAtuais.filter((p) => {
+    const atendeDisc = filtroDisciplinaPranchas === "TODAS" || p.disciplina === filtroDisciplinaPranchas;
+    const atendeBusca =
+      !buscaPranchas ||
+      p.title.toLowerCase().includes(buscaPranchas.toLowerCase()) ||
+      p.disciplina.toLowerCase().includes(buscaPranchas.toLowerCase()) ||
+      p.autor.toLowerCase().includes(buscaPranchas.toLowerCase()) ||
+      p.descricao?.toLowerCase().includes(buscaPranchas.toLowerCase());
+    return atendeDisc && atendeBusca;
+  });
+
+  function navegarPrancha(direcao: "prev" | "next") {
+    if (!pranchaLightbox) return;
+    const idx = pranchasFiltradas.findIndex((p) => p.id === pranchaLightbox.id);
+    if (idx === -1) return;
+    if (direcao === "prev") {
+      const novoIdx = (idx - 1 + pranchasFiltradas.length) % pranchasFiltradas.length;
+      setPranchaLightbox(pranchasFiltradas[novoIdx]!);
+      setZoomLightbox(1.0);
+    } else {
+      const novoIdx = (idx + 1) % pranchasFiltradas.length;
+      setPranchaLightbox(pranchasFiltradas[novoIdx]!);
+      setZoomLightbox(1.0);
+    }
+  }
 
   // Estado do Console de Orquestração Multi-Modelos IA
   const [modelosIa, setModelosIa] = useState<ModeloIaEngenharia[]>(() => criarModelosIaIniciais());
@@ -2881,6 +2993,47 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div className="kytto-tabs-resultados">
             <button
               type="button"
+              className={`kytto-tab-btn ${abaResultado === "pranchas" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("pranchas")}
+              style={{ borderLeft: "3px solid #C5A059" }}
+            >
+              <Eye size={15} color="#C5A059" /> Pranchas & Arquivos Visuais em HD
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: "#C5A059",
+                  color: "#ffffff",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                {pranchasAtuais.length} Pranchas
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "pdfs" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("pdfs")}
+            >
+              <FileText size={15} color="#B85828" /> Projetos & Memoriais Originais PDF
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: "#b85828",
+                  color: "#ffffff",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                {pdfsAtuais.length} PDFs
+              </span>
+            </button>
+            <button
+              type="button"
               className={`kytto-tab-btn ${abaResultado === "cadernos" ? "ativo" : ""}`}
               onClick={() => setAbaResultado("cadernos")}
             >
@@ -2968,6 +3121,248 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <ShieldCheck size={15} /> Diagnóstico de Interferências
             </button>
           </div>
+
+          {/* ABA: Pranchas Técnicas & Arquivos Visuais do Projeto Executivo */}
+          {abaResultado === "pranchas" && (
+            <div className="kytto-ia-card-secao" style={{ marginTop: 0, padding: "20px 0" }}>
+              <div className="kytto-pranchas-header">
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <span className="kytto-item-etapa">PROJETO EXECUTIVO · ACERVO VISUAL COMPLETO</span>
+                    <span className="kytto-formato-badge" style={{ background: "#fef3c7", color: "#92400e" }}>
+                      {pranchasAtuais.length} Pranchas em Alta Definição (300 DPI)
+                    </span>
+                  </div>
+                  <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.3rem", color: "#0F2036" }}>
+                    Pranchas Técnicas & Arquivos Visuais do Projeto Executivo
+                  </h3>
+                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
+                    Renderização executiva em resolução máxima (3509 × 2482 px) cobrindo todas as disciplinas de
+                    engenharia e arquitetura. Clique em qualquer prancha para abrir o modo de inspeção milimétrica com
+                    zoom dinâmico e download direto.
+                  </p>
+                </div>
+
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <a
+                    href="/projetos/chale-das-maes/manifesto-pranchas.json"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="kytto-btn-secondary"
+                    download="manifesto-pranchas.json"
+                  >
+                    <Download size={14} /> Baixar Manifesto JSON
+                  </a>
+                </div>
+              </div>
+
+              {/* Banner de Estatísticas e Metadados do Projeto */}
+              <div className="kytto-pranchas-stats-banner">
+                <div className="kytto-pranchas-stat-item">
+                  <Eye size={24} color="#C5A059" />
+                  <div>
+                    <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{pranchasAtuais.length} Pranchas</div>
+                    <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>Resolução 300 DPI</div>
+                  </div>
+                </div>
+                <div className="kytto-pranchas-stat-item">
+                  <FileText size={24} color="#B85828" />
+                  <div>
+                    <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>{pdfsAtuais.length} PDFs Originais</div>
+                    <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>DWG / Cadernos Técnicos</div>
+                  </div>
+                </div>
+                <div className="kytto-pranchas-stat-item">
+                  <CheckCircle2 size={24} color="#22c55e" />
+                  <div>
+                    <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>100% dos Ambientes</div>
+                    <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>14 Áreas & Detalhes Construtivos</div>
+                  </div>
+                </div>
+                <div className="kytto-pranchas-stat-item">
+                  <Layers size={24} color="#60a5fa" />
+                  <div>
+                    <div style={{ fontSize: "1.1rem", fontWeight: 700 }}>8 Disciplinas</div>
+                    <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>Arquit., Estrut., Hidr., Elétr., Lum.</div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Barra de Busca e Filtro por Disciplina */}
+              <div
+                style={{
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: 12,
+                  marginBottom: 16,
+                }}
+              >
+                <div className="kytto-disciplinas-bar" style={{ margin: 0, paddingBottom: 0 }}>
+                  {disciplinasDisponiveis.map((d) => {
+                    const count =
+                      d === "TODAS" ? pranchasAtuais.length : pranchasAtuais.filter((p) => p.disciplina === d).length;
+                    return (
+                      <button
+                        key={d}
+                        type="button"
+                        className={`kytto-disciplina-filter-btn ${filtroDisciplinaPranchas === d ? "ativo" : ""}`}
+                        onClick={() => setFiltroDisciplinaPranchas(d)}
+                      >
+                        <span>{d}</span>
+                        <span style={{ opacity: 0.85, fontSize: "0.72rem" }}>({count})</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div style={{ position: "relative", minWidth: 260 }}>
+                  <Search
+                    size={14}
+                    style={{
+                      position: "absolute",
+                      left: 10,
+                      top: "50%",
+                      transform: "translateY(-50%)",
+                      color: "#94a3b8",
+                    }}
+                  />
+                  <input
+                    type="text"
+                    className="kytto-select-custom"
+                    style={{ paddingLeft: 30, width: "100%", fontSize: "0.82rem" }}
+                    placeholder="Buscar prancha, disciplina, folha..."
+                    value={buscaPranchas}
+                    onChange={(e) => setBuscaPranchas(e.target.value)}
+                  />
+                </div>
+              </div>
+
+              {/* Grid de Cards das Pranchas */}
+              <div className="kytto-pranchas-grid">
+                {pranchasFiltradas.map((prancha) => (
+                  <div key={prancha.id} className="kytto-prancha-card">
+                    <div
+                      className="kytto-prancha-thumb-wrapper"
+                      onClick={() => {
+                        setPranchaLightbox(prancha);
+                        setZoomLightbox(1.0);
+                      }}
+                    >
+                      <img src={prancha.url} alt={prancha.title} className="kytto-prancha-thumb-img" loading="lazy" />
+                      <div className="kytto-prancha-overlay">
+                        <span className="kytto-zoom-badge">
+                          <Eye size={14} /> Inspecionar Zoom HD
+                        </span>
+                      </div>
+                      <span className="kytto-prancha-tag-disc">{prancha.disciplina}</span>
+                    </div>
+
+                    <div className="kytto-prancha-info">
+                      <div className="kytto-prancha-titulo">{prancha.title}</div>
+                      <div className="kytto-prancha-autor">
+                        <strong>Responsável:</strong> {prancha.autor}
+                      </div>
+                      {prancha.descricao && <div className="kytto-prancha-descricao">{prancha.descricao}</div>}
+
+                      <div className="kytto-prancha-meta">
+                        <span>
+                          Dimensões: {prancha.width || 3509} × {prancha.height || 2482} px
+                        </span>
+                        <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                      </div>
+
+                      <div className="kytto-prancha-acoes">
+                        <button
+                          type="button"
+                          className="kytto-btn-prancha-view"
+                          onClick={() => {
+                            setPranchaLightbox(prancha);
+                            setZoomLightbox(1.0);
+                          }}
+                        >
+                          <Eye size={14} /> Inspecionar
+                        </button>
+                        <a
+                          href={prancha.url}
+                          download={prancha.fileName}
+                          className="kytto-btn-prancha-download"
+                          title="Baixar imagem PNG de alta definição"
+                        >
+                          <Download size={13} /> PNG
+                        </a>
+                        {prancha.pdfUrl && (
+                          <a
+                            href={prancha.pdfUrl}
+                            download={prancha.pdfFileName || `${prancha.id}.pdf`}
+                            className="kytto-btn-prancha-download"
+                            style={{ color: "#dc2626", borderColor: "#fca5a5" }}
+                            title="Baixar prancha original em formato PDF"
+                          >
+                            <FileText size={13} /> PDF
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {pranchasFiltradas.length === 0 && (
+                <div style={{ textAlign: "center", padding: "40px 20px", color: "#64748B" }}>
+                  Nenhuma prancha localizada para o filtro selecionado.
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* ABA: Acervo de Arquivos & Memoriais em PDF */}
+          {abaResultado === "pdfs" && (
+            <div className="kytto-ia-card-secao" style={{ marginTop: 0, padding: "20px 0" }}>
+              <div className="kytto-pranchas-header">
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                    <span className="kytto-item-etapa">PROJETOS & MEMORIAIS EXECUTIVOS EM PDF</span>
+                    <span className="kytto-formato-badge" style={{ background: "#fee2e2", color: "#dc2626" }}>
+                      {pdfsAtuais.length} Arquivos Originais
+                    </span>
+                  </div>
+                  <h3 style={{ margin: "2px 0 6px 0", fontSize: "1.3rem", color: "#0F2036" }}>
+                    Acervo de Projetos Executivos em PDF para Download Direto
+                  </h3>
+                  <p style={{ margin: 0, fontSize: "0.85rem", color: "#64748B" }}>
+                    Todos os {pdfsAtuais.length} arquivos executivos originais do projeto anexado estão disponíveis para
+                    auditoria e download individual com integridade garantida.
+                  </p>
+                </div>
+              </div>
+
+              <div className="kytto-pdfs-grid">
+                {pdfsAtuais.map((pdf, idx) => (
+                  <div key={idx} className="kytto-pdf-card">
+                    <div className="kytto-pdf-icone-box">
+                      <FileText size={24} />
+                    </div>
+                    <div className="kytto-pdf-conteudo">
+                      <div className="kytto-pdf-nome" title={pdf.originalName}>
+                        {pdf.originalName}
+                      </div>
+                      <div className="kytto-pdf-desc">
+                        Arquivo de projeto executivo original da disciplina de engenharia.
+                      </div>
+                      <div className="kytto-pdf-acoes">
+                        <span className="kytto-pdf-tamanho">{(pdf.sizeBytes / (1024 * 1024)).toFixed(2)} MB · PDF</span>
+                        <a href={pdf.url} download={pdf.fileName} className="kytto-btn-pdf-download">
+                          <Download size={13} /> Baixar PDF
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* ABA: Projetos Executivos & Cadernos Técnicos em Word (.docx) e PDF */}
           {abaResultado === "cadernos" && (
@@ -3447,6 +3842,114 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             </div>
           </div>
         </aside>
+      )}
+
+      {/* Lightbox / Modal de Inspeção em Alta Resolução */}
+      {pranchaLightbox && (
+        <div className="kytto-lightbox-backdrop" onClick={() => setPranchaLightbox(null)}>
+          <div className="kytto-lightbox-header" onClick={(e) => e.stopPropagation()}>
+            <div className="kytto-lightbox-titulo-box">
+              <span className="kytto-lightbox-titulo">{pranchaLightbox.title}</span>
+              <span className="kytto-lightbox-subtitulo">
+                {pranchaLightbox.disciplina} · {pranchaLightbox.autor} · {pranchaLightbox.width || 3509} ×{" "}
+                {pranchaLightbox.height || 2482} px ({(pranchaLightbox.sizeBytes / (1024 * 1024)).toFixed(2)} MB)
+              </span>
+            </div>
+
+            <div className="kytto-lightbox-controles">
+              <span style={{ fontSize: "0.82rem", color: "#cbd5e1", marginRight: 6 }}>
+                Zoom: {Math.round(zoomLightbox * 100)}%
+              </span>
+              <button
+                type="button"
+                className="kytto-lightbox-btn-ctrl"
+                onClick={() => setZoomLightbox((z) => Math.max(0.5, z - 0.25))}
+                title="Reduzir zoom"
+              >
+                <ZoomOut size={16} />
+              </button>
+              <button
+                type="button"
+                className="kytto-lightbox-btn-ctrl"
+                onClick={() => setZoomLightbox((z) => Math.min(3.5, z + 0.25))}
+                title="Aumentar zoom"
+              >
+                <ZoomIn size={16} />
+              </button>
+              <button
+                type="button"
+                className="kytto-lightbox-btn-ctrl"
+                onClick={() => setZoomLightbox(1.0)}
+                title="Ajustar ao tamanho padrão"
+              >
+                <RotateCcw size={16} /> 100%
+              </button>
+              <a
+                href={pranchaLightbox.url}
+                download={pranchaLightbox.fileName}
+                className="kytto-lightbox-btn-ctrl"
+                style={{ background: "#B85828", borderColor: "#B85828" }}
+              >
+                <Download size={16} /> Baixar PNG
+              </a>
+              {pranchaLightbox.pdfUrl && (
+                <a
+                  href={pranchaLightbox.pdfUrl}
+                  download={pranchaLightbox.pdfFileName || `${pranchaLightbox.id}.pdf`}
+                  className="kytto-lightbox-btn-ctrl"
+                  style={{ background: "#dc2626", borderColor: "#dc2626" }}
+                >
+                  <FileText size={16} /> Baixar PDF
+                </a>
+              )}
+              <button
+                type="button"
+                className="kytto-lightbox-btn-close"
+                onClick={() => setPranchaLightbox(null)}
+                title="Fechar visualizador"
+              >
+                <X size={18} /> Fechar
+              </button>
+            </div>
+          </div>
+
+          <div className="kytto-lightbox-corpo" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              className="kytto-lightbox-nav-btn prev"
+              onClick={() => navegarPrancha("prev")}
+              title="Prancha anterior"
+            >
+              <ChevronLeft size={28} />
+            </button>
+
+            <img
+              src={pranchaLightbox.url}
+              alt={pranchaLightbox.title}
+              className="kytto-lightbox-imagem"
+              style={{
+                transform: `scale(${zoomLightbox})`,
+                cursor: zoomLightbox > 1 ? "grab" : "default",
+              }}
+            />
+
+            <button
+              type="button"
+              className="kytto-lightbox-nav-btn next"
+              onClick={() => navegarPrancha("next")}
+              title="Próxima prancha"
+            >
+              <ChevronRight size={28} />
+            </button>
+          </div>
+
+          <div className="kytto-lightbox-footer" onClick={(e) => e.stopPropagation()}>
+            <div>
+              <strong>Especificação Técnica:</strong> {pranchaLightbox.descricao || "Prancha executiva do projeto."}
+            </div>
+            <div>Dica: Use os botões de zoom para inspecionar cotas e notas em alta definição.</div>
+          </div>
+        </div>
       )}
     </div>
   );

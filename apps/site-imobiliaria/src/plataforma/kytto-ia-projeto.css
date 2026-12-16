@@ -1981,3 +1981,605 @@
   transform: translateY(-1px);
   filter: brightness(1.1);
 }
+
+/* ==========================================================================
+   GALERIA DE PRANCHAS VISUAIS & PROJETOS EXECUTIVOS EM ALTA RESOLUÇÃO
+   ========================================================================== */
+
+/* Alternador Principal de Visões (BOM, Pranchas, PDFs, Cotação 34) */
+.kytto-ia-tabs-visao {
+  display: flex;
+  gap: 8px;
+  background: #ffffff;
+  padding: 8px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 32, 54, 0.04);
+  margin-bottom: 20px;
+  overflow-x: auto;
+}
+
+.kytto-visao-tab-btn {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #475569;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.kytto-visao-tab-btn:hover {
+  background: #f8fafc;
+  color: #0f2036;
+}
+
+.kytto-visao-tab-btn.ativa {
+  background: #0f2036;
+  color: #ffffff;
+  border-color: #0f2036;
+  box-shadow: 0 4px 12px rgba(15, 32, 54, 0.15);
+}
+
+.kytto-tab-badge {
+  background: #f1f5f9;
+  color: #475569;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.kytto-visao-tab-btn.ativa .kytto-tab-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+}
+
+.kytto-tab-badge.destaque-visual {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.kytto-visao-tab-btn.ativa .kytto-tab-badge.destaque-visual {
+  background: #b85828;
+  color: #ffffff;
+}
+
+/* Header & Banner da Galeria de Pranchas */
+.kytto-pranchas-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.kytto-pranchas-stats-banner {
+  display: flex;
+  gap: 12px;
+  background: linear-gradient(135deg, #0f2036 0%, #1e3a5f 100%);
+  color: #ffffff;
+  padding: 16px 20px;
+  border-radius: 12px;
+  margin-bottom: 20px;
+  box-shadow: 0 4px 16px rgba(15, 32, 54, 0.12);
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.kytto-pranchas-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-right: 16px;
+  border-right: 1px solid rgba(255, 255, 255, 0.15);
+}
+
+.kytto-pranchas-stat-item:last-child {
+  border-right: none;
+  padding-right: 0;
+}
+
+/* Filtros por Disciplina */
+.kytto-disciplinas-bar {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.kytto-disciplina-filter-btn {
+  background: #ffffff;
+  color: #475569;
+  border: 1px solid #cbd5e1;
+  padding: 6px 14px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.kytto-disciplina-filter-btn:hover {
+  background: #f1f5f9;
+  color: #0f2036;
+  border-color: #94a3b8;
+}
+
+.kytto-disciplina-filter-btn.ativo {
+  background: #b85828;
+  color: #ffffff;
+  border-color: #b85828;
+  box-shadow: 0 2px 8px rgba(184, 88, 40, 0.25);
+}
+
+/* Grid de Cards de Pranchas */
+.kytto-pranchas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+}
+
+@media (max-width: 768px) {
+  .kytto-pranchas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kytto-prancha-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 32, 54, 0.04);
+  transition: all 0.2s ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.kytto-prancha-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(15, 32, 54, 0.12);
+  border-color: #cbd5e1;
+}
+
+/* Imagem da Prancha com Zoom no Hover e Botão de Ação Rápida */
+.kytto-prancha-thumb-wrapper {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 11;
+  background: #0f172a;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.kytto-prancha-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.3s ease;
+}
+
+.kytto-prancha-card:hover .kytto-prancha-thumb {
+  transform: scale(1.04);
+}
+
+.kytto-prancha-badge-folha {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  background: rgba(15, 32, 54, 0.88);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.kytto-prancha-badge-disciplina {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  background: rgba(184, 88, 40, 0.9);
+  color: #ffffff;
+  backdrop-filter: blur(4px);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.kytto-prancha-overlay-hover {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 32, 54, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.kytto-prancha-thumb-wrapper:hover .kytto-prancha-overlay-hover {
+  opacity: 1;
+}
+
+.kytto-prancha-zoom-icon {
+  background: #ffffff;
+  color: #0f2036;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  transform: scale(0.85);
+  transition: transform 0.2s ease;
+}
+
+.kytto-prancha-thumb-wrapper:hover .kytto-prancha-zoom-icon {
+  transform: scale(1);
+}
+
+/* Informações do Card da Prancha */
+.kytto-prancha-info {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.kytto-prancha-titulo {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0f2036;
+  line-height: 1.35;
+  margin-bottom: 4px;
+}
+
+.kytto-prancha-autor {
+  font-size: 0.78rem;
+  color: #64748b;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.kytto-prancha-descricao {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+  margin-bottom: 12px;
+  flex: 1;
+}
+
+.kytto-prancha-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: #94a3b8;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
+  margin-bottom: 12px;
+}
+
+/* Ações do Card de Prancha */
+.kytto-prancha-acoes {
+  display: flex;
+  gap: 8px;
+}
+
+.kytto-btn-prancha-view {
+  flex: 1;
+  background: #0f2036;
+  color: #ffffff;
+  border: none;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  transition: background 0.15s ease;
+}
+
+.kytto-btn-prancha-view:hover {
+  background: #1e3a5f;
+}
+
+.kytto-btn-prancha-download {
+  background: #f8fafc;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+  padding: 8px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  text-decoration: none;
+  transition: all 0.15s ease;
+}
+
+.kytto-btn-prancha-download:hover {
+  background: #e2e8f0;
+  color: #0f2036;
+  border-color: #94a3b8;
+}
+
+/* ==========================================================================
+   LIGHTBOX / MODAL DE VISUALIZAÇÃO EM ALTA RESOLUÇÃO
+   ========================================================================== */
+
+.kytto-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: rgba(10, 15, 26, 0.92);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.kytto-lightbox-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 24px;
+  background: rgba(15, 32, 54, 0.95);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  z-index: 10;
+}
+
+.kytto-lightbox-titulo-box {
+  display: flex;
+  flex-direction: column;
+}
+
+.kytto-lightbox-titulo {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.kytto-lightbox-subtitulo {
+  font-size: 0.78rem;
+  color: #94a3b8;
+}
+
+.kytto-lightbox-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kytto-lightbox-btn-ctrl {
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.kytto-lightbox-btn-ctrl:hover {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.kytto-lightbox-btn-close {
+  background: #dc2626;
+  color: #ffffff;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  transition: background 0.15s ease;
+}
+
+.kytto-lightbox-btn-close:hover {
+  background: #b91c1c;
+}
+
+.kytto-lightbox-corpo {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: auto;
+  padding: 20px;
+}
+
+.kytto-lightbox-imagem {
+  max-width: 95%;
+  max-height: 85vh;
+  object-fit: contain;
+  transition: transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.6);
+  border-radius: 4px;
+}
+
+.kytto-lightbox-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(15, 32, 54, 0.75);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 10;
+  transition: all 0.2s ease;
+  backdrop-filter: blur(4px);
+}
+
+.kytto-lightbox-nav-btn:hover {
+  background: rgba(184, 88, 40, 0.95);
+  transform: translateY(-50%) scale(1.1);
+}
+
+.kytto-lightbox-nav-btn.prev {
+  left: 20px;
+}
+
+.kytto-lightbox-nav-btn.next {
+  right: 20px;
+}
+
+.kytto-lightbox-footer {
+  padding: 10px 24px;
+  background: rgba(15, 32, 54, 0.95);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+  font-size: 0.82rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* ==========================================================================
+   TABELA E CARDS DE PROJETOS & MEMORIAIS EM PDF
+   ========================================================================== */
+
+.kytto-pdfs-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 16px;
+}
+
+.kytto-pdf-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  box-shadow: 0 1px 4px rgba(15, 32, 54, 0.04);
+  transition: all 0.2s ease;
+}
+
+.kytto-pdf-card:hover {
+  border-color: #cbd5e1;
+  box-shadow: 0 4px 12px rgba(15, 32, 54, 0.08);
+}
+
+.kytto-pdf-icone-box {
+  background: #fee2e2;
+  color: #dc2626;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.kytto-pdf-conteudo {
+  flex: 1;
+  min-width: 0;
+}
+
+.kytto-pdf-nome {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #0f2036;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.kytto-pdf-desc {
+  font-size: 0.78rem;
+  color: #475569;
+  line-height: 1.35;
+  margin: 3px 0 8px 0;
+}
+
+.kytto-pdf-acoes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.kytto-pdf-tamanho {
+  font-size: 0.75rem;
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.kytto-btn-pdf-download {
+  background: #0f2036;
+  color: #ffffff;
+  padding: 6px 12px;
+  border-radius: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s ease;
+}
+
+.kytto-btn-pdf-download:hover {
+  background: #b85828;
+}
