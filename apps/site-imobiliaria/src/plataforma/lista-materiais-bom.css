@@ -1,0 +1,501 @@
+/* ==========================================================================
+   GUIMARÃES CONSTRUTORA & ENGENHARIA — LISTA DE MATERIAIS (BOM) & CURVA ABC
+   Design System Corporativo Minimalista: Navy (#0b192c), Cobre Técnico (#e0531a)
+   ========================================================================== */
+
+.bom-container {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  font-family: inherit;
+  color: #0f172a;
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 8px 4px 48px;
+}
+
+/* Banner Superior Executivo */
+.bom-banner-topo {
+  background: linear-gradient(135deg, #0b192c 0%, #1e293b 100%);
+  color: #ffffff;
+  border-radius: 14px;
+  padding: 24px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  box-shadow: 0 10px 25px -5px rgba(11, 25, 44, 0.25);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.bom-badge-pill {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.bom-badge-cobre {
+  background: rgba(224, 83, 26, 0.2);
+  color: #fb923c;
+  border: 1px solid rgba(224, 83, 26, 0.3);
+}
+
+.bom-badge-verde {
+  background: rgba(34, 197, 94, 0.2);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.bom-badge-azul {
+  background: rgba(59, 130, 246, 0.2);
+  color: #93c5fd;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.bom-titulo-obra {
+  font-size: 22px;
+  font-weight: 800;
+  margin: 8px 0 6px 0;
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.bom-seletor-obras {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  padding: 8px 14px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  outline: none;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.bom-seletor-obras option {
+  background: #0b192c;
+  color: #ffffff;
+}
+
+.bom-seletor-obras:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: #e0531a;
+}
+
+/* Abas de Navegação */
+.bom-abas-nav {
+  display: flex;
+  gap: 8px;
+  border-bottom: 2px solid #e2e8f0;
+  padding-bottom: 2px;
+  overflow-x: auto;
+}
+
+.bom-aba-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #64748b;
+  background: transparent;
+  border: none;
+  border-radius: 8px 8px 0 0;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+  position: relative;
+}
+
+.bom-aba-btn:hover {
+  color: #0b192c;
+  background: #f1f5f9;
+}
+
+.bom-aba-btn.ativa {
+  color: #e0531a;
+  background: #ffffff;
+  box-shadow: 0 -2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.bom-aba-btn.ativa::after {
+  content: "";
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #e0531a;
+  border-radius: 2px;
+}
+
+/* Grid de Cards KPIs */
+.bom-kpis-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  gap: 14px;
+}
+
+.bom-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+  transition:
+    transform 0.15s,
+    box-shadow 0.15s;
+}
+
+.bom-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.06);
+}
+
+.bom-kpi-card.bdr-cobre {
+  border-left: 4px solid #e0531a;
+}
+.bom-kpi-card.bdr-vermelho {
+  border-left: 4px solid #ef4444;
+}
+.bom-kpi-card.bdr-amarelo {
+  border-left: 4px solid #f59e0b;
+}
+.bom-kpi-card.bdr-verde {
+  border-left: 4px solid #10b981;
+}
+.bom-kpi-card.bdr-azul {
+  border-left: 4px solid #3b82f6;
+}
+
+.bom-kpi-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.bom-kpi-rotulo {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.bom-kpi-valor {
+  font-size: 22px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.bom-kpi-sub {
+  font-size: 11px;
+  color: #64748b;
+  margin-top: 4px;
+}
+
+/* Barra de Filtros */
+.bom-filtros-bar {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 18px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.02);
+}
+
+.bom-busca-input-wrap {
+  position: relative;
+  min-width: 280px;
+  flex: 1;
+}
+
+.bom-busca-input {
+  width: 100%;
+  padding: 8px 12px 8px 34px;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+
+.bom-busca-input:focus {
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.12);
+}
+
+/* Tabela de Insumos */
+.bom-tabela-container {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+}
+
+.bom-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.bom-tabela th {
+  background: #f8fafc;
+  color: #475569;
+  font-weight: 700;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 12px 14px;
+  border-bottom: 2px solid #e2e8f0;
+}
+
+.bom-tabela td {
+  padding: 11px 14px;
+  border-bottom: 1px solid #f1f5f9;
+  color: #1e293b;
+}
+
+.bom-tabela tr:hover {
+  background: #fafafa;
+}
+
+.bom-tabela tr.classe-a {
+  background: rgba(254, 242, 242, 0.35);
+}
+
+.bom-tabela tr.classe-a:hover {
+  background: rgba(254, 242, 242, 0.7);
+}
+
+/* Badges Curva ABC */
+.badge-abc {
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-weight: 800;
+  font-size: 11px;
+  display: inline-block;
+}
+
+.badge-abc.A {
+  background: #fee2e2;
+  color: #b91c1c;
+  border: 1px solid #fca5a5;
+}
+
+.badge-abc.B {
+  background: #fef3c7;
+  color: #b45309;
+  border: 1px solid #fcd34d;
+}
+
+.badge-abc.C {
+  background: #d1fae5;
+  color: #047857;
+  border: 1px solid #6ee7b7;
+}
+
+/* Card do Proprietário (Ganhos do Cliente) */
+.bom-proprietario-card {
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  padding: 24px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.03);
+}
+
+.bom-saving-destaque {
+  background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+  border: 1px solid #86efac;
+  border-radius: 12px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.bom-barra-progresso-etapa {
+  height: 8px;
+  background: #e2e8f0;
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.bom-barra-preenchimento {
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(90deg, #e0531a 0%, #ea580c 100%);
+  transition: width 0.4s ease;
+}
+
+/* Painel de Auditoria KyttoIA */
+.bom-auditoria-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
+}
+
+.bom-auditoria-alerta {
+  background: #eff6ff;
+  border-left: 4px solid #3b82f6;
+  padding: 14px 18px;
+  border-radius: 8px;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+/* Funil de Suprimentos & Canteiro */
+.bom-funil-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.bom-funil-etapa {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 14px;
+  text-align: center;
+}
+
+.bom-funil-etapa.destaque {
+  background: #fff7ed;
+  border-color: #fdba74;
+}
+
+.bom-funil-num {
+  font-size: 20px;
+  font-weight: 800;
+  color: #0f172a;
+  margin: 4px 0;
+}
+
+.bom-funil-txt {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+/* Modal Executivo do Proprietário */
+.bom-modal-relatorio-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(11, 25, 44, 0.75);
+  backdrop-filter: blur(5px);
+  z-index: 10000;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.bom-modal-relatorio-corpo {
+  background: #ffffff;
+  border-radius: 16px;
+  max-width: 900px;
+  width: 100%;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 32px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+  border: 1px solid #cbd5e1;
+}
+
+.bom-timbre-relatorio {
+  border-bottom: 2px solid #0b192c;
+  padding-bottom: 18px;
+  margin-bottom: 24px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.bom-tabela-desembolso {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0;
+}
+
+.bom-tabela-desembolso th {
+  background: #f1f5f9;
+  color: #1e293b;
+  padding: 10px 12px;
+  font-size: 11px;
+  text-transform: uppercase;
+  text-align: left;
+  border-bottom: 2px solid #cbd5e1;
+}
+
+.bom-tabela-desembolso td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 12px;
+}
+
+.badge-status-etapa {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.badge-status-etapa.concluido {
+  background: #dcfce7;
+  color: #15803d;
+}
+.badge-status-etapa.em_andamento {
+  background: #fef3c7;
+  color: #b45309;
+}
+.badge-status-etapa.a_iniciar {
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+/* Modal de Impressão Executiva */
+@media print {
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+  .bom-banner-topo button,
+  .bom-abas-nav,
+  .bom-filtros-bar,
+  header,
+  nav,
+  aside,
+  .nao-imprimir {
+    display: none !important;
+  }
+  .bom-container {
+    max-width: 100% !important;
+    padding: 0 !important;
+  }
+}
