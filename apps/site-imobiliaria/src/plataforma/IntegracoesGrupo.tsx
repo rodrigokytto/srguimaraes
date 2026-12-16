@@ -262,7 +262,7 @@ export default function IntegracoesGrupo() {
             </Link>
             <Link
               to="/plataforma/cerebro?aba=provedores"
-              className="plat-botao"
+              className="plat-botao sec"
               style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
             >
               <Brain size={15} /> Cérebro & Provedores IA

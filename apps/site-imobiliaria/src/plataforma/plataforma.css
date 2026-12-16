@@ -1880,6 +1880,27 @@ body.marca-guimaraes .plat-painel a:hover,
   color: #b83d0d;
 }
 
+body.marca-guimaraes .plat-conteudo a.plat-botao,
+body.marca-guimaraes .plat-painel a.plat-botao,
+[data-marca="guimaraes"] .plat-conteudo a.plat-botao,
+[data-marca="guimaraes"] .plat-painel a.plat-botao {
+  color: #ffffff !important;
+}
+
+body.marca-guimaraes .plat-conteudo a.plat-botao:hover,
+body.marca-guimaraes .plat-painel a.plat-botao:hover,
+[data-marca="guimaraes"] .plat-conteudo a.plat-botao:hover,
+[data-marca="guimaraes"] .plat-painel a.plat-botao:hover {
+  color: #ffffff !important;
+}
+
+body.marca-guimaraes .plat-conteudo a.plat-botao.sec,
+body.marca-guimaraes .plat-painel a.plat-botao.sec,
+[data-marca="guimaraes"] .plat-conteudo a.plat-botao.sec,
+[data-marca="guimaraes"] .plat-painel a.plat-botao.sec {
+  color: #0b192c !important;
+}
+
 body.marca-guimaraes .plat-marca,
 [data-marca="guimaraes"] .plat-marca {
   color: #f8fafc;
