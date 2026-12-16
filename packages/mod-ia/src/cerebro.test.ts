@@ -1,6 +1,13 @@
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it } from "vitest";
-import { CerebroIA, MENSAGEM_BLOQUEIO, type RegistroUso, type RotaTarefa, textoDoCliente } from "./cerebro.ts";
+import {
+  CerebroIA,
+  MENSAGEM_BLOQUEIO,
+  type RegistroUso,
+  type RotaTarefa,
+  selecionarMelhorIaParaTarefa,
+  textoDoCliente,
+} from "./cerebro.ts";
 import { configPorAmbiente } from "./index.ts";
 import { MemoriaAprendizados } from "./memoria.ts";
 import type { ConfigProvedor } from "./provedores.ts";
@@ -117,6 +124,40 @@ describe("cérebro de IA", () => {
     await cerebro.executar({ tenantId: "t1", tarefa: "atendimento_whatsapp", prompt: "Oi" });
     const sistema2 = JSON.stringify(modelos["claude-haiku-5-5"]!.doGenerateCalls[1]!.prompt);
     expect(sistema2).toContain("distância até a escola");
+  });
+
+  it("roteia tarefas dinamicamente para o melhor modelo de IA via motor cognitivo", () => {
+    const r1 = selecionarMelhorIaParaTarefa(
+      "auditoria_obras",
+      "Auditar Curva ABC e divergências de quantitativos com R1",
+    );
+    expect(r1.modeloPrincipal.modeloId).toBe("deepseek-ai/DeepSeek-R1");
+    expect(r1.categoria).toBe("raciocinio_analitico_obras");
+    expect(r1.economiaTokenVsComercialPct).toBe(100);
+
+    const coder = selecionarMelhorIaParaTarefa("automacao_ti", "Criar migration SQL e schema JSON de integração");
+    expect(coder.modeloPrincipal.modeloId).toBe("Qwen/Qwen2.5-Coder-32B-Instruct");
+    expect(coder.categoria).toBe("codigo_automacao_ti");
+
+    const visao = selecionarMelhorIaParaTarefa("analise_plantas", "Leitura de planta arquitetônica DWG e cotas");
+    expect(visao.modeloPrincipal.modeloId).toBe("Qwen/Qwen2-VL-72B-Instruct");
+    expect(visao.categoria).toBe("visao_multimodal_plantas");
+
+    const relatorio = selecionarMelhorIaParaTarefa("comunicacao", "Elaborar relatório executivo para o proprietário");
+    expect(relatorio.modeloPrincipal.modeloId).toBe("meta-llama/Llama-3.3-70B-Instruct");
+    expect(relatorio.categoria).toBe("relatorios_executivos_contratos");
+
+    const canteiro = selecionarMelhorIaParaTarefa("calculo_obra", "Calcular traço de cimento e areia no canteiro");
+    expect(canteiro.modeloPrincipal.modeloId).toBe("microsoft/Phi-4-14B");
+    expect(canteiro.categoria).toBe("calculo_rapido_canteiro");
+
+    const zap = selecionarMelhorIaParaTarefa("atendimento", "Enviar mensagem de boas-vindas no WhatsApp");
+    expect(zap.modeloPrincipal.modeloId).toBe("google/gemma-2-27b-it");
+    expect(zap.categoria).toBe("atendimento_conversacional_whatsapp");
+
+    const offline = selecionarMelhorIaParaTarefa("app_campo", "Operar app offline em tablet sem internet no canteiro");
+    expect(offline.modeloPrincipal.modeloId).toBe("meta-llama/Llama-3.2-3B-Instruct");
+    expect(offline.categoria).toBe("app_campo_offline_edge");
   });
 
   it("recusa tarefa sem rota configurada", async () => {

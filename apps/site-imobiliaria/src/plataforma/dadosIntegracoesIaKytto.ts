@@ -629,3 +629,317 @@ export const GUARDRAILS_KYTTOIA: GuardrailRegraKytto[] = [
     evidenciaSeguranca: "Hash SHA-256 encadeado com chave de integridade do sistema",
   },
 ];
+
+export interface ItemRoteamentoCognitivoKyttoIa {
+  id: string;
+  tarefa: string;
+  categoria: string;
+  modeloPrincipalId: string;
+  modeloPrincipalNome: string;
+  provedorPrincipal: string;
+  modeloReservaId: string;
+  modeloReservaNome: string;
+  provedorReserva: string;
+  justificativaEngenharia: string;
+  benchmarkSota: string;
+  latenciaEstimadaMs: number;
+  economiaEstimadaPct: number;
+  soberaniaLocal: boolean;
+}
+
+export const MATRIZ_ROTEAMENTO_KYTTOIA: ItemRoteamentoCognitivoKyttoIa[] = [
+  {
+    id: "rot-raciocinio-r1",
+    tarefa: "Auditoria de Orçamentos, Curva ABC & Quantitativos",
+    categoria: "Raciocínio Analítico Profundo",
+    modeloPrincipalId: "deepseek-ai/DeepSeek-R1",
+    modeloPrincipalNome: "DeepSeek-R1 (Full 671B MoE / 37B Ativos)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+    modeloReservaNome: "DeepSeek-R1 Distill 32B (On-Premise)",
+    provedorReserva: "Ollama Local Tangará",
+    justificativaEngenharia:
+      "SOTA global em raciocínio analítico puro (MATH-500: 97.3%, AIME: 79.8%) com cadeia de pensamento formal (<think>) para auditoria de aço CA-50, dosagem de concreto e Curva ABC sem custos externos.",
+    benchmarkSota: "MATH-500: 97.3% · AIME: 79.8% · Codeforces: 96.3%",
+    latenciaEstimadaMs: 260,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-codigo-qwen",
+    tarefa: "Automação de TI, Migrações SQL & Schemas JSON",
+    categoria: "Código Estruturado & TI",
+    modeloPrincipalId: "Qwen/Qwen2.5-Coder-32B-Instruct",
+    modeloPrincipalNome: "Qwen 2.5 Coder 32B Instruct",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "mistralai/Mistral-Large-Instruct-2407",
+    modeloReservaNome: "Mistral Large 2 (123B)",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Liderança mundial em geração de código e schemas estruturados com 86.4% em HumanEval, perfeitamente aderente aos padrões de integrações EDA e migrações SQL da Guimarães.",
+    benchmarkSota: "HumanEval: 86.4% · EvalPlus: 83.1%",
+    latenciaEstimadaMs: 70,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-visao-qwen-vl",
+    tarefa: "Leitura de Plantas DWG/PDF & OCR de Canteiro",
+    categoria: "Visão Computacional & Multimodal",
+    modeloPrincipalId: "Qwen/Qwen2-VL-72B-Instruct",
+    modeloPrincipalNome: "Qwen2-VL 72B Instruct (Multimodal)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "Qwen/Qwen2-VL-7B-Instruct",
+    modeloReservaNome: "Qwen2-VL 7B (Edge Local)",
+    provedorReserva: "Ollama Local Tangará",
+    justificativaEngenharia:
+      "Melhor modelo aberto do mundo em OCR espacial e visão de alta definição para leitura de cotas de plantas arquitetônicas, espessuras de alvenaria e inspeção de EPIs em fotos de RDO.",
+    benchmarkSota: "DocVQA: 94.5% · MathVista: 68.2%",
+    latenciaEstimadaMs: 150,
+    economiaEstimadaPct: 95,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-relatorios-llama",
+    tarefa: "Relatórios para Proprietários & Minutas de Contratos",
+    categoria: "Prosa Executiva & Contratos",
+    modeloPrincipalId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloPrincipalNome: "Llama 3.3 70B Instruct",
+    provedorPrincipal: "Groq LPU Engine",
+    modeloReservaId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloReservaNome: "Llama 3.3 70B (Together Backup)",
+    provedorReserva: "Together Dedicated",
+    justificativaEngenharia:
+      "Prosa executiva refinada em português do Brasil, 128k tokens de contexto e MMLU de 88.6%, ideal para relatórios transparentes de status de obra para compradores e minutas contratuais.",
+    benchmarkSota: "MMLU: 88.6% · Arena Elo: 1310",
+    latenciaEstimadaMs: 45,
+    economiaEstimadaPct: 88,
+    soberaniaLocal: false,
+  },
+  {
+    id: "rot-memoriais-qwen72b",
+    tarefa: "Memoriais Descritivos, Índices SINAPI & CUB-MT",
+    categoria: "Extração Estruturada & Tabelas",
+    modeloPrincipalId: "Qwen/Qwen2.5-72B-Instruct",
+    modeloPrincipalNome: "Qwen 2.5 72B Instruct",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "deepseek-ai/DeepSeek-R1",
+    modeloReservaNome: "DeepSeek-R1 (Full 671B MoE)",
+    provedorReserva: "vLLM Cluster Local",
+    justificativaEngenharia:
+      "Janela de contexto nativa de 128k com suporte a até 8k tokens de saída estruturada, otimizada para cruzamento de tabelas densas do SINAPI Regional e padrão CUB-MT.",
+    benchmarkSota: "MMLU: 86.1% · MATH: 83.1%",
+    latenciaEstimadaMs: 110,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-fiscal-mistral",
+    tarefa: "Auditoria Fiscal de DANFEs/XML & Conciliação",
+    categoria: "Compliance & Fiscal",
+    modeloPrincipalId: "mistralai/Mistral-Large-Instruct-2407",
+    modeloPrincipalNome: "Mistral Large 2 (123B)",
+    provedorPrincipal: "Together Dedicated",
+    modeloReservaId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloReservaNome: "Llama 3.3 70B Instruct",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Rigor documental em compliance corporativo europeu, conciliação de notas fiscais de materiais com pedidos de compra e conciliação bancária de fornecedores.",
+    benchmarkSota: "MMLU: 84.0% · MT-Bench: 8.9",
+    latenciaEstimadaMs: 120,
+    economiaEstimadaPct: 82,
+    soberaniaLocal: false,
+  },
+  {
+    id: "rot-traco-phi4",
+    tarefa: "Cálculo Rápido de Traço de Concreto & Argamassa",
+    categoria: "Cálculos Rápidos de Canteiro",
+    modeloPrincipalId: "microsoft/Phi-4-14B",
+    modeloPrincipalNome: "Phi-4 (14B High-Density)",
+    provedorPrincipal: "Ollama Local Tangará",
+    modeloReservaId: "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+    modeloReservaNome: "DeepSeek-R1 Distill 32B (Local)",
+    provedorReserva: "Ollama Local Tangará",
+    justificativaEngenharia:
+      "Alta densidade matemática em apenas 10GB de VRAM (MATH: 80.4%), latência ultrabaixa de 35ms para cálculo imediato de sacos de cimento, areia e dosagem de aditivos no canteiro.",
+    benchmarkSota: "MATH: 80.4% · GPQA: 56.1%",
+    latenciaEstimadaMs: 35,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-zap-gemma",
+    tarefa: "Atendimento WhatsApp WAHA & Notificações",
+    categoria: "Conversacional Instantâneo",
+    modeloPrincipalId: "google/gemma-2-27b-it",
+    modeloPrincipalNome: "Gemma 2 27B Instruct",
+    provedorPrincipal: "Groq LPU Engine",
+    modeloReservaId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloReservaNome: "Llama 3.3 70B Instruct",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Comunicação fluida e empática em português com latência instantânea (65ms) para atendimento WhatsApp WAHA aos clientes da imobiliária e compradores de lotes.",
+    benchmarkSota: "LMSYS Arena Elo: 1210 · Latência 65ms",
+    latenciaEstimadaMs: 65,
+    economiaEstimadaPct: 92,
+    soberaniaLocal: false,
+  },
+  {
+    id: "rot-offline-edge",
+    tarefa: "App de Campo em Tablet Offline sem Internet",
+    categoria: "Edge & Dispositivos Móveis",
+    modeloPrincipalId: "meta-llama/Llama-3.2-3B-Instruct",
+    modeloPrincipalNome: "Llama 3.2 3B (Edge / Offline)",
+    provedorPrincipal: "Proprio (Canteiro On-Premise)",
+    modeloReservaId: "meta-llama/Llama-3.2-1B-Instruct",
+    modeloReservaNome: "Llama 3.2 1B (Ultra-Leve)",
+    provedorReserva: "Proprio (Canteiro On-Premise)",
+    justificativaEngenharia:
+      "Execução 100% offline em CPU e 2GB a 4GB RAM de tablets e celulares de engenheiros e mestres de obra sem sinal de internet no canteiro em Tangará da Serra.",
+    benchmarkSota: "Edge Mobile Benchmark · 2GB RAM",
+    latenciaEstimadaMs: 20,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-multiagente-geral",
+    tarefa: "Orquestração Geral Multiagente & Pesquisa Extensa",
+    categoria: "Planejamento Autônomo KyttoIA",
+    modeloPrincipalId: "deepseek-ai/DeepSeek-R1",
+    modeloPrincipalNome: "DeepSeek-R1 (Full 671B MoE / 37B Ativos)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloReservaNome: "Llama 3.3 70B Instruct",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Orquestração centralizada sob o motor KyttoIA com prioridade para a VPC local segura da construtora e fallback automático de alta disponibilidade.",
+    benchmarkSota: "Consolidado KyttoIA Engine",
+    latenciaEstimadaMs: 120,
+    economiaEstimadaPct: 95,
+    soberaniaLocal: true,
+  },
+];
+
+export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRoteamentoCognitivoKyttoIa {
+  const normalizar = (s: string) =>
+    (s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+  const p = normalizar(promptOuContexto);
+
+  if (
+    p.includes("raciocinio") ||
+    p.includes("auditoria") ||
+    p.includes("divergencia") ||
+    p.includes("curva abc") ||
+    p.includes("evm") ||
+    p.includes("deepseek") ||
+    p.includes("r1") ||
+    p.includes("quantitativo")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[0];
+  }
+
+  if (
+    p.includes("codigo") ||
+    p.includes("sql") ||
+    p.includes("migration") ||
+    p.includes("schema") ||
+    p.includes("json") ||
+    p.includes("api") ||
+    p.includes("webhook") ||
+    p.includes("eda") ||
+    p.includes("typescript") ||
+    p.includes("coder")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[1];
+  }
+
+  if (
+    p.includes("planta") ||
+    p.includes("dwg") ||
+    p.includes("desenho") ||
+    p.includes("cota") ||
+    p.includes("visao") ||
+    p.includes("multimodal") ||
+    p.includes("ocr") ||
+    p.includes("foto") ||
+    p.includes("epi") ||
+    p.includes("vistoria") ||
+    p.includes("inspecao visual")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[2];
+  }
+
+  if (
+    p.includes("relatorio") ||
+    p.includes("proprietario") ||
+    p.includes("comprador") ||
+    p.includes("minuta") ||
+    p.includes("contrato") ||
+    p.includes("juridico") ||
+    p.includes("escritura") ||
+    p.includes("alienacao")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[3];
+  }
+
+  if (
+    p.includes("memorial") ||
+    p.includes("descritivo") ||
+    p.includes("sinapi") ||
+    p.includes("cub") ||
+    p.includes("tabela") ||
+    p.includes("insumo")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[4];
+  }
+
+  if (
+    p.includes("fiscal") ||
+    p.includes("nota fiscal") ||
+    p.includes("danfe") ||
+    p.includes("banco") ||
+    p.includes("extrato") ||
+    p.includes("conciliacao") ||
+    p.includes("financeiro")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[5];
+  }
+
+  if (
+    p.includes("traco") ||
+    p.includes("cimento") ||
+    p.includes("areia") ||
+    p.includes("brita") ||
+    p.includes("argamassa") ||
+    p.includes("phi") ||
+    p.includes("dosagem")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[6];
+  }
+
+  if (
+    p.includes("whatsapp") ||
+    p.includes("mensagem") ||
+    p.includes("atendimento") ||
+    p.includes("notificacao") ||
+    p.includes("lead") ||
+    p.includes("waha")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[7];
+  }
+
+  if (
+    p.includes("offline") ||
+    p.includes("edge") ||
+    p.includes("tablet") ||
+    p.includes("sem internet") ||
+    p.includes("celular")
+  ) {
+    return MATRIZ_ROTEAMENTO_KYTTOIA[8];
+  }
+
+  return MATRIZ_ROTEAMENTO_KYTTOIA[9];
+}

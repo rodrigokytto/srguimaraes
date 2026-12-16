@@ -23,14 +23,21 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
   GUARDRAILS_KYTTOIA,
+  MATRIZ_ROTEAMENTO_KYTTOIA,
   MODELOS_OPEN_SOURCE_PESQUISADOS,
   PROVEDORES_IA_GUIMARAES,
   type ProvedorIaConectado,
+  selecionarMelhorModeloKyttoIa,
 } from "./dadosIntegracoesIaKytto";
 import "./painel-integracoes-ia.css";
 
 export default function PainelIntegracoesIaTi() {
-  const [abaAtiva, setAbaAtiva] = useState<"provedores" | "opensource" | "guardrails" | "playground">("provedores");
+  const [abaAtiva, setAbaAtiva] = useState<"provedores" | "opensource" | "roteamento" | "guardrails" | "playground">(
+    "provedores",
+  );
+  const [termoTesteRoteamento, setTermoTesteRoteamento] = useState(
+    "Auditar divergências de quantitativos de aço CA-50 e concreto FCK na Curva ABC",
+  );
   const [termoBuscaOpenSource, setTermoBuscaOpenSource] = useState("");
   const [filtroFamilia, setFiltroFamilia] = useState<string>("todas");
 
@@ -80,6 +87,9 @@ export default function PainelIntegracoesIaTi() {
   const [textoTesteGuardrail, setTextoTesteGuardrail] = useState(
     "Orçamento para João da Silva (CPF: 028.941.871-00, Telefone 65 99876-5432). Custo de aquisição do lote: R$ 180.000,00 com margem líquida confidencial de 28.5% e BDI de 24.2%.",
   );
+  const recomendacaoAtual = useMemo(() => selecionarMelhorModeloKyttoIa(termoTesteRoteamento), [termoTesteRoteamento]);
+  const recomendacaoPlayground = useMemo(() => selecionarMelhorModeloKyttoIa(playgroundPrompt), [playgroundPrompt]);
+
   const [resultadoGuardrail, setResultadoGuardrail] = useState<{
     sanitizado: string;
     piiDetectados: string[];
@@ -267,7 +277,9 @@ export default function PainelIntegracoesIaTi() {
       const latencia = prov ? prov.latenciaMediaMs + Math.floor(Math.random() * 40) : 95;
       let texto = "";
 
-      if (playgroundModeloId.includes("DeepSeek-R1") || playgroundModeloId.includes("r1")) {
+      const modReal = playgroundModeloId === "auto" ? recomendacaoPlayground.modeloPrincipalId : playgroundModeloId;
+
+      if (modReal.includes("DeepSeek-R1") || modReal.includes("r1")) {
         texto = `<think>
 1. Compreensão do Prompt de Engenharia: Análise da solicitação técnica de obras para a Guimarães Construtora.
 2. Parametrização SINAPI-MT / CUB-MT: Aplicação de coeficientes de produtividade, perdas de corte de aço e taxas de dosagem de concreto.
@@ -278,7 +290,7 @@ export default function PainelIntegracoesIaTi() {
 • Quantitativos e composições aferidas com precisão segundo o SINAPI Regional e diretrizes de engenharia.
 • Margem líquida e dados de clientes 100% blindados sob o protocolo KyttoIA Guardrail.
 • Inferência executada com custo zero de tokens externos via Cluster On-Premise.`;
-      } else if (playgroundModeloId.includes("Coder") || playgroundModeloId.includes("coder")) {
+      } else if (modReal.includes("Coder") || modReal.includes("coder")) {
         texto = `[KyttoIA Engine · Qwen 2.5 Coder 32B] Esquema técnico e automação validados com sucesso:
 \`\`\`json
 {
@@ -539,10 +551,18 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
 
         <button
           type="button"
+          onClick={() => setAbaAtiva("roteamento")}
+          className={`ia-ti-tab-btn ${abaAtiva === "roteamento" ? "ativo" : ""}`}
+        >
+          <Brain size={15} /> 3. Cérebro KyttoIA · Roteamento Cognitivo Inteligente (Melhor IA por Tarefa)
+        </button>
+
+        <button
+          type="button"
           onClick={() => setAbaAtiva("guardrails")}
           className={`ia-ti-tab-btn ${abaAtiva === "guardrails" ? "ativo" : ""}`}
         >
-          <Shield size={15} /> 3. Guardrails, Regras & Segurança LGPD (KyttoIA Firewall)
+          <Shield size={15} /> 4. Guardrails, Regras & Segurança LGPD (KyttoIA Firewall)
         </button>
 
         <button
@@ -550,7 +570,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
           onClick={() => setAbaAtiva("playground")}
           className={`ia-ti-tab-btn ${abaAtiva === "playground" ? "ativo" : ""}`}
         >
-          <Play size={15} /> 4. Playground & Teste em Tempo Real
+          <Play size={15} /> 5. Playground & Teste em Tempo Real
         </button>
       </div>
 
@@ -1356,7 +1376,336 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
       )}
 
       {/* =========================================================================
-          ABA 3: GUARDRAILS, REGRAS & SEGURANÇA LGPD (KYTTOIA FIREWALL)
+          ABA 3: CÉREBRO KYTTOIA · ROTEAMENTO COGNITIVO INTELIGENTE
+         ========================================================================= */}
+      {abaAtiva === "roteamento" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          {/* Banner da Matriz Cognitiva */}
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)",
+              border: "1px solid #312e81",
+              borderRadius: 14,
+              padding: 24,
+              color: "#ffffff",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 16,
+            }}
+          >
+            <div style={{ maxWidth: 840 }}>
+              <div style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 8 }}>
+                <span className="ia-ti-badge ia-ti-badge-verde">
+                  <Brain size={13} /> Motor do Cérebro KyttoIA · Auto-Router Ativo
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-azul">
+                  <Zap size={13} /> Comutação Dinâmica &lt; 2ms
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-roxo">
+                  <Lock size={13} /> 100% Blindado LGPD Art. 46
+                </span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#ffffff" }}>
+                Seleção Automática da Melhor IA para cada Demanda de Engenharia e TI
+              </h3>
+              <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#cbd5e1", lineHeight: 1.5 }}>
+                O Cérebro da Guimarães Construtora classifica a intenção técnica de cada solicitação e direciona a
+                inferência para o modelo de máxima assertividade mundial, priorizando o Cluster vLLM Local e acionando
+                fallbacks ultrarrápidos sem nenhum custo adicional de tokens.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setPlaygroundProvedorId("vllm-cluster");
+                  setPlaygroundModeloId("auto");
+                  setPlaygroundPrompt(termoTesteRoteamento);
+                  setAbaAtiva("playground");
+                  setMensagemSucesso("Modo Auto-Router do Cérebro ativado no Playground!");
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 8,
+                  padding: "10px 18px",
+                  background: "#059669",
+                  color: "#ffffff",
+                  borderRadius: 8,
+                  border: "none",
+                  fontWeight: 700,
+                  fontSize: 13,
+                  cursor: "pointer",
+                }}
+              >
+                <Play size={15} /> Testar Auto-Router no Playground ➔
+              </button>
+            </div>
+          </div>
+
+          {/* Simulador Interativo do Auto-Router Cognitivo */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 14,
+              padding: 20,
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+              }}
+            >
+              <div>
+                <h4
+                  style={{
+                    margin: 0,
+                    fontSize: 15,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 8,
+                  }}
+                >
+                  <Sparkles size={16} color="#4f46e5" /> Simulador em Tempo Real de Roteamento Cognitivo
+                </h4>
+                <p style={{ margin: "3px 0 0 0", fontSize: 13, color: "#64748b" }}>
+                  Digite qualquer tarefa, cálculo de obra, comando de código ou dúvida para ver como o Cérebro decide:
+                </p>
+              </div>
+
+              {/* Exemplos Rápidos */}
+              <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                {[
+                  {
+                    rot: "Curva ABC",
+                    txt: "Auditar divergências de quantitativos de aço CA-50 e concreto FCK na Curva ABC",
+                  },
+                  { rot: "Código & SQL", txt: "Criar migration SQL para nova tabela de medições de subempreiteiros" },
+                  { rot: "Plantas & Visão", txt: "Leitura de planta arquitetônica DWG e cotas de alvenaria em PDF" },
+                  { rot: "Traço Canteiro", txt: "Calcular traço de cimento e areia para contrapiso no canteiro" },
+                  { rot: "Contrato", txt: "Elaborar relatório executivo para o proprietário do loteamento" },
+                ].map((ex) => (
+                  <button
+                    key={ex.rot}
+                    type="button"
+                    onClick={() => setTermoTesteRoteamento(ex.txt)}
+                    style={{
+                      padding: "4px 10px",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      border: "1px solid #cbd5e1",
+                      background: termoTesteRoteamento === ex.txt ? "#e0e7ff" : "#f8fafc",
+                      color: termoTesteRoteamento === ex.txt ? "#3730a3" : "#475569",
+                      cursor: "pointer",
+                    }}
+                  >
+                    {ex.rot}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <input
+              type="text"
+              value={termoTesteRoteamento}
+              onChange={(e) => setTermoTesteRoteamento(e.target.value)}
+              placeholder="Digite uma demanda técnica de engenharia, TI, compras ou canteiro..."
+              style={{
+                width: "100%",
+                padding: "12px 16px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                fontSize: 14,
+                fontFamily: "inherit",
+              }}
+            />
+
+            {/* Painel de Decisão Cognitiva em Destaque */}
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #c7d2fe",
+                borderRadius: 12,
+                padding: 16,
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+                gap: 16,
+              }}
+            >
+              <div>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#4f46e5", textTransform: "uppercase" }}>
+                  🎯 Modelo Escolhido pelo Cérebro:
+                </span>
+                <div style={{ fontSize: 17, fontWeight: 800, color: "#0f172a", marginTop: 4 }}>
+                  {recomendacaoAtual.modeloPrincipalNome}
+                </div>
+                <div style={{ fontSize: 12, color: "#059669", fontWeight: 700, marginTop: 2 }}>
+                  Provedor Principal: {recomendacaoAtual.provedorPrincipal}
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
+                  <strong>Categoria:</strong> {recomendacaoAtual.categoria}
+                </div>
+              </div>
+
+              <div>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                  🔄 Fallback Resiliente (Reserva Automático):
+                </span>
+                <div style={{ fontSize: 14, fontWeight: 700, color: "#334155", marginTop: 4 }}>
+                  {recomendacaoAtual.modeloReservaNome}
+                </div>
+                <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                  Provedor: {recomendacaoAtual.provedorReserva}
+                </div>
+                <div style={{ fontSize: 12, color: "#059669", fontWeight: 700, marginTop: 4 }}>
+                  ⚡ Latência Estimada: ~{recomendacaoAtual.latenciaEstimadaMs} ms · Economia:{" "}
+                  {recomendacaoAtual.economiaEstimadaPct}%
+                </div>
+              </div>
+
+              <div style={{ gridColumn: "1 / -1", borderTop: "1px solid #e2e8f0", paddingTop: 12 }}>
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#0f172a", textTransform: "uppercase" }}>
+                  💡 Justificativa Pericial de Engenharia:
+                </span>
+                <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#334155", lineHeight: 1.5 }}>
+                  {recomendacaoAtual.justificativaEngenharia}
+                </p>
+                <div
+                  style={{ marginTop: 8, display: "flex", gap: 12, flexWrap: "wrap", fontSize: 12, color: "#475569" }}
+                >
+                  <span>
+                    <strong>Benchmark SOTA:</strong> {recomendacaoAtual.benchmarkSota}
+                  </span>
+                  <span>
+                    <strong>Soberania:</strong>{" "}
+                    {recomendacaoAtual.soberaniaLocal
+                      ? "🛡️ On-Premise VPC Tangará (Zero Saída)"
+                      : "☁️ Nuvem Aberta Segura"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Tabela Completa da Matriz de Roteamento Cognitivo (10 Especialidades) */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 14,
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div>
+                <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
+                  Matriz Oficial de Roteamento Cognitivo (10 Especialidades Homologadas)
+                </h4>
+                <p style={{ margin: "2px 0 0 0", fontSize: 12, color: "#64748b" }}>
+                  Mapeamento de especialidade técnica x modelo de melhor performance x tolerância a falhas.
+                </p>
+              </div>
+              <span className="ia-ti-badge ia-ti-badge-verde">✓ 10 de 10 Especialidades Mapeadas</span>
+            </div>
+
+            <div style={{ overflowX: "auto" }}>
+              <table className="ia-ti-tabela">
+                <thead>
+                  <tr>
+                    <th>Especialidade &amp; Tarefa</th>
+                    <th>Melhor IA Selecionada (Principal)</th>
+                    <th>Modelo de Reserva (Fallback)</th>
+                    <th>Justificativa Técnica &amp; Benchmark</th>
+                    <th>Latência</th>
+                    <th>Economia</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {MATRIZ_ROTEAMENTO_KYTTOIA.map((item) => (
+                    <tr key={item.id} style={{ background: item.id === recomendacaoAtual.id ? "#f0fdf4" : undefined }}>
+                      <td>
+                        <div style={{ fontWeight: 700, color: "#0f172a" }}>{item.tarefa}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{item.categoria}</div>
+                      </td>
+                      <td>
+                        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                          <span style={{ fontSize: 11, color: "#059669", fontWeight: 800 }}>●</span>
+                          <strong style={{ fontSize: 13, color: "#0f172a" }}>{item.modeloPrincipalNome}</strong>
+                        </div>
+                        <div style={{ fontSize: 11, color: "#059669" }}>{item.provedorPrincipal}</div>
+                      </td>
+                      <td>
+                        <div style={{ fontSize: 12, color: "#334155", fontWeight: 600 }}>{item.modeloReservaNome}</div>
+                        <div style={{ fontSize: 11, color: "#64748b" }}>{item.provedorReserva}</div>
+                      </td>
+                      <td style={{ maxWidth: 320 }}>
+                        <div style={{ fontSize: 12, color: "#334155", lineHeight: 1.4 }}>
+                          {item.justificativaEngenharia}
+                        </div>
+                        <div style={{ fontSize: 11, color: "#4f46e5", fontWeight: 700, marginTop: 4 }}>
+                          {item.benchmarkSota}
+                        </div>
+                      </td>
+                      <td>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: "#059669" }}>
+                          ~{item.latenciaEstimadaMs} ms
+                        </span>
+                      </td>
+                      <td>
+                        <span style={{ fontSize: 12, fontWeight: 700, color: "#ea580c" }}>
+                          {item.economiaEstimadaPct}%
+                        </span>
+                      </td>
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPlaygroundProvedorId("vllm-cluster");
+                            setPlaygroundModeloId(item.modeloPrincipalId);
+                            setPlaygroundPrompt(`Auditoria técnica para ${item.tarefa.toLowerCase()}`);
+                            setAbaAtiva("playground");
+                            setMensagemSucesso(`Modelo ${item.modeloPrincipalNome} preparado no Playground.`);
+                          }}
+                          className="ia-ti-btn-sm ia-ti-btn-sec"
+                          style={{ whiteSpace: "nowrap" }}
+                        >
+                          <Play size={12} /> Testar ➔
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 4: GUARDRAILS, REGRAS & SEGURANÇA LGPD (KYTTOIA FIREWALL)
          ========================================================================= */}
       {abaAtiva === "guardrails" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -1638,6 +1987,14 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
             <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
               {[
                 {
+                  label: "🧠 [Auto-Router] KyttoIA Cérebro Cognitivo",
+                  prov: "vllm-cluster",
+                  mod: "auto",
+                  prompt:
+                    "Auditar a Curva ABC e o memorial descritivo com a melhor IA para detectar divergências de aço CA-50 e concreto FCK.",
+                },
+
+                {
                   label: "🧠 DeepSeek-R1 (Full 671B)",
                   prov: "vllm-cluster",
                   mod: "deepseek-ai/DeepSeek-R1",
@@ -1765,6 +2122,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
                   fontFamily: "monospace",
                 }}
               >
+                <option value="auto">🧠 [Auto-Router] Seleção Cognitiva Inteligente (Cérebro KyttoIA)</option>
                 {provedores
                   .find((p) => p.id === playgroundProvedorId)
                   ?.modelosAtivos.map((m) => (
@@ -1793,6 +2151,34 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
                 fontFamily: "inherit",
               }}
             />
+            {playgroundModeloId === "auto" && (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #86efac",
+                  borderRadius: 8,
+                  padding: "10px 14px",
+                  marginTop: 8,
+                }}
+              >
+                <div
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#166534",
+                  }}
+                >
+                  <Brain size={14} /> Cérebro Cognitivo Selecionou: {recomendacaoPlayground.modeloPrincipalNome}
+                </div>
+                <div style={{ fontSize: 12, color: "#15803d", marginTop: 2 }}>
+                  <strong>Categoria:</strong> {recomendacaoPlayground.categoria} · <strong>Justificativa:</strong>{" "}
+                  {recomendacaoPlayground.justificativaEngenharia}
+                </div>
+              </div>
+            )}
           </div>
 
           <div>

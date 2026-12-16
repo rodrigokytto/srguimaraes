@@ -24,10 +24,13 @@ import {
   consolidarAtendimentoPosVendaIa,
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
+  executarBateriaValidacaoTodasIAs,
   executarInferenciaModeloAbertoPrivado,
   extrairDocumentoVisaoPericial,
   gerarRoteiroERenderVideoEstudio,
   obterCatalogoModelosAbertosGCP,
+  obterMatrizRoteamentoInteligenteKyttoIa,
+  selecionarMelhorIaKyttoIa,
 } from "./plataforma-ia-avancada.ts";
 
 export interface DepsPlataformaAvancada {
@@ -303,6 +306,22 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   app.get("/api/publico/ia/modelos-abertos/catalogo-status", async (_req: FastifyRequest, reply: FastifyReply) => {
     const catalogo = obterCatalogoModelosAbertosGCP();
     return reply.send({ ok: true, catalogo });
+  });
+
+  app.get("/api/publico/ia/cerebro/matriz-roteamento", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const matriz = obterMatrizRoteamentoInteligenteKyttoIa();
+    return reply.send({ ok: true, matriz });
+  });
+
+  app.post("/api/publico/ia/cerebro/roteamento-inteligente", async (req: FastifyRequest, reply: FastifyReply) => {
+    const params = req.body as any;
+    const decisao = selecionarMelhorIaKyttoIa(params?.tarefa || "engenharia", params?.prompt || "");
+    return reply.send({ ok: true, decisao });
+  });
+
+  app.get("/api/publico/ia/validacao-todas-ias", async (_req: FastifyRequest, reply: FastifyReply) => {
+    const relatorio = executarBateriaValidacaoTodasIAs();
+    return reply.send({ ok: true, relatorio });
   });
 
   // --------------------------------------------------------------------------

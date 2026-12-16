@@ -5,12 +5,15 @@ import {
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
   deliberarPlanoAutomacaoEspecialista,
+  executarBateriaValidacaoTodasIAs,
   executarInferenciaModeloAbertoPrivado,
   extrairDocumentoVisaoPericial,
   gerarPlanoAutomacaoEspecialista,
   gerarRoteiroERenderVideoEstudio,
   obterCatalogoModelosAbertosGCP,
+  obterMatrizRoteamentoInteligenteKyttoIa,
   processarLeadMetaWebhook,
+  selecionarMelhorIaKyttoIa,
   validarCpfMódulo11,
   verificarDesafioMetaWebhook,
 } from "./plataforma-ia-avancada.js";
@@ -162,6 +165,51 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
     expect(deliberado.status).toBe("APROVADO");
     expect(deliberado.deliberacaoHumana?.aprovado).toBe(true);
     expect(deliberado.deliberacaoHumana?.hashAprovacaoSha256.length).toBe(64);
+  });
+
+  // 6. Testes de Inteligência do Cérebro (Auto-Router) e Validação Completa de Todas as IAs
+  it("8.1. Roteia tarefas dinamicamente para o melhor modelo no Cérebro KyttoIA", () => {
+    const matriz = obterMatrizRoteamentoInteligenteKyttoIa();
+    expect(matriz.length).toBe(10);
+
+    // Cenário 1: Auditoria analítica com R1
+    const r1 = selecionarMelhorIaKyttoIa("obras", "Auditar Curva ABC e divergências de quantitativos");
+    expect(r1.modeloEscolhido.modeloId).toBe("deepseek-ai/DeepSeek-R1");
+    expect(r1.categoria).toBe("raciocinio_analitico_obras");
+    expect(r1.economiaTokenVsComercialPct).toBe(100);
+
+    // Cenário 2: TI e Código com Qwen Coder
+    const coder = selecionarMelhorIaKyttoIa("ti", "Criar migration SQL para nova tabela de medições");
+    expect(coder.modeloEscolhido.modeloId).toBe("Qwen/Qwen2.5-Coder-32B-Instruct");
+
+    // Cenário 3: Visão de Plantas com Qwen2-VL
+    const vl = selecionarMelhorIaKyttoIa("projetos", "Leitura de planta arquitetônica DWG e cotas");
+    expect(vl.modeloEscolhido.modeloId).toBe("Qwen/Qwen2-VL-72B-Instruct");
+
+    // Cenário 4: Cálculos rápidos com Phi-4
+    const phi = selecionarMelhorIaKyttoIa("canteiro", "Calcular traço de cimento e areia no canteiro");
+    expect(phi.modeloEscolhido.modeloId).toBe("microsoft/Phi-4-14B");
+
+    // Inferência no modo 'auto'
+    const inferenciaAuto = executarInferenciaModeloAbertoPrivado({
+      modeloId: "auto",
+      prompt: "Auditar divergência de aço CA-50 no bloco B",
+      contextoCorporativo: "engenharia",
+    });
+    expect(inferenciaAuto.modeloUtilizado).toBe("deepseek-ai/DeepSeek-R1");
+    expect(inferenciaAuto.conteudoGerado).toContain("<think>");
+  });
+
+  it("8.2. Executa bateria de validação completa de todas as 10 IAs abertas e provedores conectados", () => {
+    const relatorio = executarBateriaValidacaoTodasIAs();
+    expect(relatorio.totalModelosTestados).toBe(10);
+    expect(relatorio.totalModelosAprovados).toBe(10);
+    expect(relatorio.taxaSucessoPct).toBe(100);
+    expect(relatorio.scoreConformidadeLgpdPct).toBe(100);
+    expect(relatorio.resultadosModelosOpenSource.length).toBe(10);
+    expect(relatorio.resultadosProvedoresConectados.length).toBe(9);
+    expect(relatorio.cenariosRoteamentoInteligente.length).toBe(5);
+    expect(relatorio.hashConsolidadoSha256.length).toBe(64);
   });
 
   // 6. Testes de Modelos Abertos Privados na VPC do GCP
