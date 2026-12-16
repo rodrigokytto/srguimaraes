@@ -43,6 +43,11 @@ export interface ModeloOpenSourcePesquisado {
   runtimesCompativeis: ("vLLM" | "Ollama" | "TGI (HuggingFace)" | "llama.cpp" | "Groq/Together")[];
   prioridadeRecomendacao: "alta" | "media" | "especifica";
   benchmarkDestaque: string;
+  statusAtivacao: "ativo" | "em_espera";
+  dataAtivacao: string;
+  runtimePadrao: string;
+  idModeloEndpoint: string;
+  latenciaEstimadaMs: number;
 }
 
 export interface GuardrailRegraKytto {
@@ -183,9 +188,16 @@ export const PROVEDORES_IA_GUIMARAES: ProvedorIaConectado[] = [
     politicaDados: "on_premise_local",
     rotuloPolitica: "100% On-Premise (Nenhum dado sai da empresa)",
     modelosAtivos: [
+      "deepseek-ai/DeepSeek-R1",
       "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
       "meta-llama/Llama-3.3-70B-Instruct",
+      "Qwen/Qwen2.5-72B-Instruct",
       "Qwen/Qwen2.5-Coder-32B-Instruct",
+      "mistralai/Mistral-Large-Instruct-2407",
+      "microsoft/Phi-4-14B",
+      "google/gemma-2-27b-it",
+      "Qwen/Qwen2-VL-72B-Instruct",
+      "meta-llama/Llama-3.2-3B-Instruct",
     ],
     latenciaMediaMs: 85,
     status: "conectado",
@@ -209,7 +221,17 @@ export const PROVEDORES_IA_GUIMARAES: ProvedorIaConectado[] = [
     chaveMascara: "Sem chave (Autenticação por IP de Rede Local)",
     politicaDados: "on_premise_local",
     rotuloPolitica: "On-Premise Gratuito & Offline",
-    modelosAtivos: ["llama3.3:70b", "qwen2.5:32b", "mistral-nemo:12b"],
+    modelosAtivos: [
+      "deepseek-r1:32b",
+      "llama3.3:70b",
+      "qwen2.5:72b",
+      "qwen2.5-coder:32b",
+      "mistral-large:123b",
+      "phi4:14b",
+      "gemma2:27b",
+      "qwen2-vl:7b",
+      "llama3.2:3b",
+    ],
     latenciaMediaMs: 140,
     status: "conectado",
     custoPor1kTokens: "R$ 0,00 (Gratuito Local)",
@@ -272,6 +294,11 @@ export const PROVEDORES_IA_GUIMARAES: ProvedorIaConectado[] = [
 export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   {
     id: "deepseek-r1-671b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM On-Premise / Together",
+    idModeloEndpoint: "deepseek-ai/DeepSeek-R1",
+    latenciaEstimadaMs: 240,
     nome: "DeepSeek-R1 (Full 671B MoE / 37B Ativos)",
     desenvolvedor: "DeepSeek AI",
     familia: "reasoning",
@@ -294,6 +321,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "deepseek-r1-distill-qwen-32b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM Local (GPU 24GB)",
+    idModeloEndpoint: "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+    latenciaEstimadaMs: 85,
     nome: "DeepSeek-R1-Distill-Qwen-32B",
     desenvolvedor: "DeepSeek AI / Alibaba",
     familia: "reasoning",
@@ -316,6 +348,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "llama-3-3-70b-instruct",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / Groq LPU",
+    idModeloEndpoint: "meta-llama/Llama-3.3-70B-Instruct",
+    latenciaEstimadaMs: 45,
     nome: "Llama 3.3 70B Instruct",
     desenvolvedor: "Meta AI",
     familia: "geral_grande",
@@ -338,6 +375,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "qwen-2-5-72b-instruct",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM On-Premise",
+    idModeloEndpoint: "Qwen/Qwen2.5-72B-Instruct",
+    latenciaEstimadaMs: 110,
     nome: "Qwen 2.5 72B Instruct",
     desenvolvedor: "Alibaba Cloud",
     familia: "geral_grande",
@@ -360,6 +402,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "qwen-2-5-coder-32b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM Local / Ollama",
+    idModeloEndpoint: "Qwen/Qwen2.5-Coder-32B-Instruct",
+    latenciaEstimadaMs: 70,
     nome: "Qwen 2.5 Coder 32B Instruct",
     desenvolvedor: "Alibaba Cloud",
     familia: "codigo_estruturado",
@@ -382,6 +429,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "mistral-large-2-123b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / Together AI",
+    idModeloEndpoint: "mistralai/Mistral-Large-Instruct-2407",
+    latenciaEstimadaMs: 120,
     nome: "Mistral Large 2 (123B) & Mixtral 8x22B",
     desenvolvedor: "Mistral AI (Europa)",
     familia: "geral_grande",
@@ -404,6 +456,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "phi-4-14b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Ollama Local Edge / Estações de Obra",
+    idModeloEndpoint: "microsoft/Phi-4-14B",
+    latenciaEstimadaMs: 35,
     nome: "Phi-4 (14B High-Density)",
     desenvolvedor: "Microsoft Research",
     familia: "eficiente_local",
@@ -426,6 +483,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "gemma-2-27b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM Local / Ollama",
+    idModeloEndpoint: "google/gemma-2-27b-it",
+    latenciaEstimadaMs: 65,
     nome: "Gemma 2 27B & 9B Instruct",
     desenvolvedor: "Google DeepMind",
     familia: "eficiente_local",
@@ -448,6 +510,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "qwen-2-vl-72b-vision",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM GPU Dedicado (Visão)",
+    idModeloEndpoint: "Qwen/Qwen2-VL-72B-Instruct",
+    latenciaEstimadaMs: 150,
     nome: "Qwen2-VL 72B & 7B (Visão Multimodal Aberta)",
     desenvolvedor: "Alibaba Cloud",
     familia: "multimodal_visao",
@@ -470,6 +537,11 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
   },
   {
     id: "llama-3-2-3b-1b-light",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Ollama Edge (Offline nos Tablets)",
+    idModeloEndpoint: "meta-llama/Llama-3.2-3B-Instruct",
+    latenciaEstimadaMs: 20,
     nome: "Llama 3.2 3B & 1B (Ultra-Leve / Edge)",
     desenvolvedor: "Meta AI",
     familia: "eficiente_local",
