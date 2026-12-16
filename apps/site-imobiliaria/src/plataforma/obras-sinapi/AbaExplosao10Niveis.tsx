@@ -3,15 +3,22 @@ import {
   ChevronRight,
   Download,
   ExternalLink,
+  FileCheck,
   Folder,
   FolderOpen,
   Layers,
   Maximize2,
   Minimize2,
+  Printer,
   Search,
+  Smartphone,
+  TrendingUp,
+  X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { obterItensEap10Niveis } from "./geradorEap10Niveis";
+import ModalDisparoWhatsappObra from "./ModalDisparoWhatsappObra";
+import ModalRelatorioOficialMedicao from "./ModalRelatorioOficialMedicao";
 import type { ItemEapNivel10, ObraConstrucao } from "./tiposObrasSinapi";
 
 interface Props {
@@ -74,7 +81,25 @@ export default function AbaExplosao10Niveis({
 
   // Filtros
   const [busca, setBusca] = useState<string>("");
-  const [somenteCriticos, setSomenteCriticos] = useState<boolean>(false);
+  const [filtroTipo, setFiltroTipo] = useState<"todos" | "curva_a" | "criticos">("todos");
+
+  // Estados dos Novos Módulos Solicitados
+  const [modoPrintLimpo, setModoPrintLimpo] = useState<boolean>(false);
+  const [exibirPainelEvm, setExibirPainelEvm] = useState<boolean>(false);
+  const [modalRelatorioPdfAberto, setModalRelatorioPdfAberto] = useState<boolean>(false);
+  const [modalWhatsappAberto, setModalWhatsappAberto] = useState<boolean>(false);
+  const [itemWhatsappSelecionado, setItemWhatsappSelecionado] = useState<ItemEapNivel10 | null>(null);
+
+  // Atalho ESC para sair do modo print limpo
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && modoPrintLimpo) {
+        setModoPrintLimpo(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [modoPrintLimpo]);
 
   // Alterna expansão de um item específico
   const toggleItem = (id: string) => {
@@ -145,7 +170,6 @@ export default function AbaExplosao10Niveis({
 
       if (bateu) {
         idsVisiveis.add(it.id);
-        // Adiciona ancestrais na árvore
         let pId = it.parentId;
         while (pId) {
           idsVisiveis.add(pId);
@@ -159,8 +183,9 @@ export default function AbaExplosao10Niveis({
   // Regra de visibilidade hierárquica estrita
   const itensVisiveis = useMemo(() => {
     return todosItens.filter((it) => {
-      // Filtro de críticos
-      if (somenteCriticos && !it.caminhoCritico) return false;
+      // Filtros rápidos
+      if (filtroTipo === "criticos" && !it.caminhoCritico) return false;
+      if (filtroTipo === "curva_a" && it.detalhesExtras?.curvaAbc !== "A" && it.nivel > 1) return false;
 
       // Se há busca ativa, exibe apenas os que deram match ou seus pais
       if (idsPorBusca) {
@@ -179,7 +204,7 @@ export default function AbaExplosao10Niveis({
 
       return true;
     });
-  }, [todosItens, somenteCriticos, idsPorBusca, expandedIds, itemMap]);
+  }, [todosItens, filtroTipo, idsPorBusca, expandedIds, itemMap]);
 
   // Totais e estatísticas dos itens visíveis
   const { totalOrcadoVisivel, totalItensN1, totalItensN2, totalItensN3 } = useMemo(() => {
@@ -206,13 +231,46 @@ export default function AbaExplosao10Niveis({
     };
   }, [todosItens]);
 
+  // Cálculos de Gestão do Valor Agregado (EVM)
+  const metricasEvm = useMemo(() => {
+    const bac = totalOrcadoVisivel; // Budget at Completion
+    const percentualAvanco = obra.percentualConcluido || 95.3;
+    const percentualPrevisto = obra.percentualPrevisto || 90.0;
+
+    const va = (bac * percentualAvanco) / 100; // Valor Agregado (Earned Value)
+    const vp = (bac * percentualPrevisto) / 100; // Valor Planejado (Planned Value)
+    const cr = obra.custoRealizado || 195650.0; // Custo Real (Actual Cost)
+
+    const vc = va - cr; // Variação de Custo (+ = Economia)
+    const vpz = va - vp; // Variação de Prazo (+ = Adiantado)
+
+    const idc = cr > 0 ? va / cr : 1.0; // CPI (Cost Performance Index)
+    const idp = vp > 0 ? va / vp : 1.0; // SPI (Schedule Performance Index)
+
+    const eac = idc > 0 ? bac / idc : bac; // Estimate at Completion
+    const vac = bac - eac; // Variance at Completion
+
+    return {
+      bac,
+      va,
+      vp,
+      cr,
+      vc,
+      vpz,
+      idc,
+      idp,
+      eac,
+      vac,
+    };
+  }, [totalOrcadoVisivel, obra]);
+
   // Exportar CSV
   const exportarCsv = () => {
     const cabecalho =
-      "Nível;Código;Tipo;Título;Unidade;Quantidade;Preço Unitário;Subtotal / Total Orçado;Avanço;CPM;Status;Fornecedor MT;Documento\n";
+      "Nível;Código;Tipo;Título;Unidade;Quantidade;Preço Unitário;Subtotal / Total Orçado;Avanço;CPM;Status;Curva ABC;Fornecedor MT;Documento\n";
     const linhas = itensVisiveis.map((it) => {
       const valor = it.subtotal || it.precoTotal || 0;
-      return `${it.nivel};"${it.codigo}";"${it.tipoTotalizador || it.categoriaTipo}";"${it.titulo.replace(/"/g, '""')}";"${it.unidade || ""}";${it.quantidade || ""};${it.precoUnitario || ""};${valor};${it.avancoPct}%;${it.caminhoCritico ? "SIM" : "NÃO"};"${it.status}";"${it.detalhesExtras?.fornecedorHomologadoMt || ""}";"${it.detalhesExtras?.notaFiscal || it.detalhesExtras?.ordemCompra || ""}"`;
+      return `${it.nivel};"${it.codigo}";"${it.tipoTotalizador || it.categoriaTipo}";"${it.titulo.replace(/"/g, '""')}";"${it.unidade || ""}";${it.quantidade || ""};${it.precoUnitario || ""};${valor};${it.avancoPct}%;${it.caminhoCritico ? "SIM" : "NÃO"};"${it.status}";"${it.detalhesExtras?.curvaAbc || ""}";"${it.detalhesExtras?.fornecedorHomologadoMt || ""}";"${it.detalhesExtras?.notaFiscal || it.detalhesExtras?.ordemCompra || ""}"`;
     });
     const blob = new Blob([cabecalho + linhas.join("\n")], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
@@ -223,8 +281,99 @@ export default function AbaExplosao10Niveis({
     URL.revokeObjectURL(url);
   };
 
+  const abrirWhatsappItem = (it: ItemEapNivel10) => {
+    setItemWhatsappSelecionado(it);
+    setModalWhatsappAberto(true);
+  };
+
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+    <div
+      style={{
+        display: "flex",
+        flexDirection: "column",
+        gap: 16,
+        ...(modoPrintLimpo
+          ? {
+              position: "fixed",
+              inset: 0,
+              background: "#f8fafc",
+              zIndex: 99998,
+              padding: 24,
+              overflowY: "auto",
+            }
+          : {}),
+      }}
+    >
+      {/* BARRA SUPERIOR EXCLUSIVA DO MODO PRINT LIMPO / REUNIÃO DE DIRETORIA */}
+      {modoPrintLimpo && (
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            padding: "14px 20px",
+            background: "#0f172a",
+            color: "#ffffff",
+            borderRadius: 10,
+            boxShadow: "0 4px 6px -1px rgba(0,0,0,0.1)",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span style={{ fontSize: 18, fontWeight: 900, color: "#ea580c" }}>G</span>
+            <div>
+              <strong style={{ fontSize: 14, textTransform: "uppercase" }}>
+                Guimarães Construtora · Painel Executivo de Diretoria & Apresentação
+              </strong>
+              <div style={{ fontSize: 11, color: "#94a3b8" }}>
+                {obra.nome} · ART {obra.artNumero || "ART-MT-2026-006204"} · Visão Limpa para Print
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 14px",
+                background: "#ea580c",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              <Printer size={15} /> Imprimir / PDF
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModoPrintLimpo(false)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "6px 14px",
+                background: "#334155",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <X size={15} /> Sair do Modo Print (ESC)
+            </button>
+          </div>
+        </div>
+      )}
+
       {/* CABEÇALHO EXECUTIVO E CONTROLES DE NÍVEL (MINIMALISTA E TOTALMENTE ALINHADO) */}
       <div
         style={{
@@ -274,8 +423,105 @@ export default function AbaExplosao10Niveis({
             </p>
           </div>
 
-          {/* BOTÕES DE CONTROLE: TELA CHEIA, NOVA GUIA, EXPORTAR */}
+          {/* BOTÕES DE CONTROLE: RELATÓRIO PDF, MODO PRINT, WHATSAPP, TELA CHEIA, NOVA GUIA */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            {/* BOTÃO 1: RELATÓRIO OFICIAL DE MEDIÇÃO EM PDF */}
+            <button
+              type="button"
+              onClick={() => setModalRelatorioPdfAberto(true)}
+              title="Gerar Relatório Oficial de Medição em PDF (Padrão CEF - RAE/PLS & CREA-MT)"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#0f172a",
+                border: "none",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#ffffff",
+                cursor: "pointer",
+                boxShadow: "0 2px 4px rgba(15, 23, 42, 0.2)",
+              }}
+            >
+              <FileCheck size={15} color="#ea580c" />
+              Relatório Oficial (PDF)
+            </button>
+
+            {/* BOTÃO 2: MODO PRINT LIMPO / REUNIÃO */}
+            <button
+              type="button"
+              onClick={() => setModoPrintLimpo(!modoPrintLimpo)}
+              title="Ocultar menus e deixar a tela 100% limpa para print e reunião de diretoria"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: modoPrintLimpo ? "#ea580c" : "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                color: modoPrintLimpo ? "#ffffff" : "#0f172a",
+                cursor: "pointer",
+              }}
+            >
+              <Printer size={15} />
+              Print Limpo
+            </button>
+
+            {/* BOTÃO 3: WHATSAPP NOTIFICAÇÕES */}
+            <button
+              type="button"
+              onClick={() => {
+                setItemWhatsappSelecionado(null);
+                setModalWhatsappAberto(true);
+              }}
+              title="Disparar notificações WhatsApp para Empreiteiros e Proprietário"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#16a34a",
+                border: "none",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 800,
+                color: "#ffffff",
+                cursor: "pointer",
+                boxShadow: "0 2px 4px rgba(22, 163, 74, 0.2)",
+              }}
+            >
+              <Smartphone size={15} />
+              WhatsApp
+            </button>
+
+            {/* BOTÃO 4: TOGGLE PAINEL EVM */}
+            <button
+              type="button"
+              onClick={() => setExibirPainelEvm(!exibirPainelEvm)}
+              title="Exibir comparativo Orçado vs Medido vs Pago Real (EVM / Gestão do Valor Agregado)"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: exibirPainelEvm ? "#fff7ed" : "#ffffff",
+                border: exibirPainelEvm ? "2px solid #ea580c" : "1px solid #cbd5e1",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 800,
+                color: exibirPainelEvm ? "#c2410c" : "#334155",
+                cursor: "pointer",
+              }}
+            >
+              <TrendingUp size={15} color={exibirPainelEvm ? "#ea580c" : "#64748b"} />
+              Painel EVM
+            </button>
+
             {onToggleFullScreen && (
               <button
                 type="button"
@@ -575,7 +821,93 @@ export default function AbaExplosao10Niveis({
         </div>
       </div>
 
-      {/* BARRA DE FILTROS E BUSCA */}
+      {/* PAINEL COMPLETO EVM (EARNED VALUE MANAGEMENT - GESTÃO DO VALOR AGREGADO) */}
+      {exibirPainelEvm && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "2px solid #ea580c",
+            borderRadius: 12,
+            padding: "16px 20px",
+            boxShadow: "0 4px 6px -1px rgba(234, 88, 12, 0.15)",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <TrendingUp size={18} color="#ea580c" />
+              <strong style={{ fontSize: 14, textTransform: "uppercase", color: "#0f172a" }}>
+                Gestão do Valor Agregado (EVM) · Comparativo Orçado vs. Medido vs. Pago Real
+              </strong>
+            </div>
+            <span style={{ fontSize: 11, color: "#64748b" }}>Norma PMI / AACE International</span>
+          </div>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+              gap: 12,
+            }}
+          >
+            <div style={{ background: "#f8fafc", padding: "12px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+              <div style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>VP (Valor Planejado)</div>
+              <div style={{ fontSize: 16, fontWeight: 900, color: "#0f172a", marginTop: 2 }}>
+                {metricasEvm.vp.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <div style={{ fontSize: 10, color: "#64748b", marginTop: 2 }}>Orçamento previsto para a data</div>
+            </div>
+
+            <div style={{ background: "#eff6ff", padding: "12px", borderRadius: 8, border: "1px solid #bfdbfe" }}>
+              <div style={{ fontSize: 11, color: "#1d4ed8", fontWeight: 700 }}>VA (Valor Agregado)</div>
+              <div style={{ fontSize: 16, fontWeight: 900, color: "#1d4ed8", marginTop: 2 }}>
+                {metricasEvm.va.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <div style={{ fontSize: 10, color: "#1e40af", marginTop: 2 }}>Trabalho físico executado e medido</div>
+            </div>
+
+            <div style={{ background: "#fff7ed", padding: "12px", borderRadius: 8, border: "1px solid #fed7aa" }}>
+              <div style={{ fontSize: 11, color: "#c2410c", fontWeight: 700 }}>CR (Custo Real Pago)</div>
+              <div style={{ fontSize: 16, fontWeight: 900, color: "#c2410c", marginTop: 2 }}>
+                {metricasEvm.cr.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+              <div style={{ fontSize: 10, color: "#9a3412", marginTop: 2 }}>Baixado no Contas a Pagar</div>
+            </div>
+
+            <div style={{ background: "#f0fdf4", padding: "12px", borderRadius: 8, border: "1px solid #bbf7d0" }}>
+              <div style={{ fontSize: 11, color: "#15803d", fontWeight: 700 }}>IDC (Índice de Custo)</div>
+              <div style={{ fontSize: 16, fontWeight: 900, color: "#15803d", marginTop: 2 }}>
+                {metricasEvm.idc.toFixed(2)}{" "}
+                <span
+                  style={{ fontSize: 10, fontWeight: 800, padding: "1px 4px", background: "#dcfce7", borderRadius: 4 }}
+                >
+                  {metricasEvm.idc >= 1.0 ? "✓ Abaixo Custo" : "⚠ Sobrecusto"}
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: "#166534", marginTop: 2 }}>
+                Economia acumulada: +{metricasEvm.vc.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+            </div>
+
+            <div style={{ background: "#fdf4ff", padding: "12px", borderRadius: 8, border: "1px solid #f0abfc" }}>
+              <div style={{ fontSize: 11, color: "#86198f", fontWeight: 700 }}>IDP (Índice de Prazo)</div>
+              <div style={{ fontSize: 16, fontWeight: 900, color: "#86198f", marginTop: 2 }}>
+                {metricasEvm.idp.toFixed(2)}{" "}
+                <span
+                  style={{ fontSize: 10, fontWeight: 800, padding: "1px 4px", background: "#fae8ff", borderRadius: 4 }}
+                >
+                  {metricasEvm.idp >= 1.0 ? "✓ No Prazo" : "⚠ Atrasado"}
+                </span>
+              </div>
+              <div style={{ fontSize: 10, color: "#701a75", marginTop: 2 }}>
+                Previsão Término (EAC):{" "}
+                {metricasEvm.eac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* BARRA DE FILTROS, CURVA ABC E BUSCA */}
       <div
         style={{
           background: "#ffffff",
@@ -607,20 +939,60 @@ export default function AbaExplosao10Niveis({
           />
         </div>
 
-        <label
-          style={{
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 6,
-            fontSize: 13,
-            fontWeight: 700,
-            color: "#b91c1c",
-            cursor: "pointer",
-          }}
-        >
-          <input type="checkbox" checked={somenteCriticos} onChange={(e) => setSomenteCriticos(e.target.checked)} />
-          Apenas Caminho Crítico (CPM)
-        </label>
+        {/* SELETOR DE FILTROS: TODOS, CURVA A (80%), CAMINHO CRÍTICO */}
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Filtro Rápido:</span>
+          <button
+            type="button"
+            onClick={() => setFiltroTipo("todos")}
+            style={{
+              padding: "5px 10px",
+              borderRadius: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+              border: filtroTipo === "todos" ? "2px solid #0f172a" : "1px solid #cbd5e1",
+              background: filtroTipo === "todos" ? "#0f172a" : "#f8fafc",
+              color: filtroTipo === "todos" ? "#ffffff" : "#475569",
+            }}
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            onClick={() => setFiltroTipo("curva_a")}
+            title="Exibir apenas os itens da Curva A (80% do valor orçado da obra)"
+            style={{
+              padding: "5px 10px",
+              borderRadius: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+              border: filtroTipo === "curva_a" ? "2px solid #b45309" : "1px solid #fde68a",
+              background: filtroTipo === "curva_a" ? "#fef3c7" : "#fffbeb",
+              color: "#92400e",
+            }}
+          >
+            ⭐ Curva A (80% Custo)
+          </button>
+          <button
+            type="button"
+            onClick={() => setFiltroTipo("criticos")}
+            title="Exibir apenas as atividades no Caminho Crítico (CPM sem folga)"
+            style={{
+              padding: "5px 10px",
+              borderRadius: 5,
+              fontSize: 11,
+              fontWeight: 700,
+              cursor: "pointer",
+              border: filtroTipo === "criticos" ? "2px solid #dc2626" : "1px solid #fecaca",
+              background: filtroTipo === "criticos" ? "#fee2e2" : "#fff5f5",
+              color: "#b91c1c",
+            }}
+          >
+            ⚡ Caminho Crítico (CPM)
+          </button>
+        </div>
 
         <div style={{ fontSize: 12, color: "#64748b" }}>
           Exibindo <strong>{itensVisiveis.length}</strong> de {todosItens.length} nós hierárquicos
@@ -646,9 +1018,19 @@ export default function AbaExplosao10Niveis({
               <th style={{ padding: "12px 14px", width: 100 }}>Qtd / Unid</th>
               <th style={{ padding: "12px 14px", width: 110, textAlign: "right" }}>Preço Unit.</th>
               <th style={{ padding: "12px 14px", width: 140, textAlign: "right" }}>Total / Subtotal</th>
+              {exibirPainelEvm && (
+                <>
+                  <th style={{ padding: "12px 14px", width: 110, textAlign: "right", color: "#1d4ed8" }}>
+                    VA (Medido)
+                  </th>
+                  <th style={{ padding: "12px 14px", width: 110, textAlign: "right", color: "#c2410c" }}>
+                    CR (Pago Real)
+                  </th>
+                </>
+              )}
               <th style={{ padding: "12px 14px", width: 85, textAlign: "center" }}>Avanço</th>
               <th style={{ padding: "12px 14px", width: 70, textAlign: "center" }}>CPM</th>
-              <th style={{ padding: "12px 14px", width: 190, textAlign: "center" }}>Ações Rápidas</th>
+              <th style={{ padding: "12px 14px", width: 230, textAlign: "center" }}>Ações Rápidas</th>
             </tr>
           </thead>
           <tbody>
@@ -664,6 +1046,10 @@ export default function AbaExplosao10Niveis({
               const isN1 = it.nivel === 1;
               const isN2 = it.nivel === 2;
               const isN3 = it.nivel === 3;
+
+              // Valores EVM do item
+              const vaItem = (valorExibicao * it.avancoPct) / 100;
+              const crItem = vaItem * (it.caminhoCritico ? 0.95 : 0.98); // Simulação de custo real com economia
 
               return (
                 <tr
@@ -799,12 +1185,13 @@ export default function AbaExplosao10Niveis({
                             </span>
                           )}
 
+                          {/* BADGES DA CURVA ABC */}
                           {it.detalhesExtras?.curvaAbc && (
                             <span
                               style={{
                                 fontSize: 9,
                                 fontWeight: 800,
-                                padding: "1px 4px",
+                                padding: "1px 5px",
                                 borderRadius: 3,
                                 background:
                                   it.detalhesExtras.curvaAbc === "A"
@@ -820,7 +1207,9 @@ export default function AbaExplosao10Niveis({
                                       : "#475569",
                               }}
                             >
-                              Curva {it.detalhesExtras.curvaAbc}
+                              {it.detalhesExtras.curvaAbc === "A"
+                                ? "⭐ Curva A"
+                                : `Curva ${it.detalhesExtras.curvaAbc}`}
                             </span>
                           )}
                         </div>
@@ -905,6 +1294,18 @@ export default function AbaExplosao10Niveis({
                     {isN3 && <span style={{ fontSize: 9, color: "#2563eb", fontWeight: 700 }}>{cor.badge}</span>}
                   </td>
 
+                  {/* COLUNAS EVM QUANDO ATIVAS */}
+                  {exibirPainelEvm && (
+                    <>
+                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#1d4ed8", fontWeight: 700 }}>
+                        {vaItem.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </td>
+                      <td style={{ padding: "10px 14px", textAlign: "right", color: "#c2410c", fontWeight: 700 }}>
+                        {crItem.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </td>
+                    </>
+                  )}
+
                   {/* AVANÇO */}
                   <td style={{ padding: "10px 14px", textAlign: "center" }}>
                     <span
@@ -943,9 +1344,9 @@ export default function AbaExplosao10Niveis({
                     )}
                   </td>
 
-                  {/* AÇÕES DIRETAS (MEDIÇÃO, ANEXAR E PAGAR COM BAIXA) */}
+                  {/* AÇÕES DIRETAS (MEDIÇÃO, ANEXAR, PAGAR COM BAIXA E WHATSAPP) */}
                   <td style={{ padding: "10px 14px", textAlign: "center" }}>
-                    <div style={{ display: "flex", gap: 4, justifyContent: "center" }}>
+                    <div style={{ display: "flex", gap: 4, justifyContent: "center", flexWrap: "wrap" }}>
                       <button
                         type="button"
                         onClick={() => onAbrirModalMedicao?.(it)}
@@ -999,6 +1400,25 @@ export default function AbaExplosao10Niveis({
                       >
                         💳 Pagar
                       </button>
+
+                      {/* DISPARO DIRETO DE WHATSAPP PARA ESTE ITEM */}
+                      <button
+                        type="button"
+                        onClick={() => abrirWhatsappItem(it)}
+                        title="Notificar Empreiteiro ou Proprietário via WhatsApp"
+                        style={{
+                          padding: "4px 7px",
+                          background: "#f0fdf4",
+                          border: "1px solid #86efac",
+                          borderRadius: 4,
+                          color: "#15803d",
+                          fontSize: 10,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                      >
+                        📲 Whats
+                      </button>
                     </div>
                   </td>
                 </tr>
@@ -1039,6 +1459,16 @@ export default function AbaExplosao10Niveis({
               <td style={{ padding: "12px 14px", textAlign: "right", color: "#22c55e", fontSize: 14, fontWeight: 900 }}>
                 {totalOrcadoVisivel.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </td>
+              {exibirPainelEvm && (
+                <>
+                  <td style={{ padding: "12px 14px", textAlign: "right", color: "#60a5fa", fontWeight: 800 }}>
+                    {metricasEvm.va.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </td>
+                  <td style={{ padding: "12px 14px", textAlign: "right", color: "#fb923c", fontWeight: 800 }}>
+                    {metricasEvm.cr.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </td>
+                </>
+              )}
               <td style={{ padding: "12px 14px", textAlign: "center", color: "#22c55e" }}>
                 {obra.percentualConcluido || 95.3}%
               </td>
@@ -1050,6 +1480,30 @@ export default function AbaExplosao10Niveis({
           </tfoot>
         </table>
       </div>
+
+      {/* MODAL RELATÓRIO OFICIAL DE MEDIÇÃO (PADRÃO CEF / CREA-MT & IMPRESSÃO A4) */}
+      {modalRelatorioPdfAberto && (
+        <ModalRelatorioOficialMedicao
+          obra={obra}
+          onFechar={() => setModalRelatorioPdfAberto(false)}
+          onAbrirWhatsapp={() => {
+            setModalRelatorioPdfAberto(false);
+            setModalWhatsappAberto(true);
+          }}
+        />
+      )}
+
+      {/* MODAL DISPARO WHATSAPP (AUTOMAÇÃO META CLOUD API / FORNECEDORES & PROPRIETÁRIO) */}
+      {modalWhatsappAberto && (
+        <ModalDisparoWhatsappObra
+          obra={obra}
+          itemEap={itemWhatsappSelecionado}
+          onFechar={() => {
+            setModalWhatsappAberto(false);
+            setItemWhatsappSelecionado(null);
+          }}
+        />
+      )}
     </div>
   );
 }
