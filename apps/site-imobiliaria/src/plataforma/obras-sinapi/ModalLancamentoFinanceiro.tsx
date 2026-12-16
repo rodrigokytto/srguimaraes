@@ -1,6 +1,17 @@
-import { ArrowDownCircle, ArrowUpCircle, Paperclip, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Building2,
+  CheckCircle2,
+  Layers,
+  ListTodo,
+  Paperclip,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import type React from "react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import type {
   ComprovanteAnexo,
   ObraConstrucao,
@@ -18,6 +29,17 @@ interface Props {
   onExibirToast: (mensagem: string) => void;
 }
 
+const CENTROS_CUSTO_GERAL = [
+  "Canteiro de Obras & Instalações Provisórias",
+  "Mão de Obra Própria & Encargos Sociais",
+  "Locação de Máquinas & Equipamentos Pesados",
+  "Projetos de Engenharia, RT & ARTs CREA/CAU",
+  "Taxas, Licenças, Alvará & Habite-se Municipal",
+  "BDI, Administração de Obra & Supervisão",
+  "Ensaios Tecnológicos & Controle Tecnológico (fck)",
+  "Despesas Operacionais & Logística de Suprimentos",
+];
+
 export default function ModalLancamentoFinanceiro({
   obra,
   tipoInicial = "pagar",
@@ -28,7 +50,23 @@ export default function ModalLancamentoFinanceiro({
   onExibirToast,
 }: Props) {
   const [tipo, setTipo] = useState<"pagar" | "receber">(tipoInicial);
-  const [servicoId, setServicoId] = useState<string>(servicoPreSelecionadoId || "");
+
+  // AMARRAÇÃO DO LANÇAMENTO: Fase Macro, Tarefa Específica ou Outro Centro de Custo
+  const [tipoVinculo, setTipoVinculo] = useState<"fase" | "tarefa" | "outro">(
+    servicoPreSelecionadoId ? "tarefa" : "fase",
+  );
+  const [faseSelecionadaNome, setFaseSelecionadaNome] = useState<string>(
+    obra.etapas?.[0]?.nome || "Estrutura e Alvenaria",
+  );
+  const [servicoId, setServicoId] = useState<string>(servicoPreSelecionadoId || obra.servicosTecnicos?.[0]?.id || "");
+  const [centroCustoGeral, setCentroCustoGeral] = useState<string>(CENTROS_CUSTO_GERAL[0]);
+
+  // NATUREZA DO INSUMO / DESPESA
+  const [naturezaInsumo, setNaturezaInsumo] = useState<
+    "material" | "mao_de_obra" | "equipamento" | "subempreiteiro" | "taxa_licenca" | "despesa_indireta"
+  >("material");
+
+  // DADOS DO TÍTULO
   const [numeroDocumento, setNumeroDocumento] = useState<string>(
     `${tipo === "pagar" ? "NF-OBRA" : "FAT-REC"}-${Math.floor(1000 + Math.random() * 9000)}/2026`,
   );
@@ -48,7 +86,7 @@ export default function ModalLancamentoFinanceiro({
     new Date(Date.now() + 15 * 86400000).toLocaleDateString("pt-BR"),
   );
 
-  // OPÇÃO DE BAIXA IMEDIATA
+  // OPÇÃO DE BAIXA IMEDIATA NO ERP
   const [darBaixaImediata, setDarBaixaImediata] = useState<boolean>(false);
   const [formaLiquidacao, setFormaLiquidacao] = useState<"pix" | "ted" | "boleto" | "cartao" | "deposito">("pix");
   const [contaBancaria, setContaBancaria] = useState<string>("Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)");
@@ -60,6 +98,72 @@ export default function ModalLancamentoFinanceiro({
   const [arquivoComprovante, setArquivoComprovante] = useState<File | null>(null);
 
   const valorLiquido = Math.max(0, valorBruto - retencoes);
+
+  // CÁLCULO E SIMULAÇÃO ORÇAMENTÁRIA EM TEMPO REAL
+  const simulacaoOrcamento = useMemo(() => {
+    if (tipo !== "pagar") return null;
+
+    if (tipoVinculo === "fase") {
+      const etapa = obra.etapas?.find((e) => e.nome === faseSelecionadaNome);
+      const orcado = etapa?.custoOrcado || (obra.custoOrcadoSinapi * (etapa?.pesoPct || 10)) / 100;
+      const realizadoAtual = etapa?.custoRealizado || 0;
+      const projetado = realizadoAtual + valorLiquido;
+      const pctAtual = orcado > 0 ? (realizadoAtual / orcado) * 100 : 0;
+      const pctProjetado = orcado > 0 ? (projetado / orcado) * 100 : 0;
+      const saldoRestante = orcado - projetado;
+      const estouro = saldoRestante < 0;
+
+      return {
+        tipo: "fase",
+        alvoNome: faseSelecionadaNome,
+        orcado,
+        realizadoAtual,
+        projetado,
+        pctAtual,
+        pctProjetado,
+        saldoRestante,
+        estouro,
+      };
+    }
+
+    if (tipoVinculo === "tarefa") {
+      const servico = obra.servicosTecnicos?.find((s) => s.id === servicoId);
+      if (!servico) return null;
+      const orcado = servico.custoTotal;
+      const realizadoAtual = servico.custoRealizado || 0;
+      const projetado = realizadoAtual + valorLiquido;
+      const pctAtual = orcado > 0 ? (realizadoAtual / orcado) * 100 : 0;
+      const pctProjetado = orcado > 0 ? (projetado / orcado) * 100 : 0;
+      const saldoRestante = orcado - projetado;
+      const estouro = saldoRestante < 0;
+
+      return {
+        tipo: "tarefa",
+        alvoNome: `${servico.itemEap} · ${servico.descricao}`,
+        orcado,
+        realizadoAtual,
+        projetado,
+        pctAtual,
+        pctProjetado,
+        saldoRestante,
+        estouro,
+      };
+    }
+
+    // Outro Centro de Custo Geral
+    const orcadoGeralEstimado = obra.custoOrcadoSinapi * 0.12; // 12% para custos indiretos/gerais
+    return {
+      tipo: "outro",
+      alvoNome: centroCustoGeral,
+      orcado: orcadoGeralEstimado,
+      realizadoAtual: 18500,
+      projetado: 18500 + valorLiquido,
+      pctAtual: (18500 / orcadoGeralEstimado) * 100,
+      pctProjetado: ((18500 + valorLiquido) / orcadoGeralEstimado) * 100,
+      saldoRestante: orcadoGeralEstimado - (18500 + valorLiquido),
+      estouro: orcadoGeralEstimado - (18500 + valorLiquido) < 0,
+    };
+  }, [tipo, tipoVinculo, faseSelecionadaNome, servicoId, centroCustoGeral, valorLiquido, obra]);
 
   const handleTipoChange = (novoTipo: "pagar" | "receber") => {
     setTipo(novoTipo);
@@ -96,20 +200,27 @@ export default function ModalLancamentoFinanceiro({
         tamanhoKb: arquivoComprovante ? Math.round(arquivoComprovante.size / 1024) : 450,
         dataUpload: new Date().toLocaleDateString("pt-BR"),
         tipoMime: arquivoComprovante?.type || "application/pdf",
-        categoria: tipo === "pagar" ? "comprovante_pix" : "comprovante_pix",
+        categoria: "comprovante_pix",
       };
     }
+
+    const servicoSelecionado = obra.servicosTecnicos?.find((s) => s.id === servicoId);
 
     if (tipo === "pagar") {
       const novoTituloPagar: TituloContasPagarObra = {
         id: `cp-${Date.now()}`,
         obraId: obra.id,
-        servicoEapId: servicoId || undefined,
+        tipoVinculo,
+        faseMacroNome: tipoVinculo === "fase" ? faseSelecionadaNome : undefined,
+        tarefaNome: tipoVinculo === "tarefa" ? servicoSelecionado?.descricao : undefined,
+        servicoEapId: tipoVinculo === "tarefa" ? servicoId || undefined : undefined,
+        centroCustoGeral: tipoVinculo === "outro" ? centroCustoGeral : undefined,
+        naturezaInsumo,
         numeroDocumento,
         favorecido: nomePessoa,
         documentoFavorecido: documentoPessoa,
         descricao,
-        categoria,
+        categoria: tipoVinculo === "outro" ? centroCustoGeral : categoria,
         valorBruto,
         retencoes,
         valorLiquido,
@@ -129,13 +240,24 @@ export default function ModalLancamentoFinanceiro({
       onExibirToast(
         darBaixaImediata
           ? `✓ Título ${numeroDocumento} de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado e BAIXADO no Contas a Pagar! Protocolo: ${autenticacao}`
-          : `✓ Título a pagar ${numeroDocumento} lançado com sucesso no valor de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}!`,
+          : `✓ Título a pagar ${numeroDocumento} lançado com sucesso (${tipoVinculo.toUpperCase()}: ${
+              tipoVinculo === "fase"
+                ? faseSelecionadaNome
+                : tipoVinculo === "tarefa"
+                  ? servicoSelecionado?.descricao || "Tarefa"
+                  : centroCustoGeral
+            })!`,
       );
     } else {
       const novoTituloReceber: TituloContasReceberObra = {
         id: `cr-${Date.now()}`,
         obraId: obra.id,
-        servicoEapId: servicoId || undefined,
+        tipoVinculo,
+        faseMacroNome: tipoVinculo === "fase" ? faseSelecionadaNome : undefined,
+        tarefaNome: tipoVinculo === "tarefa" ? servicoSelecionado?.descricao : undefined,
+        servicoEapId: tipoVinculo === "tarefa" ? servicoId || undefined : undefined,
+        centroCustoGeral: tipoVinculo === "outro" ? centroCustoGeral : undefined,
+        naturezaInsumo,
         numeroDocumento,
         clienteSacado: nomePessoa,
         documentoCliente: documentoPessoa,
@@ -183,9 +305,9 @@ export default function ModalLancamentoFinanceiro({
         style={{
           background: "#ffffff",
           borderRadius: 12,
-          maxWidth: 640,
+          maxWidth: 680,
           width: "100%",
-          maxHeight: "92vh",
+          maxHeight: "94vh",
           display: "flex",
           flexDirection: "column",
           boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.25)",
@@ -206,8 +328,8 @@ export default function ModalLancamentoFinanceiro({
           <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
             <div
               style={{
-                width: 34,
-                height: 34,
+                width: 36,
+                height: 36,
                 borderRadius: 8,
                 background: tipo === "pagar" ? "#fff7ed" : "#f0fdf4",
                 border: `1px solid ${tipo === "pagar" ? "#fed7aa" : "#bbf7d0"}`,
@@ -217,13 +339,13 @@ export default function ModalLancamentoFinanceiro({
                 color: tipo === "pagar" ? "#e0531a" : "#16a34a",
               }}
             >
-              {tipo === "pagar" ? <ArrowDownCircle size={20} /> : <ArrowUpCircle size={20} />}
+              {tipo === "pagar" ? <ArrowDownCircle size={22} /> : <ArrowUpCircle size={22} />}
             </div>
             <div>
               <strong style={{ fontSize: 16, color: "#0f172a", display: "block" }}>
                 Novo Lançamento Financeiro da Obra
               </strong>
-              <span style={{ fontSize: 12, color: "#64748b" }}>{obra.nome} · Canteiro Tangará da Serra</span>
+              <span style={{ fontSize: 12, color: "#64748b" }}>{obra.nome} · Amarração Orçamentária e Fiscal</span>
             </div>
           </div>
           <button
@@ -249,7 +371,7 @@ export default function ModalLancamentoFinanceiro({
           {/* SELETOR: CONTAS A PAGAR OU CONTAS A RECEBER */}
           <div>
             <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 6 }}>
-              Natureza do Lançamento
+              Natureza Financeira do Fluxo
             </label>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
               <button
@@ -270,7 +392,7 @@ export default function ModalLancamentoFinanceiro({
                   cursor: "pointer",
                 }}
               >
-                <ArrowDownCircle size={18} /> Contas a Pagar (Despesa / Obra)
+                <ArrowDownCircle size={18} /> Contas a Pagar (Despesa / Custo)
               </button>
 
               <button
@@ -291,9 +413,334 @@ export default function ModalLancamentoFinanceiro({
                   cursor: "pointer",
                 }}
               >
-                <ArrowUpCircle size={18} /> Contas a Receber (Receita / Aporte)
+                <ArrowUpCircle size={18} /> Contas a Receber (Receita / Medição)
               </button>
             </div>
+          </div>
+
+          {/* AMARRAÇÃO DO LANÇAMENTO: FASE / TAREFA / OUTRO */}
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: 8,
+              padding: 14,
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}>
+                <label
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: "#0f172a",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <TrendingUp size={15} color="#e0531a" />
+                  Amarração do Lançamento no Projeto (Engenharia de Custos)
+                </label>
+                <span style={{ fontSize: 11, color: "#64748b" }}>Onde este custo/receita será apropriado?</span>
+              </div>
+
+              {/* TABS DE SELEÇÃO DE VÍNCULO */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setTipoVinculo("fase")}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: tipoVinculo === "fase" ? "2px solid #e0531a" : "1px solid #cbd5e1",
+                    background: tipoVinculo === "fase" ? "#fff7ed" : "#ffffff",
+                    color: tipoVinculo === "fase" ? "#c2410c" : "#475569",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Layers size={14} /> Fase Macro (Etapa)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTipoVinculo("tarefa")}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: tipoVinculo === "tarefa" ? "2px solid #e0531a" : "1px solid #cbd5e1",
+                    background: tipoVinculo === "tarefa" ? "#fff7ed" : "#ffffff",
+                    color: tipoVinculo === "tarefa" ? "#c2410c" : "#475569",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  <ListTodo size={14} /> Tarefa / EAP Específica
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setTipoVinculo("outro")}
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 6,
+                    padding: "8px 10px",
+                    borderRadius: 6,
+                    border: tipoVinculo === "outro" ? "2px solid #e0531a" : "1px solid #cbd5e1",
+                    background: tipoVinculo === "outro" ? "#fff7ed" : "#ffffff",
+                    color: tipoVinculo === "outro" ? "#c2410c" : "#475569",
+                    fontWeight: 700,
+                    fontSize: 12,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Building2 size={14} /> Outro (Centro de Custo)
+                </button>
+              </div>
+            </div>
+
+            {/* SELETORES ESPECÍFICOS DE ACORDO COM O VÍNCULO */}
+            {tipoVinculo === "fase" && (
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Selecione a Fase Macro do Cronograma
+                </label>
+                <select
+                  value={faseSelecionadaNome}
+                  onChange={(e) => setFaseSelecionadaNome(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    background: "#ffffff",
+                  }}
+                >
+                  {obra.etapas?.map((etapa) => (
+                    <option key={etapa.nome} value={etapa.nome}>
+                      {etapa.nome} (Peso: {etapa.pesoPct}% · Previsto: {etapa.previstoPct}% · Realizado:{" "}
+                      {etapa.realizadoPct}%)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {tipoVinculo === "tarefa" && (
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Selecione a Tarefa / Serviço Técnico EAP / SINAPI
+                </label>
+                <select
+                  value={servicoId}
+                  onChange={(e) => setServicoId(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    background: "#ffffff",
+                  }}
+                >
+                  {obra.servicosTecnicos && obra.servicosTecnicos.length > 0 ? (
+                    obra.servicosTecnicos.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.itemEap} · {s.descricao} ({s.codigoSinapi}) - Orçado:{" "}
+                        {s.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                      </option>
+                    ))
+                  ) : (
+                    <option value="">Nenhum serviço individual cadastrado</option>
+                  )}
+                </select>
+              </div>
+            )}
+
+            {tipoVinculo === "outro" && (
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Selecione o Centro de Custo Geral / Indireto da Obra
+                </label>
+                <select
+                  value={centroCustoGeral}
+                  onChange={(e) => setCentroCustoGeral(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    background: "#ffffff",
+                  }}
+                >
+                  {CENTROS_CUSTO_GERAL.map((cc) => (
+                    <option key={cc} value={cc}>
+                      {cc}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* NATUREZA DO INSUMO */}
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Natureza do Insumo / Recurso
+                </label>
+                <select
+                  value={naturezaInsumo}
+                  onChange={(e) => setNaturezaInsumo(e.target.value as any)}
+                  style={{
+                    width: "100%",
+                    padding: "6px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                    background: "#ffffff",
+                  }}
+                >
+                  <option value="material">🧱 Material de Construção / Suprimento</option>
+                  <option value="mao_de_obra">👷 Mão de Obra Própria / Folha de Pagamento</option>
+                  <option value="equipamento">🚜 Locação de Máquinas & Equipamentos</option>
+                  <option value="subempreiteiro">🤝 Subempreiteiro / Empreitada Especializada</option>
+                  <option value="taxa_licenca">🏛️ Taxas, Licenças, Habite-se & Seguros</option>
+                  <option value="despesa_indireta">📋 BDI & Despesas Indiretas de Canteiro</option>
+                </select>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 11, fontWeight: 700, color: "#475569", marginBottom: 4 }}>
+                  Classificação Fiscal / Categoria
+                </label>
+                <input
+                  type="text"
+                  value={categoria}
+                  onChange={(e) => setCategoria(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "6px 10px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 12,
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* SIMULADOR ORÇAMENTÁRIO EM TEMPO REAL */}
+            {simulacaoOrcamento && (
+              <div
+                style={{
+                  background: simulacaoOrcamento.estouro ? "#fef2f2" : "#f0fdf4",
+                  border: `1px solid ${simulacaoOrcamento.estouro ? "#fecaca" : "#bbf7d0"}`,
+                  borderRadius: 6,
+                  padding: "10px 12px",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 6,
+                }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: simulacaoOrcamento.estouro ? "#991b1b" : "#166534",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 4,
+                    }}
+                  >
+                    {simulacaoOrcamento.estouro ? (
+                      <AlertTriangle size={14} color="#dc2626" />
+                    ) : (
+                      <CheckCircle2 size={14} color="#16a34a" />
+                    )}
+                    Simulação Orçamentária: {simulacaoOrcamento.alvoNome}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 800,
+                      color: simulacaoOrcamento.estouro ? "#b91c1c" : "#15803d",
+                    }}
+                  >
+                    Comprometimento: {simulacaoOrcamento.pctProjetado.toFixed(1)}%
+                  </span>
+                </div>
+
+                {/* BARRA DE PROGRESSO ORÇAMENTÁRIO */}
+                <div style={{ width: "100%", height: 6, background: "#e2e8f0", borderRadius: 3, overflow: "hidden" }}>
+                  <div
+                    style={{
+                      width: `${Math.min(100, simulacaoOrcamento.pctProjetado)}%`,
+                      height: "100%",
+                      background: simulacaoOrcamento.estouro
+                        ? "#dc2626"
+                        : simulacaoOrcamento.pctProjetado > 85
+                          ? "#d97706"
+                          : "#16a34a",
+                      transition: "width 0.3s ease",
+                    }}
+                  />
+                </div>
+
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: 10,
+                    color: "#64748b",
+                    paddingTop: 2,
+                  }}
+                >
+                  <span>
+                    Orçado:{" "}
+                    <strong>
+                      {simulacaoOrcamento.orcado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </strong>
+                  </span>
+                  <span>
+                    Realizado Atual:{" "}
+                    <strong>
+                      {simulacaoOrcamento.realizadoAtual.toLocaleString("pt-BR", {
+                        style: "currency",
+                        currency: "BRL",
+                      })}
+                    </strong>
+                  </span>
+                  <span>
+                    Saldo Pós-Lançamento:{" "}
+                    <strong
+                      style={{
+                        color: simulacaoOrcamento.estouro ? "#dc2626" : "#16a34a",
+                      }}
+                    >
+                      {simulacaoOrcamento.saldoRestante.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </strong>
+                  </span>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* DADOS BÁSICOS */}
@@ -402,33 +849,6 @@ export default function ModalLancamentoFinanceiro({
               }}
             />
           </div>
-
-          {/* VÍNCULO COM SERVIÇO TÉCNICO EAP DA OBRA */}
-          {obra.servicosTecnicos && obra.servicosTecnicos.length > 0 && (
-            <div>
-              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                Vincular à Atividade do Cronograma / EAP (Opcional)
-              </label>
-              <select
-                value={servicoId}
-                onChange={(e) => setServicoId(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "8px 12px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  fontSize: 12,
-                }}
-              >
-                <option value="">Sem vínculo específico (Custo Geral da Obra)</option>
-                {obra.servicosTecnicos.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.itemEap} · {s.descricao} ({s.codigoSinapi})
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
 
           {/* VALORES E RETENÇÕES */}
           <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>

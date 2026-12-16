@@ -4,6 +4,7 @@ import {
   FileCheck,
   Image as ImageIcon,
   Paperclip,
+  PieChart,
   Plus,
   Search,
   Upload,
@@ -16,6 +17,7 @@ import ModalAnexarComprovante from "./ModalAnexarComprovante";
 import ModalLancamentoFinanceiro from "./ModalLancamentoFinanceiro";
 import ModalLiquidacaoReceber from "./ModalLiquidacaoReceber";
 import ModalReciboOficial from "./ModalReciboOficial";
+import PainelControleCustosPontosAtencao from "./PainelControleCustosPontosAtencao";
 import type {
   AnexoObra,
   ComprovanteAnexo,
@@ -30,7 +32,7 @@ interface Props {
   onAtualizarObra: (obraAtualizada: ObraConstrucao) => void;
   onExibirToast: (mensagem: string) => void;
   servicoFiltroId?: string;
-  subAbaInicial?: "contas_pagar" | "contas_receber" | "medicoes" | "evidencias";
+  subAbaInicial?: "contas_pagar" | "contas_receber" | "medicoes" | "evidencias" | "controle_custos";
 }
 
 export default function AbaMedicoesPagamentosBaixa({
@@ -40,9 +42,9 @@ export default function AbaMedicoesPagamentosBaixa({
   servicoFiltroId,
   subAbaInicial,
 }: Props) {
-  const [subAba, setSubAba] = useState<"contas_pagar" | "contas_receber" | "medicoes" | "evidencias">(
-    subAbaInicial || "contas_pagar",
-  );
+  const [subAba, setSubAba] = useState<
+    "contas_pagar" | "contas_receber" | "medicoes" | "evidencias" | "controle_custos"
+  >(subAbaInicial || "contas_pagar");
   useEffect(() => {
     if (subAbaInicial) {
       setSubAba(subAbaInicial);
@@ -237,6 +239,9 @@ export default function AbaMedicoesPagamentosBaixa({
         id: "cp-01",
         obraId: obra.id,
         medicaoId: "med-01",
+        tipoVinculo: "fase",
+        faseMacroNome: "1. Demolições & Remoções",
+        naturezaInsumo: "subempreiteiro",
         numeroDocumento: "DOC-MED-01/2026",
         favorecido: "Empreiteira Parecis & Demolições Eireli",
         documentoFavorecido: "08.432.190/0001-44",
@@ -268,6 +273,9 @@ export default function AbaMedicoesPagamentosBaixa({
         id: "cp-02",
         obraId: obra.id,
         medicaoId: "med-02",
+        tipoVinculo: "fase",
+        faseMacroNome: "4. Instalações Especiais & Exaustão",
+        naturezaInsumo: "material",
         numeroDocumento: "DOC-MED-02/2026",
         favorecido: "Inox Parecis & Climatização Industrial Ltda",
         documentoFavorecido: "14.908.214/0001-92",
@@ -298,6 +306,9 @@ export default function AbaMedicoesPagamentosBaixa({
         id: "cp-03",
         obraId: obra.id,
         medicaoId: "med-03",
+        tipoVinculo: "fase",
+        faseMacroNome: "4. Instalações Especiais & Exaustão",
+        naturezaInsumo: "material",
         numeroDocumento: "DOC-MED-03/2026",
         favorecido: "Gás Tech Tangará & Tubulações Especiais",
         documentoFavorecido: "22.391.802/0001-15",
@@ -329,6 +340,9 @@ export default function AbaMedicoesPagamentosBaixa({
         id: "cp-04",
         obraId: obra.id,
         medicaoId: "med-04",
+        tipoVinculo: "fase",
+        faseMacroNome: "3. Acabamentos & Fachada",
+        naturezaInsumo: "subempreiteiro",
         numeroDocumento: "DOC-MED-04/2026",
         favorecido: "Epóxi Parecis & Fachadas Modernas Ltda",
         documentoFavorecido: "31.849.201/0001-83",
@@ -355,6 +369,24 @@ export default function AbaMedicoesPagamentosBaixa({
             categoria: "comprovante_pix",
           },
         ],
+      },
+      {
+        id: "cp-05",
+        obraId: obra.id,
+        tipoVinculo: "fase",
+        faseMacroNome: "3. Acabamentos & Fachada",
+        naturezaInsumo: "material",
+        numeroDocumento: "NF-PARECIS-8821/2026",
+        favorecido: "Comércio Parecis de Tintas & Revestimentos",
+        documentoFavorecido: "14.281.902/0001-44",
+        descricao: "Tinta Acrílica Lavável e Verniz Poliuretano",
+        categoria: "Materiais & Suprimentos SINAPI",
+        valorBruto: 14850.0,
+        retencoes: 0,
+        valorLiquido: 14850.0,
+        vencimento: "24/12/2026",
+        status: "pendente",
+        baixadoEmContasAPagar: false,
       },
     ];
   });
@@ -1247,6 +1279,26 @@ export default function AbaMedicoesPagamentosBaixa({
           >
             <Paperclip size={15} /> Galeria de Evidências & Comprovantes ({obra.anexos ? obra.anexos.length : 0})
           </button>
+
+          <button
+            type="button"
+            onClick={() => setSubAba("controle_custos")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "7px 14px",
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: 800,
+              background: subAba === "controle_custos" ? "#0f172a" : "#f1f5f9",
+              color: subAba === "controle_custos" ? "#ffffff" : "#475569",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <PieChart size={15} /> Controle de Custos & Pontos de Atenção
+          </button>
         </div>
       </div>
 
@@ -1394,17 +1446,64 @@ export default function AbaMedicoesPagamentosBaixa({
                     </td>
                     <td style={{ padding: "12px 14px", color: "#334155" }}>
                       <div>{t.descricao}</div>
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: "#d97706",
-                          background: "#fffbeb",
-                          padding: "1px 5px",
-                          borderRadius: 3,
-                        }}
-                      >
-                        {t.categoria}
-                      </span>
+                      <div style={{ display: "flex", gap: 4, marginTop: 3, flexWrap: "wrap", alignItems: "center" }}>
+                        {t.tipoVinculo === "fase" && t.faseMacroNome && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              color: "#c2410c",
+                              background: "#fff7ed",
+                              padding: "1px 5px",
+                              borderRadius: 3,
+                              border: "1px solid #fed7aa",
+                              fontWeight: 700,
+                            }}
+                          >
+                            Fase: {t.faseMacroNome}
+                          </span>
+                        )}
+                        {t.tipoVinculo === "tarefa" && t.tarefaNome && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              color: "#1d4ed8",
+                              background: "#eff6ff",
+                              padding: "1px 5px",
+                              borderRadius: 3,
+                              border: "1px solid #bfdbfe",
+                              fontWeight: 700,
+                            }}
+                          >
+                            Tarefa: {t.tarefaNome}
+                          </span>
+                        )}
+                        {t.tipoVinculo === "outro" && t.centroCustoGeral && (
+                          <span
+                            style={{
+                              fontSize: 10,
+                              color: "#166534",
+                              background: "#f0fdf4",
+                              padding: "1px 5px",
+                              borderRadius: 3,
+                              border: "1px solid #bbf7d0",
+                              fontWeight: 700,
+                            }}
+                          >
+                            CC: {t.centroCustoGeral}
+                          </span>
+                        )}
+                        <span
+                          style={{
+                            fontSize: 10,
+                            color: "#d97706",
+                            background: "#fffbeb",
+                            padding: "1px 5px",
+                            borderRadius: 3,
+                          }}
+                        >
+                          {t.categoria}
+                        </span>
+                      </div>
                     </td>
                     <td style={{ padding: "12px 14px", color: "#64748b" }}>{t.vencimento}</td>
                     <td style={{ padding: "12px 14px", textAlign: "right", color: "#64748b" }}>
@@ -1944,6 +2043,21 @@ export default function AbaMedicoesPagamentosBaixa({
             ))}
           </div>
         </div>
+      )}
+
+      {/* SUB-ABA: CONTROLE DE CUSTOS DA OBRA & PONTOS DE ATENÇÃO */}
+      {subAba === "controle_custos" && (
+        <PainelControleCustosPontosAtencao
+          obra={obra}
+          titulosPagar={titulosPagar}
+          titulosReceber={titulosReceber}
+          medicoes={medicoes}
+          onNovoLancamento={(tipo) => {
+            setModalLancamentoTipoInicial(tipo);
+            setModalNovoLancamento(true);
+          }}
+          onExibirToast={onExibirToast}
+        />
       )}
 
       {/* MODAL 1: NOVO LANÇAMENTO FINANCEIRO (PAGAR OU RECEBER) */}

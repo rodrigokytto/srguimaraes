@@ -185,7 +185,7 @@ export default function PainelObrasCronogramaSinapi() {
   // Estado de Tela Cheia e Suporte a Nova Guia
   const [isFullScreen, setIsFullScreen] = useState(false);
   const [subAbaFinanceiro, setSubAbaFinanceiro] = useState<
-    "contas_pagar" | "contas_receber" | "medicoes" | "evidencias"
+    "contas_pagar" | "contas_receber" | "medicoes" | "evidencias" | "controle_custos"
   >("contas_pagar");
 
   // Leitura de parâmetros de URL para abertura direta de obra e tela cheia
@@ -199,7 +199,12 @@ export default function PainelObrasCronogramaSinapi() {
         setObraAtivaId(qObra);
       }
       if (qAba) {
-        setAbaSecao(qAba as any);
+        if (qAba === "controle_custos") {
+          setAbaSecao("medicoes_pagamentos");
+          setSubAbaFinanceiro("controle_custos");
+        } else {
+          setAbaSecao(qAba as any);
+        }
       }
       if (qFull) {
         setIsFullScreen(true);
@@ -1168,20 +1173,58 @@ export default function PainelObrasCronogramaSinapi() {
 
           <button
             type="button"
-            onClick={() => setAbaSecao("medicoes_pagamentos")}
+            onClick={() => {
+              setAbaSecao("medicoes_pagamentos");
+              setSubAbaFinanceiro("contas_pagar");
+            }}
             style={{
               padding: "8px 14px",
               borderRadius: 6,
               border: "none",
-              background: abaSecao === "medicoes_pagamentos" ? "#e0531a" : "transparent",
-              color: abaSecao === "medicoes_pagamentos" ? "#ffffff" : "#0f172a",
+              background:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro !== "controle_custos"
+                  ? "#e0531a"
+                  : "transparent",
+              color:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro !== "controle_custos" ? "#ffffff" : "#0f172a",
               fontWeight: 800,
               fontSize: 13,
               cursor: "pointer",
-              boxShadow: abaSecao === "medicoes_pagamentos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+              boxShadow:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro !== "controle_custos"
+                  ? "0 2px 6px rgba(224, 83, 26, 0.35)"
+                  : "none",
             }}
           >
             💳 Medições, Evidências & Baixa
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setAbaSecao("medicoes_pagamentos");
+              setSubAbaFinanceiro("controle_custos");
+            }}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro === "controle_custos"
+                  ? "#0f172a"
+                  : "transparent",
+              color:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro === "controle_custos" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow:
+                abaSecao === "medicoes_pagamentos" && subAbaFinanceiro === "controle_custos"
+                  ? "0 2px 6px rgba(15, 23, 42, 0.35)"
+                  : "none",
+            }}
+          >
+            🎯 Controle de Custos & Pontos de Atenção
           </button>
 
           <button

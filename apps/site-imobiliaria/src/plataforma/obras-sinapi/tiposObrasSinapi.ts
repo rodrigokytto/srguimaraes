@@ -330,6 +330,12 @@ export interface TituloContasPagarObra {
   obraId: string;
   medicaoId?: string;
   servicoEapId?: string;
+  tipoVinculo?: "fase" | "tarefa" | "outro";
+  faseMacroId?: string;
+  faseMacroNome?: string;
+  tarefaNome?: string;
+  centroCustoGeral?: string;
+  naturezaInsumo?: "material" | "mao_de_obra" | "equipamento" | "subempreiteiro" | "taxa_licenca" | "despesa_indireta";
   numeroDocumento: string;
   favorecido: string;
   documentoFavorecido: string;
@@ -356,6 +362,12 @@ export interface TituloContasReceberObra {
   obraId: string;
   medicaoId?: string;
   servicoEapId?: string;
+  tipoVinculo?: "fase" | "tarefa" | "outro";
+  faseMacroId?: string;
+  faseMacroNome?: string;
+  tarefaNome?: string;
+  centroCustoGeral?: string;
+  naturezaInsumo?: "material" | "mao_de_obra" | "equipamento" | "subempreiteiro" | "taxa_licenca" | "despesa_indireta";
   numeroDocumento: string;
   clienteSacado: string;
   documentoCliente: string;
