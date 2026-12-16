@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armazemMemoria, enderecoInvalido, ORDEM_MOTORES, RoteadorMotores } from "./roteador-motores.ts";
+import { armazemMemoria, enderecoInvalido, ORDEM_MOTORES, RoteadorMotores, resumirErro } from "./roteador-motores.ts";
 
 const TENANT = "11111111-1111-1111-1111-111111111111";
 const SEGREDO = "segredo-de-teste-com-32-caracteres-ok";
@@ -114,5 +114,14 @@ describe("roteador de motores", () => {
   it("recusa endereço de rede interna no servidor próprio", () => {
     expect(enderecoInvalido("http://10.0.4.12:8000/v1")).toMatch(/rede interna/);
     expect(enderecoInvalido("https://ia.exemplo.com/v1")).toBeNull();
+  });
+});
+
+describe("resumirErro", () => {
+  it("explica erro do fornecedor sem detalhe", () => {
+    expect(resumirErro(new Error(""))).toMatch(/sem detalhe/);
+  });
+  it("aponta falta de credito ou cota", () => {
+    expect(resumirErro(new Error("Purchase pre-paid credits to continue"))).toMatch(/sem crédito ou cota/);
   });
 });

@@ -440,7 +440,8 @@ export class RoteadorMotores {
       system: sistema,
       prompt,
       temperature: opcoes.temperatura ?? 0.2,
-      maxOutputTokens: opcoes.maxTokens,
+      // Piso de 256 tokens: modelos de raciocínio (ex.: gpt-oss no Groq) gastam tokens no raciocínio antes do texto.
+      maxOutputTokens: Math.max(opcoes.maxTokens, 256),
       maxRetries: 0,
       abortSignal: AbortSignal.timeout(opcoes.timeoutMs),
     });
@@ -723,7 +724,10 @@ export class RoteadorMotores {
 export function resumirErro(e: unknown): string {
   const msg = e instanceof Error ? e.message : String(e);
   const causa = (e as { cause?: { message?: string } })?.cause?.message;
-  const texto = [msg, causa].filter(Boolean).join(" — ");
+  const texto = [msg, causa].filter(Boolean).join(" — ").trim();
+  if (!texto) return "Fornecedor recusou sem detalhe (geralmente falta de crédito, cota ou permissão do token).";
+  if (/purchase pre-?paid|credits|billing|quota|rate.?limit|429/i.test(texto))
+    return `Fornecedor sem crédito ou cota: ${texto.slice(0, 300)}`;
   if (/401|403|invalid.?api.?key|unauthor|authentication/i.test(texto))
     return `Chave recusada pelo fornecedor: ${texto.slice(0, 300)}`;
   if (/timeout|aborted|timed out/i.test(texto)) return `Tempo esgotado (${texto.slice(0, 200)})`;
