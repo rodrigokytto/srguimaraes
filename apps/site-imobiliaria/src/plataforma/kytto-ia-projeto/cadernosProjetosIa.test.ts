@@ -3,10 +3,10 @@ import { gerarConteudoHtmlWord } from "./exportadorDocumentosObra";
 import { gerarCadernosProjetosPadrao } from "./geradorCadernosProjetosIa";
 
 describe("KyttoIA - Gerador de Cadernos e Projetos Completos", () => {
-  it("deve gerar o conjunto executivo completo de 22 cadernos técnicos a partir de uma planta de 88.68 m²", () => {
+  it("deve gerar o conjunto executivo completo de 22 cadernos técnicos a partir do Edifício Tangará Prime", () => {
     const cadernos = gerarCadernosProjetosPadrao({
-      nomeObra: "Residencial Suíte Master & Espaço Gourmet",
-      areaConstruidaM2: 88.68,
+      nomeObra: "Edifício Tangará Prime Residencial & Comercial",
+      areaConstruidaM2: 1840.0,
       cidade: "Tangará da Serra",
       marcaAco: "Gerdau",
       marcaCimento: "Votorantim",
@@ -22,8 +22,8 @@ describe("KyttoIA - Gerador de Cadernos e Projetos Completos", () => {
     // 1. Arquitetura Geral
     const arq01 = cadernos.find((c) => c.codigo === "GUIM-ARQ-01");
     expect(arq01).toBeDefined();
-    expect(arq01?.conteudoMarkdown).toContain("88,68");
-    expect(arq01?.conteudoMarkdown).toContain("Suíte Master");
+    expect(arq01?.conteudoMarkdown).toContain("1.840,00");
+    expect(arq01?.conteudoMarkdown).toContain("Tangará Prime");
 
     // 2. Layout (ARQ-100)
     const arq100 = cadernos.find((c) => c.codigo === "GUIM-ARQ-100");
@@ -121,7 +121,7 @@ describe("KyttoIA - Gerador de Cadernos e Projetos Completos", () => {
   it("deve gerar HTML timbrado compatível com Microsoft Word (.doc/.docx)", () => {
     const cadernos = gerarCadernosProjetosPadrao({
       nomeObra: "Obra Teste Guimarães",
-      areaConstruidaM2: 88.68,
+      areaConstruidaM2: 1840.0,
     });
     const primeiroDoc = cadernos[0];
     expect(primeiroDoc).toBeDefined();

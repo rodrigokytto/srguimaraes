@@ -74,9 +74,9 @@ const ART_PADRAO = "ART 2026/894012-MT · Guimarães Construtora & Engenharia";
  * com base na planta baixa e diretrizes de marcas e parâmetros.
  */
 export function gerarCadernosProjetosCompletosIa(params: ParametrosGeracaoProjetos): DocumentoProjetoGerado[] {
-  const area = params.areaConstruidaM2 || 88.68;
+  const area = params.areaConstruidaM2 || 1840.0;
   const areaStr = area.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-  const obra = params.nomeObra || "Residencial Suíte Master & Espaço Gourmet";
+  const obra = params.nomeObra || "Edifício Tangará Prime Residencial & Comercial";
   const cidade = params.cidade || "Tangará da Serra";
   const uf = params.uf || "MT";
   const padrao = params.padraoConstrucao || "ALTO_PADRAO";
@@ -98,7 +98,7 @@ export function gerarCadernosProjetosCompletosIa(params: ParametrosGeracaoProjet
       responsavelTecnico: ENGENHEIRO_PADRAO,
       artRrtNumero: ART_PADRAO,
       paginasEstimadas: 14,
-      resumoExecutivo: `Detalhamento arquitetônico executivo integral para área construída de ${areaStr} m² com Suíte Master, dormitório, banheiros, salas integradas e lavanderia.`,
+      resumoExecutivo: `Detalhamento arquitetônico executivo integral para área construída de ${areaStr} m² da obra ${obra} em ${cidade}/${uf}.`,
       historicoAjustesIa: [],
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## PROJETO ARQUITETÔNICO EXECUTIVO & MEMORIAL DESCRITIVO DE AMBIENTES
@@ -1274,11 +1274,11 @@ Atesta-se que o empreendimento atende integralmente a todas as exigências norma
  */
 export function gerarCadernosProjetosPadrao(parciais?: Partial<ParametrosGeracaoProjetos>): DocumentoProjetoGerado[] {
   const parametrosPadrao: ParametrosGeracaoProjetos = {
-    nomeObra: "Residencial Suíte Master & Espaço Gourmet",
-    nomeArquivoPlanta: "Layoutcomsuite.pdf",
-    areaConstruidaM2: 88.68,
-    areaTerrenoM2: 250.0,
-    pavimentos: 1,
+    nomeObra: "Edifício Tangará Prime Residencial & Comercial",
+    nomeArquivoPlanta: "Edificio_Tangara_Prime_Estrutural_Executivo.ifc",
+    areaConstruidaM2: 1840.0,
+    areaTerrenoM2: 1200.0,
+    pavimentos: 8,
     cidade: "Tangará da Serra",
     uf: "MT",
     padraoConstrucao: "ALTO_PADRAO",

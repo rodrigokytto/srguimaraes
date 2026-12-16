@@ -315,13 +315,16 @@ export default function ConsoleOrquestracaoMultiModelos({
           }}
         >
           <div style={{ color: "#cbd5e1" }}>
-            <strong>Projeto:</strong> {nomeObra || "Residencial Suíte Master"}
+            <strong>Projeto:</strong> {nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
           </div>
           <div style={{ color: "#94a3b8" }}>
-            <strong>Arquivo:</strong> {nomeArquivoBase || "Layoutcomsuite.pdf"}
+            <strong>Arquivo:</strong> {nomeArquivoBase || "Edificio_Tangara_Prime_Estrutural_Executivo.ifc"}
           </div>
           <div style={{ color: "#e0531a", fontWeight: 700 }}>
-            Área Mapeada: {areaConstruidaM2 > 0 ? `${areaConstruidaM2.toFixed(1)} m²` : "88,68 m²"}
+            Área Mapeada:{" "}
+            {areaConstruidaM2 > 0
+              ? `${areaConstruidaM2.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} m²`
+              : "1.840,0 m²"}
           </div>
           {marcasEspecificadas && (
             <div

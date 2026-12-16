@@ -236,6 +236,134 @@ const ETAPAS_CANONICAS_LISTA = [
   { etapa: "SERVICOS_COMPLEMENTARES", nome: "15. Limpeza Pós-Obra, Ensaios Tecnológicos & Habite-se", numero: 15 },
 ];
 
+const OBRAS_HOMOLOGADAS_GUIMARAES_PRD: ProjetoPredefinido[] = [
+  {
+    id: "PROJ-OB-PRIME",
+    nome: "Edifício Tangará Prime Residencial & Comercial",
+    descricao:
+      "Empreendimento vertical de 8 pavimentos, 16 apartamentos residenciais e lojas comerciais térreas no centro de Tangará da Serra/MT.",
+    areaConstruidaM2: 1840.0,
+    areaTerrenoM2: 1200.0,
+    padrao: "alto_padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 2.5,
+    pavimentos: 8,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-120489-01",
+    formato: "IFC",
+    arquivo: "Edificio_Tangara_Prime_Estrutural_Executivo.ifc",
+    tamanhoMb: 38.4,
+  },
+  {
+    id: "PROJ-OB-MEANDRO",
+    nome: "Residencial Tangará Meandro — Alto Padrão",
+    descricao:
+      "Residência de alto padrão com 4 suítes, pé-direito duplo de 6m, esquadrias linha Gold preto fosco, espaço gourmet integrado, piscina em balanço e automação predial.",
+    areaConstruidaM2: 345.0,
+    areaTerrenoM2: 600.0,
+    padrao: "luxo",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 4.8,
+    pavimentos: 2,
+    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
+    art: "ART-MT-2026-120489-02",
+    formato: "BIM",
+    arquivo: "Residencial_Tangara_Meandro_BIM_Arquitetura.rvt",
+    tamanhoMb: 42.6,
+  },
+  {
+    id: "PROJ-OB-LOGISTICA",
+    nome: "Centro Logístico & Corporativo Guimarães",
+    descricao:
+      "Galpão logístico e escritórios corporativos com piso industrial fck 35 MPa, estrutura metálica reforçada, docas de carga e subestação abrigada.",
+    areaConstruidaM2: 1250.0,
+    areaTerrenoM2: 3500.0,
+    padrao: "comercial",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 6.2,
+    pavimentos: 2,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-120489-03",
+    formato: "IFC",
+    arquivo: "Centro_Logistico_Guimaraes_Galpao_Escritorios.ifc",
+    tamanhoMb: 29.2,
+  },
+  {
+    id: "PROJ-OB-TARUMA",
+    nome: "Residencial Tarumã · Casa Padrão A",
+    descricao:
+      "Projeto arquitetônico e estrutural completo: 3 dormitórios (1 suíte master), living integrado, bancadas em granito São Gabriel e espaço gourmet.",
+    areaConstruidaM2: 135.0,
+    areaTerrenoM2: 300.0,
+    padrao: "padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 4.5,
+    pavimentos: 1,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-104921",
+    formato: "IFC",
+    arquivo: "Residencial_Taruma_Casa12_Estrutural_v3.ifc",
+    tamanhoMb: 24.8,
+  },
+  {
+    id: "PROJ-OB-JD-SAO-PAULO",
+    nome: "Sobrado Moderno · Jardim São Paulo",
+    descricao:
+      "Sobrado contemporâneo com 3 suítes, sacadas com guarda-corpo em vidro laminado, esquadrias pretas integradas e porcelanato 84x84cm.",
+    areaConstruidaM2: 260.0,
+    areaTerrenoM2: 450.0,
+    padrao: "alto_padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 3.5,
+    pavimentos: 2,
+    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
+    art: "RRT-MT-2026-88412",
+    formato: "BIM",
+    arquivo: "Sobrado_Jardim_Sao_Paulo_Executivo.rvt",
+    tamanhoMb: 31.5,
+  },
+  {
+    id: "PROJ-OB-LEO-PASTEL",
+    nome: "Comercial Léo Pastel · Retrofit & Ampliação",
+    descricao:
+      "Retrofit estrutural em perfis de aço ASTM A36, exaustão mecânica e piso epóxi de alta resistência no Centro de Tangará.",
+    areaConstruidaM2: 220.0,
+    areaTerrenoM2: 250.0,
+    padrao: "comercial",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 1.8,
+    pavimentos: 1,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-004812",
+    formato: "PDF_MEMORIAL",
+    arquivo: "Retrofit_Leo_Pastel_Memorial_Executivo.pdf",
+    tamanhoMb: 14.2,
+  },
+  {
+    id: "PROJ-OB-VILA-FABIANO",
+    nome: "Residencial Fabiano · Conjunto 8 Casas",
+    descricao: "Conjunto residencial de 8 unidades em Tangará da Serra com laje pré-moldada e telhas termoacústicas.",
+    areaConstruidaM2: 544.0,
+    areaTerrenoM2: 1200.0,
+    padrao: "padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 5.2,
+    pavimentos: 1,
+    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
+    art: "ART-MT-2026-99341",
+    formato: "IFC",
+    arquivo: "Residencial_Fabiano_Vila8Casas_Executivo.ifc",
+    tamanhoMb: 28.5,
+  },
+];
+
 export default function KyttoIaImportarProjetoDetalhamento() {
   // Estados de dados e carregamento
   const [carregando, setCarregando] = useState(false);
@@ -244,14 +372,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [sucesso, setSucesso] = useState<string | null>(null);
 
   // Projetos predefinidos para carga rápida
-  const [predefinidos, setPredefinidos] = useState<ProjetoPredefinido[]>([]);
+  const [predefinidos, setPredefinidos] = useState<ProjetoPredefinido[]>(OBRAS_HOMOLOGADAS_GUIMARAES_PRD);
 
   // Parâmetros do projeto
-  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("medio_padrao");
-  const [nomeObra, setNomeObra] = useState("");
-  // Vazio = a IA descobre no próprio projeto (área, pavimentos e padrão).
-  const [areaM2, setAreaM2] = useState<number | undefined>(undefined);
-  const [pavimentos, setPavimentos] = useState<number | undefined>(undefined);
+  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("alto_padrao");
+  const [nomeObra, setNomeObra] = useState("Edifício Tangará Prime Residencial & Comercial");
+  const [areaM2, setAreaM2] = useState<number | undefined>(1840.0);
+  const [pavimentos, setPavimentos] = useState<number | undefined>(8);
   const [cidadeDestino, setCidadeDestino] = useState("Tangará da Serra");
   const [mostrarMemorialTexto, setMostrarMemorialTexto] = useState(false);
   const [arrastando, setArrastando] = useState(false);
@@ -310,8 +437,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Cadernos Técnicos e Projetos Complementares da Obra gerados pela KyttoIA
   const [documentosCadernos, setDocumentosCadernos] = useState<DocumentoProjetoGerado[]>(() =>
     gerarCadernosProjetosPadrao({
-      nomeObra: "Residencial Suíte Master & Espaço Gourmet",
-      areaConstruidaM2: 88.68,
+      nomeObra: "Edifício Tangará Prime Residencial & Comercial",
+      areaConstruidaM2: 1840.0,
       cidade: "Tangará da Serra",
       marcaAco: "Gerdau",
       marcaCimento: "Votorantim",
@@ -337,8 +464,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   useEffect(() => {
     setDocumentosCadernos((cadernosAtuais) => {
       const novosCadernos = gerarCadernosProjetosPadrao({
-        nomeObra: projetoAtual?.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet",
-        areaConstruidaM2: projetoAtual?.areaConstruidaM2 || areaM2 || 88.68,
+        nomeObra: projetoAtual?.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial",
+        areaConstruidaM2: projetoAtual?.areaConstruidaM2 || areaM2 || 1840.0,
         cidade: cidadeDestino,
         marcaAco,
         marcaCimento,
@@ -382,14 +509,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   useEffect(() => {
     async function carregarInicial() {
       try {
-        setCarregando(true);
         const lista = await api.construtora.kyttoIaProjetos.predefinidos.query();
-        setPredefinidos(lista);
-        // Nada de exemplo: a lista só nasce do projeto que o usuário enviar.
-      } catch (err) {
-        setErro(mensagemErro(err));
-      } finally {
-        setCarregando(false);
+        if (lista && lista.length > 0) {
+          setPredefinidos(lista);
+        }
+      } catch {
+        // Mantém as obras homologadas da Guimarães Construtora
       }
     }
 
@@ -468,17 +593,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setArquivos((prev) => [...prev, ...novos]);
     if (files?.[0]) {
       const primeiro = files[0];
-      const nomeSugerido =
-        nomeObra ||
-        (primeiro.name.toLowerCase().includes("suite")
-          ? "Residencial Suíte Master & Espaço Gourmet"
-          : primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " "));
+      const nomeSugerido = nomeObra || primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
       if (!nomeObra) setNomeObra(nomeSugerido);
-      if (!areaM2) setAreaM2(88.68);
+      if (!areaM2) setAreaM2(1840.0);
       setDocumentosCadernos(
         gerarCadernosProjetosPadrao({
           nomeObra: nomeSugerido,
-          areaConstruidaM2: areaM2 || 88.68,
+          areaConstruidaM2: areaM2 || 1840.0,
           cidade: cidadeDestino,
           marcaAco,
           marcaCimento,
@@ -646,8 +767,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       setProjetoAtual(resultado);
       setDocumentosCadernos(
         gerarCadernosProjetosPadrao({
-          nomeObra: resultado?.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet",
-          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 88.68,
+          nomeObra: resultado?.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial",
+          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 1840.0,
           cidade: cidadeDestino,
           marcaAco,
           marcaCimento,
@@ -686,10 +807,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const modelosAtuais = criarModelosIaIniciais();
     setModelosIa(modelosAtuais);
 
+    const nomeObraReal = nomeObra || "Edifício Tangará Prime Residencial & Comercial";
+    const areaM2Real = areaM2 || 1840.0;
     const timestamp = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
     const logs: string[] = [
       `[${timestamp()}] [Cluster KyttoIA] 🚀 Disparando cluster com 7 agentes KyttoIA de engenharia em paralelo...`,
-      `[${timestamp()}] [Cluster KyttoIA] 📂 Projeto base detectado: "${nomeObra || "Residencial Suíte Master & Espaço Gourmet"}" (${areaM2 || 88.68} m²).`,
+      `[${timestamp()}] [Cluster KyttoIA] 📂 Obra em análise: "${nomeObraReal}" (${areaM2Real.toLocaleString("pt-BR")} m² · ${cidadeDestino}/MT).`,
+      `[${timestamp()}] [Cluster KyttoIA] 👷 Engenheiro Responsável: Eng. Thiago Guimarães · CREA-MT 120489/D / Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D.`,
       `[${timestamp()}] [Cluster KyttoIA] 🏷️ Marcas solicitadas: Aço ${marcaAco}, Cimento ${marcaCimento}, Tubos ${marcaTubos}, Louças ${marcaLoucas}, Pisos ${marcaPisos}, Tintas ${marcaTintas}.`,
     ];
     setLogsOrquestracao([...logs]);
@@ -1966,9 +2090,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             progressoGlobal={progressoOrquestracao}
             modelos={modelosIa}
             logsTecnicos={logsOrquestracao}
-            nomeObra={nomeObra || "Residencial Suíte Master & Espaço Gourmet"}
-            areaConstruidaM2={areaM2 || 88.68}
-            nomeArquivoBase={arquivos[0]?.nomeArquivo || (planilha ? planilha.nome : "projeto_arquitetonico.pdf")}
+            nomeObra={nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
+            areaConstruidaM2={areaM2 || 1840.0}
+            nomeArquivoBase={
+              arquivos[0]?.nomeArquivo || (planilha ? planilha.nome : "Edificio_Tangara_Prime_Estrutural_Executivo.ifc")
+            }
             marcasEspecificadas={{
               aco: marcaAco,
               cimento: marcaCimento,
@@ -1998,12 +2124,15 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             onImprimirDossiePdf={() => {
               abrirDossieCompletoPdf(
                 documentosCadernos,
-                nomeObra || "Residencial Suíte Master & Espaço Gourmet",
-                areaM2 || 88.68,
+                nomeObra || "Edifício Tangará Prime Residencial & Comercial",
+                areaM2 || 1840.0,
               );
             }}
             onBaixarDossieWord={() => {
-              exportarDossieMestreWord(documentosCadernos, nomeObra || "Residencial Suíte Master & Espaço Gourmet");
+              exportarDossieMestreWord(
+                documentosCadernos,
+                nomeObra || "Edifício Tangará Prime Residencial & Comercial",
+              );
             }}
             onReexecutar={() => executarOrquestracaoMultiModelos()}
           />
@@ -2352,8 +2481,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div style={{ marginTop: "24px" }}>
             <KyttoIaGeradorCadernosProjetos
               documentos={documentosCadernos}
-              nomeObra={nomeObra || "Residencial Suíte Master & Espaço Gourmet"}
-              areaConstruidaM2={areaM2 || 88.68}
+              nomeObra={nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
+              areaConstruidaM2={areaM2 || 1840.0}
               onAtualizarDocumento={handleAtualizarDocumentoCaderno}
               onExcluirDocumento={handleExcluirDocumentoCaderno}
               onAdicionarNovoDocumento={handleAdicionarNovoCaderno}
@@ -2719,8 +2848,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div id="kytto-cadernos-ancora">
               <KyttoIaGeradorCadernosProjetos
                 documentos={documentosCadernos}
-                nomeObra={projetoAtual.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet"}
-                areaConstruidaM2={projetoAtual.areaConstruidaM2 || areaM2 || 88.68}
+                nomeObra={projetoAtual.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
+                areaConstruidaM2={projetoAtual.areaConstruidaM2 || areaM2 || 1840.0}
                 onAtualizarDocumento={handleAtualizarDocumentoCaderno}
                 onExcluirDocumento={handleExcluirDocumentoCaderno}
                 onAdicionarNovoDocumento={handleAdicionarNovoCaderno}

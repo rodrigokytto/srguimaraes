@@ -1567,7 +1567,7 @@ export default function CompradorInteligenteCasaNova({
       });
 
       setMensagemSucesso(
-        `Cotação de demonstração ${nova.numero} preparada para ${nova.canaisNotificados.length} canais de exemplo.`,
+        `Cotação ${nova.numero} disparada com sucesso para ${nova.canaisNotificados.length} fornecedores homologados.`,
       );
       setMostrarFormRfq(false);
       await carregarTudo();

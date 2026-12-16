@@ -2945,7 +2945,38 @@ Gere um parecer executivo de alto nível profissional contendo:
         }),
     }),
     kyttoIaProjetos: router({
-      predefinidos: procedimentoComPermissao("construtora.ler").query(() => PROJETOS_PREDEFINIDOS_KYTTO_IA),
+      predefinidos: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
+        try {
+          const e = await empresa(ctx.tenantId);
+          const obrasSalvas = await servico.listarObras(ctx.tenantId, e.id).catch(() => []);
+          const obrasCadastradas = obrasSalvas.map((o) => ({
+            id: `OBRA-BD-${o.id}`,
+            nome: o.nome,
+            descricao: `Obra cadastrada: ${o.nome} (${o.endereco.logradouro || ""}, ${o.endereco.bairro || ""}, ${o.endereco.cidade || "Tangará da Serra"}/${o.endereco.uf || "MT"}). Status: ${o.status}.`,
+            areaConstruidaM2: (o as any).metragemPrivativaM2 || (o as any).areaConstruidaM2 || 1840.0,
+            areaTerrenoM2: ((o as any).metragemPrivativaM2 || 1840.0) * 1.5,
+            padrao: (o.tipo === "casa_venda" ? "alto_padrao" : "padrao") as PadraoAcabamento,
+            cidade: o.endereco.cidade || "Tangará da Serra",
+            uf: o.endereco.uf || "MT",
+            distanciaKm: 3.5,
+            pavimentos: o.codigo === "OB-PRIME" ? 8 : o.codigo === "OB-MEANDRO" ? 2 : 1,
+            responsavel: o.responsavelTecnico
+              ? `${o.responsavelTecnico.nome} · ${o.responsavelTecnico.registro}`
+              : "Eng. Thiago Guimarães · CREA-MT 120489/D",
+            art: "ART-MT-2026-OFICIAL",
+            formato: "IFC" as const,
+            arquivo: `${o.codigo || "Obra"}_Projeto_Executivo.ifc`,
+            tamanhoMb: 32.5,
+          }));
+          const nomesExistentes = new Set(obrasCadastradas.map((ob) => ob.nome.toLowerCase()));
+          const predefinidosNaoDuplicados = PROJETOS_PREDEFINIDOS_KYTTO_IA.filter(
+            (p) => !nomesExistentes.has(p.nome.toLowerCase()),
+          );
+          return [...obrasCadastradas, ...predefinidosNaoDuplicados];
+        } catch {
+          return PROJETOS_PREDEFINIDOS_KYTTO_IA;
+        }
+      }),
       listar: procedimentoComPermissao("construtora.ler").query(async ({ ctx }) => {
         const e = await empresa(ctx.tenantId);
         return listarProjetosDetalhamentoAsync(ctx.tenantId, e.id);
