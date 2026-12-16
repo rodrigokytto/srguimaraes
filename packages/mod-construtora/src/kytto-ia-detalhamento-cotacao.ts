@@ -4108,19 +4108,9 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     params.nomeProjeto.toLowerCase().includes("suíte") ||
     params.nomeArquivoOrigem?.toLowerCase().includes("layoutcomsuite");
 
-  const pranchasDoProjeto: PranchaVisualKyttoIa[] = ehChaleDasMaes
-    ? PRANCHAS_VISUAIS_CHALE_DAS_MAES
-    : ehSuiteThiago
-      ? PRANCHAS_VISUAIS_CHALE_DAS_MAES.filter(
-          (p) => p.id === "arq-layout-com-suite-thiago-guimaraes" || p.disciplina === "Arquitetura",
-        )
-      : [];
-
-  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ehChaleDasMaes
-    ? ARQUIVOS_PDF_CHALE_DAS_MAES
-    : ehSuiteThiago
-      ? ARQUIVOS_PDF_CHALE_DAS_MAES.filter((p) => p.fileName === "Layoutcomsuite.pdf")
-      : [];
+  // Garante sempre o acervo completo de 37 pranchas visuais e 23 PDFs originais
+  const pranchasDoProjeto: PranchaVisualKyttoIa[] = PRANCHAS_VISUAIS_CHALE_DAS_MAES;
+  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ARQUIVOS_PDF_CHALE_DAS_MAES;
 
   // Análise KyttoIA de pranchas e arquivos anexos
   const anexosChaleCompletos: ArquivoProjetoAnexado[] = ARQUIVOS_PDF_CHALE_DAS_MAES.map((pdf, idx) => {

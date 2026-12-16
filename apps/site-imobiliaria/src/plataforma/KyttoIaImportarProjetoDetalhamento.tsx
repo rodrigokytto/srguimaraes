@@ -568,7 +568,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     projetoAtual.nomeProjeto.toLowerCase().includes("haras") ||
     projetoAtual.nomeProjeto.toLowerCase().includes("aroeira");
 
-  const ehProjetoThiago =
+  const _ehProjetoThiago =
     projetoAtual &&
     (projetoAtual.nomeProjeto.toLowerCase().includes("thiago") ||
       projetoAtual.nomeProjeto.toLowerCase().includes("suite") ||
@@ -577,18 +577,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const pranchasAtuais: PranchaVisualKyttoIa[] =
     (projetoAtual as any)?.pranchasVisuais && (projetoAtual as any).pranchasVisuais.length > 0
       ? (projetoAtual as any).pranchasVisuais
-      : ehProjetoThiago
-        ? PRANCHAS_VISUAIS_CHALE_DAS_MAES.filter(
-            (p) => p.id === "arq-layout-com-suite-thiago-guimaraes" || p.disciplina === "Arquitetura",
-          )
-        : PRANCHAS_VISUAIS_CHALE_DAS_MAES;
+      : PRANCHAS_VISUAIS_CHALE_DAS_MAES;
 
   const pdfsAtuais: ArquivoPdfExecutivoKyttoIa[] =
     (projetoAtual as any)?.arquivosPdfExecutivos && (projetoAtual as any).arquivosPdfExecutivos.length > 0
       ? (projetoAtual as any).arquivosPdfExecutivos
-      : ehProjetoThiago
-        ? ARQUIVOS_PDF_CHALE_DAS_MAES.filter((p) => p.fileName === "Layoutcomsuite.pdf")
-        : ARQUIVOS_PDF_CHALE_DAS_MAES;
+      : ARQUIVOS_PDF_CHALE_DAS_MAES;
 
   // Filtro de pranchas
   const disciplinasDisponiveis = ["TODAS", ...Array.from(new Set(pranchasAtuais.map((p) => p.disciplina)))];
@@ -3149,6 +3143,28 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <a
+                    href="/projetos/chale-das-maes/pacote-completo-projetos-executivos.zip"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="kytto-btn-primary"
+                    download="pacote-completo-projetos-executivos.zip"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
+                      color: "#fff",
+                      fontWeight: 600,
+                      fontSize: "0.85rem",
+                      textDecoration: "none",
+                      boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
+                    }}
+                  >
+                    <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
+                  </a>
+                  <a
                     href="/projetos/chale-das-maes/manifesto-pranchas.json"
                     target="_blank"
                     rel="noreferrer"
@@ -3339,6 +3355,30 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     Todos os {pdfsAtuais.length} arquivos executivos originais do projeto anexado estão disponíveis para
                     auditoria e download individual com integridade garantida.
                   </p>
+                </div>
+                <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                  <a
+                    href="/projetos/chale-das-maes/pacote-completo-projetos-executivos.zip"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="kytto-btn-primary"
+                    download="pacote-completo-projetos-executivos.zip"
+                    style={{
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: 8,
+                      padding: "8px 16px",
+                      borderRadius: 8,
+                      background: "linear-gradient(135deg, #B85828 0%, #C5A059 100%)",
+                      color: "#fff",
+                      fontWeight: 600,
+                      fontSize: "0.85rem",
+                      textDecoration: "none",
+                      boxShadow: "0 2px 8px rgba(184, 88, 40, 0.25)",
+                    }}
+                  >
+                    <Download size={15} /> Baixar Todos os PDFs & Pranchas em ZIP (37 MB)
+                  </a>
                 </div>
               </div>
 

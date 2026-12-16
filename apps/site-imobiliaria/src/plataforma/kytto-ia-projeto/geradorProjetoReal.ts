@@ -8,6 +8,11 @@
  * - ARTs e CREA-MT dos Engenheiros Responsáveis (Eng. Thiago Guimarães e Eng. Rodrigo Ribeiro Gonçalves)
  */
 
+import {
+  ARQUIVOS_PDF_CHALE_DAS_MAES,
+  PRANCHAS_VISUAIS_CHALE_DAS_MAES,
+} from "@plataforma/mod-construtora/pranchas-chale-manifesto";
+
 export const ETAPAS_OBRA_NOMES_REAIS: Record<string, string> = {
   PRELIMINARES: "1. Serviços Preliminares, Licenças & Canteiro",
   MOVIMENTO_TERRA: "2. Movimento de Terra, Escavação & Aterro",
@@ -1012,6 +1017,8 @@ export function gerarProjetoDetalhamentoReal(
     ),
     itens,
     itensCurvaAbc: itens,
+    pranchasVisuais: PRANCHAS_VISUAIS_CHALE_DAS_MAES,
+    arquivosPdfExecutivos: ARQUIVOS_PDF_CHALE_DAS_MAES,
     diagnosticoInterferencias: [
       {
         id: "CLASH-001",
