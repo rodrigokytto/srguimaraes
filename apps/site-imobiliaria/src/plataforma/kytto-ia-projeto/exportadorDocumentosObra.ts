@@ -388,3 +388,162 @@ export function abrirJanelaImpressaoPdf(doc: DocumentoProjetoGerado, nomeObra: s
   `);
   janela.document.close();
 }
+
+/**
+ * Abre o Dossiê Executivo Consolidado com capa, índice geral e todos os cadernos técnicos em papel A4/PDF
+ */
+export function abrirDossieCompletoPdf(
+  documentos: DocumentoProjetoGerado[],
+  nomeObra: string,
+  areaM2: number,
+  cidade = "Tangará da Serra",
+) {
+  const janela = window.open("", "_blank");
+  if (!janela) {
+    alert("Por favor, permita pop-ups para visualizar e imprimir o Dossiê Completo.");
+    return;
+  }
+
+  const cadernosHtml = documentos
+    .map((doc, idx) => {
+      const corpo = markdownParaHtml(doc.conteudoMarkdown);
+      return `
+        <div class="secao-caderno" style="page-break-before: always; margin-top: 30px;">
+          <div class="header-timbrado">
+            <div class="logo-box">
+              <h1>GUIMARÃES CONSTRUTORA &amp; ENGENHARIA</h1>
+              <div>MOTOR DE PROJETOS &amp; COMPATIBILIZAÇÃO KYTTOIA</div>
+            </div>
+            <div class="meta-box">
+              <strong>${doc.codigo} (${idx + 1}/${documentos.length})</strong><br>
+              Revisão: ${doc.versao}<br>
+              Data: ${doc.dataAtualizacao}
+            </div>
+          </div>
+          <div class="info-grid">
+            <div><strong>Empreendimento:</strong> ${nomeObra}</div>
+            <div><strong>Disciplina:</strong> ${doc.disciplina}</div>
+            <div><strong>Responsável Técnico:</strong> ${doc.responsavelTecnico}</div>
+            <div><strong>ART/RRT:</strong> ${doc.artRrtNumero}</div>
+            <div style="grid-column: span 2;"><strong>Norma Técnica:</strong> ${doc.normaRef}</div>
+          </div>
+          <div class="conteudo-doc">
+            ${corpo}
+          </div>
+        </div>
+      `;
+    })
+    .join("\n");
+
+  const indiceHtml = documentos
+    .map(
+      (d) => `
+      <tr style="border-bottom: 1px solid #E2E8F0;">
+        <td style="padding: 6px 10px; font-weight: 700; color: #E0531A;">${d.codigo}</td>
+        <td style="padding: 6px 10px; color: #0F172A;">${d.titulo}</td>
+        <td style="padding: 6px 10px; color: #64748B;">${d.disciplina}</td>
+        <td style="padding: 6px 10px; color: #475569;">${d.normaRef}</td>
+      </tr>
+    `,
+    )
+    .join("\n");
+
+  janela.document.write(`
+    <!DOCTYPE html>
+    <html lang="pt-BR">
+    <head>
+      <meta charset="utf-8">
+      <title>Dossiê Executivo Completo de Engenharia (${documentos.length} Projetos) | ${nomeObra}</title>
+      <style>
+        @page { size: A4; margin: 18mm 15mm 18mm 15mm; }
+        body { font-family: Arial, sans-serif; color: #0F172A; line-height: 1.5; margin: 0; padding: 24px; background: #fff; }
+        .header-timbrado { border-bottom: 3px solid #0B192C; padding-bottom: 10px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+        .logo-box h1 { font-size: 17px; margin: 0; color: #0B192C; font-weight: 800; }
+        .logo-box div { font-size: 10px; color: #E0531A; font-weight: 700; }
+        .meta-box { text-align: right; font-size: 10px; color: #475569; }
+        .info-grid { background: #F8FAFC; border: 1px solid #E2E8F0; border-radius: 6px; padding: 10px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 11px; margin-bottom: 20px; }
+        .conteudo-doc { font-size: 11.5px; color: #1E293B; }
+        .capa-dossie { text-align: center; padding: 60px 20px; min-height: 80vh; display: flex; flex-direction: column; justify-content: space-around; }
+        @media print { .no-print { display: none !important; } body { padding: 0; } }
+      </style>
+    </head>
+    <body>
+      <div class="no-print" style="background: #0B192C; color: #fff; padding: 14px 20px; margin: -24px -24px 24px -24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100;">
+        <div>
+          <span style="font-weight: 700; font-size: 15px;">Guimarães Construtora · Dossiê Consolidado de Projetos &amp; Cadernos Executivos</span>
+          <div style="font-size: 11px; color: #94A3B8;">${documentos.length} Documentos Técnicos Completos da Obra</div>
+        </div>
+        <button onclick="window.print()" style="background: #E0531A; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 700; font-size: 13px; cursor: pointer;">
+          🖨️ Imprimir / Salvar Dossiê Completo (PDF A4)
+        </button>
+      </div>
+
+      <!-- CAPA EXECUTIVA -->
+      <div class="capa-dossie">
+        <div>
+          <div style="font-size: 12px; font-weight: 800; color: #E0531A; letter-spacing: 2px; text-transform: uppercase;">GUIMARÃES CONSTRUTORA &amp; ENGENHARIA</div>
+          <h1 style="font-size: 28px; color: #0B192C; margin: 16px 0 8px 0; font-weight: 900;">DOSSIÊ TÉCNICO EXECUTIVO COMPLETO</h1>
+          <div style="font-size: 15px; color: #475569; font-weight: 600;">Projetos de Arquitetura, Engenharia, Instalações, Suprimentos e Memoriais</div>
+        </div>
+        <div style="background: #F8FAFC; border: 2px solid #0B192C; border-radius: 12px; padding: 30px; margin: 40px auto; max-width: 600px; text-align: left;">
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Empreendimento:</strong> ${nomeObra}</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Localização:</strong> ${cidade} / MT</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Área Construída:</strong> ${areaM2.toFixed(2)} m²</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Total de Cadernos Técnicos:</strong> ${documentos.length} Projetos Completos</div>
+          <div style="font-size: 14px; margin-bottom: 8px;"><strong>Responsável Técnico:</strong> Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120894/D</div>
+          <div style="font-size: 14px;"><strong>Data de Emissão:</strong> 16/12/2026 · Versão Homologada R01</div>
+        </div>
+        <div style="font-size: 11px; color: #64748B;">
+          Documento auditado e compilado pelo Cluster de Inteligência Artificial KyttoIA · Guimarães Construtora<br>
+          Em conformidade com a NBR 15575, NBR 6118, NBR 5410, NBR 5626 e NBR 12721.
+        </div>
+      </div>
+
+      <!-- ÍNDICE GERAL -->
+      <div style="page-break-before: always; padding-top: 20px;">
+        <h2 style="color: #0B192C; border-bottom: 2px solid #E0531A; padding-bottom: 8px; font-size: 18px;">ÍNDICE GERAL DE CADERNOS &amp; PROJETOS</h2>
+        <table style="width: 100%; border-collapse: collapse; font-size: 11px; margin-top: 16px;">
+          <thead>
+            <tr style="background: #0B192C; color: #fff;">
+              <th style="padding: 8px 10px; text-align: left;">Código</th>
+              <th style="padding: 8px 10px; text-align: left;">Título do Caderno Executivo</th>
+              <th style="padding: 8px 10px; text-align: left;">Disciplina</th>
+              <th style="padding: 8px 10px; text-align: left;">Norma Técnica ABNT</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${indiceHtml}
+          </tbody>
+        </table>
+      </div>
+
+      <!-- CADERNOS EXECUTIVOS COMPLETOS -->
+      ${cadernosHtml}
+    </body>
+    </html>
+  `);
+  janela.document.close();
+}
+
+/**
+ * Exporta todos os cadernos compilados em um único arquivo Word Mestre (.doc)
+ */
+export function exportarDossieMestreWord(documentos: DocumentoProjetoGerado[], nomeObra: string) {
+  const corposWord = documentos
+    .map(
+      (doc) =>
+        `<div style="page-break-before: always; margin-top: 30pt;">${gerarConteudoHtmlWord(doc, nomeObra)}</div>`,
+    )
+    .join("\n");
+
+  const blob = new Blob([corposWord], { type: "application/msword;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const nomeSanitizado = `Dossie_Mestre_Projetos_Guimaraes_${nomeObra}`.replace(/[^a-zA-Z0-9_-]/g, "_");
+  a.download = `${nomeSanitizado}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}

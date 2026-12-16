@@ -24,6 +24,7 @@ import {
   Paintbrush,
   Pipette,
   PlusCircle,
+  Printer,
   RotateCcw,
   Save,
   Search,
@@ -38,7 +39,12 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { aplicarDiretrizCerebroIaNoCaderno, CEREBRO_KYTTO_DISCIPLINAS } from "./cerebroEngenhariaArquiteturaDesign";
-import { abrirJanelaImpressaoPdf, exportarDocumentoParaWord } from "./exportadorDocumentosObra";
+import {
+  abrirDossieCompletoPdf,
+  abrirJanelaImpressaoPdf,
+  exportarDocumentoParaWord,
+  exportarDossieMestreWord,
+} from "./exportadorDocumentosObra";
 import type { DocumentoProjetoGerado } from "./geradorCadernosProjetosIa";
 
 interface Props {
@@ -317,6 +323,46 @@ export default function KyttoIaGeradorCadernosProjetos({
         </div>
 
         <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => abrirDossieCompletoPdf(documentos, nomeObra, areaConstruidaM2)}
+            style={{
+              background: "#c5a059",
+              color: "#0b192c",
+              border: "none",
+              borderRadius: "8px",
+              padding: "10px 16px",
+              fontSize: "0.85rem",
+              fontWeight: 800,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 8px rgba(197, 160, 89, 0.3)",
+            }}
+          >
+            <Printer size={16} /> Dossiê Completo (PDF A4)
+          </button>
+          <button
+            type="button"
+            onClick={() => exportarDossieMestreWord(documentos, nomeObra)}
+            style={{
+              background: "#1e3a5f",
+              color: "#ffffff",
+              border: "1px solid rgba(255, 255, 255, 0.3)",
+              borderRadius: "8px",
+              padding: "10px 16px",
+              fontSize: "0.85rem",
+              fontWeight: 700,
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              boxShadow: "0 2px 8px rgba(30, 58, 95, 0.4)",
+            }}
+          >
+            <FileText size={16} /> Dossiê Mestre (Word .doc)
+          </button>
           <button
             type="button"
             onClick={handleBaixarTodosWord}

@@ -1871,3 +1871,113 @@
   text-align: left;
   line-height: 1.6;
 }
+
+/* ==========================================================================
+   BOTÃO & BARRA DE EXECUÇÃO MULTI-MODELOS IA (DEZ/2026)
+   ========================================================================== */
+.kytto-card-executar-imediato {
+  background: linear-gradient(135deg, #0b192c 0%, #152945 55%, #1e3a5f 100%);
+  border: 2px solid #e0531a;
+  border-radius: 12px;
+  padding: 20px 24px;
+  margin-top: 16px;
+  margin-bottom: 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  box-shadow: 0 8px 24px rgba(224, 83, 26, 0.25);
+}
+
+.kytto-btn-executar-supremo {
+  background: linear-gradient(135deg, #e0531a 0%, #b85828 100%);
+  color: #ffffff;
+  border: none;
+  padding: 14px 28px;
+  border-radius: 10px;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(224, 83, 26, 0.45);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  white-space: nowrap;
+}
+
+.kytto-btn-executar-supremo:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 26px rgba(224, 83, 26, 0.6);
+  filter: brightness(1.1);
+}
+
+.kytto-btn-executar-supremo:disabled {
+  background: #64748b;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+  filter: none;
+}
+
+/* Barra de Ação Flutuante Inferior */
+.kytto-barra-flutuante-execucao {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 990;
+  width: 90%;
+  max-width: 1000px;
+  animation: kyttoSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes kyttoSlideUp {
+  from {
+    transform: translate(-50%, 40px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.kytto-barra-flutuante-conteudo {
+  background: rgba(11, 25, 44, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(224, 83, 26, 0.5);
+  border-radius: 14px;
+  padding: 12px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  color: #ffffff;
+  gap: 16px;
+}
+
+.kytto-btn-flutuante-executar {
+  background: linear-gradient(135deg, #e0531a 0%, #b85828 100%);
+  color: #ffffff;
+  border: none;
+  padding: 11px 22px;
+  border-radius: 8px;
+  font-size: 0.88rem;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 4px 14px rgba(224, 83, 26, 0.4);
+  white-space: nowrap;
+  transition: all 0.2s ease;
+}
+
+.kytto-btn-flutuante-executar:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.1);
+}
