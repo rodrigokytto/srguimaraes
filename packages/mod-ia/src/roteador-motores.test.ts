@@ -26,7 +26,16 @@ function criar(env: Record<string, string | undefined>, resposta: (c: Chamada) =
 
 describe("roteador de motores", () => {
   it("mantém a ordem Gemini, Claude, GPT, Groq, Together, próprio", () => {
-    expect(ORDEM_MOTORES.map((m) => m.id)).toEqual(["gemini", "claude", "gpt", "groq", "together", "proprio"]);
+    expect(ORDEM_MOTORES.map((m) => m.id)).toEqual([
+      "gemini",
+      "claude",
+      "gpt",
+      "groq",
+      "together",
+      "openrouter",
+      "huggingface",
+      "proprio",
+    ]);
   });
 
   it("sem chave o motor fica sem credencial e não responde", async () => {
@@ -97,9 +106,9 @@ describe("roteador de motores", () => {
   it("validação real informa aprovados, reprovados e sem credencial, sem 100% fixo", async () => {
     const { roteador } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({ text: "OK" }));
     const v = await roteador.validarTodos(TENANT);
-    expect(v.total).toBe(6);
+    expect(v.total).toBe(8);
     expect(v.aprovados).toBe(1);
-    expect(v.semCredencial).toBe(5);
+    expect(v.semCredencial).toBe(7);
   });
 
   it("recusa endereço de rede interna no servidor próprio", () => {

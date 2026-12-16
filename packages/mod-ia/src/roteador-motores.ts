@@ -15,7 +15,7 @@ import { generateText } from "ai";
 import { mascarar, temDadoPessoal } from "./mascara.ts";
 import { type ConfigProvedor, criarModelo, type TipoProvedor } from "./provedores.ts";
 
-export type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "proprio";
+export type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "openrouter" | "huggingface" | "proprio";
 
 export interface DefinicaoMotor {
   id: IdMotor;
@@ -86,6 +86,28 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     modeloPadrao: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
     politica: "externo",
     ondeObter: "https://api.together.ai/settings/api-keys",
+  },
+  {
+    id: "openrouter",
+    nome: "OpenRouter (modelos abertos, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://openrouter.ai/api/v1",
+    envChave: "OPENROUTER_API_KEY",
+    envModelo: "IA_MODELO_OPENROUTER",
+    modeloPadrao: "meta-llama/llama-3.3-70b-instruct:free",
+    politica: "externo",
+    ondeObter: "https://openrouter.ai/keys",
+  },
+  {
+    id: "huggingface",
+    nome: "Hugging Face Inference Router (modelos abertos)",
+    tipo: "compativel",
+    baseURL: "https://router.huggingface.co/v1",
+    envChave: "HF_TOKEN",
+    envModelo: "IA_MODELO_HUGGINGFACE",
+    modeloPadrao: "meta-llama/Llama-3.3-70B-Instruct",
+    politica: "externo",
+    ondeObter: "https://huggingface.co/settings/tokens (token com permissão de leitura e inferência)",
   },
   {
     id: "proprio",

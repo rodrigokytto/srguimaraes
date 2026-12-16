@@ -24,7 +24,7 @@ import "./painel-integracoes-ia.css";
 
 const BASE = "/api/admin/ia/roteador";
 
-type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "proprio";
+type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "openrouter" | "huggingface" | "proprio";
 
 interface Teste {
   motorId: IdMotor;
@@ -134,8 +134,8 @@ export default function PainelIntegracoesIaTi() {
           <h1>Integrações de IA e TI</h1>
           <p>
             Roteador real: primeiro o <b>Gemini</b>; se falhar, o próximo motor ligado na ordem Claude → GPT → Groq →
-            Together → servidor próprio. Todos recebem as mesmas instruções e passam pelo guardião antes da resposta. O
-            motor que respondeu fica gravado em cada mensagem.
+            Together → OpenRouter → Hugging Face → servidor próprio. Todos recebem as mesmas instruções e passam pelo
+            guardião antes da resposta. O motor que respondeu fica gravado em cada mensagem.
           </p>
         </div>
       </header>
