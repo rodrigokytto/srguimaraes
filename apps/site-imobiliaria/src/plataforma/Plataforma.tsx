@@ -97,6 +97,10 @@ export function Plataforma() {
       local.pathname.includes("/sinapi") ||
       local.pathname.includes("/sketchup") ||
       local.pathname.includes("/aprovacoes") ||
+      local.pathname.includes("/integracoes-ia") ||
+      local.pathname.includes("/integracoes") ||
+      local.pathname.includes("/cerebro") ||
+      local.pathname.includes("/ti/ia") ||
       local.pathname.includes("/propostas-orcamentos"));
   if (!logado && !ehRotaEngenhariaGuimaraes) return <Entrar titulo={titulo} aoEntrar={() => setLogado(true)} />;
   return (
