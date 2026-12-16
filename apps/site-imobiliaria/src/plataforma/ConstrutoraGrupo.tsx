@@ -1,4 +1,16 @@
-import { AlertTriangle, HardHat, Plus, Trash2 } from "lucide-react";
+import {
+  AlertTriangle,
+  Building2,
+  Calendar,
+  DollarSign,
+  HardHat,
+  Layers,
+  Pencil,
+  Plus,
+  Search,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
 import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
@@ -10,6 +22,7 @@ import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModu
 import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
 import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
+import ModalCadastroObra from "./ModalCadastroObra";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
@@ -379,6 +392,18 @@ export default function ConstrutoraGrupo() {
   const [params, setParams] = useSearchParams();
   const obraId = params.get("obra");
 
+  const [modalObraAberto, setModalObraAberto] = useState(false);
+  const [obraEditando, setObraEditando] = useState<Obra | null>(null);
+
+  const abrirModalNovaObra = () => {
+    setObraEditando(null);
+    setModalObraAberto(true);
+  };
+  const abrirModalEditarObra = (obraParaEditar: Obra) => {
+    setObraEditando(obraParaEditar);
+    setModalObraAberto(true);
+  };
+
   // Fallback instantâneo e resiliente para Guimarães Construtora: nunca trava o usuário em carregamento
   const resumo = r.dados?.obras?.length ? r.dados : RESUMO_OFICIAL_GUIMARAES;
   const painelLinhas = painel.dados?.length ? painel.dados : PAINEL_OFICIAL_GUIMARAES;
@@ -398,6 +423,7 @@ export default function ConstrutoraGrupo() {
     else p.delete("obra");
     setParams(p);
   };
+  const proximoCodigo = `OB-0${resumo.obras.length + 1}`;
   return (
     <div className="grupo-pagina">
       <header className="plat-topo">
@@ -417,11 +443,33 @@ export default function ConstrutoraGrupo() {
         </p>
       )}
       {obra ? (
-        <DetalheObra resumo={resumo} obra={obra} voltar={() => abrir(null)} aoMudar={recarregar} />
+        <DetalheObra
+          resumo={resumo}
+          obra={obra}
+          voltar={() => abrir(null)}
+          aoMudar={recarregar}
+          abrirEditarObra={() => abrirModalEditarObra(obra)}
+        />
       ) : (
         <>
-          <PainelObras painel={painelObjeto} abrir={abrir} />
-          {resumo.permissoes.planejar && <NovaObra resumo={resumo} aoSalvar={recarregar} />}
+          <PainelObras
+            painel={painelObjeto}
+            abrir={abrir}
+            abrirNovaObra={abrirModalNovaObra}
+            abrirEditarObra={abrirModalEditarObra}
+            permitePlanejar={resumo.permissoes.planejar}
+          />
+          {resumo.permissoes.planejar && (
+            <NovaObra resumo={resumo} aoSalvar={recarregar} aoAbrirModalCompleto={abrirModalNovaObra} />
+          )}
+          <ModalCadastroObra
+            aberto={modalObraAberto}
+            aoFechar={() => setModalObraAberto(false)}
+            aoSalvar={recarregar}
+            ufs={resumo.ufs}
+            obraParaEditar={obraEditando}
+            proximoCodigoSugerido={proximoCodigo}
+          />
         </>
       )}
     </div>
@@ -431,28 +479,168 @@ export default function ConstrutoraGrupo() {
 function PainelObras({
   painel,
   abrir,
+  abrirNovaObra,
+  abrirEditarObra,
+  permitePlanejar,
 }: {
   painel: ReturnType<typeof useCarregar<LinhaPainel[]>>;
   abrir: (id: string) => void;
+  abrirNovaObra: () => void;
+  abrirEditarObra: (obra: Obra) => void;
+  permitePlanejar: boolean;
 }) {
+  const [busca, setBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useState<"todos" | "em_andamento" | "planejada" | "concluida">("todos");
+
+  const linhas = painel.dados ?? [];
+
+  // Métricas Globais do Portfólio
+  const totalObras = linhas.length;
+  const emAndamento = linhas.filter((l) => l.obra.status === "em_andamento").length;
+  const planejadas = linhas.filter((l) => l.obra.status === "planejada").length;
+  const areaTotalM2 = linhas.reduce((acc, l) => acc + (l.obra.areaConstruidaM2 || 0), 0);
+  const totalOrcadoCentavos = linhas.reduce((acc, l) => acc + (l.ontCentavos || 0), 0);
+
+  // Filtragem
+  const filtradas = linhas.filter((l) => {
+    if (filtroStatus !== "todos" && l.obra.status !== filtroStatus) return false;
+    if (busca.trim()) {
+      const termo = busca.toLowerCase();
+      const match =
+        l.obra.codigo.toLowerCase().includes(termo) ||
+        l.obra.nome.toLowerCase().includes(termo) ||
+        l.obra.endereco.cidade.toLowerCase().includes(termo) ||
+        l.obra.endereco.bairro.toLowerCase().includes(termo) ||
+        l.obra.endereco.cep?.includes(termo);
+      if (!match) return false;
+    }
+    return true;
+  });
+
   return (
     <section className="grupo-cartao" aria-labelledby="titulo-obras">
-      <h2 id="titulo-obras">Obras</h2>
-      <p className="grupo-ajuda">
-        Prazo: desvio do fim replanejado sobre a linha de base, tarefas atrasadas e IDP. Custo: IDC (valor agregado ÷
-        custo real). Verde no prazo/custo, amarelo atenção, vermelho crítico.
-      </p>
+      <div className="grupo-topo">
+        <div>
+          <h2 id="titulo-obras">Portfólio de Obras & Empreendimentos</h2>
+          <p className="grupo-ajuda">
+            Controle integrado de prazo (IDP), custo (IDC), SINAPI-MT, orçamentos, canteiro e localização em todo o
+            Brasil.
+          </p>
+        </div>
+        {permitePlanejar && (
+          <button type="button" className="obras-btn-nova" onClick={abrirNovaObra}>
+            <Plus size={16} /> + Nova Obra (Cadastro Completo)
+          </button>
+        )}
+      </div>
+
+      {/* Cards de Métricas Executivas da Construtora */}
+      <div className="obras-kpi-grid">
+        <div className="obras-kpi-card">
+          <div className="obras-kpi-icone laranja">
+            <Building2 size={22} />
+          </div>
+          <div className="obras-kpi-info">
+            <span className="obras-kpi-valor">{totalObras}</span>
+            <span className="obras-kpi-rotulo">Empreendimentos</span>
+          </div>
+        </div>
+
+        <div className="obras-kpi-card">
+          <div className="obras-kpi-icone verde">
+            <HardHat size={22} />
+          </div>
+          <div className="obras-kpi-info">
+            <span className="obras-kpi-valor">{emAndamento}</span>
+            <span className="obras-kpi-rotulo">Em Andamento</span>
+          </div>
+        </div>
+
+        <div className="obras-kpi-card">
+          <div className="obras-kpi-icone azul">
+            <Calendar size={22} />
+          </div>
+          <div className="obras-kpi-info">
+            <span className="obras-kpi-valor">{planejadas}</span>
+            <span className="obras-kpi-rotulo">Planejadas</span>
+          </div>
+        </div>
+
+        <div className="obras-kpi-card">
+          <div className="obras-kpi-icone roxo">
+            <Layers size={22} />
+          </div>
+          <div className="obras-kpi-info">
+            <span className="obras-kpi-valor">{areaTotalM2.toLocaleString("pt-BR")} m²</span>
+            <span className="obras-kpi-rotulo">Área em Construção</span>
+          </div>
+        </div>
+
+        <div className="obras-kpi-card">
+          <div className="obras-kpi-icone slate">
+            <DollarSign size={22} />
+          </div>
+          <div className="obras-kpi-info">
+            <span className="obras-kpi-valor">{reais(totalOrcadoCentavos)}</span>
+            <span className="obras-kpi-rotulo">Orçamento Global</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Barra de Busca e Filtros Rápidos */}
+      <div className="obras-barra-topo">
+        <div className="obras-controles-esquerda">
+          <div className="obras-busca-caixa">
+            <Search size={16} />
+            <input
+              type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              placeholder="Buscar por código, nome, bairro, cidade ou CEP..."
+            />
+          </div>
+
+          <div className="obras-filtros-pills">
+            <button
+              type="button"
+              className={`obras-filtro-btn ${filtroStatus === "todos" ? "ativo" : ""}`}
+              onClick={() => setFiltroStatus("todos")}
+            >
+              Todas ({totalObras})
+            </button>
+            <button
+              type="button"
+              className={`obras-filtro-btn ${filtroStatus === "em_andamento" ? "ativo" : ""}`}
+              onClick={() => setFiltroStatus("em_andamento")}
+            >
+              Em Andamento ({emAndamento})
+            </button>
+            <button
+              type="button"
+              className={`obras-filtro-btn ${filtroStatus === "planejada" ? "ativo" : ""}`}
+              onClick={() => setFiltroStatus("planejada")}
+            >
+              Planejadas ({planejadas})
+            </button>
+          </div>
+        </div>
+      </div>
+
       {painel.erro ? (
         <Erro mensagem={painel.erro} tentar={painel.recarregar} />
       ) : !painel.dados ? (
         <Carregando texto="Calculando prazo e custo…" />
-      ) : painel.dados.length === 0 ? (
-        <Vazio>Nenhuma obra cadastrada ainda.</Vazio>
+      ) : filtradas.length === 0 ? (
+        <Vazio>
+          {busca || filtroStatus !== "todos"
+            ? "Nenhum empreendimento localizado para os filtros informados."
+            : "Nenhuma obra cadastrada ainda."}
+        </Vazio>
       ) : (
         <Tabela titulo="Obras com semáforo de prazo e custo">
           <thead>
             <tr>
-              <th scope="col">Obra</th>
+              <th scope="col">Empreendimento & Localização</th>
               <th scope="col">Situação</th>
               <th scope="col">Prazo</th>
               <th scope="col">Custo</th>
@@ -465,14 +653,25 @@ function PainelObras({
             </tr>
           </thead>
           <tbody>
-            {painel.dados.map((l) => (
+            {filtradas.map((l) => (
               <tr key={l.obra.id}>
                 <td>
                   <strong>{l.obra.codigo}</strong> · {l.obra.nome}
                   <div className="grupo-ajuda">
-                    {l.obra.tipo === "casa_venda" ? "Casa própria para venda" : "Obra por encomenda"} ·{" "}
-                    {l.obra.endereco.cidade}
+                    <span className={`obra-badge-tipo ${l.obra.tipo}`}>
+                      {l.obra.tipo === "casa_venda" ? "Casa própria para venda" : "Obra por encomenda"}
+                    </span>
+                    {" · "}
+                    {l.obra.endereco.logradouro}, {l.obra.endereco.numero} – {l.obra.endereco.bairro},{" "}
+                    {l.obra.endereco.cidade}/{l.obra.endereco.uf}
+                    {l.obra.endereco.cep && <span className="obra-badge-cep"> · CEP {l.obra.endereco.cep}</span>}
                   </div>
+                  {l.obra.responsavelTecnico && (
+                    <div className="grupo-ajuda" style={{ marginTop: 2 }}>
+                      RT: {l.obra.responsavelTecnico.nome} ({l.obra.responsavelTecnico.registro})
+                      {l.obra.areaConstruidaM2 && ` · ${l.obra.areaConstruidaM2.toLocaleString("pt-BR")} m²`}
+                    </div>
+                  )}
                 </td>
                 <td>{STATUS_OBRA[l.obra.status]}</td>
                 <td>
@@ -502,9 +701,21 @@ function PainelObras({
                   <div className="grupo-ajuda">{reais(l.crCentavos)}</div>
                 </td>
                 <td>
-                  <button type="button" className="plat-botao sec peq" onClick={() => abrir(l.obra.id)}>
-                    Abrir <span className="so-leitor">{l.obra.codigo}</span>
-                  </button>
+                  <div className="obra-acoes-td">
+                    {permitePlanejar && (
+                      <button
+                        type="button"
+                        className="obra-btn-editar"
+                        onClick={() => abrirEditarObra(l.obra)}
+                        title={`Editar dados completos da obra ${l.obra.codigo}`}
+                      >
+                        <Pencil size={12} /> Editar
+                      </button>
+                    )}
+                    <button type="button" className="plat-botao sec peq" onClick={() => abrir(l.obra.id)}>
+                      Abrir <span className="so-leitor">{l.obra.codigo}</span>
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}
@@ -515,7 +726,15 @@ function PainelObras({
   );
 }
 
-function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }) {
+function NovaObra({
+  resumo,
+  aoSalvar,
+  aoAbrirModalCompleto,
+}: {
+  resumo: Resumo;
+  aoSalvar: () => void;
+  aoAbrirModalCompleto?: () => void;
+}) {
   const acao = useAcao();
   const [tipo, setTipo] = useState<Obra["tipo"]>("encomenda");
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
@@ -555,7 +774,21 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
   return (
     <details className="grupo-cartao obra-recolhivel">
       <summary>
-        <Plus size={16} aria-hidden="true" /> Nova obra
+        <Plus size={16} aria-hidden="true" /> Cadastro Rápido de Obra
+        {aoAbrirModalCompleto && (
+          <button
+            type="button"
+            className="plat-botao sec peq"
+            style={{ marginLeft: "auto", fontSize: 12 }}
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              aoAbrirModalCompleto();
+            }}
+          >
+            ✨ Abrir Cadastro Completo com CEP Nacional e Clientes
+          </button>
+        )}
       </summary>
       <form className="grupo-form" onSubmit={enviar}>
         <label>
@@ -638,7 +871,13 @@ function NovaObra({ resumo, aoSalvar }: { resumo: Resumo; aoSalvar: () => void }
 
 // ---------- Detalhe da obra ----------
 
-function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; aoMudar: () => void }) {
+function DetalheObra(props: {
+  resumo: Resumo;
+  obra: Obra;
+  voltar: () => void;
+  aoMudar: () => void;
+  abrirEditarObra?: () => void;
+}) {
   const { resumo, obra } = props;
   const [aba, setAba] = useState<Aba>("orcamento");
   const acao = useAcao();
@@ -697,14 +936,26 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
                 ? "Casa própria para venda"
                 : `Obra por encomenda · cliente ${obra.clientePessoaId?.slice(0, 8)}`}{" "}
               · {obra.endereco.logradouro}, {obra.endereco.numero} – {obra.endereco.bairro}, {obra.endereco.cidade}/
-              {obra.endereco.uf}
+              {obra.endereco.uf} · CEP {obra.endereco.cep || "78300-000"}
               <br />
               Prazo contratual {data(obra.inicioPrevisto)} a {data(obra.fimPrevisto)}
               {obra.inicioReal && ` · início real ${data(obra.inicioReal)}`} · RT {obra.responsavelTecnico.nome} (
               {obra.responsavelTecnico.registro})
+              {obra.areaConstruidaM2 && ` · Área ${obra.areaConstruidaM2.toLocaleString("pt-BR")} m²`}
             </p>
           </div>
           <div className="grupo-acoes">
+            {props.abrirEditarObra && resumo.permissoes.planejar && (
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                onClick={props.abrirEditarObra}
+                title="Editar endereço, CEP, cliente, prazos e parâmetros da obra"
+                style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+              >
+                <Pencil size={13} /> Editar Obra
+              </button>
+            )}
             <span className={`otica-status obra-${obra.status}`}>{STATUS_OBRA[obra.status]}</span>
             {resumo.permissoes.planejar &&
               PROXIMOS[obra.status].map((s) => (
@@ -722,6 +973,61 @@ function DetalheObra(props: { resumo: Resumo; obra: Obra; voltar: () => void; ao
         </div>
         {acao.avisos}
       </section>
+
+      {/* Barra de Atalhos Rápidos para Ferramentas Integradas */}
+      <div className="obra-atalhos-rapidos">
+        <div className="obra-atalhos-cabecalho">
+          <span>
+            <Sparkles size={14} /> Módulos Estratégicos & Ferramentas Integradas
+          </span>
+          <small>Navegação rápida entre motores de cotação e inteligência</small>
+        </div>
+        <div className="obra-atalhos-lista">
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "cotacaoMultiLocais" ? "ativo" : "destaque"}`}
+            onClick={() => setAba("cotacaoMultiLocais")}
+          >
+            🛒 Cotação Multi-Locais (34 Provedores)
+          </button>
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "catalogoBrasil" ? "ativo" : "destaque"}`}
+            onClick={() => setAba("catalogoBrasil")}
+          >
+            📦 Catálogo Brasil (18.780+ Itens)
+          </button>
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "compradorSemiAutonomo" ? "ativo" : "destaque"}`}
+            onClick={() => setAba("compradorSemiAutonomo")}
+          >
+            🤖 Comprador IA
+          </button>
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "sincronizacaoUltra" ? "ativo" : ""}`}
+            onClick={() => setAba("sincronizacaoUltra")}
+          >
+            ⚡ Sincronização Canteiro & Ultra
+          </button>
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "listaMateriais" ? "ativo" : ""}`}
+            onClick={() => setAba("listaMateriais")}
+          >
+            📋 Lista BOM & ABC
+          </button>
+          <button
+            type="button"
+            className={`obra-atalho-chip ${aba === "orcamento" ? "ativo" : ""}`}
+            onClick={() => setAba("orcamento")}
+          >
+            📊 Orçamento SINAPI
+          </button>
+        </div>
+      </div>
+
       <div className="plat-abas obra-abas" role="tablist" aria-label="Seções da obra" onKeyDown={teclado}>
         {abas.map(([v, nome]) => (
           <button

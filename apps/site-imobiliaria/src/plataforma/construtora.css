@@ -236,3 +236,388 @@
   background: #fce9e3;
   color: #89311c;
 }
+
+/* Estilos Executivos do Painel de Obras & Gestão Integrada */
+
+.obras-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin-bottom: 20px;
+}
+
+.obras-kpi-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.obras-kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+}
+
+.obras-kpi-icone {
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.obras-kpi-icone.laranja {
+  background: #fff7ed;
+  color: #ea580c;
+}
+
+.obras-kpi-icone.verde {
+  background: #f0fdf4;
+  color: #16a34a;
+}
+
+.obras-kpi-icone.azul {
+  background: #f0f9ff;
+  color: #0284c7;
+}
+
+.obras-kpi-icone.roxo {
+  background: #faf5ff;
+  color: #9333ea;
+}
+
+.obras-kpi-icone.slate {
+  background: #f8fafc;
+  color: #475569;
+}
+
+.obras-kpi-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.obras-kpi-valor {
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+  line-height: 1.2;
+}
+
+.obras-kpi-rotulo {
+  font-size: 12px;
+  font-weight: 500;
+  color: #64748b;
+  margin-top: 2px;
+}
+
+/* Barra de Topo do Painel de Obras */
+.obras-barra-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 18px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.obras-controles-esquerda {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.obras-busca-caixa {
+  position: relative;
+  min-width: 260px;
+  max-width: 380px;
+  flex: 1;
+}
+
+.obras-busca-caixa svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #94a3b8;
+}
+
+.obras-busca-caixa input {
+  width: 100%;
+  height: 38px;
+  padding: 0 12px 0 36px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 13px;
+  color: #0f172a;
+  background: #ffffff;
+}
+
+.obras-busca-caixa input:focus {
+  outline: none;
+  border-color: #e0531a;
+  box-shadow: 0 0 0 3px rgba(224, 83, 26, 0.15);
+}
+
+.obras-filtros-pills {
+  display: flex;
+  gap: 6px;
+}
+
+.obras-filtro-btn {
+  background: #f1f5f9;
+  border: 1px solid transparent;
+  color: #475569;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.obras-filtro-btn:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+.obras-filtro-btn.ativo {
+  background: #0f172a;
+  color: #ffffff;
+}
+
+.obras-btn-nova {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #e0531a;
+  color: #ffffff;
+  border: none;
+  border-radius: 8px;
+  padding: 9px 18px;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    transform 0.1s ease;
+  box-shadow: 0 2px 6px rgba(224, 83, 26, 0.25);
+  white-space: nowrap;
+}
+
+.obras-btn-nova:hover {
+  background: #c2410c;
+  transform: translateY(-1px);
+}
+
+/* Badges e Ações na Tabela de Obras */
+.obra-badge-tipo {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  margin-top: 3px;
+}
+
+.obra-badge-tipo.casa_venda {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.obra-badge-tipo.encomenda {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.obra-badge-cep {
+  font-family: inherit;
+  font-size: 11px;
+  color: #64748b;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.obra-acoes-td {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  justify-content: flex-end;
+}
+
+.obra-btn-editar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.obra-btn-editar:hover {
+  background: #f1f5f9;
+  color: #0f172a;
+  border-color: #94a3b8;
+}
+
+/* Banner de Atalhos Rápidos na Obra */
+.obra-atalhos-rapidos {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 16px;
+  margin: 14px 0 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.obra-atalhos-cabecalho {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #64748b;
+}
+
+.obra-atalhos-cabecalho span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #e0531a;
+}
+
+.obra-atalhos-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.obra-atalho-chip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s ease;
+}
+
+.obra-atalho-chip:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.obra-atalho-chip.destaque {
+  background: #fff7ed;
+  border-color: #fed7aa;
+  color: #c2410c;
+}
+
+.obra-atalho-chip.destaque:hover {
+  background: #ffedd5;
+  border-color: #fdba74;
+}
+
+.obra-atalho-chip.ativo {
+  background: #e0531a;
+  border-color: #e0531a;
+  color: #ffffff;
+}
+
+/* Detalhe da Obra Topo Aprimorado */
+.obra-detalhe-topo-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.obra-detalhe-linha-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.obra-detalhe-info-bloco h2 {
+  margin: 6px 0 4px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.obra-detalhe-info-bloco h2 svg {
+  color: #e0531a;
+}
+
+.obra-detalhe-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.obra-detalhe-dados-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #f1f5f9;
+  font-size: 13px;
+  color: #475569;
+}
+
+.obra-detalhe-dado-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.obra-detalhe-dado-item strong {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #94a3b8;
+}
+
+.obra-detalhe-dado-item span {
+  color: #0f172a;
+  font-weight: 600;
+}
