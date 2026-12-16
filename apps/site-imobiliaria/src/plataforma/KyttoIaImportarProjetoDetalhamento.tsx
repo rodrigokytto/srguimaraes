@@ -256,7 +256,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [abaResultado, setAbaResultado] = useState<"bom" | "diagnostico" | "cotacao">("bom");
 
   // Carregar predefinidos ao montar
-  // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial
   useEffect(() => {
     async function carregarInicial() {
       try {
