@@ -15,6 +15,10 @@
   border-radius: 10px;
   padding: 10px 14px;
 }
+.pom-barra > div {
+  flex: 1 1 360px;
+  min-width: 0;
+}
 .pom-barra strong {
   display: block;
   font-size: 0.86rem;
@@ -40,6 +44,10 @@
   font-size: 0.8rem;
   font-weight: 600;
   padding: 8px 14px;
+}
+.pom-barra .pom-btn-ia {
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 .pom-btn-ia:disabled {
   opacity: 0.6;
