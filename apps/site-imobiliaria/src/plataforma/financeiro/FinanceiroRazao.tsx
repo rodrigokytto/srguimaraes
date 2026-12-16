@@ -89,6 +89,46 @@ interface Props {
   ocultarCabecalhoDuplicado?: boolean;
 }
 
+/** Selo da obra/projeto no Contas a Pagar/Receber: lançamentos dos módulos Construtora e Projetos. */
+function OrigemProjetoErp({
+  lancamento,
+  centros,
+}: {
+  lancamento: { origem: string; rateios?: { centroCustoId: string }[] };
+  centros: CentroCusto[];
+}) {
+  const ids = (lancamento.rateios ?? []).map((r) => r.centroCustoId);
+  const doProjeto = lancamento.origem === "projeto-obra" || ids.some((id) => id.startsWith("cc-projeto-"));
+  const daObra = lancamento.origem?.startsWith("construtora") || ids.some((id) => id.startsWith("cc-obra-"));
+  if (!doProjeto && !daObra) return null;
+  const nome = centros.find((c) => ids.includes(c.id))?.nome;
+  return (
+    <small
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 4,
+        marginTop: 3,
+        fontSize: 10,
+        fontWeight: 800,
+        padding: "1px 6px",
+        borderRadius: 4,
+        background: doProjeto ? "#fff7ed" : "#eff6ff",
+        color: doProjeto ? "#c2410c" : "#1d4ed8",
+        border: `1px solid ${doProjeto ? "#fed7aa" : "#bfdbfe"}`,
+        maxWidth: "100%",
+        overflow: "hidden",
+        textOverflow: "ellipsis",
+        whiteSpace: "nowrap",
+      }}
+      title={nome ? `${doProjeto ? "Projeto" : "Obra"}: ${nome}` : undefined}
+    >
+      {doProjeto ? "🏗 Projeto" : "🏢 Obra"}
+      {nome ? ` · ${nome.replace(/^Projeto\s*/, "").slice(0, 48)}` : ""}
+    </small>
+  );
+}
+
 export default function FinanceiroRazao({
   abaInicial = "geral",
   subAbaConciliacaoInicial = "ofx",
@@ -1678,6 +1718,7 @@ export default function FinanceiroRazao({
                               Doc: {c.documentoRef}
                             </small>
                           )}
+                          <OrigemProjetoErp lancamento={c} centros={centrosCusto} />
                         </td>
                         <td style={{ padding: "12px 16px", color: "#64748b" }}>{c.categoria}</td>
                         <td style={{ padding: "12px 16px", textAlign: "right", fontWeight: 800, color: "#dc2626" }}>
@@ -2120,6 +2161,7 @@ export default function FinanceiroRazao({
                               Doc: {c.documentoRef}
                             </small>
                           )}
+                          <OrigemProjetoErp lancamento={c} centros={centrosCusto} />
                         </td>
                         <td style={{ padding: "12px 16px", color: "#64748b", textTransform: "capitalize" }}>
                           {c.meioPagamento || "Pix"}

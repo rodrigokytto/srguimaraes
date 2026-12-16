@@ -1,18 +1,22 @@
 import {
   ArrowDownCircle,
   ArrowUpCircle,
+  CloudCheck,
+  ExternalLink,
   FileCheck,
   Image as ImageIcon,
+  Link2,
   Paperclip,
   PieChart,
   Plus,
+  RefreshCw,
   Search,
   Upload,
   Wallet,
   X,
 } from "lucide-react";
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ModalAnexarComprovante from "./ModalAnexarComprovante";
 import ModalDisparoWhatsappObra from "./ModalDisparoWhatsappObra";
 import ModalLancamentoFinanceiro from "./ModalLancamentoFinanceiro";
@@ -22,6 +26,7 @@ import ModalReciboOficial from "./ModalReciboOficial";
 import ModalRelatorioOficialMedicao from "./ModalRelatorioOficialMedicao";
 import ModalVisualizadorEvidencia from "./ModalVisualizadorEvidencia";
 import PainelControleCustosPontosAtencao from "./PainelControleCustosPontosAtencao";
+import { assinaturaTitulo, sincronizarFinanceiroProjeto } from "./sincronizacaoFinanceiraProjetos";
 import type {
   AnexoObra,
   ComprovanteAnexo,
@@ -37,6 +42,38 @@ interface Props {
   onExibirToast: (mensagem: string) => void;
   servicoFiltroId?: string;
   subAbaInicial?: "contas_pagar" | "contas_receber" | "medicoes" | "evidencias" | "controle_custos";
+}
+
+function SeloErpRazao({ tipo, msg }: { tipo: "erp" | "ok" | "erro"; msg?: string }) {
+  const cfg =
+    tipo === "erp"
+      ? { bg: "#e0f2fe", fg: "#0369a1", txt: "ERP", title: "Lançado direto no ERP (centro de custo do projeto)" }
+      : tipo === "erro"
+        ? { bg: "#fee2e2", fg: "#b91c1c", txt: "Erro ERP", title: msg ?? "Falha ao lançar no razão" }
+        : { bg: "#dcfce7", fg: "#15803d", txt: "Razão", title: "Sincronizado com o razão do ERP" };
+  return (
+    <span
+      title={cfg.title}
+      style={{
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 3,
+        marginLeft: 6,
+        fontSize: 9,
+        fontWeight: 800,
+        letterSpacing: "0.3px",
+        background: cfg.bg,
+        color: cfg.fg,
+        padding: "1px 5px",
+        borderRadius: 4,
+        verticalAlign: "middle",
+        textTransform: "uppercase",
+      }}
+    >
+      {tipo === "ok" && <CloudCheck size={10} />}
+      {cfg.txt}
+    </span>
+  );
 }
 
 export default function AbaMedicoesPagamentosBaixa({
@@ -56,6 +93,19 @@ export default function AbaMedicoesPagamentosBaixa({
   }, [subAbaInicial]);
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "baixados">("todos");
+
+  // Integração com o razão do ERP: push dos títulos alterados + pull do estado (baixas e lançamentos do ERP).
+  const [syncEstado, setSyncEstado] = useState<{
+    estado: "ocioso" | "sincronizando" | "ok" | "erro";
+    em?: string;
+    msg?: string;
+    enviados?: number;
+    recebidos?: number;
+  }>({ estado: "ocioso" });
+  const assinaturaEnviadaRef = useRef<string>("");
+  const syncEmAndamento = useRef(false);
+  const canceladosRef = useRef<string[]>([]);
+  const ultimaAssinaturaRef = useRef<string>("");
 
   // LISTAS DE MEDIÇÕES, TÍTULOS A PAGAR E A RECEBER
   const [medicoes, setMedicoes] = useState<MedicaoCanteiro[]>(() => {
@@ -619,6 +669,78 @@ export default function AbaMedicoesPagamentosBaixa({
       return true;
     });
   }, [titulosReceber, filtroStatus, termoBusca]);
+
+  // Refs estáveis: o callback de sincronização não depende da identidade das funções do painel.
+  const syncRefs = useRef({ obra, pagar: titulosPagar, receber: titulosReceber });
+  syncRefs.current = { obra, pagar: titulosPagar, receber: titulosReceber };
+  const syncCallbacks = useRef({ onAtualizarObra, onExibirToast });
+  syncCallbacks.current = { onAtualizarObra, onExibirToast };
+
+  const sincronizarRazao = useCallback(async () => {
+    if (syncEmAndamento.current) return;
+    syncEmAndamento.current = true;
+    const { obra: obraAtual, pagar, receber } = syncRefs.current;
+    const assinaturaAtual = JSON.stringify([pagar.map(assinaturaTitulo), receber.map(assinaturaTitulo)]);
+    setSyncEstado((e) => ({ ...e, estado: "sincronizando", msg: undefined }));
+    try {
+      const r = await sincronizarFinanceiroProjeto(
+        { ...obraAtual, titulosContasPagar: pagar, titulosContasReceber: receber },
+        canceladosRef.current,
+      );
+      canceladosRef.current = [];
+      const novosPagar = r.obra.titulosContasPagar ?? [];
+      const novosReceber = r.obra.titulosContasReceber ?? [];
+      setTitulosPagar(novosPagar);
+      setTitulosReceber(novosReceber);
+      ultimaAssinaturaRef.current = JSON.stringify([
+        novosPagar.map(assinaturaTitulo),
+        novosReceber.map(assinaturaTitulo),
+      ]);
+      assinaturaEnviadaRef.current = assinaturaAtual;
+      syncCallbacks.current.onAtualizarObra({
+        ...syncRefs.current.obra,
+        titulosContasPagar: novosPagar,
+        titulosContasReceber: novosReceber,
+        custoRealizado: r.obra.custoRealizado ?? syncRefs.current.obra.custoRealizado,
+      });
+      setSyncEstado({
+        estado: r.erros.length ? "erro" : "ok",
+        em: r.em,
+        enviados: r.enviados,
+        recebidos: r.recebidosDoErp + r.atualizadosPeloErp,
+        msg: r.erros.length ? r.erros[0]!.mensagem : undefined,
+      });
+      if (r.atualizadosPeloErp > 0)
+        syncCallbacks.current.onExibirToast(
+          `ERP: ${r.atualizadosPeloErp} título(s) baixado(s)/estornado(s) no razão foram atualizados no projeto.`,
+        );
+    } catch (e) {
+      setSyncEstado({ estado: "erro", msg: e instanceof Error ? e.message : "Falha na sincronização com o ERP." });
+    } finally {
+      syncEmAndamento.current = false;
+    }
+  }, []);
+
+  // Evento interno: qualquer alteração nos títulos (criação, edição, baixa, estorno) agenda o envio ao razão.
+  const assinaturaLocal = useMemo(
+    () => JSON.stringify([titulosPagar.map(assinaturaTitulo), titulosReceber.map(assinaturaTitulo)]),
+    [titulosPagar, titulosReceber],
+  );
+  useEffect(() => {
+    if (assinaturaLocal === ultimaAssinaturaRef.current) return;
+    const id = window.setTimeout(() => void sincronizarRazao(), 1200);
+    return () => window.clearTimeout(id);
+  }, [assinaturaLocal, sincronizarRazao]);
+
+  // Pull periódico: baixas feitas direto no ERP aparecem no projeto.
+  useEffect(() => {
+    const t = window.setTimeout(() => void sincronizarRazao(), 300);
+    const intervalo = window.setInterval(() => void sincronizarRazao(), 60_000);
+    return () => {
+      window.clearTimeout(t);
+      window.clearInterval(intervalo);
+    };
+  }, [sincronizarRazao]);
 
   // SALVAR NOVO TÍTULO A PAGAR VINDO DO MODAL DE LANÇAMENTO
   const handleSalvarTituloPagar = (novoTitulo: TituloContasPagarObra, comprovante?: ComprovanteAnexo) => {
@@ -1319,6 +1441,83 @@ export default function AbaMedicoesPagamentosBaixa({
       </div>
 
       {/* SUB-ABA 1: CONTAS A PAGAR */}
+      {(subAba === "contas_pagar" || subAba === "contas_receber") && (
+        <div
+          className="obra-razon-sync"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            flexWrap: "wrap",
+            gap: 10,
+            padding: "10px 14px",
+            marginBottom: 12,
+            borderRadius: 10,
+            border: `1px solid ${syncEstado.estado === "erro" ? "#fecaca" : syncEstado.estado === "ok" ? "#bbf7d0" : "#e2e8f0"}`,
+            background: syncEstado.estado === "erro" ? "#fef2f2" : syncEstado.estado === "ok" ? "#f0fdf4" : "#f8fafc",
+            fontSize: 12,
+            color: "#334155",
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8, minWidth: 0 }}>
+            <Link2 size={15} color={syncEstado.estado === "erro" ? "#b91c1c" : "#059669"} />
+            <strong style={{ color: "#0f172a" }}>Integrado ao Contas a Pagar/Receber do ERP</strong>
+            <span style={{ color: syncEstado.estado === "erro" ? "#b91c1c" : "#64748b" }}>
+              {syncEstado.estado === "sincronizando"
+                ? "Sincronizando com o razão…"
+                : syncEstado.estado === "erro"
+                  ? `Falha: ${syncEstado.msg ?? "erro no razão"}`
+                  : syncEstado.estado === "ok"
+                    ? `Sincronizado ${syncEstado.em ? new Date(syncEstado.em).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : ""}` +
+                      `${syncEstado.enviados ? ` · ${syncEstado.enviados} título(s) enviados` : ""}` +
+                      `${syncEstado.recebidos ? ` · ${syncEstado.recebidos} vindo(s) do ERP` : ""}`
+                    : "Aguardando primeira sincronização"}
+            </span>
+          </div>
+          <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => void sincronizarRazao()}
+              disabled={syncEstado.estado === "sincronizando"}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                borderRadius: 8,
+                padding: "6px 12px",
+                fontSize: 12,
+                fontWeight: 700,
+                color: "#334155",
+                cursor: "pointer",
+              }}
+            >
+              <RefreshCw size={13} /> Sincronizar agora
+            </button>
+            <a
+              href="/plataforma/erp?area=gestao&tab=contas_pagar_receber"
+              target="_blank"
+              rel="noreferrer"
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                borderRadius: 8,
+                padding: "6px 12px",
+                fontSize: 12,
+                fontWeight: 700,
+                background: "#0b192c",
+                color: "#ffffff",
+                textDecoration: "none",
+              }}
+            >
+              <ExternalLink size={13} /> Abrir no ERP
+            </a>
+          </div>
+        </div>
+      )}
+
       {subAba === "contas_pagar" && (
         <div
           style={{
@@ -1395,6 +1594,10 @@ export default function AbaMedicoesPagamentosBaixa({
                   >
                     <td style={{ padding: "12px 14px", fontFamily: "monospace", fontWeight: 700, color: "#1e293b" }}>
                       {t.numeroDocumento}
+                      {t.numeroDocumento}
+                      {t.origemErp && <SeloErpRazao tipo="erp" />}
+                      {!t.origemErp && t.sincronizacaoErro && <SeloErpRazao tipo="erro" msg={t.sincronizacaoErro} />}
+                      {!t.origemErp && !t.sincronizacaoErro && t.sincronizadoEm && <SeloErpRazao tipo="ok" />}
                     </td>
                     <td style={{ padding: "12px 14px" }}>
                       <strong style={{ display: "block", color: "#0f172a" }}>{t.favorecido}</strong>
@@ -1656,6 +1859,10 @@ export default function AbaMedicoesPagamentosBaixa({
                   >
                     <td style={{ padding: "12px 14px", fontFamily: "monospace", fontWeight: 700, color: "#1e293b" }}>
                       {t.numeroDocumento}
+                      {t.numeroDocumento}
+                      {t.origemErp && <SeloErpRazao tipo="erp" />}
+                      {!t.origemErp && t.sincronizacaoErro && <SeloErpRazao tipo="erro" msg={t.sincronizacaoErro} />}
+                      {!t.origemErp && !t.sincronizacaoErro && t.sincronizadoEm && <SeloErpRazao tipo="ok" />}
                     </td>
                     <td style={{ padding: "12px 14px" }}>
                       <strong style={{ display: "block", color: "#0f172a" }}>{t.clienteSacado}</strong>

@@ -379,6 +379,16 @@ export interface TituloContasPagarObra {
   comprovanteUrl?: string;
   comprovanteNome?: string;
   comprovantes?: ComprovanteAnexo[];
+  /** Integração com o razão do ERP (Contas a Pagar/Receber): assinatura enviada e data do último sync. */
+  sincronizadoAssinatura?: string;
+  sincronizadoEm?: string;
+  sincronizacaoErro?: string;
+  /** Lançado/cancelado direto no razão do ERP. */
+  canceladoNoRazon?: boolean;
+  /** Título lançado direto no ERP (centro de custo do projeto): espelho somente leitura no painel. */
+  origemErp?: boolean;
+  /** Baixa aplicada automaticamente a partir do razão do ERP. */
+  origemBaixaRazao?: boolean;
 }
 
 export interface TituloContasReceberObra {
@@ -410,4 +420,14 @@ export interface TituloContasReceberObra {
   comprovanteUrl?: string;
   comprovanteNome?: string;
   comprovantes?: ComprovanteAnexo[];
+  /** Integração com o razão do ERP (Contas a Pagar/Receber): assinatura enviada e data do último sync. */
+  sincronizadoAssinatura?: string;
+  sincronizadoEm?: string;
+  sincronizacaoErro?: string;
+  /** Lançado/cancelado direto no razão do ERP. */
+  canceladoNoRazon?: boolean;
+  /** Título lançado direto no ERP (centro de custo do projeto): espelho somente leitura no painel. */
+  origemErp?: boolean;
+  /** Baixa aplicada automaticamente a partir do razão do ERP. */
+  origemBaixaRazao?: boolean;
 }

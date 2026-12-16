@@ -219,6 +219,11 @@ export interface LancamentoAutomatico {
   competencia?: string;
 }
 
+/** Id determinístico de lançamento automático a partir da chave idempotente (mesma chave, mesmo id). */
+export function idLancamentoAutomatico(chave: string): string {
+  return `auto-${Buffer.from(chave).toString("base64url").slice(0, 100)}`;
+}
+
 export class ServicoRazao {
   private d: DepsRazao;
   private agora: () => Date;
@@ -335,7 +340,7 @@ export class ServicoRazao {
         competencia: data.optional(),
       })
       .parse(a);
-    const id = `auto-${Buffer.from(d.chave).toString("base64url").slice(0, 100)}`;
+    const id = idLancamentoAutomatico(d.chave);
     return this.d.repositorio.transacao(tenant, async (tx) => {
       const existente = await tx.obter<LancamentoErp>(TIPO.lancamento, `${empresa}:${id}`);
       const agora = this.iso();
@@ -371,7 +376,14 @@ export class ServicoRazao {
         criadoPor: d.origem,
       };
       if (existente?.status === "pago" || existente?.status === "cancelado") return existente;
+      // Pendente: o módulo de origem é a fonte da verdade dos dados do título (edição de valor, vencimento, descrição).
       base.valor = reais(d.valor);
+      base.vencimento = d.vencimento;
+      base.competencia = d.competencia ?? d.vencimento;
+      base.categoria = d.categoria;
+      base.descricao = d.descricao;
+      base.contraparteNome = d.contraparteNome ?? base.contraparteNome;
+      base.documentoRef = d.documentoRef ?? base.documentoRef;
       if (d.centroCustoId) base.rateios = [{ centroCustoId: d.centroCustoId, percentual: 100, valor: base.valor }];
       if (d.status === "pago") {
         base.status = "pago";

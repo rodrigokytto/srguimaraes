@@ -172,6 +172,7 @@ import {
 import { lerTokenCliente, ordensResolveDoTelefone, registrarPortal } from "./portal.ts";
 import { serializarRequisicao } from "./privacidade-http.ts";
 import { prontidao, validarPapelBanco, validarProducao } from "./producao.ts";
+import { registrarTitulosProjetoRazao } from "./projeto-titulos-razon.ts";
 import { criarPublicacaoDireta, registrarPublicacaoDiretaRotas } from "./redes-publicacao-direta.ts";
 import { criarPonteResolveCliente360 } from "./resolve-cliente360.ts";
 import { ClienteAsaasTransferenciaHttp, ServicoParametrosResolve } from "./resolve-financeiro.ts";
@@ -994,6 +995,12 @@ await registrarConstrutoraObraFinanceiro(app, {
     listar: (t, e) => construtora.servico.listarObras(t, e),
     indicadores: (t, e, id) => construtora.servico.indicadores(t, e, id),
   },
+  razao: razaoErp,
+});
+// Contas a Pagar/Receber dos projetos (painel Obras & Cronograma) sincronizados com o razão do ERP.
+await registrarTitulosProjetoRazao(app, {
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   razao: razaoErp,
 });
 await registrarConstrutoraAppCampo(app, {
