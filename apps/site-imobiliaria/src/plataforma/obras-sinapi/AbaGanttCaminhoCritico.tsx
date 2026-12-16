@@ -1,4 +1,4 @@
-import { Flag, Search, Sparkles } from "lucide-react";
+import { ArrowDownCircle, ArrowUpCircle, CreditCard, Flag, Paperclip, Search, Sparkles } from "lucide-react";
 import { useMemo, useState } from "react";
 import { parsearDataBr } from "./motorIaPrazosCronograma";
 import type { ObraConstrucao, ServicoTecnicoObra } from "./tiposObrasSinapi";
@@ -6,9 +6,16 @@ import type { ObraConstrucao, ServicoTecnicoObra } from "./tiposObrasSinapi";
 interface Props {
   obra: ObraConstrucao;
   onRecalcularPrazosIa: () => void;
+  onAbrirFinanceiro?: (tipo?: "pagar" | "receber", servicoId?: string) => void;
+  onAnexarComprovante?: (tituloId?: string) => void;
 }
 
-export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: Props) {
+export default function AbaGanttCaminhoCritico({
+  obra,
+  onRecalcularPrazosIa,
+  onAbrirFinanceiro,
+  onAnexarComprovante,
+}: Props) {
   const [escalaTempo, setEscalaTempo] = useState<"meses" | "semanas">("meses");
   const [filtroTipo, setFiltroTipo] = useState<"todos" | "criticos" | "concluidos" | "andamento">("todos");
   const [termoBusca, setTermoBusca] = useState("");
@@ -170,26 +177,91 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
             </h2>
           </div>
 
-          <button
-            type="button"
-            onClick={onRecalcularPrazosIa}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 16px",
-              background: "#e0531a",
-              border: "none",
-              borderRadius: 8,
-              color: "#ffffff",
-              fontSize: 13,
-              fontWeight: 700,
-              cursor: "pointer",
-              boxShadow: "0 1px 3px rgba(224, 83, 26, 0.25)",
-            }}
-          >
-            <Sparkles size={16} /> Recalcular Prazos com IA
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => onAbrirFinanceiro?.("pagar")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#fef2f2",
+                border: "1px solid #fecaca",
+                borderRadius: 8,
+                color: "#b91c1c",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+              title="Cadastrar título em Contas a Pagar com baixa contábil"
+            >
+              <ArrowDownCircle size={15} /> Alimentar Contas a Pagar
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onAbrirFinanceiro?.("receber")}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#f0fdf4",
+                border: "1px solid #bbf7d0",
+                borderRadius: 8,
+                color: "#15803d",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+              title="Cadastrar medição ou aporte no Contas a Receber"
+            >
+              <ArrowUpCircle size={15} /> Alimentar Contas a Receber
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onAnexarComprovante?.()}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#f8fafc",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                color: "#334155",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+              title="Anexar comprovantes bancários, NF-e ou laudos fotográficos"
+            >
+              <Paperclip size={15} /> Anexar Comprovante / Doc
+            </button>
+
+            <button
+              type="button"
+              onClick={onRecalcularPrazosIa}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "8px 16px",
+                background: "#e0531a",
+                border: "none",
+                borderRadius: 8,
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(224, 83, 26, 0.25)",
+              }}
+            >
+              <Sparkles size={16} /> Recalcular Prazos com IA
+            </button>
+          </div>
         </div>
 
         {/* METRICAS DO CRONOGRAMA */}
@@ -444,7 +516,7 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
                     key={s.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "320px 1fr",
+                      gridTemplateColumns: "360px 1fr",
                       alignItems: "center",
                       padding: "4px 0",
                       borderBottom: "1px solid #f1f5f9",
@@ -452,34 +524,99 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
                   >
                     {/* TÍTULO DO SERVIÇO */}
                     <div style={{ paddingRight: 12, overflow: "hidden" }}>
+                      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+                        <div
+                          style={{
+                            fontSize: 12,
+                            fontWeight: s.caminhoCritico ? 800 : 600,
+                            color: s.caminhoCritico ? "#991b1b" : "#0f172a",
+                            whiteSpace: "nowrap",
+                            textOverflow: "ellipsis",
+                            overflow: "hidden",
+                            flex: 1,
+                          }}
+                          title={`${s.itemEap} ${s.descricao} (${s.codigoSinapi})`}
+                        >
+                          <span
+                            style={{
+                              fontFamily: "monospace",
+                              fontSize: 10,
+                              padding: "1px 4px",
+                              background: s.caminhoCritico ? "#fee2e2" : "#f1f5f9",
+                              borderRadius: 3,
+                              marginRight: 6,
+                            }}
+                          >
+                            {s.itemEap}
+                          </span>
+                          {s.descricao}
+                        </div>
+
+                        {/* Botões rápidos de finanças e anexo da atividade */}
+                        <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onAbrirFinanceiro?.("pagar", s.id);
+                            }}
+                            title="Lançar título em Contas a Pagar deste serviço"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 2,
+                              padding: "2px 6px",
+                              background: "#fef2f2",
+                              border: "1px solid #fecaca",
+                              borderRadius: 4,
+                              color: "#dc2626",
+                              fontSize: 10,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <CreditCard size={11} /> Pagar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onAnexarComprovante?.();
+                            }}
+                            title="Anexar comprovante ou medição para este item"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              padding: "2px 5px",
+                              background: "#f8fafc",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 4,
+                              color: "#475569",
+                              fontSize: 10,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Paperclip size={11} />
+                          </button>
+                        </div>
+                      </div>
                       <div
                         style={{
-                          fontSize: 12,
-                          fontWeight: s.caminhoCritico ? 800 : 600,
-                          color: s.caminhoCritico ? "#991b1b" : "#0f172a",
-                          whiteSpace: "nowrap",
-                          textOverflow: "ellipsis",
-                          overflow: "hidden",
+                          fontSize: 10,
+                          color: "#64748b",
+                          marginTop: 2,
+                          display: "flex",
+                          gap: 8,
+                          flexWrap: "wrap",
                         }}
-                        title={`${s.itemEap} ${s.descricao} (${s.codigoSinapi})`}
                       >
-                        <span
-                          style={{
-                            fontFamily: "monospace",
-                            fontSize: 10,
-                            padding: "1px 4px",
-                            background: s.caminhoCritico ? "#fee2e2" : "#f1f5f9",
-                            borderRadius: 3,
-                            marginRight: 6,
-                          }}
-                        >
-                          {s.itemEap}
+                        <span>
+                          {s.duracaoDias}d úteis ({s.dataInicio} → {s.dataFim})
                         </span>
-                        {s.descricao}
-                      </div>
-                      <div style={{ fontSize: 10, color: "#64748b", marginTop: 1 }}>
-                        {s.duracaoDias}d úteis ({s.dataInicio} → {s.dataFim}) · {s.realizadoPct}% ·{" "}
-                        {s.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        <span>· Realiz: {s.realizadoPct}%</span>
+                        <span style={{ fontWeight: 600, color: "#0f172a" }}>
+                          · {s.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                        </span>
                       </div>
                     </div>
 

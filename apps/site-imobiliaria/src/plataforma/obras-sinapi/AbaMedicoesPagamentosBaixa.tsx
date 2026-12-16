@@ -1,18 +1,57 @@
-import { Image as ImageIcon, Paperclip, Plus, Printer, Upload, Wallet, X } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  FileCheck,
+  Image as ImageIcon,
+  Paperclip,
+  Plus,
+  Search,
+  Upload,
+  Wallet,
+  X,
+} from "lucide-react";
 import type React from "react";
-import { useState } from "react";
-import type { AnexoObra, MedicaoCanteiro, ObraConstrucao, TituloContasPagarObra } from "./tiposObrasSinapi";
+import { useEffect, useMemo, useState } from "react";
+import ModalAnexarComprovante from "./ModalAnexarComprovante";
+import ModalLancamentoFinanceiro from "./ModalLancamentoFinanceiro";
+import ModalLiquidacaoReceber from "./ModalLiquidacaoReceber";
+import ModalReciboOficial from "./ModalReciboOficial";
+import type {
+  AnexoObra,
+  ComprovanteAnexo,
+  MedicaoCanteiro,
+  ObraConstrucao,
+  TituloContasPagarObra,
+  TituloContasReceberObra,
+} from "./tiposObrasSinapi";
 
 interface Props {
   obra: ObraConstrucao;
   onAtualizarObra: (obraAtualizada: ObraConstrucao) => void;
   onExibirToast: (mensagem: string) => void;
+  servicoFiltroId?: string;
+  subAbaInicial?: "contas_pagar" | "contas_receber" | "medicoes" | "evidencias";
 }
 
-export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onExibirToast }: Props) {
-  const [subAba, setSubAba] = useState<"contas_pagar" | "medicoes" | "evidencias">("contas_pagar");
+export default function AbaMedicoesPagamentosBaixa({
+  obra,
+  onAtualizarObra,
+  onExibirToast,
+  servicoFiltroId,
+  subAbaInicial,
+}: Props) {
+  const [subAba, setSubAba] = useState<"contas_pagar" | "contas_receber" | "medicoes" | "evidencias">(
+    subAbaInicial || "contas_pagar",
+  );
+  useEffect(() => {
+    if (subAbaInicial) {
+      setSubAba(subAbaInicial);
+    }
+  }, [subAbaInicial]);
+  const [termoBusca, setTermoBusca] = useState("");
+  const [filtroStatus, setFiltroStatus] = useState<"todos" | "pendentes" | "baixados">("todos");
 
-  // LISTAS DE MEDIÇÕES, TÍTULOS E EVIDÊNCIAS (INICIALIZADAS OU VINDAS DA OBRA)
+  // LISTAS DE MEDIÇÕES, TÍTULOS A PAGAR E A RECEBER
   const [medicoes, setMedicoes] = useState<MedicaoCanteiro[]>(() => {
     if (obra.medicoesCanteiro && obra.medicoesCanteiro.length > 0) return obra.medicoesCanteiro;
     return [
@@ -163,7 +202,11 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         retencaoIssValor: 1956.76,
         retencaoGarantiaValor: 3261.27,
         valorLiquidoLiberado: 57724.38,
-        status: "pendente_pagamento",
+        status: "paga_baixada",
+        dataPagamento: "16/12/2026",
+        meioPagamento: "PIX",
+        contaBancariaDebitada: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+        autenticacaoBancaria: "FEBRABAN-PIX-408502-8180",
         evidencias: [
           {
             id: "ev-06",
@@ -187,7 +230,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
     ];
   });
 
-  const [titulos, setTitulos] = useState<TituloContasPagarObra[]>(() => {
+  const [titulosPagar, setTitulosPagar] = useState<TituloContasPagarObra[]>(() => {
     if (obra.titulosContasPagar && obra.titulosContasPagar.length > 0) return obra.titulosContasPagar;
     return [
       {
@@ -209,8 +252,17 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         contaOrigem: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
         status: "pago",
         baixadoEmContasAPagar: true,
-        autenticacaoBancaria: "BB-AUT-891044-2026-PIX",
+        autenticacaoBancaria: "FEBRABAN-PIX-891044-2026",
         comprovanteNome: "Comprovante_PIX_Medicao_01.pdf",
+        comprovantes: [
+          {
+            id: "cmp-01",
+            nome: "Comprovante_PIX_Medicao_01.pdf",
+            tamanhoKb: 412,
+            dataUpload: "18/09/2026",
+            categoria: "comprovante_pix",
+          },
+        ],
       },
       {
         id: "cp-02",
@@ -230,8 +282,17 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         contaOrigem: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
         status: "pago",
         baixadoEmContasAPagar: true,
-        autenticacaoBancaria: "BB-AUT-894520-2026-TED",
+        autenticacaoBancaria: "FEBRABAN-TED-894520-2026",
         comprovanteNome: "Comprovante_TED_Medicao_02.pdf",
+        comprovantes: [
+          {
+            id: "cmp-02",
+            nome: "Comprovante_TED_Medicao_02.pdf",
+            tamanhoKb: 540,
+            dataUpload: "05/10/2026",
+            categoria: "comprovante_ted",
+          },
+        ],
       },
       {
         id: "cp-03",
@@ -252,8 +313,17 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         contaOrigem: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
         status: "pago",
         baixadoEmContasAPagar: true,
-        autenticacaoBancaria: "BB-AUT-899120-2026-PIX",
+        autenticacaoBancaria: "FEBRABAN-PIX-899120-2026",
         comprovanteNome: "Comprovante_PIX_Medicao_03.pdf",
+        comprovantes: [
+          {
+            id: "cmp-03",
+            nome: "Comprovante_PIX_Medicao_03.pdf",
+            tamanhoKb: 390,
+            dataUpload: "18/10/2026",
+            categoria: "comprovante_pix",
+          },
+        ],
       },
       {
         id: "cp-04",
@@ -268,16 +338,173 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         retencoes: 7500.92,
         valorLiquido: 57724.38,
         vencimento: "20/11/2026",
+        dataPagamento: "16/12/2026",
         formaPagamento: "pix",
         chavePix: "financeiro@epoxiparecis.com.br",
         contaOrigem: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
-        status: "pendente",
-        baixadoEmContasAPagar: false,
+        status: "pago",
+        baixadoEmContasAPagar: true,
+        autenticacaoBancaria: "FEBRABAN-PIX-408502-8180",
+        comprovanteNome: "Comprovante_Transferencia.pdf",
+        comprovantes: [
+          {
+            id: "cmp-04",
+            nome: "Comprovante_Transferencia.pdf",
+            tamanhoKb: 480,
+            dataUpload: "16/12/2026",
+            categoria: "comprovante_pix",
+          },
+        ],
       },
     ];
   });
 
-  // MODAL DE NOVA MEDIÇÃO
+  const [titulosReceber, setTitulosReceber] = useState<TituloContasReceberObra[]>(() => {
+    if (obra.titulosContasReceber && obra.titulosContasReceber.length > 0) return obra.titulosContasReceber;
+    const nomeCliente = obra.nome.includes("Léo Pastel")
+      ? "Comercial Léo Pastel Ltda (Léo Parecis)"
+      : "Cliente Investidor Tangará da Serra";
+    const cnpjCliente = "18.293.441/0001-20";
+
+    return [
+      {
+        id: "cr-01",
+        obraId: obra.id,
+        numeroDocumento: "FAT-CLI-01/2026",
+        clienteSacado: nomeCliente,
+        documentoCliente: cnpjCliente,
+        descricao: "Sinal Contratual · Mobilização de Canteiro & Projetos Executivos",
+        origemRecurso: "sinal_entrada",
+        valorBruto: 50000.0,
+        deducoesTaxas: 0.0,
+        valorLiquido: 50000.0,
+        vencimento: "05/09/2026",
+        dataRecebimento: "05/09/2026",
+        formaRecebimento: "pix",
+        contaDestino: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+        status: "recebido",
+        baixadoEmContasAReceber: true,
+        autenticacaoBancaria: "FEBRABAN-REC-PIX-901844-01",
+        comprovanteNome: "Comprovante_PIX_Entrada_LeoPastel.pdf",
+        comprovantes: [
+          {
+            id: "cmp-rec-01",
+            nome: "Comprovante_PIX_Entrada_LeoPastel.pdf",
+            tamanhoKb: 420,
+            dataUpload: "05/09/2026",
+            categoria: "comprovante_pix",
+          },
+        ],
+      },
+      {
+        id: "cr-02",
+        obraId: obra.id,
+        numeroDocumento: "FAT-CLI-02/2026",
+        clienteSacado: nomeCliente,
+        documentoCliente: cnpjCliente,
+        descricao: "Faturamento Medição 01 & 02 · Demolições, Estrutura e Climatização",
+        origemRecurso: "medicao_cliente",
+        valorBruto: 90000.0,
+        deducoesTaxas: 1350.0,
+        valorLiquido: 88650.0,
+        vencimento: "10/10/2026",
+        dataRecebimento: "08/10/2026",
+        formaRecebimento: "ted",
+        contaDestino: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+        status: "recebido",
+        baixadoEmContasAReceber: true,
+        autenticacaoBancaria: "FEBRABAN-REC-TED-419200-02",
+        comprovanteNome: "Comprovante_TED_Medicao01_02.pdf",
+        comprovantes: [
+          {
+            id: "cmp-rec-02",
+            nome: "Comprovante_TED_Medicao01_02.pdf",
+            tamanhoKb: 512,
+            dataUpload: "08/10/2026",
+            categoria: "comprovante_ted",
+          },
+        ],
+      },
+      {
+        id: "cr-03",
+        obraId: obra.id,
+        numeroDocumento: "FAT-CLI-03/2026",
+        clienteSacado: nomeCliente,
+        documentoCliente: cnpjCliente,
+        descricao: "Faturamento Medição 03 · Rede de Gás GLP, Tubulações e Válvulas",
+        origemRecurso: "medicao_cliente",
+        valorBruto: 45000.0,
+        deducoesTaxas: 675.0,
+        valorLiquido: 44325.0,
+        vencimento: "25/10/2026",
+        dataRecebimento: "24/10/2026",
+        formaRecebimento: "pix",
+        contaDestino: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+        status: "recebido",
+        baixadoEmContasAReceber: true,
+        autenticacaoBancaria: "FEBRABAN-REC-PIX-882103-03",
+        comprovanteNome: "Comprovante_PIX_Medicao03.pdf",
+        comprovantes: [
+          {
+            id: "cmp-rec-03",
+            nome: "Comprovante_PIX_Medicao03.pdf",
+            tamanhoKb: 380,
+            dataUpload: "24/10/2026",
+            categoria: "comprovante_pix",
+          },
+        ],
+      },
+      {
+        id: "cr-04",
+        obraId: obra.id,
+        numeroDocumento: "FAT-CLI-04/2026",
+        clienteSacado: nomeCliente,
+        documentoCliente: cnpjCliente,
+        descricao: "Faturamento Medição 04 / Parcela Final · Piso Epóxi e Fachada ACM",
+        origemRecurso: "medicao_cliente",
+        valorBruto: 29999.5,
+        deducoesTaxas: 450.0,
+        valorLiquido: 29549.5,
+        vencimento: "20/12/2026",
+        formaRecebimento: "pix",
+        contaDestino: "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+        status: "pendente",
+        baixadoEmContasAReceber: false,
+        comprovantes: [],
+      },
+    ];
+  });
+
+  // ESTADOS DOS MODAIS
+  const [modalNovoLancamento, setModalNovoLancamento] = useState<boolean>(false);
+  const [modalLancamentoTipoInicial, setModalLancamentoTipoInicial] = useState<"pagar" | "receber">("pagar");
+
+  // MODAL ANEXAR COMPROVANTE
+  const [itemAnexarComprovante, setItemAnexarComprovante] = useState<{
+    titulo: TituloContasPagarObra | TituloContasReceberObra;
+    tipo: "pagar" | "receber";
+  } | null>(null);
+
+  // MODAL DE PAGAMENTO & BAIXA NO CONTAS A PAGAR
+  const [tituloEmPagamento, setTituloEmPagamento] = useState<TituloContasPagarObra | null>(null);
+  const [formaPagamento, setFormaPagamento] = useState<"pix" | "ted" | "boleto" | "cartao">("pix");
+  const [contaBancariaPagar, setContaBancariaPagar] = useState<string>(
+    "Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)",
+  );
+  const [chavePixPagar, setChavePixPagar] = useState<string>("");
+  const [dataLiquidacaoPagar, setDataLiquidacaoPagar] = useState<string>(new Date().toLocaleDateString("pt-BR"));
+  const [anexoComprovantePagarNome, setAnexoComprovantePagarNome] = useState<string>("");
+
+  // MODAL DE RECEBIMENTO & BAIXA NO CONTAS A RECEBER
+  const [tituloEmRecebimento, setTituloEmRecebimento] = useState<TituloContasReceberObra | null>(null);
+
+  // MODAL DE VISUALIZAÇÃO DE RECIBO OFICIAL
+  const [reciboVisualizacao, setReciboVisualizacao] = useState<{
+    titulo: TituloContasPagarObra | TituloContasReceberObra;
+    tipo: "pagar" | "receber";
+  } | null>(null);
+
+  // MODAL DE NOVA MEDIÇÃO TÉCNICA
   const [modalNovaMedicao, setModalNovaMedicao] = useState<boolean>(false);
   const [formMedicao, setFormMedicao] = useState({
     servicoDescricao: "Fachada ACM, Letreiro LED e Vistoria Bombeiros",
@@ -291,14 +518,6 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
     evidenciaNome: "Vistoria_Final_Fachada_Letreiro.jpg",
   });
 
-  // MODAL DE PAGAMENTO & BAIXA NO CONTAS A PAGAR
-  const [tituloEmPagamento, setTituloEmPagamento] = useState<TituloContasPagarObra | null>(null);
-  const [formaPagamento, setFormaPagamento] = useState<"pix" | "ted" | "boleto" | "cartao">("pix");
-  const [contaBancaria, setContaBancaria] = useState<string>("Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)");
-  const [chavePix, setChavePix] = useState<string>("");
-  const [dataLiquidacao, setDataLiquidacao] = useState<string>(new Date().toLocaleDateString("pt-BR"));
-  const [anexoComprovanteNome, setAnexoComprovanteNome] = useState<string>("");
-
   // MODAL DE ANEXO DE EVIDÊNCIAS
   const [modalEvidenciaAberto, setModalEvidenciaAberto] = useState<boolean>(false);
   const [novaEvidencia, setNovaEvidencia] = useState({
@@ -308,17 +527,334 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
     previewUrl: "",
   });
 
-  // RECIBO MODAL DE QUITAÇÃO
-  const [reciboVisualizacao, setReciboVisualizacao] = useState<TituloContasPagarObra | null>(null);
-
-  // MÉTRICAS CONSOLIDADAS
+  // MÉTRICAS FINANCEIRAS CONSOLIDADAS
   const totalOrcado = obra.custoOrcadoSinapi || 214999.5;
-  const totalMedido = medicoes.reduce((acc, m) => acc + m.valorBrutoMedicao, 0);
-  const totalLiquidado = titulos.filter((t) => t.status === "pago").reduce((acc, t) => acc + t.valorLiquido, 0);
-  const totalPendente = titulos.filter((t) => t.status === "pendente").reduce((acc, t) => acc + t.valorLiquido, 0);
-  const totalRetencoes = titulos.reduce((acc, t) => acc + t.retencoes, 0);
 
-  // SALVAR NOVA MEDIÇÃO COM GERAÇÃO AUTOMÁTICA DE TÍTULO A PAGAR
+  // CONTAS A RECEBER
+  const _totalReceberBruto = titulosReceber.reduce((acc, t) => acc + t.valorBruto, 0);
+  const totalRecebidoBaixado = titulosReceber
+    .filter((t) => t.status === "recebido")
+    .reduce((acc, t) => acc + t.valorLiquido, 0);
+  const totalReceberPendente = titulosReceber
+    .filter((t) => t.status === "pendente")
+    .reduce((acc, t) => acc + t.valorLiquido, 0);
+
+  // CONTAS A PAGAR
+  const _totalPagarBruto = titulosPagar.reduce((acc, t) => acc + t.valorBruto, 0);
+  const totalPagoBaixado = titulosPagar.filter((t) => t.status === "pago").reduce((acc, t) => acc + t.valorLiquido, 0);
+  const totalPagarPendente = titulosPagar
+    .filter((t) => t.status === "pendente")
+    .reduce((acc, t) => acc + t.valorLiquido, 0);
+  const totalRetencoes = titulosPagar.reduce((acc, t) => acc + t.retencoes, 0);
+
+  // FLUXO DE CAIXA / SALDO REALIZADO DO CANTEIRO
+  const saldoCaixaRealizado = totalRecebidoBaixado - totalPagoBaixado;
+
+  // FILTRAGEM DE TÍTULOS A PAGAR
+  const titulosPagarFiltrados = useMemo(() => {
+    return titulosPagar.filter((t) => {
+      if (filtroStatus === "pendentes" && t.status !== "pendente") return false;
+      if (filtroStatus === "baixados" && t.status !== "pago") return false;
+      if (termoBusca.trim()) {
+        const tb = termoBusca.toLowerCase();
+        if (
+          !t.numeroDocumento.toLowerCase().includes(tb) &&
+          !t.favorecido.toLowerCase().includes(tb) &&
+          !t.descricao.toLowerCase().includes(tb)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [titulosPagar, filtroStatus, termoBusca]);
+
+  // FILTRAGEM DE TÍTULOS A RECEBER
+  const titulosReceberFiltrados = useMemo(() => {
+    return titulosReceber.filter((t) => {
+      if (filtroStatus === "pendentes" && t.status !== "pendente") return false;
+      if (filtroStatus === "baixados" && t.status !== "recebido") return false;
+      if (termoBusca.trim()) {
+        const tb = termoBusca.toLowerCase();
+        if (
+          !t.numeroDocumento.toLowerCase().includes(tb) &&
+          !t.clienteSacado.toLowerCase().includes(tb) &&
+          !t.descricao.toLowerCase().includes(tb)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [titulosReceber, filtroStatus, termoBusca]);
+
+  // SALVAR NOVO TÍTULO A PAGAR VINDO DO MODAL DE LANÇAMENTO
+  const handleSalvarTituloPagar = (novoTitulo: TituloContasPagarObra, comprovante?: ComprovanteAnexo) => {
+    const novosTitulos = [novoTitulo, ...titulosPagar];
+    setTitulosPagar(novosTitulos);
+
+    let novosAnexos = obra.anexos || [];
+    if (comprovante) {
+      novosAnexos = [
+        ...novosAnexos,
+        {
+          id: comprovante.id,
+          nome: comprovante.nome,
+          tipo: "comprovante_baixa",
+          tamanhoKb: comprovante.tamanhoKb,
+          dataUpload: comprovante.dataUpload,
+          categoriaEvidencia: "comprovante_baixa",
+        },
+      ];
+    }
+
+    const novoCustoReal = novosTitulos.filter((t) => t.status === "pago").reduce((acc, t) => acc + t.valorBruto, 0);
+
+    onAtualizarObra({
+      ...obra,
+      custoRealizado: Math.round(novoCustoReal),
+      titulosContasPagar: novosTitulos,
+      titulosContasReceber: titulosReceber,
+      anexos: novosAnexos,
+    });
+  };
+
+  // SALVAR NOVO TÍTULO A RECEBER VINDO DO MODAL DE LANÇAMENTO
+  const handleSalvarTituloReceber = (novoTitulo: TituloContasReceberObra, comprovante?: ComprovanteAnexo) => {
+    const novosTitulos = [novoTitulo, ...titulosReceber];
+    setTitulosReceber(novosTitulos);
+
+    let novosAnexos = obra.anexos || [];
+    if (comprovante) {
+      novosAnexos = [
+        ...novosAnexos,
+        {
+          id: comprovante.id,
+          nome: comprovante.nome,
+          tipo: "comprovante_baixa",
+          tamanhoKb: comprovante.tamanhoKb,
+          dataUpload: comprovante.dataUpload,
+          categoriaEvidencia: "comprovante_baixa",
+        },
+      ];
+    }
+
+    onAtualizarObra({
+      ...obra,
+      titulosContasPagar: titulosPagar,
+      titulosContasReceber: novosTitulos,
+      anexos: novosAnexos,
+    });
+  };
+
+  // VINCULAR NOVO COMPROVANTE A UM TÍTULO EXISTENTE
+  const handleSalvarComprovanteNoTitulo = (comprovante: ComprovanteAnexo) => {
+    if (!itemAnexarComprovante) return;
+
+    if (itemAnexarComprovante.tipo === "pagar") {
+      const atualizados = titulosPagar.map((t) => {
+        if (t.id === itemAnexarComprovante.titulo.id) {
+          const comps = t.comprovantes ? [...t.comprovantes, comprovante] : [comprovante];
+          return {
+            ...t,
+            comprovanteNome: t.comprovanteNome || comprovante.nome,
+            comprovantes: comps,
+          };
+        }
+        return t;
+      });
+      setTitulosPagar(atualizados);
+
+      // Adiciona aos anexos gerais da obra
+      const novosAnexos: AnexoObra[] = [
+        ...(obra.anexos || []),
+        {
+          id: comprovante.id,
+          nome: comprovante.nome,
+          tipo: "comprovante_baixa",
+          tamanhoKb: comprovante.tamanhoKb,
+          dataUpload: comprovante.dataUpload,
+          categoriaEvidencia: "comprovante_baixa",
+        },
+      ];
+
+      onAtualizarObra({
+        ...obra,
+        titulosContasPagar: atualizados,
+        anexos: novosAnexos,
+      });
+    } else {
+      const atualizados = titulosReceber.map((t) => {
+        if (t.id === itemAnexarComprovante.titulo.id) {
+          const comps = t.comprovantes ? [...t.comprovantes, comprovante] : [comprovante];
+          return {
+            ...t,
+            comprovanteNome: t.comprovanteNome || comprovante.nome,
+            comprovantes: comps,
+          };
+        }
+        return t;
+      });
+      setTitulosReceber(atualizados);
+
+      const novosAnexos: AnexoObra[] = [
+        ...(obra.anexos || []),
+        {
+          id: comprovante.id,
+          nome: comprovante.nome,
+          tipo: "comprovante_baixa",
+          tamanhoKb: comprovante.tamanhoKb,
+          dataUpload: comprovante.dataUpload,
+          categoriaEvidencia: "comprovante_baixa",
+        },
+      ];
+
+      onAtualizarObra({
+        ...obra,
+        titulosContasReceber: atualizados,
+        anexos: novosAnexos,
+      });
+    }
+
+    setItemAnexarComprovante(null);
+  };
+
+  // EXECUTAR PAGAMENTO & BAIXA AUTOMÁTICA NO CONTAS A PAGAR
+  const handleConfirmarPagamento = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!tituloEmPagamento) return;
+
+    const autenticacao = `FEBRABAN-PAG-${formaPagamento.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`;
+    const comprovanteGerado =
+      anexoComprovantePagarNome ||
+      `Comprovante_${formaPagamento.toUpperCase()}_${tituloEmPagamento.numeroDocumento}.pdf`;
+
+    const titulosAtualizados = titulosPagar.map((t) => {
+      if (t.id === tituloEmPagamento.id) {
+        const novosComps = t.comprovantes ? [...t.comprovantes] : [];
+        if (!novosComps.some((c) => c.nome === comprovanteGerado)) {
+          novosComps.push({
+            id: `cmp-${Date.now()}`,
+            nome: comprovanteGerado,
+            tamanhoKb: 460,
+            dataUpload: dataLiquidacaoPagar,
+            categoria: "comprovante_pix",
+          });
+        }
+        return {
+          ...t,
+          status: "pago" as const,
+          baixadoEmContasAPagar: true,
+          dataPagamento: dataLiquidacaoPagar,
+          formaPagamento,
+          chavePix: chavePixPagar || t.chavePix,
+          contaOrigem: contaBancariaPagar,
+          autenticacaoBancaria: autenticacao,
+          comprovanteNome: comprovanteGerado,
+          comprovantes: novosComps,
+        };
+      }
+      return t;
+    });
+
+    // Atualiza medição vinculada caso exista
+    const medicoesAtualizadas = medicoes.map((m) => {
+      if (m.id === tituloEmPagamento.medicaoId) {
+        return {
+          ...m,
+          status: "paga_baixada" as const,
+          dataPagamento: dataLiquidacaoPagar,
+          meioPagamento: formaPagamento.toUpperCase(),
+          contaBancariaDebitada: contaBancariaPagar,
+          autenticacaoBancaria: autenticacao,
+        };
+      }
+      return m;
+    });
+
+    setTitulosPagar(titulosAtualizados);
+    setMedicoes(medicoesAtualizadas);
+
+    const novoCustoRealizado = titulosAtualizados
+      .filter((t) => t.status === "pago")
+      .reduce((acc, t) => acc + t.valorBruto, 0);
+
+    onAtualizarObra({
+      ...obra,
+      custoRealizado: Math.round(novoCustoRealizado),
+      titulosContasPagar: titulosAtualizados,
+      titulosContasReceber: titulosReceber,
+      medicoesCanteiro: medicoesAtualizadas,
+    });
+
+    const valorFormatado = tituloEmPagamento.valorLiquido.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+    onExibirToast(
+      `✓ Pagamento de ${valorFormatado} liquidado e baixado no Contas a Pagar do ERP! Protocolo: ${autenticacao}`,
+    );
+
+    setTituloEmPagamento(null);
+  };
+
+  // EXECUTAR RECEBIMENTO & BAIXA AUTOMÁTICA NO CONTAS A RECEBER
+  const handleConfirmarRecebimento = (dados: {
+    dataRecebimento: string;
+    formaRecebimento: "pix" | "ted" | "boleto" | "deposito";
+    contaDestino: string;
+    autenticacaoBancaria: string;
+    comprovanteNome?: string;
+  }) => {
+    if (!tituloEmRecebimento) return;
+
+    const titulosAtualizados = titulosReceber.map((t) => {
+      if (t.id === tituloEmRecebimento.id) {
+        const novosComps = t.comprovantes ? [...t.comprovantes] : [];
+        if (dados.comprovanteNome && !novosComps.some((c) => c.nome === dados.comprovanteNome)) {
+          novosComps.push({
+            id: `cmp-${Date.now()}`,
+            nome: dados.comprovanteNome,
+            tamanhoKb: 520,
+            dataUpload: dados.dataRecebimento,
+            categoria: "comprovante_pix",
+          });
+        }
+        return {
+          ...t,
+          status: "recebido" as const,
+          baixadoEmContasAReceber: true,
+          dataRecebimento: dados.dataRecebimento,
+          formaRecebimento: dados.formaRecebimento,
+          contaDestino: dados.contaDestino,
+          autenticacaoBancaria: dados.autenticacaoBancaria,
+          comprovanteNome: dados.comprovanteNome || t.comprovanteNome,
+          comprovantes: novosComps,
+        };
+      }
+      return t;
+    });
+
+    setTitulosReceber(titulosAtualizados);
+
+    onAtualizarObra({
+      ...obra,
+      titulosContasPagar: titulosPagar,
+      titulosContasReceber: titulosAtualizados,
+    });
+
+    const valorFormatado = tituloEmRecebimento.valorLiquido.toLocaleString("pt-BR", {
+      style: "currency",
+      currency: "BRL",
+    });
+    onExibirToast(
+      `✓ Recebimento de ${valorFormatado} liquidado e creditado na conta da obra! Protocolo: ${dados.autenticacaoBancaria}`,
+    );
+
+    setTituloEmRecebimento(null);
+  };
+
+  // CRIAR NOVA MEDIÇÃO TÉCNICA COM GERAÇÃO AUTOMÁTICA DE TÍTULO
   const handleCriarMedicao = (e: React.FormEvent) => {
     e.preventDefault();
     const idMed = `med-${Date.now()}`;
@@ -384,16 +920,16 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
     };
 
     const novasMedicoes = [...medicoes, novaMed];
-    const novosTitulos = [...titulos, novoTitulo];
+    const novosTitulos = [...titulosPagar, novoTitulo];
 
     setMedicoes(novasMedicoes);
-    setTitulos(novosTitulos);
+    setTitulosPagar(novosTitulos);
 
-    // Salva na obra
     onAtualizarObra({
       ...obra,
       medicoesCanteiro: novasMedicoes,
       titulosContasPagar: novosTitulos,
+      titulosContasReceber: titulosReceber,
     });
 
     setModalNovaMedicao(false);
@@ -402,75 +938,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
     );
   };
 
-  // EXECUTAR PAGAMENTO & BAIXA AUTOMÁTICA NO CONTAS A PAGAR
-  const handleConfirmarPagamento = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!tituloEmPagamento) return;
-
-    const autenticacao = `FEBRABAN-${formaPagamento.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`;
-    const comprovanteGerado =
-      anexoComprovanteNome || `Comprovante_${formaPagamento.toUpperCase()}_${tituloEmPagamento.numeroDocumento}.pdf`;
-
-    // Atualiza título para pago e baixado
-    const titulosAtualizados = titulos.map((t) => {
-      if (t.id === tituloEmPagamento.id) {
-        return {
-          ...t,
-          status: "pago" as const,
-          baixadoEmContasAPagar: true,
-          dataPagamento: dataLiquidacao,
-          formaPagamento,
-          chavePix: chavePix || t.chavePix,
-          contaOrigem: contaBancaria,
-          autenticacaoBancaria: autenticacao,
-          comprovanteNome: comprovanteGerado,
-        };
-      }
-      return t;
-    });
-
-    // Atualiza medição vinculada caso exista
-    const medicoesAtualizadas = medicoes.map((m) => {
-      if (m.id === tituloEmPagamento.medicaoId) {
-        return {
-          ...m,
-          status: "paga_baixada" as const,
-          dataPagamento: dataLiquidacao,
-          meioPagamento: formaPagamento.toUpperCase(),
-          contaBancariaDebitada: contaBancaria,
-          autenticacaoBancaria: autenticacao,
-        };
-      }
-      return m;
-    });
-
-    setTitulos(titulosAtualizados);
-    setMedicoes(medicoesAtualizadas);
-
-    // Recalcula Custo Real da Obra
-    const novoCustoRealizado = titulosAtualizados
-      .filter((t) => t.status === "pago")
-      .reduce((acc, t) => acc + t.valorBruto, 0);
-
-    onAtualizarObra({
-      ...obra,
-      custoRealizado: Math.round(novoCustoRealizado),
-      titulosContasPagar: titulosAtualizados,
-      medicoesCanteiro: medicoesAtualizadas,
-    });
-
-    const valorFormatado = tituloEmPagamento.valorLiquido.toLocaleString("pt-BR", {
-      style: "currency",
-      currency: "BRL",
-    });
-    onExibirToast(
-      `✓ Pagamento de ${valorFormatado} liquidado e baixado no Contas a Pagar do ERP! Protocolo: ${autenticacao}`,
-    );
-
-    setTituloEmPagamento(null);
-  };
-
-  // UPLOAD DE EVIDÊNCIA
+  // UPLOAD DE EVIDÊNCIA GERAL DA OBRA
   const handleUploadEvidencia = (e: React.FormEvent) => {
     e.preventDefault();
     if (!novaEvidencia.nome.trim()) return;
@@ -525,30 +993,35 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                   fontWeight: 800,
                   padding: "3px 8px",
                   borderRadius: 4,
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
-                  color: "#047857",
+                  background: "#fff7ed",
+                  border: "1px solid #fed7aa",
+                  color: "#e0531a",
                   letterSpacing: 0.5,
                 }}
               >
-                GESTÃO FINANCEIRA DE CANTEIRO & BAIXA AUTOMÁTICA
+                GESTÃO FINANCEIRA INTEGRADA & BAIXAS AUTOMÁTICAS
               </span>
               <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>
                 {obra.nome} · Centro de Custo CC-{obra.id.toUpperCase()}
               </span>
             </div>
             <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
-              Medições Técnicas, Evidências Fotográficas e Liquidação de Contas a Pagar
+              Contas a Pagar, Contas a Receber, Medições e Comprovantes
             </h2>
             <p style={{ margin: "4px 0 0", fontSize: 13, color: "#64748b" }}>
-              Toda liquidação executada nesta tela realiza a baixa contábil e fiscal automática no razão da construtora.
+              Alimente lançamentos a pagar e a receber, anexe comprovantes bancários/laudos reais e realize baixas
+              automáticas com autenticação FEBRABAN.
             </p>
           </div>
 
+          {/* BOTÕES DE AÇÃO RÁPIDA NO TOPO */}
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
             <button
               type="button"
-              onClick={() => setModalNovaMedicao(true)}
+              onClick={() => {
+                setModalLancamentoTipoInicial("pagar");
+                setModalNovoLancamento(true);
+              }}
               style={{
                 display: "inline-flex",
                 alignItems: "center",
@@ -558,13 +1031,33 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                 border: "none",
                 borderRadius: 8,
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 800,
                 color: "#ffffff",
                 cursor: "pointer",
-                boxShadow: "0 1px 3px rgba(224, 83, 26, 0.2)",
+                boxShadow: "0 1px 3px rgba(224, 83, 26, 0.25)",
               }}
             >
-              <Plus size={16} /> Nova Medição Técnica
+              <Plus size={16} /> Novo Lançamento (Pagar / Receber)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setModalNovaMedicao(true)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                color: "#0f172a",
+                cursor: "pointer",
+              }}
+            >
+              <FileCheck size={15} color="#16a34a" /> Nova Medição
             </button>
 
             <button
@@ -584,12 +1077,12 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                 cursor: "pointer",
               }}
             >
-              <Paperclip size={15} color="#e0531a" /> Anexar Evidências
+              <Paperclip size={15} color="#e0531a" /> Anexar Arquivo / Laudo
             </button>
           </div>
         </div>
 
-        {/* 5 CARDS DE MÉTRICAS FINANCEIRAS */}
+        {/* CARDS COM AS MÉTRICAS DE FLUXO DE CAIXA, PAGAR E RECEBER */}
         <div
           style={{
             display: "grid",
@@ -599,6 +1092,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
             borderTop: "1px solid #f1f5f9",
           }}
         >
+          {/* ORÇAMENTO TOTAL */}
           <div style={{ background: "#f8fafc", padding: "12px 14px", borderRadius: 8, border: "1px solid #e2e8f0" }}>
             <span style={{ fontSize: 11, color: "#64748b", fontWeight: 700 }}>Orçamento Homologado (BAC):</span>
             <div style={{ fontSize: 17, fontWeight: 900, color: "#0f172a", marginTop: 2 }}>
@@ -607,95 +1101,216 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
             <span style={{ fontSize: 10, color: "#64748b" }}>SINAPI Mato Grosso</span>
           </div>
 
+          {/* CONTAS A RECEBER (RECEBIDO / BAIXADO) */}
           <div style={{ background: "#f0fdf4", padding: "12px 14px", borderRadius: 8, border: "1px solid #bbf7d0" }}>
-            <span style={{ fontSize: 11, color: "#166534", fontWeight: 700 }}>Total Medido em Campo:</span>
+            <span style={{ fontSize: 11, color: "#166534", fontWeight: 700 }}>Recebido no Contas a Receber:</span>
             <div style={{ fontSize: 17, fontWeight: 900, color: "#15803d", marginTop: 2 }}>
-              {totalMedido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              {totalRecebidoBaixado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
-            <span style={{ fontSize: 10, color: "#166534" }}>{medicoes.length} boletins aprovados</span>
+            <span style={{ fontSize: 10, color: "#166534" }}>
+              Pendente: {totalReceberPendente.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            </span>
           </div>
 
+          {/* CONTAS A PAGAR (PAGO / BAIXADO) */}
           <div style={{ background: "#ecfdf5", padding: "12px 14px", borderRadius: 8, border: "1px solid #a7f3d0" }}>
             <span style={{ fontSize: 11, color: "#047857", fontWeight: 700 }}>Liquidado no Contas a Pagar:</span>
             <div style={{ fontSize: 17, fontWeight: 900, color: "#047857", marginTop: 2 }}>
-              {totalLiquidado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+              {totalPagoBaixado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
-            <span style={{ fontSize: 10, color: "#047857" }}>✓ Baixa contábil automática</span>
+            <span style={{ fontSize: 10, color: "#047857" }}>
+              Pendente: {totalPagarPendente.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+            </span>
           </div>
 
-          <div style={{ background: "#fff7ed", padding: "12px 14px", borderRadius: 8, border: "1px solid #fed7aa" }}>
-            <span style={{ fontSize: 11, color: "#c2410c", fontWeight: 700 }}>Pendente de Pagamento:</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#ea580c", marginTop: 2 }}>
-              {totalPendente.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+          {/* SALDO EM CAIXA DO CANTEIRO */}
+          <div
+            style={{
+              background: saldoCaixaRealizado >= 0 ? "#f0fdf4" : "#fef2f2",
+              padding: "12px 14px",
+              borderRadius: 8,
+              border: `1px solid ${saldoCaixaRealizado >= 0 ? "#86efac" : "#fecaca"}`,
+            }}
+          >
+            <span
+              style={{
+                fontSize: 11,
+                color: saldoCaixaRealizado >= 0 ? "#166534" : "#991b1b",
+                fontWeight: 700,
+              }}
+            >
+              Saldo de Caixa da Obra:
+            </span>
+            <div
+              style={{
+                fontSize: 17,
+                fontWeight: 900,
+                color: saldoCaixaRealizado >= 0 ? "#16a34a" : "#dc2626",
+                marginTop: 2,
+              }}
+            >
+              {saldoCaixaRealizado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
-            <span style={{ fontSize: 10, color: "#c2410c" }}>Aguardando liquidação</span>
+            <span style={{ fontSize: 10, color: saldoCaixaRealizado >= 0 ? "#15803d" : "#991b1b" }}>
+              {saldoCaixaRealizado >= 0 ? "✓ Superávit financeiro" : "⚠ Déficit temporário"}
+            </span>
           </div>
 
+          {/* RETENÇÕES TÉCNICAS */}
           <div style={{ background: "#fdf4ff", padding: "12px 14px", borderRadius: 8, border: "1px solid #f0abfc" }}>
             <span style={{ fontSize: 11, color: "#86198f", fontWeight: 700 }}>Retenções em Caução:</span>
             <div style={{ fontSize: 17, fontWeight: 900, color: "#a21caf", marginTop: 2 }}>
               {totalRetencoes.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
-            <span style={{ fontSize: 10, color: "#86198f" }}>INSS, ISS e Caução</span>
+            <span style={{ fontSize: 10, color: "#86198f" }}>INSS, ISS e Garantia</span>
           </div>
         </div>
 
-        {/* NAVEGAÇÃO INTERNA ENTRE ABAS */}
-        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>
+        {/* NAVEGAÇÃO ENTRE AS SUB-ABAS */}
+        <div style={{ display: "flex", gap: 8, marginTop: 16, flexWrap: "wrap" }}>
           <button
             type="button"
             onClick={() => setSubAba("contas_pagar")}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
               padding: "7px 14px",
               borderRadius: 6,
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 800,
               background: subAba === "contas_pagar" ? "#e0531a" : "#f1f5f9",
               color: subAba === "contas_pagar" ? "#ffffff" : "#475569",
               border: "none",
               cursor: "pointer",
             }}
           >
-            💳 Títulos em Contas a Pagar ({titulos.length})
+            <ArrowDownCircle size={15} /> Contas a Pagar ({titulosPagar.length})
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSubAba("contas_receber")}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
+              padding: "7px 14px",
+              borderRadius: 6,
+              fontSize: 12,
+              fontWeight: 800,
+              background: subAba === "contas_receber" ? "#16a34a" : "#f1f5f9",
+              color: subAba === "contas_receber" ? "#ffffff" : "#475569",
+              border: "none",
+              cursor: "pointer",
+            }}
+          >
+            <ArrowUpCircle size={15} /> Contas a Receber ({titulosReceber.length})
           </button>
 
           <button
             type="button"
             onClick={() => setSubAba("medicoes")}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
               padding: "7px 14px",
               borderRadius: 6,
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 800,
               background: subAba === "medicoes" ? "#e0531a" : "#f1f5f9",
               color: subAba === "medicoes" ? "#ffffff" : "#475569",
               border: "none",
               cursor: "pointer",
             }}
           >
-            📏 Boletins de Medição ({medicoes.length})
+            <FileCheck size={15} /> Boletins de Medição ({medicoes.length})
           </button>
 
           <button
             type="button"
             onClick={() => setSubAba("evidencias")}
             style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 6,
               padding: "7px 14px",
               borderRadius: 6,
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 800,
               background: subAba === "evidencias" ? "#e0531a" : "#f1f5f9",
               color: subAba === "evidencias" ? "#ffffff" : "#475569",
               border: "none",
               cursor: "pointer",
             }}
           >
-            📎 Galeria de Evidências Fotográficas & Laudos ({obra.anexos ? obra.anexos.length : 0})
+            <Paperclip size={15} /> Galeria de Evidências & Comprovantes ({obra.anexos ? obra.anexos.length : 0})
           </button>
         </div>
       </div>
 
-      {/* SUB-ABA 1: CONTAS A PAGAR & BAIXA AUTOMÁTICA */}
+      {/* BARRA DE PESQUISA E FILTROS */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: 8,
+          border: "1px solid #e2e8f0",
+          padding: "10px 16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flex: 1, minWidth: 260 }}>
+          <Search size={16} color="#94a3b8" />
+          <input
+            type="text"
+            placeholder={`Buscar por documento, nome ou descrição em ${subAba === "contas_pagar" ? "Contas a Pagar" : subAba === "contas_receber" ? "Contas a Receber" : "itens"}...`}
+            value={termoBusca}
+            onChange={(e) => setTermoBusca(e.target.value)}
+            style={{
+              width: "100%",
+              border: "none",
+              outline: "none",
+              fontSize: 13,
+              color: "#0f172a",
+            }}
+          />
+        </div>
+
+        {(subAba === "contas_pagar" || subAba === "contas_receber") && (
+          <div style={{ display: "flex", gap: 6 }}>
+            {[
+              { id: "todos", label: "Todos" },
+              { id: "pendentes", label: "Apenas Pendentes" },
+              { id: "baixados", label: "Apenas Baixados" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFiltroStatus(f.id as any)}
+                style={{
+                  padding: "5px 10px",
+                  borderRadius: 6,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  border: filtroStatus === f.id ? "1px solid #0f172a" : "1px solid #e2e8f0",
+                  background: filtroStatus === f.id ? "#0f172a" : "#ffffff",
+                  color: filtroStatus === f.id ? "#ffffff" : "#64748b",
+                  cursor: "pointer",
+                }}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* SUB-ABA 1: CONTAS A PAGAR */}
       {subAba === "contas_pagar" && (
         <div
           style={{
@@ -713,14 +1328,34 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
               display: "flex",
               justifyContent: "space-between",
               alignItems: "center",
+              background: "#fffdfb",
             }}
           >
             <strong style={{ fontSize: 14, color: "#0f172a" }}>
               Títulos a Pagar Vinculados ao Canteiro (Baixa Automática no Razão ERP)
             </strong>
-            <span style={{ fontSize: 12, color: "#64748b" }}>
-              Clique em <strong>"Pagar & Baixar"</strong> para liquidar e dar baixa imediata no Contas a Pagar
-            </span>
+            <button
+              type="button"
+              onClick={() => {
+                setModalLancamentoTipoInicial("pagar");
+                setModalNovoLancamento(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "5px 10px",
+                background: "#e0531a",
+                border: "none",
+                borderRadius: 6,
+                color: "#ffffff",
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              <Plus size={14} /> + Novo Título a Pagar
+            </button>
           </div>
 
           <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 12 }}>
@@ -735,13 +1370,16 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                 <th style={{ padding: "10px 14px", textAlign: "right" }}>Valor Bruto</th>
                 <th style={{ padding: "10px 14px", textAlign: "right" }}>Retenções</th>
                 <th style={{ padding: "10px 14px", textAlign: "right" }}>Valor Líquido</th>
-                <th style={{ padding: "10px 14px", textAlign: "center" }}>Status Contas a Pagar</th>
+                <th style={{ padding: "10px 14px", textAlign: "center" }}>Status ERP</th>
+                <th style={{ padding: "10px 14px", textAlign: "center" }}>Comprovantes</th>
                 <th style={{ padding: "10px 14px", textAlign: "center" }}>Ação / Liquidação</th>
               </tr>
             </thead>
             <tbody>
-              {titulos.map((t) => {
+              {titulosPagarFiltrados.map((t) => {
                 const pago = t.status === "pago";
+                const totalComps = t.comprovantes?.length || (t.comprovanteNome ? 1 : 0);
+
                 return (
                   <tr
                     key={t.id}
@@ -815,10 +1453,33 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                       )}
                     </td>
                     <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => setItemAnexarComprovante({ titulo: t, tipo: "pagar" })}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          padding: "4px 8px",
+                          borderRadius: 6,
+                          border: "1px solid #cbd5e1",
+                          background: totalComps > 0 ? "#f0fdf4" : "#f8fafc",
+                          color: totalComps > 0 ? "#166534" : "#475569",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                        title="Anexar comprovante de pagamento bancário, NF-e ou laudo"
+                      >
+                        <Paperclip size={12} color={totalComps > 0 ? "#16a34a" : "#64748b"} />
+                        {totalComps > 0 ? `Anexos (${totalComps})` : "Anexar"}
+                      </button>
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
                       {pago ? (
                         <button
                           type="button"
-                          onClick={() => setReciboVisualizacao(t)}
+                          onClick={() => setReciboVisualizacao({ titulo: t, tipo: "pagar" })}
                           style={{
                             padding: "5px 10px",
                             background: "#f0fdf4",
@@ -837,7 +1498,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                           type="button"
                           onClick={() => {
                             setTituloEmPagamento(t);
-                            setChavePix(t.chavePix || "");
+                            setChavePixPagar(t.chavePix || "");
                           }}
                           style={{
                             padding: "6px 12px",
@@ -863,7 +1524,220 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         </div>
       )}
 
-      {/* SUB-ABA 2: BOLETINS DE MEDIÇÃO */}
+      {/* SUB-ABA 2: CONTAS A RECEBER */}
+      {subAba === "contas_receber" && (
+        <div
+          style={{
+            background: "#ffffff",
+            borderRadius: 12,
+            border: "1px solid #e2e8f0",
+            overflowX: "auto",
+            boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+          }}
+        >
+          <div
+            style={{
+              padding: "14px 18px",
+              borderBottom: "1px solid #e2e8f0",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              background: "#f0fdf4",
+            }}
+          >
+            <strong style={{ fontSize: 14, color: "#065f46" }}>
+              Títulos a Receber da Obra (Faturamentos de Medição, Aportes e Financiamento Caixa)
+            </strong>
+            <button
+              type="button"
+              onClick={() => {
+                setModalLancamentoTipoInicial("receber");
+                setModalNovoLancamento(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 4,
+                padding: "5px 10px",
+                background: "#16a34a",
+                border: "none",
+                borderRadius: 6,
+                color: "#ffffff",
+                fontSize: 11,
+                fontWeight: 800,
+                cursor: "pointer",
+              }}
+            >
+              <Plus size={14} /> + Novo Título a Receber
+            </button>
+          </div>
+
+          <table style={{ width: "100%", borderCollapse: "collapse", textAlign: "left", fontSize: 12 }}>
+            <thead>
+              <tr
+                style={{ background: "#f8fafc", borderBottom: "2px solid #e2e8f0", color: "#475569", fontWeight: 800 }}
+              >
+                <th style={{ padding: "10px 14px" }}>Documento</th>
+                <th style={{ padding: "10px 14px" }}>Cliente / Pagador</th>
+                <th style={{ padding: "10px 14px" }}>Descrição do Faturamento / Medição</th>
+                <th style={{ padding: "10px 14px" }}>Vencimento</th>
+                <th style={{ padding: "10px 14px", textAlign: "right" }}>Valor Bruto</th>
+                <th style={{ padding: "10px 14px", textAlign: "right" }}>Taxas/Deduções</th>
+                <th style={{ padding: "10px 14px", textAlign: "right" }}>Valor Líquido</th>
+                <th style={{ padding: "10px 14px", textAlign: "center" }}>Status Recebimento</th>
+                <th style={{ padding: "10px 14px", textAlign: "center" }}>Comprovantes</th>
+                <th style={{ padding: "10px 14px", textAlign: "center" }}>Ação / Baixa</th>
+              </tr>
+            </thead>
+            <tbody>
+              {titulosReceberFiltrados.map((t) => {
+                const recebido = t.status === "recebido";
+                const totalComps = t.comprovantes?.length || (t.comprovanteNome ? 1 : 0);
+
+                return (
+                  <tr
+                    key={t.id}
+                    style={{ borderBottom: "1px solid #f1f5f9", background: recebido ? "#ffffff" : "#f0fdf4" }}
+                  >
+                    <td style={{ padding: "12px 14px", fontFamily: "monospace", fontWeight: 700, color: "#1e293b" }}>
+                      {t.numeroDocumento}
+                    </td>
+                    <td style={{ padding: "12px 14px" }}>
+                      <strong style={{ display: "block", color: "#0f172a" }}>{t.clienteSacado}</strong>
+                      <span style={{ fontSize: 10, color: "#64748b" }}>Doc: {t.documentoCliente}</span>
+                    </td>
+                    <td style={{ padding: "12px 14px", color: "#334155" }}>
+                      <div>{t.descricao}</div>
+                      <span
+                        style={{
+                          fontSize: 10,
+                          color: "#166534",
+                          background: "#dcfce7",
+                          padding: "1px 5px",
+                          borderRadius: 3,
+                        }}
+                      >
+                        {t.origemRecurso.replace("_", " ").toUpperCase()}
+                      </span>
+                    </td>
+                    <td style={{ padding: "12px 14px", color: "#64748b" }}>{t.vencimento}</td>
+                    <td style={{ padding: "12px 14px", textAlign: "right", color: "#64748b" }}>
+                      {t.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "right", color: "#dc2626" }}>
+                      {t.deducoesTaxas > 0
+                        ? `-${t.deducoesTaxas.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}`
+                        : "R$ 0,00"}
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "right", fontWeight: 800, color: "#15803d" }}>
+                      {t.valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                      {recebido ? (
+                        <div style={{ display: "inline-flex", flexDirection: "column", alignItems: "center" }}>
+                          <span
+                            style={{
+                              padding: "3px 8px",
+                              borderRadius: 4,
+                              background: "#dcfce7",
+                              border: "1px solid #86efac",
+                              color: "#15803d",
+                              fontSize: 10,
+                              fontWeight: 800,
+                            }}
+                          >
+                            ✓ RECEBIDO & LIQUIDADO
+                          </span>
+                          <span style={{ fontSize: 9, color: "#16a34a", marginTop: 2 }}>
+                            {t.dataRecebimento} · {t.formaRecebimento?.toUpperCase()}
+                          </span>
+                        </div>
+                      ) : (
+                        <span
+                          style={{
+                            padding: "3px 8px",
+                            borderRadius: 4,
+                            background: "#fef3c7",
+                            border: "1px solid #fde68a",
+                            color: "#b45309",
+                            fontSize: 10,
+                            fontWeight: 800,
+                          }}
+                        >
+                          AGUARDANDO
+                        </span>
+                      )}
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                      <button
+                        type="button"
+                        onClick={() => setItemAnexarComprovante({ titulo: t, tipo: "receber" })}
+                        style={{
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: 4,
+                          padding: "4px 8px",
+                          borderRadius: 6,
+                          border: "1px solid #cbd5e1",
+                          background: totalComps > 0 ? "#f0fdf4" : "#f8fafc",
+                          color: totalComps > 0 ? "#166534" : "#475569",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          cursor: "pointer",
+                        }}
+                        title="Anexar comprovante de crédito, PIX recebido ou aviso bancário"
+                      >
+                        <Paperclip size={12} color={totalComps > 0 ? "#16a34a" : "#64748b"} />
+                        {totalComps > 0 ? `Anexos (${totalComps})` : "Anexar"}
+                      </button>
+                    </td>
+                    <td style={{ padding: "12px 14px", textAlign: "center" }}>
+                      {recebido ? (
+                        <button
+                          type="button"
+                          onClick={() => setReciboVisualizacao({ titulo: t, tipo: "receber" })}
+                          style={{
+                            padding: "5px 10px",
+                            background: "#f0fdf4",
+                            border: "1px solid #bbf7d0",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: "#166534",
+                            cursor: "pointer",
+                          }}
+                        >
+                          🧾 Ver Recibo
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setTituloEmRecebimento(t)}
+                          style={{
+                            padding: "6px 12px",
+                            background: "#16a34a",
+                            border: "none",
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 800,
+                            color: "#ffffff",
+                            cursor: "pointer",
+                            boxShadow: "0 1px 3px rgba(22, 163, 74, 0.25)",
+                          }}
+                        >
+                          💰 Receber & Baixar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {/* SUB-ABA 3: BOLETINS DE MEDIÇÃO */}
       {subAba === "medicoes" && (
         <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
           {medicoes.map((m) => (
@@ -971,7 +1845,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         </div>
       )}
 
-      {/* SUB-ABA 3: GALERIA DE EVIDÊNCIAS */}
+      {/* SUB-ABA 4: GALERIA DE EVIDÊNCIAS E COMPROVANTES */}
       {subAba === "evidencias" && (
         <div
           style={{
@@ -985,10 +1859,11 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
             <div>
               <strong style={{ fontSize: 15, color: "#0f172a" }}>
-                Acervo de Evidências Fotográficas e Laudos Técnicos
+                Acervo de Evidências Fotográficas, Laudos Técnicos & Comprovantes Bancários
               </strong>
               <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748b" }}>
-                Rastreabilidade documental com fotos de canteiro, ensaios fck, vistorias e comprovantes fiscais.
+                Rastreabilidade documental com fotos de canteiro, ensaios fck, vistorias e comprovantes fiscais de
+                quitação.
               </p>
             </div>
             <button
@@ -1071,7 +1946,301 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         </div>
       )}
 
-      {/* MODAL 1: NOVA MEDIÇÃO TÉCNICA */}
+      {/* MODAL 1: NOVO LANÇAMENTO FINANCEIRO (PAGAR OU RECEBER) */}
+      {modalNovoLancamento && (
+        <ModalLancamentoFinanceiro
+          obra={obra}
+          tipoInicial={modalLancamentoTipoInicial}
+          servicoPreSelecionadoId={servicoFiltroId}
+          onSalvarTituloPagar={handleSalvarTituloPagar}
+          onSalvarTituloReceber={handleSalvarTituloReceber}
+          onFechar={() => setModalNovoLancamento(false)}
+          onExibirToast={onExibirToast}
+        />
+      )}
+
+      {/* MODAL 2: ANEXAR COMPROVANTE A UM TÍTULO */}
+      {itemAnexarComprovante && (
+        <ModalAnexarComprovante
+          titulo={itemAnexarComprovante.titulo}
+          tipo={itemAnexarComprovante.tipo}
+          onSalvarComprovante={handleSalvarComprovanteNoTitulo}
+          onFechar={() => setItemAnexarComprovante(null)}
+          onExibirToast={onExibirToast}
+        />
+      )}
+
+      {/* MODAL 3: EFETUAR PAGAMENTO & BAIXA AUTOMÁTICA EM CONTAS A PAGAR */}
+      {tituloEmPagamento && (
+        <div
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.6)",
+            zIndex: 9999,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: 16,
+          }}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 12,
+              maxWidth: 580,
+              width: "100%",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              overflow: "hidden",
+            }}
+          >
+            <div
+              style={{
+                padding: "16px 20px",
+                borderBottom: "1px solid #e2e8f0",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <Wallet size={20} color="#e0531a" />
+                <strong style={{ fontSize: 16, color: "#0f172a" }}>Liquidação & Baixa no Contas a Pagar</strong>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTituloEmPagamento(null)}
+                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <form
+              onSubmit={handleConfirmarPagamento}
+              style={{ padding: "20px", display: "flex", flexDirection: "column", gap: 14 }}
+            >
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
+                <div style={{ display: "flex", justifyContent: "space-between" }}>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Título / Documento:</span>
+                  <strong style={{ fontSize: 12, color: "#0f172a" }}>{tituloEmPagamento.numeroDocumento}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Favorecido:</span>
+                  <strong style={{ fontSize: 12, color: "#0f172a" }}>{tituloEmPagamento.favorecido}</strong>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>Valor Bruto:</span>
+                  <span style={{ fontSize: 12, color: "#64748b" }}>
+                    {tituloEmPagamento.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
+                  <span style={{ fontSize: 12, color: "#dc2626" }}>Retenções Legais:</span>
+                  <span style={{ fontSize: 12, color: "#dc2626" }}>
+                    -{tituloEmPagamento.retencoes.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </span>
+                </div>
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    marginTop: 8,
+                    paddingTop: 8,
+                    borderTop: "1px solid #cbd5e1",
+                  }}
+                >
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Valor Líquido a Pagar:</strong>
+                  <strong style={{ fontSize: 18, color: "#15803d" }}>
+                    {tituloEmPagamento.valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </strong>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Forma de Pagamento
+                </label>
+                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 6 }}>
+                  {(["pix", "ted", "boleto", "cartao"] as const).map((fp) => (
+                    <button
+                      key={fp}
+                      type="button"
+                      onClick={() => setFormaPagamento(fp)}
+                      style={{
+                        padding: "8px",
+                        borderRadius: 6,
+                        border: formaPagamento === fp ? "2px solid #e0531a" : "1px solid #cbd5e1",
+                        background: formaPagamento === fp ? "#fff7ed" : "#ffffff",
+                        color: formaPagamento === fp ? "#c2410c" : "#334155",
+                        fontWeight: 800,
+                        fontSize: 11,
+                        cursor: "pointer",
+                      }}
+                    >
+                      {fp.toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {formaPagamento === "pix" && (
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Chave PIX do Favorecido
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={chavePixPagar}
+                    onChange={(e) => setChavePixPagar(e.target.value)}
+                    placeholder="Chave CNPJ, e-mail, telefone ou aleatória"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              )}
+
+              <div>
+                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                  Conta Bancária Debitada (Guimarães Construtora)
+                </label>
+                <select
+                  value={contaBancariaPagar}
+                  onChange={(e) => setContaBancariaPagar(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "8px 12px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                  }}
+                >
+                  <option value="Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)">
+                    Banco do Brasil · Ag 0894 · C/C 28940-1 (Canteiro Léo Pastel)
+                  </option>
+                  <option value="Sicoob Parecis C/C 11200-5 (Guimarães Matriz)">
+                    Sicoob Parecis · Ag 3302 · C/C 11200-5 (Guimarães Matriz)
+                  </option>
+                  <option value="Caixa Econômica C/C 09412-8 (Obras CEF)">
+                    Caixa Econômica Federal · Ag 1420 · C/C 09412-8 (Habitação/CEF)
+                  </option>
+                </select>
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Data do Pagamento
+                  </label>
+                  <input
+                    type="text"
+                    value={dataLiquidacaoPagar}
+                    onChange={(e) => setDataLiquidacaoPagar(e.target.value)}
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+                <div>
+                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
+                    Comprovante Bancário (Nome ou Arquivo)
+                  </label>
+                  <input
+                    type="text"
+                    value={anexoComprovantePagarNome}
+                    onChange={(e) => setAnexoComprovantePagarNome(e.target.value)}
+                    placeholder="Comprovante_Transferencia.pdf"
+                    style={{
+                      width: "100%",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      border: "1px solid #cbd5e1",
+                      fontSize: 13,
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div
+                style={{
+                  background: "#ecfdf5",
+                  border: "1px solid #86efac",
+                  borderRadius: 8,
+                  padding: 12,
+                  fontSize: 12,
+                  color: "#166534",
+                }}
+              >
+                ✓ <strong>Baixa Automática Garantida:</strong> Ao clicar em confirmar, o título será baixado com status{" "}
+                <strong>PAGO</strong> no Contas a Pagar do ERP, com protocolo de autenticação bancária e atualização
+                imediata do Custo Real (CR) da obra.
+              </div>
+
+              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => setTituloEmPagamento(null)}
+                  style={{
+                    padding: "8px 16px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#334155",
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  style={{
+                    padding: "8px 18px",
+                    borderRadius: 6,
+                    border: "none",
+                    background: "#15803d",
+                    color: "#ffffff",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                >
+                  ✓ Confirmar Pagamento & Baixar no Contas a Pagar
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 4: EFETUAR RECEBIMENTO & BAIXA AUTOMÁTICA EM CONTAS A RECEBER */}
+      {tituloEmRecebimento && (
+        <ModalLiquidacaoReceber
+          titulo={tituloEmRecebimento}
+          onConfirmarRecebimento={handleConfirmarRecebimento}
+          onFechar={() => setTituloEmRecebimento(null)}
+        />
+      )}
+
+      {/* MODAL 5: RECIBO OFICIAL DE QUITAÇÃO (PAGAR OU RECEBER) */}
+      {reciboVisualizacao && (
+        <ModalReciboOficial
+          titulo={reciboVisualizacao.titulo}
+          tipo={reciboVisualizacao.tipo}
+          onFechar={() => setReciboVisualizacao(null)}
+        />
+      )}
+
+      {/* MODAL 6: NOVA MEDIÇÃO TÉCNICA */}
       {modalNovaMedicao && (
         <div
           style={{
@@ -1303,259 +2472,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
         </div>
       )}
 
-      {/* MODAL 2: EFETUAR PAGAMENTO & BAIXA AUTOMÁTICA EM CONTAS A PAGAR */}
-      {tituloEmPagamento && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.6)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: 12,
-              maxWidth: 580,
-              width: "100%",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid #e2e8f0",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                <Wallet size={20} color="#e0531a" />
-                <strong style={{ fontSize: 16, color: "#0f172a" }}>Liquidação & Baixa no Contas a Pagar</strong>
-              </div>
-              <button
-                type="button"
-                onClick={() => setTituloEmPagamento(null)}
-                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleConfirmarPagamento}
-              style={{ padding: "20px", display: "flex", flexDirection: "column", gap: 14 }}
-            >
-              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 8, padding: 14 }}>
-                <div style={{ display: "flex", justifyContent: "space-between" }}>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Título / Documento:</span>
-                  <strong style={{ fontSize: 12, color: "#0f172a" }}>{tituloEmPagamento.numeroDocumento}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Favorecido:</span>
-                  <strong style={{ fontSize: 12, color: "#0f172a" }}>{tituloEmPagamento.favorecido}</strong>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>Valor Bruto:</span>
-                  <span style={{ fontSize: 12, color: "#64748b" }}>
-                    {tituloEmPagamento.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </span>
-                </div>
-                <div style={{ display: "flex", justifyContent: "space-between", marginTop: 4 }}>
-                  <span style={{ fontSize: 12, color: "#dc2626" }}>Retenções Legais:</span>
-                  <span style={{ fontSize: 12, color: "#dc2626" }}>
-                    -{tituloEmPagamento.retencoes.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </span>
-                </div>
-                <div
-                  style={{
-                    display: "flex",
-                    justifyContent: "space-between",
-                    marginTop: 8,
-                    paddingTop: 8,
-                    borderTop: "1px solid #cbd5e1",
-                  }}
-                >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Valor Líquido a Pagar:</strong>
-                  <strong style={{ fontSize: 18, color: "#15803d" }}>
-                    {tituloEmPagamento.valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                  </strong>
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Forma de Pagamento
-                </label>
-                <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr 1fr", gap: 6 }}>
-                  {(["pix", "ted", "boleto", "cartao"] as const).map((fp) => (
-                    <button
-                      key={fp}
-                      type="button"
-                      onClick={() => setFormaPagamento(fp)}
-                      style={{
-                        padding: "8px",
-                        borderRadius: 6,
-                        border: formaPagamento === fp ? "2px solid #e0531a" : "1px solid #cbd5e1",
-                        background: formaPagamento === fp ? "#fff7ed" : "#ffffff",
-                        color: formaPagamento === fp ? "#c2410c" : "#334155",
-                        fontWeight: 800,
-                        fontSize: 11,
-                        cursor: "pointer",
-                      }}
-                    >
-                      {fp.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {formaPagamento === "pix" && (
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Chave PIX do Favorecido
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={chavePix}
-                    onChange={(e) => setChavePix(e.target.value)}
-                    placeholder="Chave CNPJ, e-mail, telefone ou aleatória"
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-              )}
-
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Conta Bancária Debitada (Guimarães Construtora)
-                </label>
-                <select
-                  value={contaBancaria}
-                  onChange={(e) => setContaBancaria(e.target.value)}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                  }}
-                >
-                  <option value="Banco do Brasil C/C 28940-1 (Canteiro Léo Pastel)">
-                    Banco do Brasil · Ag 0894 · C/C 28940-1 (Canteiro Léo Pastel)
-                  </option>
-                  <option value="Sicoob Parecis C/C 11200-5 (Guimarães Matriz)">
-                    Sicoob Parecis · Ag 3302 · C/C 11200-5 (Guimarães Matriz)
-                  </option>
-                  <option value="Caixa Econômica C/C 09412-8 (Obras CEF)">
-                    Caixa Econômica Federal · Ag 1420 · C/C 09412-8 (Habitação/CEF)
-                  </option>
-                </select>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Data do Pagamento
-                  </label>
-                  <input
-                    type="text"
-                    value={dataLiquidacao}
-                    onChange={(e) => setDataLiquidacao(e.target.value)}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Comprovante Bancário (Nome ou Arquivo)
-                  </label>
-                  <input
-                    type="text"
-                    value={anexoComprovanteNome}
-                    onChange={(e) => setAnexoComprovanteNome(e.target.value)}
-                    placeholder="Comprovante_Transferencia.pdf"
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: "#ecfdf5",
-                  border: "1px solid #86efac",
-                  borderRadius: 8,
-                  padding: 12,
-                  fontSize: 12,
-                  color: "#166534",
-                }}
-              >
-                ✓ <strong>Baixa Automática Garantida:</strong> Ao clicar em confirmar, o título será baixado com status{" "}
-                <strong>PAGO</strong> no Contas a Pagar do ERP, com protocolo de autenticação bancária e atualização
-                imediata do Custo Real (CR) da obra.
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setTituloEmPagamento(null)}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#334155",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    padding: "8px 18px",
-                    borderRadius: 6,
-                    border: "none",
-                    background: "#15803d",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  ✓ Confirmar Pagamento & Baixar no Contas a Pagar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 3: ANEXAR EVIDÊNCIAS FOTOGRÁFICAS / LAUDOS */}
+      {/* MODAL 7: UPLOAD DE EVIDÊNCIA GERAL DA OBRA */}
       {modalEvidenciaAberto && (
         <div
           style={{
@@ -1620,7 +2537,7 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                   <option value="foto_canteiro">📸 Foto de Canteiro (Avanço Físico)</option>
                   <option value="laudo_fck">🧪 Laudo Técnico / Ensaio de Rompimento fck</option>
                   <option value="nota_fiscal">🧾 Nota Fiscal Eletrônica (NF-e)</option>
-                  <option value="comprovante_baixa">🏦 Comprovante de Pagamento Bancário</option>
+                  <option value="comprovante_baixa">🏦 Comprovante de Pagamento / Recebimento Bancário</option>
                   <option value="art_projeto">📋 ART de Execução / CREA-MT</option>
                 </select>
               </div>
@@ -1710,173 +2627,6 @@ export default function AbaMedicoesPagamentosBaixa({ obra, onAtualizarObra, onEx
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* MODAL 4: RECIBO FORMAL DE QUITAÇÃO & BAIXA CONTÁBIL */}
-      {reciboVisualizacao && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.6)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: 12,
-              maxWidth: 600,
-              width: "100%",
-              padding: 24,
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-            }}
-          >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "flex-start",
-                borderBottom: "2px solid #e0531a",
-                paddingBottom: 14,
-              }}
-            >
-              <div>
-                <span style={{ fontSize: 11, fontWeight: 800, color: "#e0531a", textTransform: "uppercase" }}>
-                  Guimarães Construtora & Engenharia LTDA
-                </span>
-                <h3 style={{ margin: "4px 0 0", fontSize: 18, color: "#0f172a" }}>
-                  Recibo Oficial de Quitação & Baixa Financeira
-                </h3>
-                <span style={{ fontSize: 11, color: "#64748b" }}>
-                  Canteiro Tangará da Serra · CNPJ 12.894.201/0001-90
-                </span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setReciboVisualizacao(null)}
-                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div style={{ padding: "18px 0", display: "flex", flexDirection: "column", gap: 10, fontSize: 13 }}>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Número do Título:</span>
-                <strong style={{ color: "#0f172a" }}>{reciboVisualizacao.numeroDocumento}</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Favorecido:</span>
-                <strong style={{ color: "#0f172a" }}>
-                  {reciboVisualizacao.favorecido} (CNPJ {reciboVisualizacao.documentoFavorecido})
-                </strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Descrição:</span>
-                <span style={{ color: "#0f172a" }}>{reciboVisualizacao.descricao}</span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Valor Bruto:</span>
-                <span>
-                  {reciboVisualizacao.valorBruto.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </span>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#dc2626" }}>Retenções Deduções (INSS / ISS):</span>
-                <span style={{ color: "#dc2626" }}>
-                  -{reciboVisualizacao.retencoes.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </span>
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  paddingTop: 8,
-                  borderTop: "1px dashed #cbd5e1",
-                }}
-              >
-                <strong style={{ fontSize: 15, color: "#0f172a" }}>Valor Total Quitado:</strong>
-                <strong style={{ fontSize: 18, color: "#15803d" }}>
-                  {reciboVisualizacao.valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                </strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Data da Liquidação:</span>
-                <strong style={{ color: "#0f172a" }}>{reciboVisualizacao.dataPagamento}</strong>
-              </div>
-              <div style={{ display: "flex", justifyContent: "space-between" }}>
-                <span style={{ color: "#64748b" }}>Conta Debitada:</span>
-                <span>{reciboVisualizacao.contaOrigem}</span>
-              </div>
-              <div
-                style={{
-                  background: "#f0fdf4",
-                  border: "1px solid #bbf7d0",
-                  padding: "10px 14px",
-                  borderRadius: 6,
-                  marginTop: 8,
-                }}
-              >
-                <span style={{ fontSize: 11, color: "#166534", fontWeight: 700, display: "block" }}>
-                  Autenticação Bancária Oficial:
-                </span>
-                <strong style={{ fontSize: 13, color: "#15803d", fontFamily: "monospace" }}>
-                  {reciboVisualizacao.autenticacaoBancaria}
-                </strong>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "flex-end",
-                gap: 10,
-                paddingTop: 14,
-                borderTop: "1px solid #e2e8f0",
-              }}
-            >
-              <button
-                type="button"
-                onClick={() => window.print()}
-                style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: 6,
-                  padding: "8px 16px",
-                  borderRadius: 6,
-                  border: "1px solid #cbd5e1",
-                  background: "#ffffff",
-                  fontSize: 12,
-                  fontWeight: 700,
-                  cursor: "pointer",
-                }}
-              >
-                <Printer size={15} /> Imprimir Comprovante
-              </button>
-              <button
-                type="button"
-                onClick={() => setReciboVisualizacao(null)}
-                style={{
-                  padding: "8px 16px",
-                  borderRadius: 6,
-                  border: "none",
-                  background: "#0f172a",
-                  color: "#ffffff",
-                  fontSize: 12,
-                  fontWeight: 800,
-                  cursor: "pointer",
-                }}
-              >
-                Fechar
-              </button>
-            </div>
           </div>
         </div>
       )}

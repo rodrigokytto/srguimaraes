@@ -184,6 +184,9 @@ export default function PainelObrasCronogramaSinapi() {
 
   // Estado de Tela Cheia e Suporte a Nova Guia
   const [isFullScreen, setIsFullScreen] = useState(false);
+  const [subAbaFinanceiro, setSubAbaFinanceiro] = useState<
+    "contas_pagar" | "contas_receber" | "medicoes" | "evidencias"
+  >("contas_pagar");
 
   // Leitura de parâmetros de URL para abertura direta de obra e tela cheia
   useEffect(() => {
@@ -1929,6 +1932,7 @@ export default function PainelObrasCronogramaSinapi() {
       {abaSecao === "medicoes_pagamentos" && (
         <AbaMedicoesPagamentosBaixa
           obra={obraAtiva}
+          subAbaInicial={subAbaFinanceiro}
           onAtualizarObra={(obraAtualizada) => {
             const atualizadas = obras.map((o) => (o.id === obraAtualizada.id ? obraAtualizada : o));
             atualizarEGuardarObras(atualizadas);
@@ -1982,7 +1986,18 @@ export default function PainelObrasCronogramaSinapi() {
 
       {/* ABA: GANTT & CAMINHO CRÍTICO (IA) */}
       {abaSecao === "gantt" && (
-        <AbaGanttCaminhoCritico obra={obraAtiva} onRecalcularPrazosIa={() => handleRecalcularPrazosIa(obraAtiva.id)} />
+        <AbaGanttCaminhoCritico
+          obra={obraAtiva}
+          onRecalcularPrazosIa={() => handleRecalcularPrazosIa(obraAtiva.id)}
+          onAbrirFinanceiro={(tipo, _servicoId) => {
+            setSubAbaFinanceiro(tipo === "receber" ? "contas_receber" : "contas_pagar");
+            setAbaSecao("medicoes_pagamentos");
+          }}
+          onAnexarComprovante={(_tituloId) => {
+            setSubAbaFinanceiro("evidencias");
+            setAbaSecao("medicoes_pagamentos");
+          }}
+        />
       )}
 
       {/* ABA 2: ORÇAMENTO SINAPI-MT ANALÍTICO */}

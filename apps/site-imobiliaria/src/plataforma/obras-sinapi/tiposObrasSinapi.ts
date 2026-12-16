@@ -151,6 +151,7 @@ export interface ObraConstrucao {
   itensEap10Niveis?: ItemEapNivel10[];
   medicoesCanteiro?: MedicaoCanteiro[];
   titulosContasPagar?: TituloContasPagarObra[];
+  titulosContasReceber?: TituloContasReceberObra[];
 }
 
 export interface MedicaoObraItem {
@@ -310,10 +311,21 @@ export interface MedicaoCanteiro {
   lancamentoContasPagarId?: string;
 }
 
+export interface ComprovanteAnexo {
+  id: string;
+  nome: string;
+  tamanhoKb: number;
+  dataUpload: string;
+  tipoMime?: string;
+  urlPreview?: string;
+  categoria: "comprovante_pix" | "comprovante_ted" | "comprovante_boleto" | "nota_fiscal" | "recibo" | "laudo" | "foto";
+}
+
 export interface TituloContasPagarObra {
   id: string;
   obraId: string;
   medicaoId?: string;
+  servicoEapId?: string;
   numeroDocumento: string;
   favorecido: string;
   documentoFavorecido: string;
@@ -332,4 +344,30 @@ export interface TituloContasPagarObra {
   autenticacaoBancaria?: string;
   comprovanteUrl?: string;
   comprovanteNome?: string;
+  comprovantes?: ComprovanteAnexo[];
+}
+
+export interface TituloContasReceberObra {
+  id: string;
+  obraId: string;
+  medicaoId?: string;
+  servicoEapId?: string;
+  numeroDocumento: string;
+  clienteSacado: string;
+  documentoCliente: string;
+  descricao: string;
+  origemRecurso: "medicao_cliente" | "aporte_investidor" | "financiamento_bancario" | "sinal_entrada" | "aditivo";
+  valorBruto: number;
+  deducoesTaxas: number;
+  valorLiquido: number;
+  vencimento: string;
+  dataRecebimento?: string;
+  formaRecebimento?: "pix" | "ted" | "boleto" | "deposito";
+  contaDestino?: string;
+  status: "pendente" | "recebido";
+  baixadoEmContasAReceber: boolean;
+  autenticacaoBancaria?: string;
+  comprovanteUrl?: string;
+  comprovanteNome?: string;
+  comprovantes?: ComprovanteAnexo[];
 }
