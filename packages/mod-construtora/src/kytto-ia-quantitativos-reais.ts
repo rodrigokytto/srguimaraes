@@ -530,7 +530,7 @@ function obterIndiceCatalogoMt() {
 
 function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
   const etapa = classificarEtapa(item.descricao, item.categoria);
-  const precoBase = (item as any).precoReferenciaCentavosMt || item.precoReferenciaCentavos || 100;
+  const precoBase = item.precoReferenciaCentavos || 100;
   const precoRef = Math.max(precoBase, 1);
   const marcas =
     item.marcasHomologadas && item.marcasHomologadas.length > 0
@@ -608,6 +608,7 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
         vantagem: "Menor custo unitário mantendo conformidade técnica",
       },
     ],
+    parecerKyttoIa: "Pareamento com catálogo oficial de insumos e preços SINAPI-MT.",
   };
 }
 

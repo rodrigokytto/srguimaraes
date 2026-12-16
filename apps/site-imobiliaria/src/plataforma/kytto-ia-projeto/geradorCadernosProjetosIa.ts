@@ -63,6 +63,13 @@ export interface ParametrosGeracaoProjetos {
   tipoAlvenaria?: string;
   tipoCobertura?: string;
   diretrizSuprimentos?: string;
+  marcasAprovadas?: boolean;
+  pendenciaMedicao?: string;
+  piscinaSegregada?: {
+    areaM2: number;
+    valorCentavos: number;
+    descricao?: string;
+  };
 }
 
 const DATA_HOJE = "16/12/2026";
@@ -107,7 +114,19 @@ export function gerarCadernosProjetosCompletosIa(params: ParametrosGeracaoProjet
 **Padrão:** ${padrao} · **Data:** ${DATA_HOJE} · **Revisão:** R01
 **Responsável Técnico:** ${ENGENHEIRO_PADRAO} · **Registro:** ${ART_PADRAO}
 
----
+${
+  params.pendenciaMedicao
+    ? `> ⚠️ **Pendência de Medição In Loco:** ${params.pendenciaMedicao}
+
+`
+    : ""
+}${
+  params.piscinaSegregada
+    ? `> 🏊 **Anexo de Lazer Segregado à Parte:** ${params.piscinaSegregada.descricao || `Piscina de concreto armado ${params.piscinaSegregada.areaM2} m² orçada separadamente à parte (R$ ${(params.piscinaSegregada.valorCentavos / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}), preservando estritamente os ${areaStr} m² cobertos da residência principal.`}
+
+`
+    : ""
+}---
 
 ### 1. CARACTERIZAÇÃO DO EMPREENDIMENTO & ZONEAMENTO
 O presente projeto compreende uma edificação residencial unifamiliar de pavimento térreo com área total de **${areaStr} m²**, concebida em conformidade estrita com as diretrizes da **NBR 15575 (Edificações Habitacionais — Desempenho)** para a Zona Bioclimática 7 (Centro-Oeste / Mato Grosso).
@@ -416,7 +435,7 @@ Os comandos de iluminação são posicionados estrategicamente a **+1,20 m** do 
     {
       id: "caderno-lum-106",
       codigo: "GUIM-LUM-106",
-      titulo: "Projeto Luminotécnico & Especificação de Luminárias L01 a L12 (LUM-HARAS)",
+      titulo: "Projeto Luminotécnico & Especificação de Luminárias L01 a L12 (LUM-01)",
       disciplina: "LUMINOTECNICO",
       subtitulo: "Tabela de luminárias, temperaturas de cor (2700K/3000K), spots direcionáveis, perfis LED e cenas",
       normaRef: "NBR ISO/CIE 8995-1 (Iluminação de Ambientes Interiores)",
@@ -432,7 +451,7 @@ Os comandos de iluminação são posicionados estrategicamente a **+1,20 m** do 
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## PROJETO LUMINOTÉCNICO & ESPECIFICAÇÃO DE LUMINÁRIAS (LUM-01)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** PROJETOLUMINOTECNICOHARASCHALEDASMAES.pdf / PROJETOHARAS-ILUMINACAO.pdf
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_LUM_01.pdf
 
 ---
 
@@ -657,7 +676,7 @@ Nos banheiros (Suíte Master e Social), os eixos de rejunte do piso prolongam-se
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## CADERNO EXECUTIVO DE REVESTIMENTOS NOBRES & PINTURAS (REV-01)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** 2020-11-13-CHALÉDASMÃES-REVESTIMENTOS.pdf · **Padrão:** ${padrao}
+**Arquivo Base:** ARQ112-ESPECIFICACAO-REVESTIMENTOS.pdf · **Padrão:** ${padrao}
 
 ---
 
@@ -875,7 +894,7 @@ As águas captadas da cobertura são direcionadas por tubulação subterrânea d
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## ENGENHARIA DE FUNDAÇÕES · LOCAÇÃO & CARGAS (EF-1.5)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** EF_EXE_Chaledasmaes_R07-1.5.pdf · **Aço:** ${params.marcaAco} CA-50
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_EF_1.5.pdf · **Aço:** ${params.marcaAco} CA-50
 
 ---
 
@@ -931,7 +950,7 @@ Eixo C [E09 (P9)] ---- [E10 (P10)] --- [E11 (P11)] --- [E12 (P12)]
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## ENGENHARIA ESTRUTURAL · VIGAS BALDRAME (EF-2.5)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** EF_EXE_Chaledasmaes_R07-2.5.pdf · **Concreto:** fck 30 MPa
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_EF_2.5.pdf · **Concreto:** fck 30 MPa
 
 ---
 
@@ -988,7 +1007,7 @@ SEÇÃO TÍPICA DA VIGA BALDRAME (15x30cm):
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## ENGENHARIA ESTRUTURAL · PILARES DE CONCRETO ARMADO (EF-3.5)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** EF_EXE_Chaledasmaes_R07-3.5.pdf · **Aço:** ${params.marcaAco} CA-50 / CA-60
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_EF_3.5.pdf · **Aço:** ${params.marcaAco} CA-50 / CA-60
 
 ---
 
@@ -1037,7 +1056,7 @@ Os pilares foram dimensionados à flexocompressão oblíqua com índice de esbel
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## ENGENHARIA ESTRUTURAL · VIGAS DE COBERTURA & CINTAS (EF-4.5)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** EF_EXE_Chaledasmaes_R07-4.5.pdf · **Concreto:** fck 30 MPa
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_EF_4.5.pdf · **Concreto:** fck 30 MPa
 
 ---
 
@@ -1094,7 +1113,7 @@ SEÇÃO TÍPICA DA VIGA DE RESPALDO (15x35cm):
       conteudoMarkdown: `# GUIMARÃES CONSTRUTORA & ENGENHARIA
 ## ENGENHARIA ESTRUTURAL · LAJES & COBERTURA (EF-5.5)
 **Empreendimento:** ${obra} · **Área:** ${areaStr} m² · **Revisão:** R01
-**Arquivo Base:** EF_EXE_Chaledasmaes_R07-5.5.pdf · **Telha:** Sanduíche Termoacústica PIR
+**Arquivo Base:** ${(params.nomeArquivoPlanta || obra).replace(/\.[^/.]+$/, "").replace(/[^\w-]/g, "_")}_EF_5.5.pdf · **Telha:** Sanduíche Termoacústica PIR
 
 ---
 
@@ -1157,7 +1176,20 @@ SEÇÃO TÍPICA DA VIGA DE RESPALDO (15x35cm):
 
 ---
 
-### 1. MARCAS HOMOLOGADAS DA EDIFICAÇÃO
+### 1. MARCAS HOMOLOGADAS DA EDIFICAÇÃO (${params.marcasAprovadas === false ? "SUGESTÕES PARAMÉTRICAS SINAPI-MT - MEMORIAL EM ABERTO" : "APROVADAS PELO CONTRATANTE"})
+${
+  params.pendenciaMedicao
+    ? `> ⚠️ **Pendência de Medição:** ${params.pendenciaMedicao}
+
+`
+    : ""
+}${
+  params.marcasAprovadas === false
+    ? `> ℹ️ **Nota de Especificação:** As marcas listadas abaixo são referências sugeridas pelo SINAPI-MT com base no memorial descritivo. Não há marcas restritivas aprovadas pelo contratante nesta revisão.
+
+`
+    : ""
+}
 | Categoria de Insumo | Marca Homologada Titular | Marca Suplente Autorizada | Norma Técnica de Referência |
 | :--- | :--- | :--- | :--- |
 | **Aço Estrutural CA-50/60** | **${params.marcaAco}** | ArcelorMittal | NBR 7480 / ABNT |

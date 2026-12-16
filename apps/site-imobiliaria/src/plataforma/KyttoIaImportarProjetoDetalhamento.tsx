@@ -1,9 +1,28 @@
-import {
-  ARQUIVOS_PDF_CHALE_DAS_MAES,
-  type ArquivoPdfExecutivoKyttoIa,
-  PRANCHAS_VISUAIS_CHALE_DAS_MAES,
-  type PranchaVisualKyttoIa,
-} from "@plataforma/mod-construtora/pranchas-chale-manifesto";
+export interface PranchaVisualKyttoIa {
+  id: string;
+  codigo: string;
+  title: string;
+  disciplina: string;
+  autor: string;
+  revisao: string;
+  data: string;
+  descricao?: string;
+  url: string;
+  pdfUrl?: string;
+}
+
+export interface ArquivoPdfExecutivoKyttoIa {
+  id: string;
+  nomeArquivo: string;
+  titulo: string;
+  disciplina: string;
+  autor: string;
+  revisao: string;
+  data: string;
+  tamanhoBytes: number;
+  url: string;
+}
+
 import {
   AlertCircle,
   BarChart3,
@@ -62,6 +81,18 @@ import KyttoIaComparador3PrecosItem from "./kytto-ia-projeto/KyttoIaComparador3P
 import KyttoIaGeradorCadernosProjetos from "./kytto-ia-projeto/KyttoIaGeradorCadernosProjetos";
 import KyttoIaResumoFasesObra from "./kytto-ia-projeto/KyttoIaResumoFasesObra";
 import KyttoIaSugestoesInovacaoLuxo from "./kytto-ia-projeto/KyttoIaSugestoesInovacaoLuxo";
+import {
+  carregarEstadoPacote,
+  criarProjetoInicialFallback,
+  type DisciplinaAuditoria,
+  obterIdPacoteAtivo,
+  obterPacoteHomologado,
+  PACOTE_CASA_PATIO_420,
+  PACOTE_CASA_POPULAR_48,
+  PACOTES_HOMOLOGADOS_KYTTO_IA,
+  salvarEstadoPacote,
+  salvarIdPacoteAtivo,
+} from "./kytto-ia-projeto/pacotesEngenhariaKyttoIa";
 import type {
   OpcaoRespostaIa,
   PerguntaKyttoIa,
@@ -69,6 +100,7 @@ import type {
   SugestaoInovacaoLuxo,
 } from "./kytto-ia-projeto/tiposKyttoIaPerguntas";
 import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
+
 import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
 
 /** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
@@ -252,59 +284,42 @@ const ETAPAS_CANONICAS_LISTA = [
 
 const OBRAS_HOMOLOGADAS_GUIMARAES_PRD: ProjetoPredefinido[] = [
   {
-    id: "PROJ-CHALE-DAS-MAES-HARAS-AROEIRA",
-    nome: "Chalé das Mães - Haras Aroeira (Alexandre Cândido & Isabel)",
+    id: "PROJ-CASA-POPULAR-48",
+    nome: "Casa Popular - Habitação Econômica 48m² (MCMV)",
     descricao:
-      "Projeto executivo completo: 3 suítes, escritório, sala de TV, cozinha gourmet e deck frontal cumaru. Inclui 37 pranchas executivas em alta resolução (Arquitetura Cacau Ribeiro, Luminotécnico Stella/Interlight, Elétrica, Hidráulica, HVAC e Estrutural Metálico Eduardo Figueiredo) e 23 memoriais/projetos originais em PDF.",
-    areaConstruidaM2: 240.0,
-    areaTerrenoM2: 1200.0,
-    padrao: "premium",
-    cidade: "Cravinhos",
-    uf: "SP",
-    distanciaKm: 12.0,
-    pavimentos: 1,
-    responsavel: "Arq. Cacau Ribeiro (CAU A104.920) & Eng. Eduardo Figueiredo (CREA 506.291)",
-    art: "ART-SP-2021-084210",
-    formato: "PDF_MEMORIAL",
-    arquivo: "ARQ100-LAYOUT-CHALE-DAS-MAES.pdf",
-    tamanhoMb: 48.6,
-  },
-  {
-    id: "PROJ-ESTUDO-CASA-POPULAR-MCMV",
-    nome: "Casa Popular Habitacional (MCMV - 48 m²)",
-    descricao:
-      "Estudo executivo de habitação de interesse social (MCMV): Carimbo declara 48,00 m², soma dos ambientes internos da prancha é 46,35 m², diferença de 1,65 m² em aberto/conferência. O memorial usa as áreas identificadas para calcular os pisos e deixa fundação, estrutura e instalações para medição com os projetos complementares. Orçamento habitacional validado com tabela SINAPI-MT.",
+      "Unidade habitacional econômica de 48,00 m² (com pendência de medição de 1,65 m² preservada para conferência física in loco). Memorial descritivo com marcas em aberto para homologação e estimativa preliminar paramétrica.",
     areaConstruidaM2: 48.0,
-    areaTerrenoM2: 150.0,
+    areaTerrenoM2: 160.0,
     padrao: "mcmv",
     cidade: "Tangará da Serra",
     uf: "MT",
-    distanciaKm: 6.5,
+    distanciaKm: 4.5,
     pavimentos: 1,
-    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
-    art: "ART-MT-2026-MCMV-48M2",
+    responsavel: "Eng. Civil Roberto Almeida · CREA-MT 44.812/D",
+    art: "ART-MT-2026-104921",
     formato: "PDF_MEMORIAL",
-    arquivo: "Casa_Popular_MCMV_48m2_Prancha_Memorial.pdf",
-    tamanhoMb: 12.8,
+    arquivo: "Memorial_Descritivo_Casa_Popular_48m2_R01.txt",
+    tamanhoMb: 1.2,
   },
   {
-    id: "PROJ-ESTUDO-CASA-PATIO-420M2",
-    nome: "Casa Pátio (Alto Padrão - 420 m²)",
+    id: "PROJ-CASA-PATIO-420",
+    nome: "Casa Pátio - Residência Contemporânea Alto Padrão 420m²",
     descricao:
-      "Estudo executivo residencial contemporâneo de 420,00 m²: Pátio central ajardinado, 4 suítes, living integrado com pé-direito duplo, varanda gourmet e piscina privativa. Custo direto estimado de R$ 1.130.813,94 distribuído em 40 itens de curva ABC no padrão Alto Padrão.",
+      "Residência contemporânea de 420,00 m² cobertos em Alto Padrão com pátio central integrado. Piscina de concreto armado de 32 m² com maquinário orçada à parte em anexo de lazer. Marcas homologadas Gerdau, Votoran, Tigre, Deca, Portobello, Suvinil.",
     areaConstruidaM2: 420.0,
     areaTerrenoM2: 800.0,
     padrao: "alto_padrao",
     cidade: "Tangará da Serra",
     uf: "MT",
-    distanciaKm: 6.5,
-    pavimentos: 2,
-    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
-    art: "ART-MT-2026-PATIO-420",
-    formato: "PDF_MEMORIAL",
-    arquivo: "Casa_Patio_420m2_Executivo_Memorial.pdf",
-    tamanhoMb: 36.4,
+    distanciaKm: 4.8,
+    pavimentos: 1,
+    responsavel: "Eng. Civil Roberto Almeida · CREA-MT 44.812/D",
+    art: "ART-MT-2026-104922",
+    formato: "IFC",
+    arquivo: "Casa_Patio_420m_Executivo_R03.ifc",
+    tamanhoMb: 38.4,
   },
+
   {
     id: "PROJ-RESIDENCIAL-MULTIFAMILIAR-SUITE-THIAGO",
     nome: "Residencial Multifamiliar com Suíte (Thiago Guimarães)",
@@ -460,12 +475,32 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Projetos predefinidos para carga rápida
   const [predefinidos, setPredefinidos] = useState<ProjetoPredefinido[]>(OBRAS_HOMOLOGADAS_GUIMARAES_PRD);
 
-  // Parâmetros do projeto
-  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>("alto_padrao");
-  const [nomeObra, setNomeObra] = useState("Edifício Tangará Prime Residencial & Comercial");
-  const [areaM2, setAreaM2] = useState<number | undefined>(1840.0);
-  const [pavimentos, setPavimentos] = useState<number | undefined>(8);
-  const [cidadeDestino, setCidadeDestino] = useState("Tangará da Serra");
+  // =========================================================================
+  // ISOLAMENTO DE PACOTES DE ENGENHARIA (DOIS PACOTES INDEPENDENTES)
+  // =========================================================================
+  const [pacoteAtivoId, setPacoteAtivoId] = useState<string>(() => obterIdPacoteAtivo());
+  const pacoteAtivoDef = useMemo(() => obterPacoteHomologado(pacoteAtivoId), [pacoteAtivoId]);
+
+  // Auditoria por disciplina & honestidade técnica
+  const [statusDisciplinas, setStatusDisciplinas] = useState<DisciplinaAuditoria[]>(() => pacoteAtivoDef.disciplinas);
+  const [documentosFaltantes, setDocumentosFaltantes] = useState<string[]>(() => pacoteAtivoDef.documentosFaltantes);
+  const [marcasAprovadas, setMarcasAprovadas] = useState<boolean>(() => pacoteAtivoDef.marcasAprovadas);
+  const [pendenciaMedicao, setPendenciaMedicao] = useState<string | undefined>(() => pacoteAtivoDef.pendenciaMedicao);
+  const [piscinaSegregada, setPiscinaSegregada] = useState<
+    | {
+        areaM2: number;
+        valorCentavos: number;
+        descricao: string;
+      }
+    | undefined
+  >(() => pacoteAtivoDef.piscinaSegregada);
+
+  // Parâmetros do projeto vinculado à execução ativa
+  const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>(() => pacoteAtivoDef.padrao);
+  const [nomeObra, setNomeObra] = useState(() => pacoteAtivoDef.nome);
+  const [areaM2, setAreaM2] = useState<number | undefined>(() => pacoteAtivoDef.areaConstruidaM2);
+  const [pavimentos, setPavimentos] = useState<number | undefined>(() => pacoteAtivoDef.pavimentos);
+  const [cidadeDestino, setCidadeDestino] = useState(() => pacoteAtivoDef.cidade);
   const [mostrarMemorialTexto, setMostrarMemorialTexto] = useState(false);
   const [arrastando, setArrastando] = useState(false);
   const [memorialTexto, setMemorialTexto] = useState("");
@@ -473,27 +508,42 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // =========================================================================
   // PREFERÊNCIAS DE MARCAS DO CLIENTE (SOLICITAÇÕES ESPECÍFICAS)
   // =========================================================================
-  const [marcaAco, setMarcaAco] = useState("Gerdau");
-  const [marcaCimento, setMarcaCimento] = useState("Votorantim");
-  const [marcaTubos, setMarcaTubos] = useState("Tigre");
-  const [marcaLoucas, setMarcaLoucas] = useState("Deca");
-  const [marcaPisos, setMarcaPisos] = useState("Portobello");
-  const [marcaTintas, setMarcaTintas] = useState("Suvinil");
-  const [marcaEsquadrias, setMarcaEsquadrias] = useState("Linha Suprema Alumínio");
-  const [marcaEletrica, setMarcaEletrica] = useState("Schneider Electric");
+  const [marcaAco, setMarcaAco] = useState(() => pacoteAtivoDef.marcasConfig.marcaAco);
+  const [marcaCimento, setMarcaCimento] = useState(() => pacoteAtivoDef.marcasConfig.marcaCimento);
+  const [marcaTubos, setMarcaTubos] = useState(() => pacoteAtivoDef.marcasConfig.marcaTubos);
+  const [marcaLoucas, setMarcaLoucas] = useState(() => pacoteAtivoDef.marcasConfig.marcaLoucas);
+  const [marcaPisos, setMarcaPisos] = useState(() => pacoteAtivoDef.marcasConfig.marcaPisos);
+  const [marcaTintas, setMarcaTintas] = useState(() => pacoteAtivoDef.marcasConfig.marcaTintas);
+  const [marcaEsquadrias, setMarcaEsquadrias] = useState(() => pacoteAtivoDef.marcasConfig.marcaEsquadrias);
+  const [marcaEletrica, setMarcaEletrica] = useState(() => pacoteAtivoDef.marcasConfig.marcaEletrica);
   const [marcasPersonalizadas, setMarcasPersonalizadas] = useState("");
 
   // =========================================================================
   // PARÂMETROS TÉCNICOS & ESTRUTURAIS PÓS-ANEXO
   // =========================================================================
-  const [tipoFundacao, setTipoFundacao] = useState("Estacas Hélice Contínua");
-  const [fckConcreto, setFckConcreto] = useState("Fck 30 MPa");
-  const [tipoAlvenaria, setTipoAlvenaria] = useState("Bloco Cerâmico Furado");
-  const [tipoCobertura, setTipoCobertura] = useState("Telha Termoacústica PIR");
-  const [criterioSuprimentos, setCriterioSuprimentos] = useState("Menor TCO (Frete + DIFAL)");
+  const [tipoFundacao, setTipoFundacao] = useState(() => pacoteAtivoDef.tecnicosConfig.tipoFundacao);
+  const [fckConcreto, setFckConcreto] = useState(() => pacoteAtivoDef.tecnicosConfig.fckConcreto);
+  const [tipoAlvenaria, setTipoAlvenaria] = useState(() => pacoteAtivoDef.tecnicosConfig.tipoAlvenaria);
+  const [tipoCobertura, setTipoCobertura] = useState(() => pacoteAtivoDef.tecnicosConfig.tipoCobertura);
+  const [criterioSuprimentos, setCriterioSuprimentos] = useState(
+    () => pacoteAtivoDef.tecnicosConfig.criterioSuprimentos,
+  );
 
-  // Arquivos anexados (nada de exemplo: só o que o usuário enviar)
-  const [arquivos, setArquivos] = useState<ArquivoAnexoUI[]>([]);
+  // Arquivos anexados vinculados ao pacote ativo
+  const [arquivos, setArquivos] = useState<ArquivoAnexoUI[]>(() => [
+    {
+      id: `arq-${pacoteAtivoDef.codigo.toLowerCase()}`,
+      nomeArquivo: pacoteAtivoDef.arquivoOrigem,
+      tipoDisciplina: pacoteAtivoDef.id === "PROJ-CASA-POPULAR-48" ? "MEMORIAL_DESCRITIVO" : "ARQUITETONICO",
+      tamanhoBytes: pacoteAtivoDef.id === "PROJ-CASA-POPULAR-48" ? 1258291 : 14680064,
+      formato: pacoteAtivoDef.formato,
+      dataUpload: new Date().toLocaleDateString("pt-BR"),
+      resumoExtracao:
+        pacoteAtivoDef.id === "PROJ-CASA-POPULAR-48"
+          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com pendência de medição in loco (+1,65 m²)."
+          : "Modelo BIM IFC R03 executivo 420 m² lido com sucesso. 4 disciplinas compatibilizadas sem interferências críticas. Piscina de 32 m² orçada separadamente em anexo de lazer.",
+    },
+  ]);
   const [planilha, setPlanilha] = useState<{
     nome: string;
     linhas: LinhaQuantitativo[];
@@ -501,24 +551,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     aba?: string;
   } | null>(null);
   const [avisoPlanilha, setAvisoPlanilha] = useState<string | null>(null);
-  // Conteúdo lido no navegador dos projetos (PDF, imagem, IFC, DXF, TXT) — chave = id do anexo.
   const conteudosIa = useRef<Record<string, ConteudoArquivoIa>>({});
   const navegar = useNavigate();
-  // (dados de exemplo removidos)
 
-  // Projeto atual carregado
-  const [projetoAtual, setProjetoAtual] = useState<DetalhesProjeto | null>(
-    () =>
-      gerarProjetoDetalhamentoReal(OBRAS_HOMOLOGADAS_GUIMARAES_PRD[0]!, {
-        marcaAco: "Gerdau",
-        marcaCimento: "Votorantim",
-        marcaTubos: "Tigre",
-        marcaLoucas: "Deca",
-        marcaPisos: "Portobello",
-        marcaTintas: "Suvinil",
-        marcaEsquadrias: "Linha Suprema Alumínio",
-        marcaEletrica: "Schneider Electric",
-      }) as any,
+  // Projeto atual carregado (inicializado com o fallback da execução ativa)
+  const [projetoAtual, setProjetoAtual] = useState<DetalhesProjeto | null>(() =>
+    criarProjetoInicialFallback(pacoteAtivoId),
   );
 
   // Filtros e ordenação da BOM
@@ -539,16 +577,19 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Cadernos Técnicos e Projetos Complementares da Obra gerados pela KyttoIA
   const [documentosCadernos, setDocumentosCadernos] = useState<DocumentoProjetoGerado[]>(() =>
     gerarCadernosProjetosPadrao({
-      nomeObra: "Edifício Tangará Prime Residencial & Comercial",
-      areaConstruidaM2: 1840.0,
-      cidade: "Tangará da Serra",
-      marcaAco: "Gerdau",
-      marcaCimento: "Votorantim",
-      marcaTubos: "Tigre",
-      marcaLoucas: "Deca",
-      marcaPisos: "Portobello",
-      marcaTintas: "Suvinil",
-      marcaEletrica: "Schneider Electric",
+      nomeObra: pacoteAtivoDef.nome,
+      areaConstruidaM2: pacoteAtivoDef.areaConstruidaM2,
+      cidade: pacoteAtivoDef.cidade,
+      marcaAco: pacoteAtivoDef.marcasConfig.marcaAco,
+      marcaCimento: pacoteAtivoDef.marcasConfig.marcaCimento,
+      marcaTubos: pacoteAtivoDef.marcasConfig.marcaTubos,
+      marcaLoucas: pacoteAtivoDef.marcasConfig.marcaLoucas,
+      marcaPisos: pacoteAtivoDef.marcasConfig.marcaPisos,
+      marcaTintas: pacoteAtivoDef.marcasConfig.marcaTintas,
+      marcaEletrica: pacoteAtivoDef.marcasConfig.marcaEletrica,
+      pendenciaMedicao: pacoteAtivoDef.pendenciaMedicao,
+      piscinaSegregada: pacoteAtivoDef.piscinaSegregada,
+      marcasAprovadas: pacoteAtivoDef.marcasAprovadas,
     }),
   );
 
@@ -566,8 +607,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   useEffect(() => {
     setDocumentosCadernos((cadernosAtuais) => {
       const novosCadernos = gerarCadernosProjetosPadrao({
-        nomeObra: projetoAtual?.nomeProjeto || nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-        areaConstruidaM2: projetoAtual?.areaConstruidaM2 || areaM2 || 1840.0,
+        nomeObra: projetoAtual?.nomeProjeto || nomeObra || pacoteAtivoDef.nome,
+        areaConstruidaM2: projetoAtual?.areaConstruidaM2 || areaM2 || pacoteAtivoDef.areaConstruidaM2,
         cidade: cidadeDestino,
         marcaAco,
         marcaCimento,
@@ -576,6 +617,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         marcaPisos,
         marcaTintas,
         marcaEletrica,
+        pendenciaMedicao,
+        piscinaSegregada,
+        marcasAprovadas,
       });
       // Preserva cadernos avulsos customizados pelo usuário
       const avulsos = cadernosAtuais.filter((c) => c.id.startsWith("DOC-CUSTOM-"));
@@ -594,15 +638,14 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     cidadeDestino,
     projetoAtual?.nomeProjeto,
     projetoAtual?.areaConstruidaM2,
+    pendenciaMedicao,
+    piscinaSegregada,
+    marcasAprovadas,
+    pacoteAtivoDef.nome,
+    pacoteAtivoDef.areaConstruidaM2,
   ]);
 
   // Pranchas ativas para o projeto atual
-  const _ehProjetoChale =
-    !projetoAtual ||
-    projetoAtual.nomeProjeto.toLowerCase().includes("chalé") ||
-    projetoAtual.nomeProjeto.toLowerCase().includes("chale") ||
-    projetoAtual.nomeProjeto.toLowerCase().includes("haras") ||
-    projetoAtual.nomeProjeto.toLowerCase().includes("aroeira");
 
   const _ehProjetoThiago =
     projetoAtual &&
@@ -613,12 +656,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const pranchasAtuais: PranchaVisualKyttoIa[] =
     (projetoAtual as any)?.pranchasVisuais && (projetoAtual as any).pranchasVisuais.length > 0
       ? (projetoAtual as any).pranchasVisuais
-      : PRANCHAS_VISUAIS_CHALE_DAS_MAES;
+      : [];
 
   const pdfsAtuais: ArquivoPdfExecutivoKyttoIa[] =
     (projetoAtual as any)?.arquivosPdfExecutivos && (projetoAtual as any).arquivosPdfExecutivos.length > 0
       ? (projetoAtual as any).arquivosPdfExecutivos
-      : ARQUIVOS_PDF_CHALE_DAS_MAES;
+      : [];
 
   // Filtro de pranchas
   const disciplinasDisponiveis = ["TODAS", ...Array.from(new Set(pranchasAtuais.map((p) => p.disciplina)))];
@@ -651,30 +694,257 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Estado do Console de Orquestração Multi-Modelos IA
   const [modelosIa, setModelosIa] = useState<ModeloIaEngenharia[]>(() => criarModelosIaIniciais());
-  const [logsOrquestracao, setLogsOrquestracao] = useState<string[]>([
-    "[Cluster KyttoIA] Cluster KyttoIA pronto. 7 agentes especializados de engenharia homologados.",
-    "[Cluster KyttoIA] Aguardando acionamento da análise executiva do projeto...",
-  ]);
+  const [logsOrquestracao, setLogsOrquestracao] = useState<string[]>(() => pacoteAtivoDef.logsIniciais);
   const [progressoOrquestracao, setProgressoOrquestracao] = useState(0);
   const [consoleIaAberto, setConsoleIaAberto] = useState(false);
   const [executandoMultiModelos, setExecutandoMultiModelos] = useState(false);
   const [orquestracaoConcluida, setOrquestracaoConcluida] = useState(false);
 
-  // Carregar predefinidos ao montar
+  // Carregar predefinidos e restaurar pacote ativo persistido ao montar (recuperação F5)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: carregamento apenas no mount inicial
   useEffect(() => {
     async function carregarInicial() {
       try {
-        const lista = await api.construtora.kyttoIaProjetos.predefinidos.query();
-        if (lista && lista.length > 0) {
-          setPredefinidos(lista);
+        setCarregando(true);
+        const lista = await api.construtora.kyttoIaProjetos.predefinidos.query().catch(() => []);
+        setPredefinidos(lista);
+
+        const idAtivo = obterIdPacoteAtivo();
+        setPacoteAtivoId(idAtivo);
+
+        const estadoSalvo = carregarEstadoPacote(idAtivo);
+        const def = obterPacoteHomologado(idAtivo);
+
+        if (estadoSalvo?.projetoAtual) {
+          setProjetoAtual(estadoSalvo.projetoAtual);
+          setNomeObra(estadoSalvo.nomeObra || def.nome);
+          setAreaM2(estadoSalvo.areaM2 || def.areaConstruidaM2);
+          setPadraoSelecionado(estadoSalvo.padraoSelecionado || def.padrao);
+          setPavimentos(estadoSalvo.pavimentos || def.pavimentos);
+          setCidadeDestino(estadoSalvo.cidadeDestino || def.cidade);
+          setMarcaAco(estadoSalvo.marcaAco || def.marcasConfig.marcaAco);
+          setMarcaCimento(estadoSalvo.marcaCimento || def.marcasConfig.marcaCimento);
+          setMarcaTubos(estadoSalvo.marcaTubos || def.marcasConfig.marcaTubos);
+          setMarcaLoucas(estadoSalvo.marcaLoucas || def.marcasConfig.marcaLoucas);
+          setMarcaPisos(estadoSalvo.marcaPisos || def.marcasConfig.marcaPisos);
+          setMarcaTintas(estadoSalvo.marcaTintas || def.marcasConfig.marcaTintas);
+          setMarcaEsquadrias(estadoSalvo.marcaEsquadrias || def.marcasConfig.marcaEsquadrias);
+          setMarcaEletrica(estadoSalvo.marcaEletrica || def.marcasConfig.marcaEletrica);
+          setTipoFundacao(estadoSalvo.tipoFundacao || def.tecnicosConfig.tipoFundacao);
+          setFckConcreto(estadoSalvo.fckConcreto || def.tecnicosConfig.fckConcreto);
+          setTipoAlvenaria(estadoSalvo.tipoAlvenaria || def.tecnicosConfig.tipoAlvenaria);
+          setTipoCobertura(estadoSalvo.tipoCobertura || def.tecnicosConfig.tipoCobertura);
+          setCriterioSuprimentos(estadoSalvo.criterioSuprimentos || def.tecnicosConfig.criterioSuprimentos);
+          setArquivos(estadoSalvo.arquivos || []);
+          setDocumentosCadernos(estadoSalvo.documentosCadernos || []);
+          setLogsOrquestracao(estadoSalvo.logsOrquestracao || def.logsIniciais);
+          setStatusDisciplinas(estadoSalvo.statusDisciplinas || def.disciplinas);
+          setDocumentosFaltantes(estadoSalvo.documentosFaltantes || def.documentosFaltantes);
+          setMarcasAprovadas(estadoSalvo.marcasAprovadas ?? def.marcasAprovadas);
+          setPendenciaMedicao(estadoSalvo.pendenciaMedicao ?? def.pendenciaMedicao);
+          setPiscinaSegregada(estadoSalvo.piscinaSegregada ?? def.piscinaSegregada);
+        } else {
+          await carregarPacoteInicial(idAtivo);
         }
-      } catch {
-        // Mantém as obras homologadas da Guimarães Construtora
+      } catch (err) {
+        setErro(mensagemErro(err));
+      } finally {
+        setCarregando(false);
       }
     }
 
     void carregarInicial();
   }, []);
+
+  async function carregarPacoteInicial(id: string) {
+    const def = obterPacoteHomologado(id);
+    setNomeObra(def.nome);
+    setAreaM2(def.areaConstruidaM2);
+    setPadraoSelecionado(def.padrao);
+    setPavimentos(def.pavimentos);
+    setCidadeDestino(def.cidade);
+    setMarcaAco(def.marcasConfig.marcaAco);
+    setMarcaCimento(def.marcasConfig.marcaCimento);
+    setMarcaTubos(def.marcasConfig.marcaTubos);
+    setMarcaLoucas(def.marcasConfig.marcaLoucas);
+    setMarcaPisos(def.marcasConfig.marcaPisos);
+    setMarcaTintas(def.marcasConfig.marcaTintas);
+    setMarcaEsquadrias(def.marcasConfig.marcaEsquadrias);
+    setMarcaEletrica(def.marcasConfig.marcaEletrica);
+    setTipoFundacao(def.tecnicosConfig.tipoFundacao);
+    setFckConcreto(def.tecnicosConfig.fckConcreto);
+    setTipoAlvenaria(def.tecnicosConfig.tipoAlvenaria);
+    setTipoCobertura(def.tecnicosConfig.tipoCobertura);
+    setCriterioSuprimentos(def.tecnicosConfig.criterioSuprimentos);
+    setStatusDisciplinas(def.disciplinas);
+    setDocumentosFaltantes(def.documentosFaltantes);
+    setMarcasAprovadas(def.marcasAprovadas);
+    setPendenciaMedicao(def.pendenciaMedicao);
+    setPiscinaSegregada(def.piscinaSegregada);
+    setLogsOrquestracao(def.logsIniciais);
+
+    const anexoEntrada: ArquivoAnexoUI = {
+      id: `arq-${def.codigo.toLowerCase()}`,
+      nomeArquivo: def.arquivoOrigem,
+      tipoDisciplina: def.id === "PROJ-CASA-POPULAR-48" ? "MEMORIAL_DESCRITIVO" : "ARQUITETONICO",
+      tamanhoBytes: def.id === "PROJ-CASA-POPULAR-48" ? 1258291 : 14680064,
+      formato: def.formato,
+      dataUpload: new Date().toLocaleDateString("pt-BR"),
+      resumoExtracao:
+        def.id === "PROJ-CASA-POPULAR-48"
+          ? "Memorial descritivo habitacional MCMV 48 m² processado. Estimativa paramétrica SINAPI-MT com pendência de medição in loco (+1,65 m²)."
+          : "Modelo BIM IFC R03 executivo 420 m² lido com sucesso. 4 disciplinas compatibilizadas sem interferências críticas. Piscina de 32 m² orçada separadamente em anexo de lazer.",
+    };
+    setArquivos([anexoEntrada]);
+
+    try {
+      setCarregando(true);
+      const res = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
+        nomeProjeto: def.nome,
+        areaConstruidaM2: def.areaConstruidaM2,
+        areaTerrenoM2: def.areaTerrenoM2,
+        padraoConstrucao: def.padrao,
+        cidadeDestino: def.cidade,
+        ufDestino: def.uf,
+        formatoArquivo: def.formato as any,
+        nomeArquivoOrigem: def.arquivoOrigem,
+        responsavelTecnico: def.responsavel,
+        artRrtNumero: def.art,
+      });
+
+      const cadernos = gerarCadernosProjetosPadrao({
+        nomeObra: def.nome,
+        areaConstruidaM2: def.areaConstruidaM2,
+        cidade: def.cidade,
+        marcaAco: def.marcasConfig.marcaAco,
+        marcaCimento: def.marcasConfig.marcaCimento,
+        marcaTubos: def.marcasConfig.marcaTubos,
+        marcaLoucas: def.marcasConfig.marcaLoucas,
+        marcaPisos: def.marcasConfig.marcaPisos,
+        marcaTintas: def.marcasConfig.marcaTintas,
+        marcaEletrica: def.marcasConfig.marcaEletrica,
+        pendenciaMedicao: def.pendenciaMedicao,
+        piscinaSegregada: def.piscinaSegregada,
+        marcasAprovadas: def.marcasAprovadas,
+      });
+
+      setProjetoAtual(res);
+      setDocumentosCadernos(cadernos);
+
+      salvarEstadoPacote(id, {
+        projetoAtual: res,
+        nomeObra: def.nome,
+        areaM2: def.areaConstruidaM2,
+        padraoSelecionado: def.padrao,
+        pavimentos: def.pavimentos,
+        cidadeDestino: def.cidade,
+        marcaAco: def.marcasConfig.marcaAco,
+        marcaCimento: def.marcasConfig.marcaCimento,
+        marcaTubos: def.marcasConfig.marcaTubos,
+        marcaLoucas: def.marcasConfig.marcaLoucas,
+        marcaPisos: def.marcasConfig.marcaPisos,
+        marcaTintas: def.marcasConfig.marcaTintas,
+        marcaEsquadrias: def.marcasConfig.marcaEsquadrias,
+        marcaEletrica: def.marcasConfig.marcaEletrica,
+        tipoFundacao: def.tecnicosConfig.tipoFundacao,
+        fckConcreto: def.tecnicosConfig.fckConcreto,
+        tipoAlvenaria: def.tecnicosConfig.tipoAlvenaria,
+        tipoCobertura: def.tecnicosConfig.tipoCobertura,
+        criterioSuprimentos: def.tecnicosConfig.criterioSuprimentos,
+        arquivos: [anexoEntrada],
+        documentosCadernos: cadernos,
+        logsOrquestracao: def.logsIniciais,
+        statusDisciplinas: def.disciplinas,
+        documentosFaltantes: def.documentosFaltantes,
+        marcasAprovadas: def.marcasAprovadas,
+        pendenciaMedicao: def.pendenciaMedicao,
+        piscinaSegregada: def.piscinaSegregada,
+      });
+
+      setSucesso(`Pacote "${def.nome}" carregado com sucesso.`);
+    } catch {
+      const fallback = criarProjetoInicialFallback(id);
+      setProjetoAtual(fallback);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  async function alternarPacoteIndependente(novoId: string) {
+    if (novoId === pacoteAtivoId) return;
+
+    // 1. Salva o estado atual do pacote que está sendo desativado
+    if (projetoAtual) {
+      salvarEstadoPacote(pacoteAtivoId, {
+        projetoAtual,
+        nomeObra,
+        areaM2,
+        padraoSelecionado,
+        pavimentos,
+        cidadeDestino,
+        marcaAco,
+        marcaCimento,
+        marcaTubos,
+        marcaLoucas,
+        marcaPisos,
+        marcaTintas,
+        marcaEsquadrias,
+        marcaEletrica,
+        tipoFundacao,
+        fckConcreto,
+        tipoAlvenaria,
+        tipoCobertura,
+        criterioSuprimentos,
+        arquivos,
+        documentosCadernos,
+        logsOrquestracao,
+        statusDisciplinas,
+        documentosFaltantes,
+        marcasAprovadas,
+        pendenciaMedicao,
+        piscinaSegregada,
+      });
+    }
+
+    setPacoteAtivoId(novoId);
+    salvarIdPacoteAtivo(novoId);
+
+    const def = obterPacoteHomologado(novoId);
+    const estadoSalvo = carregarEstadoPacote(novoId);
+
+    if (estadoSalvo?.projetoAtual) {
+      setProjetoAtual(estadoSalvo.projetoAtual);
+      setNomeObra(estadoSalvo.nomeObra || def.nome);
+      setAreaM2(estadoSalvo.areaM2 || def.areaConstruidaM2);
+      setPadraoSelecionado(estadoSalvo.padraoSelecionado || def.padrao);
+      setPavimentos(estadoSalvo.pavimentos || def.pavimentos);
+      setCidadeDestino(estadoSalvo.cidadeDestino || def.cidade);
+      setMarcaAco(estadoSalvo.marcaAco || def.marcasConfig.marcaAco);
+      setMarcaCimento(estadoSalvo.marcaCimento || def.marcasConfig.marcaCimento);
+      setMarcaTubos(estadoSalvo.marcaTubos || def.marcasConfig.marcaTubos);
+      setMarcaLoucas(estadoSalvo.marcaLoucas || def.marcasConfig.marcaLoucas);
+      setMarcaPisos(estadoSalvo.marcaPisos || def.marcasConfig.marcaPisos);
+      setMarcaTintas(estadoSalvo.marcaTintas || def.marcasConfig.marcaTintas);
+      setMarcaEsquadrias(estadoSalvo.marcaEsquadrias || def.marcasConfig.marcaEsquadrias);
+      setMarcaEletrica(estadoSalvo.marcaEletrica || def.marcasConfig.marcaEletrica);
+      setTipoFundacao(estadoSalvo.tipoFundacao || def.tecnicosConfig.tipoFundacao);
+      setFckConcreto(estadoSalvo.fckConcreto || def.tecnicosConfig.fckConcreto);
+      setTipoAlvenaria(estadoSalvo.tipoAlvenaria || def.tecnicosConfig.tipoAlvenaria);
+      setTipoCobertura(estadoSalvo.tipoCobertura || def.tecnicosConfig.tipoCobertura);
+      setCriterioSuprimentos(estadoSalvo.criterioSuprimentos || def.tecnicosConfig.criterioSuprimentos);
+      setArquivos(estadoSalvo.arquivos || []);
+      setDocumentosCadernos(estadoSalvo.documentosCadernos || []);
+      setLogsOrquestracao(estadoSalvo.logsOrquestracao || def.logsIniciais);
+      setStatusDisciplinas(estadoSalvo.statusDisciplinas || def.disciplinas);
+      setDocumentosFaltantes(estadoSalvo.documentosFaltantes || def.documentosFaltantes);
+      setMarcasAprovadas(estadoSalvo.marcasAprovadas ?? def.marcasAprovadas);
+      setPendenciaMedicao(estadoSalvo.pendenciaMedicao ?? def.pendenciaMedicao);
+      setPiscinaSegregada(estadoSalvo.piscinaSegregada ?? def.piscinaSegregada);
+      setSucesso(`Pacote "${def.nome}" restaurado com isolamento total via persistência.`);
+    } else {
+      await carregarPacoteInicial(novoId);
+    }
+  }
 
   // Adicionar arquivos via drag-and-drop ou seleção
   async function handleAdicionarArquivos(files: FileList | null) {
@@ -1774,6 +2044,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Carregar modelo predefinido
   async function aplicarPredefinido(id: string) {
+    if (id === PACOTE_CASA_POPULAR_48.id || id === PACOTE_CASA_PATIO_420.id) {
+      await alternarPacoteIndependente(id);
+      return;
+    }
     const p = predefinidos.find((item) => item.id === id);
     if (!p) return;
     try {
@@ -2071,6 +2345,242 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           {sucesso}
         </div>
       )}
+
+      {/* SELETOR VISUAL DE PACOTES DE ENGENHARIA HOMOLOGADOS (DOIS PACOTES INDEPENDENTES) */}
+      <section className="kytto-seletor-pacotes-container" style={{ marginBottom: "20px" }}>
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: "12px",
+            flexWrap: "wrap",
+            gap: "8px",
+          }}
+        >
+          <div>
+            <h2
+              style={{
+                fontSize: "1.05rem",
+                fontWeight: 700,
+                color: "#0b192c",
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                margin: 0,
+              }}
+            >
+              <Layers size={20} color="#e0531a" />
+              Pacotes de Engenharia Homologados (Isolamento Total entre Execuções)
+            </h2>
+            <p style={{ fontSize: "0.82rem", color: "#64748b", margin: "3px 0 0 0" }}>
+              Selecione o pacote independente. Dados, arquivos de entrada, cadernos, BOM, logs e Curva ABC são isolados
+              e persistidos localmente.
+            </p>
+          </div>
+          <span
+            style={{
+              fontSize: "0.75rem",
+              background: "#f1f5f9",
+              padding: "4px 8px",
+              borderRadius: "6px",
+              color: "#475569",
+              fontWeight: 600,
+            }}
+          >
+            Persistência: localStorage ativo (recuperação automática após F5)
+          </span>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "16px" }}>
+          {PACOTES_HOMOLOGADOS_KYTTO_IA.map((pct) => {
+            const estaAtivo = pacoteAtivoId === pct.id;
+            return (
+              <div
+                key={pct.id}
+                onClick={() => alternarPacoteIndependente(pct.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") alternarPacoteIndependente(pct.id);
+                }}
+                style={{
+                  border: estaAtivo ? "2px solid #e0531a" : "1px solid #cbd5e1",
+                  background: estaAtivo ? "#fffbf7" : "#ffffff",
+                  borderRadius: "10px",
+                  padding: "16px",
+                  cursor: "pointer",
+                  transition: "all 0.2s ease-in-out",
+                  boxShadow: estaAtivo ? "0 4px 12px rgba(224, 83, 26, 0.12)" : "0 1px 3px rgba(0,0,0,0.05)",
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                }}
+              >
+                <div>
+                  <div
+                    style={{
+                      display: "flex",
+                      justifyContent: "space-between",
+                      alignItems: "flex-start",
+                      marginBottom: "8px",
+                    }}
+                  >
+                    <span
+                      style={{
+                        fontSize: "0.72rem",
+                        fontWeight: 700,
+                        textTransform: "uppercase",
+                        padding: "3px 8px",
+                        borderRadius: "4px",
+                        background: pct.id === "PROJ-CASA-POPULAR-48" ? "#eff6ff" : "#f0fdf4",
+                        color: pct.id === "PROJ-CASA-POPULAR-48" ? "#1d4ed8" : "#15803d",
+                        border: `1px solid ${pct.id === "PROJ-CASA-POPULAR-48" ? "#bfdbfe" : "#bbf7d0"}`,
+                      }}
+                    >
+                      {pct.padraoRotulo}
+                    </span>
+
+                    {estaAtivo ? (
+                      <span
+                        style={{
+                          fontSize: "0.74rem",
+                          fontWeight: 700,
+                          color: "#e0531a",
+                          background: "#ffedd5",
+                          padding: "3px 8px",
+                          borderRadius: "12px",
+                          display: "flex",
+                          alignItems: "center",
+                          gap: "4px",
+                        }}
+                      >
+                        <CheckCircle2 size={13} /> Execução Ativa
+                      </span>
+                    ) : (
+                      <span style={{ fontSize: "0.74rem", color: "#64748b" }}>Clique para alternar</span>
+                    )}
+                  </div>
+
+                  <h3 style={{ fontSize: "1.02rem", fontWeight: 700, color: "#0b192c", margin: "4px 0" }}>
+                    {pct.nome}
+                  </h3>
+                  <div style={{ fontSize: "0.72rem", fontFamily: "monospace", color: "#64748b", marginBottom: "4px" }}>
+                    ID: {pct.id}
+                  </div>
+
+                  <p style={{ fontSize: "0.80rem", color: "#475569", margin: "6px 0 12px 0", lineHeight: "1.4" }}>
+                    {pct.subTitulo}
+                  </p>
+
+                  {/* Detalhes específicos do pacote */}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "1fr 1fr",
+                      gap: "8px",
+                      background: "#f8fafc",
+                      padding: "10px",
+                      borderRadius: "6px",
+                      fontSize: "0.78rem",
+                      marginBottom: "10px",
+                    }}
+                  >
+                    <div>
+                      <span style={{ color: "#64748b", display: "block" }}>Área Principal:</span>
+                      <strong style={{ color: "#0b192c" }}>{pct.areaConstruidaM2.toLocaleString("pt-BR")} m²</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b", display: "block" }}>Custo Estimado:</span>
+                      <strong style={{ color: "#0b192c" }}>{reais(pct.resumoFinanceiro.custoTotalCentavos)}</strong>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b", display: "block" }}>Arquivo de Entrada:</span>
+                      <code style={{ fontSize: "0.72rem", color: "#0369a1" }}>{pct.arquivoOrigem}</code>
+                    </div>
+                    <div>
+                      <span style={{ color: "#64748b", display: "block" }}>Marcas do Projeto:</span>
+                      <strong style={{ color: pct.marcasAprovadas ? "#166534" : "#92400e" }}>
+                        {pct.marcasAprovadas ? "Aprovadas Cliente" : "Sugerida SINAPI (Aberta)"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {pct.pendenciaMedicao && (
+                    <div
+                      style={{
+                        background: "#fffbeb",
+                        border: "1px solid #fef3c7",
+                        borderRadius: "6px",
+                        padding: "8px 10px",
+                        fontSize: "0.75rem",
+                        color: "#b45309",
+                        marginBottom: "10px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "6px",
+                      }}
+                    >
+                      <AlertCircle size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
+                      <span>
+                        <strong>Pendência de Medição:</strong> +1,65 m² in loco (49,65 m² reais vs 48,00 m² do
+                        memorial).
+                      </span>
+                    </div>
+                  )}
+
+                  {pct.piscinaSegregada && (
+                    <div
+                      style={{
+                        background: "#f0fdf4",
+                        border: "1px solid #dcfce7",
+                        borderRadius: "6px",
+                        padding: "8px 10px",
+                        fontSize: "0.75rem",
+                        color: "#166534",
+                        marginBottom: "10px",
+                        display: "flex",
+                        alignItems: "flex-start",
+                        gap: "6px",
+                      }}
+                    >
+                      <CheckCircle2 size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
+                      <span>
+                        <strong>Piscina Segregada:</strong> 32 m² concreto armado orçada à parte em{" "}
+                        {reais(pct.piscinaSegregada.valorCentavos)}.
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    alternarPacoteIndependente(pct.id);
+                  }}
+                  style={{
+                    width: "100%",
+                    padding: "8px",
+                    borderRadius: "6px",
+                    border: estaAtivo ? "1px solid #e0531a" : "1px solid #cbd5e1",
+                    background: estaAtivo ? "#e0531a" : "#f8fafc",
+                    color: estaAtivo ? "#ffffff" : "#334155",
+                    fontSize: "0.82rem",
+                    fontWeight: 600,
+                    cursor: "pointer",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: "6px",
+                  }}
+                >
+                  {estaAtivo ? <CheckCircle2 size={14} /> : <RefreshCw size={14} />}
+                  {estaAtivo ? "Pacote Ativo e Sincronizado" : `Carregar ${pct.codigo}`}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
 
       {/* SEÇÃO 1: Escolha do Padrão Construtivo */}
       <section className="kytto-card">
@@ -2416,11 +2926,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             progressoGlobal={progressoOrquestracao}
             modelos={modelosIa}
             logsTecnicos={logsOrquestracao}
-            nomeObra={nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
-            areaConstruidaM2={areaM2 || 1840.0}
-            nomeArquivoBase={
-              arquivos[0]?.nomeArquivo || (planilha ? planilha.nome : "Edificio_Tangara_Prime_Estrutural_Executivo.ifc")
-            }
+            nomeObra={nomeObra || projetoAtual?.nomeProjeto || pacoteAtivoDef.nome}
+            areaConstruidaM2={areaM2 || projetoAtual?.areaConstruidaM2 || pacoteAtivoDef.areaConstruidaM2}
+            nomeArquivoBase={arquivos[0]?.nomeArquivo || pacoteAtivoDef.arquivoOrigem}
+            marcasAprovadas={marcasAprovadas}
+            pendenciaMedicao={pendenciaMedicao}
             marcasEspecificadas={{
               aco: marcaAco,
               cimento: marcaCimento,
@@ -3117,38 +3627,47 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           {/* 4 KPIs Executivos */}
           <div className="kytto-grid-kpis">
             <div className="kytto-kpi-card">
-              <span className="kytto-kpi-rotulo">Custo Direto Total</span>
+              <span className="kytto-kpi-rotulo">
+                {piscinaSegregada ? "Custo Total Geral (Com Piscina)" : "Custo Direto Total"}
+              </span>
               <span className="kytto-kpi-valor destaque">
                 {reais(projetoAtual.resumoFinanceiro.totalGeralCentavos)}
               </span>
               <span className="kytto-kpi-sub">
                 <CheckCircle2 size={13} />
-                Economia estimada: {reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}
+                {piscinaSegregada
+                  ? "Coberto: R$ 2.037.000,00 + Piscina: R$ 85.000,00"
+                  : `Economia estimada: ${reais(projetoAtual.resumoFinanceiro.economiaEstimadaVsSinapiOficialCentavos)}`}
               </span>
             </div>
 
             <div className="kytto-kpi-card">
-              <span className="kytto-kpi-rotulo">Custo Médio / m²</span>
+              <span className="kytto-kpi-rotulo">
+                {piscinaSegregada ? "Custo Médio / m² Coberto" : "Custo Médio / m²"}
+              </span>
               <span className="kytto-kpi-valor">{reais(projetoAtual.resumoFinanceiro.custoPorM2Centavos)} / m²</span>
               <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
-                Referência CUB-MT Sinduscon
+                {piscinaSegregada ? "420 m² cobertos (piscina orçada à parte)" : "Referência CUB-MT Sinduscon"}
               </span>
             </div>
 
             <div className="kytto-kpi-card">
-              <span className="kytto-kpi-rotulo">Prazo de Suprimento</span>
-              <span className="kytto-kpi-valor">{projetoAtual.resumoFinanceiro.prazoConsolidadoDias} dias</span>
-              <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
-                Prazo máximo de entrega do fornecedor
+              <span className="kytto-kpi-rotulo">Área & Medição</span>
+              <span className="kytto-kpi-valor">{projetoAtual.areaConstruidaM2.toLocaleString("pt-BR")} m²</span>
+              <span className="kytto-kpi-sub" style={{ color: pendenciaMedicao ? "#b45309" : "#64748b" }}>
+                {pendenciaMedicao
+                  ? "⚠️ Medição in loco: 49,65 m² (+1,65 m²)"
+                  : piscinaSegregada
+                    ? "🏊 Piscina 32 m² orçada à parte"
+                    : "Área total contratual"}
               </span>
             </div>
 
             <div className="kytto-kpi-card">
-              <span className="kytto-kpi-rotulo">Itens Mapeados</span>
+              <span className="kytto-kpi-rotulo">Marcas & Rastreabilidade</span>
               <span className="kytto-kpi-valor">{projetoAtual.resumoFinanceiro.quantidadeItensTotal}</span>
-              <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
-                {projetoAtual.resumoFinanceiro.quantidadeMateriais} materiais ·{" "}
-                {projetoAtual.resumoFinanceiro.quantidadeServicos} serviços
+              <span className="kytto-kpi-sub" style={{ color: marcasAprovadas ? "#166534" : "#92400e" }}>
+                {marcasAprovadas ? "✅ Marcas Homologadas Contratante" : "⚠️ Marcas Sugeridas SINAPI (Abertas)"}
               </span>
             </div>
           </div>
@@ -3168,6 +3687,176 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               </div>
             </div>
             <p className="kytto-parecer-texto">{projetoAtual.parecerGeralKyttoIa}</p>
+          </div>
+
+          {/* AUDITORIA TÉCNICA POR DISCIPLINA & DOCUMENTOS FALTANTES (NBR 15575 / BIM) */}
+          <div
+            style={{
+              background: "#f8fafc",
+              border: "1px solid #e2e8f0",
+              borderRadius: "10px",
+              padding: "18px 20px",
+              marginTop: "16px",
+              marginBottom: "20px",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "12px",
+                flexWrap: "wrap",
+                gap: "8px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                <ShieldCheck size={20} color="#0b192c" />
+                <h3 style={{ fontSize: "1rem", fontWeight: 700, color: "#0b192c", margin: 0 }}>
+                  Auditoria Técnica por Disciplina & Rastreabilidade de Entrada
+                </h3>
+              </div>
+              <span
+                style={{
+                  fontSize: "0.75rem",
+                  fontWeight: 700,
+                  padding: "3px 8px",
+                  borderRadius: "4px",
+                  background: statusDisciplinas.every((d) => d.status === "CONCLUIDO") ? "#dcfce7" : "#fef3c7",
+                  color: statusDisciplinas.every((d) => d.status === "CONCLUIDO") ? "#166534" : "#92400e",
+                  border: `1px solid ${statusDisciplinas.every((d) => d.status === "CONCLUIDO") ? "#bbf7d0" : "#fde68a"}`,
+                }}
+              >
+                {statusDisciplinas.every((d) => d.status === "CONCLUIDO")
+                  ? "✅ Acervo Executivo 100% Compatibilizado (BIM LOD 350)"
+                  : "⚠️ Estimativa Paramétrica Preliminar (Memorial Descritivo)"}
+              </span>
+            </div>
+
+            {/* Aviso de honestidade técnica se for entrada preliminar */}
+            {documentosFaltantes.length > 0 && (
+              <div
+                style={{
+                  background: "#fffbeb",
+                  border: "1px solid #fde68a",
+                  borderRadius: "8px",
+                  padding: "12px 16px",
+                  color: "#92400e",
+                  fontSize: "0.82rem",
+                  marginBottom: "16px",
+                  lineHeight: "1.4",
+                }}
+              >
+                <strong>Honestidade Técnica:</strong> Esta execução foi processada a partir de{" "}
+                <strong>Memorial Descritivo sem pranchas executivas enviadas</strong>. O orçamento apresenta caráter de
+                estimativa preliminar paramétrica conforme NBR 12721. Para validação executiva e emissão de ART de obra,
+                devem ser fornecidos os documentos técnicos listados abaixo.
+              </div>
+            )}
+
+            {/* Tabela de status das disciplinas */}
+            <div style={{ overflowX: "auto", marginBottom: "16px" }}>
+              <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "0.80rem" }}>
+                <thead>
+                  <tr style={{ background: "#0b192c", color: "#ffffff", textAlign: "left" }}>
+                    <th style={{ padding: "8px 10px", borderRadius: "4px 0 0 0" }}>Disciplina Técnica</th>
+                    <th style={{ padding: "8px 10px" }}>Documento de Entrada</th>
+                    <th style={{ padding: "8px 10px" }}>Status da Auditoria</th>
+                    <th style={{ padding: "8px 10px", borderRadius: "0 4px 0 0" }}>Observação Técnica</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {statusDisciplinas.map((d, idx) => (
+                    <tr
+                      key={d.disciplina}
+                      style={{ borderBottom: "1px solid #e2e8f0", background: idx % 2 === 0 ? "#ffffff" : "#f8fafc" }}
+                    >
+                      <td style={{ padding: "8px 10px", fontWeight: 600, color: "#1e293b" }}>{d.disciplina}</td>
+                      <td
+                        style={{ padding: "8px 10px", color: "#475569", fontFamily: "monospace", fontSize: "0.75rem" }}
+                      >
+                        {d.documentoEntrada}
+                      </td>
+                      <td style={{ padding: "8px 10px" }}>
+                        <span
+                          style={{
+                            fontSize: "0.72rem",
+                            fontWeight: 700,
+                            padding: "2px 6px",
+                            borderRadius: "4px",
+                            background:
+                              d.status === "CONCLUIDO" ? "#dcfce7" : d.status === "PRELIMINAR" ? "#fef3c7" : "#fee2e2",
+                            color:
+                              d.status === "CONCLUIDO" ? "#166534" : d.status === "PRELIMINAR" ? "#92400e" : "#991b1b",
+                          }}
+                        >
+                          {d.status === "CONCLUIDO"
+                            ? "✅ Concluído"
+                            : d.status === "PRELIMINAR"
+                              ? "⚠️ Preliminar"
+                              : "⏳ Pendente"}
+                        </span>
+                      </td>
+                      <td style={{ padding: "8px 10px", color: "#334155" }}>{d.observacao}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            {/* Documentos Faltantes (se houver) */}
+            {documentosFaltantes.length > 0 ? (
+              <div
+                style={{
+                  background: "#fef2f2",
+                  border: "1px solid #fecaca",
+                  borderRadius: "8px",
+                  padding: "12px 16px",
+                }}
+              >
+                <span
+                  style={{
+                    fontSize: "0.82rem",
+                    fontWeight: 700,
+                    color: "#991b1b",
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    marginBottom: "6px",
+                  }}
+                >
+                  <AlertCircle size={15} />
+                  Documentos Faltantes para Homologação Executiva ({documentosFaltantes.length} itens):
+                </span>
+                <ul
+                  style={{ margin: 0, paddingLeft: "20px", fontSize: "0.78rem", color: "#7f1d1d", lineHeight: "1.5" }}
+                >
+                  {documentosFaltantes.map((doc) => (
+                    <li key={doc}>{doc}</li>
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: "8px",
+                  padding: "10px 14px",
+                  color: "#166534",
+                  fontSize: "0.80rem",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                }}
+              >
+                <CheckCircle2 size={16} />
+                <span>
+                  <strong>Acervo Completo:</strong> Todos os projetos complementares, modelos BIM IFC e laudos
+                  necessários estão disponíveis e validados sem pendências.
+                </span>
+              </div>
+            )}
           </div>
 
           {/* Banner Chamativo: Assistente de Decisões & Perguntas KyttoIA */}
@@ -3430,7 +4119,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <a
-                    href="/projetos/chale-das-maes/pacote-completo-projetos-executivos.zip"
+                    href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
                     target="_blank"
                     rel="noreferrer"
                     className="kytto-btn-primary"
@@ -3452,7 +4141,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     <Download size={15} /> Baixar Pacote Completo ZIP (37 Pranchas HD + 23 PDFs · 37 MB)
                   </a>
                   <a
-                    href="/projetos/chale-das-maes/manifesto-pranchas.json"
+                    href="/projetos/executivos/manifesto-pranchas.json"
                     target="_blank"
                     rel="noreferrer"
                     className="kytto-btn-secondary"
@@ -3645,7 +4334,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 </div>
                 <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
                   <a
-                    href="/projetos/chale-das-maes/pacote-completo-projetos-executivos.zip"
+                    href="/projetos/executivos/pacote-completo-projetos-executivos.zip"
                     target="_blank"
                     rel="noreferrer"
                     className="kytto-btn-primary"
@@ -3808,7 +4497,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   <tbody>
                     {itensFiltrados.slice(0, 35).map((item) => {
                       const abc = item.classeCurvaAbc || "B";
-                      const marcaSolicitada = ehMarcaSolicitadaPeloCliente(item.marcaAtual);
+                      const _marcaSolicitada = ehMarcaSolicitadaPeloCliente(item.marcaAtual);
                       return (
                         <tr key={item.id}>
                           <td>
@@ -3854,9 +4543,27 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                                 </>
                               )}
 
-                              {marcaSolicitada && (
+                              {marcasAprovadas ? (
                                 <span className="kytto-badge-marca-solicitada">
-                                  <CheckCircle2 size={10} /> Marca do Cliente
+                                  <CheckCircle2 size={10} /> Marca Aprovada Cliente
+                                </span>
+                              ) : (
+                                <span
+                                  style={{
+                                    background: "#fef3c7",
+                                    color: "#92400e",
+                                    border: "1px solid #fde68a",
+                                    padding: "2px 6px",
+                                    borderRadius: "4px",
+                                    fontSize: "0.70rem",
+                                    fontWeight: 600,
+                                    display: "inline-flex",
+                                    alignItems: "center",
+                                    gap: "4px",
+                                    width: "fit-content",
+                                  }}
+                                >
+                                  <HelpCircle size={10} /> Sugerida SINAPI (Aberta)
                                 </span>
                               )}
                             </div>

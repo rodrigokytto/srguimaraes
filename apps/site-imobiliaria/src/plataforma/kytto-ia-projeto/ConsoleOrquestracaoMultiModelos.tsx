@@ -133,6 +133,8 @@ interface Props {
     esquadrias: string;
     eletrica: string;
   };
+  marcasAprovadas?: boolean;
+  pendenciaMedicao?: string;
   totalCadernosGerados: number;
   concluido: boolean;
   onVerCadernos: () => void;
@@ -152,6 +154,8 @@ export default function ConsoleOrquestracaoMultiModelos({
   areaConstruidaM2,
   nomeArquivoBase,
   marcasEspecificadas,
+  marcasAprovadas = true,
+  pendenciaMedicao,
   totalCadernosGerados,
   concluido,
   onVerCadernos,
@@ -315,17 +319,17 @@ export default function ConsoleOrquestracaoMultiModelos({
           }}
         >
           <div style={{ color: "#cbd5e1" }}>
-            <strong>Projeto:</strong> {nomeObra || "Edifício Tangará Prime Residencial & Comercial"}
+            <strong>Projeto:</strong> {nomeObra || "Projeto Selecionado"}
           </div>
           <div style={{ color: "#94a3b8" }}>
-            <strong>Arquivo:</strong> {nomeArquivoBase || "Edificio_Tangara_Prime_Estrutural_Executivo.ifc"}
+            <strong>Arquivo:</strong> {nomeArquivoBase || "projeto_base.pdf"}
           </div>
           <div style={{ color: "#e0531a", fontWeight: 700 }}>
-            Área Mapeada:{" "}
-            {areaConstruidaM2 > 0
-              ? `${areaConstruidaM2.toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 2 })} m²`
-              : "1.840,0 m²"}
+            Área Mapeada: {areaConstruidaM2 > 0 ? `${areaConstruidaM2.toFixed(1)} m²` : "Área do Projeto"}
           </div>
+          {pendenciaMedicao && (
+            <div style={{ color: "#fbbf24", fontSize: "0.72rem", fontWeight: 600 }}>⚠️ {pendenciaMedicao}</div>
+          )}
           {marcasEspecificadas && (
             <div
               style={{
@@ -336,8 +340,8 @@ export default function ConsoleOrquestracaoMultiModelos({
                 marginTop: "2px",
               }}
             >
-              <strong>Marcas:</strong> Aço {marcasEspecificadas.aco} · Cimento {marcasEspecificadas.cimento} · Tubos{" "}
-              {marcasEspecificadas.tubos}
+              <strong>{marcasAprovadas ? "Marcas Aprovadas:" : "Marcas Sugeridas SINAPI:"}</strong> Aço{" "}
+              {marcasEspecificadas.aco} · Cimento {marcasEspecificadas.cimento} · Tubos {marcasEspecificadas.tubos}
             </div>
           )}
         </div>
