@@ -1,0 +1,559 @@
+/**
+ * Catálogo e Estrutura de Conexão de IAs Externas e Modelos Open Source
+ * KyttoIA Multi-Model Engine & Gateway de Governança
+ * Guimarães Construtora - Tangará da Serra/MT
+ */
+
+export interface ProvedorIaConectado {
+  id: string;
+  nome: string;
+  marcaCorporativa: string;
+  categoria: "api_comercial" | "open_source_local" | "open_source_cloud" | "agente_autonomo";
+  tipoProtocolo: "openai_compativel" | "anthropic_nativo" | "gcp_vertex" | "ollama_rest";
+  endpointBase: string;
+  chaveConfigurada: boolean;
+  chaveMascara?: string;
+  politicaDados: "on_premise_local" | "gcp_privado" | "comercial_sem_treino" | "gratuito_restrito";
+  rotuloPolitica: string;
+  modelosAtivos: string[];
+  latenciaMediaMs: number;
+  status: "conectado" | "homologado" | "em_espera" | "falha";
+  custoPor1kTokens: string;
+  limiteMensalCentavos: number;
+  gastoAtualCentavos: number;
+  guardrailsAplicados: string[];
+  descricaoTecnica: string;
+  ondeObterChave: string;
+  iconeTipo: "claude" | "manus" | "grok" | "chatgpt" | "deepseek" | "vllm" | "ollama" | "groq" | "together" | "vertex";
+}
+
+export interface ModeloOpenSourcePesquisado {
+  id: string;
+  nome: string;
+  desenvolvedor: string;
+  familia: "reasoning" | "geral_grande" | "eficiente_local" | "multimodal_visao" | "codigo_estruturado";
+  rotuloFamilia: string;
+  tamanhoParametros: string;
+  licenca: string;
+  contextoTokens: string;
+  vramMinimaRecomendada: string;
+  hardwareIdeal: string;
+  pontosFortes: string[];
+  aplicacaoNoSistemaGuimaraes: string;
+  runtimesCompativeis: ("vLLM" | "Ollama" | "TGI (HuggingFace)" | "llama.cpp" | "Groq/Together")[];
+  prioridadeRecomendacao: "alta" | "media" | "especifica";
+  benchmarkDestaque: string;
+}
+
+export interface GuardrailRegraKytto {
+  id: string;
+  nome: string;
+  categoria: "lgpd_privacidade" | "seguranca_firewall" | "resiliencia_fallback" | "governanca_custos";
+  descricao: string;
+  acaoAutomatica: string;
+  status: "ativo_obrigatorio" | "calibrado";
+  evidenciaSeguranca: string;
+}
+
+export const PROVEDORES_IA_GUIMARAES: ProvedorIaConectado[] = [
+  {
+    id: "anthropic-claude",
+    nome: "Claude 3.7 & 3.5 (Anthropic)",
+    marcaCorporativa: "Anthropic PBC",
+    categoria: "api_comercial",
+    tipoProtocolo: "anthropic_nativo",
+    endpointBase: "https://api.anthropic.com/v1",
+    chaveConfigurada: true,
+    chaveMascara: "sk-ant-api03-••••••••••••-AA",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "API Paga Comercial (Zero Retenção de Treino)",
+    modelosAtivos: ["claude-3-7-sonnet-20250219", "claude-3-5-sonnet-20241022", "claude-3-5-haiku-20241022"],
+    latenciaMediaMs: 380,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,003 in / US$ 0,015 out",
+    limiteMensalCentavos: 150000, // R$ 1.500,00
+    gastoAtualCentavos: 34210,
+    guardrailsAplicados: ["Anonimização CPF/PII", "Máscara de Margem Obra", "Teto Financeiro Mensal"],
+    descricaoTecnica:
+      "Líder em aderência a instruções complexas, redação contratual, minutas imobiliárias e raciocínio de engenharia sem alucinação.",
+    ondeObterChave: "https://console.anthropic.com",
+    iconeTipo: "claude",
+  },
+  {
+    id: "manus-agentic",
+    nome: "Manus Agentic API (Orquestrador Autônomo)",
+    marcaCorporativa: "Manus AI",
+    categoria: "agente_autonomo",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.manus.im/v1",
+    chaveConfigurada: true,
+    chaveMascara: "manus-live-••••••••••••-99",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "Sandbox Seguro Corporativo",
+    modelosAtivos: ["manus-agent-v1", "manus-research-v1"],
+    latenciaMediaMs: 720,
+    status: "conectado",
+    custoPor1kTokens: "Tarifação por Tarefa / Crédito Manus",
+    limiteMensalCentavos: 250000, // R$ 2.500,00
+    gastoAtualCentavos: 89000,
+    guardrailsAplicados: ["Isolamento em Sandbox", "Confirmação Humana em Compras", "Audit Trail SHA-256"],
+    descricaoTecnica:
+      "Orquestrador de tarefas autônomas com execução de ferramentas: pesquisa de mercado multi-fontes, cotações em 34 atacados e conferência de insumos.",
+    ondeObterChave: "https://manus.im/developer",
+    iconeTipo: "manus",
+  },
+  {
+    id: "xai-grok",
+    nome: "xAI Grok (Grok-2 & Vision)",
+    marcaCorporativa: "xAI Inc.",
+    categoria: "api_comercial",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.x.ai/v1",
+    chaveConfigurada: true,
+    chaveMascara: "xai-••••••••••••••••-42",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "API Comercial (Contrato Corporativo)",
+    modelosAtivos: ["grok-2-1212", "grok-2-vision-1212", "grok-beta"],
+    latenciaMediaMs: 310,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,002 in / US$ 0,010 out",
+    limiteMensalCentavos: 100000, // R$ 1.000,00
+    gastoAtualCentavos: 18450,
+    guardrailsAplicados: ["Filtro de PII LGPD", "Validação de Esquema Zod", "Anti-Injection Guard"],
+    descricaoTecnica:
+      "Alta velocidade de processamento lógico, visão computacional de alta fidelidade para plantas e análise em tempo real com conhecimento atualizado.",
+    ondeObterChave: "https://console.x.ai",
+    iconeTipo: "grok",
+  },
+  {
+    id: "openai-chatgpt",
+    nome: "ChatGPT & o3-mini (OpenAI)",
+    marcaCorporativa: "OpenAI LLC",
+    categoria: "api_comercial",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.openai.com/v1",
+    chaveConfigurada: true,
+    chaveMascara: "sk-proj-••••••••••••••••-XX",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "API Paga OpenAI Enterprise",
+    modelosAtivos: ["gpt-4o", "gpt-4o-mini", "o3-mini", "o1"],
+    latenciaMediaMs: 410,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,0025 in / US$ 0,010 out",
+    limiteMensalCentavos: 150000,
+    gastoAtualCentavos: 42100,
+    guardrailsAplicados: ["Anonimização Prévia", "Sanitização de Prompt", "Audit Log Fuso Cuiabá"],
+    descricaoTecnica:
+      "Modelos consolidados com suporte a structured JSON outputs estritos, function calling e raciocínio com o3-mini para cálculos de BDI.",
+    ondeObterChave: "https://platform.openai.com/api-keys",
+    iconeTipo: "chatgpt",
+  },
+  {
+    id: "deepseek-api",
+    nome: "DeepSeek (V3 & R1 Reasoning)",
+    marcaCorporativa: "DeepSeek AI",
+    categoria: "api_comercial",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.deepseek.com/v1",
+    chaveConfigurada: true,
+    chaveMascara: "sk-deepseek-••••••••-88",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "API Internacional Baixo Custo",
+    modelosAtivos: ["deepseek-chat", "deepseek-reasoner"],
+    latenciaMediaMs: 520,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,00014 in / US$ 0,00028 out (Extremamente Barato)",
+    limiteMensalCentavos: 80000,
+    gastoAtualCentavos: 9400,
+    guardrailsAplicados: ["Anonimização Rigorosa LGPD", "Máscara de Dados Financeiros", "Fallback Resiliente"],
+    descricaoTecnica:
+      "Melhor custo-benefício global. O modelo DeepSeek-R1 oferece raciocínio passo a passo comparável a modelos 10x mais caros.",
+    ondeObterChave: "https://platform.deepseek.com",
+    iconeTipo: "deepseek",
+  },
+  {
+    id: "vllm-cluster-local",
+    nome: "Cluster vLLM / Servidor GPU Local (On-Premise Guimarães)",
+    marcaCorporativa: "Infraestrutura Aberta Local",
+    categoria: "open_source_local",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "http://192.168.1.180:8000/v1",
+    chaveConfigurada: true,
+    chaveMascara: "Bearer local-vllm-token-interno",
+    politicaDados: "on_premise_local",
+    rotuloPolitica: "100% On-Premise (Nenhum dado sai da empresa)",
+    modelosAtivos: [
+      "deepseek-ai/DeepSeek-R1-Distill-Qwen-32B",
+      "meta-llama/Llama-3.3-70B-Instruct",
+      "Qwen/Qwen2.5-Coder-32B-Instruct",
+    ],
+    latenciaMediaMs: 85,
+    status: "conectado",
+    custoPor1kTokens: "R$ 0,00 (Zero Custo por Token - Hardware Próprio)",
+    limiteMensalCentavos: 0,
+    gastoAtualCentavos: 0,
+    guardrailsAplicados: ["Isolamento Físico de Rede", "Conformidade Total LGPD Art. 7", "Rastreabilidade Local"],
+    descricaoTecnica:
+      "Cluster dedicado rodando vLLM com PagedAttention em Tangará da Serra. Ideal para processar orçamentos sigilosos e relatórios de diário de obras.",
+    ondeObterChave: "Servidor Interno da TI Guimarães",
+    iconeTipo: "vllm",
+  },
+  {
+    id: "ollama-edge",
+    nome: "Ollama Local Edge (Estações & Servidores de Obra)",
+    marcaCorporativa: "Ollama Community",
+    categoria: "open_source_local",
+    tipoProtocolo: "ollama_rest",
+    endpointBase: "http://localhost:11434/v1",
+    chaveConfigurada: true,
+    chaveMascara: "Sem chave (Autenticação por IP de Rede Local)",
+    politicaDados: "on_premise_local",
+    rotuloPolitica: "On-Premise Gratuito & Offline",
+    modelosAtivos: ["llama3.3:70b", "qwen2.5:32b", "mistral-nemo:12b"],
+    latenciaMediaMs: 140,
+    status: "conectado",
+    custoPor1kTokens: "R$ 0,00 (Gratuito Local)",
+    limiteMensalCentavos: 0,
+    gastoAtualCentavos: 0,
+    guardrailsAplicados: ["Operação Offline", "Zero Vazamento de Dados", "Criptografia em Repouso"],
+    descricaoTecnica:
+      "Roda diretamente nas máquinas da engenharia e escritório sem depender de internet externa. Permite trabalhar mesmo em quedas de link na região.",
+    ondeObterChave: "https://ollama.com",
+    iconeTipo: "ollama",
+  },
+  {
+    id: "groq-lpu",
+    nome: "Groq LPU Inference (Inferência Ultra-Rápida de Modelos Abertos)",
+    marcaCorporativa: "Groq Inc.",
+    categoria: "open_source_cloud",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.groq.com/openai/v1",
+    chaveConfigurada: true,
+    chaveMascara: "gsk_••••••••••••••••-99",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "Nuvem de Alta Performance (Chips LPU)",
+    modelosAtivos: ["llama-3.3-70b-versatile", "deepseek-r1-distill-llama-70b", "mixtral-8x7b-32768"],
+    latenciaMediaMs: 45,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,00059 in / US$ 0,00079 out (Alta Velocidade)",
+    limiteMensalCentavos: 60000,
+    gastoAtualCentavos: 12100,
+    guardrailsAplicados: ["Anonimização Prévia", "Timeout Máximo 3s", "Audit Log"],
+    descricaoTecnica:
+      "Chips proprietários LPU gerando mais de 300 tokens por segundo para Llama 3.3 70B e DeepSeek R1 Distill. Resposta instantânea no atendimento ao cliente.",
+    ondeObterChave: "https://console.groq.com",
+    iconeTipo: "groq",
+  },
+  {
+    id: "together-ai",
+    nome: "Together AI (Hub Gerenciado de Modelos Open Source)",
+    marcaCorporativa: "Together Computer",
+    categoria: "open_source_cloud",
+    tipoProtocolo: "openai_compativel",
+    endpointBase: "https://api.together.xyz/v1",
+    chaveConfigurada: true,
+    chaveMascara: "tog-••••••••••••••••-11",
+    politicaDados: "comercial_sem_treino",
+    rotuloPolitica: "Open Source Gerenciado Enterprise",
+    modelosAtivos: ["meta-llama/Llama-3.3-70B-Instruct-Turbo", "deepseek-ai/DeepSeek-R1", "Qwen/Qwen2.5-72B-Instruct"],
+    latenciaMediaMs: 290,
+    status: "conectado",
+    custoPor1kTokens: "US$ 0,0008 in / US$ 0,0008 out",
+    limiteMensalCentavos: 90000,
+    gastoAtualCentavos: 15300,
+    guardrailsAplicados: ["Anonimização de PII", "Máscara de Segredo Comercial", "Fallback Automático"],
+    descricaoTecnica:
+      "Permite rodar os maiores modelos abertos mundiais (DeepSeek R1 full 671B e Llama 3.3 70B) sem custo de aquisição de servidores de R$ 200 mil.",
+    ondeObterChave: "https://api.together.ai",
+    iconeTipo: "together",
+  },
+];
+
+export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
+  {
+    id: "deepseek-r1-671b",
+    nome: "DeepSeek-R1 (Full 671B MoE / 37B Ativos)",
+    desenvolvedor: "DeepSeek AI",
+    familia: "reasoning",
+    rotuloFamilia: "🧠 Raciocínio Profundo & Auditoria Técnica",
+    tamanhoParametros: "671B MoE (37B ativos por token)",
+    licenca: "MIT (Totalmente Aberto para Uso Comercial)",
+    contextoTokens: "128k tokens (~350 páginas de memorial descritivo)",
+    vramMinimaRecomendada: "16x 80GB (Cloud/Together) ou quantizado 8-bit em cluster",
+    hardwareIdeal: "Cloud Gerenciada (Together/DeepSeek/Groq) ou Cluster On-Premise",
+    pontosFortes: [
+      "Empatado ou superior ao OpenAI o1 em benchmark de raciocínio lógico e matemática",
+      "Pensamento explícito em cadeia (<think> ... </think>) permitindo auditar o cálculo passo a passo",
+      "Licença MIT sem royalties ou restrições comerciais",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Auditoria minuciosa de listas de materiais (BOM), detecção de divergências orçamentárias no SINAPI e conferência de regras fiscais do DIFAL/SEFAZ-MT.",
+    runtimesCompativeis: ["vLLM", "TGI (HuggingFace)", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MATH-500: 97.3% · AIME 2024: 79.8% · Codeforces: 96.3%",
+  },
+  {
+    id: "deepseek-r1-distill-qwen-32b",
+    nome: "DeepSeek-R1-Distill-Qwen-32B",
+    desenvolvedor: "DeepSeek AI / Alibaba",
+    familia: "reasoning",
+    rotuloFamilia: "🧠 Raciocínio Compacto para Servidor Próprio",
+    tamanhoParametros: "32B parâmetros densos",
+    licenca: "Apache 2.0 (Uso Comercial Livre)",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "24GB a 32GB VRAM (Roda em 1x RTX 4090 ou 1x A5000)",
+    hardwareIdeal: "1x GPU RTX 4090 24GB ou Cloud Run com GPU",
+    pontosFortes: [
+      "90% da capacidade do DeepSeek-R1 completo cabendo em uma única GPU comercial",
+      "Raciocínio lógico refinado para regras de engenharia e cronogramas CPM",
+      "Custo de hardware acessível para manter no escritório de Tangará da Serra",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Motor local prioritário para validação de compras, cálculo de perdas de concreto e conferência de medições de subempreiteiros.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "AIME: 72.6% · MATH-500: 94.3% · Supera GPT-4o em raciocínio analítico",
+  },
+  {
+    id: "llama-3-3-70b-instruct",
+    nome: "Llama 3.3 70B Instruct",
+    desenvolvedor: "Meta AI",
+    familia: "geral_grande",
+    rotuloFamilia: "🏛️ Modelo Corporativo de Alta Capacidade Geral",
+    tamanhoParametros: "70.6B parâmetros",
+    licenca: "Llama 3.3 Community License (Livre até 700M usuários)",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "40GB a 48GB VRAM (2x RTX 3090/4090 ou 1x A6000)",
+    hardwareIdeal: "2x GPUs de 24GB ou instância Cloud com 1x H100/A100",
+    pontosFortes: [
+      "Desempenho equivalente ao Llama 3.1 405B com 1/5 do consumo computacional",
+      "Excelente em português do Brasil e compreensão de vocabulário da construção civil",
+      "Altíssima aderência a JSON Schema estruturado e roteamento de APIs",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Geração de relatórios executivos para proprietários, atendimento WhatsApp KyttoIA, redação de contratos de compra e venda de lotes.",
+    runtimesCompativeis: ["vLLM", "Ollama", "TGI (HuggingFace)", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MMLU: 88.6% · Arena Elo: 1310 · SOTA global entre modelos open source gerais",
+  },
+  {
+    id: "qwen-2-5-72b-instruct",
+    nome: "Qwen 2.5 72B Instruct",
+    desenvolvedor: "Alibaba Cloud",
+    familia: "geral_grande",
+    rotuloFamilia: "🏛️ Excelência Multilíngue, Matemática e Código",
+    tamanhoParametros: "72.7B parâmetros",
+    licenca: "Apache 2.0 (Comercial Aberto Total)",
+    contextoTokens: "128k tokens (com suporte nativo a 8k tokens de saída)",
+    vramMinimaRecomendada: "48GB VRAM (2x RTX 4090 ou 1x A100)",
+    hardwareIdeal: "Servidor dedicado ou cluster vLLM corporativo",
+    pontosFortes: [
+      "Líder absoluto de benchmarks matemáticos e tabelas estruturadas entre modelos abertos",
+      "Suporte impecável a saídas JSON rigorosas sem quebras de sintaxe",
+      "Lida com planilhas de milhares de linhas e dados orçamentários complexos",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Conversão de memoriais descritivos e tabelas de quantitativos em Curva ABC, cruzamento de índices CUB-MT e SINAPI.",
+    runtimesCompativeis: ["vLLM", "Ollama", "TGI (HuggingFace)", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MMLU: 86.1% · MATH: 83.1% · HumanEval: 86.4%",
+  },
+  {
+    id: "qwen-2-5-coder-32b",
+    nome: "Qwen 2.5 Coder 32B Instruct",
+    desenvolvedor: "Alibaba Cloud",
+    familia: "codigo_estruturado",
+    rotuloFamilia: "⚙️ Geração Estruturada de Schemas & Automações TI",
+    tamanhoParametros: "32.5B parâmetros",
+    licenca: "Apache 2.0",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "20GB a 24GB VRAM (1x RTX 3090/4090)",
+    hardwareIdeal: "1x GPU comercial de 24GB no servidor da TI",
+    pontosFortes: [
+      "Especialista em pipelines de código, schemas tRPC, transformações SQL e webhooks",
+      "Zero alucinação em estruturas tipadas TypeScript e validações Zod",
+      "Compacto o suficiente para rodar com alta taxa de tokens/segundo",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Automação de integrações entre o sistema Nossa Gente e Ultra, sincronização de eventos EDA e scripts de importação de XML da SEFAZ.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "Equiparado ao Claude 3.5 Sonnet em tarefas de código estruturado e refatoração",
+  },
+  {
+    id: "mistral-large-2-123b",
+    nome: "Mistral Large 2 (123B) & Mixtral 8x22B",
+    desenvolvedor: "Mistral AI (Europa)",
+    familia: "geral_grande",
+    rotuloFamilia: "🛡️ Soberania de Dados & Governança Estrita",
+    tamanhoParametros: "123B parâmetros (Mistral Large) / 176B MoE (39B ativos)",
+    licenca: "Mistral Research License / Apache 2.0 (Mixtral 8x22B)",
+    contextoTokens: "128k tokens / 64k tokens",
+    vramMinimaRecomendada: "80GB VRAM ou Cloud Provedor",
+    hardwareIdeal: "Cluster GPU dedicado ou API Mistral Europa",
+    pontosFortes: [
+      "Desenvolvido sob rígidas normas da GDPR européia com forte alinhamento regulatório",
+      "Function calling nativo de precisão cirúrgica para sistemas ERP",
+      "Excelente raciocínio lógico em finanças e contabilidade de custos",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Auditoria fiscal de notas fiscais de materiais, conformidade com a LGPD e conciliação bancária de recebíveis.",
+    runtimesCompativeis: ["vLLM", "TGI (HuggingFace)", "Groq/Together"],
+    prioridadeRecomendacao: "media",
+    benchmarkDestaque: "MMLU: 84.0% · Superior em tarefas multilíngues corporativas e governança",
+  },
+  {
+    id: "phi-4-14b",
+    nome: "Phi-4 (14B High-Density)",
+    desenvolvedor: "Microsoft Research",
+    familia: "eficiente_local",
+    rotuloFamilia: "⚡ Ultra-Eficiência Matemática em Pouca VRAM",
+    tamanhoParametros: "14.7B parâmetros",
+    licenca: "MIT (Comercial Total)",
+    contextoTokens: "16k tokens",
+    vramMinimaRecomendada: "10GB a 12GB VRAM (Roda em RTX 3060/4060 ou Mac M1/M2/M3)",
+    hardwareIdeal: "Notebooks da engenharia, estações de trabalho de campo ou mini-PCs",
+    pontosFortes: [
+      "Treinado com dados sintéticos de alta qualidade ('textbooks are all you need')",
+      "Raciocínio matemático desproporcionalmente alto para seu tamanho de 14B",
+      "Pode rodar localmente sem internet no canteiro de obras",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Cálculos rápidos no canteiro: consumo de sacos de cimento, dosagem de traço de argamassa e estimativas rápidas de frete em Tangará.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MATH: 80.4% · Supera modelos abertos de 70B lançados no início de 2024",
+  },
+  {
+    id: "gemma-2-27b",
+    nome: "Gemma 2 27B & 9B Instruct",
+    desenvolvedor: "Google DeepMind",
+    familia: "eficiente_local",
+    rotuloFamilia: "⚡ Eficiência e Fluência Textual Google",
+    tamanhoParametros: "27.2B e 9.2B parâmetros",
+    licenca: "Gemma Open License (Comercial Permitido)",
+    contextoTokens: "8k tokens",
+    vramMinimaRecomendada: "16GB a 20GB VRAM (27B) / 8GB VRAM (9B)",
+    hardwareIdeal: "1x GPU intermediária ou servidor padrão",
+    pontosFortes: [
+      "Arquitetura com alternância de Sliding Window e Global Attention",
+      "Gera textos fluidos, claros e de fácil leitura para o cliente final",
+      "Versão 9B roda até em placas de vídeo modestas com quantização 4-bit",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Geração de mensagens personalizadas no WhatsApp para proprietários de lotes e atualizações de status de obra semanais.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp", "Groq/Together"],
+    prioridadeRecomendacao: "media",
+    benchmarkDestaque: "Gemma 2 27B compete diretamente com o Llama 3 70B em fluência e redação",
+  },
+  {
+    id: "qwen-2-vl-72b-vision",
+    nome: "Qwen2-VL 72B & 7B (Visão Multimodal Aberta)",
+    desenvolvedor: "Alibaba Cloud",
+    familia: "multimodal_visao",
+    rotuloFamilia: "👁️ Visão Computacional para Plantas, Pranchas & Canteiro",
+    tamanhoParametros: "72B e 7B parâmetros multimodais",
+    licenca: "Apache 2.0",
+    contextoTokens: "128k tokens com resolução dinâmica de imagem",
+    vramMinimaRecomendada: "48GB VRAM (72B) / 8GB VRAM (7B)",
+    hardwareIdeal: "Instância Cloud com GPU ou servidor dedicado",
+    pontosFortes: [
+      "Resolução dinâmica sem redimensionar ou distorcer pranchas de engenharia",
+      "Leitura de carimbos técnicos, notas de rodapé, cotas e símbolos elétricos/hidráulicos",
+      "Detecção de objetos e pessoas em fotos de canteiro de obras",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Leitura automatizada de pranchas PDF/DWG na KyttoIA, conferência de fotos do Diário de Obra (RDO) e inspeção de EPIs de colaboradores.",
+    runtimesCompativeis: ["vLLM", "Ollama", "TGI (HuggingFace)"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "Melhor modelo de visão aberto do mundo, batendo GPT-4V em OCR de documentos complexos",
+  },
+  {
+    id: "llama-3-2-3b-1b-light",
+    nome: "Llama 3.2 3B & 1B (Ultra-Leve / Edge)",
+    desenvolvedor: "Meta AI",
+    familia: "eficiente_local",
+    rotuloFamilia: "📱 Ultra-Leve para Tablets de Canteiro e Operação Offline",
+    tamanhoParametros: "3.2B e 1.2B parâmetros",
+    licenca: "Llama 3.2 Community License",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "2GB a 4GB RAM (Roda em CPU pura, tablets e celulares)",
+    hardwareIdeal: "Tablets Android/iPad dos mestres de obra e notebooks de campo",
+    pontosFortes: [
+      "Funciona em dispositivos portáteis sem conexão com a internet",
+      "Triagem ultra-rápida de textos, classificação de despesas e sugestão de termos",
+      "Consumo de bateria e processamento mínimo",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "App de campo para registro de ocorrências de obras, anotação de insumos recebidos pelo almoxarife sem sinal 4G/5G.",
+    runtimesCompativeis: ["Ollama", "llama.cpp"],
+    prioridadeRecomendacao: "media",
+    benchmarkDestaque: "Capacidade surpreendente para modelos sub-3B, superando modelos antigos de 7B",
+  },
+];
+
+export const GUARDRAILS_KYTTOIA: GuardrailRegraKytto[] = [
+  {
+    id: "guard-lgpd-pii",
+    nome: "Anonimização Prévia de PII (LGPD Art. 33 / Art. 7)",
+    categoria: "lgpd_privacidade",
+    descricao:
+      "Identifica e mascara automaticamente CPFs, RGs, telefones, e-mails e dados bancários de clientes antes de qualquer envio para APIs externas.",
+    acaoAutomatica: "Substituição por tokens cifrados [CPF_ANON_XXXX] com reversão segura apenas no retorno interno.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Algoritmo regex de conformidade + validação contextual KyttoIA Guard",
+  },
+  {
+    id: "guard-segredo-obra",
+    nome: "Proteção de Margens, BDI e Segredos Industriais",
+    categoria: "seguranca_firewall",
+    descricao:
+      "Bloqueia o envio de margens líquidas confidenciais da construtora, custos de aquisição de glebas e segredos de negociação para modelos gratuitos ou terceiros.",
+    acaoAutomatica:
+      "Redirecionamento forçado para o Cluster vLLM On-Premise interno ou ofuscação paramétrica percentual.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Classificador DLP (Data Loss Prevention) com barreira de saída",
+  },
+  {
+    id: "guard-prompt-injection",
+    nome: "Firewall Anti-Prompt Injection & Anti-Jailbreak",
+    categoria: "seguranca_firewall",
+    descricao:
+      "Sanitiza entradas de usuários no WhatsApp e portais para neutralizar tentativas de injeção de prompt, override de sistema ou engenharia reversa.",
+    acaoAutomatica:
+      "Bloqueio da requisição maliciosa, registro do IP e rastro criptográfico com alerta para a administração de TI.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Heurística de detecção de injeção + validação estrita de tokens",
+  },
+  {
+    id: "guard-fallback-resiliencia",
+    nome: "Roteador Inteligente com Fallback em Cascata",
+    categoria: "resiliencia_fallback",
+    descricao:
+      "Se a API externa prioritária (Claude/Manus/ChatGPT) sofrer timeout (> 4.500 ms) ou erro HTTP 5xx/429, a KyttoIA redireciona automaticamente para DeepSeek R1 ou Cluster vLLM Local.",
+    acaoAutomatica:
+      "Comutação transparente em menos de 200 ms sem qualquer interrupção na experiência do usuário final.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Circuito de disjuntor (Circuit Breaker) com health-check a cada 30 segundos",
+  },
+  {
+    id: "guard-teto-orcamentario",
+    nome: "Teto Orçamentário e Governança de Gastos por Provedor",
+    categoria: "governanca_custos",
+    descricao:
+      "Controla os gastos de cada chave de API cadastrada. Ao atingir 85% do teto estipulado, gera notificação; aos 100%, comuta automaticamente para modelos abertos gratuitos.",
+    acaoAutomatica: "Pausa preventiva de chamadas pagas e direcionamento para vLLM / Ollama local.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Contador de tokens e centavos de real faturados em tempo real",
+  },
+  {
+    id: "guard-audit-cuiaba",
+    nome: "Audit Trail Criptográfico SHA-256 (Fuso América/Cuiabá)",
+    categoria: "lgpd_privacidade",
+    descricao:
+      "Cada requisição de IA gera um rastro imutável com hash criptográfico, timestamp oficial de Mato Grosso, modelo acionado, tokens consumidos e operador responsável.",
+    acaoAutomatica: "Gravação imediata no registro de conformidade para auditoria externa.",
+    status: "ativo_obrigatorio",
+    evidenciaSeguranca: "Hash SHA-256 encadeado com chave de integridade do sistema",
+  },
+];

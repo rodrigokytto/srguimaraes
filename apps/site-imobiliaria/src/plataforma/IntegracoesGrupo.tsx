@@ -1,4 +1,4 @@
-import { CheckCircle2, ExternalLink, Network, Plug, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
+import { Brain, CheckCircle2, Cpu, ExternalLink, Network, Plug, RefreshCw, Search, Sparkles, Zap } from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { temPermissao, useAmbiente } from "../lib/ambiente";
@@ -32,6 +32,7 @@ const DESTINO: Record<string, { url: string; texto: string }> = {
   "nfe-ts": { url: "/plataforma/fiscal", texto: "Emissão NF-e / NFC-e" },
   "nfe-brasil-fiscal": { url: "/plataforma/fiscal", texto: "Configurar Emissor Fiscal" },
   ia: { url: "/plataforma/cerebro", texto: "Abrir Cérebro e IA" },
+  "ia-gateway": { url: "/plataforma/integracoes-ia", texto: "Conectar IAs Externas & Open Source" },
   vrsync: { url: "/plataforma/importar", texto: "Conferir feed e importação" },
   imovelweb: { url: "/plataforma/importar", texto: "Configurar feed OpenNavent" },
   otica: { url: "/plataforma/otica", texto: "Abrir Ótica" },
@@ -201,6 +202,74 @@ export default function IntegracoesGrupo() {
           )}
         </div>
       </header>
+
+      {/* PAINEL PRIORITÁRIO DE TI: GATEWAY KYTTOIA & CONEXÃO DE IAS EXTERNAS E MODELOS OPEN-SOURCE */}
+      <section
+        className="grupo-cartao"
+        aria-label="Conexão de IAs Externas e Modelos Open Source"
+        style={{
+          borderLeft: "4px solid #0284c7",
+          background: "linear-gradient(180deg, #f0f9ff 0%, #ffffff 100%)",
+        }}
+      >
+        <div
+          className="grupo-topo"
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "flex-start",
+            flexWrap: "wrap",
+            gap: "1rem",
+          }}
+        >
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", flexWrap: "wrap" }}>
+              <span
+                style={{
+                  background: "#e0f2fe",
+                  color: "#0369a1",
+                  fontWeight: 800,
+                  padding: "2px 8px",
+                  borderRadius: 4,
+                  fontSize: "0.75rem",
+                  textTransform: "uppercase",
+                }}
+              >
+                KYTTOIA ENGINE · MULTI-MODEL GATEWAY
+              </span>
+              <span style={{ color: "#059669", fontWeight: 700, fontSize: "0.75rem" }}>
+                ✓ 6 Guardrails LGPD Ativos · Zero Vazamento de Dados
+              </span>
+            </div>
+            <h2 style={{ fontSize: "1.25rem", margin: "0.5rem 0 0.25rem 0", color: "#0f172a" }}>
+              Conexão de IAs Externas (Claude, Manus, Grok, ChatGPT, DeepSeek) & Cluster Open-Source (Llama 3.3, Qwen
+              2.5, vLLM)
+            </h2>
+            <p style={{ color: "#475569", margin: 0, fontSize: "0.9rem", lineHeight: 1.5 }}>
+              Camada de orquestração de Inteligência Artificial para acelerar o desempenho técnico dos trabalhos da
+              Guimarães Construtora. Permite conectar provedores externos via APIs autenticadas (BYOK) e priorizar
+              instâncias abertas locais (On-Premise) com respeito irrestrito a guardrails, mascaramento de custos
+              sigilosos e fallback automático de resiliência.
+            </p>
+          </div>
+          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
+            <Link
+              to="/plataforma/integracoes-ia"
+              className="plat-botao"
+              style={{ background: "#0284c7", color: "#fff", display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Cpu size={15} /> Abrir Gateway de IAs & Open Source ➔
+            </Link>
+            <Link
+              to="/plataforma/cerebro?aba=provedores"
+              className="plat-botao"
+              style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
+            >
+              <Brain size={15} /> Cérebro & Provedores IA
+            </Link>
+          </div>
+        </div>
+      </section>
 
       {/* PAINEL PRIORITÁRIO: SINCRONIZAÇÃO POR EVENTOS INTERNOS DO GRUPO (EDA) */}
       <section

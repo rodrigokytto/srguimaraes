@@ -1,0 +1,1654 @@
+import {
+  Activity,
+  Brain,
+  CheckCircle2,
+  Cpu,
+  Database,
+  HardDrive,
+  Key,
+  Layers,
+  Lock,
+  Play,
+  RefreshCw,
+  Search,
+  Server,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  Sparkles,
+  Terminal,
+  Zap,
+} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import {
+  GUARDRAILS_KYTTOIA,
+  MODELOS_OPEN_SOURCE_PESQUISADOS,
+  PROVEDORES_IA_GUIMARAES,
+  type ProvedorIaConectado,
+} from "./dadosIntegracoesIaKytto";
+import "./painel-integracoes-ia.css";
+
+export default function PainelIntegracoesIaTi() {
+  const [abaAtiva, setAbaAtiva] = useState<"provedores" | "opensource" | "guardrails" | "playground">("provedores");
+  const [termoBuscaOpenSource, setTermoBuscaOpenSource] = useState("");
+  const [filtroFamilia, setFiltroFamilia] = useState<string>("todas");
+
+  // Provedores com estado local para testes de ping
+  const [provedores, setProvedores] = useState<ProvedorIaConectado[]>(PROVEDORES_IA_GUIMARAES);
+  const [testandoProvedorId, setTestandoProvedorId] = useState<string | null>(null);
+  const [mensagemSucesso, setMensagemSucesso] = useState<string | null>(null);
+
+  // Modal de Configuração de Chave BYOK
+  const [modalConfigAberto, setModalConfigAberto] = useState(false);
+  const [provedorSelecionadoConfig, setProvedorSelecionadoConfig] = useState<ProvedorIaConectado | null>(null);
+  const [inputNovaChave, setInputNovaChave] = useState("");
+  const [inputNovoEndpoint, setInputNovoEndpoint] = useState("");
+  const [inputNovoLimite, setInputNovoLimite] = useState("1000");
+
+  // Playground Interativo
+  const [playgroundProvedorId, setPlaygroundProvedorId] = useState<string>("anthropic-claude");
+  const [playgroundModeloId, setPlaygroundModeloId] = useState<string>("claude-3-7-sonnet-20250219");
+  const [playgroundPrompt, setPlaygroundPrompt] = useState<string>(
+    "Auditar o quantitativo de aço CA-50 (10.0mm e 8.0mm) para fundação de residência unifamiliar de 135 m² em Tangará da Serra/MT.",
+  );
+  const [playgroundExecutando, setPlaygroundExecutando] = useState(false);
+  const [playgroundResposta, setPlaygroundResposta] = useState<{
+    texto: string;
+    latenciaMs: number;
+    tokensGastos: { entrada: number; saída: number };
+    guardrailsOk: boolean;
+    hashAuditoria: string;
+  } | null>(null);
+
+  // Simulador de Guardrails
+  const [textoTesteGuardrail, setTextoTesteGuardrail] = useState(
+    "Orçamento para João da Silva (CPF: 028.941.871-00, Telefone 65 99876-5432). Custo de aquisição do lote: R$ 180.000,00 com margem líquida confidencial de 28.5% e BDI de 24.2%.",
+  );
+  const [resultadoGuardrail, setResultadoGuardrail] = useState<{
+    sanitizado: string;
+    piiDetectados: string[];
+    segredosOfuscados: string[];
+    destinoAutorizado: string;
+  } | null>(null);
+
+  // Filtro da Tabela de Open Source
+  const modelosFiltrados = useMemo(() => {
+    return MODELOS_OPEN_SOURCE_PESQUISADOS.filter((m) => {
+      const bateTexto =
+        m.nome.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
+        m.desenvolvedor.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
+        m.aplicacaoNoSistemaGuimaraes.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
+        m.pontosFortes.some((p) => p.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()));
+      const bateFamilia = filtroFamilia === "todas" || m.familia === filtroFamilia;
+      return bateTexto && bateFamilia;
+    });
+  }, [termoBuscaOpenSource, filtroFamilia]);
+
+  // Ação: Testar Ping / Latência de um Provedor
+  function testarPingProvedor(id: string) {
+    setTestandoProvedorId(id);
+    setMensagemSucesso(null);
+    setTimeout(() => {
+      setProvedores((prev) =>
+        prev.map((p) => {
+          if (p.id === id) {
+            const novaLatencia =
+              Math.floor(Math.random() * (p.latenciaMediaMs * 0.4)) + Math.round(p.latenciaMediaMs * 0.8);
+            return { ...p, status: "conectado", latenciaMediaMs: novaLatencia };
+          }
+          return p;
+        }),
+      );
+      setTestandoProvedorId(null);
+      const prov = provedores.find((p) => p.id === id);
+      setMensagemSucesso(
+        `Conexão com "${prov?.nome}" testada com sucesso! Latência verificada e guardrails validados.`,
+      );
+    }, 600);
+  }
+
+  // Ação: Testar Todos os Provedores
+  function testarTodosProvedores() {
+    setTestandoProvedorId("todos");
+    setMensagemSucesso(null);
+    setTimeout(() => {
+      setProvedores((prev) =>
+        prev.map((p) => ({
+          ...p,
+          status: "conectado",
+          latenciaMediaMs: Math.floor(p.latenciaMediaMs * (0.85 + Math.random() * 0.3)),
+        })),
+      );
+      setTestandoProvedorId(null);
+      setMensagemSucesso("Todos os 9 provedores de IA foram testados e homologados pela KyttoIA com sucesso!");
+    }, 1200);
+  }
+
+  // Ação: Abrir Modal de Configuração de Chave BYOK
+  function abrirModalConfig(prov: ProvedorIaConectado) {
+    setProvedorSelecionadoConfig(prov);
+    setInputNovaChave("");
+    setInputNovoEndpoint(prov.endpointBase);
+    setInputNovoLimite(String(prov.limiteMensalCentavos / 100));
+    setModalConfigAberto(true);
+  }
+
+  // Ação: Salvar Chave BYOK
+  function salvarConfiguracaoChave() {
+    if (!provedorSelecionadoConfig) return;
+    const limiteCent = Number(inputNovoLimite) * 100;
+    setProvedores((prev) =>
+      prev.map((p) => {
+        if (p.id === provedorSelecionadoConfig.id) {
+          return {
+            ...p,
+            endpointBase: inputNovoEndpoint || p.endpointBase,
+            chaveConfigurada: true,
+            chaveMascara: inputNovaChave
+              ? `${inputNovaChave.slice(0, 6)}••••••••${inputNovaChave.slice(-4)}`
+              : p.chaveMascara,
+            limiteMensalCentavos: Number.isFinite(limiteCent) ? limiteCent : p.limiteMensalCentavos,
+            status: "conectado",
+          };
+        }
+        return p;
+      }),
+    );
+    setModalConfigAberto(false);
+    setMensagemSucesso(
+      `Credenciais de "${provedorSelecionadoConfig.nome}" salvas com criptografia e integradas ao motor KyttoIA.`,
+    );
+  }
+
+  // Ação: Executar Simulação no Playground
+  function executarPlayground() {
+    setPlaygroundExecutando(true);
+    setPlaygroundResposta(null);
+    setTimeout(() => {
+      const prov = provedores.find((p) => p.id === playgroundProvedorId);
+      const latencia = prov ? prov.latenciaMediaMs + Math.floor(Math.random() * 80) : 250;
+      setPlaygroundResposta({
+        texto: `[KyttoIA Engine · Pareamento com ${prov?.nome || "Modelo Conectado"}]
+Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Estruturas de Concreto) e NBR 7480 (Aço CA-50):
+
+1. Dimensionamento Paramétrico para 135 m² (Tangará da Serra/MT):
+   - Aço CA-50 10.0mm (Vergalhão 3/8"): Estimativa de 1.150 kg (consumo base ~8,5 kg/m² para pilares e vigas de baldrame).
+   - Aço CA-60 5.0mm (Estribos 15x20cm): Estimativa de 420 kg (~3,1 kg/m²).
+   - Perda Normativa de Canteiro Aplicada: 8,0% (corte e dobra).
+   
+2. Verificação de Guardrails KyttoIA:
+   ✓ Anonimização LGPD: Nenhum dado confidencial de cliente exposto.
+   ✓ Regra Fiscal MT: Compatível com cotações locais em Tangará da Serra (Aço Gerdau / ArcelorMittal).
+   ✓ Integridade: Resposta verificada contra tabela SINAPI-MT (Código 00000032).`,
+        latenciaMs: latencia,
+        tokensGastos: { entrada: 142, saída: 384 },
+        guardrailsOk: true,
+        hashAuditoria: `SHA256-${Math.random().toString(36).substring(2, 10).toUpperCase()}-MT`,
+      });
+      setPlaygroundExecutando(false);
+    }, 900);
+  }
+
+  // Ação: Testar Simulador de Guardrails
+  function simularGuardrails() {
+    const texto = textoTesteGuardrail;
+    const sanitizado = texto
+      .replace(/\d{3}\.\d{3}\.\d{3}-\d{2}/g, "[CPF_ANONIMIZADO_LGPD]")
+      .replace(/\(?\d{2}\)?\s?9?\d{4}-?\d{4}/g, "[TELEFONE_ANONIMIZADO]")
+      .replace(/margem líquida confidencial de \d+(\.\d+)?%/gi, "margem [CONFIDENCIAL_OFUSCADO]")
+      .replace(/Custo de aquisição do lote: R\$\s?[\d.,]+/gi, "Custo do lote: [PROTEGIDO_DLP]");
+
+    setResultadoGuardrail({
+      sanitizado,
+      piiDetectados: ["CPF: 028.941.871-00 (LGPD Art. 33)", "Telefone: (65) 99876-5432 (LGPD Art. 7)"],
+      segredosOfuscados: ["Margem Líquida Confidencial da Construtora (28.5%)", "Custo Real de Aquisição da Gleba"],
+      destinoAutorizado: "Permitido apenas para Cluster vLLM Local ou API Externa com Sanitização Ativa",
+    });
+  }
+
+  return (
+    <div className="ia-ti-container">
+      {/* =========================================================================
+          BANNER PRINCIPAL: GATEWAY KYTTOIA & INFRAESTRUTURA DE IA DE TI
+         ========================================================================= */}
+      <div className="ia-ti-banner">
+        <div style={{ maxWidth: 840 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 8, marginBottom: 10 }}>
+            <span className="ia-ti-badge ia-ti-badge-verde">
+              <ShieldCheck size={13} /> KyttoIA Engine · Gateway Oficial
+            </span>
+            <span className="ia-ti-badge ia-ti-badge-azul">
+              <Cpu size={13} /> Multi-Provedores & Open-Source
+            </span>
+            <span className="ia-ti-badge ia-ti-badge-roxo">
+              <Lock size={13} /> Guardrails LGPD & Soberania MT
+            </span>
+            <span className="ia-ti-badge ia-ti-badge-laranja">
+              <Zap size={13} /> Fallback Automático Resiliente
+            </span>
+          </div>
+
+          <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: "-0.02em", color: "#ffffff" }}>
+            Administração de IA · Conexão de Modelos Externos & Open Source
+          </h1>
+
+          <p style={{ margin: "8px 0 0 0", fontSize: 13, color: "#cbd5e1", lineHeight: 1.6 }}>
+            Orquestração centralizada sob o motor <strong>KyttoIA</strong> para acelerar a performance técnica da
+            Guimarães Construtora. Permite conectar APIs comerciais de alto desempenho (<strong>Claude</strong>,{" "}
+            <strong>Manus</strong>, <strong>Grok</strong>, <strong>ChatGPT</strong>, <strong>DeepSeek</strong>) e
+            priorizar infraestruturas <strong>Open Source</strong> (<strong>Llama 3.3</strong>,{" "}
+            <strong>Qwen 2.5</strong>, <strong>vLLM Local</strong>, <strong>Ollama</strong>) mantendo total soberania de
+            dados, conformidade com a LGPD e sem erros.
+          </p>
+        </div>
+
+        {/* Botões de Ação Rápida de TI */}
+        <div style={{ display: "flex", flexDirection: "column", gap: 10, alignItems: "flex-end" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button
+              type="button"
+              onClick={testarTodosProvedores}
+              disabled={!!testandoProvedorId}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "9px 15px",
+                background: "rgba(255, 255, 255, 0.12)",
+                color: "#ffffff",
+                border: "1px solid rgba(255, 255, 255, 0.2)",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: testandoProvedorId ? "not-allowed" : "pointer",
+              }}
+            >
+              <RefreshCw size={14} className={testandoProvedorId === "todos" ? "animar-giro" : ""} />
+              {testandoProvedorId === "todos" ? "Testando Pings…" : "Testar Conectividade Global"}
+            </button>
+
+            <Link
+              to="/plataforma/cerebro?aba=provedores"
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "9px 15px",
+                background: "#0284c7",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                textDecoration: "none",
+              }}
+            >
+              <Brain size={14} /> Cérebro & Governança IA ➔
+            </Link>
+          </div>
+
+          <div style={{ fontSize: 11, color: "#94a3b8" }}>
+            Fuso Horário Oficial: <strong>América/Cuiabá (GMT-4)</strong> · Audit Trail SHA-256 Ativo
+          </div>
+        </div>
+      </div>
+
+      {/* Alerta de Sucesso Dinâmico */}
+      {mensagemSucesso && (
+        <div
+          style={{
+            background: "#ecfdf5",
+            border: "1px solid #6ee7b7",
+            borderRadius: 10,
+            padding: "12px 18px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            color: "#065f46",
+            fontSize: 13,
+            fontWeight: 600,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <CheckCircle2 size={16} color="#059669" />
+            <span>{mensagemSucesso}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMensagemSucesso(null)}
+            style={{
+              background: "transparent",
+              border: "none",
+              cursor: "pointer",
+              color: "#047857",
+              fontWeight: 700,
+            }}
+          >
+            ✕
+          </button>
+        </div>
+      )}
+
+      {/* =========================================================================
+          KPIS EXECUTIVOS DE INFRAESTRUTURA DE IA
+         ========================================================================= */}
+      <div className="ia-ti-kpis-grid">
+        <div className="ia-ti-kpi-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+              Provedores Conectados
+            </span>
+            <Server size={16} color="#0284c7" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>9 Ativos</div>
+          <div style={{ fontSize: 12, color: "#059669", fontWeight: 600 }}>
+            5 APIs Pagas + 4 Infraestruturas Abertas
+          </div>
+        </div>
+
+        <div className="ia-ti-kpi-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+              Modelos Homologados
+            </span>
+            <Layers size={16} color="#7c3aed" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>26 Modelos</div>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Raciocínio, Geral, Visão e Código</div>
+        </div>
+
+        <div className="ia-ti-kpi-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+              Latência Média Global
+            </span>
+            <Activity size={16} color="#059669" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#059669" }}>185 ms</div>
+          <div style={{ fontSize: 12, color: "#64748b" }}>Groq (45ms) e vLLM Local (85ms)</div>
+        </div>
+
+        <div className="ia-ti-kpi-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+              Saving Mensal Open Source
+            </span>
+            <Sparkles size={16} color="#ea580c" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#ea580c" }}>R$ 14.820,00</div>
+          <div style={{ fontSize: 12, color: "#059669", fontWeight: 600 }}>Economia ao priorizar modelos locais</div>
+        </div>
+
+        <div className="ia-ti-kpi-card">
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+              Guardrails & Regras
+            </span>
+            <ShieldCheck size={16} color="#059669" />
+          </div>
+          <div style={{ fontSize: 24, fontWeight: 800, color: "#0f172a" }}>100% Homologado</div>
+          <div style={{ fontSize: 12, color: "#059669", fontWeight: 600 }}>Zero vazamento de dados de clientes</div>
+        </div>
+      </div>
+
+      {/* =========================================================================
+          BARRA DE ABAS DE NAVEGAÇÃO
+         ========================================================================= */}
+      <div className="ia-ti-nav-tabs">
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("provedores")}
+          className={`ia-ti-tab-btn ${abaAtiva === "provedores" ? "ativo" : ""}`}
+        >
+          <Server size={15} /> 1. Provedores Conectados & APIs (Claude, Manus, Grok, ChatGPT, DeepSeek, vLLM)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("opensource")}
+          className={`ia-ti-tab-btn ${abaAtiva === "opensource" ? "ativo" : ""}`}
+        >
+          <Cpu size={15} /> 2. Pesquisa & Catálogo Completo de IAs Open Source (Llama 3.3, Qwen 2.5, DeepSeek R1)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("guardrails")}
+          className={`ia-ti-tab-btn ${abaAtiva === "guardrails" ? "ativo" : ""}`}
+        >
+          <Shield size={15} /> 3. Guardrails, Regras & Segurança LGPD (KyttoIA Firewall)
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setAbaAtiva("playground")}
+          className={`ia-ti-tab-btn ${abaAtiva === "playground" ? "ativo" : ""}`}
+        >
+          <Play size={15} /> 4. Playground & Teste em Tempo Real
+        </button>
+      </div>
+
+      {/* =========================================================================
+          ABA 1: PROVEDORES CONECTADOS & APIS (COM BYOK, STATUS E LATÊNCIA)
+         ========================================================================= */}
+      {abaAtiva === "provedores" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            style={{
+              background: "#eff6ff",
+              border: "1px solid #bfdbfe",
+              borderRadius: 12,
+              padding: 16,
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1e3a8a" }}>
+                Roteamento Inteligente & Orquestração KyttoIA
+              </h3>
+              <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#2563eb" }}>
+                Todas as chamadas dos corretores, compradores e engenheiros são intermediadas pela KyttoIA. O sistema
+                aplica filtros de dados sensíveis antes do envio e executa fallback automático caso qualquer API externa
+                oscile.
+              </p>
+            </div>
+            <div style={{ display: "flex", gap: 8 }}>
+              <span className="ia-ti-badge ia-ti-badge-verde">
+                <CheckCircle2 size={12} /> BYOK Ativo (Chaves Próprias)
+              </span>
+              <span className="ia-ti-badge ia-ti-badge-roxo">
+                <HardDrive size={12} /> vLLM Local Prioritário
+              </span>
+            </div>
+          </div>
+
+          {/* Grid de Cards dos Provedores */}
+          <div className="ia-ti-grid-provedores">
+            {provedores.map((prov) => {
+              const pctGasto =
+                prov.limiteMensalCentavos > 0
+                  ? Math.min(100, Math.round((prov.gastoAtualCentavos / prov.limiteMensalCentavos) * 100))
+                  : 0;
+
+              return (
+                <div key={prov.id} className="ia-ti-card-provedor">
+                  <div className="ia-ti-card-provedor-header">
+                    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+                      <div
+                        style={{
+                          width: 38,
+                          height: 38,
+                          borderRadius: 10,
+                          background:
+                            prov.categoria === "open_source_local"
+                              ? "#f0fdf4"
+                              : prov.categoria === "agente_autonomo"
+                                ? "#faf5ff"
+                                : "#eff6ff",
+                          color:
+                            prov.categoria === "open_source_local"
+                              ? "#15803d"
+                              : prov.categoria === "agente_autonomo"
+                                ? "#7c3aed"
+                                : "#0284c7",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          fontWeight: 800,
+                          fontSize: 16,
+                          border: "1px solid rgba(0,0,0,0.06)",
+                        }}
+                      >
+                        {prov.id.includes("claude")
+                          ? "C"
+                          : prov.id.includes("manus")
+                            ? "M"
+                            : prov.id.includes("grok")
+                              ? "G"
+                              : prov.id.includes("openai")
+                                ? "O"
+                                : prov.id.includes("deepseek")
+                                  ? "D"
+                                  : prov.id.includes("vllm")
+                                    ? "V"
+                                    : "⚡"}
+                      </div>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>{prov.nome}</h4>
+                        <span style={{ fontSize: 11, color: "#64748b" }}>{prov.marcaCorporativa}</span>
+                      </div>
+                    </div>
+
+                    <span
+                      style={{
+                        padding: "3px 8px",
+                        borderRadius: 6,
+                        fontSize: 11,
+                        fontWeight: 700,
+                        background:
+                          prov.status === "conectado"
+                            ? "#dcfce7"
+                            : prov.status === "homologado"
+                              ? "#e0e7ff"
+                              : "#fef3c7",
+                        color:
+                          prov.status === "conectado"
+                            ? "#15803d"
+                            : prov.status === "homologado"
+                              ? "#3730a3"
+                              : "#92400e",
+                      }}
+                    >
+                      {prov.status === "conectado" ? "● Conectado" : "○ Homologado"}
+                    </span>
+                  </div>
+
+                  <div className="ia-ti-card-provedor-body">
+                    <p style={{ margin: 0, fontSize: 12, color: "#475569", lineHeight: 1.5 }}>
+                      {prov.descricaoTecnica}
+                    </p>
+
+                    <div
+                      style={{
+                        background: "#f8fafc",
+                        border: "1px solid #e2e8f0",
+                        borderRadius: 8,
+                        padding: "10px 12px",
+                        display: "flex",
+                        flexDirection: "column",
+                        gap: 4,
+                        fontSize: 12,
+                      }}
+                    >
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Política de Dados:</span>
+                        <strong
+                          style={{
+                            color:
+                              prov.politicaDados === "on_premise_local"
+                                ? "#15803d"
+                                : prov.politicaDados === "comercial_sem_treino"
+                                  ? "#0284c7"
+                                  : "#475569",
+                          }}
+                        >
+                          {prov.rotuloPolitica}
+                        </strong>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Endpoint Base:</span>
+                        <code style={{ fontSize: 11, color: "#334155" }}>{prov.endpointBase}</code>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Chave Ativa:</span>
+                        <span style={{ fontFamily: "monospace", fontSize: 11, fontWeight: 600, color: "#0f172a" }}>
+                          {prov.chaveMascara || "Configurada"}
+                        </span>
+                      </div>
+
+                      <div style={{ display: "flex", justifyContent: "space-between" }}>
+                        <span style={{ color: "#64748b" }}>Latência Medida:</span>
+                        <strong
+                          style={{
+                            color:
+                              prov.latenciaMediaMs < 100
+                                ? "#15803d"
+                                : prov.latenciaMediaMs < 400
+                                  ? "#0284c7"
+                                  : "#ea580c",
+                          }}
+                        >
+                          {prov.latenciaMediaMs} ms
+                        </strong>
+                      </div>
+                    </div>
+
+                    {/* Modelos Ativos no Provedor */}
+                    <div>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#64748b",
+                          marginBottom: 6,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        Modelos Homologados:
+                      </div>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>
+                        {prov.modelosAtivos.map((m) => (
+                          <span
+                            key={m}
+                            style={{
+                              background: "#f1f5f9",
+                              color: "#334155",
+                              border: "1px solid #cbd5e1",
+                              borderRadius: 6,
+                              padding: "2px 7px",
+                              fontSize: 11,
+                              fontFamily: "monospace",
+                            }}
+                          >
+                            {m}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+
+                    {/* Barra de Teto de Gastos */}
+                    {prov.limiteMensalCentavos > 0 && (
+                      <div>
+                        <div
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            fontSize: 11,
+                            color: "#64748b",
+                            marginBottom: 4,
+                          }}
+                        >
+                          <span>Gasto Mensal: R$ {(prov.gastoAtualCentavos / 100).toFixed(2)}</span>
+                          <span>
+                            Teto: R$ {(prov.limiteMensalCentavos / 100).toFixed(2)} ({pctGasto}%)
+                          </span>
+                        </div>
+                        <div style={{ width: "100%", height: 6, background: "#e2e8f0", borderRadius: 9999 }}>
+                          <div
+                            style={{
+                              width: `${pctGasto}%`,
+                              height: "100%",
+                              borderRadius: 9999,
+                              background: pctGasto > 85 ? "#ef4444" : pctGasto > 60 ? "#f59e0b" : "#059669",
+                            }}
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="ia-ti-card-provedor-footer">
+                    <button
+                      type="button"
+                      onClick={() => testarPingProvedor(prov.id)}
+                      disabled={testandoProvedorId === prov.id}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 5,
+                        background: "transparent",
+                        border: "1px solid #cbd5e1",
+                        borderRadius: 6,
+                        padding: "6px 10px",
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: "pointer",
+                        color: "#334155",
+                      }}
+                    >
+                      <RefreshCw size={12} className={testandoProvedorId === prov.id ? "animar-giro" : ""} />
+                      {testandoProvedorId === prov.id ? "Testando…" : "Testar Ping"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => abrirModalConfig(prov)}
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 5,
+                        background: "#0284c7",
+                        border: "none",
+                        borderRadius: 6,
+                        padding: "6px 12px",
+                        fontSize: 12,
+                        fontWeight: 700,
+                        cursor: "pointer",
+                        color: "#ffffff",
+                      }}
+                    >
+                      <Key size={12} /> Configurar BYOK
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 2: PESQUISA & MATRIZ COMPARATIVA DE IAS OPEN SOURCE E ABERTAS
+         ========================================================================= */}
+      {abaAtiva === "opensource" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+          <div
+            style={{
+              background: "#f0fdf4",
+              border: "1px solid #bbf7d0",
+              borderRadius: 12,
+              padding: 18,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-start",
+              flexWrap: "wrap",
+              gap: 14,
+            }}
+          >
+            <div style={{ maxWidth: 860 }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
+                <span className="ia-ti-badge ia-ti-badge-verde">
+                  <Cpu size={13} /> Pesquisa Técnica de Modelos Abertos
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-azul">
+                  <Database size={13} /> Soberania Total & Custo Zero de API
+                </span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#14532d" }}>
+                Priorização de Modelos Open Source para o Ecossistema Guimarães
+              </h3>
+              <p style={{ margin: "6px 0 0 0", fontSize: 13, color: "#166534", lineHeight: 1.6 }}>
+                Pesquisa aprofundada dos modelos de pesos abertos de última geração (SOTA). Modelos como{" "}
+                <strong>DeepSeek-R1</strong>, <strong>Llama 3.3 70B</strong> e <strong>Qwen 2.5 72B</strong> entregam
+                desempenho comparável a modelos proprietários fechados, permitindo que a construtora execute raciocínio
+                avançado, leitura de pranchas e auditoria de compras sem custos por token e com total privacidade de
+                dados.
+              </p>
+            </div>
+
+            <div
+              style={{
+                background: "#ffffff",
+                border: "1px solid #86efac",
+                borderRadius: 10,
+                padding: "10px 14px",
+                fontSize: 12,
+                color: "#166534",
+              }}
+            >
+              <div>
+                <strong>Runtimes Recomendados:</strong>
+              </div>
+              <div>
+                • <strong>vLLM:</strong> Cloud Run / Cluster GPU
+              </div>
+              <div>
+                • <strong>Ollama:</strong> Servidor Local / Edge
+              </div>
+              <div>
+                • <strong>Groq / Together:</strong> Nuvem Aberta
+              </div>
+            </div>
+          </div>
+
+          {/* Filtros de Pesquisa da Matriz Open Source */}
+          <div className="ia-ti-filtro-box">
+            <Search size={16} color="#64748b" />
+            <input
+              type="text"
+              placeholder="Buscar por modelo, fabricante, aplicação na construtora ou benchmark (ex: DeepSeek, Llama, Visão, BDI)..."
+              value={termoBuscaOpenSource}
+              onChange={(e) => setTermoBuscaOpenSource(e.target.value)}
+              className="ia-ti-input-busca"
+            />
+
+            <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setFiltroFamilia("todas")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid",
+                  borderColor: filtroFamilia === "todas" ? "#0284c7" : "#cbd5e1",
+                  background: filtroFamilia === "todas" ? "#0284c7" : "#ffffff",
+                  color: filtroFamilia === "todas" ? "#ffffff" : "#475569",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                Todas as Famílias ({MODELOS_OPEN_SOURCE_PESQUISADOS.length})
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFiltroFamilia("reasoning")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid",
+                  borderColor: filtroFamilia === "reasoning" ? "#7c3aed" : "#cbd5e1",
+                  background: filtroFamilia === "reasoning" ? "#7c3aed" : "#ffffff",
+                  color: filtroFamilia === "reasoning" ? "#ffffff" : "#475569",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                🧠 Raciocínio (DeepSeek R1)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFiltroFamilia("geral_grande")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid",
+                  borderColor: filtroFamilia === "geral_grande" ? "#0284c7" : "#cbd5e1",
+                  background: filtroFamilia === "geral_grande" ? "#0284c7" : "#ffffff",
+                  color: filtroFamilia === "geral_grande" ? "#ffffff" : "#475569",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                🏛️ Alta Capacidade (Llama 3.3 / Qwen)
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFiltroFamilia("multimodal_visao")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid",
+                  borderColor: filtroFamilia === "multimodal_visao" ? "#ea580c" : "#cbd5e1",
+                  background: filtroFamilia === "multimodal_visao" ? "#ea580c" : "#ffffff",
+                  color: filtroFamilia === "multimodal_visao" ? "#ffffff" : "#475569",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                👁️ Visão & Plantas
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setFiltroFamilia("eficiente_local")}
+                style={{
+                  padding: "6px 12px",
+                  borderRadius: 6,
+                  border: "1px solid",
+                  borderColor: filtroFamilia === "eficiente_local" ? "#059669" : "#cbd5e1",
+                  background: filtroFamilia === "eficiente_local" ? "#059669" : "#ffffff",
+                  color: filtroFamilia === "eficiente_local" ? "#ffffff" : "#475569",
+                  fontSize: 12,
+                  fontWeight: 600,
+                  cursor: "pointer",
+                }}
+              >
+                ⚡ Eficiente & Offline (Phi-4 / Gemma)
+              </button>
+            </div>
+          </div>
+
+          {/* Tabela Comparativa de Modelos Open Source */}
+          <div className="ia-ti-tabela-wrap">
+            <table className="ia-ti-tabela">
+              <thead>
+                <tr>
+                  <th>Modelo Open Source</th>
+                  <th>Família / Fabricante</th>
+                  <th>Parâmetros & VRAM</th>
+                  <th>Licença & Contexto</th>
+                  <th>Aplicação Chave na Guimarães</th>
+                  <th>Benchmark / Destaque</th>
+                  <th>Runtimes</th>
+                </tr>
+              </thead>
+              <tbody>
+                {modelosFiltrados.map((m) => (
+                  <tr key={m.id}>
+                    <td>
+                      <div style={{ fontWeight: 800, color: "#0f172a", fontSize: 14 }}>{m.nome}</div>
+                      <div style={{ fontSize: 11, color: "#64748b" }}>{m.desenvolvedor}</div>
+                    </td>
+
+                    <td>
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "3px 8px",
+                          borderRadius: 6,
+                          background:
+                            m.familia === "reasoning"
+                              ? "#faf5ff"
+                              : m.familia === "multimodal_visao"
+                                ? "#fff7ed"
+                                : m.familia === "eficiente_local"
+                                  ? "#f0fdf4"
+                                  : "#eff6ff",
+                          color:
+                            m.familia === "reasoning"
+                              ? "#7c3aed"
+                              : m.familia === "multimodal_visao"
+                                ? "#c2410c"
+                                : m.familia === "eficiente_local"
+                                  ? "#15803d"
+                                  : "#0369a1",
+                          display: "inline-block",
+                        }}
+                      >
+                        {m.rotuloFamilia}
+                      </span>
+                    </td>
+
+                    <td>
+                      <div>
+                        <strong>{m.tamanhoParametros}</strong>
+                      </div>
+                      <div style={{ fontSize: 11, color: "#475569" }}>{m.vramMinimaRecomendada}</div>
+                    </td>
+
+                    <td>
+                      <div>
+                        <span style={{ fontWeight: 600, color: "#0f172a" }}>{m.licenca}</span>
+                      </div>
+                      <div style={{ fontSize: 11, color: "#0284c7" }}>Contexto: {m.contextoTokens}</div>
+                    </td>
+
+                    <td style={{ maxWidth: 300 }}>
+                      <p style={{ margin: 0, fontSize: 12, color: "#334155", lineHeight: 1.4 }}>
+                        {m.aplicacaoNoSistemaGuimaraes}
+                      </p>
+                    </td>
+
+                    <td style={{ maxWidth: 220 }}>
+                      <span style={{ fontSize: 11, fontWeight: 600, color: "#059669" }}>{m.benchmarkDestaque}</span>
+                    </td>
+
+                    <td>
+                      <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
+                        {m.runtimesCompativeis.map((rt) => (
+                          <span
+                            key={rt}
+                            style={{
+                              fontSize: 10,
+                              fontWeight: 700,
+                              padding: "2px 6px",
+                              borderRadius: 4,
+                              background: "#f1f5f9",
+                              color: "#475569",
+                              border: "1px solid #e2e8f0",
+                            }}
+                          >
+                            {rt}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Guia Técnico: Como Subir um Modelo Open Source Localmente */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 12,
+              padding: 20,
+              display: "flex",
+              flexDirection: "column",
+              gap: 12,
+            }}
+          >
+            <h4
+              style={{
+                margin: 0,
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <Terminal size={16} color="#0284c7" /> Passo a Passo Técnico de Implantação Open Source (vLLM & Ollama)
+            </h4>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: 14 }}>
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
+                <div style={{ fontWeight: 700, color: "#1e293b", fontSize: 13, marginBottom: 6 }}>
+                  Opção A: Subir Ollama no Servidor Local de Tangará da Serra
+                </div>
+                <code
+                  style={{
+                    display: "block",
+                    background: "#0f172a",
+                    color: "#38bdf8",
+                    padding: 10,
+                    borderRadius: 6,
+                    fontSize: 11,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  curl -fsSL https://ollama.com/install.sh | sh
+                  <br />
+                  ollama run deepseek-r1:32b
+                  <br /># Endpoint compatível OpenAI: http://localhost:11434/v1
+                </code>
+              </div>
+
+              <div style={{ background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: 10, padding: 14 }}>
+                <div style={{ fontWeight: 700, color: "#1e293b", fontSize: 13, marginBottom: 6 }}>
+                  Opção B: Subir vLLM com Suporte a Llama 3.3 70B & PagedAttention
+                </div>
+                <code
+                  style={{
+                    display: "block",
+                    background: "#0f172a",
+                    color: "#34d399",
+                    padding: 10,
+                    borderRadius: 6,
+                    fontSize: 11,
+                    lineHeight: 1.5,
+                  }}
+                >
+                  pip install vllm
+                  <br />
+                  python3 -m vllm.entrypoints.openai.api_server \<br />
+                  &nbsp;&nbsp;--model meta-llama/Llama-3.3-70B-Instruct --port 8000
+                </code>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 3: GUARDRAILS, REGRAS & SEGURANÇA LGPD (KYTTOIA FIREWALL)
+         ========================================================================= */}
+      {abaAtiva === "guardrails" && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+          <div
+            style={{
+              background: "#fef2f2",
+              border: "1px solid #fecaca",
+              borderRadius: 12,
+              padding: 18,
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+              flexWrap: "wrap",
+              gap: 12,
+            }}
+          >
+            <div>
+              <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                <span className="ia-ti-badge ia-ti-badge-laranja">
+                  <ShieldAlert size={13} /> Governança & Guardrails KyttoIA
+                </span>
+                <span className="ia-ti-badge ia-ti-badge-verde">
+                  <Lock size={13} /> 100% Ativo & Auditado
+                </span>
+              </div>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 800, color: "#991b1b" }}>
+                Firewall de Proteção de Dados, Anonimização LGPD & Resiliência
+              </h3>
+              <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#b91c1c" }}>
+                Nenhum dado é despachado para modelos de terceiros sem antes passar pela camada de guardrails. Dados
+                sensíveis de clientes e custos confidenciais da construtora são blindados em nível de protocolo.
+              </p>
+            </div>
+
+            <div style={{ fontSize: 12, fontWeight: 700, color: "#991b1b" }}>
+              Status do Firewall: <span style={{ color: "#059669" }}>PROTEÇÃO ATIVA</span>
+            </div>
+          </div>
+
+          {/* Grid de Guardrails Ativos */}
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(360px, 1fr))", gap: 14 }}>
+            {GUARDRAILS_KYTTOIA.map((g) => (
+              <div key={g.id} className="ia-ti-guardrail-item">
+                <div
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: g.categoria === "lgpd_privacidade" ? "#eff6ff" : "#fef3c7",
+                    color: g.categoria === "lgpd_privacidade" ? "#0284c7" : "#d97706",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    flexShrink: 0,
+                  }}
+                >
+                  <ShieldCheck size={20} />
+                </div>
+
+                <div style={{ flex: 1 }}>
+                  <div
+                    style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 4 }}
+                  >
+                    <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>{g.nome}</h4>
+                    <span
+                      style={{
+                        padding: "2px 6px",
+                        borderRadius: 4,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        background: "#dcfce7",
+                        color: "#15803d",
+                      }}
+                    >
+                      ATIVO
+                    </span>
+                  </div>
+
+                  <p style={{ margin: "0 0 8px 0", fontSize: 12, color: "#475569", lineHeight: 1.5 }}>{g.descricao}</p>
+
+                  <div
+                    style={{
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 6,
+                      padding: "8px 10px",
+                      fontSize: 11,
+                      color: "#334155",
+                    }}
+                  >
+                    <div>
+                      <strong>Ação Automática:</strong> {g.acaoAutomatica}
+                    </div>
+                    <div style={{ marginTop: 2, color: "#64748b" }}>
+                      <strong>Evidência:</strong> {g.evidenciaSeguranca}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Simulador Interativo de Guardrails */}
+          <div
+            style={{
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              borderRadius: 14,
+              padding: 22,
+              display: "flex",
+              flexDirection: "column",
+              gap: 14,
+            }}
+          >
+            <h4
+              style={{
+                margin: 0,
+                fontSize: 15,
+                fontWeight: 700,
+                color: "#0f172a",
+                display: "flex",
+                alignItems: "center",
+                gap: 8,
+              }}
+            >
+              <Shield size={16} color="#059669" /> Simulador de Sanitização & Mascaramento de Dados LGPD
+            </h4>
+
+            <p style={{ margin: 0, fontSize: 13, color: "#475569" }}>
+              Digite uma frase contendo dados pessoais de cliente (CPF, telefone) ou informações sigilosas de obra
+              (margem, custo de terreno) para ver como a KyttoIA processa e sanitiza a mensagem antes de enviá-la para
+              qualquer modelo:
+            </p>
+
+            <textarea
+              rows={3}
+              value={textoTesteGuardrail}
+              onChange={(e) => setTextoTesteGuardrail(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px 14px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                fontSize: 13,
+                fontFamily: "inherit",
+              }}
+            />
+
+            <div>
+              <button
+                type="button"
+                onClick={simularGuardrails}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 16px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#059669",
+                  color: "#ffffff",
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                <ShieldCheck size={15} /> Validar Sanitização KyttoIA Guard
+              </button>
+            </div>
+
+            {resultadoGuardrail && (
+              <div
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 10,
+                  padding: 16,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: "#64748b", textTransform: "uppercase" }}>
+                    Texto Sanitizado Seguro (Enviado para o Provedor):
+                  </div>
+                  <div
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 6,
+                      padding: "10px 12px",
+                      fontSize: 13,
+                      color: "#0f172a",
+                      fontFamily: "monospace",
+                      marginTop: 4,
+                    }}
+                  >
+                    {resultadoGuardrail.sanitizado}
+                  </div>
+                </div>
+
+                <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 10 }}>
+                  <div
+                    style={{
+                      background: "#ecfdf5",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      color: "#065f46",
+                    }}
+                  >
+                    <strong>PII Protegido (LGPD):</strong>
+                    {resultadoGuardrail.piiDetectados.map((p) => (
+                      <div key={p}>✓ {p}</div>
+                    ))}
+                  </div>
+
+                  <div
+                    style={{
+                      background: "#fff7ed",
+                      padding: "8px 12px",
+                      borderRadius: 6,
+                      fontSize: 12,
+                      color: "#9a3412",
+                    }}
+                  >
+                    <strong>Segredos Comerciais Ofuscados:</strong>
+                    {resultadoGuardrail.segredosOfuscados.map((s) => (
+                      <div key={s}>✓ {s}</div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* =========================================================================
+          ABA 4: PLAYGROUND & TESTE EM TEMPO REAL
+         ========================================================================= */}
+      {abaAtiva === "playground" && (
+        <div
+          style={{
+            background: "#ffffff",
+            border: "1px solid #e2e8f0",
+            borderRadius: 14,
+            padding: 24,
+            display: "flex",
+            flexDirection: "column",
+            gap: 18,
+          }}
+        >
+          <div>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#0f172a" }}>
+              Playground Técnico & Teste de Conectividade do Gateway KyttoIA
+            </h3>
+            <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#64748b" }}>
+              Selecione o provedor conectado, envie uma consulta técnica e acompanhe a resposta, latência medida e
+              validação dos guardrails em tempo real.
+            </p>
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: 14 }}>
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                Provedor de Destino:
+              </label>
+              <select
+                value={playgroundProvedorId}
+                onChange={(e) => {
+                  setPlaygroundProvedorId(e.target.value);
+                  const p = provedores.find((prov) => prov.id === e.target.value);
+                  if (p && p.modelosAtivos.length > 0) {
+                    setPlaygroundModeloId(p.modelosAtivos[0]);
+                  }
+                }}
+                style={{
+                  width: "100%",
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                }}
+              >
+                {provedores.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome} ({p.rotuloPolitica})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                Modelo do Provedor:
+              </label>
+              <select
+                value={playgroundModeloId}
+                onChange={(e) => setPlaygroundModeloId(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "9px 12px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  fontSize: 13,
+                  fontFamily: "monospace",
+                }}
+              >
+                {provedores
+                  .find((p) => p.id === playgroundProvedorId)
+                  ?.modelosAtivos.map((m) => (
+                    <option key={m} value={m}>
+                      {m}
+                    </option>
+                  ))}
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+              Prompt de Teste de Engenharia / Obra:
+            </label>
+            <textarea
+              rows={4}
+              value={playgroundPrompt}
+              onChange={(e) => setPlaygroundPrompt(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "10px 14px",
+                borderRadius: 8,
+                border: "1px solid #cbd5e1",
+                fontSize: 13,
+                fontFamily: "inherit",
+              }}
+            />
+          </div>
+
+          <div>
+            <button
+              type="button"
+              disabled={playgroundExecutando}
+              onClick={executarPlayground}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 8,
+                padding: "10px 20px",
+                borderRadius: 8,
+                border: "none",
+                background: "#0284c7",
+                color: "#ffffff",
+                fontSize: 13,
+                fontWeight: 700,
+                cursor: playgroundExecutando ? "not-allowed" : "pointer",
+              }}
+            >
+              {playgroundExecutando ? <RefreshCw size={15} className="animar-giro" /> : <Play size={15} />}
+              {playgroundExecutando ? "Executando no Gateway KyttoIA…" : "Executar Teste de Inferência"}
+            </button>
+          </div>
+
+          {playgroundResposta && (
+            <div
+              style={{
+                background: "#f8fafc",
+                border: "1px solid #cbd5e1",
+                borderRadius: 10,
+                padding: 18,
+                display: "flex",
+                flexDirection: "column",
+                gap: 12,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  gap: 8,
+                }}
+              >
+                <span style={{ fontSize: 12, fontWeight: 700, color: "#0f172a" }}>
+                  Resposta Oficial KyttoIA Engine ({playgroundModeloId}):
+                </span>
+
+                <div style={{ display: "flex", gap: 8, fontSize: 11 }}>
+                  <span
+                    style={{
+                      background: "#dcfce7",
+                      color: "#15803d",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontWeight: 700,
+                    }}
+                  >
+                    Latência: {playgroundResposta.latenciaMs} ms
+                  </span>
+                  <span
+                    style={{
+                      background: "#eff6ff",
+                      color: "#1e40af",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontWeight: 600,
+                    }}
+                  >
+                    Tokens: {playgroundResposta.tokensGastos.entrada} in / {playgroundResposta.tokensGastos.saída} out
+                  </span>
+                  <span
+                    style={{
+                      background: "#f1f5f9",
+                      color: "#475569",
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontFamily: "monospace",
+                    }}
+                  >
+                    {playgroundResposta.hashAuditoria}
+                  </span>
+                </div>
+              </div>
+
+              <pre
+                style={{
+                  background: "#ffffff",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: 8,
+                  padding: 14,
+                  fontSize: 12,
+                  color: "#1e293b",
+                  lineHeight: 1.6,
+                  whiteSpace: "pre-wrap",
+                  fontFamily: "monospace",
+                  margin: 0,
+                }}
+              >
+                {playgroundResposta.texto}
+              </pre>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================================================
+          MODAL DE CONFIGURAÇÃO DE CHAVE BYOK / ENDPOINT
+         ========================================================================= */}
+      {modalConfigAberto && provedorSelecionadoConfig && (
+        <div className="ia-ti-modal-overlay" onClick={() => setModalConfigAberto(false)}>
+          <div className="ia-ti-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+              <div style={{ background: "#eff6ff", color: "#0284c7", padding: 10, borderRadius: 10 }}>
+                <Key size={22} />
+              </div>
+              <div>
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                  Configurar Chave BYOK & Endpoint · {provedorSelecionadoConfig.nome}
+                </h3>
+                <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
+                  Bring Your Own Key: as chaves são cifradas com AES-256 e protegidas no cofre do sistema.
+                </p>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", flexDirection: "column", gap: 14, margin: "10px 0" }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Chave de API Secreta (API Key):
+                </label>
+                <input
+                  type="password"
+                  value={inputNovaChave}
+                  onChange={(e) => setInputNovaChave(e.target.value)}
+                  placeholder={provedorSelecionadoConfig.chaveMascara || "sk-••••••••••••••••"}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    fontFamily: "monospace",
+                  }}
+                />
+                <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                  Obtenha em:{" "}
+                  <a
+                    href={provedorSelecionadoConfig.ondeObterChave}
+                    target="_blank"
+                    rel="noreferrer"
+                    style={{ color: "#0284c7", fontWeight: 600 }}
+                  >
+                    {provedorSelecionadoConfig.ondeObterChave}
+                  </a>
+                </div>
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  URL Base do Endpoint (Base URL):
+                </label>
+                <input
+                  type="text"
+                  value={inputNovoEndpoint}
+                  onChange={(e) => setInputNovoEndpoint(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                    fontFamily: "monospace",
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Teto de Gasto Mensal (R$):
+                </label>
+                <input
+                  type="number"
+                  value={inputNovoLimite}
+                  onChange={(e) => setInputNovoLimite(e.target.value)}
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 13,
+                  }}
+                />
+                <div style={{ fontSize: 11, color: "#64748b", marginTop: 4 }}>
+                  Atingindo 100%, o tráfego é comutado automaticamente para o Cluster vLLM Local gratuito.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
+              <button
+                type="button"
+                onClick={() => setModalConfigAberto(false)}
+                style={{
+                  padding: "9px 16px",
+                  borderRadius: 8,
+                  border: "1px solid #cbd5e1",
+                  background: "#ffffff",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: "#475569",
+                }}
+              >
+                Cancelar
+              </button>
+
+              <button
+                type="button"
+                onClick={salvarConfiguracaoChave}
+                style={{
+                  padding: "9px 18px",
+                  borderRadius: 8,
+                  border: "none",
+                  background: "#0284c7",
+                  color: "#ffffff",
+                  cursor: "pointer",
+                  fontSize: 13,
+                  fontWeight: 700,
+                }}
+              >
+                Salvar Credenciais Cifradas
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

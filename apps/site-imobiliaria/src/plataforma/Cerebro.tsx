@@ -152,6 +152,41 @@ export default function Cerebro() {
           </p>
         </div>
       </header>
+      <div
+        style={{
+          background: "#f0f9ff",
+          border: "1px solid #bae6fd",
+          borderRadius: 10,
+          padding: "10px 16px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          marginBottom: 14,
+          flexWrap: "wrap",
+          gap: 10,
+        }}
+      >
+        <span style={{ fontSize: 13, color: "#0369a1", fontWeight: 600 }}>
+          ⚡ <strong>KyttoIA Gateway &amp; Conexões Externas:</strong> Conecte e configure APIs de Claude, Manus, Grok,
+          ChatGPT, DeepSeek e modelos Open-Source (Llama 3.3, Qwen 2.5, vLLM, Ollama) com Guardrails LGPD.
+        </span>
+        <Link
+          to="/plataforma/integracoes-ia"
+          style={{
+            fontSize: 12,
+            fontWeight: 700,
+            color: "#0284c7",
+            textDecoration: "none",
+            whiteSpace: "nowrap",
+            background: "#ffffff",
+            padding: "4px 10px",
+            borderRadius: 6,
+            border: "1px solid #bae6fd",
+          }}
+        >
+          Abrir Gateway de IA ➔
+        </Link>
+      </div>
       {resumo.dados?.exemplo && (
         <div className="plat-aviso-topo" role="note">
           <AlertTriangle aria-hidden="true" />

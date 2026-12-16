@@ -130,6 +130,7 @@ import PainelDiarioObrasGuimaraes from "./plataforma/PainelDiarioObrasGuimaraes"
 import PainelEngenhariaPredialGuimaraes from "./plataforma/PainelEngenhariaPredialGuimaraes";
 import PainelIaEngenhariaGuimaraes from "./plataforma/PainelIaEngenhariaGuimaraes";
 import PainelIntegracoesCanteiroConstrutora from "./plataforma/PainelIntegracoesCanteiroConstrutora";
+import PainelIntegracoesIaTi from "./plataforma/PainelIntegracoesIaTi";
 import SuprimentosConstrutora from "./plataforma/SuprimentosConstrutora";
 
 const AgendaUnificada = lazy(() => import("./plataforma/AgendaUnificada"));
@@ -1218,6 +1219,22 @@ export function App() {
           element={
             <Suspense fallback={espera}>
               <IntegracoesGrupo />
+            </Suspense>
+          }
+        />
+        <Route
+          path="integracoes-ia"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesIaTi />
+            </Suspense>
+          }
+        />
+        <Route
+          path="ti/ia"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesIaTi />
             </Suspense>
           }
         />
