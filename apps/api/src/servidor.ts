@@ -613,6 +613,7 @@ const PERMISSOES_CONSTRUTORA = [
   "construtora.medir",
   "construtora.aprovar_medicao",
   "construtora.vender",
+  "construtora.administrar",
 ];
 const PERMISSOES_ATENDIMENTO = ["canais.ler", "canais.atender"];
 /** Mesa de crédito e documentos: o analista revisa e decide; configurar regras e retenção fica com o administrador. */

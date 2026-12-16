@@ -26,6 +26,9 @@ export default defineConfig(({ mode }) => ({
   define: mode === "estatico" ? { "import.meta.env.VITE_MODO": JSON.stringify("estatico") } : {},
   resolve: {
     alias: {
+      "@plataforma/mod-construtora/padroes-mercado": fileURLToPath(
+        new URL("../../packages/mod-construtora/src/padroes-mercado.ts", import.meta.url),
+      ),
       "@plataforma/mod-construtora/linha-balanco": fileURLToPath(
         new URL("../../packages/mod-construtora/src/linha-balanco.ts", import.meta.url),
       ),

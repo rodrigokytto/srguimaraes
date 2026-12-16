@@ -12,6 +12,7 @@
     "paths": {
       "@transporte": ["./src/lib/transporte-trpc.ts"],
       "@plataforma/mod-construtora": ["../../packages/mod-construtora/src/index.ts"],
+      "@plataforma/mod-construtora/padroes-mercado": ["../../packages/mod-construtora/src/padroes-mercado.ts"],
       "@plataforma/mod-construtora/linha-balanco": ["../../packages/mod-construtora/src/linha-balanco.ts"],
       "@plataforma/mod-construtora/estoque": ["../../packages/mod-construtora/src/estoque-almoxarifado-obra.ts"],
       "@plataforma/mod-construtora/bim": ["../../packages/mod-construtora/src/bim-ifc-integrador.ts"],

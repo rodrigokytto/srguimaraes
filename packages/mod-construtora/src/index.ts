@@ -135,6 +135,12 @@ import { entradaGerarListaTipologia, RepositorioListaMateriais } from "./lista-m
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
 import { entradaViabilidadeFinanceira, MotorViabilidadeFinanceira } from "./motor-viabilidade-financeira.ts";
 import { OrquestradorLlmMultimodal } from "./orquestrador-llm-multimodal.ts";
+import {
+  type ConsultaMercadoImoveis,
+  PADROES_ORCAMENTO,
+  ServicoPadroesOrcamento,
+  visaoTabelaPadroes,
+} from "./padroes-mercado.ts";
 import { gerarPdfComparacaoVersoes } from "./pdf-comparacao-versoes.ts";
 import { RepositorioPedidosCompra, STATUS_PEDIDO_COMPRA } from "./pedidos-compra.ts";
 import { criarProjetoVideoSchema, PipelineVideosEngenharia } from "./pipeline-videos-engenharia.ts";
@@ -287,6 +293,7 @@ export const PERMISSOES_CONSTRUTORA = [
   "construtora.medir",
   "construtora.aprovar_medicao",
   "construtora.vender",
+  "construtora.administrar",
 ] as const;
 
 /** Eventos levam só ids, números e valores da obra — nenhum dado de cliente ou comprador. */
@@ -349,6 +356,8 @@ export interface ConfigConstrutora {
   ) => Promise<ColetaFonteSuprimentos>;
   repositorio: RepositorioRegistros;
   sinapi: RepositorioSinapi;
+  /** Acervo próprio (imóveis à venda e vendidos) usado na pesquisa de mercado dos padrões de orçamento. */
+  mercadoImoveis?: ConsultaMercadoImoveis;
   /** Empresa construtora do tenant da sessão. */
   resolverEmpresa: (tenant: string) => Promise<{ id: string; nome: string } | null>;
   /** Carrega dados de exemplo identificados no primeiro acesso (só no modo em memória). */
@@ -387,6 +396,12 @@ export function criarModuloConstrutora(config: ConfigConstrutora) {
   const privados = new ProjetosPrivados(config.repositorio, config.agora);
   const podeCustos = (ctx: ContextoPlataforma) => ctx.permissoes.has("*") || ctx.permissoes.has("construtora.orcar");
   const servico = new ServicoConstrutora(config.repositorio, config.sinapi, config.agora);
+  const padroesOrcamento = new ServicoPadroesOrcamento({
+    repositorio: config.repositorio,
+    mercadoImoveis: config.mercadoImoveis,
+    buscar: config.buscarHttp,
+    agora: config.agora,
+  });
   const indices = new ServicoIndicesConstrucao({
     repositorio: config.repositorio,
     sinapi: config.sinapi,
@@ -3194,6 +3209,141 @@ Gere um parecer executivo de alto nível profissional contendo:
           });
           return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, projeto);
         }),
+      // Padrões construtivos do orçamento: valor do m² com pesquisa de mercado (acervo + web), editável pelo admin.
+      padroesOrcamento: router({
+        consultar: procedimentoComPermissao("construtora.ler")
+          .input(z.object({ cidade: z.string().trim().min(2).max(120), uf: z.string().trim().length(2) }))
+          .query(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            const registro = await padroesOrcamento.obter(ctx.tenantId, e.id, input.cidade, input.uf.toUpperCase());
+            return {
+              ...visaoTabelaPadroes(registro),
+              podeEditar: ctx.permissoes.has("*") || ctx.permissoes.has("construtora.administrar"),
+            };
+          }),
+        atualizarIa: procedimentoComPermissao("construtora.orcar")
+          .input(z.object({ cidade: z.string().trim().min(2).max(120), uf: z.string().trim().length(2) }))
+          .mutation(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            try {
+              const registro = await padroesOrcamento.atualizarComIa(
+                ctx.tenantId,
+                e.id,
+                input.cidade,
+                input.uf.toUpperCase(),
+              );
+              return {
+                ...visaoTabelaPadroes(registro),
+                podeEditar: ctx.permissoes.has("*") || ctx.permissoes.has("construtora.administrar"),
+              };
+            } catch (err) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: (err as Error).message });
+            }
+          }),
+        detalharIa: procedimentoComPermissao("construtora.ler")
+          .input(
+            z.object({
+              cidade: z.string().trim().min(2).max(120),
+              uf: z.string().trim().length(2),
+              padraoId: z.enum(PADROES_ORCAMENTO),
+              forcar: z.boolean().default(false),
+            }),
+          )
+          .mutation(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            try {
+              const registro = await padroesOrcamento.detalharComIa(
+                ctx.tenantId,
+                e.id,
+                input.cidade,
+                input.uf.toUpperCase(),
+                input.padraoId,
+                input.forcar,
+              );
+              // Níveis 3–5 completos (etapas, materiais e insumos).
+              return registro.padroes.find((p) => p.id === input.padraoId) ?? null;
+            } catch (err) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: (err as Error).message });
+            }
+          }),
+        salvar: procedimentoComPermissao("construtora.administrar")
+          .input(
+            z.object({
+              cidade: z.string().trim().min(2).max(120),
+              uf: z.string().trim().length(2),
+              padraoId: z.enum(PADROES_ORCAMENTO),
+              valorM2Reais: z.number().min(100).max(200_000),
+              motivo: z.string().trim().max(300).optional(),
+              rotulo: z.string().trim().max(80).optional(),
+              descricao: z.string().trim().max(400).optional(),
+              materiaisDestaque: z.string().trim().max(400).optional(),
+            }),
+          )
+          .mutation(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            const usuario = String(ctx.usuarioId ?? "administrador");
+            const registro = await padroesOrcamento.salvarManual(
+              ctx.tenantId,
+              e.id,
+              input.cidade,
+              input.uf.toUpperCase(),
+              {
+                padraoId: input.padraoId,
+                cubM2Centavos: Math.round(input.valorM2Reais * 100),
+                usuario,
+                motivo: input.motivo,
+                rotulo: input.rotulo,
+                descricao: input.descricao,
+                materiaisDestaque: input.materiaisDestaque,
+              },
+            );
+            return { ...visaoTabelaPadroes(registro), podeEditar: true };
+          }),
+        aplicarSugestao: procedimentoComPermissao("construtora.administrar")
+          .input(
+            z.object({
+              cidade: z.string().trim().min(2).max(120),
+              uf: z.string().trim().length(2),
+              padraoId: z.enum(PADROES_ORCAMENTO),
+            }),
+          )
+          .mutation(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            try {
+              const registro = await padroesOrcamento.aplicarSugestao(
+                ctx.tenantId,
+                e.id,
+                input.cidade,
+                input.uf.toUpperCase(),
+                input.padraoId,
+                String(ctx.usuarioId ?? "administrador"),
+              );
+              return { ...visaoTabelaPadroes(registro), podeEditar: true };
+            } catch (err) {
+              throw new TRPCError({ code: "BAD_REQUEST", message: (err as Error).message });
+            }
+          }),
+        reverterBase: procedimentoComPermissao("construtora.administrar")
+          .input(
+            z.object({
+              cidade: z.string().trim().min(2).max(120),
+              uf: z.string().trim().length(2),
+              padraoId: z.enum(PADROES_ORCAMENTO),
+            }),
+          )
+          .mutation(async ({ ctx, input }) => {
+            const e = await empresa(ctx.tenantId);
+            const registro = await padroesOrcamento.reverterParaBase(
+              ctx.tenantId,
+              e.id,
+              input.cidade,
+              input.uf.toUpperCase(),
+              input.padraoId,
+              String(ctx.usuarioId ?? "administrador"),
+            );
+            return { ...visaoTabelaPadroes(registro), podeEditar: true };
+          }),
+      }),
       ajustarMarcaModelo: procedimentoEvidenciaDemonstrativa("construtora.orcar")
         .input(
           z.object({
@@ -3638,6 +3788,7 @@ Gere um parecer executivo de alto nível profissional contendo:
     portalFornecedores,
     servico,
     indices,
+    padroesOrcamento,
     fiscalMt,
     fontesSuprimentos,
     comercial,
@@ -3741,6 +3892,7 @@ export {
   OrquestradorLlmMultimodal,
   type RoteiroCompletoVideo,
 } from "./orquestrador-llm-multimodal.ts";
+export * from "./padroes-mercado.ts";
 export {
   type ArquivoProjetoEngenharia,
   criarProjetoVideoSchema,

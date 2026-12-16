@@ -874,7 +874,67 @@ const configLeitorCompras = process.env.IA_VERTEX_PROJETO
     }
   : null;
 const leitorCompras = configLeitorCompras ? criarLeitorImagem(configLeitorCompras) : null;
+/** Acervo próprio (à venda e vendidos) da cidade: base estatística da pesquisa de mercado dos padrões. */
+async function mercadoImoveisPadroes(tenantId: string, empresaId: string, cidade: string, uf: string) {
+  const norm = (t: string) =>
+    t
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+  const alvoCidade = norm(cidade);
+  const lista = (await imobiliaria.repositorio.listarImoveis(tenantId, empresaId)).filter(
+    (i) =>
+      norm(i.cidade) === alvoCidade &&
+      (!i.uf || i.uf.toUpperCase() === uf.toUpperCase()) &&
+      i.finalidades.includes("venda") &&
+      (i.status === "vendido" || i.status === "publicado" || i.status === "reservado") &&
+      (i.precoVenda ?? 0) > 0 &&
+      (i.areaConstruida ?? 0) >= 20 &&
+      !["terreno", "chacara", "sitio", "fazenda", "outro"].includes(i.tipo),
+  );
+  const valores = (v: typeof lista) => v.map((i) => Math.round(((i.precoVenda ?? 0) * 100) / (i.areaConstruida ?? 1)));
+  const vendidos = lista.filter((i) => i.status === "vendido");
+  const aVenda = lista.filter((i) => i.status !== "vendido");
+  const porTipo = [...new Set(lista.map((i) => i.tipo))]
+    .map((tipo) => {
+      const doTipo = lista.filter((i) => i.tipo === tipo);
+      const v = valores(doTipo).sort((a, b) => a - b);
+      return { tipo, n: doTipo.length, medianaM2Centavos: v[Math.floor(v.length / 2)] ?? 0 };
+    })
+    .filter((t) => t.medianaM2Centavos > 0)
+    .sort((a, b) => b.n - a.n);
+  const ordenado = (arr: number[]) => arr.sort((a, b) => a - b);
+  const vVenda = ordenado(valores(aVenda));
+  const vVendidos = ordenado(valores(vendidos));
+  const med = (v: number[]) => (v.length ? v[Math.floor(v.length / 2)] : undefined);
+  return {
+    estatisticas: {
+      total: lista.length,
+      aVenda: aVenda.length,
+      vendidos: vendidos.length,
+      medianaM2VendaCentavos: med(vVenda),
+      medianaM2VendidosCentavos: med(vVendidos),
+      p25M2Centavos: vVenda.length ? vVenda[Math.floor(vVenda.length * 0.25)] : undefined,
+      p75M2Centavos: vVenda.length ? vVenda[Math.floor(vVenda.length * 0.75)] : undefined,
+      porTipo,
+    },
+    amostras: lista.slice(0, 60).map((i) => ({
+      fonte: "Acervo Kytto Guimarães",
+      categoria: (i.status === "vendido" ? "vendido" : "a_venda") as "vendido" | "a_venda",
+      descricao: i.titulo.slice(0, 200),
+      bairro: i.bairro,
+      cidade: i.cidade,
+      uf: i.uf,
+      areaM2: i.areaConstruida,
+      precoCentavos: Math.round((i.precoVenda ?? 0) * 100),
+      valorM2Centavos: Math.round(((i.precoVenda ?? 0) * 100) / (i.areaConstruida ?? 1)),
+      referencia: new Date(i.atualizadoEm).toISOString().slice(0, 7),
+    })),
+  };
+}
 export const construtora = criarModuloConstrutora({
+  mercadoImoveis: mercadoImoveisPadroes,
   extrairPropostaIa:
     leitorCompras && configLeitorCompras
       ? (tenantId, empresaId, arquivo) =>

@@ -30,6 +30,7 @@ import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
+import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
 import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
 
 /** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
@@ -841,27 +842,15 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           </div>
         </div>
 
-        {/* 6 Padrões Executivos */}
-        <div className="kytto-grid-padroes">
-          {PADROES_CONFIG.map((padrao) => {
-            const selecionado = padraoSelecionado === padrao.id;
-            return (
-              <div
-                key={padrao.id}
-                className={`kytto-item-padrao ${selecionado ? "ativo" : ""}`}
-                onClick={() => alterarPadraoGlobal(padrao.id)}
-              >
-                <div className="kytto-item-padrao-topo">
-                  <span className="kytto-item-padrao-nome">{padrao.rotulo}</span>
-                  <div className="kytto-radio-indicator">{selecionado && <div className="kytto-radio-dot" />}</div>
-                </div>
-                <div className="kytto-item-padrao-cub">{padrao.cubM2}</div>
-                <div className="kytto-item-padrao-desc">{padrao.descricao}</div>
-                <div className="kytto-item-padrao-detalhe">{padrao.acabamentoDestaque}</div>
-              </div>
-            );
-          })}
-        </div>
+        {/* 6 Padrões Executivos: valor do m² sugerido por mercado + IA, editável pelo admin, detalhe em 5 níveis */}
+        <PadroesOrcamentoMercado
+          cidade={cidadeDestino}
+          uf="MT"
+          selecionado={padraoSelecionado}
+          onSelecionar={(id) => {
+            if (id !== padraoSelecionado) void alterarPadraoGlobal(id as PadraoImovel);
+          }}
+        />
 
         {/* Inputs de Área, Pavimentos e Cidade */}
         <div className="kytto-form-parametros">
