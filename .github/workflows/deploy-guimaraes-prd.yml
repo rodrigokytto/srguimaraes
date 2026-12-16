@@ -117,7 +117,7 @@ jobs:
             --cpu=2 \
             --min-instances=0 \
             --max-instances=10 \
-            --set-env-vars="NODE_ENV=production,RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1" \
+            --set-env-vars="NODE_ENV=production,RELEASE_SHA=${{ github.sha }},IMOB_SITE_PADRAO=guimaraes,VITE_SITE=guimaraes,MODULOS_HABILITADOS=core,pessoas,crm,ia,imobiliaria,dados,financeiro,fiscal,integracoes,automacao,portal,construtora,canais,documentos,credito,leiloes,CONSTRUTORA_HABILITAR_FLUXO_COMPLETO=1,IA_VERTEX_PROJETO=kytto,IA_VERTEX_REGIAO=global,IA_MODELO_VERTEX=gemini-3.5-flash" \
             --quiet
 
       - name: Obter URL e Validar Saúde da Aplicação

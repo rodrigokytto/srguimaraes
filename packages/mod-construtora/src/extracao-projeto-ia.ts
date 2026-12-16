@@ -605,7 +605,7 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
   if (vertex) {
     const modelosVertex = lista(
       process.env.EXTRACAO_IA_MODELOS_VERTEX,
-      `${process.env.IA_MODELO_VERTEX ?? "gemini-3.5-flash"},gemini-2.5-flash`,
+      `${process.env.IA_MODELO_VERTEX ?? "gemini-3.5-flash"},gemini-3-flash,gemini-2.5-flash`,
     );
     for (const m of modelosVertex) {
       alvos.push({ modelo: m, chamar: (t) => chamarVertexJson(vertex.projeto, vertex.regiao, m, partes, t) });
