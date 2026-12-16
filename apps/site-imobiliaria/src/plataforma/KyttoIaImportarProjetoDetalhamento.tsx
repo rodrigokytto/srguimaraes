@@ -1478,7 +1478,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <div className="kytto-card-subtitulo">
                 <span className={`kytto-origem-badge ${diag ? "real" : "estimativa"}`}>
                   {diag ? <FileSpreadsheet size={12} /> : <Sparkles size={12} />}
-                  {diag ? "Lista real da planilha de quantitativos" : "Estimativa por área (sem planilha enviada)"}
+                  {diag?.modeloIa
+                    ? `Projeto lido pela IA (${diag.modeloIa})`
+                    : diag
+                      ? "Lista real da planilha de quantitativos"
+                      : "Estimativa por área (sem projeto enviado)"}
                 </span>{" "}
                 {projetoAtual.nomeProjeto} · {projetoAtual.areaConstruidaM2} m² construídos · Padrão{" "}
                 {PADROES_CONFIG.find((p) => p.id === padraoSelecionado)?.rotulo || padraoSelecionado.toUpperCase()} ·
@@ -1489,8 +1493,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
           {diag && (
             <div className="kytto-diag-planilha">
-              <strong>{diag.linhasLidas} linhas da planilha</strong> · {diag.casadasPorCodigo} casadas pelo código
-              SINAPI · {diag.casadasPorDescricao} pela descrição · {diag.semCasamento} sem correspondência
+              <strong>
+                {diag.linhasLidas} linhas {diag.modeloIa ? "compostas pela IA" : "da planilha"}
+              </strong>{" "}
+              · {diag.casadasPorCodigo} casadas pelo código SINAPI · {diag.casadasPorDescricao} pela descrição ·{" "}
+              {diag.semCasamento} sem correspondência
               {diag.semPreco > 0 ? ` · ${diag.semPreco} sem preço (cotar)` : ""}
             </div>
           )}
