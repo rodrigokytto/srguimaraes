@@ -1680,9 +1680,9 @@ function Resposta(props: {
                 gap: "6px",
               }}
             >
-              <Sparkles size={14} /> {ocupadoIa ? "Gerando com Gemini 2.5..." : "✨ Sugerir Resposta com IA"}
+              <Sparkles size={14} /> {ocupadoIa ? "KyttoIA Gerando..." : "✨ Sugerir Resposta com KyttoIA"}
             </button>
-            <span style={{ fontSize: "11px", color: "#64748b" }}>Copiloto de Atendimento Casa Nova MT</span>
+            <span style={{ fontSize: "11px", color: "#64748b" }}>KyttoIA Copiloto de Atendimento</span>
           </div>
           <div style={{ display: "flex", gap: "6px", flexWrap: "wrap" }}>
             {[

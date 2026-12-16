@@ -1239,6 +1239,22 @@ export function App() {
           }
         />
         <Route
+          path="ti/integracoes-ia"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesIaTi />
+            </Suspense>
+          }
+        />
+        <Route
+          path="construtora/integracoes-ia"
+          element={
+            <Suspense fallback={espera}>
+              <PainelIntegracoesIaTi />
+            </Suspense>
+          }
+        />
+        <Route
           path="agentes"
           element={
             <Suspense fallback={espera}>

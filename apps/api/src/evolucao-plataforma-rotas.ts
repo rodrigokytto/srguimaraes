@@ -181,7 +181,7 @@ export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
   {
     id: "aud-001",
     timestamp: "17/11/2026 14:15:22",
-    operador: "rodrigo.goncalves@casanova.com.br (CRECI J 6949)",
+    operador: "rodrigo.goncalves@kytto.com.br (CRECI J 6949)",
     ipOrigem: "177.136.210.45 (Tangará da Serra/MT)",
     modulo: "CONTRATOS",
     acao: "EMISSAO_MINUTA_COMPRA_VENDA",
@@ -193,10 +193,10 @@ export const STORE_TRILHA_AUDITORIA: RegistroAuditoria[] = [
     id: "aud-002",
     timestamp: "17/11/2026 15:30:10",
     operador: "sistema.ia.casito@guimaraes.kytto.com.br",
-    ipOrigem: "10.0.4.12 (GCP us-central1 Cluster)",
+    ipOrigem: "servidor da API (Render, nuvem pública)",
     modulo: "IA_CEREBRO",
     acao: "DESAMBIGUACAO_HOMONIMO_FORENSE",
-    entidadeAfetada: "CPF 000.000.001-91 (Titular Auditado)",
+    entidadeAfetada: "[CPF] (titular protegido)",
     baseLegalLgpd: "Art. 7º, II - Cumprimento de obrigação legal (Prov. CNJ 88/2019)",
     hashSha256: "4b227777d4dd1fc61c6f884f48641d02b4d121d3fd328cb08b5531fcacdabf8a",
   },
@@ -465,7 +465,7 @@ async function _dispararAlertaAtivoWahaGestores(params: {
     id: `aud-waha-${Date.now()}`,
     timestamp: agora,
     operador: "sentinela.waha.casito@guimaraes.kytto.com.br",
-    ipOrigem: "10.0.4.12 (Motor Alertas WAHA GCP)",
+    ipOrigem: "servidor da API (Render, nuvem pública)",
     modulo:
       params.categoria === "CERTIFICADO_A1_VENCIMENTO"
         ? "FISCAL"

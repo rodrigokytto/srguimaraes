@@ -242,8 +242,7 @@ export default function IntegracoesGrupo() {
               </span>
             </div>
             <h2 style={{ fontSize: "1.25rem", margin: "0.5rem 0 0.25rem 0", color: "#0f172a" }}>
-              Conexão de IAs Externas (Claude, Manus, Grok, ChatGPT, DeepSeek) & Cluster Open-Source (Llama 3.3, Qwen
-              2.5, vLLM)
+              KyttoIA Enterprise Gateway · Orquestrador Unificado de Modelos & Conexões Dedicadas
             </h2>
             <p style={{ color: "#475569", margin: 0, fontSize: "0.9rem", lineHeight: 1.5 }}>
               Camada de orquestração de Inteligência Artificial para acelerar o desempenho técnico dos trabalhos da

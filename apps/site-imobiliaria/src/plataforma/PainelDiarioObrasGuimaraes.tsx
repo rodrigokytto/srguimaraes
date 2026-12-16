@@ -190,7 +190,7 @@ export function PainelDiarioObrasGuimaraes() {
 
   // IA Síntese e Parecer
   const [parecerIa, setParecerIa] = useState<string>(
-    `RELATÓRIO DE INTELIGÊNCIA TÉCNICA · GUIMARÃES COPILOTO (GEMINI 2.5 FLASH & DEEPSEEK-R1)
+    `RELATÓRIO DE INTELIGÊNCIA TÉCNICA · KYTTOIA COPILOTO ENGENHARIA
 
 1. AVALIAÇÃO DE PRODUTIVIDADE DO DIA:
 • O volume concretado de 42 m³ (93,3% da meta diária de 45 m³) atingiu padrão excelente de produtividade, mesmo com a interrupção pluviométrica de 35 minutos no meio da tarde.
@@ -958,7 +958,7 @@ export function PainelDiarioObrasGuimaraes() {
                 <Sparkles size={18} color="#E0531A" />
                 Síntese Executiva Gerada por Inteligência Artificial
               </h3>
-              <span style={{ fontSize: "11px", color: "#64748b" }}>Modelos: Gemini 2.5 Flash & DeepSeek-R1</span>
+              <span style={{ fontSize: "11px", color: "#64748b" }}>Motor: KyttoIA Neural Engine</span>
             </div>
 
             <textarea

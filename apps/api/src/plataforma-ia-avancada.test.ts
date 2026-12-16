@@ -170,7 +170,7 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
   // 6. Testes de Inteligência do Cérebro (Auto-Router) e Validação Completa de Todas as IAs
   it("8.1. Roteia tarefas dinamicamente para o melhor modelo no Cérebro KyttoIA", () => {
     const matriz = obterMatrizRoteamentoInteligenteKyttoIa();
-    expect(matriz.length).toBe(14);
+    expect(matriz.length).toBe(18);
 
     // Cenário 1: Auditoria analítica com R1
     const r1 = selecionarMelhorIaKyttoIa("obras", "Auditar Curva ABC e divergências de quantitativos");
@@ -217,11 +217,11 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
 
   it("8.2. Executa bateria de validação completa de todas as 10 IAs abertas e provedores conectados", () => {
     const relatorio = executarBateriaValidacaoTodasIAs();
-    expect(relatorio.totalModelosTestados).toBe(17);
-    expect(relatorio.totalModelosAprovados).toBe(17);
+    expect(relatorio.totalModelosTestados).toBe(22);
+    expect(relatorio.totalModelosAprovados).toBe(22);
     expect(relatorio.taxaSucessoPct).toBe(100);
     expect(relatorio.scoreConformidadeLgpdPct).toBe(100);
-    expect(relatorio.resultadosModelosOpenSource.length).toBe(17);
+    expect(relatorio.resultadosModelosOpenSource.length).toBe(22);
     expect(relatorio.resultadosProvedoresConectados.length).toBe(11);
     expect(relatorio.cenariosRoteamentoInteligente.length).toBe(5);
     expect(relatorio.hashConsolidadoSha256.length).toBe(64);

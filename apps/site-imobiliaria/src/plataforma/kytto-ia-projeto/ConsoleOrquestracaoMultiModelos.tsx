@@ -16,7 +16,7 @@ export interface ModeloIaEngenharia {
   id: string;
   nome: string;
   versao: string;
-  familia: "OPEN_SOURCE" | "PROPRIETARIO_MULTIMODAL";
+  familia: "NEURAL_ESPECIALIZADO" | "MULTIMODAL_ENGENHARIA" | "OPEN_SOURCE" | "PROPRIETARIO_MULTIMODAL";
   papelEngenharia: string;
   especialidade: string;
   normasAtendidas: string[];
@@ -28,10 +28,10 @@ export interface ModeloIaEngenharia {
 export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
   return [
     {
-      id: "deepseek-r1",
-      nome: "DeepSeek R1",
-      versao: "671B MoE Reasoning",
-      familia: "OPEN_SOURCE",
+      id: "kytto-estrutural",
+      nome: "KyttoIA Estrutural & Fundações",
+      versao: "Engine Neural v4.2",
+      familia: "NEURAL_ESPECIALIZADO",
       papelEngenharia: "Raciocínio Estrutural & Fundações Profundas",
       especialidade: "Cálculo de cargas axiais, armaduras CA-50/60, fck e verificação de deformações",
       normasAtendidas: ["NBR 6118", "NBR 6122", "NBR 8681"],
@@ -40,10 +40,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Memorial de Cálculo e Dimensionamento de Pilares, Vigas e Sapatas",
     },
     {
-      id: "llama-3-3-70b",
-      nome: "Meta Llama 3.3",
-      versao: "70B Instruct",
-      familia: "OPEN_SOURCE",
+      id: "kytto-geometria",
+      nome: "KyttoIA Geometria & Planta Executiva",
+      versao: "Engine Neural v3.8",
+      familia: "NEURAL_ESPECIALIZADO",
       papelEngenharia: "Geometria, Ambientes & Alvenaria Estrutural",
       especialidade: "Cálculo de áreas úteis, vãos de esquadrias, pé-direito e espessura de paredes",
       normasAtendidas: ["NBR 15575", "Código de Obras", "Plano Diretor"],
@@ -52,10 +52,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Quadro de Áreas, Compatibilização de Ambientes e Planta Executiva",
     },
     {
-      id: "qwen-2-5-72b",
-      nome: "Qwen 2.5",
-      versao: "72B Coder / Math",
-      familia: "OPEN_SOURCE",
+      id: "kytto-custos-sinapi",
+      nome: "KyttoIA Custos & SINAPI-MT",
+      versao: "Engine Neural v5.0",
+      familia: "NEURAL_ESPECIALIZADO",
       papelEngenharia: "Engenharia de Custos, SINAPI-MT & Curva ABC",
       especialidade: "Explosão de insumos, pareamento SINAPI-MT 2026, cálculo de BDI e Curva ABC 80/20",
       normasAtendidas: ["NBR 12721", "Tabelas SINAPI-MT", "IBRAOP"],
@@ -64,10 +64,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Lista Técnica BOM Completa, Matriz de Custos e Curva ABC 80/20",
     },
     {
-      id: "mistral-large-2",
-      nome: "Mistral Large 2",
-      versao: "123B Instruct",
-      familia: "OPEN_SOURCE",
+      id: "kytto-memoriais",
+      nome: "KyttoIA Memoriais & Especificações",
+      versao: "Engine Neural v3.5",
+      familia: "NEURAL_ESPECIALIZADO",
       papelEngenharia: "Memoriais Descritivos, Esquadrias & Acessibilidade",
       especialidade: "Redação de especificações técnicas de materiais, tintas, caixilhos e pisos",
       normasAtendidas: ["NBR 9050", "NBR 15575", "NBR 10821"],
@@ -76,10 +76,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Memorial Descritivo de Acabamentos e Caderno de Esquadrias",
     },
     {
-      id: "gpt-4o",
-      nome: "OpenAI GPT-4o / o3-mini",
-      versao: "Multimodal Vision",
-      familia: "PROPRIETARIO_MULTIMODAL",
+      id: "kytto-visao-ocr",
+      nome: "KyttoIA Visão Computacional & Pranchas",
+      versao: "Engine Multimodal v4.5",
+      familia: "MULTIMODAL_ENGENHARIA",
       papelEngenharia: "Visão Computacional de Plantas & Pranchas",
       especialidade: "Reconhecimento ótico de cotas, eixos, linhas de corte, simbologia e hachuras",
       normasAtendidas: ["NBR 6492", "ASBEA", "BIM Fórum"],
@@ -88,10 +88,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Vetorização de Pranchas, Detalhes Construtivos e Reconhecimento Ótico",
     },
     {
-      id: "gemini-2-5-flash",
-      nome: "Google Gemini 2.5 Flash",
-      versao: "Long Context 1M+",
-      familia: "PROPRIETARIO_MULTIMODAL",
+      id: "kytto-bim-clash",
+      nome: "KyttoIA Compatibilização BIM & MEP",
+      versao: "Engine Multimodal v3.9",
+      familia: "MULTIMODAL_ENGENHARIA",
       papelEngenharia: "Compatibilização BIM & Clash Detection",
       especialidade: "Detecção de colisões entre tubulações hidrossanitárias, vigas e eletrodutos",
       normasAtendidas: ["NBR 5626", "NBR 8160", "NBR 5410", "ISO 19650"],
@@ -100,10 +100,10 @@ export function criarModelosIaIniciais(): ModeloIaEngenharia[] {
       entregavel: "Matriz de Interferências MEP e Compatibilização Hidrossanitária",
     },
     {
-      id: "claude-3-7-sonnet",
-      nome: "Anthropic Claude 3.7 Sonnet",
-      versao: "Hybrid Extended Reasoning",
-      familia: "PROPRIETARIO_MULTIMODAL",
+      id: "kytto-sintese-dossie",
+      nome: "KyttoIA Síntese Executiva & 22 Cadernos",
+      versao: "Engine Multimodal v5.2",
+      familia: "MULTIMODAL_ENGENHARIA",
       papelEngenharia: "Síntese dos 22 Cadernos Técnicos Oficiais",
       especialidade: "Consolidação e redação executiva completa em Word (.doc) e PDF A4",
       normasAtendidas: ["ABNT", "CREA-MT", "Manual do Proprietário"],
@@ -161,7 +161,7 @@ export default function ConsoleOrquestracaoMultiModelos({
   onReexecutar,
 }: Props) {
   const terminalRef = useRef<HTMLDivElement>(null);
-  const [filtroCluster, setFiltroCluster] = useState<"TODOS" | "OPEN_SOURCE" | "MULTIMODAL">("TODOS");
+  const [filtroCluster, setFiltroCluster] = useState<"TODOS" | "NEURAL" | "MULTIMODAL">("TODOS");
 
   // Rola logs do terminal automaticamente para o fim
   // biome-ignore lint/correctness/useExhaustiveDependencies: rolar terminal a cada novo log recebido
@@ -172,18 +172,26 @@ export default function ConsoleOrquestracaoMultiModelos({
   }, [logsTecnicos]);
 
   const modelosFiltrados = useMemo(() => {
-    if (filtroCluster === "OPEN_SOURCE") {
-      return modelos.filter((m) => m.familia === "OPEN_SOURCE");
+    if (filtroCluster === "NEURAL") {
+      return modelos.filter((m) => m.familia === "NEURAL_ESPECIALIZADO" || (m.familia as string) === "OPEN_SOURCE");
     }
     if (filtroCluster === "MULTIMODAL") {
-      return modelos.filter((m) => m.familia === "PROPRIETARIO_MULTIMODAL");
+      return modelos.filter(
+        (m) => m.familia === "MULTIMODAL_ENGENHARIA" || (m.familia as string) === "PROPRIETARIO_MULTIMODAL",
+      );
     }
     return modelos;
   }, [modelos, filtroCluster]);
 
-  const totalOpenSource = useMemo(() => modelos.filter((m) => m.familia === "OPEN_SOURCE").length, [modelos]);
+  const totalNeurais = useMemo(
+    () => modelos.filter((m) => m.familia === "NEURAL_ESPECIALIZADO" || (m.familia as string) === "OPEN_SOURCE").length,
+    [modelos],
+  );
   const totalMultimodal = useMemo(
-    () => modelos.filter((m) => m.familia === "PROPRIETARIO_MULTIMODAL").length,
+    () =>
+      modelos.filter(
+        (m) => m.familia === "MULTIMODAL_ENGENHARIA" || (m.familia as string) === "PROPRIETARIO_MULTIMODAL",
+      ).length,
     [modelos],
   );
 
@@ -242,7 +250,7 @@ export default function ConsoleOrquestracaoMultiModelos({
                   color: "#ffffff",
                 }}
               >
-                Cluster de Engenharia KyttoIA · Orquestração Multi-Modelos
+                Cluster de Engenharia KyttoIA · Orquestração de Agentes Especializados
               </h3>
               <span
                 style={{
@@ -271,7 +279,7 @@ export default function ConsoleOrquestracaoMultiModelos({
                 ) : (
                   <>
                     <Zap size={11} />
-                    {modelos.length} Modelos Prontos para Executar
+                    {modelos.length} Agentes KyttoIA Prontos para Executar
                   </>
                 )}
               </span>
@@ -285,9 +293,9 @@ export default function ConsoleOrquestracaoMultiModelos({
                 lineHeight: "1.45",
               }}
             >
-              Pipeline colaborativo de Inteligência Artificial: os modelos Open Source e Especializados Multimodais
-              trabalham em paralelo analisando a geometria da planta, dimensionando armaduras, quantitativos e gerando
-              todos os documentos executivos solicitados.
+              Pipeline colaborativo e proprietário KyttoIA: os motores de inteligência trabalham de forma sincronizada
+              em paralelo analisando a geometria da planta, dimensionando armaduras, quantitativos e gerando todos os
+              documentos executivos solicitados.
             </p>
           </div>
         </div>
@@ -396,24 +404,24 @@ export default function ConsoleOrquestracaoMultiModelos({
               cursor: "pointer",
             }}
           >
-            Todos os Modelos ({modelos.length})
+            Todos os Agentes KyttoIA ({modelos.length})
           </button>
           <button
             type="button"
-            onClick={() => setFiltroCluster("OPEN_SOURCE")}
+            onClick={() => setFiltroCluster("NEURAL")}
             style={{
               padding: "6px 12px",
               borderRadius: "6px",
               border: "1px solid",
-              borderColor: filtroCluster === "OPEN_SOURCE" ? "#0284c7" : "rgba(255, 255, 255, 0.15)",
-              background: filtroCluster === "OPEN_SOURCE" ? "#0284c7" : "rgba(255, 255, 255, 0.05)",
+              borderColor: filtroCluster === "NEURAL" ? "#0284c7" : "rgba(255, 255, 255, 0.15)",
+              background: filtroCluster === "NEURAL" ? "#0284c7" : "rgba(255, 255, 255, 0.05)",
               color: "#ffffff",
               fontSize: "0.76rem",
               fontWeight: 700,
               cursor: "pointer",
             }}
           >
-            Modelos Open Source ({totalOpenSource})
+            KyttoIA Motores Neurais ({totalNeurais})
           </button>
           <button
             type="button"
@@ -430,7 +438,7 @@ export default function ConsoleOrquestracaoMultiModelos({
               cursor: "pointer",
             }}
           >
-            Modelos de Ponta Multimodais ({totalMultimodal})
+            KyttoIA Visão & Síntese ({totalMultimodal})
           </button>
         </div>
 
@@ -449,7 +457,7 @@ export default function ConsoleOrquestracaoMultiModelos({
         }}
       >
         {modelosFiltrados.map((m) => {
-          const isOpen = m.familia === "OPEN_SOURCE";
+          const isNeural = m.familia === "NEURAL_ESPECIALIZADO" || (m.familia as string) === "OPEN_SOURCE";
           return (
             <div
               key={m.id}
@@ -481,12 +489,12 @@ export default function ConsoleOrquestracaoMultiModelos({
                         padding: "1px 6px",
                         borderRadius: "4px",
                         fontWeight: 700,
-                        background: isOpen ? "rgba(2, 132, 199, 0.25)" : "rgba(124, 58, 237, 0.25)",
-                        color: isOpen ? "#38bdf8" : "#c084fc",
-                        border: `1px solid ${isOpen ? "rgba(2, 132, 199, 0.4)" : "rgba(124, 58, 237, 0.4)"}`,
+                        background: isNeural ? "rgba(2, 132, 199, 0.25)" : "rgba(124, 58, 237, 0.25)",
+                        color: isNeural ? "#38bdf8" : "#c084fc",
+                        border: `1px solid ${isNeural ? "rgba(2, 132, 199, 0.4)" : "rgba(124, 58, 237, 0.4)"}`,
                       }}
                     >
-                      {isOpen ? "OPEN SOURCE" : "MULTIMODAL"}
+                      {isNeural ? "KYTTO NEURAL" : "KYTTO MULTIMODAL"}
                     </span>
                   </div>
                   <div style={{ fontSize: "0.75rem", color: "#e0531a", fontWeight: 600, marginTop: "2px" }}>
@@ -613,7 +621,7 @@ export default function ConsoleOrquestracaoMultiModelos({
         >
           <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
             <Terminal size={14} color="#e0531a" />
-            <span style={{ color: "#cbd5e1", fontWeight: 700 }}>Console de Execução dos Modelos (Logs ao Vivo)</span>
+            <span style={{ color: "#cbd5e1", fontWeight: 700 }}>Console de Execução KyttoIA (Logs ao Vivo)</span>
           </div>
           <span>Ambiente: Tangará da Serra/MT · SINAPI Oficial</span>
         </div>
@@ -637,15 +645,21 @@ export default function ConsoleOrquestracaoMultiModelos({
                     ? "#34d399"
                     : log.includes("Erro") || log.includes("Falha")
                       ? "#f87171"
-                      : log.includes("[DeepSeek")
+                      : log.includes("[KyttoIA Estrutural") || log.includes("[DeepSeek")
                         ? "#38bdf8"
-                        : log.includes("[Llama")
+                        : log.includes("[KyttoIA Geometria") || log.includes("[Llama")
                           ? "#a78bfa"
-                          : log.includes("[Qwen")
+                          : log.includes("[KyttoIA Custos") || log.includes("[Qwen")
                             ? "#fde047"
-                            : log.includes("[Claude")
+                            : log.includes("[KyttoIA Síntese") || log.includes("[Claude")
                               ? "#fdba74"
-                              : "#94a3b8",
+                              : log.includes("[KyttoIA Visão") || log.includes("[OpenAI")
+                                ? "#67e8f9"
+                                : log.includes("[KyttoIA Compatibilização") || log.includes("[Gemini")
+                                  ? "#c084fc"
+                                  : log.includes("[KyttoIA Memoriais") || log.includes("[Mistral")
+                                    ? "#f472b6"
+                                    : "#94a3b8",
                 lineHeight: "1.45",
               }}
             >

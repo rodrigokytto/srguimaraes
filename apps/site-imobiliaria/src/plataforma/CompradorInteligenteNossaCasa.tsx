@@ -6561,7 +6561,7 @@ export default function CompradorInteligenteCasaNova({
               className={`ci-polo-tab-btn ${filtroCategoriaLlm === "raciocinio" ? "ativo" : ""}`}
               style={{ padding: "6px 12px", fontSize: 12 }}
             >
-              Raciocínio com &lt;think&gt; (DeepSeek-R1)
+              Raciocínio com &lt;think&gt; (KyttoIA Deep Reasoning)
             </button>
           </div>
 
@@ -6580,7 +6580,7 @@ export default function CompradorInteligenteCasaNova({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
                 >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>DeepSeek-R1 Open</strong>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>KyttoIA Deep Reasoning</strong>
                   <div style={{ display: "flex", gap: 4 }}>
                     <span className="ci-llm-badge-open">Open</span>
                     <span className="ci-llm-badge-mit">MIT</span>
@@ -6617,7 +6617,7 @@ export default function CompradorInteligenteCasaNova({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
                 >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Google Gemma 2 27B</strong>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>KyttoIA Engenharia & ABNT</strong>
                   <div style={{ display: "flex", gap: 4 }}>
                     <span className="ci-llm-badge-open">Google Open</span>
                   </div>
@@ -6652,7 +6652,7 @@ export default function CompradorInteligenteCasaNova({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
                 >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Meta Llama 3.3 70B</strong>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>KyttoIA Compras & Contratos</strong>
                   <div style={{ display: "flex", gap: 4 }}>
                     <span className="ci-llm-badge-open">Open</span>
                     <span className="ci-llm-badge-mit">128k</span>
@@ -6688,7 +6688,7 @@ export default function CompradorInteligenteCasaNova({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
                 >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Google Gemini 2.5 Flash</strong>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>KyttoIA Multimodal Turbo</strong>
                   <div style={{ display: "flex", gap: 4 }}>
                     <span className="ci-llm-badge-free">Kytto Free Tier</span>
                   </div>
@@ -6723,7 +6723,7 @@ export default function CompradorInteligenteCasaNova({
                 <div
                   style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 6 }}
                 >
-                  <strong style={{ fontSize: 14, color: "#0f172a" }}>Mistral NeMo 12B</strong>
+                  <strong style={{ fontSize: 14, color: "#0f172a" }}>KyttoIA TCO & Cotações Express</strong>
                   <div style={{ display: "flex", gap: 4 }}>
                     <span className="ci-llm-badge-open">Apache 2.0</span>
                   </div>
@@ -6846,15 +6846,15 @@ export default function CompradorInteligenteCasaNova({
                     fontSize: 12,
                   }}
                 >
-                  <option value="deepseek-r1-open">DeepSeek-R1 (Open Reasoning · MIT)</option>
-                  <option value="gemma-2-27b-it">Google Gemma 2 27B-IT (Google Open)</option>
-                  <option value="llama-3-3-70b-instruct">Meta Llama 3.3 70B (Open Model)</option>
-                  <option value="gemini-2.5-flash">Google Gemini 2.5 Flash (Kytto Free Tier)</option>
-                  <option value="mistral-nemo-12b">Mistral NeMo 12B (Apache 2.0)</option>
-                  <option value="qwen-2-5-72b-instruct">Qwen 2.5 72B (Apache 2.0)</option>
-                  <option value="gemma-2-9b-local">Gemma 2 9B (Edge Canteiro)</option>
-                  <option value="gpt-6-luna">OpenAI GPT-6 Luna (Benchmarking)</option>
-                  <option value="gpt-6-sol">OpenAI GPT-6 Sol (Benchmarking)</option>
+                  <option value="deepseek-r1-open">KyttoIA Deep Reasoning (&lt;think&gt; · Auditoria MT)</option>
+                  <option value="gemma-2-27b-it">KyttoIA Engenharia &amp; ABNT</option>
+                  <option value="llama-3-3-70b-instruct">KyttoIA Compras &amp; Contratos (Garantia Quinquenal)</option>
+                  <option value="gemini-2.5-flash">KyttoIA Multimodal Turbo (Insumos MT)</option>
+                  <option value="mistral-nemo-12b">KyttoIA TCO &amp; Cotações Express</option>
+                  <option value="qwen-2-5-72b-instruct">KyttoIA SINAPI Precision 72B</option>
+                  <option value="gemma-2-9b-local">KyttoIA Edge Canteiro Local</option>
+                  <option value="gpt-6-luna">KyttoIA Benchmark Solver</option>
+                  <option value="gpt-6-sol">KyttoIA Sol High-Compute</option>
                 </select>
               </div>
             </div>
@@ -6978,7 +6978,7 @@ export default function CompradorInteligenteCasaNova({
                 {resultadoLlm.raciocinioPensamento && (
                   <div className="ci-deepseek-think-box">
                     <div className="ci-deepseek-think-header">
-                      <span>💭 CADEIA DE RACIOCÍNIO ANALÍTICO (DEEPSEEK-R1 &lt;think&gt;)</span>
+                      <span>💭 CADEIA DE RACIOCÍNIO ANALÍTICO (KYTTOIA &lt;think&gt;)</span>
                       <span>KYTTO VERTEX AI MODEL GARDEN</span>
                     </div>
                     <div>{resultadoLlm.raciocinioPensamento}</div>
@@ -7834,9 +7834,9 @@ export default function CompradorInteligenteCasaNova({
                 Modelos de LLMs Open & Free, Hub MCP e Checkout Realista de Compras
               </h2>
               <p style={{ margin: "4px 0 0 0", fontSize: 13, color: "#64748b" }}>
-                Orquestração de modelos de código aberto de última geração (DeepSeek-R1, Qwen 2.5, Llama 3.3, Mistral,
-                Gemini 2.5), conectores MCP padrão industrial e ciclo de compra de ponta a ponta com PIX EMV oficial,
-                Chave NF-e 44 dígitos e transmissão EDI.
+                Orquestração de agentes KyttoIA de engenharia e suprimentos (KyttoIA Reasoning, KyttoIA SINAPI, KyttoIA
+                Contratos e KyttoIA Canteiro), conectores MCP padrão industrial e ciclo de compra de ponta a ponta com
+                PIX EMV oficial, Chave NF-e 44 dígitos e transmissão EDI.
               </p>
             </div>
           </div>
@@ -7855,7 +7855,7 @@ export default function CompradorInteligenteCasaNova({
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <Cpu size={20} color="#0284c7" />
                 <h3 style={{ fontSize: 16, fontWeight: 700, color: "#0f172a", margin: 0 }}>
-                  1. Catálogo Expandido de Modelos LLMs (Open Weights & Free Tier Kytto)
+                  1. Cluster de Motores de Inteligência KyttoIA (Inferência Rápida & Auditoria de Suprimentos)
                 </h3>
               </div>
               <span
@@ -7958,7 +7958,7 @@ export default function CompradorInteligenteCasaNova({
                 <div className="ci-deepseek-think-box">
                   <div className="ci-deepseek-think-header">
                     <span>🧠 CADEIA DE PENSAMENTO ANALÍTICA & RACIOCÍNIO PASSO A PASSO (&lt;think&gt;)</span>
-                    <span>DEEPSEEK-R1 · LATÊNCIA: 820ms</span>
+                    <span>KYTTOIA DEEP ENGINE · LATÊNCIA: 820ms</span>
                   </div>
                   {raciocinioLlmOnda11}
                 </div>
@@ -8757,8 +8757,8 @@ export default function CompradorInteligenteCasaNova({
                     Hiperliga Atacado da Construção — CNPJ 14.882.901/0001-69
                   </div>
                   <div style={{ fontSize: "0.8rem", color: "#475569", marginTop: 4 }}>
-                    Agente IA (DeepSeek-R1) notificou distribuidores locais sobre oferta de R$ 5.340,00 para estimular
-                    cobertura regional.
+                    Agente KyttoIA notificou distribuidores locais sobre oferta de R$ 5.340,00 para estimular cobertura
+                    regional.
                   </div>
                 </div>
                 <div style={{ textAlign: "right" }}>
@@ -8810,7 +8810,7 @@ export default function CompradorInteligenteCasaNova({
                       Distribuidora Regional Tangará de Materiais Ltda — CNPJ 09.432.111/0001-41
                     </div>
                     <div style={{ fontSize: "0.8rem", color: "#166534", marginTop: 4 }}>
-                      Rodada extra negociada pelo Agente IA (DeepSeek-R1): desconto adicional de 2,5% concedido mediante
+                      Rodada extra negociada pelo Agente KyttoIA: desconto adicional de 2,5% concedido mediante
                       liquidação PIX instantânea no ato da conferência física no canteiro.
                     </div>
                   </div>
