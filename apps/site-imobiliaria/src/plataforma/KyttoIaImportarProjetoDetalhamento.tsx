@@ -1153,7 +1153,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
     return ETAPAS_CANONICAS_LISTA.map((c) => {
       const itensFase = projetoAtual.itens.filter(
-        (it) => it.etapa === c.etapa || it.etapaNome.toLowerCase().includes(c.etapa.toLowerCase()),
+        (it) =>
+          it.etapa === c.etapa ||
+          (it as any).fase === c.etapa ||
+          (it.etapaNome?.toLowerCase() ?? "").includes(c.etapa.toLowerCase()),
       );
 
       const totMat = itensFase.reduce(
@@ -1865,10 +1868,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const matchEtapa = filtroEtapa === "TODAS" || item.etapa === filtroEtapa;
     const matchBusca =
       !termoBusca ||
-      item.descricao.toLowerCase().includes(termoBusca.toLowerCase()) ||
-      item.codigoSinapi.includes(termoBusca) ||
-      item.marcaAtual.toLowerCase().includes(termoBusca.toLowerCase()) ||
-      item.etapaNome.toLowerCase().includes(termoBusca.toLowerCase());
+      (item.descricao?.toLowerCase() ?? "").includes(termoBusca.toLowerCase()) ||
+      (item.codigoSinapi ?? "").includes(termoBusca) ||
+      (item.marcaAtual?.toLowerCase() ?? "").includes(termoBusca.toLowerCase()) ||
+      (item.etapaNome?.toLowerCase() ?? "").includes(termoBusca.toLowerCase());
 
     return matchAbc && matchEtapa && matchBusca;
   });
@@ -1876,7 +1879,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const etapasUnicas = Array.from(new Set((projetoAtual?.itens || []).map((i) => i.etapa)));
 
   // Verifica se a marca do item foi solicitada pelo cliente
-  const ehMarcaSolicitadaPeloCliente = (marca: string) => {
+  const ehMarcaSolicitadaPeloCliente = (marca?: string) => {
+    if (!marca) return false;
     const m = marca.toLowerCase();
     return (
       m.includes(marcaAco.toLowerCase()) ||
