@@ -136,11 +136,14 @@ export default function ListaMateriaisObraPainel({
 }: Props) {
   // Seletor de Empreendimento Ativo
   const [obraIdSelecionada, setObraIdSelecionada] = useState<string>(obraIdProp || "obra-belvedere");
+  const [listaObras, setListaObras] = useState<EmpreendimentoObraGuimaraes[]>(OBRAS_GUIMARAES);
+  const [nomeNovaObraInput, setNomeNovaObraInput] = useState("Residencial Jardins Tangará");
+  const [clienteInput, setClienteInput] = useState("Família Silva & Investidores MT");
 
   // Dados do empreendimento selecionado
   const empreendimentoAtual: EmpreendimentoObraGuimaraes = useMemo(() => {
-    return OBRAS_GUIMARAES.find((o) => o.id === obraIdSelecionada) || OBRAS_GUIMARAES[0];
-  }, [obraIdSelecionada]);
+    return listaObras.find((o) => o.id === obraIdSelecionada) || listaObras[0];
+  }, [obraIdSelecionada, listaObras]);
 
   // Aba ativa: 'bom_abc' | 'proprietario' | 'suprimentos' | 'auditoria_ia'
   const [abaAtiva, setAbaAtiva] = useState<"bom_abc" | "proprietario" | "suprimentos" | "auditoria_ia">("bom_abc");
@@ -200,14 +203,127 @@ export default function ListaMateriaisObraPainel({
 
   // Ação: Troca de Obra no Dropdown
   function trocarObra(novaObraId: string) {
+    if (novaObraId === "__NOVA_OBRA__") {
+      setModalGeradorAberto(true);
+      return;
+    }
     setObraIdSelecionada(novaObraId);
-    const emp = OBRAS_GUIMARAES.find((o) => o.id === novaObraId) || OBRAS_GUIMARAES[0];
-    setLista(obterListaCompletaObra(novaObraId));
+    const emp = listaObras.find((o) => o.id === novaObraId) || listaObras[0];
+    const itensExistentes = emp.itens || obterListaCompletaObra(novaObraId).itens;
+    setLista({
+      ...obterListaCompletaObra(novaObraId),
+      obraId: emp.id,
+      obraNome: emp.nome,
+      itens: itensExistentes,
+      areaConstruidaM2: emp.areaConstruidaM2,
+    });
     setMensagemSucesso(`Empreendimento alternado para ${emp.nome} (${emp.cidade} - ${emp.uf}).`);
   }
 
   // Ação: Gerar nova lista por tipologia
   async function gerarPorTipologia() {
+    const novaId = `obra-${Date.now()}`;
+    const fatorEscala = Math.max(0.3, areaInput / 135);
+
+    const itensEscalados: ItemListaMateriais[] = OBRAS_GUIMARAES[0].itens.map((it) => {
+      const qtdPrev = Number((it.quantidadePrevista * fatorEscala).toFixed(2));
+      const qtdTot = Number((it.quantidadeTotalComPerda * fatorEscala).toFixed(2));
+      return {
+        ...it,
+        id: `item-${novaId}-${it.id}`,
+        listaId: `lista-${novaId}`,
+        quantidadePrevista: qtdPrev,
+        quantidadeTotalComPerda: qtdTot,
+        totalPrevistoCentavos: Math.round(it.precoUnitarioReferenciaCentavos * qtdTot),
+        quantidadeRequisitada: 0,
+        quantidadeComprada: 0,
+        quantidadeEntregue: 0,
+        quantidadeConsumida: 0,
+        saldoAComprar: qtdTot,
+        statusItem: "pendente" as const,
+      };
+    });
+
+    const novaObra: EmpreendimentoObraGuimaraes = {
+      id: novaId,
+      nome: nomeNovaObraInput.trim() || `Novo Empreendimento (${areaInput} m²)`,
+      tipologia: tipologiaSelecionada,
+      rotuloTipologia: ROTULOS_TIPOLOGIA[tipologiaSelecionada],
+      areaConstruidaM2: areaInput,
+      cidade: "Tangará da Serra",
+      uf: "MT",
+      endereco: "Tangará da Serra - MT",
+      responsavelTecnico: "Eng. Rodrigo Guimarães",
+      creaRt: "CREA-MT 039218/D",
+      savingEstimadoCentavos: Math.round(areaInput * 28000 * 0.108),
+      savingPct: 10.8,
+      prazoMeses: Math.max(6, Math.round(areaInput / 18)),
+      dataInicio: new Date().toLocaleDateString("pt-BR"),
+      dataPrevisaoTermino: new Date(Date.now() + 240 * 86400000).toLocaleDateString("pt-BR"),
+      clienteNome: clienteInput.trim() || "Cliente Proprietário",
+      marcasHomologadasCliente: {
+        aco: "Gerdau CA-50 Certificado NBR 7480",
+        cimento: "Votorantim CP-II-Z-32",
+        tubos: "Tigre PVC Soldável & Esgoto",
+        loucas: "Deca / Docol",
+        pisos: "Portobello Porcelanato Retificado",
+        tintas: "Suvinil Acrílico Premium",
+        esquadrias: "Alumínio Anodizado Linha Gold",
+      },
+      cronogramaDesembolsoEtapas: [
+        {
+          etapa: "01. Fundações & Infraestrutura",
+          percentual: 14.5,
+          valorCentavos: Math.round(areaInput * 28000 * 0.145),
+          mesPrevisto: "Mês 1-2",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "02. Superestrutura & Concreto Armado",
+          percentual: 28.0,
+          valorCentavos: Math.round(areaInput * 28000 * 0.28),
+          mesPrevisto: "Mês 3-4",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "03. Alvenarias & Vedações",
+          percentual: 12.5,
+          valorCentavos: Math.round(areaInput * 28000 * 0.125),
+          mesPrevisto: "Mês 5",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "04. Cobertura & Isolamento",
+          percentual: 11.0,
+          valorCentavos: Math.round(areaInput * 28000 * 0.11),
+          mesPrevisto: "Mês 6",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "05. Instalações Hidro & Elétrica",
+          percentual: 13.0,
+          valorCentavos: Math.round(areaInput * 28000 * 0.13),
+          mesPrevisto: "Mês 7",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "06. Revestimentos Nobres & Pisos",
+          percentual: 14.0,
+          valorCentavos: Math.round(areaInput * 28000 * 0.14),
+          mesPrevisto: "Mês 8",
+          status: "a_iniciar",
+        },
+        {
+          etapa: "07. Pintura & Entrega de Chaves",
+          percentual: 7.0,
+          valorCentavos: Math.round(areaInput * 28000 * 0.07),
+          mesPrevisto: "Mês 9",
+          status: "a_iniciar",
+        },
+      ],
+      itens: itensEscalados,
+    };
+
     setOcupado(true);
     setErro(null);
     setMensagemSucesso(null);
@@ -220,19 +336,32 @@ export default function ListaMateriaisObraPainel({
         tipologia: tipologiaSelecionada,
         areaConstruidaM2: areaInput,
       });
-      setLista(res as unknown as ListaMateriaisObra);
+      setListaObras((prev) => [novaObra, ...prev]);
+      setObraIdSelecionada(novaId);
+      setLista(
+        res ? (res as unknown as ListaMateriaisObra) : { ...obterListaCompletaObra(novaId), itens: itensEscalados },
+      );
       setModalGeradorAberto(false);
       setMensagemSucesso(
-        `Lista de Materiais (BOM) recalculada para ${ROTULOS_TIPOLOGIA[tipologiaSelecionada]} (${areaInput} m²).`,
+        `Nova obra "${novaObra.nome}" cadastrada com sucesso! Lista de Materiais e Curva ABC geradas (${areaInput} m²).`,
       );
     } catch {
       // Se API externa falhar, atualiza localmente
-      const base = obterListaCompletaObra(obraIdSelecionada);
-      base.tipologia = tipologiaSelecionada;
-      base.areaConstruidaM2 = areaInput;
-      setLista(base);
+      setListaObras((prev) => [novaObra, ...prev]);
+      setObraIdSelecionada(novaId);
+      setLista({
+        ...obterListaCompletaObra("obra-belvedere"),
+        id: `lista-${novaId}`,
+        obraId: novaId,
+        obraNome: novaObra.nome,
+        tipologia: tipologiaSelecionada,
+        areaConstruidaM2: areaInput,
+        itens: itensEscalados,
+      });
       setModalGeradorAberto(false);
-      setMensagemSucesso(`Lista gerada com sucesso para ${ROTULOS_TIPOLOGIA[tipologiaSelecionada]} (${areaInput} m²).`);
+      setMensagemSucesso(
+        `Nova obra "${novaObra.nome}" cadastrada com sucesso! BOM e Curva ABC calculadas (${areaInput} m²).`,
+      );
     } finally {
       setOcupado(false);
     }
@@ -492,16 +621,37 @@ export default function ListaMateriaisObraPainel({
               onChange={(e) => trocarObra(e.target.value)}
               className="bom-seletor-obras"
             >
-              {OBRAS_GUIMARAES.map((o) => (
+              {listaObras.map((o) => (
                 <option key={o.id} value={o.id}>
                   {o.nome} ({o.areaConstruidaM2} m² - {o.cidade}/{o.uf})
                 </option>
               ))}
+              <option value="__NOVA_OBRA__">+ Cadastrar Nova Obra...</option>
             </select>
           </div>
 
           {/* Botões de Ação de Alto Impacto */}
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+            <button
+              type="button"
+              onClick={() => setModalGeradorAberto(true)}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#059669",
+                color: "#ffffff",
+                border: "none",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <Sparkles size={15} /> + Nova Obra / Gerador BOM
+            </button>
+
             <button
               type="button"
               onClick={() => setModalRelatorioProprietario(true)}
@@ -1750,15 +1900,54 @@ export default function ListaMateriaisObraPainel({
               </div>
               <div>
                 <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#0f172a" }}>
-                  Gerador Paramétrico de Lista de Materiais (BOM)
+                  Cadastrar Nova Obra & Gerador Paramétrico BOM
                 </h3>
                 <p style={{ margin: 0, fontSize: 12, color: "#64748b" }}>
-                  Gera a lista completa com coeficientes de consumo por m² e perdas normativas ABNT.
+                  Cria o empreendimento, dimensiona a lista de materiais completa e calcula a Curva ABC por m².
                 </p>
               </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 14, margin: "20px 0" }}>
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Nome da Obra / Empreendimento:
+                </label>
+                <input
+                  type="text"
+                  value={nomeNovaObraInput}
+                  onChange={(e) => setNomeNovaObraInput(e.target.value)}
+                  placeholder="Ex: Residencial Jardins Tangará"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 14,
+                    fontWeight: 700,
+                  }}
+                />
+              </div>
+
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
+                  Nome do Proprietário / Cliente:
+                </label>
+                <input
+                  type="text"
+                  value={clienteInput}
+                  onChange={(e) => setClienteInput(e.target.value)}
+                  placeholder="Ex: Família Silva & Investidores MT"
+                  style={{
+                    width: "100%",
+                    padding: "10px 12px",
+                    borderRadius: 8,
+                    border: "1px solid #cbd5e1",
+                    fontSize: 14,
+                  }}
+                />
+              </div>
+
               <div>
                 <label style={{ fontSize: 12, fontWeight: 600, color: "#334155", display: "block", marginBottom: 6 }}>
                   Tipologia Construtiva:
@@ -1818,6 +2007,23 @@ export default function ListaMateriaisObraPainel({
                 cimento, aço CA-50, areia de rio, brita e acabamentos, recalculando automaticamente a Curva ABC com
                 perdas de canteiro.
               </div>
+
+              <div style={{ textAlign: "center", marginTop: 4 }}>
+                <a
+                  href="/plataforma/construtora/importar-projeto-ia"
+                  style={{
+                    fontSize: 12,
+                    color: "#2563eb",
+                    fontWeight: 700,
+                    textDecoration: "none",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                  }}
+                >
+                  <Bot size={15} /> Ou Anexar Planta / Memorial na KyttoIA (PDF, BIM, DWG) ➔
+                </a>
+              </div>
             </div>
 
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10 }}>
@@ -1854,7 +2060,8 @@ export default function ListaMateriaisObraPainel({
                   gap: 6,
                 }}
               >
-                {ocupado ? <RefreshCw size={15} className="animar-giro" /> : <Sparkles size={15} />} Recalcular BOM
+                {ocupado ? <RefreshCw size={15} className="animar-giro" /> : <Sparkles size={15} />} Criar Obra &amp;
+                Gerar BOM
               </button>
             </div>
           </div>
