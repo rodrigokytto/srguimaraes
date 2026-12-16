@@ -55,13 +55,13 @@ describe("importação real de quantitativos", () => {
     });
     expect(p.itens).toHaveLength(4);
     const cimento = p.itens.find((i) => i.descricao.includes("Cimento"))!;
-    expect(cimento.quantidadeFinal).toBe(1200);
+    expect(cimento.quantidadeFinal).toBe(1260);
     // Preço da planilha prevalece (R$ 32,50).
     expect(cimento.precoUnitarioCentavos).toBe(3250);
     const semPreco = p.itens.find((i) => i.descricao.includes("zzz"))!;
     expect(semPreco.precoUnitarioCentavos).toBe(0);
     expect(semPreco.marcaAtual).toBe("A cotar no mercado");
-    expect(p.diagnosticoQuantitativos).toMatchObject({ linhasLidas: 4, semCasamento: 2, semPreco: 1 });
+    expect(p.diagnosticoQuantitativos).toMatchObject({ linhasLidas: 4, semCasamento: 1, semPreco: 1 });
     expect(p.itens.some((i) => i.classeCurvaAbc === "A")).toBe(true);
     expect(p.parecerGeralKyttoIa).toContain("PLANILHA DE QUANTITATIVOS");
   });
