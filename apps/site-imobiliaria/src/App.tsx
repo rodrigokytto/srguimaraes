@@ -773,7 +773,7 @@ export function App() {
         <Route path="construtora/cotacao-multi-locais" element={<PainelCotacaoMultiLocais />} />
         <Route
           path="construtora/lista-materiais"
-          element={<ListaMateriaisObraPainel obraId="obra-central" obraNome="Residencial Guimarães & Castro" />}
+          element={<ListaMateriaisObraPainel obraId="obra-belvedere" obraNome="Residencial Belvedere" />}
         />
         <Route path="construtora/comprador-semi-autonomo" element={<CompradorSemiAutonomoPainel />} />
         <Route path="construtora/sincronizacao-ultra" element={<PainelIntegracoesCanteiroConstrutora />} />
