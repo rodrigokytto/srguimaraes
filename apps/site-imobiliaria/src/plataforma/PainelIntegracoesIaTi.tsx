@@ -25,6 +25,7 @@ import {
   GUARDRAILS_KYTTOIA,
   MATRIZ_ROTEAMENTO_KYTTOIA,
   MODELOS_OPEN_SOURCE_PESQUISADOS,
+  type ModeloOpenSourcePesquisado,
   PROVEDORES_IA_GUIMARAES,
   type ProvedorIaConectado,
   selecionarMelhorModeloKyttoIa,
@@ -104,7 +105,7 @@ export default function PainelIntegracoesIaTi() {
         m.nome.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
         m.desenvolvedor.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
         m.aplicacaoNoSistemaGuimaraes.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()) ||
-        m.pontosFortes.some((p) => p.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()));
+        m.pontosFortes.some((p: string) => p.toLowerCase().includes(termoBuscaOpenSource.toLowerCase()));
       const bateFamilia = filtroFamilia === "todas" || m.familia === filtroFamilia;
       return bateTexto && bateFamilia;
     });
@@ -145,7 +146,9 @@ export default function PainelIntegracoesIaTi() {
         localStorage.setItem("kyttoia-modelos-abertos-ativos", JSON.stringify(mapa));
       } catch {}
       setMensagemSucesso(
-        "Todos os 10 modelos abertos e Open Source foram cadastrados e ATIVADOS no KyttoIA Engine com sucesso!",
+        "Todos os " +
+          modelosOpenSource.length +
+          " modelos abertos e Open Source mundiais foram cadastrados e ATIVADOS no KyttoIA Engine com sucesso!",
       );
       return novo;
     });
@@ -661,7 +664,11 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
                                   ? "D"
                                   : prov.id.includes("vllm")
                                     ? "V"
-                                    : "⚡"}
+                                    : prov.id.includes("sglang")
+                                      ? "SG"
+                                      : prov.id.includes("mcp")
+                                        ? "MCP"
+                                        : "⚡"}
                       </div>
                       <div>
                         <h4 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#0f172a" }}>{prov.nome}</h4>
@@ -950,7 +957,8 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
                 <span style={{ fontSize: 14, fontWeight: 800, color: "#166534" }}>
-                  ✓ 10 de 10 Modelos Open Source Cadastrados e Ativos no Gateway KyttoIA
+                  ✓ {modelosOpenSource.filter((m) => m.statusAtivacao === "ativo").length} de {modelosOpenSource.length}{" "}
+                  Modelos Open Source Mundiais Cadastrados e Ativos no Gateway KyttoIA
                 </span>
                 <span
                   style={{
@@ -997,7 +1005,9 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
                 type="button"
                 onClick={() => {
                   setMensagemSucesso(
-                    "Cluster vLLM Local & Instâncias Ollama sincronizadas! 10 modelos abertos operando com latência média de 85ms.",
+                    "Cluster vLLM, SGLang & Ollama sincronizados! " +
+                      modelosOpenSource.length +
+                      " modelos abertos operando com latência média otimizada.",
                   );
                 }}
                 style={{
@@ -1235,7 +1245,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
 
                     <td>
                       <div style={{ display: "flex", flexWrap: "wrap", gap: 4 }}>
-                        {m.runtimesCompativeis.map((rt) => (
+                        {m.runtimesCompativeis.map((rt: string) => (
                           <span
                             key={rt}
                             style={{
@@ -1621,13 +1631,15 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
             >
               <div>
                 <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
-                  Matriz Oficial de Roteamento Cognitivo (10 Especialidades Homologadas)
+                  Matriz Oficial de Roteamento Cognitivo ({MATRIZ_ROTEAMENTO_KYTTOIA.length} Especialidades Homologadas)
                 </h4>
                 <p style={{ margin: "2px 0 0 0", fontSize: 12, color: "#64748b" }}>
                   Mapeamento de especialidade técnica x modelo de melhor performance x tolerância a falhas.
                 </p>
               </div>
-              <span className="ia-ti-badge ia-ti-badge-verde">✓ 10 de 10 Especialidades Mapeadas</span>
+              <span className="ia-ti-badge ia-ti-badge-verde">
+                ✓ {MATRIZ_ROTEAMENTO_KYTTOIA.length} de {MATRIZ_ROTEAMENTO_KYTTOIA.length} Especialidades Mapeadas
+              </span>
             </div>
 
             <div style={{ overflowX: "auto" }}>
@@ -2087,7 +2099,7 @@ Conferência técnica realizada em conformidade com as normas ABNT NBR 6118 (Est
                   setPlaygroundProvedorId(e.target.value);
                   const p = provedores.find((prov) => prov.id === e.target.value);
                   if (p && p.modelosAtivos.length > 0) {
-                    setPlaygroundModeloId(p.modelosAtivos[0]);
+                    setPlaygroundModeloId(p.modelosAtivos[0] || "");
                   }
                 }}
                 style={{

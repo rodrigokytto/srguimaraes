@@ -8,8 +8,20 @@ export interface ProvedorIaConectado {
   id: string;
   nome: string;
   marcaCorporativa: string;
-  categoria: "api_comercial" | "open_source_local" | "open_source_cloud" | "agente_autonomo";
-  tipoProtocolo: "openai_compativel" | "anthropic_nativo" | "gcp_vertex" | "ollama_rest";
+  categoria:
+    | "api_comercial"
+    | "open_source_local"
+    | "open_source_cloud"
+    | "agente_autonomo"
+    | "runtime_cluster"
+    | "protocolo_mcp";
+  tipoProtocolo:
+    | "openai_compativel"
+    | "anthropic_nativo"
+    | "gcp_vertex"
+    | "ollama_rest"
+    | "sglang_rest"
+    | "mcp_jsonrpc";
   endpointBase: string;
   chaveConfigurada: boolean;
   chaveMascara?: string;
@@ -24,14 +36,33 @@ export interface ProvedorIaConectado {
   guardrailsAplicados: string[];
   descricaoTecnica: string;
   ondeObterChave: string;
-  iconeTipo: "claude" | "manus" | "grok" | "chatgpt" | "deepseek" | "vllm" | "ollama" | "groq" | "together" | "vertex";
+  iconeTipo:
+    | "claude"
+    | "manus"
+    | "grok"
+    | "chatgpt"
+    | "deepseek"
+    | "vllm"
+    | "ollama"
+    | "groq"
+    | "together"
+    | "vertex"
+    | "sglang"
+    | "mcp";
 }
 
 export interface ModeloOpenSourcePesquisado {
   id: string;
   nome: string;
   desenvolvedor: string;
-  familia: "reasoning" | "geral_grande" | "eficiente_local" | "multimodal_visao" | "codigo_estruturado";
+  familia:
+    | "reasoning"
+    | "geral_grande"
+    | "eficiente_local"
+    | "multimodal_visao"
+    | "codigo_estruturado"
+    | "embeddings_rag"
+    | "audio_transcricao";
   rotuloFamilia: string;
   tamanhoParametros: string;
   licenca: string;
@@ -40,7 +71,15 @@ export interface ModeloOpenSourcePesquisado {
   hardwareIdeal: string;
   pontosFortes: string[];
   aplicacaoNoSistemaGuimaraes: string;
-  runtimesCompativeis: ("vLLM" | "Ollama" | "TGI (HuggingFace)" | "llama.cpp" | "Groq/Together")[];
+  runtimesCompativeis: (
+    | "vLLM"
+    | "Ollama"
+    | "TGI (HuggingFace)"
+    | "llama.cpp"
+    | "Groq/Together"
+    | "SGLang"
+    | "MCP Gateway"
+  )[];
   prioridadeRecomendacao: "alta" | "media" | "especifica";
   benchmarkDestaque: string;
   statusAtivacao: "ativo" | "em_espera";
@@ -288,6 +327,52 @@ export const PROVEDORES_IA_GUIMARAES: ProvedorIaConectado[] = [
       "Permite rodar os maiores modelos abertos mundiais (DeepSeek R1 full 671B e Llama 3.3 70B) sem custo de aquisição de servidores de R$ 200 mil.",
     ondeObterChave: "https://api.together.ai",
     iconeTipo: "together",
+  },
+  {
+    id: "sglang-runtime",
+    nome: "Cluster SGLang RadixAttention (VPC Privada Tangará)",
+    marcaCorporativa: "SGLang LMSYS",
+    categoria: "runtime_cluster",
+    tipoProtocolo: "sglang_rest",
+    endpointBase: "https://ia-sglang.guimaraes.kytto.com.br/v1",
+    chaveConfigurada: true,
+    chaveMascara: "sgl-vpc-radix-****-sec",
+    politicaDados: "on_premise_local",
+    rotuloPolitica: "Sofrerá Cache de Prefixos Local sem Vazamento",
+    modelosAtivos: ["DeepSeek-V3", "DeepSeek-R1", "Qwen 2.5 72B", "Llama 3.3 70B"],
+    latenciaMediaMs: 38,
+    status: "conectado",
+    custoPor1kTokens: "R$ 0,00 (VPC Local)",
+    limiteMensalCentavos: 0,
+    gastoAtualCentavos: 0,
+    guardrailsAplicados: ["guard-lgpd-pii", "guard-segredo-obra", "guard-audit-cuiaba"],
+    descricaoTecnica:
+      "Runtime de altíssimo rendimento com RadixAttention para reuso de memória KV-Cache em contratos repetitivos, memoriais descritivos e tabelas SINAPI com latência de 38ms.",
+    ondeObterChave: "Console VPC Tangará da Serra (Interno)",
+    iconeTipo: "sglang",
+  },
+  {
+    id: "mcp-gateway",
+    nome: "Model Context Protocol Gateway (MCP v1.2)",
+    marcaCorporativa: "Kytto MCP Gateway",
+    categoria: "protocolo_mcp",
+    tipoProtocolo: "mcp_jsonrpc",
+    endpointBase: "https://ia-mcp.guimaraes.kytto.com.br/v1/mcp",
+    chaveConfigurada: true,
+    chaveMascara: "mcp-jwt-guimaraes-****-sec",
+    politicaDados: "on_premise_local",
+    rotuloPolitica: "Barramento Seguro de Ferramentas e ERP",
+    modelosAtivos: ["Universal MCP Tools", "ERP Sincronizador", "Medição Canteiro"],
+    latenciaMediaMs: 15,
+    status: "conectado",
+    custoPor1kTokens: "R$ 0,00 (Barramento Interno)",
+    limiteMensalCentavos: 0,
+    gastoAtualCentavos: 0,
+    guardrailsAplicados: ["guard-lgpd-pii", "guard-segredo-obra", "guard-prompt-injection", "guard-audit-cuiaba"],
+    descricaoTecnica:
+      "Barramento padronizado Model Context Protocol para invocação segura de ferramentas pelo KyttoIA: consulta ao ERP, leitura de medições, emissão de RDO e disparo de eventos.",
+    ondeObterChave: "Administração de Integrações KyttoIA",
+    iconeTipo: "mcp",
   },
 ];
 
@@ -562,6 +647,195 @@ export const MODELOS_OPEN_SOURCE_PESQUISADOS: ModeloOpenSourcePesquisado[] = [
     prioridadeRecomendacao: "media",
     benchmarkDestaque: "Capacidade surpreendente para modelos sub-3B, superando modelos antigos de 7B",
   },
+  {
+    id: "deepseek-v3-671b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / SGLang On-Premise",
+    idModeloEndpoint: "deepseek-ai/DeepSeek-V3",
+    latenciaEstimadaMs: 110,
+    nome: "DeepSeek-V3 (Full 671B MoE / 37B Ativos)",
+    desenvolvedor: "DeepSeek AI",
+    familia: "geral_grande",
+    rotuloFamilia: "⚡ Produção Geral de Altíssima Escala & MLA",
+    tamanhoParametros: "671B MoE (37B ativos)",
+    licenca: "MIT (Totalmente Aberto para Uso Comercial)",
+    contextoTokens: "128k tokens (~350 páginas)",
+    vramMinimaRecomendada: "16x 80GB ou cluster quantizado FP8",
+    hardwareIdeal: "Cluster vLLM / SGLang On-Premise ou Together AI",
+    pontosFortes: [
+      "Arquitetura Multi-head Latent Attention (MLA) com altíssimo throughput de tokens",
+      "Desempenho equivalente ou superior ao Claude 3.5 Sonnet e GPT-4o em tarefas gerais",
+      "Custo de inferência até 90% menor que modelos proprietários fechados",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Motor corporativo geral para redação de correspondências institucionais, atas de diretoria e síntese de relatórios operacionais consolidados.",
+    runtimesCompativeis: ["vLLM", "SGLang", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MMLU: 88.5% · GPQA: 59.1% · MATH: 90.2%",
+  },
+  {
+    id: "qwq-32b-preview",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM Local (GPU 24GB)",
+    idModeloEndpoint: "Qwen/QwQ-32B-Preview",
+    latenciaEstimadaMs: 175,
+    nome: "QwQ-32B Preview (Raciocínio Matemático Puro)",
+    desenvolvedor: "Alibaba Cloud",
+    familia: "reasoning",
+    rotuloFamilia: "🧠 Raciocínio Formal & Matemática Estrutural",
+    tamanhoParametros: "32.5B parâmetros densos",
+    licenca: "Apache 2.0 (Uso Comercial Livre)",
+    contextoTokens: "32k tokens",
+    vramMinimaRecomendada: "24GB VRAM (1x RTX 4090)",
+    hardwareIdeal: "1x GPU RTX 4090 24GB On-Premise Tangará",
+    pontosFortes: [
+      "Especialização extrema em raciocínio analítico e verificação lógica formal",
+      "Capacidade analítica equivalente ao OpenAI o1-preview em cálculo estrutural",
+      "Execução em servidor próprio com 100% de soberania e sem custo por token",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Verificação de memória de cálculo estrutural de lajes e vigas, dimensionamento de fôrmas e auditoria de índices de BDI da construtora.",
+    runtimesCompativeis: ["vLLM", "Ollama", "SGLang", "llama.cpp"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "AIME: 79.5% · MATH-500: 90.6% · Codeforces: 1800+",
+  },
+  {
+    id: "nemotron-70b-instruct",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / Groq LPU",
+    idModeloEndpoint: "nvidia/Llama-3.1-Nemotron-70B-Instruct",
+    latenciaEstimadaMs: 125,
+    nome: "NVIDIA Llama-3.1-Nemotron-70B-Instruct",
+    desenvolvedor: "NVIDIA AI",
+    familia: "geral_grande",
+    rotuloFamilia: "🛡️ Qualidade Máxima PBQP-H & Alinhamento RLHF",
+    tamanhoParametros: "70.6B parâmetros",
+    licenca: "Llama 3.1 Community License + NVIDIA Open Weights",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "48GB VRAM (2x RTX 4090 ou 1x A6000)",
+    hardwareIdeal: "Cluster vLLM Local ou Groq LPU",
+    pontosFortes: [
+      "Treinado pela NVIDIA com pipeline RLHF avançado liderando o benchmark Arena Hard",
+      "Altíssima fidelidade ao seguimento de instruções complexas e normas técnicas",
+      "Zero alucinação em procedimentos regulatórios e auditoria documental",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Auditoria do Sistema de Gestão da Qualidade (SGQ), conformidade PBQP-H Nível A, normas ABNT NBR e Procedimentos Operacionais Padrão (POPs).",
+    runtimesCompativeis: ["vLLM", "SGLang", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "Arena Hard: 85.0 · AlpacaEval 2: 57.6% · Liderança RLHF NVIDIA",
+  },
+  {
+    id: "deepseek-coder-v2",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / Together Dedicated",
+    idModeloEndpoint: "deepseek-ai/DeepSeek-Coder-V2-Instruct",
+    latenciaEstimadaMs: 92,
+    nome: "DeepSeek Coder V2 (236B MoE / 21B Ativos)",
+    desenvolvedor: "DeepSeek AI",
+    familia: "codigo_estruturado",
+    rotuloFamilia: "💻 Engenharia de Software Avançada & Schemas",
+    tamanhoParametros: "236B MoE (21B ativados por token)",
+    licenca: "MIT (Totalmente Aberto)",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "4x 80GB ou quantizado 8-bit em cluster",
+    hardwareIdeal: "Cluster vLLM Local ou Together AI",
+    pontosFortes: [
+      "Suporte a 338 linguagens de programação, incluindo TypeScript, Python e SQL",
+      "Nivelado ao GPT-4o e Claude 3.5 Sonnet em geração de código com 90.2% HumanEval",
+      "Arquitetura MoE altamente eficiente com latência de resposta inferior a 100ms",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Refatoração de pipelines de integração de TI, migrações de bancos de dados PostgreSQL/SQLite e geração de contratos JSON de mensageria.",
+    runtimesCompativeis: ["vLLM", "SGLang", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "HumanEval: 90.2% · MBPP: 76.2% · Aider Coding Leaderboard",
+  },
+  {
+    id: "pixtral-large-124b",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / Groq LPU",
+    idModeloEndpoint: "mistralai/Pixtral-Large-Instruct",
+    latenciaEstimadaMs: 185,
+    nome: "Pixtral Large (124B Multimodal Visão & Perícia)",
+    desenvolvedor: "Mistral AI",
+    familia: "multimodal_visao",
+    rotuloFamilia: "🔍 Visão Pericial sem Redimensionamento Destrutivo",
+    tamanhoParametros: "124B Multimodal",
+    licenca: "Mistral Research License / Open Weights",
+    contextoTokens: "128k tokens",
+    vramMinimaRecomendada: "4x 80GB ou Groq LPU Dedicated",
+    hardwareIdeal: "Groq LPU Engine ou vLLM Cluster com suporte multimodal",
+    pontosFortes: [
+      "Processa imagens em sua resolução nativa sem divisão ou distorção de proporção",
+      "Excepcional em diagramas técnicos, pranchas complexas de fundação e carimbos",
+      "Suporte nativo a múltiplos documentos PDF e fotos em alta definição simultâneas",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Perícia visual de fotos de canteiro, detecção de trincas e fissuras em estruturas de concreto e validação de pranchas de instalações elétricas e hidrossanitárias.",
+    runtimesCompativeis: ["vLLM", "Groq/Together"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "DocVQA: 93.8% · ChartQA: 84.1% · MathVista: 69.4%",
+  },
+  {
+    id: "bge-m3-multilingual",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Cluster vLLM / TEI On-Premise",
+    idModeloEndpoint: "BAAI/bge-m3",
+    latenciaEstimadaMs: 24,
+    nome: "BAAI BGE-M3 (Embeddings Multilíngues & RAG)",
+    desenvolvedor: "BAAI (Beijing Academy of AI)",
+    familia: "embeddings_rag",
+    rotuloFamilia: "📚 Embeddings Densos, Esparsos & Multi-Vetoriais",
+    tamanhoParametros: "567M Parâmetros (Ultra-Eficiente)",
+    licenca: "MIT (Totalmente Aberto)",
+    contextoTokens: "8192 tokens",
+    vramMinimaRecomendada: "4GB a 8GB VRAM (Roda em qualquer GPU ou CPU)",
+    hardwareIdeal: "Servidor Tangará Local com Text Embeddings Inference (TEI)",
+    pontosFortes: [
+      "SOTA mundial em representação vetorial densa, esparsa (BM25 neural) e ColBERT",
+      "Suporte a mais de 100 idiomas com especial calibragem para língua portuguesa",
+      "Janela de 8192 tokens permitindo indexar seções inteiras de contratos sem fragmentação",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Motor central de recuperação semântica (RAG) do acervo técnico da construtora: normas ABNT NBR, memoriais descritivos e leis municipais de Tangará da Serra.",
+    runtimesCompativeis: ["vLLM", "Ollama", "TGI (HuggingFace)"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "MTEB Multilingual: 64.11 · Liderança Absoluta em RAG Híbrido",
+  },
+  {
+    id: "whisper-large-v3-turbo",
+    statusAtivacao: "ativo",
+    dataAtivacao: "16/12/2026",
+    runtimePadrao: "Servidor GPU Local / Faster-Whisper",
+    idModeloEndpoint: "openai/whisper-large-v3-turbo",
+    latenciaEstimadaMs: 88,
+    nome: "OpenAI Whisper Large V3 Turbo (Speech-to-Text)",
+    desenvolvedor: "OpenAI Open Weights",
+    familia: "audio_transcricao",
+    rotuloFamilia: "🎙️ Transcrição Instantânea & Diário de Obra por Voz",
+    tamanhoParametros: "809M Parâmetros",
+    licenca: "MIT (Totalmente Aberto para Uso Comercial)",
+    contextoTokens: "448 tokens / streaming contínuo",
+    vramMinimaRecomendada: "4GB VRAM (Roda com altíssima velocidade em GPU local)",
+    hardwareIdeal: "Servidor Tangará Local com Faster-Whisper / vLLM Speech",
+    pontosFortes: [
+      "8x mais veloz que o Whisper Large v3 original com perda desprezível de precisão",
+      "Taxa de erro por palavra (WER) inferior a 4.8% em português do Brasil",
+      "Robusto a ruídos de fundo típicos de canteiro de obras (betoneiras, serras e vento)",
+    ],
+    aplicacaoNoSistemaGuimaraes:
+      "Transcrição em tempo real de mensagens de voz de mestres de obras via WhatsApp WAHA, ditados de relatórios diários de obra (RDO) e atas de reuniões presenciais.",
+    runtimesCompativeis: ["vLLM", "Ollama", "llama.cpp"],
+    prioridadeRecomendacao: "alta",
+    benchmarkDestaque: "WER pt-BR: 4.8% · 8x Speedup · Robustez a Ruído de Obra",
+  },
 ];
 
 export const GUARDRAILS_KYTTOIA: GuardrailRegraKytto[] = [
@@ -648,6 +922,75 @@ export interface ItemRoteamentoCognitivoKyttoIa {
 }
 
 export const MATRIZ_ROTEAMENTO_KYTTOIA: ItemRoteamentoCognitivoKyttoIa[] = [
+  {
+    id: "rot-pbqph-nemotron",
+    tarefa: "Auditoria de Qualidade PBQP-H & Normas Técnicas ABNT",
+    categoria: "Qualidade & Conformidade Técnica",
+    modeloPrincipalId: "nvidia/Llama-3.1-Nemotron-70B-Instruct",
+    modeloPrincipalNome: "Nemotron 70B Instruct (NVIDIA AI)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "meta-llama/Llama-3.3-70B-Instruct",
+    modeloReservaNome: "Llama 3.3 70B Instruct",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Afinamento RLHF de alta fidelidade instrucional da NVIDIA, especialista em obediência estrita a procedimentos operacionais padrão (POPs), auditorias da qualidade PBQP-H nível A e normas ABNT NBR.",
+    benchmarkSota: "Arena Hard: 85.0 · Máxima fidelidade normativa",
+    latenciaEstimadaMs: 125,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-orcamentos-qwq",
+    tarefa: "Raciocínio Estrutural, Momento Fletor & BDI Complexo",
+    categoria: "Raciocínio Matemático Puro",
+    modeloPrincipalId: "Qwen/QwQ-32B-Preview",
+    modeloPrincipalNome: "QwQ 32B Reasoning (Alibaba)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "microsoft/Phi-4-14B",
+    modeloReservaNome: "Phi-4 14B Reasoning",
+    provedorReserva: "Ollama Local Tangará",
+    justificativaEngenharia:
+      "Raciocínio matemático passo a passo de alta densidade para verificação de momentos fletores de armaduras e cálculo analítico de BDI sem dependência de serviços externos pagos.",
+    benchmarkSota: "AIME: 79.5% · MATH: 90.6%",
+    latenciaEstimadaMs: 175,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-rag-embeddings",
+    tarefa: "Busca Semântica & Indexação RAG de Acervo Técnico",
+    categoria: "Embeddings & Recuperação Vetorial",
+    modeloPrincipalId: "BAAI/bge-m3",
+    modeloPrincipalNome: "BGE-M3 Multilingual Embedding (BAAI)",
+    provedorPrincipal: "vLLM Cluster Local",
+    modeloReservaId: "Qwen/Qwen2.5-72B-Instruct",
+    modeloReservaNome: "Qwen 2.5 Embedding",
+    provedorReserva: "Together Dedicated",
+    justificativaEngenharia:
+      "SOTA mundial em representação vetorial híbrida (densa, esparsa e ColBERT) para recuperação ultrarrápida de trechos exatos de memoriais descritivos, leis municipais de Tangará e contratos da construtora.",
+    benchmarkSota: "MTEB Multilingual: 64.11 · Suporte até 8192 tokens",
+    latenciaEstimadaMs: 24,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+  {
+    id: "rot-audio-whisper",
+    tarefa: "Transcrição de Diário de Obra & Áudio WhatsApp",
+    categoria: "Speech-to-Text & Diário por Voz",
+    modeloPrincipalId: "openai/whisper-large-v3-turbo",
+    modeloPrincipalNome: "Whisper Large V3 Turbo (Speech-to-Text)",
+    provedorPrincipal: "Ollama Local Tangará",
+    modeloReservaId: "openai/whisper-large-v3-turbo",
+    modeloReservaNome: "Whisper Large V3 Cloud",
+    provedorReserva: "Groq LPU Engine",
+    justificativaEngenharia:
+      "Transcrição em tempo real de mensagens de voz enviadas por mestres de obras e engenheiros via WhatsApp WAHA, convertendo relatos falados em registros formais de Diário de Obra.",
+    benchmarkSota: "WER pt-BR: 4.8% · 8x mais rápido que Whisper v3 padrão",
+    latenciaEstimadaMs: 88,
+    economiaEstimadaPct: 100,
+    soberaniaLocal: true,
+  },
+
   {
     id: "rot-raciocinio-r1",
     tarefa: "Auditoria de Orçamentos, Curva ABC & Quantitativos",
@@ -821,12 +1164,49 @@ export const MATRIZ_ROTEAMENTO_KYTTOIA: ItemRoteamentoCognitivoKyttoIa[] = [
 ];
 
 export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRoteamentoCognitivoKyttoIa {
+  const getRota = (id: string): ItemRoteamentoCognitivoKyttoIa =>
+    (MATRIZ_ROTEAMENTO_KYTTOIA.find((m) => m.id === id) ??
+      MATRIZ_ROTEAMENTO_KYTTOIA[0]) as ItemRoteamentoCognitivoKyttoIa;
   const normalizar = (s: string) =>
     (s || "")
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "");
   const p = normalizar(promptOuContexto);
+
+  if (
+    p.includes("pbqp") ||
+    p.includes("qualidade") ||
+    p.includes("norma") ||
+    p.includes("pop") ||
+    p.includes("nemotron")
+  ) {
+    return getRota("rot-pbqph-nemotron");
+  }
+
+  if (p.includes("qwq") || p.includes("momento fletor") || p.includes("armadura") || p.includes("calculo estrutural")) {
+    return getRota("rot-orcamentos-qwq");
+  }
+
+  if (
+    p.includes("embedding") ||
+    p.includes("vetorial") ||
+    p.includes("similaridade") ||
+    p.includes("bge") ||
+    p.includes("busca semantica")
+  ) {
+    return getRota("rot-rag-embeddings");
+  }
+
+  if (
+    p.includes("audio") ||
+    p.includes("voz") ||
+    p.includes("whisper") ||
+    p.includes("transcricao") ||
+    p.includes("gravacao")
+  ) {
+    return getRota("rot-audio-whisper");
+  }
 
   if (
     p.includes("raciocinio") ||
@@ -838,7 +1218,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("r1") ||
     p.includes("quantitativo")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[0];
+    return getRota("rot-raciocinio-r1");
   }
 
   if (
@@ -853,7 +1233,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("typescript") ||
     p.includes("coder")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[1];
+    return getRota("rot-codigo-qwen");
   }
 
   if (
@@ -869,7 +1249,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("vistoria") ||
     p.includes("inspecao visual")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[2];
+    return getRota("rot-visao-qwen-vl");
   }
 
   if (
@@ -882,7 +1262,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("escritura") ||
     p.includes("alienacao")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[3];
+    return getRota("rot-relatorios-llama");
   }
 
   if (
@@ -893,7 +1273,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("tabela") ||
     p.includes("insumo")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[4];
+    return getRota("rot-memoriais-qwen72b");
   }
 
   if (
@@ -905,7 +1285,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("conciliacao") ||
     p.includes("financeiro")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[5];
+    return getRota("rot-fiscal-mistral");
   }
 
   if (
@@ -917,7 +1297,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("phi") ||
     p.includes("dosagem")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[6];
+    return getRota("rot-traco-phi4");
   }
 
   if (
@@ -928,7 +1308,7 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("lead") ||
     p.includes("waha")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[7];
+    return getRota("rot-zap-gemma");
   }
 
   if (
@@ -938,8 +1318,8 @@ export function selecionarMelhorModeloKyttoIa(promptOuContexto: string): ItemRot
     p.includes("sem internet") ||
     p.includes("celular")
   ) {
-    return MATRIZ_ROTEAMENTO_KYTTOIA[8];
+    return getRota("rot-offline-edge");
   }
 
-  return MATRIZ_ROTEAMENTO_KYTTOIA[9];
+  return getRota("rot-multiagente-geral");
 }

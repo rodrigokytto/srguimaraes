@@ -170,7 +170,7 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
   // 6. Testes de Inteligência do Cérebro (Auto-Router) e Validação Completa de Todas as IAs
   it("8.1. Roteia tarefas dinamicamente para o melhor modelo no Cérebro KyttoIA", () => {
     const matriz = obterMatrizRoteamentoInteligenteKyttoIa();
-    expect(matriz.length).toBe(10);
+    expect(matriz.length).toBe(14);
 
     // Cenário 1: Auditoria analítica com R1
     const r1 = selecionarMelhorIaKyttoIa("obras", "Auditar Curva ABC e divergências de quantitativos");
@@ -190,6 +190,21 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
     const phi = selecionarMelhorIaKyttoIa("canteiro", "Calcular traço de cimento e areia no canteiro");
     expect(phi.modeloEscolhido.modeloId).toBe("microsoft/Phi-4-14B");
 
+    // Cenário 5: Transcrição de áudio com Whisper
+    const audio = selecionarMelhorIaKyttoIa("campo", "Transcrição de áudio de vistoria do mestre de obra");
+    expect(audio.modeloEscolhido.modeloId).toBe("openai/whisper-large-v3-turbo");
+
+    // Cenário 6: PBQP-H e Qualidade com Nemotron
+    const qualidade = selecionarMelhorIaKyttoIa(
+      "qualidade",
+      "Auditoria de conformidade com procedimento PBQP-H nível A",
+    );
+    expect(qualidade.modeloEscolhido.modeloId).toBe("nvidia/Llama-3.1-Nemotron-70B-Instruct");
+
+    // Cenário 7: RAG e busca semântica com BGE-M3
+    const rag = selecionarMelhorIaKyttoIa("acervo", "Busca semântica e similaridade vetorial em memorial descritivo");
+    expect(rag.modeloEscolhido.modeloId).toBe("BAAI/bge-m3");
+
     // Inferência no modo 'auto'
     const inferenciaAuto = executarInferenciaModeloAbertoPrivado({
       modeloId: "auto",
@@ -202,12 +217,12 @@ describe("Módulo Plataforma & IA Avançada - Casa Nova Kytto", () => {
 
   it("8.2. Executa bateria de validação completa de todas as 10 IAs abertas e provedores conectados", () => {
     const relatorio = executarBateriaValidacaoTodasIAs();
-    expect(relatorio.totalModelosTestados).toBe(10);
-    expect(relatorio.totalModelosAprovados).toBe(10);
+    expect(relatorio.totalModelosTestados).toBe(17);
+    expect(relatorio.totalModelosAprovados).toBe(17);
     expect(relatorio.taxaSucessoPct).toBe(100);
     expect(relatorio.scoreConformidadeLgpdPct).toBe(100);
-    expect(relatorio.resultadosModelosOpenSource.length).toBe(10);
-    expect(relatorio.resultadosProvedoresConectados.length).toBe(9);
+    expect(relatorio.resultadosModelosOpenSource.length).toBe(17);
+    expect(relatorio.resultadosProvedoresConectados.length).toBe(11);
     expect(relatorio.cenariosRoteamentoInteligente.length).toBe(5);
     expect(relatorio.hashConsolidadoSha256.length).toBe(64);
   });
