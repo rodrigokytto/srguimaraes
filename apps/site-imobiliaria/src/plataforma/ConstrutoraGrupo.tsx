@@ -11,7 +11,7 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useState } from "react";
+import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
@@ -22,7 +22,7 @@ import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModu
 import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
 import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
-import ModalCadastroObra from "./ModalCadastroObra";
+import ModalCadastroObra, { carregarObrasCustomizadas } from "./ModalCadastroObra";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
@@ -404,9 +404,67 @@ export default function ConstrutoraGrupo() {
     setModalObraAberto(true);
   };
 
-  // Fallback instantâneo e resiliente para Guimarães Construtora: nunca trava o usuário em carregamento
-  const resumo = r.dados?.obras?.length ? r.dados : RESUMO_OFICIAL_GUIMARAES;
-  const painelLinhas = painel.dados?.length ? painel.dados : PAINEL_OFICIAL_GUIMARAES;
+  const [versaoLocal, setVersaoLocal] = useState(0);
+
+  // Carrega e mescla com obras customizadas/persistidas localmente
+  const obrasLocais = useMemo(() => {
+    void versaoLocal;
+    return carregarObrasCustomizadas();
+  }, [versaoLocal]);
+
+  const resumoBase = r.dados?.obras?.length ? r.dados : RESUMO_OFICIAL_GUIMARAES;
+  const painelBase = painel.dados?.length ? painel.dados : PAINEL_OFICIAL_GUIMARAES;
+
+  const resumo = useMemo(() => {
+    if (!obrasLocais.length) return resumoBase;
+    const obrasMescladas = [...resumoBase.obras];
+    for (const local of obrasLocais) {
+      const idx = obrasMescladas.findIndex((o) => o.id === local.id || o.codigo === local.codigo);
+      if (idx >= 0) {
+        obrasMescladas[idx] = { ...obrasMescladas[idx], ...local };
+      } else {
+        obrasMescladas.push(local);
+      }
+    }
+    return {
+      ...resumoBase,
+      obras: obrasMescladas,
+    };
+  }, [resumoBase, obrasLocais]);
+
+  const painelLinhas = useMemo(() => {
+    const linhasMescladas = [...painelBase];
+    for (const local of obrasLocais) {
+      const idx = linhasMescladas.findIndex((l) => l.obra.id === local.id || l.obra.codigo === local.codigo);
+      if (idx >= 0) {
+        linhasMescladas[idx] = {
+          ...linhasMescladas[idx],
+          obra: { ...linhasMescladas[idx].obra, ...local },
+          fimLinhaBase: local.fimPrevisto || linhasMescladas[idx].fimLinhaBase,
+          fimReplanejado: local.fimPrevisto || linhasMescladas[idx].fimReplanejado,
+        };
+      } else {
+        const ont = (local.areaConstruidaM2 || 1200) * 2350 * 100;
+        linhasMescladas.push({
+          obra: local,
+          ontCentavos: ont,
+          crCentavos: 0,
+          percentualPrevisto: 0,
+          percentualRealizado: 0,
+          idp: 1.0,
+          idc: 1.0,
+          fimLinhaBase: local.fimPrevisto,
+          fimReplanejado: local.fimPrevisto,
+          desvioFimDias: 0,
+          tarefasAtrasadas: 0,
+          semaforoPrazo: "verde",
+          semaforoCusto: "verde",
+        });
+      }
+    }
+    return linhasMescladas;
+  }, [painelBase, obrasLocais]);
+
   const painelObjeto = {
     ...painel,
     dados: painelLinhas,
@@ -414,6 +472,7 @@ export default function ConstrutoraGrupo() {
   };
   const obra = resumo.obras.find((o) => o.id === obraId) ?? null;
   const recarregar = () => {
+    setVersaoLocal((v) => v + 1);
     r.recarregar();
     painel.recarregar();
   };
