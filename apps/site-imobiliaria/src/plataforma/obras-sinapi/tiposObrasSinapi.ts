@@ -260,6 +260,10 @@ export interface ItemEapNivel10 {
   quantidade?: number;
   precoUnitario?: number;
   precoTotal?: number;
+  subtotal?: number;
+  tipoTotalizador?: "total_geral" | "subtotal_macro" | "subtotal_n2" | "subtotal_n3" | "item_analitico";
+  qtdSubitens?: number;
+  pesoPercentual?: number;
   caminhoCritico?: boolean;
   status: "concluido" | "em_andamento" | "pendente" | "atrasado";
   avancoPct: number;
