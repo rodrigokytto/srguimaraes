@@ -1,7 +1,21 @@
-import { ArrowDownCircle, ArrowUpCircle, CreditCard, Flag, Paperclip, Search, Sparkles } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  CreditCard,
+  Download,
+  Flag,
+  HardHat,
+  Paperclip,
+  Search,
+  Smartphone,
+  Sparkles,
+  Users,
+  X,
+} from "lucide-react";
 import { useMemo, useState } from "react";
+import ModalDisparoWhatsappObra from "./ModalDisparoWhatsappObra";
 import { parsearDataBr } from "./motorIaPrazosCronograma";
-import type { ObraConstrucao, ServicoTecnicoObra } from "./tiposObrasSinapi";
+import type { ItemEapNivel10, ObraConstrucao, ServicoTecnicoObra } from "./tiposObrasSinapi";
 
 interface Props {
   obra: ObraConstrucao;
@@ -20,8 +34,41 @@ export default function AbaGanttCaminhoCritico({
   const [filtroTipo, setFiltroTipo] = useState<"todos" | "criticos" | "concluidos" | "andamento">("todos");
   const [termoBusca, setTermoBusca] = useState("");
 
+  // Estados de Interatividade Avançada (Ficha Técnica & WhatsApp)
+  const [servicoSelecionado, setServicoSelecionado] = useState<ServicoTecnicoObra | null>(null);
+  const [modalWhatsAberto, setModalWhatsAberto] = useState(false);
+  const [itemParaWhats, setItemParaWhats] = useState<ItemEapNivel10 | null>(null);
+  const [avancosLocais, setAvancosLocais] = useState<Record<string, number>>({});
+
   const servicos = obra.servicosTecnicos || [];
   const _iaInfo = obra.iaCronogramaInfo;
+
+  // Função para converter ServicoTecnicoObra em ItemEapNivel10 para o modal de WhatsApp
+  const mapearServicoParaItemEap = (s: ServicoTecnicoObra): ItemEapNivel10 => {
+    const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+    return {
+      id: s.id,
+      codigo: s.itemEap,
+      nivel: 3,
+      descricao: s.descricao,
+      unidade: s.unidade,
+      quantidade: s.quantidade,
+      precoUnitario: s.custoUnitario,
+      valorTotal: s.custoTotal,
+      avancoFisicoPct: pct,
+      caminhoCritico: s.caminhoCritico,
+      curvaAbc: s.curvaAbc || "B",
+      normaReferencia: "ABNT NBR 12721 / SINAPI-MT",
+      equipeSugerida: s.equipePadrao,
+      produtividadeDiaria: s.produtividadeDiaria,
+      duracaoDias: s.duracaoDias,
+      dataInicio: s.dataInicio,
+      dataFim: s.dataFim,
+      valorMedido: (s.custoTotal * pct) / 100,
+      valorPago: s.custoRealizado || 0,
+      statusExecucao: s.status,
+    };
+  };
 
   // Calcula intervalo total de datas do projeto
   const { dataMin, dataMax, totalDias } = useMemo(() => {
@@ -47,9 +94,10 @@ export default function AbaGanttCaminhoCritico({
   // Filtra serviços
   const servicosFiltrados = useMemo(() => {
     return servicos.filter((s) => {
+      const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
       if (filtroTipo === "criticos" && !s.caminhoCritico) return false;
-      if (filtroTipo === "concluidos" && s.realizadoPct < 100) return false;
-      if (filtroTipo === "andamento" && (s.realizadoPct === 0 || s.realizadoPct >= 100)) return false;
+      if (filtroTipo === "concluidos" && pct < 100) return false;
+      if (filtroTipo === "andamento" && (pct === 0 || pct >= 100)) return false;
       if (termoBusca.trim()) {
         const t = termoBusca.toLowerCase();
         if (
@@ -62,7 +110,7 @@ export default function AbaGanttCaminhoCritico({
       }
       return true;
     });
-  }, [servicos, filtroTipo, termoBusca]);
+  }, [servicos, filtroTipo, termoBusca, avancosLocais]);
 
   // Calcula percentual horizontal para a barra de cada serviço
   const calcularPosicaoBarra = (s: ServicoTecnicoObra) => {
@@ -133,6 +181,33 @@ export default function AbaGanttCaminhoCritico({
 
   const totalCriticos = servicos.filter((s) => s.caminhoCritico).length;
 
+  // Exportação CSV do Cronograma
+  const exportarCsvCronograma = () => {
+    const cabecalho =
+      "Item EAP;Código SINAPI;Descrição;Início;Término;Duração (dias);Avanço (%);Caminho Crítico;Custo Total (R$)";
+    const linhas = servicos.map((s) => {
+      const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+      return [
+        s.itemEap,
+        s.codigoSinapi,
+        `"${s.descricao.replace(/"/g, '""')}"`,
+        s.dataInicio,
+        s.dataFim,
+        s.duracaoDias,
+        pct,
+        s.caminhoCritico ? "SIM" : "NÃO",
+        s.custoTotal.toFixed(2),
+      ].join(";");
+    });
+    const blob = new Blob([`\uFEFF${[cabecalho, ...linhas].join("\n")}`], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Cronograma_Gantt_CPM_${obra.nome.replace(/\s+/g, "_")}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
       {/* CABEÇALHO MINIMALISTA GUIMARÃES CONSTRUTORA */}
@@ -178,6 +253,52 @@ export default function AbaGanttCaminhoCritico({
           </div>
 
           <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setItemParaWhats(null);
+                setModalWhatsAberto(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#059669",
+                border: "1px solid #047857",
+                borderRadius: 8,
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 1px 3px rgba(5, 150, 105, 0.25)",
+              }}
+              title="Disparar boletim de cronograma e avanço via WhatsApp"
+            >
+              <Smartphone size={15} /> WhatsApp
+            </button>
+
+            <button
+              type="button"
+              onClick={exportarCsvCronograma}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                borderRadius: 8,
+                color: "#0f172a",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+              title="Exportar planilha do cronograma em CSV"
+            >
+              <Download size={14} /> Exportar CSV
+            </button>
+
             <button
               type="button"
               onClick={() => onAbrirFinanceiro?.("pagar")}
@@ -481,19 +602,19 @@ export default function AbaGanttCaminhoCritico({
 
         {/* CONTAINER DO GANTT COM CABEÇALHO TEMPORAL */}
         <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: 950 }}>
+          <div style={{ minWidth: 980 }}>
             {/* RÉGUA DE TEMPO */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "320px 1fr",
+                gridTemplateColumns: "360px 1fr",
                 borderBottom: "2px solid #cbd5e1",
                 paddingBottom: 8,
                 marginBottom: 10,
               }}
             >
               <div style={{ fontSize: 12, fontWeight: 800, color: "#0b192c" }}>
-                Atividade / Código SINAPI ({servicosFiltrados.length} itens)
+                Atividade / Código SINAPI ({servicosFiltrados.length} itens) · Clique para Ficha Técnica
               </div>
               <div style={{ display: "flex", width: "100%", justifyContent: "space-between" }}>
                 {reguaTempo.map((r, i) => (
@@ -508,8 +629,9 @@ export default function AbaGanttCaminhoCritico({
             {/* BARRAS DE CADA SERVIÇO */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {servicosFiltrados.map((s) => {
+                const pctReal = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
                 const pos = calcularPosicaoBarra(s);
-                const corBarra = s.realizadoPct >= 100 ? "#16a34a" : s.caminhoCritico ? "#dc2626" : "#0284c7";
+                const corBarra = pctReal >= 100 ? "#16a34a" : s.caminhoCritico ? "#dc2626" : "#0284c7";
 
                 return (
                   <div
@@ -520,12 +642,15 @@ export default function AbaGanttCaminhoCritico({
                       alignItems: "center",
                       padding: "4px 0",
                       borderBottom: "1px solid #f1f5f9",
+                      borderRadius: 4,
+                      transition: "background 0.15s ease",
                     }}
                   >
                     {/* TÍTULO DO SERVIÇO */}
                     <div style={{ paddingRight: 12, overflow: "hidden" }}>
                       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
                         <div
+                          onClick={() => setServicoSelecionado(s)}
                           style={{
                             fontSize: 12,
                             fontWeight: s.caminhoCritico ? 800 : 600,
@@ -534,8 +659,9 @@ export default function AbaGanttCaminhoCritico({
                             textOverflow: "ellipsis",
                             overflow: "hidden",
                             flex: 1,
+                            cursor: "pointer",
                           }}
-                          title={`${s.itemEap} ${s.descricao} (${s.codigoSinapi})`}
+                          title={`Clique para abrir Ficha Técnica: ${s.itemEap} ${s.descricao} (${s.codigoSinapi})`}
                         >
                           <span
                             style={{
@@ -552,8 +678,32 @@ export default function AbaGanttCaminhoCritico({
                           {s.descricao}
                         </div>
 
-                        {/* Botões rápidos de finanças e anexo da atividade */}
+                        {/* Botões rápidos de finanças, WhatsApp e anexo da atividade */}
                         <div style={{ display: "flex", gap: 4, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setItemParaWhats(mapearServicoParaItemEap(s));
+                              setModalWhatsAberto(true);
+                            }}
+                            title="Disparar notificação WhatsApp deste serviço"
+                            style={{
+                              display: "inline-flex",
+                              alignItems: "center",
+                              gap: 2,
+                              padding: "2px 6px",
+                              background: "#ecfdf5",
+                              border: "1px solid #a7f3d0",
+                              borderRadius: 4,
+                              color: "#059669",
+                              fontSize: 10,
+                              fontWeight: 700,
+                              cursor: "pointer",
+                            }}
+                          >
+                            <Smartphone size={11} />
+                          </button>
                           <button
                             type="button"
                             onClick={(e) => {
@@ -613,15 +763,25 @@ export default function AbaGanttCaminhoCritico({
                         <span>
                           {s.duracaoDias}d úteis ({s.dataInicio} → {s.dataFim})
                         </span>
-                        <span>· Realiz: {s.realizadoPct}%</span>
+                        <span>· Realiz: {pctReal}%</span>
                         <span style={{ fontWeight: 600, color: "#0f172a" }}>
                           · {s.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                         </span>
+                        {s.folgaDias > 0 && <span style={{ color: "#0284c7" }}>· Folga: {s.folgaDias}d</span>}
                       </div>
                     </div>
 
-                    {/* ÁREA DA BARRA TEMPORAL */}
-                    <div style={{ position: "relative", height: 22, background: "#f8fafc", borderRadius: 4 }}>
+                    {/* ÁREA DA BARRA TEMPORAL (CLICÁVEL) */}
+                    <div
+                      onClick={() => setServicoSelecionado(s)}
+                      style={{
+                        position: "relative",
+                        height: 22,
+                        background: "#f8fafc",
+                        borderRadius: 4,
+                        cursor: "pointer",
+                      }}
+                    >
                       <div
                         style={{
                           position: "absolute",
@@ -637,7 +797,7 @@ export default function AbaGanttCaminhoCritico({
                           paddingLeft: 6,
                           overflow: "hidden",
                         }}
-                        title={`${s.descricao}\nInício: ${s.dataInicio} | Fim: ${s.dataFim}\nDuração: ${s.duracaoDias} dias\nRealizado: ${s.realizadoPct}%`}
+                        title={`Clique para inspecionar atividade\n${s.descricao}\nInício: ${s.dataInicio} | Fim: ${s.dataFim}\nDuração: ${s.duracaoDias} dias\nRealizado: ${pctReal}%`}
                       >
                         {/* Preenchimento de avanço físico real dentro da barra */}
                         <div
@@ -646,7 +806,7 @@ export default function AbaGanttCaminhoCritico({
                             left: 0,
                             top: 0,
                             bottom: 0,
-                            width: `${s.realizadoPct}%`,
+                            width: `${pctReal}%`,
                             background: "rgba(255, 255, 255, 0.4)",
                           }}
                         />
@@ -659,7 +819,7 @@ export default function AbaGanttCaminhoCritico({
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {s.duracaoDias}d ({s.realizadoPct}%)
+                          {s.duracaoDias}d ({pctReal}%)
                         </span>
                       </div>
                     </div>
@@ -670,6 +830,421 @@ export default function AbaGanttCaminhoCritico({
           </div>
         </div>
       </div>
+
+      {/* MODAL / FICHA TÉCNICA DE ENGENHARIA & CPM DA ATIVIDADE SELECIONADA */}
+      {servicoSelecionado && (
+        <div
+          style={{
+            position: "fixed",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: "rgba(15, 23, 42, 0.75)",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            zIndex: 9999,
+            padding: 16,
+            backdropFilter: "blur(4px)",
+          }}
+          onClick={() => setServicoSelecionado(null)}
+        >
+          <div
+            style={{
+              background: "#ffffff",
+              borderRadius: 16,
+              maxWidth: 680,
+              width: "100%",
+              maxHeight: "90vh",
+              overflowY: "auto",
+              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
+              display: "flex",
+              flexDirection: "column",
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* CABEÇALHO DO MODAL */}
+            <div
+              style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "flex-start",
+                padding: "20px 24px",
+                borderBottom: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                borderTopLeftRadius: 16,
+                borderTopRightRadius: 16,
+              }}
+            >
+              <div>
+                <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                  <span
+                    style={{
+                      fontFamily: "monospace",
+                      fontWeight: 800,
+                      fontSize: 12,
+                      padding: "2px 8px",
+                      background: "#e0531a",
+                      color: "#ffffff",
+                      borderRadius: 4,
+                    }}
+                  >
+                    ITEM {servicoSelecionado.itemEap}
+                  </span>
+                  <span style={{ fontSize: 12, color: "#64748b", fontWeight: 700 }}>
+                    {servicoSelecionado.codigoSinapi}
+                  </span>
+                  {servicoSelecionado.caminhoCritico ? (
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 900,
+                        padding: "2px 8px",
+                        background: "#fee2e2",
+                        color: "#dc2626",
+                        border: "1px solid #fecaca",
+                        borderRadius: 999,
+                      }}
+                    >
+                      ⚡ CAMINHO CRÍTICO (FOLGA ZERO)
+                    </span>
+                  ) : (
+                    <span
+                      style={{
+                        fontSize: 10,
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        background: "#e0f2fe",
+                        color: "#0369a1",
+                        borderRadius: 999,
+                      }}
+                    >
+                      FOLGA: {servicoSelecionado.folgaDias} DIAS
+                    </span>
+                  )}
+                </div>
+                <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
+                  {servicoSelecionado.descricao}
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setServicoSelecionado(null)}
+                style={{
+                  background: "transparent",
+                  border: "none",
+                  cursor: "pointer",
+                  color: "#64748b",
+                  padding: 4,
+                }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            {/* CORPO COM DADOS DE ENGENHARIA */}
+            <div style={{ padding: "20px 24px", display: "flex", flexDirection: "column", gap: 18 }}>
+              {/* GRADE DE METRICAS PRINCIPAIS */}
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(130px, 1fr))", gap: 10 }}>
+                <div
+                  style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>INÍCIO PREVISTO</span>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>{servicoSelecionado.dataInicio}</div>
+                </div>
+                <div
+                  style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>TÉRMINO PREVISTO</span>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>{servicoSelecionado.dataFim}</div>
+                </div>
+                <div
+                  style={{ padding: "10px 12px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+                >
+                  <span style={{ fontSize: 10, color: "#64748b", fontWeight: 700 }}>DURAÇÃO ÚTIL</span>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#0f172a" }}>
+                    {servicoSelecionado.duracaoDias} dias
+                  </div>
+                </div>
+                <div
+                  style={{ padding: "10px 12px", background: "#fff7ed", borderRadius: 8, border: "1px solid #fed7aa" }}
+                >
+                  <span style={{ fontSize: 10, color: "#c2410c", fontWeight: 700 }}>VALOR TOTAL (BDI)</span>
+                  <div style={{ fontSize: 13, fontWeight: 800, color: "#e0531a" }}>
+                    {servicoSelecionado.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
+                  </div>
+                </div>
+              </div>
+
+              {/* CONTROLE DE AVANÇO FÍSICO COM SLIDER */}
+              <div
+                style={{
+                  background: "#f0fdf4",
+                  border: "1px solid #bbf7d0",
+                  borderRadius: 10,
+                  padding: "14px 18px",
+                }}
+              >
+                <div
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}
+                >
+                  <span style={{ fontSize: 12, fontWeight: 800, color: "#166534" }}>
+                    Avanço Físico Real Medido no Canteiro:
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 900,
+                      color: "#15803d",
+                      background: "#ffffff",
+                      padding: "2px 10px",
+                      borderRadius: 6,
+                      border: "1px solid #bbf7d0",
+                    }}
+                  >
+                    {avancosLocais[servicoSelecionado.id] !== undefined
+                      ? avancosLocais[servicoSelecionado.id]
+                      : servicoSelecionado.realizadoPct}
+                    %
+                  </span>
+                </div>
+                <input
+                  type="range"
+                  min="0"
+                  max="100"
+                  step="5"
+                  value={
+                    avancosLocais[servicoSelecionado.id] !== undefined
+                      ? avancosLocais[servicoSelecionado.id]
+                      : servicoSelecionado.realizadoPct
+                  }
+                  onChange={(e) => {
+                    const novoVal = Number(e.target.value);
+                    setAvancosLocais((prev) => ({ ...prev, [servicoSelecionado.id]: novoVal }));
+                  }}
+                  style={{ width: "100%", accentColor: "#16a34a", cursor: "pointer" }}
+                />
+                <div
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    fontSize: 10,
+                    color: "#166534",
+                    marginTop: 4,
+                  }}
+                >
+                  <span>0% (Não iniciado)</span>
+                  <span>50% (Metade)</span>
+                  <span>100% (Concluído)</span>
+                </div>
+              </div>
+
+              {/* DETALHAMENTO DE EQUIPE E PRODUTIVIDADE */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div
+                  style={{ padding: "12px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <Users size={14} color="#64748b" />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>EQUIPE DIMENSIONADA</span>
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>
+                    {servicoSelecionado.equipePadrao || "1 Pedreiro + 2 Serventes"}
+                  </div>
+                </div>
+
+                <div
+                  style={{ padding: "12px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+                >
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 4 }}>
+                    <HardHat size={14} color="#64748b" />
+                    <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b" }}>PRODUTIVIDADE ESTIMADA</span>
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 800, color: "#0f172a" }}>
+                    {servicoSelecionado.produtividadeDiaria
+                      ? `${servicoSelecionado.produtividadeDiaria} ${servicoSelecionado.unidade}/dia`
+                      : `Conforme SINAPI-MT / TCPO`}
+                  </div>
+                </div>
+              </div>
+
+              {/* PREDECESSORAS & DEPENDÊNCIAS */}
+              <div
+                style={{ padding: "12px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}
+              >
+                <span style={{ fontSize: 11, fontWeight: 700, color: "#64748b", display: "block", marginBottom: 6 }}>
+                  PREDECESSORAS NO CAMINHO CRÍTICO:
+                </span>
+                {servicoSelecionado.predecessoras && servicoSelecionado.predecessoras.length > 0 ? (
+                  <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                    {servicoSelecionado.predecessoras.map((predId, i) => (
+                      <span
+                        key={i}
+                        style={{
+                          fontSize: 11,
+                          padding: "3px 8px",
+                          borderRadius: 4,
+                          background: "#e2e8f0",
+                          color: "#1e293b",
+                          fontWeight: 700,
+                        }}
+                      >
+                        Item {predId}
+                      </span>
+                    ))}
+                  </div>
+                ) : (
+                  <span style={{ fontSize: 12, color: "#64748b" }}>
+                    Atividade de Linha de Base (Sem predecessoras obrigatórias).
+                  </span>
+                )}
+              </div>
+
+              {/* PARECER TÉCNICO DE IA */}
+              {servicoSelecionado.parecerIa && (
+                <div
+                  style={{
+                    padding: "12px 14px",
+                    background: "#fffbeb",
+                    border: "1px solid #fde68a",
+                    borderRadius: 8,
+                    display: "flex",
+                    gap: 10,
+                  }}
+                >
+                  <Sparkles size={18} color="#d97706" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <div>
+                    <span style={{ fontSize: 11, fontWeight: 800, color: "#b45309", display: "block" }}>
+                      DIAGNÓSTICO TÉCNICO DE INTELIGÊNCIA ARTIFICIAL:
+                    </span>
+                    <p style={{ margin: "2px 0 0", fontSize: 12, color: "#78350f", lineHeight: 1.5 }}>
+                      {servicoSelecionado.parecerIa}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* RODAPÉ DO MODAL COM AÇÕES RÁPIDAS */}
+            <div
+              style={{
+                padding: "16px 24px",
+                borderTop: "1px solid #e2e8f0",
+                background: "#f8fafc",
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
+                gap: 10,
+                borderBottomLeftRadius: 16,
+                borderBottomRightRadius: 16,
+              }}
+            >
+              <div style={{ display: "flex", gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const item = mapearServicoParaItemEap(servicoSelecionado);
+                    setItemParaWhats(item);
+                    setModalWhatsAberto(true);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    background: "#059669",
+                    color: "#ffffff",
+                    border: "none",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Smartphone size={14} /> WhatsApp
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAbrirFinanceiro?.("pagar", servicoSelecionado.id);
+                    setServicoSelecionado(null);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    background: "#fef2f2",
+                    border: "1px solid #fecaca",
+                    color: "#dc2626",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <CreditCard size={14} /> Pagar
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    onAnexarComprovante?.();
+                    setServicoSelecionado(null);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "8px 14px",
+                    background: "#ffffff",
+                    border: "1px solid #cbd5e1",
+                    color: "#334155",
+                    borderRadius: 8,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                >
+                  <Paperclip size={14} /> Anexar
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setServicoSelecionado(null)}
+                style={{
+                  padding: "8px 18px",
+                  background: "#0f172a",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                }}
+              >
+                Concluir & Fechar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL DE DISPARO DE WHATSAPP INTEGRADO */}
+      {modalWhatsAberto && (
+        <ModalDisparoWhatsappObra
+          obra={obra}
+          itemEap={itemParaWhats}
+          onFechar={() => {
+            setModalWhatsAberto(false);
+            setItemParaWhats(null);
+          }}
+        />
+      )}
     </div>
   );
 }

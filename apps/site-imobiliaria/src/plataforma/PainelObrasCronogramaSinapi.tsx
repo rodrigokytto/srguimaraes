@@ -1042,7 +1042,7 @@ export default function PainelObrasCronogramaSinapi() {
           </p>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           {/* BOTÕES DE AÇÃO RÁPIDA IA & IMPORTAÇÃO */}
           <button
             type="button"
@@ -1126,283 +1126,290 @@ export default function PainelObrasCronogramaSinapi() {
           >
             <Plus size={16} />+ Nova Obra Manual
           </button>
+        </div>
+      </div>
 
-          {/* NAVEGAÇÃO ENTRE ABAS */}
-          <div
+      {/* BARRA DE NAVEGAÇÃO DE ABAS DEDICADA & RESPONSIVA */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: 12,
+          border: "1px solid #e2e8f0",
+          padding: "10px 14px",
+          marginBottom: 20,
+          boxShadow: "0 1px 3px rgba(0,0,0,0.03)",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 12,
+        }}
+      >
+        {/* GRUPO PRINCIPAL DE ABAS DE ENGENHARIA */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, alignItems: "center" }}>
+          {/* ABAS DE DESTAQUE EXECUTIVO */}
+          <button
+            type="button"
+            onClick={() => setAbaSecao("eap_10_niveis")}
             style={{
-              display: "flex",
-              flexWrap: "wrap",
-              gap: 6,
-              background: "#f1f5f9",
-              padding: 4,
-              borderRadius: 8,
-              alignItems: "center",
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "eap_10_niveis" ? "#e0531a" : "transparent",
+              color: abaSecao === "eap_10_niveis" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: abaSecao === "eap_10_niveis" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
             }}
           >
-            {/* ABAS DE DESTAQUE EXECUTIVO */}
-            <button
-              type="button"
-              onClick={() => setAbaSecao("eap_10_niveis")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "eap_10_niveis" ? "#e0531a" : "transparent",
-                color: abaSecao === "eap_10_niveis" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "eap_10_niveis" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
-              }}
-            >
-              💥 EAP Analítica (10 Níveis)
-            </button>
+            💥 EAP Analítica (10 Níveis)
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("medicoes_pagamentos")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "medicoes_pagamentos" ? "#e0531a" : "transparent",
-                color: abaSecao === "medicoes_pagamentos" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "medicoes_pagamentos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
-              }}
-            >
-              💳 Medições, Evidências & Baixa
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("medicoes_pagamentos")}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "medicoes_pagamentos" ? "#e0531a" : "transparent",
+              color: abaSecao === "medicoes_pagamentos" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: abaSecao === "medicoes_pagamentos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+            }}
+          >
+            💳 Medições, Evidências & Baixa
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("gantt")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "gantt" ? "#e0531a" : "transparent",
-                color: abaSecao === "gantt" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "gantt" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
-              }}
-            >
-              📅 Gantt & CPM (IA)
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("gantt")}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "gantt" ? "#e0531a" : "transparent",
+              color: abaSecao === "gantt" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: abaSecao === "gantt" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+            }}
+          >
+            📅 Gantt & CPM (IA)
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("fisico_financeiro")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#e0531a" : "transparent",
-                color: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow:
-                  abaSecao === "fisico_financeiro" || abaSecao === "curva_s"
-                    ? "0 2px 6px rgba(224, 83, 26, 0.35)"
-                    : "none",
-              }}
-            >
-              📊 Físico-Financeiro & Curva S
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("fisico_financeiro")}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#e0531a" : "transparent",
+              color: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow:
+                abaSecao === "fisico_financeiro" || abaSecao === "curva_s"
+                  ? "0 2px 6px rgba(224, 83, 26, 0.35)"
+                  : "none",
+            }}
+          >
+            📊 Físico-Financeiro & Curva S
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("lista_tecnica")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "lista_tecnica" ? "#e0531a" : "transparent",
-                color: abaSecao === "lista_tecnica" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "lista_tecnica" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
-              }}
-            >
-              📋 EAP Base ({obraAtiva.servicosTecnicos?.length || 0})
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("lista_tecnica")}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "lista_tecnica" ? "#e0531a" : "transparent",
+              color: abaSecao === "lista_tecnica" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: abaSecao === "lista_tecnica" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+            }}
+          >
+            📋 EAP Base ({obraAtiva.servicosTecnicos?.length || 0})
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("ia_riscos")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "ia_riscos" ? "#e0531a" : "transparent",
-                color: abaSecao === "ia_riscos" ? "#ffffff" : "#0f172a",
-                fontWeight: 800,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "ia_riscos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
-              }}
-            >
-              🧠 Análise de Riscos IA
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("ia_riscos")}
+            style={{
+              padding: "8px 14px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "ia_riscos" ? "#e0531a" : "transparent",
+              color: abaSecao === "ia_riscos" ? "#ffffff" : "#0f172a",
+              fontWeight: 800,
+              fontSize: 13,
+              cursor: "pointer",
+              boxShadow: abaSecao === "ia_riscos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+            }}
+          >
+            🧠 Análise de Riscos IA
+          </button>
 
-            <div style={{ width: 1, height: 24, background: "#cbd5e1", margin: "0 4px" }} />
+          <div style={{ width: 1, height: 24, background: "#cbd5e1", margin: "0 4px" }} />
 
-            <button
-              type="button"
-              onClick={() => setAbaSecao("cronograma")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "cronograma" ? "#ffffff" : "transparent",
-                color: abaSecao === "cronograma" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "cronograma" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Etapas
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("sinapi")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "sinapi" ? "#ffffff" : "transparent",
-                color: abaSecao === "sinapi" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "sinapi" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              SINAPI-MT
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("incc")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "incc" ? "#ffffff" : "transparent",
-                color: abaSecao === "incc" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "incc" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              INCC
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("concreto")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "concreto" ? "#ffffff" : "transparent",
-                color: abaSecao === "concreto" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "concreto" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Usina Concreto
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("diario")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "diario" ? "#ffffff" : "transparent",
-                color: abaSecao === "diario" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "diario" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Diário RDO
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("portal_cliente")}
-              style={{
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "portal_cliente" ? "#ffffff" : "transparent",
-                color: abaSecao === "portal_cliente" ? "#0f172a" : "#64748b",
-                fontWeight: 600,
-                fontSize: 12,
-                cursor: "pointer",
-                boxShadow: abaSecao === "portal_cliente" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Portal Cliente
-            </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("cronograma")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "cronograma" ? "#ffffff" : "transparent",
+              color: abaSecao === "cronograma" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "cronograma" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            Etapas
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("sinapi")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "sinapi" ? "#ffffff" : "transparent",
+              color: abaSecao === "sinapi" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "sinapi" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            SINAPI-MT
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("incc")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "incc" ? "#ffffff" : "transparent",
+              color: abaSecao === "incc" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "incc" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            INCC
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("concreto")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "concreto" ? "#ffffff" : "transparent",
+              color: abaSecao === "concreto" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "concreto" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            Usina Concreto
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("diario")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "diario" ? "#ffffff" : "transparent",
+              color: abaSecao === "diario" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "diario" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            Diário RDO
+          </button>
+          <button
+            type="button"
+            onClick={() => setAbaSecao("portal_cliente")}
+            style={{
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "none",
+              background: abaSecao === "portal_cliente" ? "#ffffff" : "transparent",
+              color: abaSecao === "portal_cliente" ? "#0f172a" : "#64748b",
+              fontWeight: 600,
+              fontSize: 12,
+              cursor: "pointer",
+              boxShadow: abaSecao === "portal_cliente" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
+            }}
+          >
+            Portal Cliente
+          </button>
+        </div>
 
-            {/* BOTÕES DE TELA CHEIA E NOVA GUIA NA BARRA */}
-            <div style={{ width: 1, height: 24, background: "#cbd5e1", margin: "0 4px" }} />
+        {/* CONTROLES DE JANELA (TELA CHEIA & NOVA GUIA) */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setIsFullScreen((prev) => !prev)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "1px solid #cbd5e1",
+              background: "#ffffff",
+              color: "#0f172a",
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+            title="Alternar modo tela cheia na mesma tela"
+          >
+            {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            {isFullScreen ? "Sair Tela Cheia" : "Tela Cheia"}
+          </button>
 
-            <button
-              type="button"
-              onClick={() => setIsFullScreen((prev) => !prev)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "1px solid #cbd5e1",
-                background: "#ffffff",
-                color: "#0f172a",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-              title="Alternar modo tela cheia na mesma tela"
-            >
-              {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-              {isFullScreen ? "Sair Tela Cheia" : "Tela Cheia"}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleAbrirNovaGuia(obraAtiva.id, abaSecao)}
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                padding: "8px 12px",
-                borderRadius: 6,
-                border: "1px solid #fed7aa",
-                background: "#fff7ed",
-                color: "#c2410c",
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: "pointer",
-              }}
-              title="Abrir obra e EAP 10 níveis em nova aba do navegador"
-            >
-              <ExternalLink size={14} />
-              Nova Guia
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => handleAbrirNovaGuia(obraAtiva.id, abaSecao)}
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: 5,
+              padding: "8px 12px",
+              borderRadius: 6,
+              border: "1px solid #fed7aa",
+              background: "#fff7ed",
+              color: "#c2410c",
+              fontWeight: 700,
+              fontSize: 12,
+              cursor: "pointer",
+            }}
+            title="Abrir obra e EAP 10 níveis em nova aba do navegador"
+          >
+            <ExternalLink size={14} />
+            Nova Guia
+          </button>
         </div>
       </div>
 
