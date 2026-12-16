@@ -14,10 +14,13 @@ import {
 import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import ModalAnexarComprovante from "./ModalAnexarComprovante";
+import ModalDisparoWhatsappObra from "./ModalDisparoWhatsappObra";
 import ModalLancamentoFinanceiro from "./ModalLancamentoFinanceiro";
 import ModalLiquidacaoReceber from "./ModalLiquidacaoReceber";
 import { ModalNovaMedicaoTecnica } from "./ModalNovaMedicaoTecnica";
 import ModalReciboOficial from "./ModalReciboOficial";
+import ModalRelatorioOficialMedicao from "./ModalRelatorioOficialMedicao";
+import ModalVisualizadorEvidencia from "./ModalVisualizadorEvidencia";
 import PainelControleCustosPontosAtencao from "./PainelControleCustosPontosAtencao";
 import type {
   AnexoObra,
@@ -539,6 +542,13 @@ export default function AbaMedicoesPagamentosBaixa({
 
   // MODAL DE NOVA MEDIÇÃO TÉCNICA
   const [modalNovaMedicao, setModalNovaMedicao] = useState<boolean>(false);
+  const [evidenciaVisualizacao, setEvidenciaVisualizacao] = useState<AnexoObra | null>(null);
+  const [medicaoRelatorio, setMedicaoRelatorio] = useState<MedicaoCanteiro | null>(null);
+  const [modalRelatorioAberto, setModalRelatorioAberto] = useState<boolean>(false);
+  const [modalWhatsappAberto, setModalWhatsappAberto] = useState<boolean>(false);
+  const [filtroCategoriaEvidencia, setFiltroCategoriaEvidencia] = useState<"todas" | "foto" | "laudo" | "comprovante">(
+    "todas",
+  );
 
   // MODAL DE ANEXO DE EVIDÊNCIAS
   const [modalEvidenciaAberto, setModalEvidenciaAberto] = useState<boolean>(false);
@@ -1032,6 +1042,30 @@ export default function AbaMedicoesPagamentosBaixa({
               }}
             >
               <Paperclip size={15} color="#e0531a" /> Anexar Arquivo / Laudo
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setMedicaoRelatorio(null);
+                setModalRelatorioAberto(true);
+              }}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                background: "#ffffff",
+                border: "1px solid #fed7aa",
+                borderRadius: 8,
+                fontSize: 12,
+                fontWeight: 700,
+                color: "#c2410c",
+                cursor: "pointer",
+              }}
+              title="Emitir Dossiê / Relatório Consolidado de Medições e Curva S da Obra em A4/PDF"
+            >
+              📄 Relatório Oficial / RAE (PDF)
             </button>
           </div>
         </div>
@@ -1877,6 +1911,8 @@ export default function AbaMedicoesPagamentosBaixa({
                   {m.evidencias.map((ev) => (
                     <span
                       key={ev.id}
+                      onClick={() => setEvidenciaVisualizacao(ev)}
+                      title="Clique para inspecionar esta evidência técnica / laudo"
                       style={{
                         fontSize: 11,
                         background: "#f8fafc",
@@ -1887,6 +1923,8 @@ export default function AbaMedicoesPagamentosBaixa({
                         display: "inline-flex",
                         alignItems: "center",
                         gap: 6,
+                        cursor: "pointer",
+                        transition: "all 0.15s ease",
                       }}
                     >
                       {ev.previewUrl ? (
@@ -1918,6 +1956,65 @@ export default function AbaMedicoesPagamentosBaixa({
                 }}
               >
                 <strong>Parecer da Fiscalização:</strong> {m.observacoes}
+              </div>
+
+              {/* AÇÕES EXECUTIVAS DO BOLETIM DE MEDIÇÃO */}
+              <div
+                style={{
+                  marginTop: 12,
+                  paddingTop: 10,
+                  borderTop: "1px solid #f1f5f9",
+                  display: "flex",
+                  justifyContent: "flex-end",
+                  gap: 8,
+                  alignItems: "center",
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMedicaoRelatorio(m);
+                    setModalRelatorioAberto(true);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    background: "#fff7ed",
+                    border: "1px solid #fed7aa",
+                    borderRadius: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#c2410c",
+                    cursor: "pointer",
+                  }}
+                >
+                  📄 Emitir Boletim / RAE (PDF)
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMedicaoRelatorio(m);
+                    setModalWhatsappAberto(true);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: 6,
+                    padding: "6px 12px",
+                    background: "#f0fdf4",
+                    border: "1px solid #bbf7d0",
+                    borderRadius: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    color: "#166534",
+                    cursor: "pointer",
+                  }}
+                >
+                  📲 Notificar WhatsApp
+                </button>
               </div>
             </div>
           ))}
@@ -1963,64 +2060,183 @@ export default function AbaMedicoesPagamentosBaixa({
             </button>
           </div>
 
-          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: 14 }}>
-            {(obra.anexos || []).map((anx) => (
-              <div
-                key={anx.id}
+          {/* FILTROS POR CATEGORIA DE EVIDÊNCIA */}
+          <div style={{ display: "flex", gap: 8, marginBottom: 14, flexWrap: "wrap" }}>
+            {[
+              { id: "todas", label: `Todas (${(obra.anexos || []).length})` },
+              { id: "foto", label: "📸 Fotos de Canteiro" },
+              { id: "laudo", label: "📑 Laudos & FCK" },
+              { id: "comprovante", label: "🧾 Comprovantes de Baixa ERP" },
+            ].map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setFiltroCategoriaEvidencia(f.id as any)}
                 style={{
-                  border: "1px solid #e2e8f0",
-                  borderRadius: 8,
-                  padding: 12,
-                  background: "#f8fafc",
-                  display: "flex",
-                  flexDirection: "column",
-                  justifyContent: "space-between",
+                  padding: "4px 10px",
+                  borderRadius: 6,
+                  fontSize: 11,
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  border: filtroCategoriaEvidencia === f.id ? "1px solid #ea580c" : "1px solid #cbd5e1",
+                  background: filtroCategoriaEvidencia === f.id ? "#fff7ed" : "#ffffff",
+                  color: filtroCategoriaEvidencia === f.id ? "#c2410c" : "#475569",
                 }}
               >
-                <div>
-                  <div
-                    style={{
-                      height: 110,
-                      background: "#e2e8f0",
-                      borderRadius: 6,
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      color: "#64748b",
-                    }}
-                  >
-                    <ImageIcon size={36} color="#94a3b8" />
-                  </div>
-                  <strong
-                    style={{ display: "block", fontSize: 12, color: "#0f172a", marginTop: 8, wordBreak: "break-all" }}
-                  >
-                    {anx.nome}
-                  </strong>
-                  <span style={{ fontSize: 10, color: "#64748b" }}>
-                    {anx.tamanhoKb} KB · {anx.dataUpload}
-                  </span>
-                </div>
-                <div style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                  <span style={{ fontSize: 10, fontWeight: 700, color: "#d97706", textTransform: "uppercase" }}>
-                    {anx.tipo.replace("_", " ")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => onExibirToast(`Visualizando arquivo "${anx.nome}"`)}
-                    style={{
-                      background: "#ffffff",
-                      border: "1px solid #cbd5e1",
-                      borderRadius: 4,
-                      padding: "3px 8px",
-                      fontSize: 11,
-                      cursor: "pointer",
-                    }}
-                  >
-                    Visualizar
-                  </button>
-                </div>
-              </div>
+                {f.label}
+              </button>
             ))}
+          </div>
+
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(230px, 1fr))", gap: 14 }}>
+            {(obra.anexos || [])
+              .filter((anx) => {
+                if (filtroCategoriaEvidencia === "foto") {
+                  return anx.categoriaEvidencia === "foto_canteiro" || anx.nome.match(/\.(jpg|jpeg|png|webp)$/i);
+                }
+                if (filtroCategoriaEvidencia === "laudo") {
+                  return (
+                    anx.categoriaEvidencia === "laudo_fck" ||
+                    anx.categoriaEvidencia === "laudo_tecnico" ||
+                    anx.categoriaEvidencia === "ensaio_tecnologico" ||
+                    anx.nome.toLowerCase().includes("laudo")
+                  );
+                }
+                if (filtroCategoriaEvidencia === "comprovante") {
+                  return (
+                    anx.tipo === "comprovante_baixa" ||
+                    anx.categoriaEvidencia === "comprovante_baixa" ||
+                    anx.nome.toLowerCase().includes("comprovante")
+                  );
+                }
+                return true;
+              })
+              .map((anx) => {
+                const isFotoItem =
+                  anx.categoriaEvidencia === "foto_canteiro" ||
+                  anx.nome.match(/\.(jpg|jpeg|png|webp)$/i) ||
+                  anx.previewUrl;
+                const isLaudoItem =
+                  anx.categoriaEvidencia === "laudo_fck" ||
+                  anx.categoriaEvidencia === "laudo_tecnico" ||
+                  anx.categoriaEvidencia === "ensaio_tecnologico" ||
+                  anx.nome.toLowerCase().includes("laudo");
+
+                return (
+                  <div
+                    key={anx.id}
+                    style={{
+                      border: "1px solid #e2e8f0",
+                      borderRadius: 10,
+                      padding: 12,
+                      background: "#ffffff",
+                      display: "flex",
+                      flexDirection: "column",
+                      justifyContent: "space-between",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                      transition: "transform 0.15s ease, box-shadow 0.15s ease",
+                    }}
+                  >
+                    <div>
+                      <div
+                        onClick={() => setEvidenciaVisualizacao(anx)}
+                        style={{
+                          height: 120,
+                          background: isFotoItem ? "#0f172a" : isLaudoItem ? "#faf5ff" : "#f0fdf4",
+                          borderRadius: 8,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          color: isFotoItem ? "#94a3b8" : isLaudoItem ? "#7c3aed" : "#166534",
+                          cursor: "pointer",
+                          overflow: "hidden",
+                          border: "1px solid #e2e8f0",
+                          position: "relative",
+                        }}
+                      >
+                        {anx.previewUrl ? (
+                          <img
+                            src={anx.previewUrl}
+                            alt={anx.nome}
+                            style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                          />
+                        ) : isFotoItem ? (
+                          <div style={{ textAlign: "center", padding: 8 }}>
+                            <ImageIcon size={32} color="#f97316" style={{ margin: "0 auto 4px" }} />
+                            <span style={{ fontSize: 10, color: "#cbd5e1", display: "block" }}>Foto de Canteiro</span>
+                          </div>
+                        ) : isLaudoItem ? (
+                          <div style={{ textAlign: "center", padding: 8 }}>
+                            <FileCheck size={32} color="#7c3aed" style={{ margin: "0 auto 4px" }} />
+                            <span style={{ fontSize: 10, color: "#6b21a8", display: "block", fontWeight: 700 }}>
+                              Laudo / Ensaio
+                            </span>
+                          </div>
+                        ) : (
+                          <div style={{ textAlign: "center", padding: 8 }}>
+                            <FileCheck size={32} color="#16a34a" style={{ margin: "0 auto 4px" }} />
+                            <span style={{ fontSize: 10, color: "#15803d", display: "block", fontWeight: 700 }}>
+                              Comprovante ERP
+                            </span>
+                          </div>
+                        )}
+                      </div>
+
+                      <strong
+                        onClick={() => setEvidenciaVisualizacao(anx)}
+                        style={{
+                          display: "block",
+                          fontSize: 12,
+                          color: "#0f172a",
+                          marginTop: 10,
+                          wordBreak: "break-all",
+                          cursor: "pointer",
+                        }}
+                        title="Inspecionar arquivo"
+                      >
+                        {anx.nome}
+                      </strong>
+                      <span style={{ fontSize: 10, color: "#64748b" }}>
+                        {anx.tamanhoKb} KB · {anx.dataUpload} · 📍 {anx.geolocalizacao || "Tangará da Serra"}
+                      </span>
+                    </div>
+
+                    <div
+                      style={{ marginTop: 10, display: "flex", justifyContent: "space-between", alignItems: "center" }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 9,
+                          fontWeight: 800,
+                          color: isFotoItem ? "#0284c7" : isLaudoItem ? "#7c3aed" : "#166534",
+                          background: isFotoItem ? "#f0f9ff" : isLaudoItem ? "#f5f3ff" : "#f0fdf4",
+                          padding: "2px 6px",
+                          borderRadius: 4,
+                          textTransform: "uppercase",
+                        }}
+                      >
+                        {anx.tipo.replace("_", " ")}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setEvidenciaVisualizacao(anx)}
+                        style={{
+                          background: "#0f172a",
+                          border: "none",
+                          borderRadius: 6,
+                          padding: "4px 10px",
+                          fontSize: 11,
+                          fontWeight: 700,
+                          color: "#ffffff",
+                          cursor: "pointer",
+                        }}
+                      >
+                        Visualizar
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         </div>
       )}
@@ -2344,6 +2560,38 @@ export default function AbaMedicoesPagamentosBaixa({
           onExibirToast={onExibirToast}
         />
       )}
+
+      {/* MODAL: VISUALIZADOR INTERATIVO / LIGHTBOX DE EVIDÊNCIA */}
+      {evidenciaVisualizacao && (
+        <ModalVisualizadorEvidencia
+          evidencia={evidenciaVisualizacao}
+          obra={obra}
+          onFechar={() => setEvidenciaVisualizacao(null)}
+          onCompartilharWhatsapp={() => {
+            setModalWhatsappAberto(true);
+          }}
+          onExibirToast={onExibirToast}
+        />
+      )}
+
+      {/* MODAL: RELATÓRIO OFICIAL / RAE EM A4 / PDF */}
+      {modalRelatorioAberto && (
+        <ModalRelatorioOficialMedicao
+          obra={obra}
+          medicaoSelecionada={medicaoRelatorio}
+          onFechar={() => {
+            setModalRelatorioAberto(false);
+            setMedicaoRelatorio(null);
+          }}
+          onAbrirWhatsapp={() => {
+            setModalRelatorioAberto(false);
+            setModalWhatsappAberto(true);
+          }}
+        />
+      )}
+
+      {/* MODAL: DISPARO DE NOTIFICAÇÃO VIA WHATSAPP */}
+      {modalWhatsappAberto && <ModalDisparoWhatsappObra obra={obra} onFechar={() => setModalWhatsappAberto(false)} />}
 
       {/* MODAL 7: UPLOAD DE EVIDÊNCIA GERAL DA OBRA */}
       {modalEvidenciaAberto && (

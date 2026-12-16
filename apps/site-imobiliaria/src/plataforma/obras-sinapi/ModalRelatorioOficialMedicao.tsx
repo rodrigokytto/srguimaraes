@@ -1,19 +1,22 @@
 import { FileCheck, Printer, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { obterItensEap10Niveis } from "./geradorEap10Niveis";
-import type { ObraConstrucao } from "./tiposObrasSinapi";
+import type { MedicaoCanteiro, ObraConstrucao } from "./tiposObrasSinapi";
 
 interface Props {
   obra: ObraConstrucao;
+  medicaoSelecionada?: MedicaoCanteiro | null;
   onFechar: () => void;
   onAbrirWhatsapp?: () => void;
 }
 
-export default function ModalRelatorioOficialMedicao({ obra, onFechar, onAbrirWhatsapp }: Props) {
+export default function ModalRelatorioOficialMedicao({ obra, medicaoSelecionada, onFechar, onAbrirWhatsapp }: Props) {
   const [nivelVisao, setNivelVisao] = useState<1 | 2 | 3 | 10>(3);
-  const [numeroMedicao, _setNumeroMedicao] = useState("BM-004/2026");
-  const [periodoMedicao, _setPeriodoMedicao] = useState("01/10/2026 a 31/10/2026");
-  const [dataEmissao, _setDataEmissao] = useState("16/12/2026");
+  const numeroMedicao = medicaoSelecionada?.numeroBoletim || "BM-CONSOLIDADO/2026";
+  const periodoMedicao = medicaoSelecionada?.dataMedicao
+    ? `Competência: ${medicaoSelecionada.dataMedicao}`
+    : "01/09/2026 a 16/12/2026";
+  const dataEmissao = medicaoSelecionada?.dataMedicao || "16/12/2026";
 
   const todosItens = useMemo(() => obterItensEap10Niveis(obra), [obra]);
 
@@ -27,19 +30,21 @@ export default function ModalRelatorioOficialMedicao({ obra, onFechar, onAbrirWh
     return todosItens.filter((it) => it.nivel === 1).reduce((acc, it) => acc + (it.subtotal || it.total), 0);
   }, [todosItens]);
 
-  const percentualAvancoGlobal = obra.percentualConcluido || 95.3;
-  const valorBrutoMedido = (totalOrcadoContratual * percentualAvancoGlobal) / 100;
+  const percentualAvancoGlobal = medicaoSelecionada?.percentualAvancoPeriodo ?? (obra.percentualConcluido || 95.3);
+  const valorBrutoMedido = medicaoSelecionada
+    ? medicaoSelecionada.valorBrutoMedicao
+    : (totalOrcadoContratual * (obra.percentualConcluido || 95.3)) / 100;
 
   // Deduções e retenções legais (Normas Caixa / Lei 8.212 / LC 163/12 Tangará da Serra)
-  const retencaoCaucaoPct = 5.0; // Caução Contratual
-  const retencaoInssPct = 4.4; // RFB IN 2110/2022
-  const retencaoIssPct = 1.2; // ISSQN Tangará da Serra
-
-  const retencaoCaucaoValor = (valorBrutoMedido * retencaoCaucaoPct) / 100;
-  const retencaoInssValor = (valorBrutoMedido * retencaoInssPct) / 100;
-  const retencaoIssValor = (valorBrutoMedido * retencaoIssPct) / 100;
+  const retencaoCaucaoValor = medicaoSelecionada
+    ? medicaoSelecionada.retencaoGarantiaValor
+    : (valorBrutoMedido * 5.0) / 100;
+  const retencaoInssValor = medicaoSelecionada ? medicaoSelecionada.retencaoInssValor : (valorBrutoMedido * 3.5) / 100;
+  const retencaoIssValor = medicaoSelecionada ? medicaoSelecionada.retencaoIssValor : (valorBrutoMedido * 3.0) / 100;
   const totalDeducoes = retencaoCaucaoValor + retencaoInssValor + retencaoIssValor;
-  const valorLiquidoLiberado = valorBrutoMedido - totalDeducoes;
+  const valorLiquidoLiberado = medicaoSelecionada
+    ? medicaoSelecionada.valorLiquidoLiberado
+    : valorBrutoMedido - totalDeducoes;
 
   // Disparo de impressão nativa formatada em A4
   const handleImprimir = () => {
@@ -365,8 +370,11 @@ export default function ModalRelatorioOficialMedicao({ obra, onFechar, onAbrirWh
                 {obra.artNumero || "ART-MT-2026-006204"}
               </strong>
               <div style={{ color: "#475569", fontSize: 11, marginTop: 2 }}>
-                Engª. Resp.: <strong>{obra.engenheiroResponsavel || "Juliana Mendes Prado"}</strong> (
-                {obra.creaRt || "CREA-MT 098432/D"})
+                Engª. Resp.:{" "}
+                <strong>
+                  {medicaoSelecionada?.engenheiroFiscal || obra.engenheiroResponsavel || "Juliana Mendes Prado"}
+                </strong>{" "}
+                ({medicaoSelecionada?.creaFiscal || obra.creaRt || "CREA-MT 098432/D"})
               </div>
             </div>
 
@@ -700,99 +708,76 @@ export default function ModalRelatorioOficialMedicao({ obra, onFechar, onAbrirWh
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: "repeat(3, 1fr)",
+                gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
                 gap: 12,
               }}
             >
-              <div
-                style={{
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 6,
-                  padding: 8,
-                  background: "#f8fafc",
-                  fontSize: 10,
-                }}
-              >
+              {(medicaoSelecionada?.evidencias && medicaoSelecionada.evidencias.length > 0
+                ? medicaoSelecionada.evidencias
+                : [
+                    {
+                      id: "ev-1",
+                      nome: "Foto Canteiro: Cozinha & Exaustão",
+                      descricao: "Item 2.2 · Dutos Inox 304 & Coifa Central",
+                      dataUpload: "05/10/2026",
+                      geolocalizacao: "Tangará da Serra/MT",
+                    },
+                    {
+                      id: "ev-2",
+                      nome: "Foto Canteiro: Instalações Gás GLP",
+                      descricao: "Item 3.1 · Manifold Coletor P-45 Brasado",
+                      dataUpload: "12/10/2026",
+                      geolocalizacao: "Tangará da Serra/MT",
+                    },
+                    {
+                      id: "ev-3",
+                      nome: "Foto Canteiro: Piso Epóxi Autonivelante",
+                      descricao: "Item 4.1 · Aplicação de Resina Epóxi 2mm",
+                      dataUpload: "28/10/2026",
+                      geolocalizacao: "Tangará da Serra/MT",
+                    },
+                  ]
+              ).map((ev) => (
                 <div
+                  key={ev.id}
                   style={{
-                    height: 110,
-                    background: "#e2e8f0",
-                    borderRadius: 4,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#64748b",
-                    fontWeight: 700,
+                    border: "1px solid #cbd5e1",
+                    borderRadius: 6,
+                    padding: 8,
+                    background: "#f8fafc",
+                    fontSize: 10,
                   }}
                 >
-                  📷 Foto Canteiro: Cozinha & Exaustão
+                  <div
+                    style={{
+                      height: 110,
+                      background: "#e2e8f0",
+                      borderRadius: 4,
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      color: "#475569",
+                      fontWeight: 700,
+                      overflow: "hidden",
+                    }}
+                  >
+                    {"previewUrl" in ev && ev.previewUrl ? (
+                      <img
+                        src={ev.previewUrl}
+                        alt={ev.nome}
+                        style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                      />
+                    ) : (
+                      <span>📷 {ev.nome}</span>
+                    )}
+                  </div>
+                  <div style={{ marginTop: 6, fontWeight: 700, color: "#0f172a" }}>{ev.descricao || ev.nome}</div>
+                  <div style={{ color: "#64748b" }}>
+                    Data: {ev.dataUpload} · {ev.geolocalizacao || "Tangará da Serra/MT"}
+                  </div>
+                  <div style={{ color: "#16a34a", fontWeight: 700 }}>✓ Conformidade NBR & Vistoria Homologada</div>
                 </div>
-                <div style={{ marginTop: 6, fontWeight: 700, color: "#0f172a" }}>
-                  Item 2.2 · Dutos Inox 304 & Coifa Central
-                </div>
-                <div style={{ color: "#64748b" }}>Data: 05/10/2026 · Tangará da Serra/MT</div>
-                <div style={{ color: "#16a34a", fontWeight: 700 }}>✓ Conformidade NBR 14518</div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 6,
-                  padding: 8,
-                  background: "#f8fafc",
-                  fontSize: 10,
-                }}
-              >
-                <div
-                  style={{
-                    height: 110,
-                    background: "#e2e8f0",
-                    borderRadius: 4,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#64748b",
-                    fontWeight: 700,
-                  }}
-                >
-                  📷 Foto Canteiro: Instalações Gás GLP
-                </div>
-                <div style={{ marginTop: 6, fontWeight: 700, color: "#0f172a" }}>
-                  Item 3.1 · Manifold Coletor P-45 Brasado
-                </div>
-                <div style={{ color: "#64748b" }}>Data: 12/10/2026 · Tangará da Serra/MT</div>
-                <div style={{ color: "#16a34a", fontWeight: 700 }}>✓ Estanqueidade Aprovada 30 PSI</div>
-              </div>
-
-              <div
-                style={{
-                  border: "1px solid #cbd5e1",
-                  borderRadius: 6,
-                  padding: 8,
-                  background: "#f8fafc",
-                  fontSize: 10,
-                }}
-              >
-                <div
-                  style={{
-                    height: 110,
-                    background: "#e2e8f0",
-                    borderRadius: 4,
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    color: "#64748b",
-                    fontWeight: 700,
-                  }}
-                >
-                  📷 Foto Canteiro: Piso Epóxi Autonivelante
-                </div>
-                <div style={{ marginTop: 6, fontWeight: 700, color: "#0f172a" }}>
-                  Item 4.1 · Aplicação de Resina Epóxi 2mm
-                </div>
-                <div style={{ color: "#64748b" }}>Data: 28/10/2026 · Tangará da Serra/MT</div>
-                <div style={{ color: "#16a34a", fontWeight: 700 }}>✓ Ensaio de Aderência Aprovado</div>
-              </div>
+              ))}
             </div>
           </div>
 
