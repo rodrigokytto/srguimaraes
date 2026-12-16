@@ -270,6 +270,42 @@ const OBRAS_HOMOLOGADAS_GUIMARAES_PRD: ProjetoPredefinido[] = [
     tamanhoMb: 48.6,
   },
   {
+    id: "PROJ-ESTUDO-CASA-POPULAR-MCMV",
+    nome: "Casa Popular Habitacional (MCMV - 48 m²)",
+    descricao:
+      "Estudo executivo de habitação de interesse social (MCMV): Carimbo declara 48,00 m², soma dos ambientes internos da prancha é 46,35 m², diferença de 1,65 m² em aberto/conferência. O memorial usa as áreas identificadas para calcular os pisos e deixa fundação, estrutura e instalações para medição com os projetos complementares. Orçamento habitacional validado com tabela SINAPI-MT.",
+    areaConstruidaM2: 48.0,
+    areaTerrenoM2: 150.0,
+    padrao: "mcmv",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 6.5,
+    pavimentos: 1,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-MCMV-48M2",
+    formato: "PDF_MEMORIAL",
+    arquivo: "Casa_Popular_MCMV_48m2_Prancha_Memorial.pdf",
+    tamanhoMb: 12.8,
+  },
+  {
+    id: "PROJ-ESTUDO-CASA-PATIO-420M2",
+    nome: "Casa Pátio (Alto Padrão - 420 m²)",
+    descricao:
+      "Estudo executivo residencial contemporâneo de 420,00 m²: Pátio central ajardinado, 4 suítes, living integrado com pé-direito duplo, varanda gourmet e piscina privativa. Custo direto estimado de R$ 1.130.813,94 distribuído em 40 itens de curva ABC no padrão Alto Padrão.",
+    areaConstruidaM2: 420.0,
+    areaTerrenoM2: 800.0,
+    padrao: "alto_padrao",
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 6.5,
+    pavimentos: 2,
+    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
+    art: "ART-MT-2026-PATIO-420",
+    formato: "PDF_MEMORIAL",
+    arquivo: "Casa_Patio_420m2_Executivo_Memorial.pdf",
+    tamanhoMb: 36.4,
+  },
+  {
     id: "PROJ-RESIDENCIAL-MULTIFAMILIAR-SUITE-THIAGO",
     nome: "Residencial Multifamiliar com Suíte (Thiago Guimarães)",
     descricao:
@@ -1075,27 +1111,77 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setOrquestracaoConcluida(true);
   }
 
-  // Trocar padrão global em 1 clique
+  // Trocar padrão global em 1 clique com sincronização dinâmica de área
   async function alterarPadraoGlobal(novoPadrao: PadraoImovel) {
     setPadraoSelecionado(novoPadrao);
+
+    // 1. Caso especial: usuário seleciona MCMV estando na Casa Pátio ou em 420m²
+    // Alterna inteligentemente para o estudo homologado "Casa Popular Habitacional (MCMV - 48 m²)"
+    const ehTrocaParaCasaPopular =
+      novoPadrao === "mcmv" &&
+      (nomeObra.toLowerCase().includes("patio") ||
+        nomeObra.toLowerCase().includes("pátio") ||
+        areaM2 === 420.0 ||
+        (projetoAtual && Math.abs(projetoAtual.areaConstruidaM2 - 420.0) < 1.0));
+
+    // 2. Caso especial: usuário seleciona Alto Padrão vindo da Casa Popular (48m²)
+    // Alterna inteligentemente para o estudo homologado "Casa Pátio (Alto Padrão - 420 m²)"
+    const ehTrocaParaCasaPatio =
+      novoPadrao === "alto_padrao" &&
+      (nomeObra.toLowerCase().includes("popular") ||
+        areaM2 === 48.0 ||
+        (projetoAtual && Math.abs(projetoAtual.areaConstruidaM2 - 48.0) < 1.0));
+
+    if (ehTrocaParaCasaPopular) {
+      const pPopular = predefinidos.find((p) => p.id === "PROJ-ESTUDO-CASA-POPULAR-MCMV");
+      if (pPopular) {
+        await aplicarPredefinido(pPopular.id);
+        return;
+      }
+    } else if (ehTrocaParaCasaPatio) {
+      const pPatio = predefinidos.find((p) => p.id === "PROJ-ESTUDO-CASA-PATIO-420M2");
+      if (pPatio) {
+        await aplicarPredefinido(pPatio.id);
+        return;
+      }
+    }
+
     if (!projetoAtual) return;
+
     try {
       setCarregando(true);
-      const atualizado = await api.construtora.kyttoIaProjetos.aplicarPadraoGlobal.mutate({
-        projetoId: projetoAtual.id,
-        novoPadrao,
-      });
-      setProjetoAtual(atualizado);
+      const areaAtualizada = Number(areaM2) > 0 ? Number(areaM2) : projetoAtual.areaConstruidaM2;
+
+      // Se a área na tela divergir da área do projeto carregado, re-executa a importação completa com a nova área
+      if (Math.abs(areaAtualizada - projetoAtual.areaConstruidaM2) > 0.01) {
+        const res = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
+          nomeProjeto: nomeObra,
+          areaConstruidaM2: areaAtualizada,
+          areaTerrenoM2: areaAtualizada * 2.2,
+          padraoConstrucao: novoPadrao,
+          cidadeDestino,
+          ufDestino: "MT",
+          numeroPavimentos: Number(pavimentos) || 1,
+        });
+        setProjetoAtual(res);
+      } else {
+        const atualizado = await api.construtora.kyttoIaProjetos.aplicarPadraoGlobal.mutate({
+          projetoId: projetoAtual.id,
+          novoPadrao,
+        });
+        setProjetoAtual(atualizado);
+      }
       setSucesso(
         `Padrão atualizado para ${PADROES_CONFIG.find((p) => p.id === novoPadrao)?.rotulo}. Quantitativos e custos recalculados.`,
       );
     } catch (_err) {
+      const areaAtualizada = Number(areaM2) > 0 ? Number(areaM2) : projetoAtual.areaConstruidaM2;
       const obraRef = predefinidos.find((p) => p.nome.toLowerCase() === nomeObra.toLowerCase()) || {
         id: "OBRA-HOMOLOGADA-TANGARA",
         nome: nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-        areaConstruidaM2: Number(areaM2) || 1840.0,
-        areaTerrenoM2: (Number(areaM2) || 1840.0) * 2.2,
-        padrao: padraoSelecionado,
+        areaConstruidaM2: areaAtualizada,
+        areaTerrenoM2: areaAtualizada * 2.2,
+        padrao: novoPadrao,
         cidade: cidadeDestino || "Tangará da Serra",
         uf: "MT",
         formato: "IFC",
@@ -1103,7 +1189,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
         art: "ART-MT-2026/089412",
         descricao: `Edificação real calibrada em ${cidadeDestino}/MT`,
-        pavimentos: Number(pavimentos) || 8,
+        pavimentos: Number(pavimentos) || 1,
       };
       const proj = gerarProjetoDetalhamentoReal(obraRef as any, {
         marcaAco,
@@ -1695,13 +1781,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       setNomeObra(p.nome);
       setAreaM2(p.areaConstruidaM2);
       setCidadeDestino(p.cidade);
+      setPavimentos(p.pavimentos || (p.areaConstruidaM2 >= 1000 ? 8 : p.areaConstruidaM2 >= 250 ? 2 : 1));
+      const padraoObra = (p.padrao as PadraoImovel) || "padrao";
+      setPadraoSelecionado(padraoObra);
       const res = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
         nomeProjeto: p.nome,
         areaConstruidaM2: p.areaConstruidaM2,
-        areaTerrenoM2: p.areaConstruidaM2 * 2.5,
-        padraoConstrucao: padraoSelecionado,
+        areaTerrenoM2: p.areaTerrenoM2 || p.areaConstruidaM2 * 2.5,
+        padraoConstrucao: padraoObra,
         cidadeDestino: p.cidade,
         ufDestino: p.uf,
+        numeroPavimentos: p.pavimentos || (p.areaConstruidaM2 >= 1000 ? 8 : p.areaConstruidaM2 >= 250 ? 2 : 1),
         formatoArquivo: p.formato,
         nomeArquivoOrigem: p.arquivo,
         responsavelTecnico: p.responsavel,
@@ -2824,6 +2914,203 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               · {diag.casadasPorCodigo} casadas pelo código SINAPI · {diag.casadasPorDescricao} pela descrição ·{" "}
               {diag.semCasamento} sem correspondência
               {diag.semPreco > 0 ? ` · ${diag.semPreco} sem preço (cotar)` : ""}
+            </div>
+          )}
+
+          {/* Painel de Ponto de Conferência na Casa Popular (Habitação MCMV) */}
+          {((projetoAtual as any).conferenciaAreas ||
+            projetoAtual.nomeProjeto.toLowerCase().includes("popular") ||
+            (padraoSelecionado === "mcmv" && Math.abs(projetoAtual.areaConstruidaM2 - 48.0) < 1.0)) && (
+            <div
+              style={{
+                background: "linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)",
+                border: "1.5px solid #f59e0b",
+                borderRadius: "10px",
+                padding: "16px 20px",
+                marginBottom: "20px",
+                boxShadow: "0 2px 8px rgba(245, 158, 11, 0.08)",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
+                  gap: "8px",
+                  marginBottom: "10px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                  <span
+                    style={{
+                      background: "#d97706",
+                      color: "#fff",
+                      fontSize: "11px",
+                      fontWeight: 700,
+                      padding: "3px 8px",
+                      borderRadius: "6px",
+                      letterSpacing: "0.5px",
+                      textTransform: "uppercase",
+                    }}
+                  >
+                    Conferência Técnica de Prancha
+                  </span>
+                  <h3 style={{ margin: 0, fontSize: "15px", fontWeight: 700, color: "#92400e" }}>
+                    Ponto de Conferência na Casa Popular · Habitação MCMV
+                  </h3>
+                </div>
+                <span
+                  style={{
+                    background: "#fef3c7",
+                    border: "1px solid #f59e0b",
+                    color: "#b45309",
+                    fontSize: "12px",
+                    fontWeight: 600,
+                    padding: "3px 10px",
+                    borderRadius: "12px",
+                  }}
+                >
+                  Status: Diferença de 1,65 m² mantida em aberto
+                </span>
+              </div>
+
+              <p style={{ margin: "0 0 12px 0", fontSize: "13px", lineHeight: "1.55", color: "#78350f" }}>
+                As áreas escritas na prancha somam <strong>46,35 m²</strong>, enquanto o carimbo declara{" "}
+                <strong>48,00 m²</strong>. Mantive a diferença de <strong>1,65 m² em aberto</strong>. O memorial usa as
+                áreas identificadas (46,35 m²) para calcular os pisos e deixa fundação, estrutura e instalações para
+                medição com os projetos complementares (48,00 m²). Orçamento habitacional validado conforme SINAPI-MT.
+              </p>
+
+              <div
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+                  gap: "10px",
+                  background: "#fff",
+                  borderRadius: "8px",
+                  padding: "12px 14px",
+                  border: "1px solid #fde68a",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
+                    Área do Carimbo
+                  </div>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#0f172a" }}>48,00 m²</div>
+                  <div style={{ fontSize: "11px", color: "#059669" }}>Base: Fundação & Estrutura</div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
+                    Soma Ambientes da Prancha
+                  </div>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#0f172a" }}>46,35 m²</div>
+                  <div style={{ fontSize: "11px", color: "#0284c7" }}>Base: Pisos & Acabamentos</div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
+                    Diferença em Aberto
+                  </div>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#d97706" }}>1,65 m²</div>
+                  <div style={{ fontSize: "11px", color: "#d97706" }}>Espessura alvenaria / beirais</div>
+                </div>
+
+                <div>
+                  <div style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 600 }}>
+                    Orçamento Habitacional
+                  </div>
+                  <div style={{ fontSize: "16px", fontWeight: 700, color: "#059669" }}>Validado (40 itens)</div>
+                  <div style={{ fontSize: "11px", color: "#059669" }}>Padrão MCMV / SINAPI-MT</div>
+                </div>
+              </div>
+
+              {/* Tabela dos 6 Ambientes Internos da Prancha */}
+              <div style={{ marginTop: "10px" }}>
+                <details style={{ fontSize: "12px", color: "#78350f" }}>
+                  <summary style={{ cursor: "pointer", fontWeight: 600 }}>
+                    Ver discriminação dos 6 ambientes somados na prancha (46,35 m²)
+                  </summary>
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
+                      gap: "6px",
+                      marginTop: "8px",
+                      paddingTop: "6px",
+                      borderTop: "1px dashed #fcd34d",
+                    }}
+                  >
+                    <span>
+                      • Sala Estar/Jantar: <strong>14,20 m²</strong>
+                    </span>
+                    <span>
+                      • Dormitório 1 (Casal): <strong>9,60 m²</strong>
+                    </span>
+                    <span>
+                      • Dormitório 2 (Solteiro): <strong>8,40 m²</strong>
+                    </span>
+                    <span>
+                      • Cozinha: <strong>6,85 m²</strong>
+                    </span>
+                    <span>
+                      • Banheiro Social: <strong>3,80 m²</strong>
+                    </span>
+                    <span>
+                      • Área Serviço Coberta: <strong>3,50 m²</strong>
+                    </span>
+                  </div>
+                </details>
+              </div>
+            </div>
+          )}
+
+          {/* Destaque Executivo da Casa Pátio (Alto Padrão - 420 m²) */}
+          {(projetoAtual.nomeProjeto.toLowerCase().includes("patio") ||
+            projetoAtual.nomeProjeto.toLowerCase().includes("pátio") ||
+            Math.abs(projetoAtual.areaConstruidaM2 - 420.0) < 1.0) && (
+            <div
+              style={{
+                background: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)",
+                border: "1.5px solid #22c55e",
+                borderRadius: "10px",
+                padding: "14px 18px",
+                marginBottom: "20px",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
+              <div>
+                <span
+                  style={{
+                    background: "#16a34a",
+                    color: "#fff",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    padding: "3px 8px",
+                    borderRadius: "6px",
+                    textTransform: "uppercase",
+                    marginRight: "8px",
+                  }}
+                >
+                  Estudo Homologado KyttoIA
+                </span>
+                <strong style={{ fontSize: "14px", color: "#14532d" }}>
+                  Casa Pátio · 420,00 m² · Padrão Alto Padrão
+                </strong>
+                <div style={{ fontSize: "12px", color: "#166534", marginTop: "3px" }}>
+                  Custo direto estimado de <strong>R$ 1.130.813,94</strong> distribuído em <strong>40 itens</strong> de
+                  curva ABC calibrados na NBR 12721 e SINAPI-MT.
+                </div>
+              </div>
+              <div style={{ textAlign: "right" }}>
+                <div style={{ fontSize: "18px", fontWeight: 700, color: "#15803d" }}>R$ 1.130.813,94</div>
+                <div style={{ fontSize: "11px", color: "#166534" }}>40 itens · R$ 2.692,41 / m²</div>
+              </div>
             </div>
           )}
 

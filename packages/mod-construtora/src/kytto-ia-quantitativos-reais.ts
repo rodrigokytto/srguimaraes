@@ -530,7 +530,7 @@ function obterIndiceCatalogoMt() {
 
 function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
   const etapa = classificarEtapa(item.descricao, item.categoria);
-  const precoBase = item.precoReferenciaCentavosMt || item.precoReferenciaCentavos || 100;
+  const precoBase = (item as any).precoReferenciaCentavosMt || item.precoReferenciaCentavos || 100;
   const precoRef = Math.max(precoBase, 1);
   const marcas =
     item.marcasHomologadas && item.marcasHomologadas.length > 0
@@ -554,6 +554,7 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
     perdaTecnicaPadrao: perda,
     pesoUnitarioKg: tipoItem === "SERVICO" ? 0 : 1,
     volumeUnitarioM3: tipoItem === "SERVICO" ? 0 : 0.005,
+    parecerKyttoIa: "Insumo técnico calibrado com fornecedores homologados de Tangará da Serra e Polo Cuiabá.",
     opcoesMarcas: [
       {
         marca: marca1,

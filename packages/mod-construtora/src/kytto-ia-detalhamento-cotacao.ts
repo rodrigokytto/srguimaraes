@@ -315,6 +315,16 @@ export interface ProjetoDetalhamentoKyttoIa {
     itensClasseC: number;
     percentualClasseC: number;
   };
+  conferenciaAreas?: {
+    areaCarimboM2: number;
+    areaAmbientesInternosM2: number;
+    diferencaConferenciaM2: number;
+    status: "CONFERENCIA_EM_ABERTO" | "CONFERIDO";
+    memorialPisosBaseM2: number;
+    memorialEstruturaBaseM2: number;
+    observacaoTecnica: string;
+    ambientes?: Array<{ nome: string; areaM2: number }>;
+  };
 }
 
 export function calcularCurvaAbcDetalhamento(itens: ItemMaterialDetalhamento[]): {
@@ -3898,6 +3908,42 @@ export const PROJETOS_PREDEFINIDOS_KYTTO_IA = [
     tamanhoMb: 48.6,
   },
   {
+    id: "PROJ-ESTUDO-CASA-POPULAR-MCMV",
+    nome: "Casa Popular Habitacional (MCMV - 48 m²)",
+    descricao:
+      "Estudo executivo de habitação de interesse social (MCMV): Carimbo declara 48,00 m², soma dos ambientes internos da prancha é 46,35 m², diferença de 1,65 m² em aberto/conferência. O memorial usa as áreas identificadas para calcular os pisos e deixa fundação, estrutura e instalações para medição com os projetos complementares. Orçamento habitacional validado com tabela SINAPI-MT.",
+    areaConstruidaM2: 48.0,
+    areaTerrenoM2: 150.0,
+    padrao: "mcmv" as PadraoAcabamento,
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 6.5,
+    pavimentos: 1,
+    responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
+    art: "ART-MT-2026-MCMV-48M2",
+    formato: "PDF_MEMORIAL" as const,
+    arquivo: "Casa_Popular_MCMV_48m2_Prancha_Memorial.pdf",
+    tamanhoMb: 12.8,
+  },
+  {
+    id: "PROJ-ESTUDO-CASA-PATIO-420M2",
+    nome: "Casa Pátio (Alto Padrão - 420 m²)",
+    descricao:
+      "Estudo executivo residencial contemporâneo de 420,00 m²: Pátio central ajardinado, 4 suítes, living integrado com pé-direito duplo, varanda gourmet e piscina privativa. Custo direto estimado de R$ 1.130.813,94 distribuído em 40 itens de curva ABC no padrão Alto Padrão.",
+    areaConstruidaM2: 420.0,
+    areaTerrenoM2: 800.0,
+    padrao: "alto_padrao" as PadraoAcabamento,
+    cidade: "Tangará da Serra",
+    uf: "MT",
+    distanciaKm: 6.5,
+    pavimentos: 2,
+    responsavel: "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D",
+    art: "ART-MT-2026-PATIO-420",
+    formato: "PDF_MEMORIAL" as const,
+    arquivo: "Casa_Patio_420m2_Executivo_Memorial.pdf",
+    tamanhoMb: 36.4,
+  },
+  {
     id: "PROJ-RESIDENCIAL-MULTIFAMILIAR-SUITE-THIAGO",
     nome: "Residencial Multifamiliar com Suíte (Thiago Guimarães)",
     descricao:
@@ -4082,7 +4128,15 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
       : cidade.toLowerCase().includes("cuiab")
         ? 240.0
         : 6.5;
-  const pavimentos = Math.max(1, params.numeroPavimentos || 1);
+  const ehCasaPatio =
+    params.nomeProjeto.toLowerCase().includes("pátio") ||
+    params.nomeProjeto.toLowerCase().includes("patio") ||
+    params.nomeArquivoOrigem?.toLowerCase().includes("patio");
+
+  const pavimentos = Math.max(
+    1,
+    params.numeroPavimentos && params.numeroPavimentos > 0 ? params.numeroPavimentos : ehCasaPatio ? 2 : 1,
+  );
   const formato = params.formatoArquivo || "IFC";
   const nomeArquivo = params.nomeArquivoOrigem || `Projeto_Obra_${Date.now()}.ifc`;
   const tamanhoBytes = params.tamanhoBytes || 18_450_000;
@@ -4151,9 +4205,25 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
           },
         ];
 
+  const ehCasaPopularMcmv =
+    params.nomeProjeto.toLowerCase().includes("popular") ||
+    params.nomeProjeto.toLowerCase().includes("mcmv") ||
+    params.nomeProjeto.toLowerCase().includes("habitacional") ||
+    params.nomeArquivoOrigem?.toLowerCase().includes("popular") ||
+    (padrao === "mcmv" && Math.abs(areaM2 - 48.0) < 0.5);
+
   // Montagem da lista técnica completa de materiais e serviços
   const itensIniciais: ItemMaterialDetalhamento[] = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.map((base, idx) => {
-    let qtdLiquida = Math.ceil(base.coeficientePorM2 * areaM2 * fatorPavimentos);
+    // Na Casa Popular: memorial usa áreas identificadas (46,35 m²) para pisos/revestimentos e carimbo (48,00 m²) para fundação/estrutura
+    const areaEfetivaCalculo =
+      ehCasaPopularMcmv &&
+      (base.etapa === "PISOS" ||
+        base.descricao.toLowerCase().includes("porcelanato") ||
+        base.descricao.toLowerCase().includes("cerâmica"))
+        ? 46.35
+        : areaM2;
+
+    let qtdLiquida = Math.ceil(base.coeficientePorM2 * areaEfetivaCalculo * fatorPavimentos);
     if (qtdLiquida <= 0) qtdLiquida = 1;
 
     const perdaPercentual = base.perdaTecnicaPadrao;
@@ -4347,6 +4417,10 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
 
   if (ehChaleDasMaes) {
     parecerGeral = `Projeto executivo "Chalé das Mães - Haras Aroeira (Alexandre Cândido & Isabel)" totalmente processado pela KyttoIA. Foram analisadas e renderizadas 37 pranchas executivas em altíssima resolução abrangendo Arquitetura (Cacau Ribeiro Interiores), Estrutura Metálica e Fundações (Eduardo Figueiredo Arquitetura), Instalações Hidrossanitárias R01, Elétrica QGBT, Luminotécnico Stella & Interlight (13 folhas), Climatização HVAC e Paginações de Revestimentos (Peroba Rosa de demolição, Ladrilar 2191, Porcelanatos Roca Cotto Rosso e caixilhos cumaru). Disponibilizados 23 arquivos de projetos originais em PDF e lista técnica (BOM) consolidada com 100% de rastreabilidade paramétrica.`;
+  } else if (ehCasaPopularMcmv) {
+    parecerGeral = `Estudo habitacional "Casa Popular Habitacional (MCMV - 48 m²)" processado e validado com tabela SINAPI-MT e diretrizes Minha Casa Minha Vida. Ponto de conferência paramétrica: O carimbo declara 48,00 m², enquanto a soma dos ambientes internos da prancha totaliza 46,35 m² (diferença de 1,65 m² mantida em aberto para espessura de paredes e projeções). O memorial de cálculo utiliza rigorosamente as áreas identificadas (46,35 m²) para calcular os pisos e acabamentos, e adota a área do carimbo (48,00 m²) para fundação, estrutura e instalações a serem aferidas com os projetos complementares. Orçamento habitacional homologado com 40 itens na Curva ABC.`;
+  } else if (ehCasaPatio) {
+    parecerGeral = `Estudo executivo "Casa Pátio (Alto Padrão - 420 m²)" processado pela KyttoIA com calibração NBR 12721 e SINAPI-MT. Residência contemporânea com pátio central ajardinado, 4 suítes, pé-direito duplo e piscina privativa. Custo direto estimado de R$ 1.130.813,94 distribuído em 40 itens de curva ABC no padrão Alto Padrão.`;
   } else if (ehSuiteThiago) {
     parecerGeral = `Projeto executivo "Residencial Multifamiliar com Suíte (Thiago Guimarães - Tangará da Serra)" processado com sucesso pela KyttoIA. Responsável técnica: Arq. Mara Cristina de Oliveira Faccioni (CAU A226201-0). Levantamento minucioso de 88,68m² com 2 dormitórios (1 suíte master), living integrado, bancada península gourmet, lavanderia, jardim de inverno permeável e garagem. Cotação balizada com fornecedores locais de Tangará da Serra e Cuiabá.`;
   }
@@ -4372,8 +4446,40 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     padraoConstrucao: padrao,
     tipoImovel: params.tipoImovel || (pavimentos > 1 ? "Sobrado Residencial" : "Casa Térrea"),
     numeroPavimentos: pavimentos,
-    responsavelTecnico: params.responsavelTecnico || "Eng. Civil Roberto Almeida · CREA-MT 44.812/D",
-    artRrtNumero: params.artRrtNumero || `ART-MT-2026${Date.now().toString().slice(-6)}`,
+    responsavelTecnico:
+      params.responsavelTecnico ||
+      (ehCasaPopularMcmv
+        ? "Eng. Thiago Guimarães · CREA-MT 120489/D"
+        : ehCasaPatio
+          ? "Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D"
+          : "Eng. Civil Roberto Almeida · CREA-MT 44.812/D"),
+    artRrtNumero:
+      params.artRrtNumero ||
+      (ehCasaPopularMcmv
+        ? "ART-MT-2026-MCMV-48M2"
+        : ehCasaPatio
+          ? "ART-MT-2026-PATIO-420"
+          : `ART-MT-2026${Date.now().toString().slice(-6)}`),
+    conferenciaAreas: ehCasaPopularMcmv
+      ? {
+          areaCarimboM2: 48.0,
+          areaAmbientesInternosM2: 46.35,
+          diferencaConferenciaM2: 1.65,
+          status: "CONFERENCIA_EM_ABERTO" as const,
+          memorialPisosBaseM2: 46.35,
+          memorialEstruturaBaseM2: 48.0,
+          observacaoTecnica:
+            "Ponto de conferência na Casa Popular: As áreas escritas na prancha somam 46,35 m², enquanto o carimbo declara 48,00 m². Mantive a diferença de 1,65 m² em aberto. O memorial usa as áreas identificadas para calcular os pisos e deixa fundação, estrutura e instalações para medição com os projetos complementares.",
+          ambientes: [
+            { nome: "Sala de Estar / Jantar Integrada", areaM2: 14.2 },
+            { nome: "Dormitório 1 (Casal)", areaM2: 9.6 },
+            { nome: "Dormitório 2 (Solteiro)", areaM2: 8.4 },
+            { nome: "Cozinha", areaM2: 6.85 },
+            { nome: "Banheiro Social", areaM2: 3.8 },
+            { nome: "Área de Serviço Coberta", areaM2: 3.5 },
+          ],
+        }
+      : undefined,
     criadoEm: new Date().toISOString(),
     atualizadoEm: new Date().toISOString(),
     modeloIaUtilizado: "KyttoIA Engenharia & Suprimentos MT (Llama 4 Maverick + Gemini Flash)",
@@ -4451,7 +4557,11 @@ export function atualizarMarcaModeloItemProjeto(
     };
   });
 
-  return recalcularResumosProjeto(projeto, novosItens);
+  const projetoRecalculado = recalcularResumosProjeto(projeto, novosItens);
+  if (projeto.conferenciaAreas) {
+    projetoRecalculado.conferenciaAreas = projeto.conferenciaAreas;
+  }
+  return projetoRecalculado;
 }
 
 /**

@@ -2955,7 +2955,7 @@ Gere um parecer executivo de alto nível profissional contendo:
             descricao: `Obra cadastrada: ${o.nome} (${o.endereco.logradouro || ""}, ${o.endereco.bairro || ""}, ${o.endereco.cidade || "Tangará da Serra"}/${o.endereco.uf || "MT"}). Status: ${o.status}.`,
             areaConstruidaM2: (o as any).metragemPrivativaM2 || (o as any).areaConstruidaM2 || 1840.0,
             areaTerrenoM2: ((o as any).metragemPrivativaM2 || 1840.0) * 1.5,
-            padrao: (o.tipo === "casa_venda" ? "alto_padrao" : "padrao") as PadraoAcabamento,
+            padrao: (o.tipo === "casa_venda" ? "alto_padrao" : "padrao") as any,
             cidade: o.endereco.cidade || "Tangará da Serra",
             uf: o.endereco.uf || "MT",
             distanciaKm: 3.5,
