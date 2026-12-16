@@ -1464,27 +1464,41 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         </div>
 
         <div className="kytto-como-funciona">
-          <div>
-            <strong>1. Envie</strong>
-            <span>
-              O projeto: PDF, imagem (PNG/JPG), IFC, DXF, TXT ou planilha (.xlsx/.csv). Nada de arquivos de exemplo.
-            </span>
+          <div className="kytto-passo-item">
+            <div className="kytto-passo-topo">
+              <span className="kytto-passo-numero">1</span>
+              <strong className="kytto-passo-titulo">Envie o Projeto</strong>
+            </div>
+            <p className="kytto-passo-desc">
+              Plantas em PDF, imagens (PNG/JPG), BIM (IFC), CAD (DXF/DWG), memorial em TXT ou planilha (.xlsx/.csv).
+            </p>
           </div>
-          <div>
-            <strong>2. Processe</strong>
-            <span>
-              A IA lê o projeto, calcula quantidades e classifica por etapa; o sistema aplica preços e Curva ABC.
-            </span>
+          <div className="kytto-passo-item">
+            <div className="kytto-passo-topo">
+              <span className="kytto-passo-numero">2</span>
+              <strong className="kytto-passo-titulo">Processamento Inteligente</strong>
+            </div>
+            <p className="kytto-passo-desc">
+              A KyttoIA lê o projeto, calcula quantidades exatas e classifica por etapa; aplica Curva ABC e preços
+              regionais MT.
+            </p>
           </div>
-          <div>
-            <strong>3. Compre</strong>
-            <span>"Enviar BOM para a Mesa de Compras": cota nos 4 canais e emite o pedido de compra.</span>
+          <div className="kytto-passo-item">
+            <div className="kytto-passo-topo">
+              <span className="kytto-passo-numero">3</span>
+              <strong className="kytto-passo-titulo">Mesa de Compras & Cotação</strong>
+            </div>
+            <p className="kytto-passo-desc">
+              Envie a BOM direto para a Mesa de Compras: compare 3 cotações com frete real ou estimado para Tangará da
+              Serra.
+            </p>
           </div>
         </div>
 
-        {/* Zona de Dropzone Minimalista */}
+        {/* Zona de Dropzone Minimalista e Confiável */}
         <label
           className={`kytto-dropzone ${arrastando ? "arrastando" : ""}`}
+          htmlFor="kytto-input-upload-projeto"
           onDragOver={(e) => {
             e.preventDefault();
             if (!arrastando) setArrastando(true);
@@ -1499,21 +1513,24 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           }}
         >
           <input
+            id="kytto-input-upload-projeto"
             type="file"
             multiple
             accept=".csv,.xlsx,.xls,.txt,.pdf,.png,.jpg,.jpeg,.webp,.ifc,.dxf,.dwg,.rvt"
-            style={{ display: "none" }}
+            style={{ display: "none", position: "absolute", opacity: 0, pointerEvents: "none" }}
             onChange={(e) => {
               void handleAdicionarArquivos(e.target.files);
               e.target.value = "";
             }}
           />
-          <UploadCloud size={32} className="kytto-dropzone-icone" />
-          <p className="kytto-dropzone-texto">Clique ou arraste o projeto aqui (plantas, memorial, lista, BIM)</p>
-          <p className="kytto-dropzone-formatos">
-            PDF, imagens, IFC, DXF, TXT e planilhas: a KyttoIA lê o projeto e compõe lista, detalhamento e quantitativos
-            automaticamente
-          </p>
+          <div className="kytto-dropzone-icone-wrap">
+            <UploadCloud size={30} />
+          </div>
+          <div className="kytto-dropzone-texto">Clique ou arraste o projeto aqui (plantas, memorial, lista, BIM)</div>
+          <div className="kytto-dropzone-formatos">
+            PDF, imagens, IFC, DXF, DWG, TXT e planilhas: a KyttoIA lê o projeto e compõe lista, detalhamento e
+            quantitativos automaticamente
+          </div>
         </label>
 
         {avisoPlanilha && (
@@ -1995,8 +2012,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           )}
         </div>
 
-        {/* Botão de Disparo do Motor de IA com Marcas do Cliente */}
-        <div style={{ display: "flex", justifyContent: "flex-end", marginTop: "18px" }}>
+        {/* Barra de Ação de Disparo do Motor de IA com Marcas do Cliente */}
+        <div className="kytto-acao-processar-container">
+          <div className="kytto-acao-processar-info">
+            <Sparkles size={16} color="#e0531a" />
+            <span>A KyttoIA calculará automaticamente quantitativos, marcas do cliente e Curva ABC</span>
+          </div>
           <button
             type="button"
             className="kytto-btn-processar"
@@ -2005,13 +2026,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           >
             {carregando ? (
               <>
-                <RefreshCw size={16} className="animate-spin" />
+                <RefreshCw size={18} className="animate-spin" />
                 Lendo o projeto e compondo a lista de materiais…
               </>
             ) : (
               <>
-                <HardHat size={16} />
-                Processar projeto com KyttoIA
+                <HardHat size={18} />
+                Processar Projeto com KyttoIA
               </>
             )}
           </button>

@@ -206,7 +206,6 @@ export async function lerArquivoQuantitativos(arquivo: File): Promise<LeituraQua
     return lerQuantitativosDeTabela(lerTabelaCsv(texto));
   }
   if (nome.endsWith(".xlsx") || nome.endsWith(".xls")) {
-    // @ts-expect-error dynamic import
     const XLSX: any = await import("xlsx");
     const wb = XLSX.read(await arquivo.arrayBuffer(), { type: "array" });
     let melhor: LeituraQuantitativos | null = null;
