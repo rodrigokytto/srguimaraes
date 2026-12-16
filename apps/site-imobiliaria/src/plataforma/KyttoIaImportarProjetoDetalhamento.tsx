@@ -34,7 +34,6 @@ import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
-import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
 import {
   PERGUNTAS_PADRAO_KYTTO_IA,
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
@@ -49,6 +48,7 @@ import type {
   ResumoFaseObra,
   SugestaoInovacaoLuxo,
 } from "./kytto-ia-projeto/tiposKyttoIaPerguntas";
+import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
 import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
 
 /** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
@@ -248,6 +248,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [pavimentos, setPavimentos] = useState<number | undefined>(undefined);
   const [cidadeDestino, setCidadeDestino] = useState("Tangará da Serra");
   const [mostrarMemorialTexto, setMostrarMemorialTexto] = useState(false);
+  const [arrastando, setArrastando] = useState(false);
   const [memorialTexto, setMemorialTexto] = useState("");
 
   // =========================================================================
@@ -1482,7 +1483,21 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         </div>
 
         {/* Zona de Dropzone Minimalista */}
-        <label className="kytto-dropzone">
+        <label
+          className={`kytto-dropzone ${arrastando ? "arrastando" : ""}`}
+          onDragOver={(e) => {
+            e.preventDefault();
+            if (!arrastando) setArrastando(true);
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setArrastando(false);
+          }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setArrastando(false);
+            void handleAdicionarArquivos(e.dataTransfer.files);
+          }}
+        >
           <input
             type="file"
             multiple

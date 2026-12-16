@@ -857,3 +857,725 @@
   background: rgba(255, 255, 255, 0.25);
   color: inherit;
 }
+
+/* ==========================================================================
+   IMPORTAR PROJETO & KYTTO-IA — layout executivo Guimarães (ref. dez/2026)
+   ========================================================================== */
+.kytto-ia-container {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+/* Cabeçalho executivo */
+.kytto-header-executivo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid #e2e8f0;
+}
+.kytto-header-marca {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.kytto-simbolo-marca {
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  flex-shrink: 0;
+  background: #0b192c;
+  color: #c5a059;
+  font-weight: 900;
+  font-size: 1.35rem;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 12px rgba(11, 25, 44, 0.25);
+}
+.kytto-titulo-bloco h1 {
+  margin: 0;
+  font-size: 1.55rem;
+  line-height: 1.2;
+  color: #0b192c;
+  letter-spacing: -0.01em;
+}
+.kytto-titulo-bloco p {
+  margin: 4px 0 0;
+  color: #64748b;
+  font-size: 0.88rem;
+}
+.kytto-header-acoes {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.kytto-select-predefinido {
+  min-width: 280px;
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b192c;
+}
+
+/* Cards de seção */
+.kytto-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 22px 24px;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+}
+.kytto-card-header {
+  margin-bottom: 16px;
+}
+.kytto-card-titulo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: #0b192c;
+  letter-spacing: -0.01em;
+}
+.kytto-card-subtitulo {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+/* Parâmetros da edificação */
+.kytto-form-parametros {
+  display: grid;
+  grid-template-columns: 2fr 1fr 1fr 1.5fr;
+  gap: 14px;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+.kytto-campo-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kytto-campo-grupo label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.kytto-input {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 10px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b192c;
+  width: 100%;
+  box-sizing: border-box;
+}
+.kytto-input:focus,
+.kytto-filtro-select:focus,
+.kytto-select-predefinido:focus {
+  outline: none;
+  border-color: #b85828;
+  box-shadow: 0 0 0 3px rgba(184, 88, 40, 0.12);
+}
+
+/* Fluxo 1-2-3 */
+.kytto-como-funciona {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kytto-como-funciona > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: #fff7f2;
+  border: 1px solid #f3d9c9;
+  border-radius: 12px;
+  padding: 14px 16px;
+}
+.kytto-como-funciona strong {
+  color: #b85828;
+  font-size: 0.92rem;
+}
+.kytto-como-funciona span {
+  color: #475569;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* Dropzone */
+.kytto-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: 2px dashed #cbd5e1;
+  border-radius: 14px;
+  padding: 36px 24px;
+  background: #f8fafc;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+.kytto-dropzone:hover,
+.kytto-dropzone.arrastando {
+  border-color: #b85828;
+  background: #fff7f2;
+}
+.kytto-dropzone.arrastando {
+  box-shadow: 0 0 0 4px rgba(184, 88, 40, 0.12);
+}
+.kytto-dropzone-icone {
+  color: #b85828;
+  margin-bottom: 6px;
+  width: 56px;
+  height: 56px;
+  padding: 12px;
+  background: #fff;
+  border: 1px solid #f3d9c9;
+  border-radius: 50%;
+}
+.kytto-dropzone-texto {
+  margin: 0;
+  font-weight: 700;
+  color: #0b192c;
+  font-size: 0.95rem;
+}
+.kytto-dropzone-formatos {
+  margin: 0;
+  color: #64748b;
+  font-size: 0.78rem;
+  text-align: center;
+  max-width: 640px;
+  line-height: 1.5;
+}
+
+/* Alertas e diagnóstico */
+.kytto-alerta,
+.kytto-diag-planilha {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e3a8a;
+}
+.kytto-alerta-erro {
+  margin-top: 14px;
+}
+
+/* Planilha lida */
+.kytto-planilha-resumo {
+  margin-top: 14px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px;
+}
+.kytto-planilha-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  color: #0b192c;
+  font-size: 0.9rem;
+}
+.kytto-planilha-tabela {
+  margin-top: 10px;
+  overflow: auto;
+  max-height: 260px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  background: #fff;
+}
+.kytto-planilha-tabela table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.kytto-planilha-tabela th {
+  position: sticky;
+  top: 0;
+  background: #f1f5f9;
+  text-align: left;
+  padding: 8px 10px;
+  color: #475569;
+}
+.kytto-planilha-tabela td {
+  padding: 7px 10px;
+  border-top: 1px solid #f1f5f9;
+  color: #0b192c;
+}
+.kytto-planilha-mais {
+  margin: 8px 0 0;
+  font-size: 0.76rem;
+  color: #64748b;
+}
+
+/* Arquivos anexados */
+.kytto-arquivos-lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+.kytto-arquivo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+}
+.kytto-arquivo-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kytto-arquivo-nome {
+  font-weight: 600;
+  font-size: 0.82rem;
+  color: #0b192c;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kytto-arquivo-tamanho {
+  font-size: 0.74rem;
+  color: #64748b;
+}
+.kytto-badge-disciplina {
+  font-size: 0.64rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  text-transform: uppercase;
+}
+.kytto-badge-disciplina.disciplina-arquitetonico {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.kytto-badge-disciplina.disciplina-estrutural {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.kytto-badge-disciplina.disciplina-hidraulico {
+  background: #dbeafe;
+  color: #1e40af;
+}
+.kytto-badge-disciplina.disciplina-eletrico {
+  background: #fef9c3;
+  color: #854d0e;
+}
+.kytto-badge-disciplina.disciplina-memorial_descritivo {
+  background: #dcfce7;
+  color: #166534;
+}
+
+/* Pós-anexo: perguntas técnicas e marcas */
+.kytto-pos-anexo-container {
+  margin-top: 18px;
+  border: 1px solid #f3d9c9;
+  background: #fffdfb;
+  border-radius: 14px;
+  padding: 18px;
+}
+.kytto-pos-anexo-cabecalho {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.kytto-pos-anexo-titulo {
+  margin: 0;
+  font-size: 1.02rem;
+  color: #0b192c;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.kytto-pos-anexo-desc {
+  margin-top: 4px;
+  color: #64748b;
+  font-size: 0.82rem;
+}
+.kytto-pos-anexo-badge {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #0b192c;
+  color: #c5a059;
+  white-space: nowrap;
+}
+.kytto-titulo-bloco-secao,
+.kytto-pos-anexo-container h4 {
+  color: #0b192c;
+  font-size: 0.9rem;
+  margin: 14px 0 10px;
+}
+.kytto-perguntas-tecnicas-grid,
+.kytto-marcas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+.kytto-pergunta-item,
+.kytto-marca-card {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.kytto-pergunta-label,
+.kytto-marca-disciplina {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #0b192c;
+  line-height: 1.4;
+}
+.kytto-marca-card-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.kytto-marca-opcoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kytto-marca-opcao-btn {
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.kytto-marca-opcao-btn:hover {
+  border-color: #b85828;
+  color: #b85828;
+}
+.kytto-marca-opcao-btn.selecionado,
+.kytto-marca-opcao-btn.ativo {
+  background: #0b192c;
+  border-color: #0b192c;
+  color: #fff;
+}
+
+/* Botões */
+.kytto-btn-processar,
+.kytto-btn-cobre,
+.kytto-btn-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s;
+  white-space: nowrap;
+}
+.kytto-btn-processar,
+.kytto-btn-cobre {
+  background: #b85828;
+  color: #fff;
+  border: 1px solid #b85828;
+  box-shadow: 0 4px 12px rgba(184, 88, 40, 0.25);
+}
+.kytto-btn-processar:hover,
+.kytto-btn-cobre:hover {
+  background: #9c4a20;
+}
+.kytto-btn-secundario {
+  background: #fff;
+  color: #0b192c;
+  border: 1px solid #cbd5e1;
+}
+.kytto-btn-secundario:hover {
+  border-color: #0b192c;
+}
+.kytto-btn-processar:disabled,
+.kytto-btn-cobre:disabled,
+.kytto-btn-secundario:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Resultado: KPIs e parecer */
+.kytto-grid-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kytto-kpi-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kytto-kpi-rotulo {
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.kytto-kpi-valor {
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: #0b192c;
+}
+.kytto-kpi-valor.destaque {
+  color: #b85828;
+}
+.kytto-kpi-sub {
+  font-size: 0.76rem;
+  color: #64748b;
+}
+.kytto-parecer-bloco {
+  background: #0b192c;
+  color: #e2e8f0;
+  border-radius: 12px;
+  padding: 16px 18px;
+}
+.kytto-parecer-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.kytto-parecer-titulo {
+  color: #c5a059;
+  font-weight: 800;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.kytto-parecer-normas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kytto-pill-norma {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(197, 160, 89, 0.18);
+  color: #f3e3b8;
+}
+.kytto-parecer-texto {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.6;
+}
+
+/* Abas de resultado */
+.kytto-tabs-resultados {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 2px solid #e2e8f0;
+  margin: 20px 0 14px;
+}
+.kytto-tab-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: none;
+  background: transparent;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: #64748b;
+  cursor: pointer;
+  white-space: nowrap;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  border-radius: 8px 8px 0 0;
+}
+.kytto-tab-btn:hover {
+  color: #0b192c;
+  background: #f8fafc;
+}
+.kytto-tab-btn.ativo {
+  color: #0b192c;
+  font-weight: 800;
+  border-bottom-color: #b85828;
+  background: #fff7f2;
+}
+
+/* Filtros e tabela */
+.kytto-filtros-barra {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.kytto-filtros-grupo {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.kytto-busca-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.kytto-busca-input svg {
+  position: absolute;
+  left: 10px;
+  color: #94a3b8;
+}
+.kytto-busca-input input {
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 9px 12px 9px 32px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  min-width: 260px;
+  color: #0b192c;
+}
+.kytto-filtro-select {
+  font: inherit;
+  font-size: 0.84rem;
+  padding: 9px 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  background: #fff;
+  color: #0b192c;
+}
+.kytto-tabela-wrapper {
+  overflow: auto;
+  max-height: 620px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+.kytto-tabela {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.kytto-tabela thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #f1f5f9;
+  color: #475569;
+  text-align: left;
+  padding: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.kytto-tabela td {
+  padding: 9px 10px;
+  border-top: 1px solid #f1f5f9;
+  color: #0b192c;
+  vertical-align: top;
+}
+.kytto-tabela tbody tr:hover {
+  background: #fafbfc;
+}
+.kytto-badge-marca-solicitada,
+.kytto-origem-badge {
+  display: inline-block;
+  font-size: 0.66rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #e0e7ff;
+  color: #3730a3;
+}
+.kytto-badge-marca-solicitada {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+/* Rodapé de ações */
+.kytto-rodape-acoes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #f1f5f9;
+}
+
+@media (max-width: 1024px) {
+  .kytto-form-parametros {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 720px) {
+  .kytto-como-funciona,
+  .kytto-form-parametros {
+    grid-template-columns: 1fr;
+  }
+  .kytto-header-acoes,
+  .kytto-select-predefinido {
+    width: 100%;
+  }
+  .kytto-rodape-acoes {
+    justify-content: stretch;
+  }
+  .kytto-rodape-acoes > button {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}
