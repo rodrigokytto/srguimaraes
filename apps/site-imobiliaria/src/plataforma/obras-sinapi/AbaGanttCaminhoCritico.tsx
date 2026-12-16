@@ -1,5 +1,5 @@
-import { AlertTriangle, CheckCircle2, Flame, Sparkles } from "lucide-react";
-import { useMemo } from "react";
+import { Flag, Search, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
 import { parsearDataBr } from "./motorIaPrazosCronograma";
 import type { ObraConstrucao, ServicoTecnicoObra } from "./tiposObrasSinapi";
 
@@ -9,8 +9,12 @@ interface Props {
 }
 
 export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: Props) {
+  const [escalaTempo, setEscalaTempo] = useState<"meses" | "semanas">("meses");
+  const [filtroTipo, setFiltroTipo] = useState<"todos" | "criticos" | "concluidos" | "andamento">("todos");
+  const [termoBusca, setTermoBusca] = useState("");
+
   const servicos = obra.servicosTecnicos || [];
-  const iaInfo = obra.iaCronogramaInfo;
+  const _iaInfo = obra.iaCronogramaInfo;
 
   // Calcula intervalo total de datas do projeto
   const { dataMin, dataMax, totalDias } = useMemo(() => {
@@ -33,6 +37,26 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
     return { dataMin: min, dataMax: max, totalDias: dias };
   }, [obra, servicos]);
 
+  // Filtra serviços
+  const servicosFiltrados = useMemo(() => {
+    return servicos.filter((s) => {
+      if (filtroTipo === "criticos" && !s.caminhoCritico) return false;
+      if (filtroTipo === "concluidos" && s.realizadoPct < 100) return false;
+      if (filtroTipo === "andamento" && (s.realizadoPct === 0 || s.realizadoPct >= 100)) return false;
+      if (termoBusca.trim()) {
+        const t = termoBusca.toLowerCase();
+        if (
+          !s.descricao.toLowerCase().includes(t) &&
+          !s.itemEap.toLowerCase().includes(t) &&
+          !s.codigoSinapi.toLowerCase().includes(t)
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }, [servicos, filtroTipo, termoBusca]);
+
   // Calcula percentual horizontal para a barra de cada serviço
   const calcularPosicaoBarra = (s: ServicoTecnicoObra) => {
     const dIni = s.dataInicio ? parsearDataBr(s.dataInicio) : dataMin;
@@ -50,27 +74,68 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
     };
   };
 
-  const mesesProjeto = useMemo(() => {
-    const list: string[] = [];
+  // Régua temporal de meses ou semanas
+  const reguaTempo = useMemo(() => {
+    if (escalaTempo === "semanas") {
+      const list: { label: string; sub: string }[] = [];
+      const cursor = new Date(dataMin.getTime());
+      let semanaNum = 1;
+      while (cursor <= dataMax) {
+        list.push({
+          label: `Sem ${semanaNum}`,
+          sub: `${cursor.getDate()}/${cursor.getMonth() + 1}`,
+        });
+        cursor.setDate(cursor.getDate() + 7);
+        semanaNum++;
+      }
+      return list;
+    }
+
+    const list: { label: string; sub: string }[] = [];
     const cursor = new Date(dataMin.getTime());
     cursor.setDate(1);
     while (cursor <= dataMax) {
-      list.push(cursor.toLocaleDateString("pt-BR", { month: "short", year: "2-digit" }).toUpperCase().replace(".", ""));
+      list.push({
+        label: cursor.toLocaleDateString("pt-BR", { month: "short" }).toUpperCase().replace(".", ""),
+        sub: String(cursor.getFullYear()),
+      });
       cursor.setMonth(cursor.getMonth() + 1);
     }
     return list;
-  }, [dataMin, dataMax]);
+  }, [dataMin, dataMax, escalaTempo]);
+
+  // Marcos contratuais (Milestones) da obra
+  const marcosObra = useMemo(() => {
+    return [
+      { id: "m1", titulo: "Início & Canteiro", data: obra.dataInicio || "01/09/2026", concluido: true },
+      { id: "m2", titulo: "Conclusão Estrutura", data: "15/10/2026", concluido: (obra.percentualConcluido || 0) >= 50 },
+      {
+        id: "m3",
+        titulo: "Fechamento & Fachada",
+        data: "05/11/2026",
+        concluido: (obra.percentualConcluido || 0) >= 80,
+      },
+      {
+        id: "m4",
+        titulo: "Habite-se & Entrega",
+        data: obra.previsaoTermino || "30/11/2026",
+        concluido: (obra.percentualConcluido || 0) >= 100,
+      },
+    ];
+  }, [obra]);
+
+  const totalCriticos = servicos.filter((s) => s.caminhoCritico).length;
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* PAINEL DE INTELIGÊNCIA ARTIFICIAL: DIAGNÓSTICO DO CRONOGRAMA */}
+      {/* CABEÇALHO DO GANTT COM INDICADORES DE ENGENHARIA */}
       <div
         style={{
-          background: "linear-gradient(135deg, #fffbeb 0%, #ffffff 100%)",
-          border: "1px solid #fde68a",
+          background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
           borderRadius: 12,
-          padding: 20,
-          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+          padding: "20px 24px",
+          color: "#ffffff",
+          boxShadow: "0 4px 12px rgba(11, 25, 44, 0.15)",
         }}
       >
         <div
@@ -79,32 +144,29 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
             justifyContent: "space-between",
             alignItems: "flex-start",
             flexWrap: "wrap",
-            gap: 12,
+            gap: 16,
+            marginBottom: 16,
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <div
-              style={{
-                width: 36,
-                height: 36,
-                borderRadius: 8,
-                background: "#d97706",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                color: "#ffffff",
-              }}
-            >
-              <Sparkles size={20} />
+          <div>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+              <span
+                style={{
+                  fontSize: 11,
+                  fontWeight: 800,
+                  padding: "2px 8px",
+                  borderRadius: 4,
+                  background: "#e0531a",
+                  color: "#ffffff",
+                }}
+              >
+                GANTT & CAMINHO CRÍTICO (CPM)
+              </span>
+              <span style={{ fontSize: 13, color: "#94a3b8" }}>{obra.nome}</span>
             </div>
-            <div>
-              <h3 style={{ fontSize: 16, fontWeight: 800, color: "#92400e", margin: 0 }}>
-                Diagnóstico de Produtividade & Prazos da IA Copiloto
-              </h3>
-              <p style={{ margin: "2px 0 0", color: "#b45309", fontSize: 13 }}>
-                Cálculo paramétrico de durações, folgas de rede e identificação do Caminho Crítico (CPM).
-              </p>
-            </div>
+            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>
+              Linha do Tempo, Interdependências e Atividades Críticas
+            </h2>
           </div>
 
           <button
@@ -113,129 +175,258 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
-              padding: "7px 14px",
-              borderRadius: 6,
-              border: "1px solid #d97706",
-              background: "#d97706",
+              gap: 8,
+              padding: "10px 18px",
+              background: "#e0531a",
+              border: "none",
+              borderRadius: 8,
               color: "#ffffff",
-              fontWeight: 700,
-              fontSize: 12,
+              fontSize: 13,
+              fontWeight: 800,
               cursor: "pointer",
+              boxShadow: "0 2px 6px rgba(224, 83, 26, 0.3)",
             }}
           >
-            <Sparkles size={14} /> Recalcular Prazos
+            <Sparkles size={16} /> Recalcular Prazos com IA
           </button>
         </div>
 
-        {/* DETALHES DO DIAGNÓSTICO */}
+        {/* METRICAS DO CRONOGRAMA */}
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
-            gap: 16,
-            marginTop: 16,
+            gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
+            gap: 12,
             paddingTop: 16,
-            borderTop: "1px solid #fef3c7",
+            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
           }}
         >
-          {/* GARGALOS */}
           <div>
-            <span
-              style={{ fontSize: 12, fontWeight: 800, color: "#991b1b", display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <Flame size={14} /> Gargalos no Caminho Crítico (Atenção):
-            </span>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: "#334155" }}>
-              {iaInfo?.gargalosIdentificados && iaInfo.gargalosIdentificados.length > 0 ? (
-                iaInfo.gargalosIdentificados.map((g, i) => <li key={i}>{g}</li>)
-              ) : (
-                <li>Nenhum gargalo de longa duração identificado no caminho crítico.</li>
-              )}
-            </ul>
+            <span style={{ fontSize: 11, color: "#94a3b8" }}>Prazo Total de Execução:</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#ffffff" }}>{totalDias} dias corridos</div>
           </div>
-
-          {/* ALERTAS CLIMÁTICOS */}
           <div>
-            <span
-              style={{ fontSize: 12, fontWeight: 800, color: "#b45309", display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <AlertTriangle size={14} /> Fatores Regionais & Climáticos (Tangará da Serra-MT):
-            </span>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: "#334155" }}>
-              {iaInfo?.alertasRiscosClimaticos && iaInfo.alertasRiscosClimaticos.length > 0 ? (
-                iaInfo.alertasRiscosClimaticos.map((a, i) => <li key={i}>{a}</li>)
-              ) : (
-                <li>Condições climáticas favoráveis para o ritmo de execução planejado.</li>
-              )}
-            </ul>
+            <span style={{ fontSize: 11, color: "#94a3b8" }}>Serviços no Caminho Crítico:</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#f87171" }}>
+              {totalCriticos} de {servicos.length} itens (Folga 0)
+            </div>
           </div>
-
-          {/* RECOMENDAÇÕES */}
           <div>
-            <span
-              style={{ fontSize: 12, fontWeight: 800, color: "#166534", display: "flex", alignItems: "center", gap: 6 }}
-            >
-              <CheckCircle2 size={14} /> Recomendações de Engenharia da IA:
-            </span>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18, fontSize: 12, color: "#334155" }}>
-              {iaInfo?.recomendacoesOtimizacao && iaInfo.recomendacoesOtimizacao.length > 0 ? (
-                iaInfo.recomendacoesOtimizacao.map((r, i) => <li key={i}>{r}</li>)
-              ) : (
-                <li>Manter o dimensionamento de equipes para assegurar a entrega no prazo.</li>
-              )}
-            </ul>
+            <span style={{ fontSize: 11, color: "#94a3b8" }}>Início da Obra:</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#38bdf8" }}>{obra.dataInicio || "01/09/2026"}</div>
+          </div>
+          <div>
+            <span style={{ fontSize: 11, color: "#94a3b8" }}>Entrega Prevista (Habite-se):</span>
+            <div style={{ fontSize: 18, fontWeight: 900, color: "#34d399" }}>
+              {obra.previsaoTermino || "30/11/2026"}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* GRÁFICO DE GANTT COM VISÃO DE CAMINHO CRÍTICO */}
-      <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-          <div>
-            <h3 style={{ fontSize: 16, fontWeight: 800, color: "#0f172a", margin: 0 }}>
-              Cronograma Visual de Gantt & Interdependências
-            </h3>
-            <p style={{ margin: "4px 0 0", color: "#64748b", fontSize: 13 }}>
-              Linha do tempo das atividades com destaque das barras vermelhas que compõem o Caminho Crítico.
-            </p>
+      {/* MARCOS CONTRATUAIS (MILESTONES) */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: 12,
+          border: "1px solid #e2e8f0",
+          padding: 16,
+          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 12 }}>
+          <Flag size={16} color="#e0531a" />
+          <h3 style={{ margin: 0, fontSize: 14, fontWeight: 800, color: "#0b192c" }}>
+            Marcos Contratuais da Obra (Milestones)
+          </h3>
+        </div>
+
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 12 }}>
+          {marcosObra.map((m, idx) => (
+            <div
+              key={m.id}
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 10,
+                padding: "10px 14px",
+                borderRadius: 8,
+                background: m.concluido ? "#ecfdf5" : "#f8fafc",
+                border: `1px solid ${m.concluido ? "#a7f3d0" : "#e2e8f0"}`,
+              }}
+            >
+              <div
+                style={{
+                  width: 24,
+                  height: 24,
+                  borderRadius: "50%",
+                  background: m.concluido ? "#10b981" : "#cbd5e1",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#ffffff",
+                  fontSize: 11,
+                  fontWeight: 900,
+                }}
+              >
+                {m.concluido ? "✓" : idx + 1}
+              </div>
+              <div>
+                <div style={{ fontSize: 12, fontWeight: 800, color: m.concluido ? "#065f46" : "#0f172a" }}>
+                  {m.titulo}
+                </div>
+                <div style={{ fontSize: 11, color: "#64748b" }}>Data: {m.data}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* PAINEL PRINCIPAL DO GANTT COM CONTROLES */}
+      <div
+        style={{
+          background: "#ffffff",
+          borderRadius: 12,
+          border: "1px solid #e2e8f0",
+          padding: 20,
+          boxShadow: "0 1px 3px rgba(0,0,0,0.05)",
+        }}
+      >
+        {/* BARRA DE CONTROLES E FILTROS */}
+        <div
+          style={{
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            flexWrap: "wrap",
+            gap: 12,
+            marginBottom: 16,
+            paddingBottom: 14,
+            borderBottom: "1px solid #f1f5f9",
+          }}
+        >
+          {/* BUSCA E FILTROS */}
+          <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+            <div style={{ position: "relative", minWidth: 220 }}>
+              <Search size={14} style={{ position: "absolute", left: 10, top: 10, color: "#94a3b8" }} />
+              <input
+                type="text"
+                placeholder="Buscar atividade..."
+                value={termoBusca}
+                onChange={(e) => setTermoBusca(e.target.value)}
+                style={{
+                  width: "100%",
+                  padding: "7px 10px 7px 30px",
+                  fontSize: 12,
+                  border: "1px solid #cbd5e1",
+                  borderRadius: 6,
+                  outline: "none",
+                }}
+              />
+            </div>
+
+            <div style={{ display: "flex", gap: 4 }}>
+              {[
+                { id: "todos", label: "Todas" },
+                { id: "criticos", label: "Apenas Caminho Crítico" },
+                { id: "andamento", label: "Em Andamento" },
+                { id: "concluidos", label: "Concluídas" },
+              ].map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setFiltroTipo(f.id as any)}
+                  style={{
+                    padding: "6px 12px",
+                    borderRadius: 6,
+                    fontSize: 11,
+                    fontWeight: 700,
+                    border: filtroTipo === f.id ? "1px solid #0b192c" : "1px solid #e2e8f0",
+                    background: filtroTipo === f.id ? "#0b192c" : "#ffffff",
+                    color: filtroTipo === f.id ? "#ffffff" : "#475569",
+                    cursor: "pointer",
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
           </div>
 
-          {/* LEGENDA */}
-          <div style={{ display: "flex", alignItems: "center", gap: 14, fontSize: 12 }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 14, height: 10, background: "#dc2626", borderRadius: 2 }} />
-              <strong style={{ color: "#dc2626" }}>Caminho Crítico (Folga 0)</strong>
+          {/* ZOOM / ESCALA DE TEMPO E LEGENDA */}
+          <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
+            <div style={{ display: "flex", border: "1px solid #cbd5e1", borderRadius: 6, overflow: "hidden" }}>
+              <button
+                type="button"
+                onClick={() => setEscalaTempo("meses")}
+                style={{
+                  padding: "5px 12px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  border: "none",
+                  background: escalaTempo === "meses" ? "#e0531a" : "#ffffff",
+                  color: escalaTempo === "meses" ? "#ffffff" : "#475569",
+                  cursor: "pointer",
+                }}
+              >
+                Meses
+              </button>
+              <button
+                type="button"
+                onClick={() => setEscalaTempo("semanas")}
+                style={{
+                  padding: "5px 12px",
+                  fontSize: 11,
+                  fontWeight: 700,
+                  border: "none",
+                  background: escalaTempo === "semanas" ? "#e0531a" : "#ffffff",
+                  color: escalaTempo === "semanas" ? "#ffffff" : "#475569",
+                  cursor: "pointer",
+                }}
+              >
+                Semanas
+              </button>
             </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 14, height: 10, background: "#0284c7", borderRadius: 2 }} />
-              <span style={{ color: "#0369a1" }}>Atividade com Folga</span>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ width: 14, height: 10, background: "#16a34a", borderRadius: 2 }} />
-              <span style={{ color: "#15803d" }}>Concluído</span>
+
+            {/* LEGENDA COMPACTA */}
+            <div style={{ display: "flex", alignItems: "center", gap: 10, fontSize: 11 }}>
+              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: "#dc2626" }} />
+                <strong style={{ color: "#dc2626" }}>Crítico</strong>
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: "#0284c7" }} />
+                <span style={{ color: "#0369a1" }}>Com Folga</span>
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                <span style={{ width: 10, height: 10, borderRadius: 2, background: "#16a34a" }} />
+                <span style={{ color: "#15803d" }}>Concluído</span>
+              </span>
             </div>
           </div>
         </div>
 
         {/* CONTAINER DO GANTT COM CABEÇALHO TEMPORAL */}
         <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: 900 }}>
-            {/* RÉGUA DE MESES */}
+          <div style={{ minWidth: 950 }}>
+            {/* RÉGUA DE TEMPO */}
             <div
               style={{
                 display: "grid",
-                gridTemplateColumns: `280px 1fr`,
-                borderBottom: "2px solid #e2e8f0",
+                gridTemplateColumns: "320px 1fr",
+                borderBottom: "2px solid #cbd5e1",
                 paddingBottom: 8,
                 marginBottom: 10,
               }}
             >
-              <div style={{ fontSize: 12, fontWeight: 700, color: "#475569" }}>Serviço / Atividade</div>
+              <div style={{ fontSize: 12, fontWeight: 800, color: "#0b192c" }}>
+                Atividade / Código SINAPI ({servicosFiltrados.length} itens)
+              </div>
               <div style={{ display: "flex", width: "100%", justifyContent: "space-between" }}>
-                {mesesProjeto.map((m) => (
-                  <div key={m} style={{ fontSize: 11, fontWeight: 800, color: "#64748b" }}>
-                    {m}
+                {reguaTempo.map((r, i) => (
+                  <div key={i} style={{ textAlign: "center", flex: 1 }}>
+                    <div style={{ fontSize: 11, fontWeight: 800, color: "#0b192c" }}>{r.label}</div>
+                    <div style={{ fontSize: 9, color: "#94a3b8" }}>{r.sub}</div>
                   </div>
                 ))}
               </div>
@@ -243,7 +434,7 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
 
             {/* BARRAS DE CADA SERVIÇO */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-              {servicos.map((s) => {
+              {servicosFiltrados.map((s) => {
                 const pos = calcularPosicaoBarra(s);
                 const corBarra = s.realizadoPct >= 100 ? "#16a34a" : s.caminhoCritico ? "#dc2626" : "#0284c7";
 
@@ -252,35 +443,47 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
                     key={s.id}
                     style={{
                       display: "grid",
-                      gridTemplateColumns: "280px 1fr",
+                      gridTemplateColumns: "320px 1fr",
                       alignItems: "center",
                       padding: "4px 0",
-                      borderBottom: "1px solid #f8fafc",
+                      borderBottom: "1px solid #f1f5f9",
                     }}
                   >
                     {/* TÍTULO DO SERVIÇO */}
-                    <div style={{ paddingRight: 10, overflow: "hidden" }}>
+                    <div style={{ paddingRight: 12, overflow: "hidden" }}>
                       <div
                         style={{
                           fontSize: 12,
-                          fontWeight: s.caminhoCritico ? 700 : 500,
+                          fontWeight: s.caminhoCritico ? 800 : 600,
                           color: s.caminhoCritico ? "#991b1b" : "#0f172a",
                           whiteSpace: "nowrap",
                           textOverflow: "ellipsis",
                           overflow: "hidden",
                         }}
-                        title={`${s.itemEap} ${s.descricao}`}
+                        title={`${s.itemEap} ${s.descricao} (${s.codigoSinapi})`}
                       >
-                        <span style={{ fontFamily: "monospace", fontSize: 11, marginRight: 4 }}>{s.itemEap}</span>
+                        <span
+                          style={{
+                            fontFamily: "monospace",
+                            fontSize: 10,
+                            padding: "1px 4px",
+                            background: s.caminhoCritico ? "#fee2e2" : "#f1f5f9",
+                            borderRadius: 3,
+                            marginRight: 6,
+                          }}
+                        >
+                          {s.itemEap}
+                        </span>
                         {s.descricao}
                       </div>
-                      <div style={{ fontSize: 10, color: "#64748b" }}>
-                        {s.duracaoDias}d úteis ({s.dataInicio} → {s.dataFim}) · {s.realizadoPct}%
+                      <div style={{ fontSize: 10, color: "#64748b", marginTop: 1 }}>
+                        {s.duracaoDias}d úteis ({s.dataInicio} → {s.dataFim}) · {s.realizadoPct}% ·{" "}
+                        {s.custoTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                       </div>
                     </div>
 
                     {/* ÁREA DA BARRA TEMPORAL */}
-                    <div style={{ position: "relative", height: 20, background: "#f8fafc", borderRadius: 4 }}>
+                    <div style={{ position: "relative", height: 22, background: "#f8fafc", borderRadius: 4 }}>
                       <div
                         style={{
                           position: "absolute",
@@ -306,7 +509,7 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
                             top: 0,
                             bottom: 0,
                             width: `${s.realizadoPct}%`,
-                            background: "rgba(255, 255, 255, 0.35)",
+                            background: "rgba(255, 255, 255, 0.4)",
                           }}
                         />
                         <span
@@ -318,7 +521,7 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
                             whiteSpace: "nowrap",
                           }}
                         >
-                          {s.duracaoDias}d
+                          {s.duracaoDias}d ({s.realizadoPct}%)
                         </span>
                       </div>
                     </div>

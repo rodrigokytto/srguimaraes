@@ -20,8 +20,10 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import AbaFisicoFinanceiroCurvaS from "./obras-sinapi/AbaFisicoFinanceiroCurvaS";
 import AbaGanttCaminhoCritico from "./obras-sinapi/AbaGanttCaminhoCritico";
 import AbaListaTecnicaEap from "./obras-sinapi/AbaListaTecnicaEap";
+import AbaMatrizRiscosIa from "./obras-sinapi/AbaMatrizRiscosIa";
 import { OBRAS_CADASTRO_COMPLETO } from "./obras-sinapi/dadosObrasCompletas";
 import { gerarObraCompletaComIa } from "./obras-sinapi/geradorAutomaticoIaObras";
 import ModalEdicaoServicoTecnico from "./obras-sinapi/ModalEdicaoServicoTecnico";
@@ -159,9 +161,11 @@ export default function PainelObrasCronogramaSinapi() {
   const obraAtiva = obras.find((o) => o.id === obraAtivaId) || obras[0]!;
 
   const [abaSecao, setAbaSecao] = useState<
+    | "gantt"
+    | "fisico_financeiro"
+    | "ia_riscos"
     | "cronograma"
     | "lista_tecnica"
-    | "gantt"
     | "sinapi"
     | "incc"
     | "diario"
@@ -169,7 +173,7 @@ export default function PainelObrasCronogramaSinapi() {
     | "medicoes"
     | "curva_s"
     | "portal_cliente"
-  >("cronograma");
+  >("gantt");
 
   // Novos estados para Gerador IA, Importação e Edição Técnica
   const [modalGeradorIaAberto, setModalGeradorIaAberto] = useState(false);
@@ -973,7 +977,79 @@ export default function PainelObrasCronogramaSinapi() {
           </button>
 
           {/* NAVEGAÇÃO ENTRE ABAS */}
-          <div style={{ display: "flex", gap: 6, background: "#f1f5f9", padding: 4, borderRadius: 8 }}>
+          <div
+            style={{ display: "flex", flexWrap: "wrap", gap: 6, background: "#f1f5f9", padding: 4, borderRadius: 8 }}
+          >
+            <button
+              type="button"
+              onClick={() => setAbaSecao("gantt")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "gantt" ? "#0b192c" : "transparent",
+                color: abaSecao === "gantt" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "gantt" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+              }}
+            >
+              📅 Gantt & CPM (IA)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("fisico_financeiro")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#0b192c" : "transparent",
+                color: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow:
+                  abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+              }}
+            >
+              📊 Físico-Financeiro & Curva S
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("lista_tecnica")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "lista_tecnica" ? "#0b192c" : "transparent",
+                color: abaSecao === "lista_tecnica" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "lista_tecnica" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+              }}
+            >
+              📋 EAP & Explosão Analítica ({obraAtiva.servicosTecnicos?.length || 0})
+            </button>
+            <button
+              type="button"
+              onClick={() => setAbaSecao("ia_riscos")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "ia_riscos" ? "#0b192c" : "transparent",
+                color: abaSecao === "ia_riscos" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "ia_riscos" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+              }}
+            >
+              🧠 Análise de IA & Riscos MT
+            </button>
+            <div style={{ width: 1, background: "#cbd5e1", margin: "4px 2px" }} />
             <button
               type="button"
               onClick={() => setAbaSecao("cronograma")}
@@ -983,47 +1059,13 @@ export default function PainelObrasCronogramaSinapi() {
                 border: "none",
                 background: abaSecao === "cronograma" ? "#ffffff" : "transparent",
                 color: abaSecao === "cronograma" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
+                fontWeight: 600,
                 fontSize: 13,
                 cursor: "pointer",
                 boxShadow: abaSecao === "cronograma" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Cronograma & Curva S
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("lista_tecnica")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "lista_tecnica" ? "#ffffff" : "transparent",
-                color: abaSecao === "lista_tecnica" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "lista_tecnica" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              📋 Lista Técnica & EAP ({obraAtiva.servicosTecnicos?.length || 0})
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("gantt")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "gantt" ? "#ffffff" : "transparent",
-                color: abaSecao === "gantt" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "gantt" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              📅 Gantt & CPM (IA)
+              Detalhamento de Etapas
             </button>
             <button
               type="button"
@@ -1109,23 +1151,6 @@ export default function PainelObrasCronogramaSinapi() {
               }}
             >
               Medições & Retenções Técnicas
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("curva_s")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "curva_s" ? "#ffffff" : "transparent",
-                color: abaSecao === "curva_s" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "curva_s" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Curva S & EVM Avançado
             </button>
             <button
               type="button"
@@ -2484,214 +2509,12 @@ export default function PainelObrasCronogramaSinapi() {
       )}
 
       {/* ABA: CURVA S & EVM AVANÇADO DA OBRA */}
-      {abaSecao === "curva_s" &&
-        (() => {
-          const bac = obraAtiva.custoOrcadoSinapi;
-          const vp = bac * (obraAtiva.percentualPrevisto / 100);
-          const va = bac * (obraAtiva.percentualConcluido / 100);
-          const cr = obraAtiva.custoRealizado;
-          const _vpr = va - vp;
-          const _vc = va - cr;
-          const idp =
-            obraAtiva.percentualPrevisto > 0 ? obraAtiva.percentualConcluido / obraAtiva.percentualPrevisto : 1.0;
-          const idc = cr > 0 ? va / cr : 1.0;
-          const eac = idc > 0 ? bac / idc : bac;
+      {(abaSecao === "fisico_financeiro" || abaSecao === "curva_s") && <AbaFisicoFinanceiroCurvaS obra={obraAtiva} />}
 
-          return (
-            <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-              {/* CABEÇALHO COM INDICADORES EVM */}
-              <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: 12, padding: 20 }}>
-                <div
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}
-                >
-                  <div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
-                      <span
-                        style={{
-                          fontSize: 11,
-                          fontWeight: 800,
-                          padding: "2px 8px",
-                          borderRadius: 4,
-                          background: "#0B192C",
-                          color: "#ffffff",
-                        }}
-                      >
-                        ANÁLISE DE VALOR AGREGADO (EVM)
-                      </span>
-                      <span style={{ fontSize: 12, fontWeight: 700, color: "#E0531A" }}>{obraAtiva.nome}</span>
-                    </div>
-                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 900, color: "#0B192C" }}>
-                      Curva S & Desempenho de Custo e Prazo
-                    </h3>
-                  </div>
-
-                  <div style={{ display: "flex", gap: 10 }}>
-                    <div
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: 8,
-                        background: idp >= 1.0 ? "#ecfdf5" : "#fffbeb",
-                        border: `1px solid ${idp >= 1.0 ? "#a7f3d0" : "#fde68a"}`,
-                      }}
-                    >
-                      <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>Índice de Prazo (IDP):</span>
-                      <strong style={{ fontSize: 15, color: idp >= 1.0 ? "#047857" : "#b45309" }}>
-                        {idp.toFixed(2)}
-                      </strong>
-                      <span style={{ fontSize: 10, marginLeft: 4, color: idp >= 1.0 ? "#047857" : "#b45309" }}>
-                        ({idp >= 1.0 ? "No Prazo / Adiantada" : "Atenção a Cronograma"})
-                      </span>
-                    </div>
-
-                    <div
-                      style={{
-                        padding: "6px 12px",
-                        borderRadius: 8,
-                        background: idc >= 1.0 ? "#ecfdf5" : "#fffbeb",
-                        border: `1px solid ${idc >= 1.0 ? "#a7f3d0" : "#fde68a"}`,
-                      }}
-                    >
-                      <span style={{ fontSize: 10, color: "#64748b", display: "block" }}>Índice de Custo (IDC):</span>
-                      <strong style={{ fontSize: 15, color: idc >= 1.0 ? "#047857" : "#b45309" }}>
-                        {idc.toFixed(2)}
-                      </strong>
-                      <span style={{ fontSize: 10, marginLeft: 4, color: idc >= 1.0 ? "#047857" : "#b45309" }}>
-                        ({idc >= 1.0 ? "Dentro do Orçamento" : "Atenção a Custos"})
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                {/* CARDS DE VALORES EVM */}
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))",
-                    gap: 12,
-                    marginBottom: 20,
-                  }}
-                >
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>Orçamento no Término (BAC):</span>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: "#0B192C" }}>
-                      {bac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </div>
-                  </div>
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>Valor Planejado (VP):</span>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: "#475569" }}>
-                      {vp.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </div>
-                  </div>
-                  <div style={{ background: "#FFF7ED", padding: 12, borderRadius: 8, border: "1px solid #FED7AA" }}>
-                    <span style={{ fontSize: 11, color: "#9A3412" }}>Valor Agregado (VA):</span>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: "#E0531A" }}>
-                      {va.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </div>
-                  </div>
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>Custo Real (CR):</span>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: "#0B192C" }}>
-                      {cr.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </div>
-                  </div>
-                  <div style={{ background: "#f8fafc", padding: 12, borderRadius: 8, border: "1px solid #e2e8f0" }}>
-                    <span style={{ fontSize: 11, color: "#64748b" }}>Projeção Final (EAC):</span>
-                    <div style={{ fontSize: 15, fontWeight: 900, color: "#0B192C" }}>
-                      {eac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </div>
-                  </div>
-                </div>
-
-                {/* GRÁFICO SVG CURVA S: PREVISTO vs. REALIZADO */}
-                <div
-                  style={{ background: "#ffffff", borderRadius: 8, padding: "16px 20px", border: "1px solid #e2e8f0" }}
-                >
-                  <svg
-                    role="img"
-                    aria-label="Gráfico de Curva S EVM"
-                    viewBox="0 0 700 220"
-                    style={{ width: "100%", height: 200, overflow: "visible" }}
-                  >
-                    <title>Gráfico de Curva S EVM</title>
-                    {[0.25, 0.5, 0.75, 1.0].map((val) => (
-                      <g key={val}>
-                        <line
-                          x1="40"
-                          y1={190 - val * 160}
-                          x2="680"
-                          y2={190 - val * 160}
-                          stroke="#f1f5f9"
-                          strokeWidth="1"
-                        />
-                        <text x="10" y={194 - val * 160} fontSize="10" fill="#94a3b8" fontWeight="600">
-                          {val * 100}%
-                        </text>
-                      </g>
-                    ))}
-
-                    {/* 10 Meses Projeção */}
-                    {Array.from({ length: 10 }).map((_, mIdx) => {
-                      const x = 60 + mIdx * 62;
-                      const _prevPct = Math.min(
-                        100,
-                        Math.round(
-                          ((mIdx + 1) / 10) * 100 * (obraAtiva.percentualPrevisto / 100) * (1 + 0.1 * Math.sin(mIdx)),
-                        ),
-                      );
-                      const _realPct =
-                        mIdx < 8 ? Math.min(100, Math.round(((mIdx + 1) / 8) * obraAtiva.percentualConcluido)) : null;
-
-                      return (
-                        <g key={mIdx}>
-                          <text x={x} y="208" fontSize="11" fill="#64748b" textAnchor="middle" fontWeight="700">
-                            M{mIdx + 1}
-                          </text>
-                        </g>
-                      );
-                    })}
-
-                    {/* Linha Previsto (Azul/Cinza) */}
-                    <path
-                      d="M 60 185 L 122 170 L 184 148 L 246 115 L 308 85 L 370 65 L 432 50 L 494 40 L 556 35 L 618 30"
-                      fill="none"
-                      stroke="#94a3b8"
-                      strokeWidth="3"
-                      strokeDasharray="4 4"
-                    />
-
-                    {/* Linha Realizado (Laranja Terracota Guimarães) */}
-                    <path
-                      d="M 60 185 L 122 168 L 184 142 L 246 110 L 308 80 L 370 58 L 432 45 L 494 38"
-                      fill="none"
-                      stroke="#E0531A"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                    />
-
-                    {/* Ponto Atual Realizado */}
-                    <circle cx="494" cy="38" r="6" fill="#ffffff" stroke="#E0531A" strokeWidth="3" />
-                  </svg>
-
-                  <div style={{ display: "flex", justifyContent: "center", gap: 24, marginTop: 14, fontSize: 12 }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 16, height: 2, background: "#94a3b8", borderStyle: "dashed" }} />
-                      <span style={{ color: "#64748b", fontWeight: 600 }}>
-                        Linha de Base Prevista ({obraAtiva.percentualPrevisto}%)
-                      </span>
-                    </div>
-                    <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-                      <div style={{ width: 16, height: 4, background: "#E0531A", borderRadius: 2 }} />
-                      <span style={{ color: "#0B192C", fontWeight: 800 }}>
-                        Avanço Físico Realizado ({obraAtiva.percentualConcluido}%)
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })()}
+      {/* ABA: MATRIZ DE RISCOS & ANÁLISE DE IA (TANGARÁ DA SERRA/MT) */}
+      {abaSecao === "ia_riscos" && (
+        <AbaMatrizRiscosIa obra={obraAtiva} onRecalcularIa={() => handleRecalcularPrazosIa(obraAtiva.id)} />
+      )}
 
       {/* ABA: PORTAL DO CLIENTE (ACOMPANHAMENTO EM TEMPO REAL) */}
       {abaSecao === "portal_cliente" && (

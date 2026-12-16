@@ -19,6 +19,20 @@ export interface EtapaObra {
   dataFim?: string;
 }
 
+export interface InsumoAnaliticoComposicao {
+  id: string;
+  tipo: "material" | "mao_de_obra" | "equipamento";
+  codigoSinapi: string;
+  descricao: string;
+  unidade: string;
+  coeficienteConsumo: number;
+  quantidadeCalculada: number;
+  precoUnitario: number;
+  custoTotal: number;
+  curvaAbc: "A" | "B" | "C";
+  fornecedorSugerido?: string;
+}
+
 export interface ServicoTecnicoObra {
   id: string;
   obraId: string;
@@ -43,6 +57,8 @@ export interface ServicoTecnicoObra {
   custoRealizado: number;
   status: "concluido" | "em_andamento" | "pendente" | "atrasado";
   parecerIa?: string; // Diagnóstico e notas de cálculo da IA
+  curvaAbc?: "A" | "B" | "C";
+  insumosAnaliticos?: InsumoAnaliticoComposicao[];
 }
 
 export interface IaCronogramaInfo {
@@ -56,6 +72,47 @@ export interface IaCronogramaInfo {
   alertasRiscosClimaticos: string[];
   recomendacoesOtimizacao: string[];
   dataCalculo: string;
+}
+
+export interface RiscoCronogramaIa {
+  id: string;
+  categoria: "clima" | "suprimentos" | "trabalhista" | "execucao" | "projeto";
+  titulo: string;
+  descricao: string;
+  probabilidadePct: number;
+  impactoDias: number;
+  impactoFinanceiroReais: number;
+  severidade: "critico" | "alto" | "moderado" | "baixo";
+  acaoMitigadoraIa: string;
+  responsavel: string;
+  status: "ativo" | "mitigado" | "monitorando";
+}
+
+export interface CenarioSimulacaoCronograma {
+  id: string;
+  nome: string;
+  descricao: string;
+  tipo: "base" | "acelerado" | "chuvas_severas";
+  variacaoPrazoDias: number;
+  variacaoCustoReais: number;
+  dataTerminoProjetada: string;
+  idpProjetado: number;
+  idcProjetado: number;
+  recomendacoesIa: string[];
+}
+
+export interface PeriodoFisicoFinanceiro {
+  mesAno: string;
+  numeroMes: number;
+  previstoMesPct: number;
+  previstoAcumPct: number;
+  realizadoMesPct: number;
+  realizadoAcumPct: number;
+  valorPrevistoMes: number;
+  valorPrevistoAcum: number;
+  valorRealizadoMes: number;
+  valorRealizadoAcum: number;
+  saldoMes: number;
 }
 
 export interface ObraConstrucao {
@@ -86,6 +143,8 @@ export interface ObraConstrucao {
   servicosTecnicos?: ServicoTecnicoObra[];
   duracaoEstimadaIaDias?: number;
   iaCronogramaInfo?: IaCronogramaInfo;
+  riscosCronograma?: RiscoCronogramaIa[];
+  cenariosSimulacao?: CenarioSimulacaoCronograma[];
   anexos?: AnexoObra[];
 }
 
