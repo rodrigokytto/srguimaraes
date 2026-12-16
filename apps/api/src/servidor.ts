@@ -130,6 +130,7 @@ import { registrarFiscalErp } from "./fiscal-erp-rotas.ts";
 import { SITES_CONCORRENTES } from "./fonte-concorrentes.ts";
 import { registrarPortalFornecedores } from "./fornecedores-rotas.ts";
 import type { IaOnda33 } from "./ia-onda33.ts";
+import { criarRoteador, registrarRoteadorIaReal } from "./ia-roteador-real.ts";
 import { registrarAppCampoImobiliaria } from "./imobiliaria-app-campo.ts";
 import { registrarRotasImobiliariaAvancada } from "./imobiliaria-avancada-onda32.ts";
 import { ClienteAsaasHttp } from "./imobiliaria-cobranca-asaas.ts";
@@ -1003,6 +1004,24 @@ await registrarTitulosProjetoRazao(app, {
   resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   razao: razaoErp,
 });
+// Roteador real de motores de IA (Gemini -> Claude -> GPT -> Groq -> Together -> servidor proprio).
+const roteadorIaMotores = criarRoteador({
+  repositorio: registros("ia"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  ...(servicosIaLocal.disponiveis.guarda
+    ? { moderar: (papel: "entrada" | "saida", texto: string) => servicosIaLocal.moderar(papel, texto) }
+    : {}),
+});
+await registrarRoteadorIaReal(app, {
+  roteador: roteadorIaMotores,
+  repositorio: registros("ia"),
+  sessao: sessaoVigente,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
+  ...(servicosIaLocal?.disponiveis?.guarda
+    ? { moderar: (papel: "entrada" | "saida", texto: string) => servicosIaLocal.moderar(papel, texto) }
+    : {}),
+});
 await registrarConstrutoraAppCampo(app, {
   repositorio: registros("construtora"),
   sessao: sessaoVigente,
@@ -1210,6 +1229,8 @@ await registrarRotasPendenciasImobiliaria(app, { sessaoEquipe: sessaoVigente });
 // /api/admin/* e /api/corretor/* da plataforma avançada pedem login (leads de portais e Meta ficavam abertos).
 await registrarPlataformaAvancadaComLogin(app, sessaoVigente, {
   sessao: sessaoVigente,
+  roteador: roteadorIaMotores,
+  resolverSite: (chave) => imobiliaria.repositorio.resolverSite(chave),
   receberLeadPortal: (req, reply, portalOrigem) => operacaoImobiliaria.receberLeadPortal(req, reply, portalOrigem),
   leadsPortais: async (s) => {
     const site = await imobiliaria.repositorio.resolverSite(s.site);

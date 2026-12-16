@@ -203,27 +203,46 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
     }
   });
 
-  it("7. Executa inferência em modelo aberto privado e consulta catálogo do GCP", async () => {
+  it("7. Inferência, catálogo e validação usam o roteador real (sem texto simulado)", async () => {
     const app = fastify();
     await registrarRotasPlataformaAvancada(app, { sessao: sessaoEquipe });
+    // Sem roteador ligado: 503, nunca texto fixo.
+    const sem = await app.inject({ method: "GET", url: "/api/publico/ia/modelos-abertos/catalogo-status" });
+    expect(sem.statusCode).toBe(503);
 
-    const resCat = await app.inject({
-      method: "GET",
-      url: "/api/publico/ia/modelos-abertos/catalogo-status",
+    const { RoteadorMotores, armazemMemoria } = await import("@plataforma/mod-ia");
+    const chamadas: Array<{ prompt: string; system: string }> = [];
+    const roteador = new RoteadorMotores({
+      armazem: armazemMemoria(),
+      env: { GEMINI_API_KEY: "chave-teste-123" },
+      gerar: (async (args: { prompt: string; system: string }) => {
+        chamadas.push({ prompt: args.prompt, system: args.system });
+        return { text: "Resposta real do motor de teste", usage: { inputTokens: 7, outputTokens: 9 } };
+      }) as never,
     });
-    expect(resCat.statusCode).toBe(200);
-    expect(resCat.json().catalogo.modelosAtivos.length).toBeGreaterThanOrEqual(3);
-
-    const resInf = await app.inject({
+    const app2 = fastify();
+    await registrarRotasPlataformaAvancada(app2, {
+      sessao: sessaoEquipe,
+      roteador,
+      resolverSite: async () => ({ tenantId: "11111111-1111-1111-1111-111111111111" }),
+    });
+    const resInf = await app2.inject({
       method: "POST",
       url: "/api/publico/ia/modelos-abertos/inferencia",
-      payload: {
-        modeloId: "llama-3.1-8b-instruct",
-        prompt: "Vocação imobiliária para condomínios no Jardim Tarumã",
-      },
+      headers: equipe,
+      payload: { prompt: "Vocação imobiliária para condomínios no Jardim Tarumã" },
     });
     expect(resInf.statusCode).toBe(200);
-    expect(resInf.json().resultado.garantiaSoberaniaGcp.zeroDataRetentionTerceiros).toBe(true);
+    const inf = resInf.json();
+    expect(inf.resultado.conteudoGerado).toBe("Resposta real do motor de teste");
+    expect(inf.resultado.motorRespondido).toBe("gemini");
+    expect(inf.resultado.metricasExecucao.tokensGerados).toBe(9);
+    expect(chamadas).toHaveLength(1);
+
+    const val = await app2.inject({ method: "GET", url: "/api/publico/ia/validacao-todas-ias", headers: equipe });
+    expect(val.statusCode).toBe(200);
+    expect(val.json().relatorio.aprovados).toBe(1);
+    expect(val.json().relatorio.semCredencial).toBe(5);
   });
 
   it("8. Extrai dados periciais de documento por visão (Matrícula RGI)", async () => {

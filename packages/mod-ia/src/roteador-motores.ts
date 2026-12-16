@@ -1,0 +1,712 @@
+/**
+ * Roteador real de motores de IA (KyttoIA): Gemini → Claude → GPT → Groq → Together → servidor próprio.
+ *
+ * Regras:
+ * - Todo motor é chamado de verdade, pela API pública do fornecedor (AI SDK) ou pelo servidor próprio
+ *   compatível com a API da OpenAI. Nada de resposta simulada: sem chave ou sem servidor, o motor
+ *   aparece como "sem credencial" e não responde.
+ * - Todos os motores recebem as mesmas instruções de sistema.
+ * - O guardião (mascaramento de CPF/CNPJ/e-mail/telefone e moderação externa, quando ligada) roda
+ *   antes de a resposta chegar ao cliente. O que sai para motor externo vai mascarado.
+ * - O motor que respondeu fica gravado em cada mensagem (histórico), junto com as tentativas que falharam.
+ */
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
+import { generateText } from "ai";
+import { mascarar, temDadoPessoal } from "./mascara.ts";
+import { type ConfigProvedor, criarModelo, type TipoProvedor } from "./provedores.ts";
+
+export type IdMotor = "gemini" | "claude" | "gpt" | "groq" | "together" | "proprio";
+
+export interface DefinicaoMotor {
+  id: IdMotor;
+  nome: string;
+  tipo: TipoProvedor;
+  baseURL?: string;
+  /** Endereço que a empresa pode trocar (servidor próprio). */
+  enderecoEditavel?: boolean;
+  /** Variável de ambiente que guarda a chave (quando existe). */
+  envChave?: string;
+  envModelo?: string;
+  modeloPadrao: string;
+  /** "gcp": não sai para terceiros; "externo": dado mascarado antes de enviar. */
+  politica: "gcp" | "externo";
+  ondeObter: string;
+}
+
+/** Ordem de resposta do grupo. */
+export const ORDEM_MOTORES: DefinicaoMotor[] = [
+  {
+    id: "gemini",
+    nome: "Gemini (Google)",
+    tipo: "google",
+    envChave: "GEMINI_API_KEY",
+    envModelo: "IA_MODELO_GEMINI",
+    modeloPadrao: "gemini-2.5-flash",
+    politica: "externo",
+    ondeObter: "https://aistudio.google.com/apikey",
+  },
+  {
+    id: "claude",
+    nome: "Claude (Anthropic)",
+    tipo: "anthropic",
+    envChave: "ANTHROPIC_API_KEY",
+    envModelo: "IA_MODELO_CLAUDE",
+    modeloPadrao: "claude-sonnet-4-5",
+    politica: "externo",
+    ondeObter: "https://console.anthropic.com/settings/keys",
+  },
+  {
+    id: "gpt",
+    nome: "GPT (OpenAI)",
+    tipo: "openai",
+    envChave: "OPENAI_IA_API_KEY",
+    envModelo: "IA_MODELO_GPT",
+    modeloPadrao: "gpt-4.1-mini",
+    politica: "externo",
+    ondeObter: "https://platform.openai.com/api-keys",
+  },
+  {
+    id: "groq",
+    nome: "Groq",
+    tipo: "compativel",
+    baseURL: "https://api.groq.com/openai/v1",
+    envChave: "GROQ_API_KEY",
+    envModelo: "IA_MODELO_GROQ",
+    modeloPadrao: "llama-3.3-70b-versatile",
+    politica: "externo",
+    ondeObter: "https://console.groq.com/keys",
+  },
+  {
+    id: "together",
+    nome: "Together AI",
+    tipo: "compativel",
+    baseURL: "https://api.together.xyz/v1",
+    envChave: "TOGETHER_API_KEY",
+    envModelo: "IA_MODELO_TOGETHER",
+    modeloPadrao: "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+    politica: "externo",
+    ondeObter: "https://api.together.ai/settings/api-keys",
+  },
+  {
+    id: "proprio",
+    nome: "Servidor próprio (vLLM, SGLang ou Ollama)",
+    tipo: "compativel",
+    envChave: "IA_COMPATIVEL_CHAVE",
+    envModelo: "IA_MODELO_COMPATIVEL",
+    modeloPadrao: "qwen2.5:32b",
+    enderecoEditavel: true,
+    politica: "gcp",
+    ondeObter: "Endereço da API compatível com OpenAI do seu servidor (ex.: https://ia.suaempresa.com/v1)",
+  },
+];
+
+/** Motor que existe fora da ordem de resposta (usado só por chamadas explícitas). */
+export const MOTOR_PADRAO_ID: IdMotor = "gemini";
+
+export const INSTRUCOES_SISTEMA_PADRAO =
+  "Você é o KyttoIA da Guimarães Construtora & Engenharia (Tangará da Serra/MT). Responda em português do Brasil, " +
+  "com precisão técnica de engenharia e gestão de obras. Não invente números, normas ou preços: quando não souber, diga. " +
+  "Dados marcados como [CPF], [CNPJ], [e-mail] ou [telefone] foram mascarados pelo guardião: não tente adivinhar.";
+
+export interface EstadoMotorGravado {
+  id: IdMotor;
+  ativo: boolean;
+  modelo?: string;
+  baseURL?: string;
+  chaveCifrada?: string;
+  chaveFinal?: string;
+  atualizadoPor?: string;
+  atualizadoEm?: string;
+}
+
+export interface ResultadoTeste {
+  motorId: IdMotor;
+  em: string;
+  ok: boolean;
+  ms: number;
+  modelo: string;
+  resposta?: string;
+  erro?: string;
+}
+
+export interface TentativaMotor {
+  motorId: IdMotor;
+  motor: string;
+  modelo: string;
+  ok: boolean;
+  ms: number;
+  erro?: string;
+  pulado?: string;
+}
+
+export interface MensagemRoteador {
+  id: string;
+  em: string;
+  autor: string;
+  prompt: string;
+  resposta: string;
+  motorRespondido: IdMotor | null;
+  modeloRespondido: string | null;
+  ms: number;
+  tokensEntrada: number;
+  tokensSaida: number;
+  tentativas: TentativaMotor[];
+  guardiao: {
+    piiEntrada: number;
+    piiSaida: number;
+    entradaMascarada: boolean;
+    moderacao?: string;
+    bloqueado?: boolean;
+  };
+}
+
+export interface ArmazemMotores {
+  carregar(tenantId: string): Promise<Record<string, EstadoMotorGravado>>;
+  salvar(tenantId: string, estado: EstadoMotorGravado): Promise<void>;
+  registrarTeste(tenantId: string, teste: ResultadoTeste): Promise<void>;
+  ultimosTestes(tenantId: string): Promise<Record<string, ResultadoTeste>>;
+  registrarMensagem(tenantId: string, mensagem: MensagemRoteador): Promise<void>;
+  historico(tenantId: string, limite: number): Promise<MensagemRoteador[]>;
+}
+
+export function armazemMemoria(): ArmazemMotores {
+  const estados = new Map<string, Map<string, EstadoMotorGravado>>();
+  const testes = new Map<string, ResultadoTeste[]>();
+  const msgs = new Map<string, MensagemRoteador[]>();
+  const lista = <T>(m: Map<string, T[]>, t: string) => m.get(t) ?? (m.set(t, []).get(t) as T[]);
+  const mapa = (t: string) => estados.get(t) ?? (estados.set(t, new Map()).get(t) as Map<string, EstadoMotorGravado>);
+  return {
+    async carregar(t) {
+      return Object.fromEntries(mapa(t));
+    },
+    async salvar(t, e) {
+      mapa(t).set(e.id, structuredClone(e));
+    },
+    async registrarTeste(t, r) {
+      const l = lista(testes, t);
+      l.push(structuredClone(r));
+      if (l.length > 200) l.splice(0, l.length - 200);
+    },
+    async ultimosTestes(t) {
+      const out: Record<string, ResultadoTeste> = {};
+      for (const r of lista(testes, t)) out[r.motorId] = r;
+      return out;
+    },
+    async registrarMensagem(t, m) {
+      const l = lista(msgs, t);
+      l.push(structuredClone(m));
+      if (l.length > 300) l.splice(0, l.length - 300);
+    },
+    async historico(t, limite) {
+      return lista(msgs, t).slice(-limite).reverse();
+    },
+  };
+}
+
+export interface MotorPublico {
+  id: IdMotor;
+  nome: string;
+  tipo: TipoProvedor;
+  modelo: string;
+  baseURL?: string;
+  enderecoEditavel: boolean;
+  ativo: boolean;
+  /** true quando há chave (ambiente ou gravada) ou o servidor próprio tem endereço. */
+  configurado: boolean;
+  origemChave: "ambiente" | "painel" | "nenhuma";
+  chaveMascara?: string;
+  politica: "gcp" | "externo";
+  ondeObter: string;
+  ultimoTeste?: ResultadoTeste;
+}
+
+export interface RespostaRoteador {
+  ok: boolean;
+  texto: string;
+  motorRespondido: IdMotor | null;
+  modeloRespondido: string | null;
+  ms: number;
+  tokensEntrada: number;
+  tokensSaida: number;
+  tentativas: TentativaMotor[];
+  guardiao: MensagemRoteador["guardiao"];
+}
+
+function cifrar(segredo: string, texto: string): string {
+  const chave = createHash("sha256").update(`roteador-motores:${segredo}`).digest();
+  const iv = randomBytes(12);
+  const c = createCipheriv("aes-256-gcm", chave, iv);
+  const dado = Buffer.concat([c.update(texto, "utf8"), c.final()]);
+  return ["v1", iv.toString("base64"), c.getAuthTag().toString("base64"), dado.toString("base64")].join(":");
+}
+
+function decifrar(segredo: string, pacote: string): string {
+  const [v, iv, tag, dado] = pacote.split(":");
+  if (v !== "v1" || !iv || !tag || !dado) throw new Error("Chave gravada em formato desconhecido.");
+  const chave = createHash("sha256").update(`roteador-motores:${segredo}`).digest();
+  const d = createDecipheriv("aes-256-gcm", chave, Buffer.from(iv, "base64"));
+  d.setAuthTag(Buffer.from(tag, "base64"));
+  return Buffer.concat([d.update(Buffer.from(dado, "base64")), d.final()]).toString("utf8");
+}
+
+export function mascaraChave(chave: string): string {
+  if (chave.length <= 8) return "••••";
+  return `${chave.slice(0, 4)}••••${chave.slice(-4)}`;
+}
+
+export function enderecoInvalido(url: string): string | null {
+  try {
+    const u = new URL(url);
+    if (u.protocol !== "https:" && u.protocol !== "http:") return "Endereço precisa começar com http:// ou https://.";
+    const h = u.hostname.toLowerCase();
+    if (/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h) || h === "localhost" || h === "127.0.0.1")
+      return "Endereço de rede interna: o servidor da nuvem não alcança essa rede. Informe um endereço público ou uma VPN ligada à API.";
+    if (h === "169.254.169.254" || h.endsWith(".internal")) return "Endereço de metadados da nuvem não é permitido.";
+    return null;
+  } catch {
+    return "Endereço inválido.";
+  }
+}
+
+export interface DecisaoGuardaTexto {
+  acao: "seguir" | "revisar" | "bloquear";
+  motivo?: string;
+}
+
+export class RoteadorMotores {
+  private readonly env: Record<string, string | undefined>;
+  private readonly armazem: ArmazemMotores;
+  private readonly segredo: string | undefined;
+  private readonly agora: () => number;
+  private readonly moderar?: (papel: "entrada" | "saida", texto: string) => Promise<DecisaoGuardaTexto>;
+  private readonly gerar: typeof generateText;
+
+  constructor(deps: {
+    armazem: ArmazemMotores;
+    env?: Record<string, string | undefined>;
+    segredo?: string;
+    agora?: () => number;
+    moderar?: (papel: "entrada" | "saida", texto: string) => Promise<DecisaoGuardaTexto>;
+    gerar?: typeof generateText;
+  }) {
+    this.env = deps.env ?? process.env;
+    this.armazem = deps.armazem;
+    this.segredo = deps.segredo && deps.segredo.length >= 16 ? deps.segredo : undefined;
+    this.agora = deps.agora ?? Date.now;
+    this.moderar = deps.moderar;
+    this.gerar = deps.gerar ?? generateText;
+  }
+
+  private def(id: string): DefinicaoMotor {
+    const d = ORDEM_MOTORES.find((m) => m.id === id);
+    if (!d) throw new Error(`Motor ${id} não existe.`);
+    return d;
+  }
+
+  private chaveDe(
+    d: DefinicaoMotor,
+    estado?: EstadoMotorGravado,
+  ): { chave?: string; origem: MotorPublico["origemChave"] } {
+    if (estado?.chaveCifrada && this.segredo) {
+      try {
+        return { chave: decifrar(this.segredo, estado.chaveCifrada), origem: "painel" };
+      } catch {
+        // Chave gravada com outro segredo: cai para o ambiente.
+      }
+    }
+    const doEnv = d.envChave ? this.env[d.envChave]?.trim() : "";
+    return doEnv ? { chave: doEnv, origem: "ambiente" } : { origem: "nenhuma" };
+  }
+
+  private modeloDe(d: DefinicaoMotor, estado?: EstadoMotorGravado): string {
+    return estado?.modelo?.trim() || (d.envModelo ? this.env[d.envModelo]?.trim() : "") || d.modeloPadrao;
+  }
+
+  private enderecoDe(d: DefinicaoMotor, estado?: EstadoMotorGravado): string | undefined {
+    return (
+      estado?.baseURL?.trim() || d.baseURL || (d.id === "proprio" ? this.env.IA_COMPATIVEL_URL?.trim() : undefined)
+    );
+  }
+
+  async motores(tenantId: string): Promise<MotorPublico[]> {
+    const gravados = await this.armazem.carregar(tenantId);
+    const testes = await this.armazem.ultimosTestes(tenantId);
+    return ORDEM_MOTORES.map((d) => {
+      const est = gravados[d.id];
+      const { chave, origem } = this.chaveDe(d, est);
+      const endereco = this.enderecoDe(d, est);
+      const configurado = d.id === "proprio" ? Boolean(endereco) && !enderecoInvalido(endereco!) : Boolean(chave);
+      return {
+        id: d.id,
+        nome: d.nome,
+        tipo: d.tipo,
+        modelo: this.modeloDe(d, est),
+        ...(endereco ? { baseURL: endereco } : {}),
+        enderecoEditavel: Boolean(d.enderecoEditavel),
+        ativo: est?.ativo ?? true,
+        configurado,
+        origemChave: origem,
+        ...(chave ? { chaveMascara: mascaraChave(chave) } : {}),
+        politica: d.politica,
+        ondeObter: d.ondeObter,
+        ...(testes[d.id] ? { ultimoTeste: testes[d.id] } : {}),
+      };
+    });
+  }
+
+  async configurar(
+    tenantId: string,
+    id: string,
+    entrada: { chave?: string; removerChave?: boolean; modelo?: string; baseURL?: string; ativo?: boolean },
+    autor: string,
+  ) {
+    const d = this.def(id);
+    const gravados = await this.armazem.carregar(tenantId);
+    const atual: EstadoMotorGravado = { ...(gravados[d.id] ?? { id: d.id, ativo: true }) };
+    if (entrada.removerChave) delete atual.chaveCifrada;
+    if (entrada.chave?.trim()) {
+      if (!this.segredo) throw new Error("Defina IA_SEGREDO_CHAVES no servidor para guardar chaves pelo painel.");
+      const limpa = entrada.chave.trim();
+      if (limpa.length < 8 || /\s/.test(limpa)) throw new Error("Chave inválida.");
+      atual.chaveCifrada = cifrar(this.segredo, limpa);
+      atual.chaveFinal = limpa.slice(-4);
+    }
+    if (entrada.modelo !== undefined) {
+      const m = entrada.modelo.trim();
+      if (m.length > 120) throw new Error("Nome do modelo longo demais.");
+      if (m) atual.modelo = m;
+      else delete atual.modelo;
+    }
+    if (entrada.baseURL !== undefined) {
+      if (!d.enderecoEditavel && d.tipo !== "compativel") throw new Error(`${d.nome} não aceita endereço próprio.`);
+      const u = entrada.baseURL.trim();
+      if (u) {
+        const problema = enderecoInvalido(u);
+        if (problema) throw new Error(problema);
+        atual.baseURL = u;
+      } else delete atual.baseURL;
+    }
+    if (entrada.ativo !== undefined) atual.ativo = entrada.ativo;
+    atual.atualizadoPor = autor.slice(0, 120);
+    atual.atualizadoEm = new Date(this.agora()).toISOString();
+    await this.armazem.salvar(tenantId, atual);
+    return (await this.motores(tenantId)).find((m) => m.id === d.id)!;
+  }
+
+  private async chamar(
+    d: DefinicaoMotor,
+    estado: EstadoMotorGravado | undefined,
+    sistema: string,
+    prompt: string,
+    opcoes: { maxTokens: number; temperatura?: number; timeoutMs: number },
+  ) {
+    const { chave } = this.chaveDe(d, estado);
+    const modelo = this.modeloDe(d, estado);
+    const endereco = this.enderecoDe(d, estado);
+    const cfg: ConfigProvedor = {
+      id: d.id,
+      tipo: d.tipo,
+      nome: d.nome,
+      segredoRef: "roteador",
+      ativo: true,
+      ...(endereco ? { baseURL: endereco } : {}),
+    };
+    const modeloConcreto = await criarModelo(cfg, modelo, async () => chave ?? "");
+    const inicio = this.agora();
+    const r = await this.gerar({
+      model: modeloConcreto,
+      system: sistema,
+      prompt,
+      temperature: opcoes.temperatura ?? 0.2,
+      maxOutputTokens: opcoes.maxTokens,
+      maxRetries: 0,
+      abortSignal: AbortSignal.timeout(opcoes.timeoutMs),
+    });
+    const texto = (r.text ?? "").trim();
+    if (!texto) throw new Error("Resposta vazia do motor.");
+    return {
+      texto,
+      modelo,
+      ms: this.agora() - inicio,
+      tokensEntrada: r.usage?.inputTokens ?? 0,
+      tokensSaida: r.usage?.outputTokens ?? 0,
+    };
+  }
+
+  /** Chamada real de um motor específico (teste de conexão). */
+  async testar(tenantId: string, id: string): Promise<ResultadoTeste> {
+    const d = this.def(id);
+    const gravados = await this.armazem.carregar(tenantId);
+    const est = gravados[d.id];
+    const { chave, origem } = this.chaveDe(d, est);
+    const modelo = this.modeloDe(d, est);
+    const em = new Date(this.agora()).toISOString();
+    const endereco = this.enderecoDe(d, est);
+    if (d.id === "proprio") {
+      if (!endereco)
+        return this.salvarTeste(tenantId, {
+          motorId: d.id,
+          em,
+          ok: false,
+          ms: 0,
+          modelo,
+          erro: "Sem endereço do servidor próprio.",
+        });
+      const problema = enderecoInvalido(endereco);
+      if (problema) return this.salvarTeste(tenantId, { motorId: d.id, em, ok: false, ms: 0, modelo, erro: problema });
+    } else if (!chave) {
+      return this.salvarTeste(tenantId, {
+        motorId: d.id,
+        em,
+        ok: false,
+        ms: 0,
+        modelo,
+        erro: `Sem chave de API (nem ${d.envChave} no ambiente, nem chave gravada no painel). Obtenha em ${d.ondeObter}.`,
+      });
+    }
+    void origem;
+    const inicio = this.agora();
+    try {
+      const r = await this.chamar(d, est, "Teste de conexão.", "Responda somente com a palavra OK.", {
+        maxTokens: 16,
+        temperatura: 0,
+        timeoutMs: 30_000,
+      });
+      return this.salvarTeste(tenantId, {
+        motorId: d.id,
+        em,
+        ok: true,
+        ms: r.ms,
+        modelo: r.modelo,
+        resposta: r.texto.slice(0, 80),
+      });
+    } catch (e) {
+      return this.salvarTeste(tenantId, {
+        motorId: d.id,
+        em,
+        ok: false,
+        ms: this.agora() - inicio,
+        modelo,
+        erro: resumirErro(e),
+      });
+    }
+  }
+
+  private async salvarTeste(tenantId: string, t: ResultadoTeste) {
+    await this.armazem.registrarTeste(tenantId, t);
+    return t;
+  }
+
+  /** Executa o prompt na ordem de resposta, com fallback e guardião. */
+  async executar(
+    tenantId: string,
+    entrada: { prompt: string; instrucoes?: string; autor: string; maxTokens?: number; temperatura?: number },
+  ): Promise<RespostaRoteador> {
+    const prompt = entrada.prompt.trim();
+    if (prompt.length < 1) throw new Error("Informe o prompt.");
+    if (prompt.length > 20_000) throw new Error("Prompt longo demais (máximo 20.000 caracteres).");
+    const sistema = entrada.instrucoes?.trim() || INSTRUCOES_SISTEMA_PADRAO;
+    const gravados = await this.armazem.carregar(tenantId);
+    const lista = await this.motores(tenantId);
+    const inicioTotal = this.agora();
+    const guardiao: MensagemRoteador["guardiao"] = {
+      piiEntrada: temDadoPessoal(prompt) ? 1 : 0,
+      piiSaida: 0,
+      entradaMascarada: false,
+    };
+
+    if (this.moderar) {
+      try {
+        const m = await this.moderar("entrada", prompt);
+        if (m.acao === "bloquear") {
+          guardiao.moderacao = `entrada bloqueada: ${m.motivo ?? "política"}`;
+          guardiao.bloqueado = true;
+          const resposta: RespostaRoteador = {
+            ok: false,
+            texto: "Não consigo ajudar com esse pedido. Se quiser, chamo uma pessoa da equipe para continuar.",
+            motorRespondido: null,
+            modeloRespondido: null,
+            ms: this.agora() - inicioTotal,
+            tokensEntrada: 0,
+            tokensSaida: 0,
+            tentativas: [],
+            guardiao,
+          };
+          await this.registrar(tenantId, entrada.autor, prompt, resposta, lista);
+          return resposta;
+        }
+        guardiao.moderacao = `entrada: ${m.acao}${m.motivo ? ` (${m.motivo})` : ""}`;
+      } catch {
+        guardiao.moderacao = "moderação indisponível";
+      }
+    }
+
+    const tentativas: TentativaMotor[] = [];
+    let resultado: RespostaRoteador | null = null;
+    for (const m of lista) {
+      if (!m.ativo) {
+        tentativas.push({ motorId: m.id, motor: m.nome, modelo: m.modelo, ok: false, ms: 0, pulado: "desligado" });
+        continue;
+      }
+      if (!m.configurado) {
+        tentativas.push({ motorId: m.id, motor: m.nome, modelo: m.modelo, ok: false, ms: 0, pulado: "sem credencial" });
+        continue;
+      }
+      const externo = m.politica === "externo";
+      const promptEnviado = externo ? mascarar(prompt) : prompt;
+      const sistemaEnviado = externo ? mascarar(sistema) : sistema;
+      if (promptEnviado !== prompt) guardiao.entradaMascarada = true;
+      try {
+        const d = this.def(m.id);
+        const r = await this.chamar(d, gravados[m.id], sistemaEnviado, promptEnviado, {
+          maxTokens: Math.min(Math.max(entrada.maxTokens ?? 1200, 64), 8000),
+          ...(entrada.temperatura !== undefined ? { temperatura: entrada.temperatura } : {}),
+          timeoutMs: 90_000,
+        });
+        let texto = r.texto;
+        const mascarado = mascarar(texto);
+        if (mascarado !== texto) {
+          guardiao.piiSaida = 1;
+          texto = mascarado;
+        }
+        tentativas.push({ motorId: m.id, motor: m.nome, modelo: r.modelo, ok: true, ms: r.ms });
+        let bloqueado = false;
+        if (this.moderar) {
+          try {
+            const s = await this.moderar("saida", texto);
+            guardiao.moderacao = `${guardiao.moderacao ? `${guardiao.moderacao}; ` : ""}saida: ${s.acao}`;
+            if (s.acao === "bloquear") {
+              texto = "A resposta gerada foi barrada pelo guardião. Uma pessoa da equipe vai revisar o pedido.";
+              bloqueado = true;
+              guardiao.bloqueado = true;
+            }
+          } catch {
+            guardiao.moderacao = `${guardiao.moderacao ? `${guardiao.moderacao}; ` : ""}moderação de saída indisponível`;
+          }
+        }
+        resultado = {
+          ok: !bloqueado,
+          texto,
+          motorRespondido: m.id,
+          modeloRespondido: r.modelo,
+          ms: this.agora() - inicioTotal,
+          tokensEntrada: r.tokensEntrada,
+          tokensSaida: r.tokensSaida,
+          tentativas,
+          guardiao,
+        };
+        break;
+      } catch (e) {
+        const ms = this.agora() - inicioTotal;
+        void ms;
+        tentativas.push({ motorId: m.id, motor: m.nome, modelo: m.modelo, ok: false, ms: 0, erro: resumirErro(e) });
+      }
+    }
+
+    if (!resultado) {
+      resultado = {
+        ok: false,
+        texto: "Nenhum motor de IA respondeu. Veja o estado dos motores na tela Integrações de IA.",
+        motorRespondido: null,
+        modeloRespondido: null,
+        ms: this.agora() - inicioTotal,
+        tokensEntrada: 0,
+        tokensSaida: 0,
+        tentativas,
+        guardiao,
+      };
+    }
+    await this.registrar(tenantId, entrada.autor, prompt, resultado, lista);
+    return resultado;
+  }
+
+  private async registrar(
+    tenantId: string,
+    autor: string,
+    prompt: string,
+    r: RespostaRoteador,
+    _lista: MotorPublico[],
+  ) {
+    const em = new Date(this.agora()).toISOString();
+    const id = `${em}-${randomBytes(4).toString("hex")}`;
+    await this.armazem.registrarMensagem(tenantId, {
+      id,
+      em,
+      autor: autor.slice(0, 120),
+      prompt: mascarar(prompt).slice(0, 2000),
+      resposta: r.texto.slice(0, 4000),
+      motorRespondido: r.motorRespondido,
+      modeloRespondido: r.modeloRespondido,
+      ms: r.ms,
+      tokensEntrada: r.tokensEntrada,
+      tokensSaida: r.tokensSaida,
+      tentativas: r.tentativas,
+      guardiao: r.guardiao,
+    });
+  }
+
+  async historico(tenantId: string, limite = 50) {
+    return this.armazem.historico(tenantId, Math.min(Math.max(limite, 1), 200));
+  }
+
+  /** Bateria real: testa cada motor configurado e devolve o resultado medido agora. */
+  async validarTodos(tenantId: string) {
+    const lista = await this.motores(tenantId);
+    const resultados: ResultadoTeste[] = [];
+    for (const m of lista) {
+      if (!m.configurado) {
+        resultados.push({
+          motorId: m.id,
+          em: new Date(this.agora()).toISOString(),
+          ok: false,
+          ms: 0,
+          modelo: m.modelo,
+          erro: m.id === "proprio" ? "Sem endereço do servidor próprio." : "Sem chave de API.",
+        });
+        continue;
+      }
+      if (!m.ativo) {
+        resultados.push({
+          motorId: m.id,
+          em: new Date(this.agora()).toISOString(),
+          ok: false,
+          ms: 0,
+          modelo: m.modelo,
+          erro: "Desligado no painel.",
+        });
+        continue;
+      }
+      resultados.push(await this.testar(tenantId, m.id));
+    }
+    const testados = resultados.filter((r) => r.ok || r.ms > 0 || !/Sem |Desligado/.test(r.erro ?? ""));
+    const aprovados = resultados.filter((r) => r.ok).length;
+    return {
+      em: new Date(this.agora()).toISOString(),
+      total: resultados.length,
+      testadosDeVerdade: testados.length,
+      aprovados,
+      reprovados: testados.length - aprovados,
+      semCredencial: resultados.filter((r) => /Sem /.test(r.erro ?? "")).length,
+      resultados,
+    };
+  }
+
+  /** Primeiro motor ligado e configurado na ordem de resposta (decisão real, sem texto fixo). */
+  async primeiroDisponivel(tenantId: string) {
+    const lista = await this.motores(tenantId);
+    return lista.find((m) => m.ativo && m.configurado) ?? null;
+  }
+}
+
+export function resumirErro(e: unknown): string {
+  const msg = e instanceof Error ? e.message : String(e);
+  const causa = (e as { cause?: { message?: string } })?.cause?.message;
+  const texto = [msg, causa].filter(Boolean).join(" — ");
+  if (/401|403|invalid.?api.?key|unauthor|authentication/i.test(texto))
+    return `Chave recusada pelo fornecedor: ${texto.slice(0, 300)}`;
+  if (/timeout|aborted|timed out/i.test(texto)) return `Tempo esgotado (${texto.slice(0, 200)})`;
+  if (/fetch failed|ENOTFOUND|ECONNREFUSED|EAI_AGAIN/i.test(texto))
+    return `Servidor inalcançável da nuvem: ${texto.slice(0, 200)}`;
+  if (/404|not found|model/i.test(texto)) return `Modelo ou endereço não encontrado: ${texto.slice(0, 300)}`;
+  return texto.slice(0, 400);
+}

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 /**
  * ROTAS FASTIFY DA PLATAFORMA AVANÇADA (IA, IMOBILIÁRIA E CONSTRUTORA)
  * Endpoints oficiais de alta completude com conformidade legal e pericial.
@@ -11,6 +12,7 @@ import {
   gerarTimelineEvolucaoObra,
   simularVendaNaPlanta,
 } from "@plataforma/mod-construtora";
+import type { RoteadorMotores } from "@plataforma/mod-ia";
 import {
   analisarQualidadeFotosImobiliarias,
   buscarImoveisPorSimilaridadeMulticriterio,
@@ -24,13 +26,8 @@ import {
   consolidarAtendimentoPosVendaIa,
   consultarBaseCanonicaComCitacao,
   deliberarMesaCreditoColegiada,
-  executarBateriaValidacaoTodasIAs,
-  executarInferenciaModeloAbertoPrivado,
   extrairDocumentoVisaoPericial,
   gerarRoteiroERenderVideoEstudio,
-  obterCatalogoModelosAbertosGCP,
-  obterMatrizRoteamentoInteligenteKyttoIa,
-  selecionarMelhorIaKyttoIa,
 } from "./plataforma-ia-avancada.ts";
 
 export interface DepsPlataformaAvancada {
@@ -40,6 +37,9 @@ export interface DepsPlataformaAvancada {
   receberLeadPortal?: (req: FastifyRequest, reply: FastifyReply, portal: string) => Promise<unknown>;
   /** Pedidos recebidos dos portais, lidos do CRM da empresa da sessão. */
   leadsPortais?: (sessao: Sessao) => Promise<Lead[]>;
+  /** Roteador real de motores de IA (inferência, validação e roteamento). */
+  roteador?: RoteadorMotores;
+  resolverSite?: (chave: string) => Promise<{ tenantId: string } | null>;
 }
 
 const LER_LEADS = "imobiliaria.lead.ler";
@@ -286,42 +286,95 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
   );
 
   // --------------------------------------------------------------------------
-  // 13. IA: MODELOS ABERTOS PRIVADOS NA VPC DO GCP (SOBERANIA DE DADOS)
+  // 13. IA: ROTEADOR REAL DE MOTORES (Gemini -> Claude -> GPT -> Groq -> Together -> proprio)
   // --------------------------------------------------------------------------
+  // A inferência, a validação e o roteamento usam o roteador real (rotas /api/admin/ia/roteador/*).
+  // Sem o roteador ligado, respondem 503 em vez de devolver texto simulado.
+  const semRoteador = (_req: FastifyRequest, reply: FastifyReply) =>
+    reply.code(503).send({ ok: false, erro: "Roteador de motores de IA não configurado neste servidor." });
+
   app.post("/api/publico/ia/modelos-abertos/inferencia", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    if (!params?.prompt) {
-      return reply.code(400).send({ ok: false, erro: "Prompt obrigatório para inferência privada." });
-    }
-    const resultado = executarInferenciaModeloAbertoPrivado({
-      modeloId: params.modeloId || "gemma-2-9b-it",
+    if (!deps.roteador) return semRoteador(req, reply);
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const params = (req.body ?? {}) as { prompt?: string; temperatura?: number; maxTokens?: number };
+    if (!params.prompt?.trim()) return reply.code(400).send({ ok: false, erro: "Prompt obrigatório." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    const r = await deps.roteador.executar(site.tenantId, {
       prompt: params.prompt,
-      temperatura: params.temperatura,
-      maxTokens: params.maxTokens,
-      contextoCorporativo: params.contextoCorporativo,
+      autor: s.usuarioId ?? "equipe",
+      ...(params.temperatura !== undefined ? { temperatura: params.temperatura } : {}),
+      ...(params.maxTokens ? { maxTokens: params.maxTokens } : {}),
     });
-    return reply.send({ ok: true, resultado });
+    const inicio = Date.now();
+    const conteudoGerado = r.texto;
+    const tempoMs = Math.max(r.ms, Date.now() - inicio);
+    return reply.send({
+      ok: r.ok,
+      resultado: {
+        idExecucao: `IA-${r.motorRespondido ?? "sem-motor"}-${tempoMs}`,
+        modeloUtilizado: r.modeloRespondido ?? "nenhum",
+        conteudoGerado,
+        metricasExecucao: {
+          tempoProcessamentoMs: r.ms,
+          tokensPrompt: r.tokensEntrada,
+          tokensGerados: r.tokensSaida,
+          velocidadeTokensPorSegundo: r.ms > 0 ? Math.round((r.tokensSaida / (r.ms / 1000)) * 10) / 10 : 0,
+        },
+        motorRespondido: r.motorRespondido,
+        tentativas: r.tentativas,
+        guardiao: r.guardiao,
+        hashRespostaSha256: createHash("sha256").update(conteudoGerado).digest("hex"),
+      },
+    });
   });
 
-  app.get("/api/publico/ia/modelos-abertos/catalogo-status", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const catalogo = obterCatalogoModelosAbertosGCP();
-    return reply.send({ ok: true, catalogo });
+  app.get("/api/publico/ia/modelos-abertos/catalogo-status", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!deps.roteador) return semRoteador(req, reply);
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    return reply.send({ ok: true, catalogo: { motores: await deps.roteador.motores(site.tenantId) } });
   });
 
-  app.get("/api/publico/ia/cerebro/matriz-roteamento", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const matriz = obterMatrizRoteamentoInteligenteKyttoIa();
-    return reply.send({ ok: true, matriz });
+  app.get("/api/publico/ia/cerebro/matriz-roteamento", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!deps.roteador) return semRoteador(req, reply);
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    return reply.send({ ok: true, matriz: await deps.roteador.motores(site.tenantId) });
   });
 
   app.post("/api/publico/ia/cerebro/roteamento-inteligente", async (req: FastifyRequest, reply: FastifyReply) => {
-    const params = req.body as any;
-    const decisao = selecionarMelhorIaKyttoIa(params?.tarefa || "engenharia", params?.prompt || "");
-    return reply.send({ ok: true, decisao });
+    if (!deps.roteador) return semRoteador(req, reply);
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    const primeiro = await deps.roteador.primeiroDisponivel(site.tenantId);
+    return reply.send({
+      ok: true,
+      decisao: primeiro
+        ? {
+            motor: primeiro.id,
+            nome: primeiro.nome,
+            modelo: primeiro.modelo,
+            criterio: "primeiro motor ligado e com credencial na ordem de resposta",
+          }
+        : { motor: null, criterio: "nenhum motor com credencial" },
+    });
   });
 
-  app.get("/api/publico/ia/validacao-todas-ias", async (_req: FastifyRequest, reply: FastifyReply) => {
-    const relatorio = executarBateriaValidacaoTodasIAs();
-    return reply.send({ ok: true, relatorio });
+  app.get("/api/publico/ia/validacao-todas-ias", async (req: FastifyRequest, reply: FastifyReply) => {
+    if (!deps.roteador) return semRoteador(req, reply);
+    const s = deps.sessao ? await deps.sessao(req.headers.authorization) : null;
+    if (!s) return reply.code(401).send({ ok: false, erro: "Acesso restrito à equipe." });
+    const site = await deps.resolverSite?.(s.site);
+    if (!site) return reply.code(404).send({ ok: false, erro: "Empresa não encontrada." });
+    return reply.send({ ok: true, relatorio: await deps.roteador.validarTodos(site.tenantId) });
   });
 
   // --------------------------------------------------------------------------

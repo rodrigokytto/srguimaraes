@@ -1,0 +1,109 @@
+import { describe, expect, it } from "vitest";
+import { armazemMemoria, enderecoInvalido, ORDEM_MOTORES, RoteadorMotores } from "./roteador-motores.ts";
+
+const TENANT = "11111111-1111-1111-1111-111111111111";
+const SEGREDO = "segredo-de-teste-com-32-caracteres-ok";
+
+type Chamada = { modelo: unknown; system: string; prompt: string };
+
+function criar(env: Record<string, string | undefined>, resposta: (c: Chamada) => Promise<{ text: string }>) {
+  const chamadas: Chamada[] = [];
+  const gerar = (async (args: { model: unknown; system: string; prompt: string }) => {
+    chamadas.push({ modelo: args.model, system: args.system, prompt: args.prompt });
+    const r = await resposta(chamadas[chamadas.length - 1]!);
+    return { text: r.text, usage: { inputTokens: 10, outputTokens: 5 } };
+  }) as never;
+  let t = Date.parse("2026-12-16T15:00:00Z");
+  const roteador = new RoteadorMotores({
+    armazem: armazemMemoria(),
+    env,
+    segredo: SEGREDO,
+    gerar,
+    agora: () => (t += 50),
+  });
+  return { roteador, chamadas };
+}
+
+describe("roteador de motores", () => {
+  it("mantém a ordem Gemini, Claude, GPT, Groq, Together, próprio", () => {
+    expect(ORDEM_MOTORES.map((m) => m.id)).toEqual(["gemini", "claude", "gpt", "groq", "together", "proprio"]);
+  });
+
+  it("sem chave o motor fica sem credencial e não responde", async () => {
+    const { roteador, chamadas } = criar({}, async () => ({ text: "nunca" }));
+    const r = await roteador.executar(TENANT, { prompt: "Olá", autor: "teste" });
+    expect(r.ok).toBe(false);
+    expect(r.motorRespondido).toBeNull();
+    expect(chamadas).toHaveLength(0);
+    expect(r.tentativas.every((t) => t.pulado === "sem credencial")).toBe(true);
+  });
+
+  it("cai para o próximo motor quando o primeiro falha e grava o motor em cada mensagem", async () => {
+    const { roteador, chamadas } = criar(
+      { GEMINI_API_KEY: "chave-gemini-123", GROQ_API_KEY: "chave-groq-123" },
+      async () => {
+        throw new Error("429 quota excedida");
+      },
+    );
+    const falha = await roteador.executar(TENANT, { prompt: "Quanto de aço?", autor: "teste" });
+    expect(falha.motorRespondido).toBeNull();
+    const hist1 = await roteador.historico(TENANT);
+    expect(hist1[0]!.motorRespondido).toBeNull();
+
+    const ok = criar({ GEMINI_API_KEY: "chave-gemini-123", GROQ_API_KEY: "chave-groq-123" }, async (c) =>
+      String((c.modelo as { modelId?: string }).modelId ?? "").includes("gemini")
+        ? Promise.reject(new Error("503"))
+        : Promise.resolve({ text: "Resposta do Groq" }),
+    );
+    const r = await ok.roteador.executar(TENANT, { prompt: "Quanto de aço?", autor: "teste" });
+    expect(r.ok).toBe(true);
+    expect(r.motorRespondido).toBe("groq");
+    const tentGemini = r.tentativas.find((t) => t.motorId === "gemini");
+    expect(tentGemini?.ok).toBe(false);
+    const hist = await ok.roteador.historico(TENANT);
+    expect(hist[0]!.motorRespondido).toBe("groq");
+    expect(chamadas.length).toBeGreaterThan(0);
+  });
+
+  it("guardião mascara CPF antes de enviar a motor externo e na saída", async () => {
+    const { roteador, chamadas } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({
+      text: "Cliente 028.941.871-00 aprovado.",
+    }));
+    const r = await roteador.executar(TENANT, { prompt: "Analise o CPF 028.941.871-00 do cliente", autor: "teste" });
+    expect(chamadas[0]!.prompt).not.toContain("028.941.871-00");
+    expect(chamadas[0]!.prompt).toContain("[CPF]");
+    expect(r.texto).not.toContain("028.941.871-00");
+    expect(r.guardiao.piiEntrada).toBe(1);
+    expect(r.guardiao.piiSaida).toBe(1);
+  });
+
+  it("todos os motores recebem as mesmas instruções do sistema", async () => {
+    const { roteador, chamadas } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({ text: "ok" }));
+    await roteador.executar(TENANT, { prompt: "p", instrucoes: "Instrução do grupo", autor: "teste" });
+    expect(chamadas.every((c) => c.system === "Instrução do grupo")).toBe(true);
+  });
+
+  it("chave gravada pelo painel fica cifrada e é usada no teste real", async () => {
+    const { roteador } = criar({}, async () => ({ text: "OK" }));
+    const m = await roteador.configurar(TENANT, "claude", { chave: "sk-ant-chave-secreta-999" }, "thiago");
+    expect(m.configurado).toBe(true);
+    expect(m.origemChave).toBe("painel");
+    expect(m.chaveMascara).toBe("sk-a••••-999");
+    expect(JSON.stringify(m)).not.toContain("secreta");
+    const t = await roteador.testar(TENANT, "claude");
+    expect(t.ok).toBe(true);
+  });
+
+  it("validação real informa aprovados, reprovados e sem credencial, sem 100% fixo", async () => {
+    const { roteador } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({ text: "OK" }));
+    const v = await roteador.validarTodos(TENANT);
+    expect(v.total).toBe(6);
+    expect(v.aprovados).toBe(1);
+    expect(v.semCredencial).toBe(5);
+  });
+
+  it("recusa endereço de rede interna no servidor próprio", () => {
+    expect(enderecoInvalido("http://10.0.4.12:8000/v1")).toMatch(/rede interna/);
+    expect(enderecoInvalido("https://ia.exemplo.com/v1")).toBeNull();
+  });
+});

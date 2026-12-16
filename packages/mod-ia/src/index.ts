@@ -541,3 +541,4 @@ export function criarModuloIA(config: ConfigModuloIA) {
     router: iaRouter,
   };
 }
+export * from "./roteador-motores.ts";
