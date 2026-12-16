@@ -117,6 +117,18 @@ export function salvarObraLocalmente(payload: DadosObraParaSalvar, obraExistente
   }
 }
 
+export function removerObraLocalmente(idOuCodigo: string) {
+  if (typeof window === "undefined") return;
+  try {
+    const lista = carregarObrasCustomizadas();
+    const filtradas = lista.filter((o) => o.id !== idOuCodigo && o.codigo !== idOuCodigo);
+    localStorage.setItem(CHAVE_STORAGE_OBRAS, JSON.stringify(filtradas));
+    window.dispatchEvent(new Event("guimaraes_obras_atualizadas"));
+  } catch (err) {
+    console.warn("Falha ao remover obra no localStorage:", err);
+  }
+}
+
 interface ModalCadastroObraProps {
   aberto: boolean;
   aoFechar: () => void;

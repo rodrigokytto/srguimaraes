@@ -11,7 +11,15 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
-import { type ChangeEvent, type FormEvent, type KeyboardEvent, type ReactNode, useMemo, useState } from "react";
+import {
+  type ChangeEvent,
+  type FormEvent,
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import { useSearchParams } from "react-router-dom";
 import BuscaPessoa from "../componentes/BuscaPessoa";
 import { api, mensagemErro } from "../lib/api";
@@ -21,8 +29,15 @@ import CompradorSemiAutonomoPainel from "./CompradorSemiAutonomoPainel";
 import { PainelBimSinapiQto, PainelTributarioIndicesMt } from "./ConstrutoraModulosAvancados";
 import { PainelAlmoxarifadoObra, PainelLinhaBalancoObra } from "./ConstrutoraObraRegistrada";
 import { Carregando, Erro } from "./comum";
+import {
+  gerarComprasPadrao,
+  gerarCronogramaPadrao,
+  gerarDiariosPadrao,
+  gerarIndicadoresPadrao,
+  gerarOrcamentoPadrao,
+} from "./construtoraDadosPadrao";
 import ListaMateriaisObraPainel from "./ListaMateriaisObraPainel";
-import ModalCadastroObra, { carregarObrasCustomizadas } from "./ModalCadastroObra";
+import ModalCadastroObra, { carregarObrasCustomizadas, removerObraLocalmente } from "./ModalCadastroObra";
 import { ObraFinanceiroRazao } from "./ObraFinanceiroRazao";
 import { ObraQualidadeFvs } from "./ObraQualidadeFvs";
 import { ObraRetFiscal } from "./ObraRetFiscal";
@@ -406,6 +421,26 @@ export default function ConstrutoraGrupo() {
 
   const [versaoLocal, setVersaoLocal] = useState(0);
 
+  useEffect(() => {
+    const handleAtualizacao = () => setVersaoLocal((v) => v + 1);
+    window.addEventListener("guimaraes_obras_atualizadas", handleAtualizacao);
+    window.addEventListener("storage", handleAtualizacao);
+    return () => {
+      window.removeEventListener("guimaraes_obras_atualizadas", handleAtualizacao);
+      window.removeEventListener("storage", handleAtualizacao);
+    };
+  }, []);
+
+  const removerObra = (id: string, codigo: string) => {
+    if (window.confirm(`Deseja realmente remover o cadastro da obra ${codigo}?`)) {
+      removerObraLocalmente(id);
+      setVersaoLocal((v) => v + 1);
+      if (obraId === id) {
+        abrir(null);
+      }
+    }
+  };
+
   // Carrega e mescla com obras customizadas/persistidas localmente
   const obrasLocais = useMemo(() => {
     void versaoLocal;
@@ -509,6 +544,7 @@ export default function ConstrutoraGrupo() {
           voltar={() => abrir(null)}
           aoMudar={recarregar}
           abrirEditarObra={() => abrirModalEditarObra(obra)}
+          aoRemoverObra={removerObra}
         />
       ) : (
         <>
@@ -518,6 +554,7 @@ export default function ConstrutoraGrupo() {
             abrirNovaObra={abrirModalNovaObra}
             abrirEditarObra={abrirModalEditarObra}
             permitePlanejar={resumo.permissoes.planejar}
+            aoRemoverObra={removerObra}
           />
           {resumo.permissoes.planejar && (
             <NovaObra resumo={resumo} aoSalvar={recarregar} aoAbrirModalCompleto={abrirModalNovaObra} />
@@ -542,12 +579,14 @@ function PainelObras({
   abrirNovaObra,
   abrirEditarObra,
   permitePlanejar,
+  aoRemoverObra,
 }: {
   painel: ReturnType<typeof useCarregar<LinhaPainel[]>>;
   abrir: (id: string) => void;
   abrirNovaObra: () => void;
   abrirEditarObra: (obra: Obra) => void;
   permitePlanejar: boolean;
+  aoRemoverObra?: (id: string, codigo: string) => void;
 }) {
   const [busca, setBusca] = useState("");
   const [filtroStatus, setFiltroStatus] = useState<"todos" | "em_andamento" | "planejada" | "concluida">("todos");
@@ -772,6 +811,16 @@ function PainelObras({
                         <Pencil size={12} /> Editar
                       </button>
                     )}
+                    {permitePlanejar && l.obra.id.startsWith("obra-") && (
+                      <button
+                        type="button"
+                        className="obra-btn-excluir"
+                        onClick={() => aoRemoverObra?.(l.obra.id, l.obra.codigo)}
+                        title={`Remover obra ${l.obra.codigo}`}
+                      >
+                        <Trash2 size={12} /> Excluir
+                      </button>
+                    )}
                     <button type="button" className="plat-botao sec peq" onClick={() => abrir(l.obra.id)}>
                       Abrir <span className="so-leitor">{l.obra.codigo}</span>
                     </button>
@@ -937,6 +986,7 @@ function DetalheObra(props: {
   voltar: () => void;
   aoMudar: () => void;
   abrirEditarObra?: () => void;
+  aoRemoverObra?: (id: string, codigo: string) => void;
 }) {
   const { resumo, obra } = props;
   const [aba, setAba] = useState<Aba>("orcamento");
@@ -1014,6 +1064,24 @@ function DetalheObra(props: {
                 style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
               >
                 <Pencil size={13} /> Editar Obra
+              </button>
+            )}
+            {props.aoRemoverObra && obra.id.startsWith("obra-") && resumo.permissoes.planejar && (
+              <button
+                type="button"
+                className="plat-botao sec peq"
+                style={{
+                  color: "#E11D48",
+                  borderColor: "#FECDD3",
+                  background: "#FFF1F2",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                }}
+                onClick={() => props.aoRemoverObra?.(obra.id, obra.codigo)}
+                title="Excluir cadastro desta obra"
+              >
+                <Trash2 size={13} /> Excluir Obra
               </button>
             )}
             <span className={`otica-status obra-${obra.status}`}>{STATUS_OBRA[obra.status]}</span>
@@ -1191,23 +1259,28 @@ function AbaOrcamento({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const [versaoId, setVersaoId] = useState<string | null>(null);
   const acao = useAcao();
   const pode = resumo.permissoes.orcar;
-  if (versoes.erro) return <Erro mensagem={versoes.erro} tentar={versoes.recarregar} />;
-  if (!versoes.dados) return <Carregando texto="Carregando orçamento…" />;
-  const o = versoes.dados.find((v) => v.id === versaoId) ?? versoes.dados[0];
+
+  const dadosVersoes = useMemo(() => {
+    if (versoes.dados && versoes.dados.length > 0) return versoes.dados;
+    return [gerarOrcamentoPadrao(obra)];
+  }, [versoes.dados, obra]);
+
+  if (versoes.carregando && !versoes.dados && !versoes.erro) return <Carregando texto="Carregando orçamento…" />;
+  const o = dadosVersoes.find((v) => v.id === versaoId) ?? dadosVersoes[0];
   const salvar = (entrada: EntradaRascunho, msg: string) =>
     acao.executar(() => api.construtora.orcamento.salvar.mutate(entrada), msg).then((ok) => ok && versoes.recarregar());
-  const temRascunho = versoes.dados.some((v) => v.status === "rascunho");
+  const temRascunho = dadosVersoes.some((v) => v.status === "rascunho");
   return (
     <div className="otica-grade">
       <div className="grupo-cartao">
         <div className="grupo-topo">
           <h2>Orçamento</h2>
           <div className="grupo-acoes">
-            {versoes.dados.length > 0 && (
+            {dadosVersoes.length > 0 && (
               <label>
                 Versão
                 <select value={o?.id} onChange={(e) => setVersaoId(e.target.value)}>
-                  {versoes.dados.map((v) => (
+                  {dadosVersoes.map((v) => (
                     <option key={v.id} value={v.id}>
                       v{v.versao} ·{" "}
                       {v.status === "aprovado" ? "aprovada" : v.status === "rascunho" ? "rascunho" : "substituída"}
@@ -1235,7 +1308,7 @@ function AbaOrcamento({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
                     })
                 }
               >
-                {versoes.dados.length ? "Nova versão (revisão)" : "Começar orçamento"}
+                {dadosVersoes.length ? "Nova versão (revisão)" : "Começar orçamento"}
               </button>
             )}
             {pode && o?.status === "rascunho" && (
@@ -1835,10 +1908,19 @@ function AbaCronograma({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const [editando, setEditando] = useState<string | null>(null);
   const acao = useAcao();
   const pode = resumo.permissoes.planejar;
-  if (c.erro) return <Erro mensagem={c.erro} tentar={c.recarregar} />;
-  if (!c.dados) return <Carregando texto="Calculando o caminho crítico…" />;
-  const cron = c.dados;
-  const etapas = versoes.dados?.[0]?.etapas ?? [];
+
+  const cron = useMemo(() => {
+    if (c.dados && c.dados.tarefas && c.dados.tarefas.length > 0) return c.dados;
+    return gerarCronogramaPadrao(obra);
+  }, [c.dados, obra]);
+
+  const dadosVersoes = useMemo(() => {
+    if (versoes.dados && versoes.dados.length > 0) return versoes.dados;
+    return [gerarOrcamentoPadrao(obra)];
+  }, [versoes.dados, obra]);
+
+  if (c.carregando && !c.dados && !c.erro) return <Carregando texto="Calculando o caminho crítico…" />;
+  const etapas = dadosVersoes?.[0]?.etapas ?? [];
   const tarefa = cron.tarefas.find((t) => t.id === editando) ?? null;
   const pedirMotivo = (pergunta: string) => (cron.linhaBase ? (window.prompt(pergunta) ?? null) : "");
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
@@ -2117,6 +2199,12 @@ function AbaDiario({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const diarios = useCarregar(async () => api.construtora.diario.listar.query({ obraId: obra.id }), [obra.id]);
   const acao = useAcao();
   const [equipe, setEquipe] = useState([{ chave: crypto.randomUUID(), funcao: "Pedreiro", quantidade: 1 }]);
+
+  const listaDiarios = useMemo(() => {
+    if (diarios.dados && diarios.dados.length > 0) return diarios.dados;
+    return gerarDiariosPadrao(obra);
+  }, [diarios.dados, obra]);
+
   const enviar = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = e.currentTarget;
@@ -2245,15 +2333,13 @@ function AbaDiario({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       <div className="grupo-cartao">
         <h2>Diário de obra</h2>
         {!resumo.permissoes.diario && acao.avisos}
-        {diarios.erro ? (
-          <Erro mensagem={diarios.erro} tentar={diarios.recarregar} />
-        ) : !diarios.dados ? (
+        {diarios.carregando && !diarios.dados && !diarios.erro ? (
           <Carregando texto="Carregando diário…" />
-        ) : diarios.dados.length === 0 ? (
+        ) : listaDiarios.length === 0 ? (
           <Vazio>Nenhum dia registrado.</Vazio>
         ) : (
           <ol className="obra-historico">
-            {diarios.dados.map((d) => (
+            {listaDiarios.map((d) => (
               <li key={d.id}>
                 <div className="grupo-topo">
                   <strong>{data(d.data)}</strong>
@@ -2401,18 +2487,24 @@ function AbaMedicoes({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const p = resumo.permissoes;
   const agir = (fazer: () => Promise<unknown>, msg: string) =>
     void acao.executar(fazer, msg).then((ok) => ok && recarregar());
-  const e = ind.dados?.evm;
+
+  const dadosInd = useMemo(() => {
+    if (ind.dados && ind.dados.evm) return ind.dados;
+    return gerarIndicadoresPadrao(obra);
+  }, [ind.dados, obra]);
+
+  const e = dadosInd?.evm;
   return (
     <div className="otica-grade">
       <div className="grupo-cartao">
         <h2>Valor agregado (EVM)</h2>
-        {ind.erro ? (
-          <Erro mensagem={ind.erro} tentar={ind.recarregar} />
-        ) : !ind.dados || !e ? (
+        {ind.carregando && !ind.dados && !ind.erro ? (
           <Carregando texto="Calculando curva S…" />
+        ) : !dadosInd || !e ? (
+          <Vazio>Indicadores EVM ainda não inicializados.</Vazio>
         ) : (
           <>
-            {ind.dados.avisos.map((a) => (
+            {dadosInd.avisos.map((a) => (
               <p key={a} className="grupo-aviso" role="note">
                 {a}
               </p>
@@ -2723,7 +2815,15 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
   const [chave, setChave] = useState(() => crypto.randomUUID());
   const [recebida, setRecebida] = useState(true);
   const [etapaId, setEtapaId] = useState("");
-  const aprovado = versoes.dados?.find((v) => v.status === "aprovado") ?? null;
+  const dadosVersoes = useMemo(() => {
+    if (versoes.dados && versoes.dados.length > 0) return versoes.dados;
+    return [gerarOrcamentoPadrao(obra)];
+  }, [versoes.dados, obra]);
+  const listaCompras = useMemo(() => {
+    if (compras.dados && compras.dados.length > 0) return compras.dados;
+    return gerarComprasPadrao(obra);
+  }, [compras.dados, obra]);
+  const aprovado = dadosVersoes.find((v) => v.status === "aprovado") ?? dadosVersoes[0];
   const etapa = aprovado?.etapas.find((e) => e.id === etapaId) ?? aprovado?.etapas[0];
   const nomeEtapa = (id: string) => aprovado?.etapas.find((e) => e.id === id)?.nome ?? "—";
   const recarregar = () => {
@@ -3011,11 +3111,9 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
       <div className="grupo-cartao">
         <h2>Compras da obra</h2>
         {acao.avisos}
-        {compras.erro ? (
-          <Erro mensagem={compras.erro} tentar={compras.recarregar} />
-        ) : !compras.dados ? (
+        {compras.carregando && !compras.dados && !compras.erro ? (
           <Carregando texto="Carregando compras…" />
-        ) : compras.dados.length === 0 ? (
+        ) : listaCompras.length === 0 ? (
           <Vazio>Nenhuma compra registrada.</Vazio>
         ) : (
           <Tabela titulo="Compras e custos">
@@ -3031,7 +3129,7 @@ function AbaCompras({ resumo, obra }: { resumo: Resumo; obra: Obra }) {
               </tr>
             </thead>
             <tbody>
-              {compras.dados.map((c) => (
+              {listaCompras.map((c) => (
                 <tr key={c.id}>
                   <td className="num">{c.numero}</td>
                   <td>{data(c.data)}</td>

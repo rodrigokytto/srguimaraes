@@ -479,6 +479,27 @@
   border-color: #94a3b8;
 }
 
+.obra-btn-excluir {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  color: #e11d48;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.obra-btn-excluir:hover {
+  background: #ffe4e6;
+  color: #be123c;
+  border-color: #fda4af;
+}
+
 /* Banner de Atalhos Rápidos na Obra */
 .obra-atalhos-rapidos {
   background: #ffffff;
