@@ -136,3 +136,11 @@ Data: 14/12/2026
 
 ## 15/12/2026 16:30 (Brasília) — Menu lateral abre ao passar o mouse
 - Fechado por padrão (64 px). Ao passar o mouse ou focar pelo teclado, expande para 248 px como sobreposição (não empurra o conteúdo); fecha ao sair (180 ms) ou após navegar. Celular/toque continua com gaveta pelo botão.
+
+## 15/12/2026 22:20 (Brasília) — Importar Projeto: leitura REAL da planilha de quantitativos → BOM → Compras
+- `/plataforma/construtora/importar-projeto-ia`: removidos os 3 arquivos de exemplo falsos. A planilha de quantitativos (.xlsx/.xls/.csv/.txt) agora é lida no navegador (SheetJS carregado sob demanda), com cabeçalho detectado (Código, Descrição, Unidade, Quantidade, Preço Unit.) e prévia dos itens.
+- Servidor: `kyttoIaProjetos.importarQuantitativos` (fluxo real, sem modo demonstração) — casa cada linha com o catálogo SINAPI/Guimarães (código ou descrição), classifica etapa por palavra-chave, aplica perdas técnicas, Curva ABC, totais e resumo por etapa; preço da planilha prevalece; itens sem correspondência ficam "A cotar no mercado". Diagnóstico retornado (linhas lidas, casadas, sem casamento, sem preço).
+- Sem planilha, o botão continua gerando estimativa por área/padrão, agora marcada como "Estimativa por área".
+- Novo botão "Enviar BOM para a Mesa de Compras": envia os materiais da lista para `/plataforma/construtora/comprador-inteligente` (cotação em 4 canais + emissão de pedido de compra). Painel sem itens de exemplo (padrões MT, cep 78300000, lista vazia com instrução).
+- Arquivos CAD/BIM/PDF ficam anexados ao dossiê (não geram quantitativos automáticos).
+- Testes: 6 novos em `kytto-ia-quantitativos-reais.test.ts`; suíte mod-construtora 525 OK.

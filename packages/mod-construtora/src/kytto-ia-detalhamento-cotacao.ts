@@ -394,7 +394,7 @@ export function calcularCurvaAbcDetalhamento(itens: ItemMaterialDetalhamento[]):
  * 15 Fases Completas de Obra, Insumos, Mão de Obra / Serviços Especializados,
  * Índices Paramétricos por m² de Área Construída e 4 Padrões Construtivos.
  */
-interface ModeloBaseInsumo {
+export interface ModeloBaseInsumo {
   tipoItem: TipoItemObra;
   etapa: EtapaObraDetalhamento;
   codigoSinapi: string;
@@ -425,7 +425,7 @@ interface ModeloBaseInsumo {
   parecerKyttoIa: string;
 }
 
-const CATALOGO_MESTRE_INSUMOS_KYTTO_IA: ModeloBaseInsumo[] = [
+export const CATALOGO_MESTRE_INSUMOS_KYTTO_IA: ModeloBaseInsumo[] = [
   // =========================================================================
   // 1. PRELIMINARES, LICENÇAS & CANTEIRO
   // =========================================================================

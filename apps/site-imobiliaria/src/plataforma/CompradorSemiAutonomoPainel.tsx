@@ -54,8 +54,8 @@ interface Props {
 export default function CompradorSemiAutonomoPainel({
   obraIdPadrao = "obra-central",
   obraNomePadrao = "Residencial Guimarães & Castro",
-  ufDestinoPadrao = "SP",
-  cidadeDestinoPadrao = "São Paulo",
+  ufDestinoPadrao = "MT",
+  cidadeDestinoPadrao = "Tangará da Serra",
   itensIniciais,
 }: Props) {
   // Parâmetros de cotação
@@ -63,7 +63,7 @@ export default function CompradorSemiAutonomoPainel({
   const [obraNome] = useState(obraNomePadrao);
   const [ufDestino, setUfDestino] = useState(ufDestinoPadrao);
   const [cidadeDestino, setCidadeDestino] = useState(cidadeDestinoPadrao);
-  const [cepDestino, _setCepDestino] = useState("01310100");
+  const [cepDestino, _setCepDestino] = useState("78300000");
   const [limiteAlcadaCentavos, setLimiteAlcadaCentavos] = useState(2500000); // R$ 25.000,00 padrão
   const [scoreMinimo, setScoreMinimo] = useState(80);
   const [criterio, setCriterio] = useState<"tco" | "prazo" | "reputacao">("tco");
@@ -73,41 +73,9 @@ export default function CompradorSemiAutonomoPainel({
   });
 
   // Lista de Itens a cotar
-  const [itens, setItens] = useState<ItemCotacaoInput[]>(() => {
-    if (itensIniciais && itensIniciais.length > 0) return itensIniciais;
-    return [
-      {
-        codigo: "SINAPI-00001117",
-        termo: "CIMENTO PORTLAND COMPOSTO CP II-E-32 (SACO 50 KG)",
-        categoria: "03. Cimentos & Argamassas",
-        quantidade: 150,
-        unidade: "SC",
-        precoReferenciaCentavos: 3850,
-        perdaTecnicaPct: 3,
-        prioridade: "critica_caminho_critico",
-      },
-      {
-        codigo: "SINAPI-00000337",
-        termo: "ACO CA-50, 10,0 MM, VERGALHAO (BARRA 12 METROS)",
-        categoria: "04. Estrutura & Ferragens",
-        quantidade: 80,
-        unidade: "BARRA",
-        precoReferenciaCentavos: 7200,
-        perdaTecnicaPct: 5,
-        prioridade: "critica_caminho_critico",
-      },
-      {
-        codigo: "SINAPI-00000370",
-        termo: "AREIA MEDIA LAVADA A GRANEL",
-        categoria: "02. Infraestrutura & Fundações",
-        quantidade: 25,
-        unidade: "M3",
-        precoReferenciaCentavos: 12500,
-        perdaTecnicaPct: 8,
-        prioridade: "alta",
-      },
-    ];
-  });
+  const [itens, setItens] = useState<ItemCotacaoInput[]>(() =>
+    itensIniciais && itensIniciais.length > 0 ? itensIniciais : [],
+  );
 
   // Estado do processo de cotação
   const [ocupado, setOcupado] = useState(false);
@@ -117,6 +85,10 @@ export default function CompradorSemiAutonomoPainel({
 
   // Executa a mesa semi-autônoma
   async function executarMesa() {
+    if (itens.length === 0) {
+      setErro("Adicione os itens ou envie a BOM pela tela Importar Projeto.");
+      return;
+    }
     setOcupado(true);
     setErro(null);
     setMensagemSucesso(null);
@@ -156,23 +128,29 @@ export default function CompradorSemiAutonomoPainel({
   // Executa automaticamente na primeira carga
   // biome-ignore lint/correctness/useExhaustiveDependencies: carga inicial única
   useEffect(() => {
-    void executarMesa();
+    if (itens.length > 0) void executarMesa();
   }, []);
 
-  // Adicionar item rápido
+  // Adicionar item manualmente (sem dados de exemplo)
+  const [novo, setNovo] = useState({ termo: "", categoria: "Suprimentos", quantidade: "", unidade: "un" });
   function adicionarItemRapido() {
+    const q = Number(String(novo.quantidade).replace(",", "."));
+    if (novo.termo.trim().length < 2 || !Number.isFinite(q) || q <= 0) {
+      setErro("Informe descrição e quantidade do item.");
+      return;
+    }
+    setErro(null);
     setItens((prev) => [
       ...prev,
       {
-        termo: "TIJOLO CERAMICO 8 FUROS (19X19X9 CM)",
-        categoria: "05. Alvenaria",
-        quantidade: 2000,
-        unidade: "UN",
-        precoReferenciaCentavos: 140,
-        perdaTecnicaPct: 8,
+        termo: novo.termo.trim().toUpperCase(),
+        categoria: novo.categoria.trim() || "Suprimentos",
+        quantidade: q,
+        unidade: novo.unidade,
         prioridade: "normal",
       },
     ]);
+    setNovo({ termo: "", categoria: "Suprimentos", quantidade: "", unidade: "un" });
   }
 
   function removerItem(idx: number) {
@@ -450,6 +428,35 @@ export default function CompradorSemiAutonomoPainel({
           <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#0f172a" }}>
             Itens Submetidos à Mesa Semi-Autônoma ({itens.length})
           </h3>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+          <input
+            className="kytto-input"
+            style={{ flex: "2 1 240px" }}
+            placeholder="Descrição do insumo"
+            value={novo.termo}
+            onChange={(e) => setNovo((n) => ({ ...n, termo: e.target.value }))}
+          />
+          <input
+            className="kytto-input"
+            style={{ width: 110 }}
+            placeholder="Qtd"
+            inputMode="decimal"
+            value={novo.quantidade}
+            onChange={(e) => setNovo((n) => ({ ...n, quantidade: e.target.value }))}
+          />
+          <select
+            className="kytto-input"
+            style={{ width: 100 }}
+            value={novo.unidade}
+            onChange={(e) => setNovo((n) => ({ ...n, unidade: e.target.value }))}
+          >
+            {["un", "kg", "m", "m2", "m3", "l", "saco", "barra", "rolo", "lata"].map((u) => (
+              <option key={u} value={u}>
+                {u}
+              </option>
+            ))}
+          </select>
           <button
             type="button"
             onClick={adicionarItemRapido}
@@ -467,7 +474,7 @@ export default function CompradorSemiAutonomoPainel({
               cursor: "pointer",
             }}
           >
-            <Plus size={14} /> Adicionar Insumo
+            <Plus size={14} /> Adicionar
           </button>
         </div>
 
@@ -484,6 +491,14 @@ export default function CompradorSemiAutonomoPainel({
               </tr>
             </thead>
             <tbody>
+              {itens.length === 0 && (
+                <tr>
+                  <td colSpan={6} style={{ padding: "16px 12px", color: "#64748b", textAlign: "center" }}>
+                    Nenhum item na cotação. Envie a BOM pela tela "Importar Projeto & KyttoIA" ou adicione um insumo
+                    acima.
+                  </td>
+                </tr>
+              )}
               {itens.map((it, idx) => (
                 <tr key={`${it.termo}-${idx}`} style={{ borderBottom: "1px solid #f1f5f9" }}>
                   <td style={{ padding: "8px 12px", fontWeight: 600, color: "#0f172a" }}>{it.termo}</td>

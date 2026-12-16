@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Site e painel das imobili\u00e1rias do grupo (marca configur\u00e1vel por site)",
+  "description": "Site e painel das imobiliárias do grupo (marca configurável por site)",
   "scripts": {
     "dev": "node scripts/preparar-ocr.mjs && node scripts/copiar-app-campo.mjs && vite",
     "build": "node scripts/preparar-ocr.mjs && node scripts/copiar-app-campo.mjs && vite build",
@@ -37,7 +37,8 @@
     "sigma": "3.0.2",
     "tesseract.js": "6.0.1",
     "tesseract.js-core": "6.1.2",
-    "three": "0.186.0"
+    "three": "0.186.0",
+    "xlsx": "0.18.5"
   },
   "devDependencies": {
     "@plataforma/api": "workspace:*",

@@ -10,6 +10,7 @@ import { DecisaoPropostasRegionais } from "./DecisaoPropostasRegionais";
 import { FornecedoresRegionais } from "./FornecedoresRegionais";
 import { PainelGcpReal } from "./PainelGcpReal";
 import "./comprador-inteligente.css";
+import { CHAVE_PREFILL_MESA_COMPRAS, type PrefillMesaCompras } from "./KyttoIaImportarProjetoDetalhamento";
 
 const CompradorInteligenteDemonstracao = lazy(() => import("./CompradorInteligenteDemonstracao"));
 const CompradorInteligentePrototipo = lazy(() => import("./CompradorInteligenteNossaCasa"));
@@ -41,6 +42,18 @@ export default function CompradorInteligenteOperacional({
 }: PropsCompradorInteligente = {}) {
   const ambiente = useAmbiente();
   const podeEditar = temPermissao(ambiente, "construtora.orcar");
+  // Itens enviados pela tela de Importar Projeto (BOM) — lidos uma vez e apagados.
+  const [prefill] = useState(() => {
+    try {
+      const bruto = sessionStorage.getItem(CHAVE_PREFILL_MESA_COMPRAS);
+      if (!bruto) return null;
+      sessionStorage.removeItem(CHAVE_PREFILL_MESA_COMPRAS);
+      const d = JSON.parse(bruto);
+      return Array.isArray(d?.itens) && d.itens.length > 0 ? d : null;
+    } catch {
+      return null;
+    }
+  });
   const [dados, setDados] = useState<Dados>({ solicitacoes: [], convites: [] });
   const [fornecedores, setFornecedores] = useState<Fornecedor[]>([]);
   const [itens, setItens] = useState([crypto.randomUUID()]);
@@ -236,7 +249,17 @@ export default function CompradorInteligenteOperacional({
       <p role="status">{mensagem || (carregando ? "Carregando registros…" : ocupado ? "Processando…" : "")}</p>
       {aba === "semi_autonomo" ? (
         <Suspense fallback={<p role="status">Carregando comprador semi-autônomo…</p>}>
-          <CompradorSemiAutonomoPainel />
+          <CompradorSemiAutonomoPainel
+            {...(prefill
+              ? {
+                  obraIdPadrao: (prefill as PrefillMesaCompras).obraId,
+                  obraNomePadrao: (prefill as PrefillMesaCompras).obraNome,
+                  ufDestinoPadrao: (prefill as PrefillMesaCompras).ufDestino,
+                  cidadeDestinoPadrao: (prefill as PrefillMesaCompras).cidadeDestino,
+                  itensIniciais: (prefill as PrefillMesaCompras).itens,
+                }
+              : {})}
+          />
         </Suspense>
       ) : aba === "catalogo_brasil" ? (
         <Suspense fallback={<p role="status">Carregando catálogo nacional de materiais…</p>}>

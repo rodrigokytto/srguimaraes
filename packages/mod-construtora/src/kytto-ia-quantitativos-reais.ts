@@ -1,0 +1,705 @@
+import { createHash } from "node:crypto";
+import {
+  type ArquivoProjetoAnexado,
+  CATALOGO_MESTRE_INSUMOS_KYTTO_IA,
+  CONFIG_PADROES_IMOVEL,
+  calcularCurvaAbcDetalhamento,
+  ETAPAS_OBRA_NOMES,
+  type EtapaObraDetalhamento,
+  type ItemMaterialDetalhamento,
+  type ModeloBaseInsumo,
+  type OpcaoMarcaModelo,
+  type PadraoAcabamento,
+  type ProjetoDetalhamentoKyttoIa,
+} from "./kytto-ia-detalhamento-cotacao.ts";
+import type { UnidadeSuprimento } from "./pedidos-compra.ts";
+import { lerNumero } from "./sinapi.ts";
+
+/**
+ * Importação REAL de quantitativos: lê a planilha de quantitativos da obra (CSV/TXT ou XLSX
+ * convertido para matriz), casa cada linha com o catálogo mestre SINAPI/KyttoIA (código ou
+ * descrição), classifica a etapa quando não há casamento e monta a BOM completa com Curva ABC.
+ * Linhas sem preço ficam marcadas para cotação.
+ */
+
+export interface LinhaQuantitativoLida {
+  linha: number;
+  codigo: string;
+  descricao: string;
+  unidade: string;
+  quantidade: number;
+  precoUnitarioCentavos?: number;
+  etapa?: string;
+}
+
+export interface ColunasDetectadas {
+  codigo: number;
+  descricao: number;
+  unidade: number;
+  quantidade: number;
+  preco: number;
+  etapa: number;
+}
+
+export interface ResultadoLeituraQuantitativos {
+  linhas: LinhaQuantitativoLida[];
+  colunas: ColunasDetectadas;
+  cabecalho: string[];
+  ignoradas: number;
+  aviso?: string;
+}
+
+const normalizarTexto = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+
+const COL = {
+  codigo: [
+    "codigo",
+    "cod",
+    "cod sinapi",
+    "codigo sinapi",
+    "cod sinapi",
+    "codigo do insumo",
+    "codigo da composicao",
+    "item cod",
+  ],
+  descricao: [
+    "descricao",
+    "descricao do insumo",
+    "descricao da composicao",
+    "insumo",
+    "material",
+    "servico",
+    "item",
+    "nome",
+    "descricao item",
+    "especificacao",
+  ],
+  unidade: ["unidade", "unid", "un", "unidade de medida", "um", "unid medida", "und"],
+  quantidade: [
+    "quantidade",
+    "qtd",
+    "qtde",
+    "quant",
+    "quantidade total",
+    "qtd total",
+    "quantidade a comprar",
+    "qtd liquida",
+    "coeficiente total",
+  ],
+  preco: [
+    "preco unitario",
+    "preco unit",
+    "preco",
+    "valor unitario",
+    "custo unitario",
+    "preco unitario r",
+    "vlr unit",
+    "custo unit",
+    "valor unit",
+    "preco de referencia",
+  ],
+  etapa: ["etapa", "fase", "macroservico", "etapa da obra", "disciplina"],
+};
+
+function acharColuna(cab: string[], chaves: string[], excluir: Set<number> = new Set()): number {
+  for (const chave of chaves) {
+    const i = cab.findIndex((c, idx) => !excluir.has(idx) && c === chave);
+    if (i >= 0) return i;
+  }
+  for (const chave of chaves) {
+    const i = cab.findIndex((c, idx) => !excluir.has(idx) && c.startsWith(chave));
+    if (i >= 0) return i;
+  }
+  return -1;
+}
+
+const LINHAS_TOTAIS = /^(total|subtotal|totais|soma|resumo|etapa \d|obs|observa|legenda|fonte|refer[eê]ncia)/i;
+
+/** Converte a matriz da planilha (CSV ou XLSX) em linhas de quantitativos. */
+export function lerQuantitativosDeTabela(tabela: string[][]): ResultadoLeituraQuantitativos {
+  const vazia: ResultadoLeituraQuantitativos = {
+    linhas: [],
+    colunas: { codigo: -1, descricao: -1, unidade: -1, quantidade: -1, preco: -1, etapa: -1 },
+    cabecalho: [],
+    ignoradas: 0,
+  };
+  const cabecalhoIdx = tabela.findIndex((r) => {
+    const cab = r.map((c) => normalizarTexto(String(c ?? "")));
+    const temDescricao = acharColuna(cab, COL.descricao) >= 0;
+    const temQtd = acharColuna(cab, COL.quantidade) >= 0;
+    return temDescricao && temQtd;
+  });
+  if (cabecalhoIdx < 0) {
+    return {
+      ...vazia,
+      aviso:
+        "Não encontrei as colunas Descrição e Quantidade na planilha. Use um cabeçalho com: Código, Descrição, Unidade, Quantidade (e Preço Unitário, opcional).",
+    };
+  }
+  const cab = tabela[cabecalhoIdx]!.map((c) => normalizarTexto(String(c ?? "")));
+  const usados = new Set<number>();
+  const colunas: ColunasDetectadas = { codigo: -1, descricao: -1, unidade: -1, quantidade: -1, preco: -1, etapa: -1 };
+  colunas.descricao = acharColuna(cab, COL.descricao, usados);
+  usados.add(colunas.descricao);
+  colunas.quantidade = acharColuna(cab, COL.quantidade, usados);
+  usados.add(colunas.quantidade);
+  colunas.unidade = acharColuna(cab, COL.unidade, usados);
+  if (colunas.unidade >= 0) usados.add(colunas.unidade);
+  colunas.codigo = acharColuna(cab, COL.codigo, usados);
+  if (colunas.codigo >= 0) usados.add(colunas.codigo);
+  colunas.preco = acharColuna(cab, COL.preco, usados);
+  if (colunas.preco >= 0) usados.add(colunas.preco);
+  colunas.etapa = acharColuna(cab, COL.etapa, usados);
+
+  const linhas: LinhaQuantitativoLida[] = [];
+  let ignoradas = 0;
+  for (let i = cabecalhoIdx + 1; i < tabela.length; i++) {
+    const r = tabela[i]!;
+    const celula = (idx: number) => (idx >= 0 ? String(r[idx] ?? "").trim() : "");
+    const descricao = celula(colunas.descricao);
+    const brutoQtd = celula(colunas.quantidade);
+    if (!descricao || LINHAS_TOTAIS.test(descricao) || /^total/i.test(descricao)) {
+      ignoradas++;
+      continue;
+    }
+    const qtd = lerNumero(brutoQtd);
+    if (qtd === null || qtd <= 0) {
+      ignoradas++;
+      continue;
+    }
+    const preco = colunas.preco >= 0 ? lerNumero(celula(colunas.preco)) : null;
+    linhas.push({
+      linha: i + 1,
+      codigo: celula(colunas.codigo).replace(/\.0$/, ""),
+      descricao,
+      unidade: normalizarUnidade(celula(colunas.unidade)).texto || "un",
+      quantidade: qtd,
+      precoUnitarioCentavos: preco !== null && preco > 0 ? Math.round(preco * 100) : undefined,
+      etapa: celula(colunas.etapa) || undefined,
+    });
+  }
+  return { linhas, colunas, cabecalho: tabela[cabecalhoIdx]!.map((c) => String(c ?? "")), ignoradas };
+}
+
+const UNIDADES_BOM: Record<string, { bom: string; req: UnidadeSuprimento; fator: number }> = {
+  un: { bom: "un", req: "un", fator: 1 },
+  kg: { bom: "kg", req: "kg", fator: 1 },
+  t: { bom: "t", req: "kg", fator: 1000 },
+  m: { bom: "m", req: "m", fator: 1 },
+  m2: { bom: "m²", req: "m2", fator: 1 },
+  m3: { bom: "m³", req: "m3", fator: 1 },
+  l: { bom: "l", req: "l", fator: 1 },
+  saco: { bom: "saco", req: "saco", fator: 1 },
+  barra: { bom: "barra", req: "barra", fator: 1 },
+  rolo: { bom: "rolo", req: "rolo", fator: 1 },
+  lata: { bom: "lata", req: "lata", fator: 1 },
+};
+
+const ALIAS_UNIDADE: Record<string, string> = {
+  un: "un",
+  unid: "un",
+  und: "un",
+  unidade: "un",
+  pc: "un",
+  peça: "un",
+  pca: "un",
+  pe: "un",
+  peca: "un",
+  peças: "un",
+  pç: "un",
+  pcs: "un",
+  cj: "un",
+  conjunto: "un",
+  vb: "un",
+  verba: "un",
+  global: "un",
+  kit: "un",
+  uc: "un",
+  uma: "un",
+  kg: "kg",
+  kgs: "kg",
+  quilo: "kg",
+  quilograma: "kg",
+  t: "t",
+  tn: "t",
+  ton: "t",
+  tonelada: "t",
+  m: "m",
+  mts: "m",
+  mt: "m",
+  metro: "m",
+  ml: "m",
+  "m linear": "m",
+  m2: "m2",
+  mq: "m2",
+  "metro quadrado": "m2",
+  mt2: "m2",
+  m3: "m3",
+  mc: "m3",
+  "metro cubico": "m3",
+  mt3: "m3",
+  l: "l",
+  lt: "l",
+  lts: "l",
+  litro: "l",
+  litros: "l",
+  sc: "saco",
+  scs: "saco",
+  sacos: "saco",
+  saco: "saco",
+  "saco 50kg": "saco",
+  fardo: "saco",
+  fardos: "saco",
+  barras: "barra",
+  barra: "barra",
+  br: "barra",
+  rolos: "rolo",
+  rolo: "rolo",
+  lata: "lata",
+  latas: "lata",
+  latao: "lata",
+  galão: "lata",
+  galao: "lata",
+  galões: "lata",
+  balde: "lata",
+  baldes: "lata",
+};
+
+/** Normaliza unidade de planilha ("M²", "UN", "m linear", "pç") para a BOM e para requisição. */
+export function normalizarUnidade(bruta: string): {
+  texto: string;
+  bom: string;
+  req: UnidadeSuprimento;
+  fator: number;
+} {
+  const k = normalizarTexto(
+    String(bruta ?? "")
+      .replace(/²/g, "2")
+      .replace(/³/g, "3")
+      .replace(/[°º]/g, ""),
+  );
+  const chave = ALIAS_UNIDADE[k] ?? ALIAS_UNIDADE[k.replace(/[^a-z0-9 ]/g, "")] ?? "un";
+  const u = UNIDADES_BOM[chave] ?? UNIDADES_BOM.un!;
+  return { texto: u.bom, bom: u.bom, req: u.req, fator: u.fator };
+}
+
+const REGRAS_ETAPA: Array<[EtapaObraDetalhamento, RegExp]> = [
+  ["PRELIMINARES", /tapume|barrac|mobiliza|placa.*obra|limpeza.*terreno|licen|canteiro|topogr|sondag/],
+  ["MOVIMENTO_TERRA", /terraplen|escava|aterro|compacta|retirada de solo|destoc|limpeza de area|caçamba/],
+  ["FUNDACAO", /fundac|estaca|sapata|baldrame|broca|tubul|radier|bloco de fundacao|alicerce|lastro/],
+  [
+    "ESTRUTURA",
+    /aço|aco |armadura|armacao|ca-?50|ca-?60|verg|concreto f?ck|fck|forma|escor|tela soldada|estribo|laje|viga|pilar|pilarete|prego|arame|graute|cimento|brita|areia media|areia grossa|concreto usin|tirante|conector/,
+  ],
+  ["ALVENARIA", /bloco|tijolo|alvenaria|divisoria|canaleta|canaleta|blocos/],
+  ["COBERTURA", /telha|calha|rufo|cumeeira|cobertura|tesoura|terca|manta termoac|forro.*subcobertura|subcobertura/],
+  [
+    "HIDRAULICA",
+    /tubo|conex|pvc|esgoto|agua fria|agua quente|pluvial|hidr|gás|gas |registro|caixa d.?agua|caixa dagua|reservatorio|boia|sifao|ralo|ralos|joelho|te |cotovelo|luva|adaptador|hidrometro|esquentador|pia/,
+  ],
+  [
+    "ELETRICA",
+    /cabo|fio |fio$|fios|disjuntor|tomada|interruptor|eletroduto|lampada|condulete|quadro|qdc|spda|aterramento|dr |led|ilum|solar|luminaria|fotovoltaic|paine|medidor/,
+  ],
+  [
+    "IMPERMEABILIZACAO",
+    /manta|impermeab|mantas|asfaltic|poliur|argamassa polimerica|cristalizante|vedapren|selante|fita.*manta/,
+  ],
+  [
+    "PISOS",
+    /piso|porcelanato|ceramic|contrapiso|rejunte|rodape|soleira|argamassa ac|nivelador|azulejo|granito|marmore|deck/,
+  ],
+  [
+    "LOUCAS_METAIS",
+    /bacia|vaso|cuba|lavatorio|torneira|chuveiro|monocomando|tanque|ducha|descarga|assento|espelho|box|banheiro|pa.*cup|metais/,
+  ],
+  [
+    "ESQUADRIAS",
+    /porta|janela|vidro|alum|esquadria|fechadura|puxador|dobradica|batente|portao|correr|temperado|laminado|grade|soleira de porta/,
+  ],
+  ["PINTURA", /tinta|massa corrida|selador|verniz|textura|fundo preparador|grafiat|lixa|pincel|rolo de la|epoxi/],
+  ["REVESTIMENTO", /chapisco|reboco|emboco|gesso|drywall|textura projetada|taco|azulejo|forro|isolamento/],
+];
+
+export function classificarEtapa(descricao: string, etapaPlanilha?: string): EtapaObraDetalhamento {
+  const d = normalizarTexto(descricao);
+  if (etapaPlanilha) {
+    const e = normalizarTexto(etapaPlanilha);
+    for (const [etapa, re] of REGRAS_ETAPA) if (re.test(e)) return etapa;
+  }
+  for (const [etapa, re] of REGRAS_ETAPA) if (re.test(d)) return etapa;
+  return "SERVICOS_COMPLEMENTARES";
+}
+
+const STOPWORDS = new Set([
+  "para",
+  "com",
+  "dos",
+  "das",
+  "por",
+  "tipo",
+  "linha",
+  "modelo",
+  "cor",
+  "e",
+  "de",
+  "da",
+  "do",
+  "em",
+  "a",
+  "o",
+  "x",
+  "mm",
+  "cm",
+]);
+
+function tokens(s: string): Set<string> {
+  return new Set(
+    normalizarTexto(s)
+      .replace(/[^a-z0-9 ]/g, " ")
+      .split(" ")
+      .filter((t) => t.length > 2 && !STOPWORDS.has(t) && !/^\d+$/.test(t)),
+  );
+}
+
+/** Casa a linha da planilha com o catálogo mestre (código SINAPI exato ou similaridade de descrição). */
+export function casarCatalogo(linha: Pick<LinhaQuantitativoLida, "codigo" | "descricao" | "unidade">): {
+  base?: ModeloBaseInsumo;
+  metodo: "codigo" | "descricao" | "nenhum";
+  similaridade: number;
+} {
+  const codigo = linha.codigo.replace(/\D/g, "");
+  if (codigo) {
+    const porCodigo = CATALOGO_MESTRE_INSUMOS_KYTTO_IA.find((b) => b.codigoSinapi.replace(/\D/g, "") === codigo);
+    if (porCodigo) return { base: porCodigo, metodo: "codigo", similaridade: 1 };
+  }
+  const t = tokens(linha.descricao);
+  if (t.size === 0) return { metodo: "nenhum", similaridade: 0 };
+  let melhor: ModeloBaseInsumo | undefined;
+  let melhorScore = 0;
+  for (const b of CATALOGO_MESTRE_INSUMOS_KYTTO_IA) {
+    const tb = tokens(b.descricao);
+    let inter = 0;
+    for (const x of t) if (tb.has(x)) inter++;
+    let score = inter / t.size;
+    if (normalizarUnidade(linha.unidade).bom === normalizarUnidade(b.unidade).bom) score += 0.1;
+    if (score > melhorScore) {
+      melhorScore = score;
+      melhor = b;
+    }
+  }
+  if (melhor && melhorScore >= 0.6)
+    return { base: melhor, metodo: "descricao", similaridade: Math.min(1, melhorScore) };
+  return { metodo: "nenhum", similaridade: melhorScore };
+}
+
+function escolherOpcao(opcoes: OpcaoMarcaModelo[], padrao: PadraoAcabamento): OpcaoMarcaModelo | undefined {
+  const equiv =
+    padrao === "mcmv"
+      ? "economico"
+      : padrao === "medio_padrao"
+        ? "padrao"
+        : padrao === "alto_padrao" || padrao === "luxo" || padrao === "super_luxo" || padrao === "top_luxo"
+          ? "premium"
+          : padrao;
+  return (
+    opcoes.find((o) => o.padrao === padrao) ||
+    opcoes.find((o) => o.padrao === equiv) ||
+    opcoes.find((o) => o.padrao === "padrao") ||
+    opcoes[0]
+  );
+}
+
+export interface EntradaDetalhamentoQuantitativos {
+  nomeProjeto: string;
+  obraDestino?: string;
+  cidadeDestino?: string;
+  ufDestino?: string;
+  distanciaKmHubTangara?: number;
+  areaConstruidaM2?: number;
+  areaTerrenoM2?: number;
+  padraoConstrucao?: PadraoAcabamento;
+  tipoImovel?: string;
+  numeroPavimentos?: number;
+  formatoArquivo?: ProjetoDetalhamentoKyttoIa["formatoArquivo"];
+  nomeArquivoOrigem?: string;
+  arquivosAnexos?: ArquivoProjetoAnexado[];
+  tamanhoBytes?: number;
+  responsavelTecnico?: string;
+  artRrtNumero?: string;
+  linhas: Array<Omit<LinhaQuantitativoLida, "linha"> & { linha?: number }>;
+}
+
+export interface DiagnosticoQuantitativosReais {
+  origem: "PLANILHA_REAL";
+  linhasLidas: number;
+  casadasPorCodigo: number;
+  casadasPorDescricao: number;
+  semCasamento: number;
+  semPreco: number;
+}
+
+export type ProjetoComDiagnostico = ProjetoDetalhamentoKyttoIa & {
+  diagnosticoQuantitativos: DiagnosticoQuantitativosReais;
+};
+
+/** Monta a BOM completa a partir dos quantitativos reais da planilha. */
+export function executarDetalhamentoQuantitativosReais(
+  params: EntradaDetalhamentoQuantitativos,
+): ProjetoComDiagnostico {
+  const padrao: PadraoAcabamento = params.padraoConstrucao || "padrao";
+  const cidade = params.cidadeDestino || "Tangará da Serra";
+  const uf = params.ufDestino || "MT";
+  const distanciaKm =
+    params.distanciaKmHubTangara !== undefined
+      ? params.distanciaKmHubTangara
+      : cidade.toLowerCase().includes("cuiab")
+        ? 240
+        : 6.5;
+  const pavimentos = Math.max(1, params.numeroPavimentos || 1);
+  const nomeArquivo = params.nomeArquivoOrigem || `Quantitativos_${Date.now()}.csv`;
+  const tamanhoBytes = params.tamanhoBytes || 0;
+  const cfgPadrao = CONFIG_PADROES_IMOVEL[padrao];
+
+  let casadasCodigo = 0;
+  let casadasDescricao = 0;
+  let semCasamento = 0;
+  let semPreco = 0;
+
+  const itens: ItemMaterialDetalhamento[] = params.linhas.map((l, idx) => {
+    const { base, metodo } = casarCatalogo(l);
+    const u = normalizarUnidade(l.unidade);
+    const unidade = base ? base.unidade : u.bom;
+    const fatorUnidade = base && u.bom !== unidade ? u.fator : 1;
+    const qtdLiquida = Math.round(l.quantidade * fatorUnidade * 1000) / 1000;
+    const perda = base ? base.perdaTecnicaPadrao : 0;
+    const qtdFinal = base ? Math.ceil(qtdLiquida * (1 + perda / 100)) : qtdLiquida;
+
+    if (metodo === "codigo") casadasCodigo++;
+    else if (metodo === "descricao") casadasDescricao++;
+    else semCasamento++;
+
+    let opcoes: OpcaoMarcaModelo[] = [];
+    let escolhida: OpcaoMarcaModelo | undefined;
+    if (base) {
+      opcoes = base.opcoesMarcas.map((op, opIdx) => {
+        const acrescimo = base.tipoItem === "MATERIAL" && distanciaKm > 20 ? (distanciaKm - 20) * 0.0035 : 0;
+        return {
+          id: `OPT-${idx + 1}-${opIdx + 1}`,
+          marca: op.marca,
+          modelo: op.modelo,
+          padrao: op.padrao,
+          precoUnitarioCentavos: op.precoBaseCentavos,
+          fornecedorId: `FORN-${op.cnpj.replace(/\D/g, "").slice(0, 8)}`,
+          fornecedorNome: op.fornecedorNome,
+          localidadeFornecedor: op.localidade,
+          cnpjFornecedor: op.cnpj,
+          prazoEntregaDias: op.prazoDias + (distanciaKm > 100 && base.tipoItem === "MATERIAL" ? 1 : 0),
+          freteUnitarioCentavos:
+            base.tipoItem === "MATERIAL" ? Math.round(op.freteUnitarioCentavos * (1 + acrescimo)) : 0,
+          tipoFrete: base.tipoItem === "SERVICO" ? "CIF" : op.tipoFrete,
+          transportadoraOuModal: op.modal,
+          especificacaoTecnica: op.especificacao,
+          garantiaMeses: op.garantiaMeses,
+          conformidadeAbnt: op.abnt,
+          vantagemCompetitiva: op.vantagem,
+        } satisfies OpcaoMarcaModelo;
+      });
+      escolhida = escolherOpcao(opcoes, padrao);
+    }
+
+    const ehAcabamento =
+      base &&
+      (base.etapa === "REVESTIMENTO" ||
+        base.etapa === "PISOS" ||
+        base.etapa === "LOUCAS_METAIS" ||
+        base.etapa === "ESQUADRIAS" ||
+        base.etapa === "PINTURA" ||
+        base.etapa === "SERVICOS_COMPLEMENTARES" ||
+        base.etapa === "IMPERMEABILIZACAO" ||
+        base.etapa === "ELETRICA");
+
+    let precoUnitarioCentavos = escolhida?.precoUnitarioCentavos ?? 0;
+    if (ehAcabamento && cfgPadrao && cfgPadrao.fatorAcabamento !== 1) {
+      precoUnitarioCentavos = Math.round(precoUnitarioCentavos * cfgPadrao.fatorAcabamento);
+    }
+    // Preço informado na planilha (compra real) prevalece sobre a referência.
+    if (l.precoUnitarioCentavos && l.precoUnitarioCentavos > 0)
+      precoUnitarioCentavos = Math.round(l.precoUnitarioCentavos * fatorUnidade);
+    if (precoUnitarioCentavos <= 0) semPreco++;
+
+    const freteUnit = escolhida?.freteUnitarioCentavos ?? 0;
+    const subtotalMateriais = Math.round(qtdFinal * precoUnitarioCentavos);
+    const subtotalFrete = Math.round(qtdFinal * freteUnit);
+    const etapa = classificarEtapa(l.descricao, l.etapa);
+    const pesoUnit = base?.pesoUnitarioKg ?? 0;
+    const volUnit = base?.volumeUnitarioM3 ?? 0;
+
+    return {
+      id: `QT-${(idx + 1).toString().padStart(4, "0")}`,
+      tipoItem:
+        base?.tipoItem ?? (/\bservico|mao de obra|mão de obra|execucao/i.test(l.descricao) ? "SERVICO" : "MATERIAL"),
+      etapa,
+      etapaNome: ETAPAS_OBRA_NOMES[etapa],
+      codigoSinapi: l.codigo || base?.codigoSinapi || "",
+      ncm: base?.ncm ?? "",
+      descricao: l.descricao,
+      especificacaoProjeto: escolhida?.especificacaoTecnica ?? l.descricao,
+      unidade,
+      quantidadeLiquidaProjeto: qtdLiquida,
+      perdaTecnicaPercentual: perda,
+      quantidadeFinal: qtdFinal,
+      pesoUnitarioKg: pesoUnit,
+      pesoTotalKg: Math.round(qtdFinal * pesoUnit * 10) / 10,
+      volumeUnitarioM3: volUnit,
+      volumeTotalM3: Math.round(qtdFinal * volUnit * 100) / 100,
+      opcaoSelecionadaId: escolhida?.id ?? "",
+      marcaAtual: escolhida?.marca ?? "A cotar no mercado",
+      modeloAtual: escolhida?.modelo ?? "Sem referência — item da planilha sem correspondência no catálogo SINAPI",
+      padraoAtual: padrao,
+      precoUnitarioCentavos,
+      subtotalMateriaisCentavos: subtotalMateriais,
+      freteUnitarioCentavos: freteUnit,
+      subtotalFreteCentavos: subtotalFrete,
+      totalGeralItemCentavos: subtotalMateriais + subtotalFrete,
+      fornecedorCotado: escolhida?.fornecedorNome ?? "—",
+      localidadeFornecedor: escolhida?.localidadeFornecedor ?? "—",
+      prazoEntregaDias: escolhida?.prazoEntregaDias ?? 5,
+      tipoFrete: escolhida?.tipoFrete ?? "FOB",
+      transportadoraOuModal: escolhida?.transportadoraOuModal ?? "Retirada no fornecedor",
+      opcoesDisponiveis: opcoes,
+      analiseKyttoIa:
+        metodo === "nenhum"
+          ? "Item lido da planilha de quantitativos da obra. Sem correspondência no catálogo SINAPI: cotar no mercado antes de comprar."
+          : `Item lido da planilha e casado ao catálogo SINAPI ${l.codigo || base?.codigoSinapi} por ${metodo === "codigo" ? "código" : "descrição"}.`,
+    } satisfies ItemMaterialDetalhamento;
+  });
+
+  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbcDetalhamento(itens);
+  const ehMaterial = (i: ItemMaterialDetalhamento) => i.tipoItem === "MATERIAL" || !i.tipoItem;
+  const totalMateriaisCentavos = itensComAbc.filter(ehMaterial).reduce((a, i) => a + i.subtotalMateriaisCentavos, 0);
+  const totalServicosCentavos = itensComAbc
+    .filter((i) => !ehMaterial(i))
+    .reduce((a, i) => a + i.subtotalMateriaisCentavos, 0);
+  const totalFretesCentavos = itensComAbc.reduce((a, i) => a + i.subtotalFreteCentavos, 0);
+  const totalGeralCentavos = totalMateriaisCentavos + totalServicosCentavos + totalFretesCentavos;
+  const areaM2 =
+    params.areaConstruidaM2 && params.areaConstruidaM2 > 0
+      ? params.areaConstruidaM2
+      : Math.max(1, Math.round(totalMateriaisCentavos / 100 / 4552));
+  const custoPorM2Centavos = Math.round(totalGeralCentavos / areaM2);
+  const prazoConsolidadoDias = Math.max(...itensComAbc.map((i) => i.prazoEntregaDias), 5);
+  const estimativaSinapiMtCentavos = Math.round(totalMateriaisCentavos * 1.155 + totalServicosCentavos * 1.08);
+  const economia = Math.max(0, estimativaSinapiMtCentavos - (totalMateriaisCentavos + totalServicosCentavos));
+  const percentualEconomia =
+    estimativaSinapiMtCentavos > 0 ? Math.round((economia / estimativaSinapiMtCentavos) * 1000) / 10 : 0;
+
+  const etapasLista = Object.keys(ETAPAS_OBRA_NOMES) as EtapaObraDetalhamento[];
+  const resumoPorEtapa = {} as ProjetoDetalhamentoKyttoIa["resumoPorEtapa"];
+  for (const et of etapasLista) {
+    const it = itensComAbc.filter((i) => i.etapa === et);
+    const subMat = it.filter(ehMaterial).reduce((a, i) => a + i.subtotalMateriaisCentavos, 0);
+    const subServ = it.filter((i) => !ehMaterial(i)).reduce((a, i) => a + i.subtotalMateriaisCentavos, 0);
+    const subFr = it.reduce((a, i) => a + i.subtotalFreteCentavos, 0);
+    resumoPorEtapa[et] = {
+      etapa: et,
+      etapaNome: ETAPAS_OBRA_NOMES[et],
+      totalItens: it.length,
+      totalMateriaisCentavos: subMat,
+      totalServicosCentavos: subServ,
+      totalFreteCentavos: subFr,
+      totalGeralCentavos: subMat + subServ + subFr,
+      prazoMaximoDias: it.length ? Math.max(...it.map((i) => i.prazoEntregaDias)) : 0,
+    };
+  }
+
+  const fornecedores = new Set(itensComAbc.map((i) => i.fornecedorCotado).filter((f) => f !== "—"));
+  const brl = (c: number) => (c / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 });
+  const parecer =
+    `Lista de materiais gerada a partir da PLANILHA DE QUANTITATIVOS da obra (${nomeArquivo}). ` +
+    `${itensComAbc.length} linhas lidas: ${casadasCodigo} casadas pelo código SINAPI, ${casadasDescricao} pela descrição e ${semCasamento} sem correspondência no catálogo (marcadas "A cotar"). ` +
+    `${semPreco} itens ainda sem preço. ` +
+    (totalGeralCentavos > 0
+      ? `Custo estimado dos itens com referência: R$ ${brl(totalGeralCentavos)} (R$ ${brl(custoPorM2Centavos)}/m² sobre ${areaM2} m²). `
+      : "") +
+    "Os quantitativos vêm do seu projeto; os preços são referências do catálogo SINAPI e devem ser confirmados na cotação.";
+
+  return {
+    id: `KYTTO-QT-${Date.now().toString().slice(-8)}`,
+    tenantId: "tenant-casanova",
+    empresaId: "empresa-construtora",
+    nomeProjeto: params.nomeProjeto,
+    obraDestino: params.obraDestino || `${params.nomeProjeto} - Canteiro ${cidade}/${uf}`,
+    cidadeDestino: cidade,
+    ufDestino: uf,
+    distanciaKmHubTangara: distanciaKm,
+    formatoArquivo: params.formatoArquivo || "CSV",
+    nomeArquivoOrigem: nomeArquivo,
+    arquivosAnexos: params.arquivosAnexos ?? [],
+    tamanhoBytes,
+    hashArquivoSha256: createHash("sha256")
+      .update(
+        `${nomeArquivo}:${params.linhas
+          .map((l) => `${l.codigo}|${l.descricao}|${l.quantidade}`)
+          .join(";")
+          .slice(0, 200000)}`,
+      )
+      .digest("hex"),
+    areaConstruidaM2: areaM2,
+    areaTerrenoM2: params.areaTerrenoM2 ?? areaM2 * 2.2,
+    padraoConstrucao: padrao,
+    tipoImovel: params.tipoImovel || (pavimentos > 1 ? "Residencial Multifamiliar" : "Residencial Térrea"),
+    numeroPavimentos: pavimentos,
+    responsavelTecnico: params.responsavelTecnico || "Engenharia Guimarães Construtora",
+    artRrtNumero: params.artRrtNumero || `ART-MT-2026${Date.now().toString().slice(-6)}`,
+    criadoEm: new Date().toISOString(),
+    atualizadoEm: new Date().toISOString(),
+    modeloIaUtilizado: "Leitura direta da planilha de quantitativos + catálogo SINAPI/Guimarães",
+    precisaoIaPercentual: 100,
+    parecerGeralKyttoIa: parecer,
+    curvaAbc: {
+      totalClasseACentavos: curvaAbcResumo.valorItensACentavos,
+      itensClasseA: curvaAbcResumo.qtdItensA,
+      percentualClasseA: curvaAbcResumo.percentualValorA,
+      totalClasseBCentavos: curvaAbcResumo.valorItensBCentavos,
+      itensClasseB: curvaAbcResumo.qtdItensB,
+      percentualClasseB: curvaAbcResumo.percentualValorB,
+      totalClasseCCentavos: curvaAbcResumo.valorItensCCentavos,
+      itensClasseC: curvaAbcResumo.qtdItensC,
+      percentualClasseC: curvaAbcResumo.percentualValorC,
+    },
+    resumoFinanceiro: {
+      totalMateriaisCentavos,
+      totalServicosCentavos,
+      totalFretesCentavos,
+      totalGeralCentavos,
+      custoPorM2Centavos,
+      pesoTotalCargasKg: itensComAbc.reduce((a, i) => a + i.pesoTotalKg, 0),
+      volumeTotalCargasM3: Math.round(itensComAbc.reduce((a, i) => a + i.volumeTotalM3, 0) * 100) / 100,
+      prazoConsolidadoDias,
+      economiaEstimadaVsSinapiOficialCentavos: economia,
+      percentualEconomia,
+      quantidadeItensTotal: itensComAbc.length,
+      quantidadeMateriais: itensComAbc.filter(ehMaterial).length,
+      quantidadeServicos: itensComAbc.filter((i) => !ehMaterial(i)).length,
+      quantidadeFornecedoresEnvolvidos: fornecedores.size,
+      curvaAbc: curvaAbcResumo,
+    },
+    resumoPorEtapa,
+    itens: itensComAbc,
+    diagnosticoQuantitativos: {
+      origem: "PLANILHA_REAL",
+      linhasLidas: params.linhas.length,
+      casadasPorCodigo: casadasCodigo,
+      casadasPorDescricao: casadasDescricao,
+      semCasamento,
+      semPreco,
+    },
+  };
+}

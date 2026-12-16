@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import {
+  casarCatalogo,
+  classificarEtapa,
+  executarDetalhamentoQuantitativosReais,
+  lerQuantitativosDeTabela,
+  normalizarUnidade,
+} from "./kytto-ia-quantitativos-reais.ts";
+import { lerCsv } from "./sinapi.ts";
+
+const PLANILHA = `Obra: Torre A;Engenharia Guimarães\n\nCódigo;Descrição;Unidade;Quantidade;Preço Unitário\n8731;Cimento CP II-E 32 saco 50kg;SC;1200;32,50\n98458;Tapume de chapa de madeira compensada resinada e=10mm com pontaletes de eucalipto;M2;140;\n;Cabo flexível 2,5mm² azul;m;3500;1,85\n;Item inventado zzz qqq;un;10;\nTOTAL;;;;;
+
+`;
+
+describe("importação real de quantitativos", () => {
+  it("lê a planilha, detecta colunas e ignora cabeçalho/total", () => {
+    const r = lerQuantitativosDeTabela(lerCsv(PLANILHA));
+    expect(r.aviso).toBeUndefined();
+    expect(r.linhas).toHaveLength(4);
+    expect(r.linhas[0]).toMatchObject({
+      descricao: "Cimento CP II-E 32 saco 50kg",
+      unidade: "saco",
+      quantidade: 1200,
+      precoUnitarioCentavos: 3250,
+    });
+    expect(r.linhas[1]!.unidade).toBe("m²");
+    expect(r.linhas[1]!.precoUnitarioCentavos).toBeUndefined();
+  });
+
+  it("normaliza unidades", () => {
+    expect(normalizarUnidade("UN")).toMatchObject({ bom: "un", req: "un" });
+    expect(normalizarUnidade("M³")).toMatchObject({ bom: "m³", req: "m3" });
+    expect(normalizarUnidade("t")).toMatchObject({ bom: "t", req: "kg", fator: 1000 });
+    expect(normalizarUnidade("pç")).toMatchObject({ bom: "un" });
+  });
+
+  it("classifica etapas por palavra-chave", () => {
+    expect(classificarEtapa("Cabo flexível 2,5mm²")).toBe("ELETRICA");
+    expect(classificarEtapa("Estaca hélice contínua 40cm")).toBe("FUNDACAO");
+    expect(classificarEtapa("Porcelanato 90x90")).toBe("PISOS");
+    expect(classificarEtapa("Item inventado zzz qqq")).toBe("SERVICOS_COMPLEMENTARES");
+  });
+
+  it("casa catálogo por código e por descrição", () => {
+    expect(casarCatalogo({ codigo: "98458", descricao: "tapume", unidade: "m2" }).metodo).toBe("codigo");
+    expect(casarCatalogo({ codigo: "", descricao: "zzz qqq", unidade: "un" }).metodo).toBe("nenhum");
+  });
+
+  it("monta a BOM com quantidades reais, curva ABC e itens a cotar", () => {
+    const { linhas } = lerQuantitativosDeTabela(lerCsv(PLANILHA));
+    const p = executarDetalhamentoQuantitativosReais({
+      nomeProjeto: "Torre A",
+      cidadeDestino: "Tangará da Serra",
+      linhas: linhas.map(({ linha: _l, ...resto }) => resto),
+    });
+    expect(p.itens).toHaveLength(4);
+    const cimento = p.itens.find((i) => i.descricao.includes("Cimento"))!;
+    expect(cimento.quantidadeFinal).toBe(1200);
+    // Preço da planilha prevalece (R$ 32,50).
+    expect(cimento.precoUnitarioCentavos).toBe(3250);
+    const semPreco = p.itens.find((i) => i.descricao.includes("zzz"))!;
+    expect(semPreco.precoUnitarioCentavos).toBe(0);
+    expect(semPreco.marcaAtual).toBe("A cotar no mercado");
+    expect(p.diagnosticoQuantitativos).toMatchObject({ linhasLidas: 4, semCasamento: 2, semPreco: 1 });
+    expect(p.itens.some((i) => i.classeCurvaAbc === "A")).toBe(true);
+    expect(p.parecerGeralKyttoIa).toContain("PLANILHA DE QUANTITATIVOS");
+  });
+
+  it("rejeita planilha sem colunas de descrição/quantidade", () => {
+    const r = lerQuantitativosDeTabela([
+      ["a", "b"],
+      ["1", "2"],
+    ]);
+    expect(r.aviso).toMatch(/Descrição e Quantidade/);
+  });
+});

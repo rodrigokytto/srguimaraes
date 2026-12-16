@@ -128,6 +128,7 @@ import {
   PROJETOS_PREDEFINIDOS_KYTTO_IA,
   salvarProjetoDetalhamentoAsync,
 } from "./kytto-ia-detalhamento-cotacao.ts";
+import { executarDetalhamentoQuantitativosReais, lerQuantitativosDeTabela } from "./kytto-ia-quantitativos-reais.ts";
 import { AtividadeRitmicaSchema, calcularLinhaBalanco, UnidadeRepeticaoSchema } from "./linha-balanco.ts";
 import { entradaGerarListaTipologia, RepositorioListaMateriais } from "./lista-materiais.ts";
 import { criarMonitoramentosLojas, type MonitoramentoLoja, monitoramentosLojas } from "./monitoramentos-lojas.ts";
@@ -2998,6 +2999,95 @@ Gere um parecer executivo de alto nível profissional contendo:
         .mutation(async ({ ctx, input }) => {
           const e = await empresa(ctx.tenantId);
           const projeto = executarDetalhamentoCotacaoKyttoIa(input);
+          return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, projeto);
+        }),
+      // Importação REAL: planilha de quantitativos (CSV ou XLSX em matriz) → BOM completa.
+      importarQuantitativos: procedimentoComPermissao("construtora.orcar")
+        .input(
+          z.object({
+            nomeProjeto: z.string().trim().min(2).max(160),
+            obraDestino: z.string().optional(),
+            cidadeDestino: z.string().optional(),
+            ufDestino: z.string().optional(),
+            areaConstruidaM2: z.number().positive().optional(),
+            areaTerrenoM2: z.number().positive().optional(),
+            padraoConstrucao: z
+              .enum([
+                "economico",
+                "padrao",
+                "premium",
+                "comercial",
+                "mcmv",
+                "medio_padrao",
+                "alto_padrao",
+                "luxo",
+                "super_luxo",
+                "top_luxo",
+              ])
+              .optional(),
+            tipoImovel: z.string().optional(),
+            numeroPavimentos: z.number().int().positive().optional(),
+            formatoArquivo: z.enum(["IFC", "BIM", "PDF_MEMORIAL", "DWG", "CSV", "PARAMETRICO"]).optional(),
+            nomeArquivoOrigem: z.string().max(260).optional(),
+            arquivosAnexos: z
+              .array(
+                z.object({
+                  id: z.string(),
+                  nomeArquivo: z.string(),
+                  tipoDisciplina: z.enum([
+                    "ARQUITETONICO",
+                    "ESTRUTURAL",
+                    "HIDRAULICO",
+                    "ELETRICO",
+                    "MEMORIAL_DESCRITIVO",
+                    "OUTRO",
+                  ]),
+                  tamanhoBytes: z.number(),
+                  formato: z.string(),
+                  dataUpload: z.string(),
+                  resumoExtracao: z.string().optional(),
+                }),
+              )
+              .max(50)
+              .optional(),
+            tamanhoBytes: z.number().nonnegative().optional(),
+            // Aceita a matriz bruta da planilha (até ~20 mil células) e lê no servidor.
+            tabela: z
+              .array(z.array(z.union([z.string(), z.number(), z.null()])))
+              .max(20000)
+              .optional(),
+            linhas: z
+              .array(
+                z.object({
+                  codigo: z.string().default(""),
+                  descricao: z.string().trim().min(2).max(600),
+                  unidade: z.string().default("un"),
+                  quantidade: z.number().positive(),
+                  precoUnitarioCentavos: z.number().int().nonnegative().optional(),
+                  etapa: z.string().optional(),
+                }),
+              )
+              .max(5000)
+              .optional(),
+          }),
+        )
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId);
+          let linhas = input.linhas ?? [];
+          if (input.tabela && linhas.length === 0) {
+            const leitura = lerQuantitativosDeTabela(
+              input.tabela.map((r) => r.map((c) => (c === null ? "" : String(c)))),
+            );
+            if (leitura.aviso) throw new TRPCError({ code: "BAD_REQUEST", message: leitura.aviso });
+            linhas = leitura.linhas;
+          }
+          if (linhas.length === 0) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "A planilha não tem linhas de quantitativo válidas (descrição + quantidade > 0).",
+            });
+          }
+          const projeto = executarDetalhamentoQuantitativosReais({ ...input, linhas });
           return salvarProjetoDetalhamentoAsync(ctx.tenantId, e.id, projeto);
         }),
       ajustarMarcaModelo: procedimentoEvidenciaDemonstrativa("construtora.orcar")

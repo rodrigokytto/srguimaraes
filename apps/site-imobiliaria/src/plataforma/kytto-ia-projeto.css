@@ -870,3 +870,119 @@
   gap: 4px;
   margin-top: 2px;
 }
+
+/* Guia "Como funciona" + planilha de quantitativos */
+.kytto-como-funciona {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.kytto-como-funciona > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 14px;
+  border: 1px solid var(--p-borda, #e2e8f0);
+  border-radius: 10px;
+  background: #f8fafc;
+}
+.kytto-como-funciona strong {
+  color: #e0531a;
+  font-size: 0.86rem;
+}
+.kytto-como-funciona span {
+  font-size: 0.8rem;
+  color: #475569;
+  line-height: 1.4;
+}
+.kytto-alerta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 0.84rem;
+}
+.kytto-planilha-resumo {
+  margin-top: 14px;
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.kytto-planilha-topo {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+.kytto-planilha-topo strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #14532d;
+  font-size: 0.9rem;
+}
+.kytto-planilha-topo span {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.8rem;
+  color: #166534;
+}
+.kytto-planilha-tabela {
+  margin-top: 10px;
+  overflow-x: auto;
+}
+.kytto-planilha-tabela table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+}
+.kytto-planilha-tabela th {
+  text-align: left;
+  color: #64748b;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-bottom: 1px solid #bbf7d0;
+}
+.kytto-planilha-tabela td {
+  padding: 4px 8px;
+  border-bottom: 1px solid #dcfce7;
+  color: #0f172a;
+}
+.kytto-planilha-mais {
+  margin: 6px 8px 0;
+  font-size: 0.76rem;
+  color: #166534;
+}
+.kytto-origem-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-right: 6px;
+}
+.kytto-origem-badge.real {
+  background: #dcfce7;
+  color: #166534;
+}
+.kytto-origem-badge.estimativa {
+  background: #ffedd5;
+  color: #9a3412;
+}
+.kytto-diag-planilha {
+  margin: 12px 0 4px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 0.82rem;
+}

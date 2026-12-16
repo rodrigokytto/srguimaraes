@@ -15,6 +15,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  ShoppingCart,
   Sparkles,
   Store,
   Tag,
@@ -24,10 +25,45 @@ import {
   Wrench,
   Zap,
 } from "lucide-react";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
+import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
+
+/** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
+export const CHAVE_PREFILL_MESA_COMPRAS = "kytto:prefill-mesa-compras";
+
+const UNIDADE_SUPRIMENTO: Record<string, string> = {
+  "m²": "m2",
+  "m³": "m3",
+  un: "un",
+  kg: "kg",
+  m: "m",
+  l: "l",
+  saco: "saco",
+  barra: "barra",
+  rolo: "rolo",
+  lata: "lata",
+  t: "kg",
+};
+
+export interface PrefillMesaCompras {
+  obraId: string;
+  obraNome: string;
+  ufDestino: string;
+  cidadeDestino: string;
+  itens: Array<{
+    codigo?: string;
+    termo: string;
+    categoria: string;
+    quantidade: number;
+    unidade: string;
+    precoReferenciaCentavos?: number;
+    perdaTecnicaPct?: number;
+  }>;
+}
 
 // Tipos inferidos da API de mod-construtora
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
@@ -150,36 +186,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [tipoCobertura, setTipoCobertura] = useState("Telha Termoacústica PIR");
   const [criterioSuprimentos, setCriterioSuprimentos] = useState("Menor TCO (Frete + DIFAL)");
 
-  // Arquivos anexados
-  const [arquivos, setArquivos] = useState<ArquivoAnexoUI[]>([
-    {
-      id: "arq-1",
-      nomeArquivo: "Projeto_Arquitetonico_Executivo_Tangara.ifc",
-      tipoDisciplina: "ARQUITETONICO",
-      tamanhoBytes: 16_400_000,
-      formato: "IFC",
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Plantas baixas, cortes, fachadas e lay-out integrados (180 m² AC)",
-    },
-    {
-      id: "arq-2",
-      nomeArquivo: "Projeto_Estrutural_Concreto_Armado.dwg",
-      tipoDisciplina: "ESTRUTURAL",
-      tamanhoBytes: 9_200_000,
-      formato: "DWG",
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Fundações em estacas contínuas, 28 pilares e vigas baldrame estruturais",
-    },
-    {
-      id: "arq-3",
-      nomeArquivo: "Instalacoes_Hidrossanitarias_Eletricas.pdf",
-      tipoDisciplina: "HIDRAULICO",
-      tamanhoBytes: 4_800_000,
-      formato: "PDF",
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      resumoExtracao: "Prumadas Tigre/Amanco, reservatório 3.000L e quadros de distribuição NBR 5410",
-    },
-  ]);
+  // Arquivos anexados (nada de exemplo: só o que o usuário enviar)
+  const [arquivos, setArquivos] = useState<ArquivoAnexoUI[]>([]);
+  const [planilha, setPlanilha] = useState<{
+    nome: string;
+    linhas: LinhaQuantitativo[];
+    ignoradas: number;
+    aba?: string;
+  } | null>(null);
+  const [avisoPlanilha, setAvisoPlanilha] = useState<string | null>(null);
+  const navegar = useNavigate();
+  // (dados de exemplo removidos)
 
   // Projeto atual carregado
   const [projetoAtual, setProjetoAtual] = useState<DetalhesProjeto | null>(null);
@@ -226,8 +243,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   }, []);
 
   // Adicionar arquivos via drag-and-drop ou seleção
-  function handleAdicionarArquivos(files: FileList | null) {
+  async function handleAdicionarArquivos(files: FileList | null) {
     if (!files || files.length === 0) return;
+    setAvisoPlanilha(null);
     const novos: ArquivoAnexoUI[] = [];
     for (let i = 0; i < files.length; i++) {
       const f = files[i]!;
@@ -246,12 +264,50 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         tamanhoBytes: f.size,
         formato: ext,
         dataUpload: new Date().toLocaleDateString("pt-BR"),
-        resumoExtracao: `Arquivo analisado pela KyttoIA (${(f.size / (1024 * 1024)).toFixed(1)} MB). Elementos e quantitativos prontos para checklist de marcas.`,
+        resumoExtracao: ehPlanilha(f.name)
+          ? "Planilha de quantitativos — lida para gerar a lista de materiais real."
+          : `Anexado ao dossiê da obra (${(f.size / (1024 * 1024)).toFixed(1)} MB).`,
       });
+      if (ehPlanilha(f.name)) {
+        try {
+          const leitura = await lerArquivoQuantitativos(f);
+          if (leitura.aviso) {
+            setAvisoPlanilha(`${f.name}: ${leitura.aviso}`);
+          } else {
+            setPlanilha({
+              nome: leitura.aba ? `${f.name} · aba ${leitura.aba}` : f.name,
+              linhas: leitura.linhas,
+              ignoradas: leitura.ignoradas,
+            });
+            setSucesso(
+              `${leitura.linhas.length} itens lidos da planilha ${f.name}. Confira o resumo abaixo e clique em Processar.`,
+            );
+          }
+        } catch {
+          setAvisoPlanilha(`Não consegui ler ${f.name}. Salve a planilha como .xlsx ou .csv e envie novamente.`);
+        }
+      }
     }
     setArquivos((prev) => [...prev, ...novos]);
-    setSucesso(`${novos.length} anexo(s) indexado(s). Verifique o Checklist Técnico e as Marcas abaixo.`);
+    if (!files || novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
+      setSucesso(
+        `${novos.length} arquivo(s) anexado(s) ao dossiê. Para lista de materiais real, envie a planilha de quantitativos (.xlsx/.csv) ou use a estimativa por área.`,
+      );
+    }
   }
+
+  function removerPlanilha() {
+    setPlanilha(null);
+    setArquivos((prev) => prev.filter((a) => !ehPlanilha(a.nomeArquivo)));
+  }
+
+  const totalMateriaisPlanilha = useMemo(
+    () =>
+      planilha?.linhas
+        .filter((l) => l.precoUnitarioCentavos && l.quantidade > 0)
+        .reduce((a, l) => a + l.quantidade * (l.precoUnitarioCentavos ?? 0), 0) ?? 0,
+    [planilha],
+  );
 
   function removerArquivo(id: string) {
     setArquivos((prev) => prev.filter((a) => a.id !== id));
@@ -277,25 +333,43 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         `• Critério de Compras: ${criterioSuprimentos}\n` +
         (memorialTexto ? `\nTexto Adicional do Memorial:\n${memorialTexto}` : "");
 
-      const resultado = await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
-        nomeProjeto: nomeObra,
-        obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/MT`,
-        cidadeDestino,
-        ufDestino: "MT",
-        areaConstruidaM2: Number(areaM2) || 180,
-        areaTerrenoM2: (Number(areaM2) || 180) * 2.2,
-        padraoConstrucao: padraoSelecionado,
-        tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar / Sobrado" : "Residencial Térreo",
-        numeroPavimentos: Number(pavimentos) || 1,
-        formatoArquivo:
-          arquivos[0]?.formato === "DWG" ? "DWG" : arquivos[0]?.formato === "PDF" ? "PDF_MEMORIAL" : "IFC",
-        nomeArquivoOrigem: principal,
-        arquivosAnexos: arquivos,
-        conteudoArquivoTexto: especificacoesTexto,
-        tamanhoBytes: totalBytes,
-        responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
-        artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
-      });
+      const resultado =
+        planilha && planilha.linhas.length > 0
+          ? await api.construtora.kyttoIaProjetos.importarQuantitativos.mutate({
+              nomeProjeto: nomeObra,
+              obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/MT`,
+              cidadeDestino,
+              ufDestino: "MT",
+              areaConstruidaM2: Number(areaM2) || undefined,
+              areaTerrenoM2: Number(areaM2) ? Number(areaM2) * 2.2 : undefined,
+              padraoConstrucao: padraoSelecionado,
+              tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar" : "Residencial Térreo",
+              numeroPavimentos: Number(pavimentos) || 1,
+              formatoArquivo: planilha.nome.toLowerCase().endsWith(".csv") ? "CSV" : "PARAMETRICO",
+              nomeArquivoOrigem: planilha.nome,
+              arquivosAnexos: arquivos,
+              tamanhoBytes: arquivos.reduce((acc, a) => acc + a.tamanhoBytes, 0),
+              linhas: planilha.linhas,
+            })
+          : await api.construtora.kyttoIaProjetos.importarEDetalhar.mutate({
+              nomeProjeto: nomeObra,
+              obraDestino: `${nomeObra} - Canteiro ${cidadeDestino}/MT`,
+              cidadeDestino,
+              ufDestino: "MT",
+              areaConstruidaM2: Number(areaM2) || 180,
+              areaTerrenoM2: (Number(areaM2) || 180) * 2.2,
+              padraoConstrucao: padraoSelecionado,
+              tipoImovel: pavimentos > 1 ? "Residencial Multifamiliar / Sobrado" : "Residencial Térreo",
+              numeroPavimentos: Number(pavimentos) || 1,
+              formatoArquivo:
+                arquivos[0]?.formato === "DWG" ? "DWG" : arquivos[0]?.formato === "PDF" ? "PDF_MEMORIAL" : "IFC",
+              nomeArquivoOrigem: principal,
+              arquivosAnexos: arquivos,
+              conteudoArquivoTexto: especificacoesTexto,
+              tamanhoBytes: totalBytes,
+              responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
+              artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
+            });
 
       // Aplica as marcas escolhidas aos itens do projeto se houver opção disponível compatível
       if (resultado?.itens) {
@@ -344,7 +418,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
       setProjetoAtual(resultado);
       setSucesso(
-        `Projeto "${nomeObra}" processado pela KyttoIA com as marcas específicas do cliente aplicadas com sucesso.`,
+        planilha && planilha.linhas.length > 0
+          ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
+          : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhuma planilha de quantitativos enviada).`,
       );
     } catch (err) {
       setErro(mensagemErro(err));
@@ -460,6 +536,40 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
+  function enviarParaMesaCompras() {
+    if (!projetoAtual) return;
+    const itens: PrefillMesaCompras["itens"] = projetoAtual.itens
+      .filter((i) => i.tipoItem === "MATERIAL" && i.quantidadeFinal > 0)
+      .slice(0, 120)
+      .map((i) => ({
+        codigo: i.codigoSinapi || undefined,
+        termo: i.descricao,
+        categoria: i.etapaNome || i.etapa,
+        quantidade: i.quantidadeFinal,
+        unidade: UNIDADE_SUPRIMENTO[i.unidade] ?? "un",
+        precoReferenciaCentavos: i.precoUnitarioCentavos > 0 ? i.precoUnitarioCentavos : undefined,
+        perdaTecnicaPct: i.perdaTecnicaPercentual,
+      }));
+    if (itens.length === 0) {
+      setErro("A lista não tem materiais para cotar.");
+      return;
+    }
+    const prefill: PrefillMesaCompras = {
+      obraId: projetoAtual.id,
+      obraNome: projetoAtual.nomeProjeto,
+      ufDestino: projetoAtual.ufDestino || "MT",
+      cidadeDestino: projetoAtual.cidadeDestino || "Tangará da Serra",
+      itens,
+    };
+    try {
+      sessionStorage.setItem(CHAVE_PREFILL_MESA_COMPRAS, JSON.stringify(prefill));
+    } catch {
+      setErro("Não consegui preparar a cotação neste navegador.");
+      return;
+    }
+    navegar("/plataforma/construtora/comprador-inteligente");
+  }
+
   // Exportar CSV Técnico
   function exportarCsv() {
     if (!projetoAtual) return;
@@ -541,6 +651,20 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       m.includes("tigre")
     );
   };
+
+  const diag = (
+    projetoAtual as
+      | (DetalhesProjeto & {
+          diagnosticoQuantitativos?: {
+            linhasLidas: number;
+            casadasPorCodigo: number;
+            casadasPorDescricao: number;
+            semCasamento: number;
+            semPreco: number;
+          };
+        })
+      | null
+  )?.diagnosticoQuantitativos;
 
   return (
     <div className="kytto-ia-container">
@@ -703,12 +827,29 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <div>
             <h2 className="kytto-card-titulo">
               <UploadCloud size={18} color="#0b192c" />
-              2. Arquivos de Projeto (CAD, PDF, BIM, IFC ou Memorial)
+              2. Envie o projeto e a planilha de quantitativos
             </h2>
             <div className="kytto-card-subtitulo">
-              O motor KyttoIA identifica automaticamente as disciplinas técnicas e extrai os quantitativos de
-              engenharia.
+              A planilha de quantitativos (Excel ou CSV) é lida de verdade: cada linha vira um item da lista de
+              materiais, casado com o catálogo SINAPI, com Curva ABC e preços de referência.
             </div>
+          </div>
+        </div>
+
+        <div className="kytto-como-funciona">
+          <div>
+            <strong>1. Envie</strong>
+            <span>
+              Planilha de quantitativos (.xlsx ou .csv) com Código, Descrição, Unidade, Quantidade e Preço (opcional).
+            </span>
+          </div>
+          <div>
+            <strong>2. Processe</strong>
+            <span>O sistema monta a lista de materiais, classifica por etapa, calcula custos e a Curva ABC.</span>
+          </div>
+          <div>
+            <strong>3. Compre</strong>
+            <span>"Enviar BOM para a Mesa de Compras": cota nos 4 canais e emite o pedido de compra.</span>
           </div>
         </div>
 
@@ -717,16 +858,82 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <input
             type="file"
             multiple
-            accept=".dwg,.dxf,.ifc,.rvt,.pdf,.csv,.xlsx,.txt,.docx"
+            accept=".csv,.xlsx,.xls,.txt,.dwg,.dxf,.ifc,.rvt,.pdf,.docx"
             style={{ display: "none" }}
-            onChange={(e) => handleAdicionarArquivos(e.target.files)}
+            onChange={(e) => {
+              void handleAdicionarArquivos(e.target.files);
+              e.target.value = "";
+            }}
           />
           <UploadCloud size={32} className="kytto-dropzone-icone" />
-          <p className="kytto-dropzone-texto">Clique para selecionar ou arraste as pranchas e memoriais aqui</p>
+          <p className="kytto-dropzone-texto">Clique para selecionar ou arraste a planilha de quantitativos aqui</p>
           <p className="kytto-dropzone-formatos">
-            Suporta CAD (.dwg, .dxf), BIM (.ifc, .rvt), Memoriais em PDF (.pdf, .docx) e Planilhas (.xlsx, .csv)
+            Planilhas .xlsx / .xls / .csv geram a lista real · CAD/BIM/PDF (.dwg, .ifc, .rvt, .pdf) ficam anexados ao
+            dossiê da obra
           </p>
         </label>
+
+        {avisoPlanilha && (
+          <div className="kytto-alerta" role="alert">
+            <AlertCircle size={16} /> {avisoPlanilha}
+          </div>
+        )}
+
+        {planilha && (
+          <div className="kytto-planilha-resumo">
+            <div className="kytto-planilha-topo">
+              <div>
+                <strong>
+                  <FileSpreadsheet size={16} /> {planilha.nome}
+                </strong>
+                <span>
+                  {planilha.linhas.length} itens lidos
+                  {planilha.ignoradas > 0 ? ` · ${planilha.ignoradas} linhas ignoradas (cabeçalhos/totais/vazias)` : ""}
+                  {totalMateriaisPlanilha > 0
+                    ? ` · valor informado na planilha: ${formatarMoedaCentavos(totalMateriaisPlanilha)}`
+                    : ""}
+                </span>
+              </div>
+              <button
+                type="button"
+                className="kytto-btn-remover-arq"
+                onClick={removerPlanilha}
+                title="Remover planilha"
+              >
+                <Trash2 size={16} />
+              </button>
+            </div>
+            <div className="kytto-planilha-tabela">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Descrição</th>
+                    <th>Un.</th>
+                    <th>Qtd</th>
+                    <th>Preço unit.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {planilha.linhas.slice(0, 8).map((l, idx) => (
+                    <tr key={`${l.descricao}-${idx}`}>
+                      <td>{l.codigo || "—"}</td>
+                      <td>{l.descricao}</td>
+                      <td>{l.unidade}</td>
+                      <td>{l.quantidade.toLocaleString("pt-BR")}</td>
+                      <td>{l.precoUnitarioCentavos ? formatarMoedaCentavos(l.precoUnitarioCentavos) : "cotar"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {planilha.linhas.length > 8 && (
+                <p className="kytto-planilha-mais">
+                  + {planilha.linhas.length - 8} itens — todos entram na lista ao processar.
+                </p>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Lista de Arquivos Anexados */}
         {arquivos.length > 0 && (
@@ -1161,12 +1368,24 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 3. Resultado Analítico: Custos, Quantitativos & Curva ABC
               </h2>
               <div className="kytto-card-subtitulo">
+                <span className={`kytto-origem-badge ${diag ? "real" : "estimativa"}`}>
+                  {diag ? <FileSpreadsheet size={12} /> : <Sparkles size={12} />}
+                  {diag ? "Lista real da planilha de quantitativos" : "Estimativa por área (sem planilha enviada)"}
+                </span>{" "}
                 {projetoAtual.nomeProjeto} · {projetoAtual.areaConstruidaM2} m² construídos · Padrão{" "}
                 {PADROES_CONFIG.find((p) => p.id === padraoSelecionado)?.rotulo || padraoSelecionado.toUpperCase()} ·
                 Marcas Especificadas: Aço {marcaAco}, Cimento {marcaCimento}, Tubos {marcaTubos}, Louças {marcaLoucas}
               </div>
             </div>
           </div>
+
+          {diag && (
+            <div className="kytto-diag-planilha">
+              <strong>{diag.linhasLidas} linhas da planilha</strong> · {diag.casadasPorCodigo} casadas pelo código
+              SINAPI · {diag.casadasPorDescricao} pela descrição · {diag.semCasamento} sem correspondência
+              {diag.semPreco > 0 ? ` · ${diag.semPreco} sem preço (cotar)` : ""}
+            </div>
+          )}
 
           {/* 4 KPIs Executivos */}
           <div className="kytto-grid-kpis">
@@ -1190,10 +1409,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             </div>
 
             <div className="kytto-kpi-card">
-              <span className="kytto-kpi-rotulo">Prazo de Execução</span>
+              <span className="kytto-kpi-rotulo">Prazo de Suprimento</span>
               <span className="kytto-kpi-valor">{projetoAtual.resumoFinanceiro.prazoConsolidadoDias} dias</span>
               <span className="kytto-kpi-sub" style={{ color: "#64748b" }}>
-                ~{(projetoAtual.resumoFinanceiro.prazoConsolidadoDias / 30).toFixed(1)} meses
+                Prazo máximo de entrega do fornecedor
               </span>
             </div>
 
@@ -1511,7 +1730,15 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <button type="button" className="kytto-btn-secundario" onClick={exportarCsv}>
               <Download size={15} /> Exportar Planilha CSV
             </button>
-            <button type="button" className="kytto-btn-cobre" onClick={dispararCotacao} disabled={cotandoMultiLocais}>
+            <button type="button" className="kytto-btn-cobre" onClick={enviarParaMesaCompras}>
+              <ShoppingCart size={15} /> Enviar BOM para a Mesa de Compras
+            </button>
+            <button
+              type="button"
+              className="kytto-btn-secundario"
+              onClick={dispararCotacao}
+              disabled={cotandoMultiLocais}
+            >
               {cotandoMultiLocais ? (
                 <>
                   <RefreshCw size={15} className="animate-spin" />
