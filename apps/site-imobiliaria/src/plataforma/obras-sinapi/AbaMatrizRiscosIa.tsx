@@ -166,14 +166,14 @@ export default function AbaMatrizRiscosIa({ obra, onRecalcularIa }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* CARD DO MOTOR PREDITIVO DE IA */}
+      {/* CARD DO MOTOR PREDITIVO DE IA - CABEÇALHO MINIMALISTA GUIMARÃES CONSTRUTORA */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+          background: "#ffffff",
           borderRadius: 12,
+          border: "1px solid #e2e8f0",
           padding: "20px 24px",
-          color: "#ffffff",
-          boxShadow: "0 4px 12px rgba(11, 25, 44, 0.15)",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         }}
       >
         <div
@@ -191,12 +191,13 @@ export default function AbaMatrizRiscosIa({ obra, onRecalcularIa }: Props) {
                 width: 44,
                 height: 44,
                 borderRadius: 10,
-                background: "#e0531a",
+                background: "#fff7ed",
+                border: "1px solid #fed7aa",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: "#ffffff",
-                boxShadow: "0 2px 8px rgba(224, 83, 26, 0.4)",
+                color: "#e0531a",
+                boxShadow: "0 1px 3px rgba(224, 83, 26, 0.15)",
               }}
             >
               <BrainCircuit size={24} />
@@ -207,18 +208,20 @@ export default function AbaMatrizRiscosIa({ obra, onRecalcularIa }: Props) {
                   style={{
                     fontSize: 11,
                     fontWeight: 800,
-                    padding: "2px 8px",
-                    borderRadius: 4,
-                    background: "rgba(224, 83, 26, 0.25)",
-                    border: "1px solid #e0531a",
-                    color: "#fdba74",
+                    padding: "3px 10px",
+                    borderRadius: 6,
+                    background: "#fff7ed",
+                    border: "1px solid #fed7aa",
+                    color: "#e0531a",
                   }}
                 >
                   MOTOR DE ENGENHARIA IA PREDITIVA
                 </span>
-                <span style={{ fontSize: 12, color: "#94a3b8" }}>Calibrado para Tangará da Serra/MT</span>
+                <span style={{ fontSize: 12, color: "#64748b", fontWeight: 600 }}>
+                  Calibrado para Tangará da Serra/MT
+                </span>
               </div>
-              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 900 }}>
+              <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
                 Diagnóstico de Riscos, Sazonalidade Climática & Cenários de Prazo
               </h2>
             </div>
@@ -231,15 +234,15 @@ export default function AbaMatrizRiscosIa({ obra, onRecalcularIa }: Props) {
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              padding: "10px 18px",
+              padding: "10px 16px",
               background: "#e0531a",
               border: "none",
               borderRadius: 8,
               color: "#ffffff",
               fontSize: 13,
-              fontWeight: 800,
+              fontWeight: 700,
               cursor: "pointer",
-              boxShadow: "0 2px 6px rgba(224, 83, 26, 0.3)",
+              boxShadow: "0 1px 3px rgba(224, 83, 26, 0.25)",
             }}
           >
             <Sparkles size={16} /> Atualizar Matriz Preditiva IA
@@ -251,31 +254,31 @@ export default function AbaMatrizRiscosIa({ obra, onRecalcularIa }: Props) {
           style={{
             display: "grid",
             gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))",
-            gap: 14,
-            marginTop: 20,
-            paddingTop: 18,
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+            gap: 12,
+            marginTop: 18,
+            paddingTop: 16,
+            borderTop: "1px solid #f1f5f9",
           }}
         >
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Riscos Ativos Identificados:</span>
-            <div style={{ fontSize: 20, fontWeight: 900, color: "#f87171" }}>
+          <div style={{ padding: "10px 14px", background: "#fef2f2", borderRadius: 8, border: "1px solid #fecaca" }}>
+            <span style={{ fontSize: 11, color: "#991b1b", fontWeight: 600 }}>Riscos Ativos Identificados:</span>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#dc2626" }}>
               {riscosPadrao.filter((r) => !riscosMitigados[r.id]).length} riscos
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Exposição Potencial a Atrasos:</span>
-            <div style={{ fontSize: 20, fontWeight: 900, color: "#fbbf24" }}>+{totalDiasRisco} dias úteis</div>
+          <div style={{ padding: "10px 14px", background: "#fffbeb", borderRadius: 8, border: "1px solid #fde68a" }}>
+            <span style={{ fontSize: 11, color: "#92400e", fontWeight: 600 }}>Exposição Potencial a Atrasos:</span>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#d97706" }}>+{totalDiasRisco} dias úteis</div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Impacto Financeiro em Risco:</span>
-            <div style={{ fontSize: 20, fontWeight: 900, color: "#f87171" }}>
+          <div style={{ padding: "10px 14px", background: "#fff7ed", borderRadius: 8, border: "1px solid #fed7aa" }}>
+            <span style={{ fontSize: 11, color: "#c2410c", fontWeight: 600 }}>Impacto Financeiro em Risco:</span>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#ea580c" }}>
               {totalFinanceiroRisco.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Índice de Confiabilidade do Prazo:</span>
-            <div style={{ fontSize: 20, fontWeight: 900, color: "#34d399" }}>94.2% (Norma NBR 12721)</div>
+          <div style={{ padding: "10px 14px", background: "#f0fdf4", borderRadius: 8, border: "1px solid #bbf7d0" }}>
+            <span style={{ fontSize: 11, color: "#166534", fontWeight: 600 }}>Índice de Confiabilidade do Prazo:</span>
+            <div style={{ fontSize: 18, fontWeight: 800, color: "#16a34a" }}>94.2% (Norma NBR 12721)</div>
           </div>
         </div>
       </div>

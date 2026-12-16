@@ -5,9 +5,12 @@ import {
   ChevronUp,
   Download,
   Edit,
+  ExternalLink,
   FileText,
   HardHat,
   Layers,
+  Maximize2,
+  Minimize2,
   Paperclip,
   Plus,
   Printer,
@@ -20,10 +23,12 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import AbaExplosao10Niveis from "./obras-sinapi/AbaExplosao10Niveis";
 import AbaFisicoFinanceiroCurvaS from "./obras-sinapi/AbaFisicoFinanceiroCurvaS";
 import AbaGanttCaminhoCritico from "./obras-sinapi/AbaGanttCaminhoCritico";
 import AbaListaTecnicaEap from "./obras-sinapi/AbaListaTecnicaEap";
 import AbaMatrizRiscosIa from "./obras-sinapi/AbaMatrizRiscosIa";
+import AbaMedicoesPagamentosBaixa from "./obras-sinapi/AbaMedicoesPagamentosBaixa";
 import { OBRAS_CADASTRO_COMPLETO } from "./obras-sinapi/dadosObrasCompletas";
 import { gerarObraCompletaComIa } from "./obras-sinapi/geradorAutomaticoIaObras";
 import ModalEdicaoServicoTecnico from "./obras-sinapi/ModalEdicaoServicoTecnico";
@@ -161,6 +166,8 @@ export default function PainelObrasCronogramaSinapi() {
   const obraAtiva = obras.find((o) => o.id === obraAtivaId) || obras[0]!;
 
   const [abaSecao, setAbaSecao] = useState<
+    | "eap_10_niveis"
+    | "medicoes_pagamentos"
     | "gantt"
     | "fisico_financeiro"
     | "ia_riscos"
@@ -173,7 +180,48 @@ export default function PainelObrasCronogramaSinapi() {
     | "medicoes"
     | "curva_s"
     | "portal_cliente"
-  >("gantt");
+  >("eap_10_niveis");
+
+  // Estado de Tela Cheia e Suporte a Nova Guia
+  const [isFullScreen, setIsFullScreen] = useState(false);
+
+  // Leitura de parâmetros de URL para abertura direta de obra e tela cheia
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const qObra = params.get("obraId");
+      const qAba = params.get("aba");
+      const qFull = params.get("fullscreen") === "true";
+      if (qObra) {
+        setObraAtivaId(qObra);
+      }
+      if (qAba) {
+        setAbaSecao(qAba as any);
+      }
+      if (qFull) {
+        setIsFullScreen(true);
+      }
+    } catch (_) {}
+  }, []);
+
+  // Atalho de teclado ESC para sair de tela cheia
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && isFullScreen) {
+        setIsFullScreen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isFullScreen]);
+
+  // Função para abrir obra em nova guia / aba com tela cheia
+  const handleAbrirNovaGuia = (obraId?: string, aba?: string) => {
+    const oId = obraId || obraAtiva.id;
+    const ab = aba || "eap_10_niveis";
+    const url = `/plataforma/obras-sinapi-cronograma?obraId=${encodeURIComponent(oId)}&aba=${encodeURIComponent(ab)}&fullscreen=true`;
+    window.open(url, "_blank");
+  };
 
   // Novos estados para Gerador IA, Importação e Edição Técnica
   const [modalGeradorIaAberto, setModalGeradorIaAberto] = useState(false);
@@ -827,7 +875,107 @@ export default function PainelObrasCronogramaSinapi() {
   };
 
   return (
-    <div style={{ padding: "24px 0", fontFamily: "system-ui, -apple-system, sans-serif" }}>
+    <div
+      style={
+        isFullScreen
+          ? {
+              position: "fixed",
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              zIndex: 99999,
+              background: "#f8fafc",
+              overflowY: "auto",
+              padding: "16px 24px",
+              fontFamily: "system-ui, -apple-system, sans-serif",
+            }
+          : { padding: "24px 0", fontFamily: "system-ui, -apple-system, sans-serif" }
+      }
+    >
+      {/* BARRA SUPERIOR EM TELA CHEIA */}
+      {isFullScreen && (
+        <div
+          style={{
+            position: "sticky",
+            top: 0,
+            zIndex: 1000,
+            display: "flex",
+            justifyContent: "space-between",
+            alignItems: "center",
+            background: "#ffffff",
+            padding: "12px 20px",
+            borderRadius: 10,
+            border: "1px solid #fed7aa",
+            boxShadow: "0 4px 14px rgba(0,0,0,0.06)",
+            marginBottom: 20,
+          }}
+        >
+          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+            <span
+              style={{
+                background: "#e0531a",
+                color: "#ffffff",
+                padding: "4px 10px",
+                borderRadius: 6,
+                fontSize: 11,
+                fontWeight: 800,
+                letterSpacing: "0.05em",
+              }}
+            >
+              MODO TELA CHEIA ATIVO
+            </span>
+            <strong style={{ fontSize: 16, color: "#0f172a" }}>{obraAtiva.nome}</strong>
+            <span style={{ fontSize: 13, color: "#64748b" }}>
+              · {obraAtiva.localizacao} · ART {obraAtiva.artNumero}
+            </span>
+          </div>
+
+          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => handleAbrirNovaGuia(obraAtiva.id, abaSecao)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#0f172a",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+              }}
+            >
+              <ExternalLink size={14} color="#e0531a" />
+              Abrir em Nova Guia
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFullScreen(false)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 6,
+                padding: "8px 16px",
+                borderRadius: 6,
+                border: "none",
+                background: "#0f172a",
+                color: "#ffffff",
+                fontSize: 12,
+                fontWeight: 700,
+                cursor: "pointer",
+                boxShadow: "0 2px 6px rgba(15, 23, 42, 0.2)",
+              }}
+            >
+              <Minimize2 size={14} />
+              Sair da Tela Cheia (ESC)
+            </button>
+          </div>
+        </div>
+      )}
       {toast && (
         <div
           style={{
@@ -978,8 +1126,53 @@ export default function PainelObrasCronogramaSinapi() {
 
           {/* NAVEGAÇÃO ENTRE ABAS */}
           <div
-            style={{ display: "flex", flexWrap: "wrap", gap: 6, background: "#f1f5f9", padding: 4, borderRadius: 8 }}
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              gap: 6,
+              background: "#f1f5f9",
+              padding: 4,
+              borderRadius: 8,
+              alignItems: "center",
+            }}
           >
+            {/* ABAS DE DESTAQUE EXECUTIVO */}
+            <button
+              type="button"
+              onClick={() => setAbaSecao("eap_10_niveis")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "eap_10_niveis" ? "#e0531a" : "transparent",
+                color: abaSecao === "eap_10_niveis" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "eap_10_niveis" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+              }}
+            >
+              💥 EAP Analítica (10 Níveis)
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setAbaSecao("medicoes_pagamentos")}
+              style={{
+                padding: "8px 14px",
+                borderRadius: 6,
+                border: "none",
+                background: abaSecao === "medicoes_pagamentos" ? "#e0531a" : "transparent",
+                color: abaSecao === "medicoes_pagamentos" ? "#ffffff" : "#0f172a",
+                fontWeight: 800,
+                fontSize: 13,
+                cursor: "pointer",
+                boxShadow: abaSecao === "medicoes_pagamentos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
+              }}
+            >
+              💳 Medições, Evidências & Baixa
+            </button>
+
             <button
               type="button"
               onClick={() => setAbaSecao("gantt")}
@@ -987,16 +1180,17 @@ export default function PainelObrasCronogramaSinapi() {
                 padding: "8px 14px",
                 borderRadius: 6,
                 border: "none",
-                background: abaSecao === "gantt" ? "#0b192c" : "transparent",
+                background: abaSecao === "gantt" ? "#e0531a" : "transparent",
                 color: abaSecao === "gantt" ? "#ffffff" : "#0f172a",
                 fontWeight: 800,
                 fontSize: 13,
                 cursor: "pointer",
-                boxShadow: abaSecao === "gantt" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+                boxShadow: abaSecao === "gantt" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
               }}
             >
               📅 Gantt & CPM (IA)
             </button>
+
             <button
               type="button"
               onClick={() => setAbaSecao("fisico_financeiro")}
@@ -1004,17 +1198,20 @@ export default function PainelObrasCronogramaSinapi() {
                 padding: "8px 14px",
                 borderRadius: 6,
                 border: "none",
-                background: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#0b192c" : "transparent",
+                background: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#e0531a" : "transparent",
                 color: abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "#ffffff" : "#0f172a",
                 fontWeight: 800,
                 fontSize: 13,
                 cursor: "pointer",
                 boxShadow:
-                  abaSecao === "fisico_financeiro" || abaSecao === "curva_s" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+                  abaSecao === "fisico_financeiro" || abaSecao === "curva_s"
+                    ? "0 2px 6px rgba(224, 83, 26, 0.35)"
+                    : "none",
               }}
             >
               📊 Físico-Financeiro & Curva S
             </button>
+
             <button
               type="button"
               onClick={() => setAbaSecao("lista_tecnica")}
@@ -1022,16 +1219,17 @@ export default function PainelObrasCronogramaSinapi() {
                 padding: "8px 14px",
                 borderRadius: 6,
                 border: "none",
-                background: abaSecao === "lista_tecnica" ? "#0b192c" : "transparent",
+                background: abaSecao === "lista_tecnica" ? "#e0531a" : "transparent",
                 color: abaSecao === "lista_tecnica" ? "#ffffff" : "#0f172a",
                 fontWeight: 800,
                 fontSize: 13,
                 cursor: "pointer",
-                boxShadow: abaSecao === "lista_tecnica" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+                boxShadow: abaSecao === "lista_tecnica" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
               }}
             >
-              📋 EAP & Explosão Analítica ({obraAtiva.servicosTecnicos?.length || 0})
+              📋 EAP Base ({obraAtiva.servicosTecnicos?.length || 0})
             </button>
+
             <button
               type="button"
               onClick={() => setAbaSecao("ia_riscos")}
@@ -1039,135 +1237,167 @@ export default function PainelObrasCronogramaSinapi() {
                 padding: "8px 14px",
                 borderRadius: 6,
                 border: "none",
-                background: abaSecao === "ia_riscos" ? "#0b192c" : "transparent",
+                background: abaSecao === "ia_riscos" ? "#e0531a" : "transparent",
                 color: abaSecao === "ia_riscos" ? "#ffffff" : "#0f172a",
                 fontWeight: 800,
                 fontSize: 13,
                 cursor: "pointer",
-                boxShadow: abaSecao === "ia_riscos" ? "0 1px 3px rgba(0,0,0,0.15)" : "none",
+                boxShadow: abaSecao === "ia_riscos" ? "0 2px 6px rgba(224, 83, 26, 0.35)" : "none",
               }}
             >
-              🧠 Análise de IA & Riscos MT
+              🧠 Análise de Riscos IA
             </button>
-            <div style={{ width: 1, background: "#cbd5e1", margin: "4px 2px" }} />
+
+            <div style={{ width: 1, height: 24, background: "#cbd5e1", margin: "0 4px" }} />
+
             <button
               type="button"
               onClick={() => setAbaSecao("cronograma")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "cronograma" ? "#ffffff" : "transparent",
                 color: abaSecao === "cronograma" ? "#0f172a" : "#64748b",
                 fontWeight: 600,
-                fontSize: 13,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "cronograma" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Detalhamento de Etapas
+              Etapas
             </button>
             <button
               type="button"
               onClick={() => setAbaSecao("sinapi")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "sinapi" ? "#ffffff" : "transparent",
                 color: abaSecao === "sinapi" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "sinapi" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Orçamento SINAPI-MT
+              SINAPI-MT
             </button>
             <button
               type="button"
               onClick={() => setAbaSecao("incc")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "incc" ? "#ffffff" : "transparent",
                 color: abaSecao === "incc" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "incc" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Reajuste INCC (BACEN)
+              INCC
             </button>
             <button
               type="button"
               onClick={() => setAbaSecao("concreto")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "concreto" ? "#ffffff" : "transparent",
                 color: abaSecao === "concreto" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "concreto" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Usina de Concreto NBR 7212
+              Usina Concreto
             </button>
             <button
               type="button"
               onClick={() => setAbaSecao("diario")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "diario" ? "#ffffff" : "transparent",
                 color: abaSecao === "diario" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "diario" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Diário de Obras (RDO)
-            </button>
-            <button
-              type="button"
-              onClick={() => setAbaSecao("medicoes")}
-              style={{
-                padding: "8px 14px",
-                borderRadius: 6,
-                border: "none",
-                background: abaSecao === "medicoes" ? "#ffffff" : "transparent",
-                color: abaSecao === "medicoes" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
-                cursor: "pointer",
-                boxShadow: abaSecao === "medicoes" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
-              }}
-            >
-              Medições & Retenções Técnicas
+              Diário RDO
             </button>
             <button
               type="button"
               onClick={() => setAbaSecao("portal_cliente")}
               style={{
-                padding: "8px 14px",
+                padding: "8px 12px",
                 borderRadius: 6,
                 border: "none",
                 background: abaSecao === "portal_cliente" ? "#ffffff" : "transparent",
                 color: abaSecao === "portal_cliente" ? "#0f172a" : "#64748b",
-                fontWeight: 700,
-                fontSize: 13,
+                fontWeight: 600,
+                fontSize: 12,
                 cursor: "pointer",
                 boxShadow: abaSecao === "portal_cliente" ? "0 1px 3px rgba(0,0,0,0.1)" : "none",
               }}
             >
-              Portal do Cliente (Tempo Real)
+              Portal Cliente
+            </button>
+
+            {/* BOTÕES DE TELA CHEIA E NOVA GUIA NA BARRA */}
+            <div style={{ width: 1, height: 24, background: "#cbd5e1", margin: "0 4px" }} />
+
+            <button
+              type="button"
+              onClick={() => setIsFullScreen((prev) => !prev)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "8px 12px",
+                borderRadius: 6,
+                border: "1px solid #cbd5e1",
+                background: "#ffffff",
+                color: "#0f172a",
+                fontWeight: 700,
+                fontSize: 12,
+                cursor: "pointer",
+              }}
+              title="Alternar modo tela cheia na mesma tela"
+            >
+              {isFullScreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+              {isFullScreen ? "Sair Tela Cheia" : "Tela Cheia"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleAbrirNovaGuia(obraAtiva.id, abaSecao)}
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                padding: "8px 12px",
+                borderRadius: 6,
+                border: "1px solid #fed7aa",
+                background: "#fff7ed",
+                color: "#c2410c",
+                fontWeight: 700,
+                fontSize: 12,
+                cursor: "pointer",
+              }}
+              title="Abrir obra e EAP 10 níveis em nova aba do navegador"
+            >
+              <ExternalLink size={14} />
+              Nova Guia
             </button>
           </div>
         </div>
@@ -1177,96 +1407,224 @@ export default function PainelObrasCronogramaSinapi() {
       <div
         style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-          gap: 12,
+          gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))",
+          gap: 14,
           marginBottom: 24,
         }}
       >
         {obras.map((o) => {
           const selecionada = o.id === obraAtiva.id;
           return (
-            <button
-              type="button"
+            <div
               key={o.id}
-              onClick={() => setObraAtivaId(o.id)}
               style={{
-                border: selecionada ? "2px solid #d97706" : "1px solid #e2e8f0",
-                background: selecionada ? "#fffbeb" : "#ffffff",
-                borderRadius: 10,
-                padding: 14,
-                cursor: "pointer",
+                border: selecionada ? "2px solid #e0531a" : "1px solid #e2e8f0",
+                background: selecionada ? "#fffaf7" : "#ffffff",
+                borderRadius: 12,
+                padding: "14px 16px",
+                boxShadow: selecionada ? "0 4px 12px rgba(224, 83, 26, 0.12)" : "0 1px 3px rgba(0,0,0,0.03)",
                 transition: "all 0.15s ease",
+                display: "flex",
+                flexDirection: "column",
+                justifyContent: "space-between",
               }}
             >
-              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                <span style={{ fontSize: 11, fontWeight: 700, color: "#d97706", textTransform: "uppercase" }}>
-                  {o.tipo}
-                </span>
-                <span
+              {/* CLIQUE NO CABEÇALHO / CORPO PARA SELECIONAR E EXPLODIR EM 10 NÍVEIS */}
+              <div
+                onClick={() => {
+                  setObraAtivaId(o.id);
+                  setAbaSecao("eap_10_niveis");
+                }}
+                style={{ cursor: "pointer" }}
+              >
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                  <span style={{ fontSize: 11, fontWeight: 800, color: "#e0531a", textTransform: "uppercase" }}>
+                    {o.tipo}
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 11,
+                      padding: "2px 8px",
+                      borderRadius: 4,
+                      fontWeight: 700,
+                      background:
+                        o.status === "No Prazo"
+                          ? "#dcfce7"
+                          : o.status === "Atenção"
+                            ? "#fef08a"
+                            : o.status === "Fase Final"
+                              ? "#dbeafe"
+                              : "#f1f5f9",
+                      color:
+                        o.status === "No Prazo"
+                          ? "#166534"
+                          : o.status === "Atenção"
+                            ? "#854d0e"
+                            : o.status === "Fase Final"
+                              ? "#1e40af"
+                              : "#334155",
+                    }}
+                  >
+                    {o.status}
+                  </span>
+                </div>
+
+                <strong style={{ display: "block", fontSize: 15, color: "#0f172a", marginTop: 6 }}>{o.nome}</strong>
+                <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
+                  📍 {o.localizacao} · {o.bairro}
+                </div>
+
+                {/* BARRA DE PROGRESSO */}
+                <div style={{ marginTop: 10 }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700 }}>
+                    <span style={{ color: "#64748b" }}>Execução Físico-Financeira:</span>
+                    <span style={{ color: "#0f172a" }}>{o.percentualConcluido}%</span>
+                  </div>
+                  <div style={{ height: 6, background: "#e2e8f0", borderRadius: 4, marginTop: 4, overflow: "hidden" }}>
+                    <div
+                      style={{
+                        height: "100%",
+                        width: `${o.percentualConcluido}%`,
+                        background: "#e0531a",
+                        borderRadius: 4,
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div
                   style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                    marginTop: 10,
                     fontSize: 11,
-                    padding: "2px 6px",
-                    borderRadius: 4,
-                    fontWeight: 700,
-                    background:
-                      o.status === "No Prazo"
-                        ? "#dcfce7"
-                        : o.status === "Atenção"
-                          ? "#fef08a"
-                          : o.status === "Fase Final"
-                            ? "#dbeafe"
-                            : "#f1f5f9",
-                    color:
-                      o.status === "No Prazo"
-                        ? "#166534"
-                        : o.status === "Atenção"
-                          ? "#854d0e"
-                          : o.status === "Fase Final"
-                            ? "#1e40af"
-                            : "#334155",
+                    color: "#64748b",
+                    paddingBottom: 10,
+                    borderBottom: "1px solid #f1f5f9",
                   }}
                 >
-                  {o.status}
-                </span>
-              </div>
-
-              <strong style={{ display: "block", fontSize: 14, color: "#0f172a", marginTop: 4 }}>{o.nome}</strong>
-              <div style={{ fontSize: 12, color: "#64748b", marginTop: 2 }}>
-                📍 {o.localizacao} · {o.bairro}
-              </div>
-
-              {/* BARRA DE PROGRESSO */}
-              <div style={{ marginTop: 10 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, fontWeight: 700 }}>
-                  <span style={{ color: "#475569" }}>Execução:</span>
-                  <span style={{ color: "#0f172a" }}>{o.percentualConcluido}%</span>
-                </div>
-                <div style={{ height: 6, background: "#e2e8f0", borderRadius: 4, marginTop: 4, overflow: "hidden" }}>
-                  <div
-                    style={{
-                      height: "100%",
-                      width: `${o.percentualConcluido}%`,
-                      background: "#d97706",
-                      borderRadius: 4,
-                    }}
-                  />
+                  <span>Orçado: {(o.custoOrcadoSinapi / 1000).toFixed(0)}k</span>
+                  <span style={{ color: "#e0531a", fontWeight: 700 }}>
+                    {o.servicosTecnicos?.length || 24} serviços EAP
+                  </span>
                 </div>
               </div>
 
+              {/* BOTÕES DE AÇÃO RÁPIDA DENTRO DO CARD */}
               <div
                 style={{
-                  display: "flex",
-                  justifyContent: "space-between",
-                  alignItems: "center",
+                  display: "grid",
+                  gridTemplateColumns: "1fr 1fr",
+                  gap: 6,
                   marginTop: 10,
-                  fontSize: 11,
-                  color: "#64748b",
                 }}
               >
-                <span>Orçado: {(o.custoOrcadoSinapi / 1000).toFixed(0)}k</span>
-                <span style={{ color: "#E0531A", fontWeight: 600 }}>{o.anexos ? o.anexos.length : 0} docs</span>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setObraAtivaId(o.id);
+                    setAbaSecao("eap_10_niveis");
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 4,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    border: "1px solid #fed7aa",
+                    background: "#fff7ed",
+                    color: "#c2410c",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                  title="Explodir esta obra em até 10 níveis hierárquicos da EAP"
+                >
+                  💥 10 Níveis EAP
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setObraAtivaId(o.id);
+                    setAbaSecao("eap_10_niveis");
+                    setIsFullScreen(true);
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 4,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    border: "1px solid #cbd5e1",
+                    background: "#ffffff",
+                    color: "#0f172a",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                  title="Abrir esta obra em tela cheia na mesma tela"
+                >
+                  <Maximize2 size={12} /> Tela Cheia
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleAbrirNovaGuia(o.id, "eap_10_niveis");
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 4,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    border: "1px solid #e2e8f0",
+                    background: "#f8fafc",
+                    color: "#334155",
+                    fontSize: 11,
+                    fontWeight: 700,
+                    cursor: "pointer",
+                  }}
+                  title="Abrir em nova aba / guia com tela cheia"
+                >
+                  <ExternalLink size={12} /> Nova Guia
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setObraAtivaId(o.id);
+                    setAbaSecao("medicoes_pagamentos");
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 4,
+                    padding: "7px 8px",
+                    borderRadius: 6,
+                    border: "1px solid #bbf7d0",
+                    background: "#f0fdf4",
+                    color: "#166534",
+                    fontSize: 11,
+                    fontWeight: 800,
+                    cursor: "pointer",
+                  }}
+                  title="Realizar medições, anexar fotos/ART e dar baixa em pagamentos"
+                >
+                  💳 Medir/Pagar
+                </button>
               </div>
-            </button>
+            </div>
           );
         })}
       </div>
@@ -1552,6 +1910,31 @@ export default function PainelObrasCronogramaSinapi() {
             </div>
           </div>
         </div>
+      )}
+
+      {/* ABA: EXPLOSÃO ANALÍTICA EM ATÉ 10 NÍVEIS DA EAP */}
+      {abaSecao === "eap_10_niveis" && (
+        <AbaExplosao10Niveis
+          obra={obraAtiva}
+          isFullScreen={isFullScreen}
+          onToggleFullScreen={() => setIsFullScreen((prev) => !prev)}
+          onAbrirNovaGuia={() => handleAbrirNovaGuia(obraAtiva.id, "eap_10_niveis")}
+          onAbrirModalMedicao={() => setAbaSecao("medicoes_pagamentos")}
+          onAbrirModalPagamento={() => setAbaSecao("medicoes_pagamentos")}
+          onAbrirModalEvidencias={() => setAbaSecao("medicoes_pagamentos")}
+        />
+      )}
+
+      {/* ABA: MEDIÇÕES TÉCNICAS, EVIDÊNCIAS & BAIXA COMPLETA EM CONTAS A PAGAR */}
+      {abaSecao === "medicoes_pagamentos" && (
+        <AbaMedicoesPagamentosBaixa
+          obra={obraAtiva}
+          onAtualizarObra={(obraAtualizada) => {
+            const atualizadas = obras.map((o) => (o.id === obraAtualizada.id ? obraAtualizada : o));
+            atualizarEGuardarObras(atualizadas);
+          }}
+          onExibirToast={exibirToast}
+        />
       )}
 
       {/* ABA: LISTA TÉCNICA & EAP DE SERVIÇOS (IA) */}

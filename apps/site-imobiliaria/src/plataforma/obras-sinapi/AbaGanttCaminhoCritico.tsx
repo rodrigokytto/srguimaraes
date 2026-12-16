@@ -128,14 +128,14 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* CABEÇALHO DO GANTT COM INDICADORES DE ENGENHARIA */}
+      {/* CABEÇALHO MINIMALISTA GUIMARÃES CONSTRUTORA */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+          background: "#ffffff",
           borderRadius: 12,
+          border: "1px solid #e2e8f0",
           padding: "20px 24px",
-          color: "#ffffff",
-          boxShadow: "0 4px 12px rgba(11, 25, 44, 0.15)",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         }}
       >
         <div
@@ -149,22 +149,23 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <span
                 style={{
                   fontSize: 11,
                   fontWeight: 800,
-                  padding: "2px 8px",
-                  borderRadius: 4,
-                  background: "#e0531a",
-                  color: "#ffffff",
+                  padding: "3px 10px",
+                  borderRadius: 6,
+                  background: "#fff7ed",
+                  color: "#e0531a",
+                  border: "1px solid #fed7aa",
                 }}
               >
                 GANTT & CAMINHO CRÍTICO (CPM)
               </span>
-              <span style={{ fontSize: 13, color: "#94a3b8" }}>{obra.nome}</span>
+              <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>{obra.nome}</span>
             </div>
-            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900 }}>
+            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
               Linha do Tempo, Interdependências e Atividades Críticas
             </h2>
           </div>
@@ -176,15 +177,15 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              padding: "10px 18px",
+              padding: "10px 16px",
               background: "#e0531a",
               border: "none",
               borderRadius: 8,
               color: "#ffffff",
               fontSize: 13,
-              fontWeight: 800,
+              fontWeight: 700,
               cursor: "pointer",
-              boxShadow: "0 2px 6px rgba(224, 83, 26, 0.3)",
+              boxShadow: "0 1px 3px rgba(224, 83, 26, 0.25)",
             }}
           >
             <Sparkles size={16} /> Recalcular Prazos com IA
@@ -198,26 +199,26 @@ export default function AbaGanttCaminhoCritico({ obra, onRecalcularPrazosIa }: P
             gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
             gap: 12,
             paddingTop: 16,
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+            borderTop: "1px solid #f1f5f9",
           }}
         >
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Prazo Total de Execução:</span>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#ffffff" }}>{totalDias} dias corridos</div>
+          <div style={{ padding: "10px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Prazo Total de Execução:</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#0f172a" }}>{totalDias} dias corridos</div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Serviços no Caminho Crítico:</span>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#f87171" }}>
+          <div style={{ padding: "10px 14px", background: "#fef2f2", borderRadius: 8, border: "1px solid #fecaca" }}>
+            <span style={{ fontSize: 11, color: "#991b1b", fontWeight: 600 }}>Serviços no Caminho Crítico:</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#dc2626" }}>
               {totalCriticos} de {servicos.length} itens (Folga 0)
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Início da Obra:</span>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#38bdf8" }}>{obra.dataInicio || "01/09/2026"}</div>
+          <div style={{ padding: "10px 14px", background: "#f0fdf4", borderRadius: 8, border: "1px solid #bbf7d0" }}>
+            <span style={{ fontSize: 11, color: "#166534", fontWeight: 600 }}>Início da Obra:</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#16a34a" }}>{obra.dataInicio || "01/09/2026"}</div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Entrega Prevista (Habite-se):</span>
-            <div style={{ fontSize: 18, fontWeight: 900, color: "#34d399" }}>
+          <div style={{ padding: "10px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Entrega Prevista (Habite-se):</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
               {obra.previsaoTermino || "30/11/2026"}
             </div>
           </div>

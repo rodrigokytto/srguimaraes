@@ -4,6 +4,8 @@ export interface AnexoObra {
   tipo: "art_crea" | "rdo_diario" | "boletim_medicao" | "foto_canteiro" | "alvara";
   tamanhoKb: number;
   dataUpload: string;
+  url?: string;
+  categoriaEvidencia?: "foto_canteiro" | "laudo_fck" | "nota_fiscal" | "comprovante_baixa" | "art_projeto";
 }
 
 export interface EtapaObra {
@@ -146,6 +148,9 @@ export interface ObraConstrucao {
   riscosCronograma?: RiscoCronogramaIa[];
   cenariosSimulacao?: CenarioSimulacaoCronograma[];
   anexos?: AnexoObra[];
+  itensEap10Niveis?: ItemEapNivel10[];
+  medicoesCanteiro?: MedicaoCanteiro[];
+  titulosContasPagar?: TituloContasPagarObra[];
 }
 
 export interface MedicaoObraItem {
@@ -231,4 +236,100 @@ export interface RequisicaoGeracaoIa {
   padraoAcabamento: "Normal" | "Alto Padrão" | "Luxo";
   tamanhoEquipe: "enxuta" | "media" | "reforcada";
   dataInicioDesejada: string;
+}
+
+export interface ItemEapNivel10 {
+  id: string;
+  nivel: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10;
+  codigo: string;
+  titulo: string;
+  descricao: string;
+  categoriaTipo:
+    | "empreendimento"
+    | "macro_fase"
+    | "sub_fase"
+    | "especialidade"
+    | "pacote"
+    | "sinapi"
+    | "etapa_executiva"
+    | "insumo"
+    | "controle_qualidade"
+    | "contas_a_pagar";
+  unidade?: string;
+  quantidade?: number;
+  precoUnitario?: number;
+  precoTotal?: number;
+  caminhoCritico?: boolean;
+  status: "concluido" | "em_andamento" | "pendente" | "atrasado";
+  avancoPct: number;
+  parentId?: string;
+  detalhesExtras?: {
+    normaAbnt?: string;
+    equipePadrao?: string;
+    horasHomem?: number;
+    fornecedorHomologadoMt?: string;
+    curvaAbc?: "A" | "B" | "C";
+    laudoTecnico?: string;
+    ensaioFck?: string;
+    ordemCompra?: string;
+    notaFiscal?: string;
+    statusFinanceiro?: "pendente" | "pago_baixado";
+    chaveLancamentoContasPagar?: string;
+    autenticacaoBancaria?: string;
+    dataBaixaContasPagar?: string;
+  };
+}
+
+export interface MedicaoCanteiro {
+  id: string;
+  obraId: string;
+  numeroBoletim: string;
+  servicoId: string;
+  servicoDescricao: string;
+  dataMedicao: string;
+  engenheiroFiscal: string;
+  creaFiscal: string;
+  quantidadeMedidaPeriodo: number;
+  quantidadeAcumulada: number;
+  unidade: string;
+  precoUnitario: number;
+  valorBrutoMedicao: number;
+  percentualAvancoPeriodo: number;
+  percentualAvancoAcumulado: number;
+  retencaoInssValor: number;
+  retencaoIssValor: number;
+  retencaoGarantiaValor: number;
+  valorLiquidoLiberado: number;
+  status: "pendente_pagamento" | "paga_baixada";
+  dataPagamento?: string;
+  meioPagamento?: string;
+  contaBancariaDebitada?: string;
+  autenticacaoBancaria?: string;
+  evidencias: AnexoObra[];
+  observacoes: string;
+  lancamentoContasPagarId?: string;
+}
+
+export interface TituloContasPagarObra {
+  id: string;
+  obraId: string;
+  medicaoId?: string;
+  numeroDocumento: string;
+  favorecido: string;
+  documentoFavorecido: string;
+  descricao: string;
+  categoria: string;
+  valorBruto: number;
+  retencoes: number;
+  valorLiquido: number;
+  vencimento: string;
+  dataPagamento?: string;
+  formaPagamento?: "pix" | "ted" | "boleto" | "cartao" | "debito";
+  chavePix?: string;
+  contaOrigem?: string;
+  status: "pendente" | "pago";
+  baixadoEmContasAPagar: boolean;
+  autenticacaoBancaria?: string;
+  comprovanteUrl?: string;
+  comprovanteNome?: string;
 }

@@ -102,14 +102,14 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
-      {/* CABEÇALHO EXECUTIVO COM INDICADORES EVM */}
+      {/* CABEÇALHO MINIMALISTA GUIMARÃES CONSTRUTORA */}
       <div
         style={{
-          background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+          background: "#ffffff",
           borderRadius: 12,
+          border: "1px solid #e2e8f0",
           padding: "20px 24px",
-          color: "#ffffff",
-          boxShadow: "0 4px 12px rgba(11, 25, 44, 0.15)",
+          boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
         }}
       >
         <div
@@ -119,7 +119,7 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
             alignItems: "flex-start",
             flexWrap: "wrap",
             gap: 16,
-            marginBottom: 20,
+            marginBottom: 16,
           }}
         >
           <div>
@@ -128,20 +128,20 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
                 style={{
                   fontSize: 11,
                   fontWeight: 800,
-                  padding: "3px 8px",
-                  borderRadius: 4,
-                  background: "#e0531a",
-                  color: "#ffffff",
-                  letterSpacing: 0.5,
+                  padding: "3px 10px",
+                  borderRadius: 6,
+                  background: "#fff7ed",
+                  color: "#e0531a",
+                  border: "1px solid #fed7aa",
                 }}
               >
                 CRONOGRAMA FÍSICO-FINANCEIRO & CURVA S
               </span>
-              <span style={{ fontSize: 13, color: "#94a3b8" }}>
+              <span style={{ fontSize: 13, color: "#64748b", fontWeight: 600 }}>
                 {obra.nome} · ART {obra.artNumero || "Padrão CREA-MT"}
               </span>
             </div>
-            <h2 style={{ margin: 0, fontSize: 22, fontWeight: 900, letterSpacing: -0.5 }}>
+            <h2 style={{ margin: 0, fontSize: 20, fontWeight: 800, color: "#0f172a" }}>
               Desembolso Planejado vs Realizado & Análise de Valor Agregado (EVM)
             </h2>
           </div>
@@ -150,20 +150,20 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
             {/* IDP */}
             <div
               style={{
-                background: idp >= 1.0 ? "rgba(16, 185, 129, 0.15)" : "rgba(245, 158, 11, 0.15)",
-                border: `1px solid ${idp >= 1.0 ? "#10b981" : "#f59e0b"}`,
+                background: idp >= 1.0 ? "#f0fdf4" : "#fffbeb",
+                border: `1px solid ${idp >= 1.0 ? "#bbf7d0" : "#fde68a"}`,
                 borderRadius: 8,
                 padding: "8px 14px",
                 minWidth: 140,
               }}
             >
-              <span style={{ fontSize: 10, color: "#94a3b8", display: "block", fontWeight: 700 }}>
+              <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 700 }}>
                 ÍNDICE DE PRAZO (IDP)
               </span>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <strong style={{ fontSize: 18, color: idp >= 1.0 ? "#34d399" : "#fbbf24" }}>{idp.toFixed(2)}</strong>
-                <span style={{ fontSize: 11, color: idp >= 1.0 ? "#34d399" : "#fbbf24" }}>
-                  {idp >= 1.0 ? "Adiantada" : "Atrasada"}
+                <strong style={{ fontSize: 18, color: idp >= 1.0 ? "#16a34a" : "#d97706" }}>{idp.toFixed(2)}</strong>
+                <span style={{ fontSize: 11, fontWeight: 700, color: idp >= 1.0 ? "#16a34a" : "#d97706" }}>
+                  {idp >= 1.0 ? "No Prazo / Adiantada" : "Atenção Prazo"}
                 </span>
               </div>
             </div>
@@ -171,19 +171,19 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
             {/* IDC */}
             <div
               style={{
-                background: idc >= 1.0 ? "rgba(16, 185, 129, 0.15)" : "rgba(239, 68, 68, 0.15)",
-                border: `1px solid ${idc >= 1.0 ? "#10b981" : "#ef4444"}`,
+                background: idc >= 1.0 ? "#f0fdf4" : "#fef2f2",
+                border: `1px solid ${idc >= 1.0 ? "#bbf7d0" : "#fecaca"}`,
                 borderRadius: 8,
                 padding: "8px 14px",
                 minWidth: 140,
               }}
             >
-              <span style={{ fontSize: 10, color: "#94a3b8", display: "block", fontWeight: 700 }}>
+              <span style={{ fontSize: 10, color: "#64748b", display: "block", fontWeight: 700 }}>
                 ÍNDICE DE CUSTO (IDC)
               </span>
               <div style={{ display: "flex", alignItems: "baseline", gap: 6 }}>
-                <strong style={{ fontSize: 18, color: idc >= 1.0 ? "#34d399" : "#f87171" }}>{idc.toFixed(2)}</strong>
-                <span style={{ fontSize: 11, color: idc >= 1.0 ? "#34d399" : "#f87171" }}>
+                <strong style={{ fontSize: 18, color: idc >= 1.0 ? "#16a34a" : "#dc2626" }}>{idc.toFixed(2)}</strong>
+                <span style={{ fontSize: 11, fontWeight: 700, color: idc >= 1.0 ? "#16a34a" : "#dc2626" }}>
                   {idc >= 1.0 ? "Econômica" : "Sobrecusto"}
                 </span>
               </div>
@@ -198,36 +198,36 @@ export default function AbaFisicoFinanceiroCurvaS({ obra }: Props) {
             gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
             gap: 12,
             paddingTop: 16,
-            borderTop: "1px solid rgba(255, 255, 255, 0.1)",
+            borderTop: "1px solid #f1f5f9",
           }}
         >
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Orçamento Total (BAC):</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#ffffff" }}>
+          <div style={{ padding: "10px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Orçamento Total (BAC):</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#0f172a" }}>
               {bac.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Valor Planejado (VP):</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#38bdf8" }}>
+          <div style={{ padding: "10px 14px", background: "#eff6ff", borderRadius: 8, border: "1px solid #bfdbfe" }}>
+            <span style={{ fontSize: 11, color: "#1d4ed8", fontWeight: 600 }}>Valor Planejado (VP):</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#1e40af" }}>
               {vp.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Valor Agregado (VA):</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#34d399" }}>
+          <div style={{ padding: "10px 14px", background: "#f0fdf4", borderRadius: 8, border: "1px solid #bbf7d0" }}>
+            <span style={{ fontSize: 11, color: "#166534", fontWeight: 600 }}>Valor Agregado (VA):</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#16a34a" }}>
               {va.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Custo Real Medido (CR):</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#e0531a" }}>
+          <div style={{ padding: "10px 14px", background: "#fff7ed", borderRadius: 8, border: "1px solid #fed7aa" }}>
+            <span style={{ fontSize: 11, color: "#c2410c", fontWeight: 600 }}>Custo Real Medido (CR):</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#e0531a" }}>
               {cr.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
-          <div>
-            <span style={{ fontSize: 11, color: "#94a3b8" }}>Saldo a Realizar:</span>
-            <div style={{ fontSize: 17, fontWeight: 900, color: "#fde047" }}>
+          <div style={{ padding: "10px 14px", background: "#f8fafc", borderRadius: 8, border: "1px solid #e2e8f0" }}>
+            <span style={{ fontSize: 11, color: "#64748b", fontWeight: 600 }}>Saldo a Realizar:</span>
+            <div style={{ fontSize: 17, fontWeight: 800, color: "#334155" }}>
               {saldoARealizar.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
             </div>
           </div>
