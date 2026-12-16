@@ -4164,14 +4164,14 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
       : cidade.toLowerCase().includes("cuiab")
         ? 240.0
         : 6.5;
-  const ehCasaPatio =
+  const ehProjetoPatioEntrada =
     params.nomeProjeto.toLowerCase().includes("pátio") ||
     params.nomeProjeto.toLowerCase().includes("patio") ||
     params.nomeArquivoOrigem?.toLowerCase().includes("patio");
 
   const pavimentos = Math.max(
     1,
-    params.numeroPavimentos && params.numeroPavimentos > 0 ? params.numeroPavimentos : ehCasaPatio ? 2 : 1,
+    params.numeroPavimentos && params.numeroPavimentos > 0 ? params.numeroPavimentos : ehProjetoPatioEntrada ? 2 : 1,
   );
   const formato = params.formatoArquivo || "IFC";
   const nomeArquivo = params.nomeArquivoOrigem || `Projeto_Obra_${Date.now()}.ifc`;
@@ -4192,15 +4192,15 @@ export function executarDetalhamentoCotacaoKyttoIa(params: {
     params.nomeProjeto.toLowerCase().includes("alexandre") ||
     params.nomeArquivoOrigem?.toLowerCase().includes("chale");
 
-  const ehSuiteThiago =
+  const _ehSuiteThiago =
     params.nomeProjeto.toLowerCase().includes("thiago") ||
     params.nomeProjeto.toLowerCase().includes("suite") ||
     params.nomeProjeto.toLowerCase().includes("suíte") ||
     params.nomeArquivoOrigem?.toLowerCase().includes("layoutcomsuite");
 
-  // Garante sempre o acervo completo de 37 pranchas visuais e 23 PDFs originais
-  const pranchasDoProjeto: PranchaVisualKyttoIa[] = PRANCHAS_VISUAIS_CHALE_DAS_MAES;
-  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ARQUIVOS_PDF_CHALE_DAS_MAES;
+  // Acervo de pranchas e PDFs vinculado estritamente ao projeto correspondente
+  const pranchasDoProjeto: PranchaVisualKyttoIa[] = ehChaleDasMaes ? PRANCHAS_VISUAIS_CHALE_DAS_MAES : [];
+  const pdfsDoProjeto: ArquivoPdfExecutivoKyttoIa[] = ehChaleDasMaes ? ARQUIVOS_PDF_CHALE_DAS_MAES : [];
 
   // Análise KyttoIA de pranchas e arquivos anexos
   const anexosChaleCompletos: ArquivoProjetoAnexado[] = ARQUIVOS_PDF_CHALE_DAS_MAES.map((pdf, idx) => {

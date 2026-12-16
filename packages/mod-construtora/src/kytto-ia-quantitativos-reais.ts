@@ -608,7 +608,6 @@ function modeloBaseDeItemCatalogoMt(item: ItemCatalogoMt): ModeloBaseInsumo {
         vantagem: "Menor custo unitário mantendo conformidade técnica",
       },
     ],
-    parecerKyttoIa: "Pareamento com catálogo oficial de insumos e preços SINAPI-MT.",
   };
 }
 
