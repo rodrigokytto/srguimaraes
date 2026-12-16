@@ -38,8 +38,10 @@ import {
   PERGUNTAS_PADRAO_KYTTO_IA,
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
 } from "./kytto-ia-projeto/catalogoPerguntasESugestoesIa";
+import { type DocumentoProjetoGerado, gerarCadernosProjetosPadrao } from "./kytto-ia-projeto/geradorCadernosProjetosIa";
 import KyttoIaAssistentePerguntas from "./kytto-ia-projeto/KyttoIaAssistentePerguntas";
 import KyttoIaComparador3PrecosItem from "./kytto-ia-projeto/KyttoIaComparador3PrecosItem";
+import KyttoIaGeradorCadernosProjetos from "./kytto-ia-projeto/KyttoIaGeradorCadernosProjetos";
 import KyttoIaResumoFasesObra from "./kytto-ia-projeto/KyttoIaResumoFasesObra";
 import KyttoIaSugestoesInovacaoLuxo from "./kytto-ia-projeto/KyttoIaSugestoesInovacaoLuxo";
 import type {
@@ -294,12 +296,38 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
   const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
-  const [abaResultado, setAbaResultado] = useState<"bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo">(
-    "bom",
-  );
+  const [abaResultado, setAbaResultado] = useState<
+    "cadernos" | "bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo"
+  >("cadernos");
   const [perguntasIa, setPerguntasIa] = useState<PerguntaKyttoIa[]>(PERGUNTAS_PADRAO_KYTTO_IA);
   const [sugestoesLuxo, setSugestoesLuxo] = useState<SugestaoInovacaoLuxo[]>(SUGESTOES_INOVACAO_LUXO_KYTTO_IA);
   const [ajustandoItemId, setAjustandoItemId] = useState<string | null>(null);
+
+  // Cadernos Técnicos e Projetos Complementares da Obra gerados pela KyttoIA
+  const [documentosCadernos, setDocumentosCadernos] = useState<DocumentoProjetoGerado[]>(() =>
+    gerarCadernosProjetosPadrao({
+      nomeObra: "Residencial Suíte Master & Espaço Gourmet",
+      areaConstruidaM2: 88.68,
+      cidade: "Tangará da Serra",
+      marcaAco: "Gerdau",
+      marcaCimento: "Votorantim",
+      marcaTubos: "Tigre",
+      marcaLoucas: "Deca",
+      marcaPisos: "Portobello",
+      marcaTintas: "Suvinil",
+      marcaEletrica: "Schneider Electric",
+    }),
+  );
+
+  const handleAtualizarDocumentoCaderno = (docAtualizado: DocumentoProjetoGerado) => {
+    setDocumentosCadernos((prev) => prev.map((d) => (d.id === docAtualizado.id ? docAtualizado : d)));
+  };
+  const handleExcluirDocumentoCaderno = (docId: string) => {
+    setDocumentosCadernos((prev) => prev.filter((d) => d.id !== docId));
+  };
+  const handleAdicionarNovoCaderno = (novoDoc: DocumentoProjetoGerado) => {
+    setDocumentosCadernos((prev) => [novoDoc, ...prev]);
+  };
 
   // Carregar predefinidos ao montar
   useEffect(() => {
@@ -387,6 +415,30 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       }
     }
     setArquivos((prev) => [...prev, ...novos]);
+    if (files?.[0]) {
+      const primeiro = files[0];
+      const nomeSugerido =
+        nomeObra ||
+        (primeiro.name.toLowerCase().includes("suite")
+          ? "Residencial Suíte Master & Espaço Gourmet"
+          : primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " "));
+      if (!nomeObra) setNomeObra(nomeSugerido);
+      if (!areaM2) setAreaM2(88.68);
+      setDocumentosCadernos(
+        gerarCadernosProjetosPadrao({
+          nomeObra: nomeSugerido,
+          areaConstruidaM2: areaM2 || 88.68,
+          cidade: cidadeDestino,
+          marcaAco,
+          marcaCimento,
+          marcaTubos,
+          marcaLoucas,
+          marcaPisos,
+          marcaTintas,
+          marcaEletrica,
+        }),
+      );
+    }
     if (avisosLeitura.length > 0) setAvisoPlanilha(avisosLeitura.join(" "));
     if (novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
       const lidos = novos.filter((n) => conteudosIa.current[n.id]).length;
@@ -541,6 +593,20 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       }
 
       setProjetoAtual(resultado);
+      setDocumentosCadernos(
+        gerarCadernosProjetosPadrao({
+          nomeObra: resultado?.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet",
+          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 88.68,
+          cidade: cidadeDestino,
+          marcaAco,
+          marcaCimento,
+          marcaTubos,
+          marcaLoucas,
+          marcaPisos,
+          marcaTintas,
+          marcaEletrica,
+        }),
+      );
       const diagRes = (
         resultado as { diagnosticoQuantitativos?: { modeloIa?: string; arquivosLidos?: string[] } } | null
       )?.diagnosticoQuantitativos;
@@ -1974,6 +2040,22 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           </div>
         )}
 
+        {/* ========================================================================= */}
+        {/* CADERNOS & PROJETOS GERADOS A PARTIR DO ANEXO (WORD & PDF)                */}
+        {/* ========================================================================= */}
+        {arquivos.length > 0 && !projetoAtual && (
+          <div style={{ marginTop: "24px" }}>
+            <KyttoIaGeradorCadernosProjetos
+              documentos={documentosCadernos}
+              nomeObra={nomeObra || "Residencial Suíte Master & Espaço Gourmet"}
+              areaConstruidaM2={areaM2 || 88.68}
+              onAtualizarDocumento={handleAtualizarDocumentoCaderno}
+              onExcluirDocumento={handleExcluirDocumentoCaderno}
+              onAdicionarNovoDocumento={handleAdicionarNovoCaderno}
+            />
+          </div>
+        )}
+
         {/* Opção Retrátil para Digitar Memorial em Texto */}
         <div style={{ marginTop: "14px" }}>
           <button
@@ -2213,11 +2295,50 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               >
                 <Crown size={14} /> Inovações & Luxo 2026/2027
               </button>
+              <button
+                type="button"
+                onClick={() => setAbaResultado("cadernos")}
+                style={{
+                  background: "linear-gradient(135deg, #b85828 0%, #e0531a 100%)",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "8px 14px",
+                  fontSize: "0.80rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <FileText size={14} /> Cadernos Técnicos Word/PDF ({documentosCadernos.length})
+              </button>
             </div>
           </div>
 
           {/* Abas dos Resultados Completos */}
           <div className="kytto-tabs-resultados">
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "cadernos" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("cadernos")}
+            >
+              <FileText size={15} /> Cadernos & Projetos Executivos Word/PDF
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: "#e0531a",
+                  color: "#ffffff",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                {documentosCadernos.length} Projetos
+              </span>
+            </button>
             <button
               type="button"
               className={`kytto-tab-btn ${abaResultado === "perguntas" ? "ativo" : ""}`}
@@ -2287,6 +2408,18 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <ShieldCheck size={15} /> Diagnóstico de Interferências
             </button>
           </div>
+
+          {/* ABA: Projetos Executivos & Cadernos Técnicos em Word (.docx) e PDF */}
+          {abaResultado === "cadernos" && (
+            <KyttoIaGeradorCadernosProjetos
+              documentos={documentosCadernos}
+              nomeObra={projetoAtual.nomeProjeto || nomeObra || "Residencial Suíte Master & Espaço Gourmet"}
+              areaConstruidaM2={projetoAtual.areaConstruidaM2 || areaM2 || 88.68}
+              onAtualizarDocumento={handleAtualizarDocumentoCaderno}
+              onExcluirDocumento={handleExcluirDocumentoCaderno}
+              onAdicionarNovoDocumento={handleAdicionarNovoCaderno}
+            />
+          )}
 
           {/* ABA: Assistente de Perguntas Inteligentes KyttoIA */}
           {abaResultado === "perguntas" && (
