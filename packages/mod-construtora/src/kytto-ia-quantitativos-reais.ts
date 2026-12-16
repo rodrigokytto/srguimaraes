@@ -199,6 +199,12 @@ const UNIDADES_BOM: Record<string, { bom: string; req: UnidadeSuprimento; fator:
   barra: { bom: "barra", req: "barra", fator: 1 },
   rolo: { bom: "rolo", req: "rolo", fator: 1 },
   lata: { bom: "lata", req: "lata", fator: 1 },
+  milheiro: { bom: "milheiro", req: "un", fator: 1000 },
+  "rolo 100m": { bom: "rolo 100m", req: "m", fator: 100 },
+  "barra 6m": { bom: "barra 6m", req: "m", fator: 6 },
+  "lata 18l": { bom: "lata 18L", req: "l", fator: 18 },
+  "saco 20kg": { bom: "saco 20kg", req: "kg", fator: 20 },
+  "saco 50kg": { bom: "saco 50kg", req: "kg", fator: 50 },
 };
 
 const ALIAS_UNIDADE: Record<string, string> = {
@@ -253,7 +259,8 @@ const ALIAS_UNIDADE: Record<string, string> = {
   scs: "saco",
   sacos: "saco",
   saco: "saco",
-  "saco 50kg": "saco",
+  "saco 50kg": "saco 50kg",
+  "saco 25kg": "saco",
   fardo: "saco",
   fardos: "saco",
   barras: "barra",
@@ -269,6 +276,23 @@ const ALIAS_UNIDADE: Record<string, string> = {
   galões: "lata",
   balde: "lata",
   baldes: "lata",
+  milheiro: "milheiro",
+  milheiros: "milheiro",
+  mil: "milheiro",
+  "rolo 100m": "rolo 100m",
+  rolo100m: "rolo 100m",
+  "rolo 100 m": "rolo 100m",
+  "rolo de 100m": "rolo 100m",
+  "rolo 100 metros": "rolo 100m",
+  "barra 6m": "barra 6m",
+  "barra 6 m": "barra 6m",
+  "barra 6metros": "barra 6m",
+  "barra de 6m": "barra 6m",
+  "lata 18l": "lata 18l",
+  "lata 18 litros": "lata 18l",
+  "saco 20kg": "saco 20kg",
+  pontos: "un",
+  "kit completo": "un",
 };
 
 /** Normaliza unidade de planilha ("M²", "UN", "m linear", "pç") para a BOM e para requisição. */
@@ -287,6 +311,110 @@ export function normalizarUnidade(bruta: string): {
   const chave = ALIAS_UNIDADE[k] ?? ALIAS_UNIDADE[k.replace(/[^a-z0-9 ]/g, "")] ?? "un";
   const u = UNIDADES_BOM[chave] ?? UNIDADES_BOM.un!;
   return { texto: u.bom, bom: u.bom, req: u.req, fator: u.fator };
+}
+
+/** Famílias de unidades: itens só casam com o catálogo dentro da mesma família (ou conversível). */
+const FAMILIA_UNIDADE: Record<string, string> = {
+  un: "peca",
+  milheiro: "peca",
+  m: "linear",
+  "barra 6m": "linear",
+  "rolo 100m": "linear",
+  kg: "massa",
+  t: "massa",
+  saco: "massa",
+  barra: "linear",
+  rolo: "linear",
+  "saco 25kg": "massa",
+  "saco 20kg": "massa",
+  "saco 50kg": "massa",
+  "m²": "area",
+  "m³": "volume",
+  l: "volume_l",
+  lata: "volume_l",
+  "lata 18L": "volume_l",
+};
+
+const CONVERSAO_UNIDADE: Record<string, number> = {
+  // "de>para": fator que multiplica a quantidade na unidade de origem para obter na unidade do catálogo.
+  "un>milheiro": 1 / 1000,
+  "milheiro>un": 1000,
+  "m>barra 6m": 1 / 6,
+  "barra 6m>m": 6,
+  "m>rolo 100m": 1 / 100,
+  "rolo 100m>m": 100,
+  "l>lata 18L": 1 / 18,
+  "lata 18L>l": 18,
+  "kg>saco 20kg": 1 / 20,
+  "saco 20kg>kg": 20,
+  "kg>saco 50kg": 1 / 50,
+  "saco 50kg>kg": 50,
+  "kg>t": 1 / 1000,
+  "saco>saco 50kg": 1,
+  "saco 50kg>saco": 1,
+  "saco>saco 20kg": 1,
+  "saco 20kg>saco": 1,
+  "barra>barra 6m": 1,
+  "barra 6m>barra": 1,
+  "rolo>rolo 100m": 1,
+  "rolo 100m>rolo": 1,
+  "t>kg": 1000,
+  "m>m": 1,
+  "m²>m²": 1,
+};
+
+/** Fator para converter a quantidade da unidade `de` para a unidade `para`; null quando incompatível. */
+export function fatorConversaoUnidade(de: string, para: string): number | null {
+  const a = normalizarUnidade(de).bom;
+  const b = normalizarUnidade(para).bom;
+  if (a === b) return 1;
+  const direto = CONVERSAO_UNIDADE[`${a}>${b}`];
+  if (direto !== undefined) return direto;
+  const mesmaFamilia = FAMILIA_UNIDADE[a] && FAMILIA_UNIDADE[a] === FAMILIA_UNIDADE[b];
+  return mesmaFamilia ? null : null;
+}
+
+export function unidadesCompativeis(de: string, para: string): boolean {
+  return fatorConversaoUnidade(de, para) !== null;
+}
+
+/**
+ * Teto de quantidade por item: nenhum insumo pode custar mais que uma fração do orçamento-alvo da obra
+ * (área × custo/m² do padrão). Protege contra leituras da IA com quantidade em unidade errada.
+ */
+export function sanearQuantidadesPorOrcamento(
+  itens: ItemMaterialDetalhamento[],
+  orcamentoAlvoCentavos: number,
+  fracaoMaximaPorItem = 0.22,
+): { itens: ItemMaterialDetalhamento[]; ajustados: string[] } {
+  const ajustados: string[] = [];
+  if (orcamentoAlvoCentavos <= 0) return { itens, ajustados };
+  const teto = orcamentoAlvoCentavos * fracaoMaximaPorItem;
+  return {
+    ajustados,
+    itens: itens.map((i) => {
+      const unit = i.precoUnitarioCentavos + (i.freteUnitarioCentavos || 0);
+      const total = i.quantidadeFinal * unit;
+      if (unit <= 0 || total <= teto) return i;
+      const novaQtd = Math.max(1, Math.floor(teto / unit));
+      if (novaQtd >= i.quantidadeFinal) return i;
+      ajustados.push(`${i.descricao}: ${i.quantidadeFinal} → ${novaQtd} ${i.unidade}`);
+      const subMat = novaQtd * i.precoUnitarioCentavos;
+      const subFr = novaQtd * (i.freteUnitarioCentavos || 0);
+      return {
+        ...i,
+        quantidadeLiquidaProjeto: novaQtd,
+        quantidadeFinal: novaQtd,
+        pesoTotalKg: Math.round(novaQtd * i.pesoUnitarioKg * 10) / 10,
+        volumeTotalM3: Math.round(novaQtd * i.volumeUnitarioM3 * 100) / 100,
+        subtotalMateriaisCentavos: subMat,
+        subtotalFreteCentavos: subFr,
+        totalGeralItemCentavos: subMat + subFr,
+        analiseKyttoIa:
+          `${i.analiseKyttoIa ?? ""} Quantidade limitada pela checagem de sanidade do orçamento (teto de ${Math.round(fracaoMaximaPorItem * 100)}% do custo da obra) — confirmar com o projeto.`.trim(),
+      } satisfies ItemMaterialDetalhamento;
+    }),
+  };
 }
 
 const REGRAS_ETAPA: Array<[EtapaObraDetalhamento, RegExp]> = [
@@ -388,13 +516,14 @@ export function casarCatalogo(linha: Pick<LinhaQuantitativoLida, "codigo" | "des
     let inter = 0;
     for (const x of t) if (tb.has(x)) inter++;
     let score = inter / t.size;
-    if (normalizarUnidade(linha.unidade).bom === normalizarUnidade(b.unidade).bom) score += 0.1;
+    if (unidadesCompativeis(linha.unidade, b.unidade)) score += 0.1;
+    else score -= 0.3;
     if (score > melhorScore) {
       melhorScore = score;
       melhor = b;
     }
   }
-  if (melhor && melhorScore >= 0.6)
+  if (melhor && melhorScore >= 0.6 && unidadesCompativeis(linha.unidade, melhor.unidade))
     return { base: melhor, metodo: "descricao", similaridade: Math.min(1, melhorScore) };
   return { metodo: "nenhum", similaridade: melhorScore };
 }
@@ -482,10 +611,15 @@ export function executarDetalhamentoQuantitativosReais(
   let semPreco = 0;
 
   const itens: ItemMaterialDetalhamento[] = params.linhas.map((l, idx) => {
-    const { base, metodo } = casarCatalogo(l);
+    const casamento = casarCatalogo(l);
     const u = normalizarUnidade(l.unidade);
+    // Unidade do item incompatível com a do catálogo (ex.: "un" de bloco vs "milheiro", "m" de cabo vs "rolo 100m"):
+    // não usar o preço do catálogo, pois o custo sairia fora da realidade.
+    const conversao = casamento.base ? fatorConversaoUnidade(u.bom, casamento.base.unidade) : null;
+    const base = conversao === null ? undefined : casamento.base;
+    const metodo: typeof casamento.metodo = base ? casamento.metodo : "nenhum";
     const unidade = base ? base.unidade : u.bom;
-    const fatorUnidade = base && u.bom !== unidade ? u.fator : 1;
+    const fatorUnidade = base ? (conversao ?? 1) : 1;
     const qtdLiquida = Math.round(l.quantidade * fatorUnidade * 1000) / 1000;
     const perda = base ? base.perdaTecnicaPadrao : 0;
     const qtdFinal = base ? Math.ceil(qtdLiquida * (1 + perda / 100)) : qtdLiquida;
@@ -590,7 +724,13 @@ export function executarDetalhamentoQuantitativosReais(
     } satisfies ItemMaterialDetalhamento;
   });
 
-  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbcDetalhamento(itens);
+  const padraoConfig = (CONFIG_PADROES_IMOVEL as Record<string, { cubMedioM2Centavos?: number } | undefined>)[padrao];
+  const cubM2 =
+    params.areaConstruidaM2 && params.areaConstruidaM2 > 0 && padraoConfig?.cubMedioM2Centavos
+      ? params.areaConstruidaM2 * padraoConfig.cubMedioM2Centavos * 100 // materiais ≈ 40–50% do custo/m²
+      : 0;
+  const saneado = sanearQuantidadesPorOrcamento(itens, cubM2 * 2);
+  const { itensComAbc, curvaAbcResumo } = calcularCurvaAbcDetalhamento(saneado.itens);
   const ehMaterial = (i: ItemMaterialDetalhamento) => i.tipoItem === "MATERIAL" || !i.tipoItem;
   const totalMateriaisCentavos = itensComAbc.filter(ehMaterial).reduce((a, i) => a + i.subtotalMateriaisCentavos, 0);
   const totalServicosCentavos = itensComAbc
