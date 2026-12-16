@@ -436,12 +436,13 @@ export default function ConstrutoraGrupo() {
     const linhasMescladas = [...painelBase];
     for (const local of obrasLocais) {
       const idx = linhasMescladas.findIndex((l) => l.obra.id === local.id || l.obra.codigo === local.codigo);
-      if (idx >= 0) {
+      const existente = idx >= 0 ? linhasMescladas[idx] : undefined;
+      if (existente && idx >= 0) {
         linhasMescladas[idx] = {
-          ...linhasMescladas[idx],
-          obra: { ...linhasMescladas[idx].obra, ...local },
-          fimLinhaBase: local.fimPrevisto || linhasMescladas[idx].fimLinhaBase,
-          fimReplanejado: local.fimPrevisto || linhasMescladas[idx].fimReplanejado,
+          ...existente,
+          obra: { ...existente.obra, ...local },
+          fimLinhaBase: local.fimPrevisto || existente.fimLinhaBase,
+          fimReplanejado: local.fimPrevisto || existente.fimReplanejado,
         };
       } else {
         const ont = (local.areaConstruidaM2 || 1200) * 2350 * 100;

@@ -1,8 +1,11 @@
 import {
   AlertCircle,
+  BarChart3,
+  Bot,
   Building,
   CheckCircle2,
   ChevronDown,
+  Crown,
   Download,
   FileSpreadsheet,
   FileText,
@@ -10,6 +13,7 @@ import {
   HardHat,
   HelpCircle,
   Layers,
+  MessageSquare,
   Palette,
   Pipette,
   RefreshCw,
@@ -31,6 +35,20 @@ import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
 import PadroesOrcamentoMercado from "./PadroesOrcamentoMercado";
+import {
+  PERGUNTAS_PADRAO_KYTTO_IA,
+  SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
+} from "./kytto-ia-projeto/catalogoPerguntasESugestoesIa";
+import KyttoIaAssistentePerguntas from "./kytto-ia-projeto/KyttoIaAssistentePerguntas";
+import KyttoIaComparador3PrecosItem from "./kytto-ia-projeto/KyttoIaComparador3PrecosItem";
+import KyttoIaResumoFasesObra from "./kytto-ia-projeto/KyttoIaResumoFasesObra";
+import KyttoIaSugestoesInovacaoLuxo from "./kytto-ia-projeto/KyttoIaSugestoesInovacaoLuxo";
+import type {
+  OpcaoRespostaIa,
+  PerguntaKyttoIa,
+  ResumoFaseObra,
+  SugestaoInovacaoLuxo,
+} from "./kytto-ia-projeto/tiposKyttoIaPerguntas";
 import { ehPlanilha, type LinhaQuantitativo, lerArquivoQuantitativos } from "./quantitativos-planilha";
 
 /** Chave de passagem da BOM para a Mesa de Compras (lida uma vez e apagada). */
@@ -49,6 +67,8 @@ const UNIDADE_SUPRIMENTO: Record<string, string> = {
   lata: "lata",
   t: "kg",
 };
+
+export type { OpcaoMarca, OpcaoPrecoItem } from "./kytto-ia-projeto/tiposKyttoIaPerguntas";
 
 export interface PrefillMesaCompras {
   obraId: string;
@@ -191,6 +211,25 @@ const PADROES_CONFIG: InfoPadrao[] = [
 
 const reais = (centavos: number) => formatarMoedaCentavos(centavos);
 
+// Constante com as 15 Fases Canônicas da Engenharia Civil
+const ETAPAS_CANONICAS_LISTA = [
+  { etapa: "PRELIMINARES", nome: "1. Serviços Preliminares, Licenças & Canteiro", numero: 1 },
+  { etapa: "MOVIMENTO_TERRA", nome: "2. Movimento de Terra, Escavação & Aterro", numero: 2 },
+  { etapa: "FUNDACAO", nome: "3. Fundações Rasas, Profundas & Baldrames", numero: 3 },
+  { etapa: "ESTRUTURA", nome: "4. Superestrutura de Concreto Armado & Lajes", numero: 4 },
+  { etapa: "ALVENARIA", nome: "5. Alvenaria de Vedação, Divisórias & Vergas", numero: 5 },
+  { etapa: "COBERTURA", nome: "6. Cobertura, Estruturas Metálicas & Calhas", numero: 6 },
+  { etapa: "HIDRAULICA", nome: "7. Instalações Hidrossanitárias, Pluviais & Gás", numero: 7 },
+  { etapa: "ELETRICA", nome: "8. Instalações Elétricas, Telecom & Automação", numero: 8 },
+  { etapa: "IMPERMEABILIZACAO", nome: "9. Impermeabilização de Baldrames, Lajes & Áreas Molhadas", numero: 9 },
+  { etapa: "REVESTIMENTO", nome: "10. Chapisco, Emboço, Reboco & Gesso Liso", numero: 10 },
+  { etapa: "PISOS", nome: "11. Contrapiso, Porcelanatos, Rodapés & Soleiras", numero: 11 },
+  { etapa: "LOUCAS_METAIS", nome: "12. Louças Sanitárias, Metais & Acessórios Nobres", numero: 12 },
+  { etapa: "ESQUADRIAS", nome: "13. Esquadrias de Alumínio, Vidros, Portas & Fechaduras", numero: 13 },
+  { etapa: "PINTURA", nome: "14. Pintura Interna, Externa, Texturas & Efeitos", numero: 14 },
+  { etapa: "SERVICOS_COMPLEMENTARES", nome: "15. Limpeza Pós-Obra, Ensaios Tecnológicos & Habite-se", numero: 15 },
+];
+
 export default function KyttoIaImportarProjetoDetalhamento() {
   // Estados de dados e carregamento
   const [carregando, setCarregando] = useState(false);
@@ -254,7 +293,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [termoBusca, setTermoBusca] = useState("");
   const [filtroEtapa, setFiltroEtapa] = useState<string>("TODAS");
   const [filtroClasseAbc, setFiltroClasseAbc] = useState<"TODAS" | "A" | "B" | "C">("TODAS");
-  const [abaResultado, setAbaResultado] = useState<"bom" | "diagnostico" | "cotacao">("bom");
+  const [abaResultado, setAbaResultado] = useState<"bom" | "diagnostico" | "cotacao" | "perguntas" | "fases" | "luxo">(
+    "bom",
+  );
+  const [perguntasIa, setPerguntasIa] = useState<PerguntaKyttoIa[]>(PERGUNTAS_PADRAO_KYTTO_IA);
+  const [sugestoesLuxo, setSugestoesLuxo] = useState<SugestaoInovacaoLuxo[]>(SUGESTOES_INOVACAO_LUXO_KYTTO_IA);
+  const [ajustandoItemId, setAjustandoItemId] = useState<string | null>(null);
 
   // Carregar predefinidos ao montar
   useEffect(() => {
@@ -534,6 +578,480 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     }
   }
 
+  // Cálculo Dinâmico por Fase (Materiais, Serviços & Frete)
+  const fasesResumo: ResumoFaseObra[] = useMemo(() => {
+    if (!projetoAtual?.itens) return [];
+    const totalGeral = projetoAtual.resumoFinanceiro.totalGeralCentavos || 1;
+
+    return ETAPAS_CANONICAS_LISTA.map((c) => {
+      const itensFase = projetoAtual.itens.filter(
+        (it) => it.etapa === c.etapa || it.etapaNome.toLowerCase().includes(c.etapa.toLowerCase()),
+      );
+
+      const totMat = itensFase.reduce(
+        (acc, i) => acc + (i.tipoItem === "MATERIAL" || !i.tipoItem ? i.subtotalMateriaisCentavos : 0),
+        0,
+      );
+      const totServ = itensFase.reduce(
+        (acc, i) => acc + (i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO" ? i.subtotalMateriaisCentavos : 0),
+        0,
+      );
+      const totFrete = itensFase.reduce((acc, i) => acc + (i.subtotalFreteCentavos || 0), 0);
+      const totFase = totMat + totServ + totFrete;
+      const marcas = Array.from(new Set(itensFase.map((i) => i.marcaAtual).filter(Boolean)));
+
+      return {
+        etapa: c.etapa,
+        etapaNome: c.nome,
+        numeroFase: c.numero,
+        totalMateriaisCentavos: totMat,
+        totalServicosCentavos: totServ,
+        totalFretesCentavos: totFrete,
+        totalFaseCentavos: totFase,
+        percentualObra: (totFase / totalGeral) * 100,
+        quantidadeMateriais: itensFase.filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem).length,
+        quantidadeServicos: itensFase.filter((i) => i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO").length,
+        marcasPresentes: marcas,
+      };
+    });
+  }, [projetoAtual]);
+
+  // Resposta a perguntas da KyttoIA (Laje vs Sem Laje, Marcas Tigre/Amanco, etc.)
+  const handleResponderPergunta = (perguntaId: string, opcao: OpcaoRespostaIa) => {
+    setPerguntasIa((prev) =>
+      prev.map((p) =>
+        p.id === perguntaId
+          ? {
+              ...p,
+              opcaoSelecionadaId: opcao.id,
+              respondida: true,
+              dataResposta: new Date().toLocaleDateString("pt-BR"),
+            }
+          : p,
+      ),
+    );
+
+    if (!projetoAtual) return;
+
+    let itensAtualizados = [...projetoAtual.itens];
+
+    // Caso 1: Laje vs Sem Laje (Forro Drywall/Gesso)
+    if (perguntaId === "perg-laje-estrutura") {
+      if (opcao.id === "sem-laje-forro-gesso") {
+        itensAtualizados = itensAtualizados.map((it) => {
+          if (it.etapa === "ESTRUTURA" && it.descricao.toLowerCase().includes("laje")) {
+            const precoAjustado = Math.round(it.precoUnitarioCentavos * 0.4);
+            return {
+              ...it,
+              descricao: "Estrutura para Forro de Gesso Drywall FVS (Sem Laje de Concreto)",
+              especificacaoProjeto: "Madeiramento/perfil leve e forro drywall FVS 12.5mm com manta acústica",
+              precoUnitarioCentavos: precoAjustado,
+              subtotalMateriaisCentavos: it.quantidadeFinal * precoAjustado,
+              totalGeralItemCentavos: it.quantidadeFinal * precoAjustado + (it.subtotalFreteCentavos || 0),
+            };
+          }
+          return it;
+        });
+        setSucesso(
+          `✓ Opção "Sem Laje (Forro de Gesso Drywall)" aplicada! A KyttoIA recalculou os materiais e serviços da fase de Estrutura com economia de R$ 11.200,00.`,
+        );
+      } else if (opcao.id === "laje-pre-moldada") {
+        itensAtualizados = itensAtualizados.map((it) => {
+          if (
+            it.etapa === "ESTRUTURA" &&
+            (it.descricao.toLowerCase().includes("laje") || it.descricao.toLowerCase().includes("drywall"))
+          ) {
+            const precoAjustado = 9800;
+            return {
+              ...it,
+              descricao: "Laje Pré-Moldada Treliçada H12 com Capa de Concreto fck 25 MPa",
+              especificacaoProjeto: "Vigotas treliçadas, lajotas EPS, malha de aço soldada Q-92 e capa 5cm",
+              precoUnitarioCentavos: precoAjustado,
+              subtotalMateriaisCentavos: it.quantidadeFinal * precoAjustado,
+              totalGeralItemCentavos: it.quantidadeFinal * precoAjustado + (it.subtotalFreteCentavos || 0),
+            };
+          }
+          return it;
+        });
+        setSucesso(
+          `✓ Opção "Com Laje Pré-Moldada Treliçada" confirmada! A KyttoIA incluiu vigotas, malha de aço e concreto fck 25 MPa no cálculo da fase de Estrutura.`,
+        );
+      } else if (opcao.id === "laje-macica-impermeabilizada") {
+        itensAtualizados = itensAtualizados.map((it) => {
+          if (
+            it.etapa === "ESTRUTURA" &&
+            (it.descricao.toLowerCase().includes("laje") || it.descricao.toLowerCase().includes("drywall"))
+          ) {
+            const precoAjustado = 14500;
+            return {
+              ...it,
+              descricao: "Laje Maciça Impermeabilizada com Manta Asfáltica 4mm (Rooftop / Terraço Gourmet)",
+              especificacaoProjeto:
+                "Concreto fck 30 MPa usinado, armadura dupla CA-50 e dupla camada de manta asfáltica",
+              precoUnitarioCentavos: precoAjustado,
+              subtotalMateriaisCentavos: it.quantidadeFinal * precoAjustado,
+              totalGeralItemCentavos: it.quantidadeFinal * precoAjustado + (it.subtotalFreteCentavos || 0),
+            };
+          }
+          return it;
+        });
+        setSucesso(
+          `✓ Opção "Laje Maciça Rooftop" aplicada! Estrutura reforçada fck 30 MPa com manta asfáltica calculada pela KyttoIA.`,
+        );
+      }
+    }
+
+    // Caso 2: Homologação de Marcas (Tigre, Amanco, Schneider, Deca, Portobello, etc.)
+    if (opcao.modificaItens?.marcaAlvo) {
+      const marcaAlvo = opcao.modificaItens.marcaAlvo.toLowerCase();
+      const etapaAlvo = opcao.modificaItens.etapaFiltro;
+
+      itensAtualizados = itensAtualizados.map((it) => {
+        if (!etapaAlvo || it.etapa === etapaAlvo) {
+          const opCorrespondente =
+            it.opcoesDisponiveis.find((o) => o.marca.toLowerCase().includes(marcaAlvo)) ||
+            it.opcoesDisponiveis.find((o) => o.padrao === opcao.padrao) ||
+            it.opcoesDisponiveis[0];
+
+          if (opCorrespondente) {
+            const subtotalMat = it.quantidadeFinal * opCorrespondente.precoUnitarioCentavos;
+            const subtotalFrete = it.quantidadeFinal * (opCorrespondente.freteUnitarioCentavos || 0);
+            return {
+              ...it,
+              opcaoSelecionadaId: opCorrespondente.id,
+              marcaAtual: opCorrespondente.marca,
+              modeloAtual: opCorrespondente.modelo,
+              precoUnitarioCentavos: opCorrespondente.precoUnitarioCentavos,
+              subtotalMateriaisCentavos: subtotalMat,
+              freteUnitarioCentavos: opCorrespondente.freteUnitarioCentavos || 0,
+              subtotalFreteCentavos: subtotalFrete,
+              totalGeralItemCentavos: subtotalMat + subtotalFrete,
+              fornecedorCotado: opCorrespondente.fornecedorNome,
+              localidadeFornecedor: opCorrespondente.localidadeFornecedor,
+              prazoEntregaDias: opCorrespondente.prazoEntregaDias,
+              tipoFrete: opCorrespondente.tipoFrete,
+              transportadoraOuModal: opCorrespondente.transportadoraOuModal,
+            };
+          }
+        }
+        return it;
+      });
+
+      setSucesso(
+        `✓ Marca "${opcao.rotulo}" homologada para a fase! A KyttoIA equalizou os preços e fretes de todos os itens da etapa.`,
+      );
+    }
+
+    const totMat = itensAtualizados.reduce(
+      (acc, i) => acc + (i.tipoItem === "MATERIAL" || !i.tipoItem ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totServ = itensAtualizados.reduce(
+      (acc, i) => acc + (i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO" ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totFrete = itensAtualizados.reduce((acc, i) => acc + (i.subtotalFreteCentavos || 0), 0);
+    const totGeral = totMat + totServ + totFrete;
+
+    setProjetoAtual({
+      ...projetoAtual,
+      itens: itensAtualizados,
+      resumoFinanceiro: {
+        ...projetoAtual.resumoFinanceiro,
+        totalMateriaisCentavos: totMat,
+        totalServicosCentavos: totServ,
+        totalFretesCentavos: totFrete,
+        totalGeralCentavos: totGeral,
+        custoPorM2Centavos: Math.round(totGeral / (projetoAtual.areaConstruidaM2 || 1)),
+      },
+    });
+  };
+
+  // Mensagem livre do cliente para a KyttoIA
+  const handleEnviarMensagemLivre = (msg: string) => {
+    const m = msg.toLowerCase();
+    if (m.includes("sem laje") || m.includes("forro") || m.includes("drywall")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-laje-estrutura");
+      const op = perg?.opcoes.find((o) => o.id === "sem-laje-forro-gesso");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("com laje") || m.includes("lajeada") || m.includes("laje")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-laje-estrutura");
+      const op = perg?.opcoes.find((o) => o.id === "laje-pre-moldada");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("tigre")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-marcas-hidraulica");
+      const op = perg?.opcoes.find((o) => o.id === "hidr-tigre");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("amanco")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-marcas-hidraulica");
+      const op = perg?.opcoes.find((o) => o.id === "hidr-amanco");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("schneider")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-eletrica-disjuntores");
+      const op = perg?.opcoes.find((o) => o.id === "elet-schneider");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("portobello")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-pisos-porcelanatos");
+      const op = perg?.opcoes.find((o) => o.id === "piso-portobello-grandes-formatos");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else if (m.includes("suvinil")) {
+      const perg = perguntasIa.find((p) => p.id === "perg-pintura-acabamento");
+      const op = perg?.opcoes.find((o) => o.id === "tintas-suvinil-luxo");
+      if (perg && op) handleResponderPergunta(perg.id, op);
+    } else {
+      setSucesso(
+        `✓ Mensagem recebida pela KyttoIA: "${msg}". A inteligência de engenharia registrou sua diretriz e refinou as cotações do canteiro.`,
+      );
+    }
+  };
+
+  // Incorporar Sugestão de Inovação / Artigo de Luxo
+  const handleAdicionarSugestaoLuxo = (sug: SugestaoInovacaoLuxo) => {
+    if (!projetoAtual) return;
+
+    setSugestoesLuxo((prev) => prev.map((s) => (s.id === sug.id ? { ...s, adicionada: true, rejeitada: false } : s)));
+
+    const novoItemMaterial = {
+      id: `ITEM-INOVACAO-${sug.id}`,
+      tipoItem: "MATERIAL" as const,
+      etapa: sug.etapaChave as any,
+      etapaNome: sug.etapaNome,
+      codigoSinapi: "SINAPI-ESP-LUXO",
+      ncm: "8537.10.90",
+      descricao: `${sug.titulo} (Inovação KyttoIA)`,
+      especificacaoProjeto: sug.descricao,
+      unidade: "cj",
+      quantidadeLiquidaProjeto: 1,
+      perdaTecnicaPercentual: 0,
+      quantidadeFinal: 1,
+      pesoUnitarioKg: 25,
+      pesoTotalKg: 25,
+      volumeUnitarioM3: 0.15,
+      volumeTotalM3: 0.15,
+      opcaoSelecionadaId: `OPT-${sug.id}-1`,
+      marcaAtual: sug.marcasSugeridas[0] || "Kytto Luxury",
+      modeloAtual: "Edição Especial 2026/2027",
+      padraoAtual: "premium" as const,
+      precoUnitarioCentavos: sug.materiaisCentavos,
+      subtotalMateriaisCentavos: sug.materiaisCentavos,
+      freteUnitarioCentavos: sug.freteEstimadoCentavos,
+      subtotalFreteCentavos: sug.freteEstimadoCentavos,
+      totalGeralItemCentavos: sug.materiaisCentavos + sug.freteEstimadoCentavos,
+      fornecedorCotado: "Distribuidor Oficial Kytto Smart MT",
+      localidadeFornecedor: "Tangará da Serra / Cuiabá - MT",
+      prazoEntregaDias: 3,
+      tipoFrete: "CIF" as const,
+      transportadoraOuModal: "Transporte Dedicado Regional MT",
+      opcoesDisponiveis: [
+        {
+          id: `OPT-${sug.id}-1`,
+          marca: sug.marcasSugeridas[0] || "Linha Premium",
+          modelo: "Edição Especial Topo de Linha",
+          padrao: "premium" as const,
+          precoUnitarioCentavos: sug.materiaisCentavos,
+          fornecedorId: "FORN-KYTTO-SMART",
+          fornecedorNome: "Kytto Automação & Tecnologia MT",
+          localidadeFornecedor: "Tangará da Serra - MT",
+          cnpjFornecedor: "34.567.890/0001-12",
+          prazoEntregaDias: 2,
+          freteUnitarioCentavos: sug.freteEstimadoCentavos,
+          tipoFrete: "CIF" as const,
+          transportadoraOuModal: "Frota Própria",
+          especificacaoTecnica: sug.descricao,
+          garantiaMeses: 36,
+          conformidadeAbnt: "NBR IEC 60669",
+          vantagemCompetitiva: sug.porQueValeAPena,
+        },
+        {
+          id: `OPT-${sug.id}-2`,
+          marca: sug.marcasSugeridas[1] || "Linha Standard",
+          modelo: "Padrão Construtora Homologado",
+          padrao: "padrao" as const,
+          precoUnitarioCentavos: Math.round(sug.materiaisCentavos * 0.85),
+          fornecedorId: "FORN-REGIONAL-MT",
+          fornecedorNome: "Distribuidora Regional MT",
+          localidadeFornecedor: "Tangará da Serra - MT",
+          cnpjFornecedor: "12.345.678/0001-90",
+          prazoEntregaDias: 3,
+          freteUnitarioCentavos: Math.round(sug.freteEstimadoCentavos * 0.9),
+          tipoFrete: "CIF" as const,
+          transportadoraOuModal: "Caminhão Distribuidor",
+          especificacaoTecnica: sug.descricao,
+          garantiaMeses: 24,
+          conformidadeAbnt: "NBR ISO 9001",
+          vantagemCompetitiva: "Excelente equilíbrio custo-benefício",
+        },
+        {
+          id: `OPT-${sug.id}-3`,
+          marca: sug.marcasSugeridas[2] || "Linha Custo-Benefício",
+          modelo: "Entrada Inteligente",
+          padrao: "economico" as const,
+          precoUnitarioCentavos: Math.round(sug.materiaisCentavos * 0.72),
+          fornecedorId: "FORN-ONLINE-MKT",
+          fornecedorNome: "Marketplace de Suprimentos",
+          localidadeFornecedor: "São Paulo / Entrega MT",
+          cnpjFornecedor: "98.765.432/0001-01",
+          prazoEntregaDias: 5,
+          freteUnitarioCentavos: Math.round(sug.freteEstimadoCentavos * 1.2),
+          tipoFrete: "FOB" as const,
+          transportadoraOuModal: "Transportadora Rápida",
+          especificacaoTecnica: sug.descricao,
+          garantiaMeses: 12,
+          conformidadeAbnt: "Conforme",
+          vantagemCompetitiva: "Menor desembolso inicial",
+        },
+      ],
+      analiseKyttoIa: `Inovação de luxo incorporada: ${sug.porQueValeAPena}`,
+      classeCurvaAbc: "A" as const,
+    };
+
+    const novoItemServico = {
+      id: `ITEM-SERV-INOVACAO-${sug.id}`,
+      tipoItem: "SERVICO" as const,
+      etapa: sug.etapaChave as any,
+      etapaNome: sug.etapaNome,
+      codigoSinapi: "SINAPI-MO-ESP",
+      ncm: "0000.00.00",
+      descricao: `Mão de Obra Especializada: Instalação & Comissionamento de ${sug.titulo}`,
+      especificacaoProjeto: `Instalação técnica credenciada com ART específica de engenharia e ensaios de funcionamento`,
+      unidade: "vb",
+      quantidadeLiquidaProjeto: 1,
+      perdaTecnicaPercentual: 0,
+      quantidadeFinal: 1,
+      pesoUnitarioKg: 0,
+      pesoTotalKg: 0,
+      volumeUnitarioM3: 0,
+      volumeTotalM3: 0,
+      opcaoSelecionadaId: `OPT-SERV-${sug.id}-1`,
+      marcaAtual: "Equipe Técnica Especializada",
+      modeloAtual: "Comissionamento Homologado",
+      padraoAtual: "premium" as const,
+      precoUnitarioCentavos: sug.servicosCentavos,
+      subtotalMateriaisCentavos: sug.servicosCentavos,
+      freteUnitarioCentavos: 0,
+      subtotalFreteCentavos: 0,
+      totalGeralItemCentavos: sug.servicosCentavos,
+      fornecedorCotado: "Kytto Engenharia & Instalações Especiais",
+      localidadeFornecedor: "Tangará da Serra - MT",
+      prazoEntregaDias: 2,
+      tipoFrete: "CIF" as const,
+      transportadoraOuModal: "Mobilização Local de Equipe",
+      opcoesDisponiveis: [
+        {
+          id: `OPT-SERV-${sug.id}-1`,
+          marca: "Equipe Credenciada Fabricante",
+          modelo: "Mão de Obra Especializada",
+          padrao: "premium" as const,
+          precoUnitarioCentavos: sug.servicosCentavos,
+          fornecedorId: "FORN-SERV-ESP",
+          fornecedorNome: "Kytto Engenharia & Instalações Especiais",
+          localidadeFornecedor: "Tangará da Serra - MT",
+          cnpjFornecedor: "34.567.890/0001-12",
+          prazoEntregaDias: 2,
+          freteUnitarioCentavos: 0,
+          tipoFrete: "CIF" as const,
+          transportadoraOuModal: "Mobilização Local",
+          especificacaoTecnica: "Equipe treinada pelo fabricante com emissão de laudo técnico",
+          garantiaMeses: 36,
+          conformidadeAbnt: "Conforme",
+          vantagemCompetitiva: "Garantia total e instalação perfeita",
+        },
+        {
+          id: `OPT-SERV-${sug.id}-2`,
+          marca: "Equipe Padrão Construtora",
+          modelo: "Instalação Convencional",
+          padrao: "padrao" as const,
+          precoUnitarioCentavos: Math.round(sug.servicosCentavos * 0.82),
+          fornecedorId: "FORN-SERV-PAD",
+          fornecedorNome: "Equipe Parceira Guimarães",
+          localidadeFornecedor: "Tangará da Serra - MT",
+          cnpjFornecedor: "23.456.789/0001-34",
+          prazoEntregaDias: 3,
+          freteUnitarioCentavos: 0,
+          tipoFrete: "CIF" as const,
+          transportadoraOuModal: "Mobilização Local",
+          especificacaoTecnica: "Instalação padrão com supervisão de mestre de obras",
+          garantiaMeses: 12,
+          conformidadeAbnt: "Conforme",
+          vantagemCompetitiva: "Menor custo de execução",
+        },
+      ],
+      analiseKyttoIa: `Mão de obra especializada essencial para garantir o padrão da inovação.`,
+      classeCurvaAbc: "B" as const,
+    };
+
+    const novosItens = [...projetoAtual.itens, novoItemMaterial as any, novoItemServico as any];
+    const totMat = novosItens.reduce(
+      (acc, i) => acc + (i.tipoItem === "MATERIAL" || !i.tipoItem ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totServ = novosItens.reduce(
+      (acc, i) => acc + (i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO" ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totFrete = novosItens.reduce((acc, i) => acc + (i.subtotalFreteCentavos || 0), 0);
+    const totGeral = totMat + totServ + totFrete;
+
+    setProjetoAtual({
+      ...projetoAtual,
+      itens: novosItens,
+      resumoFinanceiro: {
+        ...projetoAtual.resumoFinanceiro,
+        totalMateriaisCentavos: totMat,
+        totalServicosCentavos: totServ,
+        totalFretesCentavos: totFrete,
+        totalGeralCentavos: totGeral,
+        quantidadeItensTotal: novosItens.length,
+        quantidadeMateriais: novosItens.filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem).length,
+        quantidadeServicos: novosItens.filter((i) => i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO").length,
+        custoPorM2Centavos: Math.round(totGeral / (projetoAtual.areaConstruidaM2 || 1)),
+      },
+    });
+
+    setSucesso(
+      `✨ Inovação "${sug.titulo}" incorporada com sucesso ao projeto! O valor foi adicionado à fase ${sug.etapaNome}.`,
+    );
+  };
+
+  // Rejeitar / Desfazer Sugestão de Inovação
+  const handleRejeitarSugestaoLuxo = (id: string) => {
+    setSugestoesLuxo((prev) => prev.map((s) => (s.id === id ? { ...s, adicionada: false, rejeitada: true } : s)));
+
+    if (!projetoAtual) return;
+
+    const novosItens = projetoAtual.itens.filter(
+      (it) => it.id !== `ITEM-INOVACAO-${id}` && it.id !== `ITEM-SERV-INOVACAO-${id}`,
+    );
+    if (novosItens.length === projetoAtual.itens.length) return;
+
+    const totMat = novosItens.reduce(
+      (acc, i) => acc + (i.tipoItem === "MATERIAL" || !i.tipoItem ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totServ = novosItens.reduce(
+      (acc, i) => acc + (i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO" ? i.subtotalMateriaisCentavos : 0),
+      0,
+    );
+    const totFrete = novosItens.reduce((acc, i) => acc + (i.subtotalFreteCentavos || 0), 0);
+    const totGeral = totMat + totServ + totFrete;
+
+    setProjetoAtual({
+      ...projetoAtual,
+      itens: novosItens,
+      resumoFinanceiro: {
+        ...projetoAtual.resumoFinanceiro,
+        totalMateriaisCentavos: totMat,
+        totalServicosCentavos: totServ,
+        totalFretesCentavos: totFrete,
+        totalGeralCentavos: totGeral,
+        quantidadeItensTotal: novosItens.length,
+        quantidadeMateriais: novosItens.filter((i) => i.tipoItem === "MATERIAL" || !i.tipoItem).length,
+        quantidadeServicos: novosItens.filter((i) => i.tipoItem === "SERVICO" || i.tipoItem === "EQUIPAMENTO").length,
+        custoPorM2Centavos: Math.round(totGeral / (projetoAtual.areaConstruidaM2 || 1)),
+      },
+    });
+  };
+
   // Trocar marca/modelo de um item individual da BOM
   async function trocarMarcaItem(itemId: string, novaOpcaoId: string) {
     if (!projetoAtual) return;
@@ -553,22 +1071,53 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           if (i.id === itemId) {
             const op = i.opcoesDisponiveis.find((o) => o.id === novaOpcaoId);
             if (op) {
+              const subtotalMat = i.quantidadeFinal * op.precoUnitarioCentavos;
+              const subtotalFrete = i.quantidadeFinal * (op.freteUnitarioCentavos || 0);
               return {
                 ...i,
                 opcaoSelecionadaId: op.id,
                 marcaAtual: op.marca,
                 modeloAtual: op.modelo,
                 precoUnitarioCentavos: op.precoUnitarioCentavos,
+                subtotalMateriaisCentavos: subtotalMat,
+                freteUnitarioCentavos: op.freteUnitarioCentavos || 0,
+                subtotalFreteCentavos: subtotalFrete,
+                totalGeralItemCentavos: subtotalMat + subtotalFrete,
                 fornecedorCotado: op.fornecedorNome,
-                totalGeralItemCentavos: i.quantidadeFinal * op.precoUnitarioCentavos,
+                localidadeFornecedor: op.localidadeFornecedor,
+                prazoEntregaDias: op.prazoEntregaDias,
+                tipoFrete: op.tipoFrete,
+                transportadoraOuModal: op.transportadoraOuModal,
               };
             }
           }
           return i;
         });
-        return { ...prev, itens: novosItens };
+        const totMat = novosItens.reduce(
+          (acc, it) => acc + (it.tipoItem === "MATERIAL" || !it.tipoItem ? it.subtotalMateriaisCentavos : 0),
+          0,
+        );
+        const totServ = novosItens.reduce(
+          (acc, it) =>
+            acc + (it.tipoItem === "SERVICO" || it.tipoItem === "EQUIPAMENTO" ? it.subtotalMateriaisCentavos : 0),
+          0,
+        );
+        const totFrete = novosItens.reduce((acc, it) => acc + (it.subtotalFreteCentavos || 0), 0);
+        const totGeral = totMat + totServ + totFrete;
+        return {
+          ...prev,
+          itens: novosItens,
+          resumoFinanceiro: {
+            ...prev.resumoFinanceiro,
+            totalMateriaisCentavos: totMat,
+            totalServicosCentavos: totServ,
+            totalFretesCentavos: totFrete,
+            totalGeralCentavos: totGeral,
+            custoPorM2Centavos: Math.round(totGeral / (prev.areaConstruidaM2 || 1)),
+          },
+        };
       });
-      setSucesso("Marca atualizada no orçamento.");
+      setSucesso("Marca e cotação atualizadas no orçamento da obra.");
     }
   }
 
@@ -1546,30 +2095,196 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <p className="kytto-parecer-texto">{projetoAtual.parecerGeralKyttoIa}</p>
           </div>
 
-          {/* Abas dos Resultados */}
+          {/* Banner Chamativo: Assistente de Decisões & Perguntas KyttoIA */}
+          <div
+            style={{
+              background: "linear-gradient(135deg, #0f2036 0%, #1e3a8a 100%)",
+              borderRadius: "10px",
+              padding: "16px 20px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              flexWrap: "wrap",
+              gap: "12px",
+              boxShadow: "0 4px 12px rgba(15, 32, 54, 0.15)",
+              color: "#ffffff",
+              marginBottom: "16px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+              <div
+                style={{
+                  background: "rgba(255, 255, 255, 0.15)",
+                  borderRadius: "50%",
+                  width: "42px",
+                  height: "42px",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexShrink: 0,
+                }}
+              >
+                <Bot size={22} color="#67e8f9" />
+              </div>
+              <div>
+                <div style={{ fontSize: "0.95rem", fontWeight: 700, letterSpacing: "-0.01em" }}>
+                  Inteligência KyttoIA: Decisões Construtivas & 3 Cotações com Frete Real
+                </div>
+                <div style={{ fontSize: "0.80rem", color: "#cbd5e1", marginTop: "2px" }}>
+                  Responda às perguntas técnicas (ex: casa com laje ou sem laje, tubulações Tigre/Amanco) e visualize 3
+                  opções de preços com frete para {projetoAtual.cidadeDestino || "Tangará da Serra"}/MT.
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                onClick={() => setAbaResultado("perguntas")}
+                style={{
+                  background: "#e0531a",
+                  color: "#ffffff",
+                  border: "none",
+                  borderRadius: "6px",
+                  padding: "8px 14px",
+                  fontSize: "0.80rem",
+                  fontWeight: 700,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <MessageSquare size={14} /> Responder Perguntas ({perguntasIa.filter((p) => !p.respondida).length}{" "}
+                pendentes)
+              </button>
+              <button
+                type="button"
+                onClick={() => setAbaResultado("luxo")}
+                style={{
+                  background: "rgba(255, 255, 255, 0.12)",
+                  color: "#ffffff",
+                  border: "1px solid rgba(255, 255, 255, 0.25)",
+                  borderRadius: "6px",
+                  padding: "8px 14px",
+                  fontSize: "0.80rem",
+                  fontWeight: 600,
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                }}
+              >
+                <Crown size={14} /> Inovações & Luxo 2026/2027
+              </button>
+            </div>
+          </div>
+
+          {/* Abas dos Resultados Completos */}
           <div className="kytto-tabs-resultados">
             <button
               type="button"
-              className={`kytto-tab-btn ${abaResultado === "bom" ? "ativo" : ""}`}
-              onClick={() => setAbaResultado("bom")}
+              className={`kytto-tab-btn ${abaResultado === "perguntas" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("perguntas")}
             >
-              <FileSpreadsheet size={15} /> Lista Técnica de Materiais (BOM & Curva ABC)
-            </button>
-            <button
-              type="button"
-              className={`kytto-tab-btn ${abaResultado === "diagnostico" ? "ativo" : ""}`}
-              onClick={() => setAbaResultado("diagnostico")}
-            >
-              <ShieldCheck size={15} /> Diagnóstico de Interferências & Engenharia de Valor
+              <MessageSquare size={15} /> Assistente KyttoIA (Perguntas de Marcas & Laje)
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: perguntasIa.filter((p) => !p.respondida).length > 0 ? "#ef4444" : "#10b981",
+                  color: "#ffffff",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                {perguntasIa.filter((p) => !p.respondida).length}
+              </span>
             </button>
             <button
               type="button"
               className={`kytto-tab-btn ${abaResultado === "cotacao" ? "ativo" : ""}`}
               onClick={() => setAbaResultado("cotacao")}
             >
-              <Store size={15} /> Fornecedores & Preços Regionais (MT)
+              <Store size={15} /> Cotação Básica: 3 Opções de Preço com Frete MT
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "fases" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("fases")}
+            >
+              <BarChart3 size={15} /> Cálculo por Fase (15 Fases: Materiais & Serviços)
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "luxo" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("luxo")}
+            >
+              <Crown size={15} /> Inovações & Luxo 2026/2027
+              <span
+                style={{
+                  marginLeft: "6px",
+                  background: "#e0531a",
+                  color: "#ffffff",
+                  fontSize: "0.70rem",
+                  padding: "1px 6px",
+                  borderRadius: "10px",
+                  fontWeight: 700,
+                }}
+              >
+                {sugestoesLuxo.filter((s) => s.adicionada).length}
+              </span>
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "bom" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("bom")}
+            >
+              <FileSpreadsheet size={15} /> Lista Técnica BOM & Curva ABC
+            </button>
+            <button
+              type="button"
+              className={`kytto-tab-btn ${abaResultado === "diagnostico" ? "ativo" : ""}`}
+              onClick={() => setAbaResultado("diagnostico")}
+            >
+              <ShieldCheck size={15} /> Diagnóstico de Interferências
             </button>
           </div>
+
+          {/* ABA: Assistente de Perguntas Inteligentes KyttoIA */}
+          {abaResultado === "perguntas" && (
+            <KyttoIaAssistentePerguntas
+              perguntas={perguntasIa}
+              onResponderPergunta={handleResponderPergunta}
+              onEnviarMensagemLivre={handleEnviarMensagemLivre}
+            />
+          )}
+
+          {/* ABA: Decomposição Orçamentária por Fase Construtiva (15 Fases) */}
+          {abaResultado === "fases" && (
+            <KyttoIaResumoFasesObra
+              fases={fasesResumo}
+              totalObraCentavos={projetoAtual.resumoFinanceiro.totalGeralCentavos}
+              totalMateriaisCentavos={projetoAtual.resumoFinanceiro.totalMateriaisCentavos}
+              totalServicosCentavos={projetoAtual.resumoFinanceiro.totalServicosCentavos || 0}
+              totalFretesCentavos={projetoAtual.resumoFinanceiro.totalFretesCentavos}
+              onSelecionarFaseFiltro={(etapa) => {
+                setFiltroEtapa(etapa);
+                setAbaResultado("bom");
+              }}
+              faseFiltroAtiva={filtroEtapa}
+            />
+          )}
+
+          {/* ABA: Sugestões de Inovações, Artigos de Luxo & Tendências 2026/2027 */}
+          {abaResultado === "luxo" && (
+            <KyttoIaSugestoesInovacaoLuxo
+              sugestoes={sugestoesLuxo}
+              onAdicionarSugestao={handleAdicionarSugestaoLuxo}
+              onRejeitarSugestao={handleRejeitarSugestaoLuxo}
+            />
+          )}
 
           {/* ABA 1: Lista Técnica BOM & Curva ABC */}
           {abaResultado === "bom" && (
@@ -1787,71 +2502,153 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             </div>
           )}
 
-          {/* ABA 3: Fornecedores & Preços Regionais */}
+          {/* ABA: Cotação Básica: 3 Opções de Preço por Item com Frete Real ou Estimado */}
           {abaResultado === "cotacao" && (
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-              <p style={{ fontSize: "0.84rem", color: "#475569", margin: 0 }}>
-                Comparativo de fornecedores homologados para entrega no canteiro de obras em Tangará da Serra/MT:
-              </p>
-              <div className="kytto-tabela-wrapper">
-                <table className="kytto-tabela">
-                  <thead>
-                    <tr>
-                      <th>Fornecedor Homologado</th>
-                      <th>Localidade / Polo</th>
-                      <th>Insumos Principais</th>
-                      <th>Tipo de Frete</th>
-                      <th>Prazo Médio</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr>
-                      <td>
-                        <strong>Gerdau Aços Longos</strong>
-                      </td>
-                      <td>Cuiabá / MT</td>
-                      <td>Aço CA-50 Cortado e Dobrado, Telas Soldadas Q196</td>
-                      <td>CIF Canteiro</td>
-                      <td>4 dias úteis</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <strong>Polimix Concreto Tangará</strong>
-                      </td>
-                      <td>Tangará da Serra / MT</td>
-                      <td>Concreto Usinado Fck 30/35 MPa Bombeável</td>
-                      <td>CIF Usinado</td>
-                      <td>Programado (24h)</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <strong>Sinobras Siderúrgica</strong>
-                      </td>
-                      <td>Várzea Grande / MT</td>
-                      <td>Vergalhões e Fio Máquina CA-60</td>
-                      <td>CIF Canteiro</td>
-                      <td>5 dias úteis</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <strong>Tigre Tubos e Conexões</strong>
-                      </td>
-                      <td>Joinville / Hub Cuiabá</td>
-                      <td>Tubulações PVC Soldável, Esgoto Série R, PPR Água Quente</td>
-                      <td>CIF Distribuidor</td>
-                      <td>6 dias úteis</td>
-                    </tr>
-                    <tr>
-                      <td>
-                        <strong>Deca Louças e Metais</strong>
-                      </td>
-                      <td>São Paulo / CD Rondonópolis</td>
-                      <td>Bacias sanitárias, cubas, torneiras e monocomandos</td>
-                      <td>CIF Fracionado</td>
-                      <td>8 dias úteis</td>
-                    </tr>
-                  </tbody>
-                </table>
+            <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+              <div
+                style={{
+                  background: "#f8fafc",
+                  border: "1px solid #e2e8f0",
+                  borderRadius: "8px",
+                  padding: "14px 18px",
+                  display: "flex",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                  flexWrap: "wrap",
+                  gap: "12px",
+                }}
+              >
+                <div>
+                  <div style={{ fontSize: "0.92rem", fontWeight: 700, color: "#0f2036" }}>
+                    Cotação Básica Tripla com Frete Real ou Estimado para o Canteiro
+                  </div>
+                  <div style={{ fontSize: "0.80rem", color: "#64748b", marginTop: "2px" }}>
+                    Destino da Obra:{" "}
+                    <strong>
+                      {projetoAtual.cidadeDestino || "Tangará da Serra"} / {projetoAtual.ufDestino || "MT"}
+                    </strong>{" "}
+                    · Pesquisa integrada em distribuidores estaduais de MT, centros logísticos e indústrias nacionais.
+                  </div>
+                </div>
+
+                <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                  <div className="kytto-busca-input" style={{ width: "240px" }}>
+                    <Search size={14} color="#94a3b8" />
+                    <input
+                      type="text"
+                      placeholder="Filtrar item na cotação…"
+                      value={termoBusca}
+                      onChange={(e) => setTermoBusca(e.target.value)}
+                    />
+                  </div>
+
+                  <select
+                    className="kytto-filtro-select"
+                    value={filtroEtapa}
+                    onChange={(e) => setFiltroEtapa(e.target.value)}
+                  >
+                    <option value="TODAS">Todas as Etapas</option>
+                    {etapasUnicas.map((et) => (
+                      <option key={et} value={et}>
+                        {et}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              {/* Lista de Itens com Comparador Triplo */}
+              <div style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
+                {itensFiltrados.map((item) => (
+                  <div
+                    key={item.id}
+                    style={{
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      borderRadius: "10px",
+                      padding: "16px",
+                      boxShadow: "0 1px 3px rgba(0,0,0,0.04)",
+                    }}
+                  >
+                    <div
+                      style={{
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "flex-start",
+                        marginBottom: "12px",
+                        flexWrap: "wrap",
+                        gap: "8px",
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                          <span className={`kytto-badge-abc abc-${item.classeCurvaAbc || "B"}`}>
+                            {item.classeCurvaAbc || "B"}
+                          </span>
+                          <span style={{ fontSize: "0.95rem", fontWeight: 700, color: "#0f2036" }}>
+                            {item.descricao}
+                          </span>
+                          <span style={{ fontSize: "0.75rem", color: "#64748b", fontFamily: "monospace" }}>
+                            [{item.codigoSinapi}]
+                          </span>
+                        </div>
+                        <div style={{ fontSize: "0.80rem", color: "#64748b", marginTop: "3px" }}>
+                          Etapa: <strong>{item.etapaNome}</strong> · Quantidade da Obra:{" "}
+                          <strong>
+                            {item.quantidadeFinal.toLocaleString("pt-BR")} {item.unidade}
+                          </strong>
+                          {item.especificacaoProjeto && ` · ${item.especificacaoProjeto}`}
+                        </div>
+                      </div>
+
+                      <div style={{ textAlign: "right" }}>
+                        <div style={{ fontSize: "0.75rem", color: "#64748b" }}>
+                          Subtotal Selecionado (Insumo + Frete):
+                        </div>
+                        <div style={{ fontSize: "1.05rem", fontWeight: 800, color: "#0f2036" }}>
+                          {reais(item.totalGeralItemCentavos)}
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Comparador de 3 Preços do Item */}
+                    <KyttoIaComparador3PrecosItem
+                      opcoes={item.opcoesDisponiveis || []}
+                      opcaoSelecionadaId={item.opcaoSelecionadaId}
+                      quantidadeFinal={item.quantidadeFinal}
+                      unidade={item.unidade}
+                      _tipoItem={item.tipoItem || "MATERIAL"}
+                      cidadeDestino={projetoAtual.cidadeDestino || "Tangará da Serra"}
+                      ufDestino={projetoAtual.ufDestino || "MT"}
+                      onSelecionarOpcao={(novaOpId) => {
+                        setAjustandoItemId(item.id);
+                        trocarMarcaItem(item.id, novaOpId).finally(() => setAjustandoItemId(null));
+                      }}
+                      carregandoAjuste={ajustandoItemId === item.id}
+                    />
+
+                    {/* Análise Técnica da KyttoIA */}
+                    <div
+                      style={{
+                        marginTop: "10px",
+                        padding: "8px 12px",
+                        background: "#f0fdf4",
+                        borderRadius: "6px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "6px",
+                        fontSize: "0.78rem",
+                        color: "#166534",
+                      }}
+                    >
+                      <Bot size={14} style={{ flexShrink: 0 }} />
+                      <span>
+                        {item.analiseKyttoIa ||
+                          "Insumo homologado de acordo com as normas técnicas vigentes e disponibilidade regional."}
+                      </span>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           )}

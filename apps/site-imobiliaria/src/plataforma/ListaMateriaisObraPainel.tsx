@@ -142,7 +142,8 @@ export default function ListaMateriaisObraPainel({
 
   // Dados do empreendimento selecionado
   const empreendimentoAtual: EmpreendimentoObraGuimaraes = useMemo(() => {
-    return listaObras.find((o) => o.id === obraIdSelecionada) || listaObras[0];
+    const achado = listaObras.find((o) => o.id === obraIdSelecionada) ?? listaObras[0];
+    return achado ?? OBRAS_GUIMARAES[0]!;
   }, [obraIdSelecionada, listaObras]);
 
   // Aba ativa: 'bom_abc' | 'proprietario' | 'suprimentos' | 'auditoria_ia'
@@ -208,7 +209,8 @@ export default function ListaMateriaisObraPainel({
       return;
     }
     setObraIdSelecionada(novaObraId);
-    const emp = listaObras.find((o) => o.id === novaObraId) || listaObras[0];
+    const emp = listaObras.find((o) => o.id === novaObraId) ?? listaObras[0] ?? OBRAS_GUIMARAES[0];
+    if (!emp) return;
     const itensExistentes = emp.itens || obterListaCompletaObra(novaObraId).itens;
     setLista({
       ...obterListaCompletaObra(novaObraId),
@@ -225,7 +227,7 @@ export default function ListaMateriaisObraPainel({
     const novaId = `obra-${Date.now()}`;
     const fatorEscala = Math.max(0.3, areaInput / 135);
 
-    const itensEscalados: ItemListaMateriais[] = OBRAS_GUIMARAES[0].itens.map((it) => {
+    const itensEscalados: ItemListaMateriais[] = (OBRAS_GUIMARAES[0]?.itens || []).map((it) => {
       const qtdPrev = Number((it.quantidadePrevista * fatorEscala).toFixed(2));
       const qtdTot = Number((it.quantidadeTotalComPerda * fatorEscala).toFixed(2));
       return {

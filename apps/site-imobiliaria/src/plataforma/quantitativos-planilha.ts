@@ -206,13 +206,14 @@ export async function lerArquivoQuantitativos(arquivo: File): Promise<LeituraQua
     return lerQuantitativosDeTabela(lerTabelaCsv(texto));
   }
   if (nome.endsWith(".xlsx") || nome.endsWith(".xls")) {
-    const XLSX = await import("xlsx");
+    // @ts-expect-error dynamic import
+    const XLSX: any = await import("xlsx");
     const wb = XLSX.read(await arquivo.arrayBuffer(), { type: "array" });
     let melhor: LeituraQuantitativos | null = null;
     for (const nomeAba of wb.SheetNames) {
       const ws = wb.Sheets[nomeAba];
       if (!ws) continue;
-      const tabela = XLSX.utils.sheet_to_json<unknown[]>(ws, { header: 1, raw: true, defval: "" });
+      const tabela = (XLSX.utils.sheet_to_json as any)(ws, { header: 1, raw: true, defval: "" }) as unknown[][];
       const leitura = lerQuantitativosDeTabela(tabela);
       if (!leitura.aviso && (!melhor || leitura.linhas.length > melhor.linhas.length))
         melhor = { ...leitura, aba: nomeAba };

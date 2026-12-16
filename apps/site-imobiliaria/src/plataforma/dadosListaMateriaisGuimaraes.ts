@@ -1170,7 +1170,10 @@ export function calcularTotaisLista(itens: ItemListaMateriais[]): ListaMateriais
 }
 
 export function obterListaCompletaObra(obraId: string): ListaMateriaisObra {
-  const emp = OBRAS_GUIMARAES.find((o) => o.id === obraId) || OBRAS_GUIMARAES[0];
+  const emp = OBRAS_GUIMARAES.find((o) => o.id === obraId) ?? OBRAS_GUIMARAES[0];
+  if (!emp) {
+    throw new Error(`Obra ${obraId} não encontrada.`);
+  }
   const totais = calcularTotaisLista(emp.itens);
 
   return {
