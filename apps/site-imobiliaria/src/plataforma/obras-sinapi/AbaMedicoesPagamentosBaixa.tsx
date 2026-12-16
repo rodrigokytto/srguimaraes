@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from "react";
 import ModalAnexarComprovante from "./ModalAnexarComprovante";
 import ModalLancamentoFinanceiro from "./ModalLancamentoFinanceiro";
 import ModalLiquidacaoReceber from "./ModalLiquidacaoReceber";
+import { ModalNovaMedicaoTecnica } from "./ModalNovaMedicaoTecnica";
 import ModalReciboOficial from "./ModalReciboOficial";
 import PainelControleCustosPontosAtencao from "./PainelControleCustosPontosAtencao";
 import type {
@@ -538,17 +539,6 @@ export default function AbaMedicoesPagamentosBaixa({
 
   // MODAL DE NOVA MEDIÇÃO TÉCNICA
   const [modalNovaMedicao, setModalNovaMedicao] = useState<boolean>(false);
-  const [formMedicao, setFormMedicao] = useState({
-    servicoDescricao: "Fachada ACM, Letreiro LED e Vistoria Bombeiros",
-    avancoPeriodoPct: 10,
-    valorBruto: 9974.5,
-    engenheiro: obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
-    crea: obra.creaRt || "CREA-MT 098432/D",
-    observacoes: "Etapa de conclusão dos arremates de fachada e preparação para AVCB.",
-    favorecidoNome: "Alumínios Tangará & Comunicação Visual",
-    favorecidoCnpj: "19.821.440/0001-92",
-    evidenciaNome: "Vistoria_Final_Fachada_Letreiro.jpg",
-  });
 
   // MODAL DE ANEXO DE EVIDÊNCIAS
   const [modalEvidenciaAberto, setModalEvidenciaAberto] = useState<boolean>(false);
@@ -887,87 +877,19 @@ export default function AbaMedicoesPagamentosBaixa({
   };
 
   // CRIAR NOVA MEDIÇÃO TÉCNICA COM GERAÇÃO AUTOMÁTICA DE TÍTULO
-  const handleCriarMedicao = (e: React.FormEvent) => {
-    e.preventDefault();
-    const idMed = `med-${Date.now()}`;
-    const idCp = `cp-${Date.now()}`;
-    const retInss = formMedicao.valorBruto * 0.035;
-    const retIss = formMedicao.valorBruto * 0.03;
-    const retGarantia = formMedicao.valorBruto * 0.05;
-    const totalRet = retInss + retIss + retGarantia;
-    const valorLiq = formMedicao.valorBruto - totalRet;
-
-    const novaMed: MedicaoCanteiro = {
-      id: idMed,
-      obraId: obra.id,
-      numeroBoletim: `BM-0${medicoes.length + 1}/2026`,
-      servicoId: "srv-novo",
-      servicoDescricao: formMedicao.servicoDescricao,
-      dataMedicao: new Date().toLocaleDateString("pt-BR"),
-      engenheiroFiscal: formMedicao.engenheiro,
-      creaFiscal: formMedicao.crea,
-      quantidadeMedidaPeriodo: 1,
-      quantidadeAcumulada: 1,
-      unidade: "vb",
-      precoUnitario: formMedicao.valorBruto,
-      valorBrutoMedicao: formMedicao.valorBruto,
-      percentualAvancoPeriodo: formMedicao.avancoPeriodoPct,
-      percentualAvancoAcumulado: Math.min(100, (obra.percentualConcluido || 95) + formMedicao.avancoPeriodoPct),
-      retencaoInssValor: retInss,
-      retencaoIssValor: retIss,
-      retencaoGarantiaValor: retGarantia,
-      valorLiquidoLiberado: valorLiq,
-      status: "pendente_pagamento",
-      evidencias: formMedicao.evidenciaNome
-        ? [
-            {
-              id: `ev-${Date.now()}`,
-              nome: formMedicao.evidenciaNome,
-              tipo: "foto_canteiro",
-              tamanhoKb: 950,
-              dataUpload: new Date().toLocaleDateString("pt-BR"),
-              categoriaEvidencia: "foto_canteiro",
-            },
-          ]
-        : [],
-      observacoes: formMedicao.observacoes,
-      lancamentoContasPagarId: idCp,
-    };
-
-    const novoTitulo: TituloContasPagarObra = {
-      id: idCp,
-      obraId: obra.id,
-      medicaoId: idMed,
-      numeroDocumento: `DOC-${novaMed.numeroBoletim}`,
-      favorecido: formMedicao.favorecidoNome,
-      documentoFavorecido: formMedicao.favorecidoCnpj,
-      descricao: `Medição ${novaMed.numeroBoletim} · ${formMedicao.servicoDescricao}`,
-      categoria: "Serviços Técnicos de Engenharia",
-      valorBruto: formMedicao.valorBruto,
-      retencoes: totalRet,
-      valorLiquido: valorLiq,
-      vencimento: new Date(Date.now() + 10 * 86400000).toLocaleDateString("pt-BR"),
-      status: "pendente",
-      baixadoEmContasAPagar: false,
-    };
-
+  const handleSalvarNovaMedicaoTecnica = (
+    novaMed: MedicaoCanteiro,
+    novoTitulo: TituloContasPagarObra,
+    obraAtualizada: ObraConstrucao,
+  ) => {
     const novasMedicoes = [...medicoes, novaMed];
     const novosTitulos = [...titulosPagar, novoTitulo];
 
     setMedicoes(novasMedicoes);
     setTitulosPagar(novosTitulos);
 
-    onAtualizarObra({
-      ...obra,
-      medicoesCanteiro: novasMedicoes,
-      titulosContasPagar: novosTitulos,
-      titulosContasReceber: titulosReceber,
-    });
-
+    onAtualizarObra(obraAtualizada);
     setModalNovaMedicao(false);
-    onExibirToast(
-      `✓ Medição ${novaMed.numeroBoletim} lançada com sucesso! Gerado automaticamente título a pagar de ${valorLiq.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
-    );
   };
 
   // UPLOAD DE EVIDÊNCIA GERAL DA OBRA
@@ -1874,6 +1796,51 @@ export default function AbaMedicoesPagamentosBaixa({
                       {m.numeroBoletim}
                     </span>
                     <strong style={{ fontSize: 15, color: "#0f172a" }}>{m.servicoDescricao}</strong>
+                    {m.faseMacroNome && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: 12,
+                          background: "#e0f2fe",
+                          color: "#0369a1",
+                          border: "1px solid #bae6fd",
+                        }}
+                      >
+                        📌 Fase: {m.faseMacroNome} (+{m.percentualAvancoPeriodo}% entregue)
+                      </span>
+                    )}
+                    {m.tarefaNome && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: 12,
+                          background: "#fef3c7",
+                          color: "#b45309",
+                          border: "1px solid #fde68a",
+                        }}
+                      >
+                        📋 EAP: {m.tarefaNome}
+                      </span>
+                    )}
+                    {m.centroCustoGeral && (
+                      <span
+                        style={{
+                          fontSize: 11,
+                          fontWeight: 700,
+                          padding: "2px 8px",
+                          borderRadius: 12,
+                          background: "#f3e8ff",
+                          color: "#7e22ce",
+                          border: "1px solid #e9d5ff",
+                        }}
+                      >
+                        🏷️ {m.centroCustoGeral}
+                      </span>
+                    )}
                   </div>
                   <div style={{ fontSize: 12, color: "#64748b", marginTop: 4 }}>
                     Data da Medição: <strong>{m.dataMedicao}</strong> · Fiscal: <strong>{m.engenheiroFiscal}</strong> (
@@ -1887,7 +1854,8 @@ export default function AbaMedicoesPagamentosBaixa({
                   </div>
                   <span style={{ fontSize: 11, color: "#64748b" }}>
                     Bruto: {m.valorBrutoMedicao.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} ·
-                    Avanço: {m.percentualAvancoPeriodo}%
+                    Avanço: +{m.percentualAvancoPeriodo}%{" "}
+                    {m.novoAvancoFasePct ? `(Total Fase: ${m.novoAvancoFasePct}%)` : ""}
                   </span>
                 </div>
               </div>
@@ -1914,14 +1882,26 @@ export default function AbaMedicoesPagamentosBaixa({
                         background: "#f8fafc",
                         border: "1px solid #cbd5e1",
                         borderRadius: 4,
-                        padding: "2px 8px",
+                        padding: "3px 8px",
                         color: "#0f172a",
                         display: "inline-flex",
                         alignItems: "center",
-                        gap: 4,
+                        gap: 6,
                       }}
                     >
+                      {ev.previewUrl ? (
+                        <img
+                          src={ev.previewUrl}
+                          alt={ev.nome}
+                          style={{ width: 18, height: 18, borderRadius: 3, objectFit: "cover" }}
+                        />
+                      ) : null}
                       📎 {ev.nome} ({ev.tamanhoKb} KB)
+                      {ev.categoriaEvidencia && (
+                        <span style={{ fontSize: 9, opacity: 0.7 }}>
+                          · {ev.categoriaEvidencia === "foto_canteiro" ? "📸 Foto" : "📑 Laudo"}
+                        </span>
+                      )}
                     </span>
                   ))}
                 </div>
@@ -2356,234 +2336,13 @@ export default function AbaMedicoesPagamentosBaixa({
 
       {/* MODAL 6: NOVA MEDIÇÃO TÉCNICA */}
       {modalNovaMedicao && (
-        <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background: "rgba(15, 23, 42, 0.6)",
-            zIndex: 9999,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            padding: 16,
-          }}
-        >
-          <div
-            style={{
-              background: "#ffffff",
-              borderRadius: 12,
-              maxWidth: 620,
-              width: "100%",
-              boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.2)",
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                padding: "16px 20px",
-                borderBottom: "1px solid #e2e8f0",
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "center",
-              }}
-            >
-              <strong style={{ fontSize: 16, color: "#0f172a" }}>Lançar Nova Medição Técnica de Canteiro</strong>
-              <button
-                type="button"
-                onClick={() => setModalNovaMedicao(false)}
-                style={{ background: "transparent", border: "none", cursor: "pointer", color: "#64748b" }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <form
-              onSubmit={handleCriarMedicao}
-              style={{ padding: "20px", display: "flex", flexDirection: "column", gap: 14 }}
-            >
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Serviço / Frente Medida
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={formMedicao.servicoDescricao}
-                  onChange={(e) => setFormMedicao({ ...formMedicao, servicoDescricao: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    % Avanço Desta Medição
-                  </label>
-                  <input
-                    type="number"
-                    step="0.1"
-                    required
-                    value={formMedicao.avancoPeriodoPct}
-                    onChange={(e) => setFormMedicao({ ...formMedicao, avancoPeriodoPct: Number(e.target.value) })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Valor Bruto Medido (R$)
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    required
-                    value={formMedicao.valorBruto}
-                    onChange={(e) => setFormMedicao({ ...formMedicao, valorBruto: Number(e.target.value) })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    Favorecido (Empreiteiro / Fornecedor)
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formMedicao.favorecidoNome}
-                    onChange={(e) => setFormMedicao({ ...formMedicao, favorecidoNome: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-                <div>
-                  <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                    CNPJ / CPF do Favorecido
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formMedicao.favorecidoCnpj}
-                    onChange={(e) => setFormMedicao({ ...formMedicao, favorecidoCnpj: e.target.value })}
-                    style={{
-                      width: "100%",
-                      padding: "8px 12px",
-                      borderRadius: 6,
-                      border: "1px solid #cbd5e1",
-                      fontSize: 13,
-                    }}
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Evidência Fotográfica ou Laudo Anexado (Nome do Arquivo)
-                </label>
-                <input
-                  type="text"
-                  value={formMedicao.evidenciaNome}
-                  onChange={(e) => setFormMedicao({ ...formMedicao, evidenciaNome: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#334155", marginBottom: 4 }}>
-                  Parecer Técnico da Fiscalização
-                </label>
-                <textarea
-                  rows={2}
-                  value={formMedicao.observacoes}
-                  onChange={(e) => setFormMedicao({ ...formMedicao, observacoes: e.target.value })}
-                  style={{
-                    width: "100%",
-                    padding: "8px 12px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    fontSize: 13,
-                  }}
-                />
-              </div>
-
-              <div
-                style={{
-                  background: "#ecfdf5",
-                  border: "1px solid #a7f3d0",
-                  borderRadius: 8,
-                  padding: 12,
-                  fontSize: 12,
-                  color: "#065f46",
-                }}
-              >
-                ⚡ <strong>Ação Automática:</strong> Ao aprovar esta medição, o sistema criará imediatamente o título no{" "}
-                <strong>Contas a Pagar</strong> da obra, pronto para liquidação bancária.
-              </div>
-
-              <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, marginTop: 8 }}>
-                <button
-                  type="button"
-                  onClick={() => setModalNovaMedicao(false)}
-                  style={{
-                    padding: "8px 16px",
-                    borderRadius: 6,
-                    border: "1px solid #cbd5e1",
-                    background: "#ffffff",
-                    color: "#334155",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    padding: "8px 18px",
-                    borderRadius: 6,
-                    border: "none",
-                    background: "#e0531a",
-                    color: "#ffffff",
-                    fontWeight: 800,
-                    cursor: "pointer",
-                  }}
-                >
-                  ✓ Aprovar Medição & Gerar Contas a Pagar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <ModalNovaMedicaoTecnica
+          aberto={modalNovaMedicao}
+          onFechar={() => setModalNovaMedicao(false)}
+          obra={obra}
+          onSalvarMedicao={handleSalvarNovaMedicaoTecnica}
+          onExibirToast={onExibirToast}
+        />
       )}
 
       {/* MODAL 7: UPLOAD DE EVIDÊNCIA GERAL DA OBRA */}

@@ -5,7 +5,18 @@ export interface AnexoObra {
   tamanhoKb: number;
   dataUpload: string;
   url?: string;
-  categoriaEvidencia?: "foto_canteiro" | "laudo_fck" | "nota_fiscal" | "comprovante_baixa" | "art_projeto";
+  categoriaEvidencia?:
+    | "foto_canteiro"
+    | "laudo_fck"
+    | "nota_fiscal"
+    | "comprovante_baixa"
+    | "art_projeto"
+    | "laudo_pericial"
+    | "rdo_diario"
+    | "ensaio_tecnologico";
+  previewUrl?: string;
+  geolocalizacao?: string;
+  descricao?: string;
 }
 
 export interface EtapaObra {
@@ -313,6 +324,19 @@ export interface MedicaoCanteiro {
   evidencias: AnexoObra[];
   observacoes: string;
   lancamentoContasPagarId?: string;
+  tipoVinculo?: "fase" | "tarefa" | "centro_custo";
+  faseMacroId?: string;
+  faseMacroNome?: string;
+  tarefaNome?: string;
+  centroCustoGeral?: string;
+  avancoAnteriorPct?: number;
+  novoAvancoFasePct?: number;
+  favorecidoNome?: string;
+  favorecidoCnpj?: string;
+  chavePixOuBanco?: string;
+  aliquotaInssPct?: number;
+  aliquotaIssPct?: number;
+  aliquotaCaucaoPct?: number;
 }
 
 export interface ComprovanteAnexo {
