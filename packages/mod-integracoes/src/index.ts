@@ -784,6 +784,8 @@ interface Config {
   feedValido: (tenant: string, site: string) => Promise<boolean>;
   iaConfigurada: boolean;
   requisitar?: typeof fetch;
+  /** Sondagem do catálogo (endpoints fixos do catálogo). Separado do conector restrito das consultas de dados públicos. */
+  requisitarCatalogo?: typeof fetch;
   requisitarEconomia?: typeof fetch;
   requisitarTerritorio?: typeof fetch;
   requisitarEmpresas?: typeof fetch;
@@ -874,6 +876,7 @@ export function criarModuloIntegracoes(config: Config) {
   });
   const agora = config.agora ?? (() => new Date());
   const fetcher = config.requisitar ?? fetch;
+  const fetcherCatalogo = config.requisitarCatalogo ?? fetch;
   /** Resumo de uma consulta pública para a evidência (não altera o dado devolvido ao painel). */
   const resumir = async <T>(
     p: Promise<{
@@ -1185,7 +1188,7 @@ export function criarModuloIntegracoes(config: Config) {
     const inicio = performance.now();
     let resultado: Verificacao;
     try {
-      const r = await fetcher(url, {
+      const r = await fetcherCatalogo(url, {
         method: "GET",
         // Segue redirecionamentos legítimos (301/302 de gov.br, Caixa, Sefaz, PJe etc.) e usa cabeçalhos de navegador:
         // portais públicos recusam requisições sem User-Agent.

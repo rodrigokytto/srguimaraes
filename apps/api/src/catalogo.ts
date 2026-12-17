@@ -571,6 +571,7 @@ export const integracoes = criarModuloIntegracoes({
     }
   },
   requisitar: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
+  requisitarCatalogo: fetch,
   requisitarTerritorio: requisitadorPublico(process.env.IBGE_GATEWAY_URL),
   prazoConsultaMs: process.env.IBGE_GATEWAY_URL ? 30_000 : 10_000,
   repositorio: registros("integracoes"),

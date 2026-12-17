@@ -50,6 +50,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: vi.fn<typeof fetch>(),
+      requisitarCatalogo: vi.fn<typeof fetch>(),
       modoProducao: true,
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
@@ -73,6 +74,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
     const alvo = Object.entries(METADADOS_58_INTEGRACOES).find(

@@ -211,6 +211,7 @@ describe("rotas tRPC integracoes.dadosPublicos", () => {
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       modoProducao: true,
       agora: AGORA,
     });
@@ -280,6 +281,7 @@ describe("sondagem do catálogo: regras honestas de estado", () => {
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       modoProducao: true,
       agora: AGORA,
     });

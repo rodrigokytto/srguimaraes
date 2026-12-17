@@ -28,6 +28,7 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       modoProducao: true,
     });
     const lista = await m.router.createCaller(contexto()).listar({ site: "guimaraes" });
@@ -60,6 +61,7 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
       feedValido: async () => true,
       iaConfigurada: true,
       requisitar: fetcher,
+      requisitarCatalogo: fetcher,
       agora: () => new Date("2026-10-21T14:00:00Z"),
     });
     const lista = await m.router.createCaller(contexto()).ativarTodas({ site: "guimaraes" });
@@ -161,5 +163,33 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     expect(enriquecida.segmento).toContain("Agronegócio");
     expect(enriquecida.scoreAfinidade).toBeGreaterThanOrEqual(90);
     expect(enriquecida.faixaCapital).toContain("Superior a R$ 1.000.000");
+  });
+});
+
+describe("Sondagem do catálogo separada do conector restrito de dados públicos", () => {
+  it("usa o cliente do catálogo para endpoints fixos e nunca o conector restrito", async () => {
+    const repo = new RegistrosMemoria();
+    const restrito = vi.fn<typeof fetch>().mockRejectedValue(new Error("Fonte não autorizada."));
+    const catalogo = vi.fn<typeof fetch>().mockImplementation(async (url) => {
+      const u = String(url);
+      if (u.includes("localidades/estados/MT/municipios"))
+        return new Response(JSON.stringify([{ id: 5107958, nome: "Tangará da Serra" }]));
+      if (u.includes("bcdata.sgs.432")) return new Response(JSON.stringify([{ data: "21/10/2026", valor: "13.75" }]));
+      return new Response("ok", { status: 200 });
+    });
+    const m = criarModuloIntegracoes({
+      repositorio: repo,
+      resolverEmpresa: async () => ({ id: E, nome: "Guimarães Imóveis" }),
+      pendenciasFiscal: () => [],
+      feedValido: async () => true,
+      iaConfigurada: true,
+      requisitar: restrito,
+      requisitarCatalogo: catalogo,
+      agora: () => new Date("2026-10-21T14:00:00Z"),
+    });
+    const lista = await m.router.createCaller(contexto()).ativarTodas({ site: "guimaraes" });
+    expect(lista.find((i) => i.id === "sinapi")?.estado).toBe("validada");
+    expect(restrito.mock.calls.some(([u]) => String(u).includes("caixa.gov.br"))).toBe(false);
+    expect(catalogo.mock.calls.some(([u]) => String(u).includes("caixa.gov.br"))).toBe(true);
   });
 });
