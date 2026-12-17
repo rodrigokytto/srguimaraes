@@ -1262,7 +1262,7 @@ export default function PainelControleCustosPontosAtencao({
                         </>
                       ) : (
                         <>
-                          <BarChart3 size={11} /> CC: {item.centroCustoGeral || item.categoria || "Geral"}
+                          <BarChart3 size={11} /> CC: {item.centroCustoGeral || ("categoria" in item ? item.categoria : item.naturezaNome) || "Geral"}
                         </>
                       )}
                     </span>
