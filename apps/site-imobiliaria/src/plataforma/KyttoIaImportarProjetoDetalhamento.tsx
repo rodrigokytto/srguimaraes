@@ -876,7 +876,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   }
 
   async function alternarPacoteIndependente(novoId: string) {
-    if (novoId === pacoteAtivoId) return;
+    if (carregando || novoId === pacoteAtivoId) return;
 
     // 1. Salva o estado atual do pacote que está sendo desativado
     if (projetoAtual) {
@@ -911,6 +911,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       });
     }
 
+    setProjetoAtual(null);
+    setDocumentosCadernos([]);
     setPacoteAtivoId(novoId);
     salvarIdPacoteAtivo(novoId);
 
@@ -2565,8 +2567,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     >
                       <AlertCircle size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
                       <span>
-                        <strong>Pendência de Medição:</strong> +1,65 m² in loco (49,65 m² reais vs 48,00 m² do
-                        memorial).
+                        <strong>Pendência de Medição:</strong> 1,65 m² a verificar (46,35 m² somados na prancha vs 48,00
+                        m² do memorial).
                       </span>
                     </div>
                   )}
@@ -3712,7 +3714,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <span className="kytto-kpi-valor">{projetoAtual.areaConstruidaM2.toLocaleString("pt-BR")} m²</span>
               <span className="kytto-kpi-sub" style={{ color: pendenciaMedicao ? "#b45309" : "#64748b" }}>
                 {pendenciaMedicao
-                  ? "⚠️ Medição in loco: 49,65 m² (+1,65 m²)"
+                  ? "⚠️ Diferença de 1,65 m² a conferir"
                   : piscinaSegregada
                     ? "🏊 Piscina 32 m² orçada à parte"
                     : "Área total contratual"}

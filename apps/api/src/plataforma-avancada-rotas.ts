@@ -653,6 +653,9 @@ export async function registrarRotasPlataformaAvancada(app: FastifyInstance, dep
     if (ferramenta === "cub_consultar_indice") {
       const padrao = String(args.padrao || "R1-N").toUpperCase();
       const dadosSinduscon = CUB_PADROES_SINDUSCON_MT_ROTAS[padrao] || CUB_PADROES_SINDUSCON_MT_ROTAS["R1-N"];
+      if (!dadosSinduscon) {
+        return reply.code(503).send({ ok: false, sucesso: false, erro: "Referência CUB-MT indisponível." });
+      }
       const bcb = await consultarBcbSgsRealRotas();
 
       const ultimoIncc = bcb.inccSerie192[bcb.inccSerie192.length - 1];
