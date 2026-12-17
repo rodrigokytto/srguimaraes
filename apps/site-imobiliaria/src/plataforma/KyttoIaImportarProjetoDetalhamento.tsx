@@ -497,6 +497,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
   // Parâmetros do projeto vinculado à execução ativa
   const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>(() => pacoteAtivoDef.padrao);
+  // Parâmetros herdados do pacote homologado; são descartados quando o utilizador envia um projeto próprio.
+  const [metaDoPacote, setMetaDoPacote] = useState(true);
   const [nomeObra, setNomeObra] = useState(() => pacoteAtivoDef.nome);
   const [areaM2, setAreaM2] = useState<number | undefined>(() => pacoteAtivoDef.areaConstruidaM2);
   const [pavimentos, setPavimentos] = useState<number | undefined>(() => pacoteAtivoDef.pavimentos);
@@ -1015,7 +1017,21 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         }
       }
     }
-    setArquivos((prev) => [...prev, ...novos]);
+    // Projeto enviado pelo utilizador substitui o anexo de demonstração do pacote ativo.
+    const temProjeto = novos.some((a) => !ehPlanilha(a.nomeArquivo) && Boolean(conteudosIa.current[a.id]));
+    if (temProjeto) {
+      const idsNovos = new Set(novos.map((a) => a.id));
+      for (const k of Object.keys(conteudosIa.current)) if (!idsNovos.has(k)) delete conteudosIa.current[k];
+      if (metaDoPacote) {
+        setNomeObra("");
+        setAreaM2(undefined);
+        setPavimentos(undefined);
+        setMetaDoPacote(false);
+      }
+    }
+    setArquivos((prev) =>
+      temProjeto ? [...prev.filter((a) => ehPlanilha(a.nomeArquivo)), ...novos] : [...prev, ...novos],
+    );
     if (files?.[0]) {
       const primeiro = files[0];
       const nomeSugerido = nomeObra || primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
@@ -1114,7 +1130,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                 ufDestino: "MT",
                 areaConstruidaM2: Number(areaM2) > 0 ? Number(areaM2) : undefined,
                 numeroPavimentos: Number(pavimentos) > 0 ? Number(pavimentos) : undefined,
-                padraoConstrucao: padraoSelecionado,
+                padraoConstrucao: metaDoPacote ? undefined : padraoSelecionado,
                 contexto: especificacoesTexto,
                 arquivos: arquivosProjetoIa,
               })
@@ -2614,7 +2630,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               type="text"
               className="kytto-input"
               value={nomeObra}
-              onChange={(e) => setNomeObra(e.target.value)}
+              onChange={(e) => {
+                setMetaDoPacote(false);
+                setNomeObra(e.target.value);
+              }}
               placeholder="Opcional — a IA usa o nome do arquivo se ficar vazio"
             />
           </div>
@@ -2624,7 +2643,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               type="number"
               className="kytto-input"
               value={areaM2 ?? ""}
-              onChange={(e) => setAreaM2(Number(e.target.value))}
+              onChange={(e) => {
+                setMetaDoPacote(false);
+                setAreaM2(Number(e.target.value));
+              }}
               min={25}
               max={50000}
             />
@@ -2635,7 +2657,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               type="number"
               className="kytto-input"
               value={pavimentos ?? ""}
-              onChange={(e) => setPavimentos(Number(e.target.value))}
+              onChange={(e) => {
+                setMetaDoPacote(false);
+                setPavimentos(Number(e.target.value));
+              }}
               min={1}
               max={50}
             />
