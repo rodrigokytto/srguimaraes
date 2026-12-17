@@ -2254,7 +2254,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 type="button"
                 onClick={() => {
                   const fotos = (obra.anexos || []).filter(
-                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto_canteiro",
                   );
                   const totalFotos = fotos.length || 5;
                   onExibirToast(
@@ -2286,7 +2286,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 type="button"
                 onClick={() => {
                   const fotos = (obra.anexos || []).filter(
-                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto_canteiro",
                   );
                   const totalFotos = fotos.length || 5;
                   onExibirToast(
@@ -2370,7 +2370,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 if (filtroCategoriaEvidencia === "laudo") {
                   return (
                     anx.categoriaEvidencia === "laudo_fck" ||
-                    anx.categoriaEvidencia === "laudo_tecnico" ||
+                    anx.categoriaEvidencia === "laudo_pericial" ||
                     anx.categoriaEvidencia === "ensaio_tecnologico" ||
                     anx.nome.toLowerCase().includes("laudo")
                   );
@@ -2391,7 +2391,7 @@ export default function AbaMedicoesPagamentosBaixa({
                   anx.previewUrl;
                 const isLaudoItem =
                   anx.categoriaEvidencia === "laudo_fck" ||
-                  anx.categoriaEvidencia === "laudo_tecnico" ||
+                  anx.categoriaEvidencia === "laudo_pericial" ||
                   anx.categoriaEvidencia === "ensaio_tecnologico" ||
                   anx.nome.toLowerCase().includes("laudo");
 
