@@ -9,6 +9,11 @@ export interface PranchaVisualKyttoIa {
   descricao?: string;
   url: string;
   pdfUrl?: string;
+  width?: number;
+  height?: number;
+  sizeBytes?: number;
+  fileName?: string;
+  pdfFileName?: string;
 }
 
 export interface ArquivoPdfExecutivoKyttoIa {
@@ -189,7 +194,7 @@ const nomeDeArquivo = (nome: string) =>
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
 type ProjetoPredefinido = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.predefinidos.query>>[number];
 
-export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "top_luxo";
+export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "exclusiva_top_luxo";
 
 interface ArquivoAnexoUI {
   id: string;
@@ -252,7 +257,7 @@ const PADROES_CONFIG: InfoPadrao[] = [
     acabamentoDestaque: "Lastras 160x320, mármore Calacatta/Nero, Hansgrohe Axor / Kohler, esquadria acústica.",
   },
   {
-    id: "top_luxo",
+    id: "exclusiva_top_luxo",
     rotulo: "Exclusiva Top Luxo",
     subtitulo: "Monumental · Alta Engenharia",
     cubM2: "R$ 19.500 / m²",
@@ -1113,6 +1118,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Executar processamento completo com KyttoIA aplicando marcas e parâmetros do cliente
   async function processarProjetoIa(e?: FormEvent) {
     if (e) e.preventDefault();
+    obraLidaRef.current = null;
     if (lendoArquivos) {
       setErro("Aguarde a leitura dos arquivos terminar (alguns segundos) e clique em Processar novamente.");
       return;
@@ -1260,14 +1266,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       const revisao = new Date().toISOString();
       const cabecalho = [
         "# Estudo preliminar — revisão técnica pendente",
-        "Obra: " + resultado.nomeProjeto,
-        "Área de referência: " + resultado.areaConstruidaM2 + " m²",
-        "Fonte: " + fontes,
-        "Execução: " + resultado.id,
+        `Obra: ${resultado.nomeProjeto}`,
+        `Área de referência: ${resultado.areaConstruidaM2} m²`,
+        `Fonte: ${fontes}`,
+        `Execução: ${resultado.id}`,
       ].join("\n\n");
-      const itens = resultado.itens.map(
-        (item) => "- " + item.descricao + ": " + item.quantidadeFinal + " " + item.unidade,
-      );
+      const itens = resultado.itens.map((item) => `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade}`);
       const documentos = [
         [
           "ARQ",
@@ -1291,7 +1295,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       ] as const;
       setDocumentosCadernos(
         documentos.map(([codigo, disciplina, titulo, texto]) => ({
-          id: resultado.id + "-" + codigo,
+          id: `${resultado.id}-${codigo}`,
           codigo,
           titulo,
           disciplina,
@@ -1303,7 +1307,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           responsavelTecnico: "Pendente de indicação",
           artRrtNumero: "Pendente",
           resumoExecutivo: "Documento preliminar rastreado à execução e às fontes listadas.",
-          conteudoMarkdown: cabecalho + "\n\n" + texto,
+          conteudoMarkdown: `${cabecalho}\n\n${texto}`,
           paginasEstimadas: 1,
           historicoAjustesIa: [],
         })),
@@ -1367,7 +1371,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setProgressoOrquestracao(25);
 
     // Dispara a mutação real do backend
-    obraLidaRef.current = null;
     const promessaMutacao = processarProjetoIa();
 
     await new Promise((r) => setTimeout(r, 700));
@@ -2264,23 +2267,31 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Prazo (Dias)",
     ].join(";");
 
+    const celulaCsv = (valor: string | number | null | undefined) => {
+      const texto = String(valor ?? "");
+      const seguro = typeof valor === "string" && /^[=+@-]/.test(texto.trimStart()) ? `'${texto}` : texto;
+      return `"${seguro.replaceAll('"', '""')}"`;
+    };
+
     const linhas = projetoAtual.itens.map((i) =>
       [
-        `"${i.codigoSinapi}"`,
-        `"${i.etapaNome}"`,
-        `"${i.classeCurvaAbc || "B"}"`,
-        `"${i.descricao.replace(/"/g, '""')}"`,
-        `"${i.unidade}"`,
+        i.codigoSinapi,
+        i.etapaNome,
+        i.classeCurvaAbc,
+        i.descricao,
+        i.unidade,
         i.quantidadeLiquidaProjeto,
         `${i.perdaTecnicaPercentual}%`,
         i.quantidadeFinal,
-        `"${i.marcaAtual}"`,
-        `"${i.modeloAtual}"`,
+        i.marcaAtual,
+        i.modeloAtual,
         (i.precoUnitarioCentavos / 100).toFixed(2),
         (i.totalGeralItemCentavos / 100).toFixed(2),
-        `"${i.fornecedorCotado}"`,
+        i.fornecedorCotado,
         i.prazoEntregaDias,
-      ].join(";"),
+      ]
+        .map(celulaCsv)
+        .join(";"),
     );
 
     const blob = new Blob([`\uFEFF${[cabecalho, ...linhas].join("\n")}`], { type: "text/csv;charset=utf-8;" });
@@ -4349,9 +4360,14 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                       <div className="kytto-prancha-meta">
                         <span>
-                          Dimensões: {prancha.width || 3509} × {prancha.height || 2482} px
+                          Dimensões:{" "}
+                          {prancha.width && prancha.height
+                            ? `${prancha.width} × ${prancha.height} px`
+                            : "não informadas"}
                         </span>
-                        <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        {prancha.sizeBytes !== undefined && (
+                          <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        )}
                       </div>
 
                       <div className="kytto-prancha-acoes">
@@ -4450,15 +4466,17 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       <FileText size={24} />
                     </div>
                     <div className="kytto-pdf-conteudo">
-                      <div className="kytto-pdf-nome" title={pdf.originalName}>
-                        {pdf.originalName}
+                      <div className="kytto-pdf-nome" title={pdf.nomeArquivo}>
+                        {pdf.nomeArquivo}
                       </div>
                       <div className="kytto-pdf-desc">
                         Arquivo de projeto executivo original da disciplina de engenharia.
                       </div>
                       <div className="kytto-pdf-acoes">
-                        <span className="kytto-pdf-tamanho">{(pdf.sizeBytes / (1024 * 1024)).toFixed(2)} MB · PDF</span>
-                        <a href={pdf.url} download={pdf.fileName} className="kytto-btn-pdf-download">
+                        <span className="kytto-pdf-tamanho">
+                          {(pdf.tamanhoBytes / (1024 * 1024)).toFixed(2)} MB · PDF
+                        </span>
+                        <a href={pdf.url} download={pdf.nomeArquivo} className="kytto-btn-pdf-download">
                           <Download size={13} /> Baixar PDF
                         </a>
                       </div>
@@ -4974,8 +4992,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div className="kytto-lightbox-titulo-box">
               <span className="kytto-lightbox-titulo">{pranchaLightbox.title}</span>
               <span className="kytto-lightbox-subtitulo">
-                {pranchaLightbox.disciplina} · {pranchaLightbox.autor} · {pranchaLightbox.width || 3509} ×{" "}
-                {pranchaLightbox.height || 2482} px ({(pranchaLightbox.sizeBytes / (1024 * 1024)).toFixed(2)} MB)
+                {pranchaLightbox.disciplina} · {pranchaLightbox.autor}
+                {pranchaLightbox.width && pranchaLightbox.height
+                  ? ` · ${pranchaLightbox.width} × ${pranchaLightbox.height} px`
+                  : ""}
               </span>
             </div>
 
