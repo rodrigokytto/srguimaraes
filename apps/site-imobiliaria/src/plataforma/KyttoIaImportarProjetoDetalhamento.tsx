@@ -2270,7 +2270,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     const celulaCsv = (valor: string | number | null | undefined) => {
       const texto = String(valor ?? "");
       const seguro = typeof valor === "string" && /^[=+@-]/.test(texto.trimStart()) ? `'${texto}` : texto;
-      return '"' + seguro.replaceAll('"', '""') + '"';
+      return `"${seguro.replaceAll('"', '""')}"`;
     };
 
     const linhas = projetoAtual.itens.map((i) =>
@@ -2281,7 +2281,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
         i.descricao,
         i.unidade,
         i.quantidadeLiquidaProjeto,
-        i.perdaTecnicaPercentual + "%",
+        `${i.perdaTecnicaPercentual}%`,
         i.quantidadeFinal,
         i.marcaAtual,
         i.modeloAtual,
@@ -4361,7 +4361,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       <div className="kytto-prancha-meta">
                         <span>
                           Dimensões:{" "}
-                          {prancha.width && prancha.height ? `${prancha.width} × ${prancha.height} px` : "não informadas"}
+                          {prancha.width && prancha.height
+                            ? `${prancha.width} × ${prancha.height} px`
+                            : "não informadas"}
                         </span>
                         {prancha.sizeBytes !== undefined && (
                           <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
@@ -4471,7 +4473,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                         Arquivo de projeto executivo original da disciplina de engenharia.
                       </div>
                       <div className="kytto-pdf-acoes">
-                        <span className="kytto-pdf-tamanho">{(pdf.tamanhoBytes / (1024 * 1024)).toFixed(2)} MB · PDF</span>
+                        <span className="kytto-pdf-tamanho">
+                          {(pdf.tamanhoBytes / (1024 * 1024)).toFixed(2)} MB · PDF
+                        </span>
                         <a href={pdf.url} download={pdf.nomeArquivo} className="kytto-btn-pdf-download">
                           <Download size={13} /> Baixar PDF
                         </a>
