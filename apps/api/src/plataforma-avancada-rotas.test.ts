@@ -241,7 +241,8 @@ describe("Rotas Fastify da Plataforma Avançada (IA, Imobiliária e Construtora)
 
     const val = await app2.inject({ method: "GET", url: "/api/publico/ia/validacao-todas-ias", headers: equipe });
     expect(val.statusCode).toBe(200);
-    expect(val.json().relatorio.aprovados).toBe(1);
+    // Gemini (com chave) e Pollinations (sem chave) respondem de verdade ao teste.
+    expect(val.json().relatorio.aprovados).toBe(2);
     expect(val.json().relatorio.semCredencial).toBe(13);
   });
 
