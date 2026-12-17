@@ -1035,6 +1035,22 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           setPavimentos(undefined);
           setMetaDoPacote(false);
         }
+        // Auditoria por disciplina e pendências refletem o projeto enviado, não o pacote homologado.
+        const docEnviado = novos
+          .filter((a) => conteudosIa.current[a.id])
+          .map((a) => a.nomeArquivo)
+          .join(", ");
+        setStatusDisciplinas((prev) =>
+          prev.map((d) => ({
+            ...d,
+            documentoEntrada: docEnviado,
+            status: "PRELIMINAR" as const,
+            observacao:
+              "Projeto lido pela IA (plantas/carimbo); pranchas executivas completas confirmam os detalhes na cotação.",
+          })),
+        );
+        setDocumentosFaltantes([]);
+        setPendenciaMedicao(undefined);
       }
       setArquivos((prev) =>
         temProjeto ? [...prev.filter((a) => ehPlanilha(a.nomeArquivo)), ...novos] : [...prev, ...novos],
@@ -1395,7 +1411,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     // Aguarda o retorno da mutação do backend
     try {
       await promessaMutacao;
-      const lida = obraLidaRef.current;
+      const lida = obraLidaRef.current as { nome: string; areaM2?: number } | null;
       if (lida)
         addLog(
           `[KyttoIA Visão & Geometria] 📖 Obra lida no projeto: "${lida.nome}"${lida.areaM2 ? ` (${lida.areaM2.toLocaleString("pt-BR")} m² construídos)` : ""}.`,
