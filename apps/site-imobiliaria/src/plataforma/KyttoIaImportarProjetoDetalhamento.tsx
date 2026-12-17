@@ -3462,9 +3462,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       ? "Lista real da planilha de quantitativos"
                       : "Estimativa por área (sem projeto enviado)"}
                 </span>{" "}
-                {projetoAtual.nomeProjeto} · {projetoAtual.areaConstruidaM2} m² construídos · Padrão{" "}
-                {PADROES_CONFIG.find((p) => p.id === padraoSelecionado)?.rotulo || padraoSelecionado.toUpperCase()} ·
-                Marcas Especificadas: Aço {marcaAco}, Cimento {marcaCimento}, Tubos {marcaTubos}, Louças {marcaLoucas}
+                {projetoAtual.nomeProjeto} · {projetoAtual.areaConstruidaM2} m² construídos · Padrão {(() => {
+                  const padraoResumo =
+                    (projetoAtual as { padraoConstrucao?: string }).padraoConstrucao || padraoSelecionado;
+                  return PADROES_CONFIG.find((p) => p.id === padraoResumo)?.rotulo || padraoResumo.toUpperCase();
+                })()} · Marcas Especificadas: Aço {marcaAco}, Cimento {marcaCimento}, Tubos {marcaTubos}, Louças{" "}
+                {marcaLoucas}
               </div>
             </div>
           </div>
