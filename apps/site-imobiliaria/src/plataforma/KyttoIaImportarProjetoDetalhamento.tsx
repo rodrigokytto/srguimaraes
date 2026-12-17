@@ -2226,23 +2226,31 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Prazo (Dias)",
     ].join(";");
 
+    const celulaCsv = (valor: string | number | null | undefined) => {
+      const texto = String(valor ?? "");
+      const seguro = typeof valor === "string" && /^[=+@-]/.test(texto.trimStart()) ? "'" + texto : texto;
+      return '"' + seguro.replaceAll('"', '""') + '"';
+    };
+
     const linhas = projetoAtual.itens.map((i) =>
       [
-        `"${i.codigoSinapi}"`,
-        `"${i.etapaNome}"`,
-        `"${i.classeCurvaAbc || "B"}"`,
-        `"${i.descricao.replace(/"/g, '""')}"`,
-        `"${i.unidade}"`,
+        i.codigoSinapi,
+        i.etapaNome,
+        i.classeCurvaAbc,
+        i.descricao,
+        i.unidade,
         i.quantidadeLiquidaProjeto,
-        `${i.perdaTecnicaPercentual}%`,
+        i.perdaTecnicaPercentual + "%",
         i.quantidadeFinal,
-        `"${i.marcaAtual}"`,
-        `"${i.modeloAtual}"`,
+        i.marcaAtual,
+        i.modeloAtual,
         (i.precoUnitarioCentavos / 100).toFixed(2),
         (i.totalGeralItemCentavos / 100).toFixed(2),
-        `"${i.fornecedorCotado}"`,
+        i.fornecedorCotado,
         i.prazoEntregaDias,
-      ].join(";"),
+      ]
+        .map(celulaCsv)
+        .join(";"),
     );
 
     const blob = new Blob([`\uFEFF${[cabecalho, ...linhas].join("\n")}`], { type: "text/csv;charset=utf-8;" });
