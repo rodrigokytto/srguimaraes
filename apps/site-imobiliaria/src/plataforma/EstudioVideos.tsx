@@ -71,7 +71,8 @@ export default function EstudioVideos() {
   const marca = useSite(),
     [params, setParams] = useSearchParams(),
     selecionado = params.get("projeto"),
-    origemImovel = params.get("imovel");
+    origemImovel = params.get("imovel"),
+    formatoParam = params.get("formato");
   const contatoRedes = formatarContato(marca.contatos.whatsappVendas || marca.contatos.telefoneFixo || "");
   const linhaContatoRedes = contatoRedes ? `\n📲 Contato: ${contatoRedes}` : "";
   const [p, setP] = useState<Projeto | null>(null),
@@ -282,6 +283,17 @@ export default function EstudioVideos() {
       ativo = false;
     };
   }, [caps, origemImovel, setParams]);
+  useEffect(() => {
+    if (
+      formatoParam &&
+      ["vertical", "quadrado", "horizontal"].includes(formatoParam) &&
+      p &&
+      p.formato !== formatoParam
+    ) {
+      setP((proj) => (proj ? { ...proj, formato: formatoParam as Projeto["formato"] } : proj));
+      setSujo(true);
+    }
+  }, [formatoParam, p]);
   useEffect(() => {
     setProjetoConferido(null);
     setImovelQr(null);
@@ -1373,7 +1385,13 @@ export default function EstudioVideos() {
                   </span>
                   <span style={{ color: "#94a3b8", fontSize: "0.82rem" }}>
                     Versão {p.revisao} · {p.cenas.length} cenas · {p.duracao}s ·{" "}
-                    {p.formato === "vertical" ? "9:16 Vertical" : p.formato === "quadrado" ? "1:1 Feed" : "16:9 TV"}
+                    <strong style={{ color: "#c5a059" }}>
+                      {p.formato === "vertical"
+                        ? "📱 9:16 Vertical (1080×1920)"
+                        : p.formato === "quadrado"
+                          ? "🖼️ 1:1 Quadrado (1080×1080)"
+                          : "🖥️ 16:9 Horizontal (1920×1080)"}
+                    </strong>
                   </span>
                 </div>
                 <h2 style={{ margin: "0.2rem 0", fontSize: "1.5rem", color: "#f8fafc", fontWeight: 700 }}>
@@ -2328,9 +2346,15 @@ export default function EstudioVideos() {
                         })
                       }
                     >
-                      <option value="vertical">Vertical 9:16 · Instagram, Facebook, WhatsApp</option>
-                      <option value="quadrado">Quadrado 1:1 · Feed</option>
-                      <option value="horizontal">Horizontal 16:9 · Sites e vídeos</option>
+                      <option value="vertical">
+                        📱 Vertical 9:16 (1080×1920) · Instagram Reels, Stories, TikTok, WhatsApp
+                      </option>
+                      <option value="quadrado">
+                        🖼️ Quadrado 1:1 (1080×1080) · Instagram Feed, Facebook Post, LinkedIn
+                      </option>
+                      <option value="horizontal">
+                        🖥️ Horizontal 16:9 (1920×1080 Widescreen) · YouTube, TV Corporativa, Telão
+                      </option>
                     </select>
                   </label>
                 </div>
@@ -3156,6 +3180,102 @@ export default function EstudioVideos() {
                 <div className="ev-section-title">
                   <h2>Prévia de composição</h2>
                   <span>{p.formato === "vertical" ? "9:16" : p.formato === "quadrado" ? "1:1" : "16:9"}</span>
+                </div>
+                <div
+                  style={{
+                    display: "grid",
+                    gridTemplateColumns: "1fr 1fr 1fr",
+                    gap: "6px",
+                    marginBottom: "12px",
+                    background: "rgba(11, 25, 44, 0.85)",
+                    padding: "4px",
+                    borderRadius: "8px",
+                    border: "1px solid rgba(197, 160, 89, 0.35)",
+                  }}
+                >
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editar({ formato: "vertical", edicao: { ...p.edicao, padrao: "livre" } });
+                      setAviso(
+                        "📱 Proporção 9:16 Vertical ativada (1080×1920) · Reels, Stories, TikTok e WhatsApp Status.",
+                      );
+                    }}
+                    style={{
+                      padding: "8px 4px",
+                      fontSize: "0.76rem",
+                      fontWeight: 700,
+                      borderRadius: "6px",
+                      border: p.formato === "vertical" ? "1px solid #c5a059" : "1px solid transparent",
+                      background:
+                        p.formato === "vertical" ? "linear-gradient(135deg, #e0531a, #c5a059)" : "transparent",
+                      color: p.formato === "vertical" ? "#ffffff" : "#94a3b8",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "2px",
+                      transition: "all 0.2s ease",
+                    }}
+                    title="Vertical 9:16 (1080x1920) - Ideal para Reels, Stories, TikTok e WhatsApp"
+                  >
+                    <span>📱 9:16</span>
+                    <small style={{ fontSize: "0.68rem", opacity: 0.9 }}>Reels / Stories</small>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editar({ formato: "quadrado", edicao: { ...p.edicao, padrao: "post" } });
+                      setAviso("🖼️ Proporção 1:1 Quadrado ativada (1080×1080) · Feed Instagram, LinkedIn e Posts.");
+                    }}
+                    style={{
+                      padding: "8px 4px",
+                      fontSize: "0.76rem",
+                      fontWeight: 700,
+                      borderRadius: "6px",
+                      border: p.formato === "quadrado" ? "1px solid #c5a059" : "1px solid transparent",
+                      background:
+                        p.formato === "quadrado" ? "linear-gradient(135deg, #e0531a, #c5a059)" : "transparent",
+                      color: p.formato === "quadrado" ? "#ffffff" : "#94a3b8",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "2px",
+                      transition: "all 0.2s ease",
+                    }}
+                    title="Quadrado 1:1 (1080x1080) - Ideal para Instagram Feed, LinkedIn e Posts"
+                  >
+                    <span>🖼️ 1:1</span>
+                    <small style={{ fontSize: "0.68rem", opacity: 0.9 }}>Feed Post</small>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      editar({ formato: "horizontal", edicao: { ...p.edicao, padrao: "horizontal" } });
+                      setAviso("🖥️ Proporção 16:9 Horizontal ativada (1920×1080) · YouTube, TV Corporativa e Site.");
+                    }}
+                    style={{
+                      padding: "8px 4px",
+                      fontSize: "0.76rem",
+                      fontWeight: 700,
+                      borderRadius: "6px",
+                      border: p.formato === "horizontal" ? "1px solid #c5a059" : "1px solid transparent",
+                      background:
+                        p.formato === "horizontal" ? "linear-gradient(135deg, #e0531a, #c5a059)" : "transparent",
+                      color: p.formato === "horizontal" ? "#ffffff" : "#94a3b8",
+                      cursor: "pointer",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: "2px",
+                      transition: "all 0.2s ease",
+                    }}
+                    title="Horizontal 16:9 (1920x1080) - Ideal para YouTube, TV, Apresentações e Desktop"
+                  >
+                    <span>🖥️ 16:9</span>
+                    <small style={{ fontSize: "0.68rem", opacity: 0.9 }}>YouTube / TV</small>
+                  </button>
                 </div>
                 {filmeVisivel && (
                   <button

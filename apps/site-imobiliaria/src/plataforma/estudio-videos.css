@@ -420,12 +420,41 @@
   overflow: hidden;
   color: white;
   margin-bottom: 15px;
+  max-height: 520px;
+  margin-left: auto;
+  margin-right: auto;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
+  transition:
+    aspect-ratio 0.25s ease,
+    max-width 0.25s ease;
 }
 .ev-preview.quadrado {
   aspect-ratio: 1;
+  max-width: 400px;
 }
 .ev-preview.horizontal {
   aspect-ratio: 16 / 9;
+  max-width: 540px;
+}
+.ev-preview.horizontal .ev-caption {
+  top: 66%;
+  padding: 8px 12%;
+  font-size: clamp(11px, 1.1vw, 15px);
+}
+.ev-preview.quadrado .ev-caption {
+  top: 68%;
+  padding: 10px 8%;
+  font-size: clamp(12px, 1.2vw, 16px);
+}
+.ev-preview.horizontal .ev-logo {
+  width: 16%;
+  right: 4%;
+  top: 5%;
+}
+.ev-preview.quadrado .ev-logo {
+  width: 20%;
+  right: 5%;
+  top: 5%;
 }
 .ev-frame {
   width: 100%;
@@ -493,6 +522,41 @@
   color: #fff;
   font-size: 9px;
   margin-top: 30px;
+}
+.ev-preview.horizontal.ev-final {
+  gap: 8px;
+  padding: 4% 6%;
+}
+.ev-preview.horizontal.ev-final .ev-logo {
+  width: 28%;
+  max-height: 22%;
+}
+.ev-preview.horizontal.ev-final .ev-caption {
+  font-size: 15px;
+  line-height: 1.25;
+}
+.ev-preview.horizontal.ev-final .ev-final-contact {
+  font-size: 13px;
+}
+.ev-preview.horizontal.ev-final .ev-final-contact small {
+  margin-top: 8px;
+}
+.ev-preview.quadrado.ev-final {
+  gap: 12px;
+  padding: 6% 6%;
+}
+.ev-preview.quadrado.ev-final .ev-logo {
+  width: 44%;
+  max-height: 22%;
+}
+.ev-preview.quadrado.ev-final .ev-caption {
+  font-size: 18px;
+}
+.ev-preview.quadrado.ev-final .ev-final-contact {
+  font-size: 14px;
+}
+.ev-preview.quadrado.ev-final .ev-final-contact small {
+  margin-top: 14px;
 }
 .ev-video-hint {
   position: absolute;
