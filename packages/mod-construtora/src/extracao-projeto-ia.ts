@@ -689,6 +689,7 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
   const erros: string[] = [];
   let bruto: unknown = null;
   let modeloUsado = "";
+  let alvoVencedor: (typeof alvos)[number] | null = null;
   for (const alvo of alvos) {
     const modelo = alvo.modelo;
     try {
@@ -696,6 +697,7 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
       if (!texto) throw new Error(`${modelo} devolveu resposta vazia`);
       bruto = extrairJson(texto);
       modeloUsado = modelo;
+      alvoVencedor = alvo;
       break;
     } catch (err) {
       erros.push((err as Error).message);
@@ -742,6 +744,47 @@ export async function extrairProjetoComIa(entrada: EntradaExtracaoProjeto): Prom
   for (const d of deterministas) {
     const chave = `${normalizar(d.descricao)}|${d.unidade}`;
     if (!mapa.has(chave)) mapa.set(chave, d);
+  }
+
+  // Lista curta (a IA às vezes devolve só um item por etapa): pede o complemento das etapas faltantes.
+  let itensComplementados = 0;
+  if (alvoVencedor && mapa.size < 60 && r.areaConstruidaM2) {
+    const etapas = [...new Set([...mapa.values()].map((i) => i.etapa).filter(Boolean))];
+    const atuais = [...mapa.values()].map((i) => `- ${i.descricao} (${i.unidade})`).join("\n");
+    const partesCompleto: Array<Record<string, unknown>> = [
+      {
+        text: `${PROMPT_SISTEMA}\n\n=== COMPLEMENTO DA LISTA ===\nProjeto: ${r.resumoProjeto}\nÁrea construída: ${r.areaConstruidaM2} m² · pavimentos: ${r.numeroPavimentos ?? "não informado"} · padrão: ${r.padrao}.\nItens já listados (NÃO repita):\n${atuais}\nEtapas já cobertas: ${etapas.join(", ") || "nenhuma"}.\nListe os insumos que FALTAM para o projeto ficar completo e cotável: para cada uma das 15 etapas traga no mínimo 8 insumos distintos (materiais, conexões, cabos, fixações, argamassas, acabamentos, ferramentas de consumo), entre 90 e 200 itens no total, com quantidade coerente com a área construída (mesmas faixas técnicas por m² do prompt). Responda com o JSON do esquema (pode manter resumoProjeto/observacoes do projeto).`,
+      },
+    ];
+    try {
+      const texto = await alvoVencedor.chamar(Math.min(entrada.timeoutMs ?? 240_000, 180_000), partesCompleto);
+      if (texto) {
+        const rv = respostaIaSchema.safeParse(extrairJson(texto));
+        if (rv.success) {
+          for (const it of rv.data.itens) {
+            const un = normalizarUnidadeIa(it.unidade);
+            const chave = `${normalizar(it.descricao)}|${un}`;
+            if (!mapa.has(chave) && it.quantidade > 0) {
+              mapa.set(chave, {
+                codigo: it.codigoSinapi?.trim() ?? "",
+                descricao: it.descricao,
+                unidade: un,
+                quantidade: Math.round(it.quantidade * 1000) / 1000,
+                etapa: it.etapa,
+                observacao: it.observacao,
+              });
+              itensComplementados++;
+            }
+          }
+        }
+      }
+    } catch (err) {
+      console.warn("[Complemento da lista]", (err as Error).message);
+    }
+    if (itensComplementados > 0)
+      r.observacoes.push(
+        `A IA trouxe poucos itens na primeira leitura; ${itensComplementados} insumos das etapas faltantes foram completados por uma segunda passagem.`,
+      );
   }
 
   // Revisão de coerência técnica: quantidades fora da faixa típica por m² são recalculadas pela IA.
