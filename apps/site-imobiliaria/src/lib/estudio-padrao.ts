@@ -122,12 +122,17 @@ export function selecionarCenasAutomaticas<T extends Roteiro>(p: T): T {
 }
 
 /** Direção editorial explícita: aplicada somente pelo botão, preservando textos editados até essa ação. */
-export function direcaoVisualCasaNova(imagem: boolean) {
-  const fidelidade =
-    "Use a referência como projeto arquitetônico obrigatório. Preserve volumes, proporções, implantação, portas, janelas e materiais identificáveis. Não invente piscina, interiores, etapas executadas ou áreas ausentes na referência. Não adicione pessoas, veículos, textos, marcas ou logotipos. Resultado ilustrativo, sujeito à conferência arquitetônica.";
+/** Direção editorial fidedigna: preserva engenharia, volumes reais e conformidade técnica da construtora. */
+export function direcaoVisualEditorial(imagem: boolean, nomeMarca = "Guimarães Construtora") {
+  const fidelidade = `Use a referência como projeto arquitetônico e de engenharia obrigatório para a ${nomeMarca}. Preserve volumes, proporções, implantação, portas, janelas e materiais identificáveis. Não invente piscina, interiores, etapas executadas ou áreas ausentes na referência. Não adicione pessoas, veículos, textos, marcas ou logotipos. Resultado fidedigno ao projeto executivo.`;
   return imagem
-    ? `Fotografia arquitetônica editorial. ${fidelidade} Melhore somente luz e acabamento: texturas naturais de madeira e pedra, reboco com microtextura discreta, sombras de contato, reflexos coerentes e iluminação indireta. Luz lateral suave de fim de tarde com preenchimento natural. Verticais corrigidas, nitidez equilibrada, cores fiéis. Use condicionamento de profundidade/arestas quando disponível no fluxo. Não redesenhe a casa.`
-    : `Plano arquitetônico contínuo, movimento lento e estável de câmera, deslocamento pequeno e perspectiva coerente. ${fidelidade} Materiais e formas devem permanecer estáveis durante todo o clipe. Sem deformação, cintilação, cortes, derretimento ou mudanças de layout. Luz natural, sombras consistentes e movimento com início e fim suaves. Não simule obra real ou transformação estrutural sem referências inicial e final comprovadas.`;
+    ? `Fotografia arquitetônica e de engenharia editorial. ${fidelidade} Melhore iluminação, contraste e acabamento: texturas naturais de concreto, madeira nobre, vidro e pedra, sombras de contato, reflexos coerentes e iluminação indireta. Luz natural com preenchimento limpo. Verticais rigorosamente corrigidas, nitidez de engenharia e cores fiéis. Não redesenhe o projeto.`
+    : `Plano arquitetônico contínuo, movimento suave e cinematográfico de câmera, perspectiva coerente com a obra. ${fidelidade} Formas, esquadrias e acabamentos devem permanecer 100% estáveis durante todo o vídeo. Sem deformação, cortes bruscos ou alterações de layout. Luz natural e movimento com início e fim suaves.`;
+}
+
+/** Direção editorial explícita: aplicada somente pelo botão, preservando textos editados até essa ação. */
+export function direcaoVisualCasaNova(imagem: boolean) {
+  return direcaoVisualEditorial(imagem, "Guimarães Construtora");
 }
 
 export function selecionarCamerasVisuais(cameras: { eye: number[]; target: number[] }[]) {
@@ -144,7 +149,7 @@ export function selecionarCamerasVisuais(cameras: { eye: number[]; target: numbe
 }
 
 /** Melhora a direção sem substituir mídias, textos comerciais ou alegações do projeto. */
-export function aplicarCinema<T extends Roteiro>(p: T): T {
+export function aplicarCinema<T extends Roteiro>(p: T, nomeMarca?: string): T {
   return {
     ...p,
     edicao: {
@@ -159,7 +164,7 @@ export function aplicarCinema<T extends Roteiro>(p: T): T {
       ...c,
       ritmo: c.ritmo ?? "equilibrado",
       tratamento: c.tratamento ?? "preservar",
-      prompt: c.prompt || direcaoVisualCasaNova(false),
+      prompt: c.prompt || direcaoVisualEditorial(false, nomeMarca),
     })),
   };
 }

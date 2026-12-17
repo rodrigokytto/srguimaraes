@@ -128,6 +128,61 @@ function esperarEvento(alvo: HTMLVideoElement, nome: "loadeddata" | "seeked") {
     alvo.addEventListener("error", falha, { once: true });
   });
 }
+
+export function extrairBadgeFidedigna(
+  cenaItem: Projeto["cenas"][number],
+  indiceCena: number,
+  projeto: Projeto,
+  siteObj: SitePublico,
+): string {
+  if (cenaItem.legenda && cenaItem.legenda.trim().length > 0 && cenaItem.legenda.trim().length <= 42) {
+    return cenaItem.legenda.trim().toUpperCase();
+  }
+  const ativoCena = projeto.ativos.find((a) => a.id === cenaItem.ativoId);
+  if (ativoCena?.nome) {
+    const n = ativoCena.nome.toLowerCase();
+    if (n.includes("fachada") || n.includes("frontal")) return "FACHADA PRINCIPAL";
+    if (n.includes("living") || n.includes("sala")) return "LIVING & ÁREA SOCIAL";
+    if (n.includes("gourmet") || n.includes("churrasqueira")) return "ESPAÇO GOURMET";
+    if (n.includes("piscina") || n.includes("deck") || n.includes("lazer")) return "PISCINA & LAZER PRIVATIVO";
+    if (n.includes("suite") || n.includes("quarto") || n.includes("dormitorio")) return "SUÍTE & ÁREA ÍNTIMA";
+    if (n.includes("cozinha") || n.includes("bancada")) return "COZINHA PLANEJADA";
+    if (n.includes("banheiro") || n.includes("lavabo")) return "BANHEIRO & ACABAMENTOS";
+    if (n.includes("obra") || n.includes("fundacao") || n.includes("canteiro")) return "CANTEIRO DE OBRAS & FUNDAÇÃO";
+    if (n.includes("laje") || n.includes("armacao") || n.includes("concreto") || n.includes("estrutura"))
+      return "ESTRUTURA & CONCRETAGEM";
+    if (n.includes("alvenaria") || n.includes("parede")) return "ALVENARIA & INSTALAÇÕES";
+    if (n.includes("planta") || n.includes("cad") || n.includes("bim") || n.includes("ifc"))
+      return "PROJETO EXECUTIVO BIM";
+    if (n.includes("noite") || n.includes("noturn") || n.includes("sunset") || n.includes("entardecer"))
+      return "ILUMINAÇÃO CÊNICA NOTURNA";
+  }
+  const confirmadosValidos = (projeto.confirmados ?? []).filter(Boolean);
+  if (confirmadosValidos.length > indiceCena && confirmadosValidos[indiceCena]) {
+    return confirmadosValidos[indiceCena]!.toUpperCase();
+  }
+  if (projeto.objetivo === "obra") {
+    const badgesObra = [
+      "ENGENHARIA & CANTEIRO DE OBRAS",
+      "ESTRUTURA & CONTROLE TECNOLÓGICO",
+      "INSTALAÇÕES & ALVENARIA",
+      "ACABAMENTOS & CONFORMIDADE NBR",
+      "CONTROLE DE QUALIDADE GUIMARÃES",
+    ];
+    return badgesObra[indiceCena % badgesObra.length]!;
+  }
+  const cidade = siteObj.contatos.cidade || "Tangará da Serra";
+  const uf = siteObj.contatos.uf || "MT";
+  const badgesGerais = [
+    `• ${cidade.toUpperCase()} - ${uf.toUpperCase()}`,
+    "PROJETO ARQUITETÔNICO & ENGENHARIA",
+    "INTEGRAÇÃO ESPACIAL & CONFORTO",
+    "PADRÃO CONSTRUTIVO EXECUTIVO",
+    "SOLIDEZ QUE CONSTRÓI · GUIMARÃES",
+  ];
+  return badgesGerais[indiceCena % badgesGerais.length]!;
+}
+
 export async function comporFilme(
   p: Projeto,
   site: SitePublico,
@@ -395,20 +450,99 @@ export async function comporFilme(
         const fonte = img ?? clip!,
           iw = img?.width ?? clip!.videoWidth,
           ih = img?.height ?? clip!.videoHeight;
-        const escala = cena.enquadramento === "preencher" ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
+        const enqPreencher = cena.enquadramento === "preencher";
+        const escala = enqPreencher ? Math.max(w / iw, h / ih) : Math.min(w / iw, h / ih);
         const suave = fracao * fracao * (3 - 2 * fracao);
-        const zoom =
-          cena.movimento === "aproximar"
-            ? 1 + suave * 0.045
-            : cena.movimento === "afastar"
-              ? 1.045 - suave * 0.045
-              : cena.movimento === "panorama"
-                ? 1.045
-                : 1;
-        const dw = iw * escala * zoom,
-          dh = ih * escala * zoom;
-        const dx = cena.movimento === "panorama" ? (w - dw) * suave : (w - dw) / 2;
-        c.drawImage(fonte, dx, (h - dh) / 2, dw, dh);
+
+        let zoom = 1;
+        let dx = (w - iw * escala) / 2;
+        let dy = (h - ih * escala) / 2;
+
+        if (cena.movimento === "aproximar") {
+          zoom = 1 + suave * 0.085;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = (w - dw) / 2;
+          dy = (h - dh) / 2;
+        } else if (cena.movimento === "afastar") {
+          zoom = 1.085 - suave * 0.085;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = (w - dw) / 2;
+          dy = (h - dh) / 2;
+        } else if (cena.movimento === "panorama" || cena.movimento === "panorama-direita") {
+          zoom = enqPreencher ? 1.04 : 1.0;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = dw > w ? (w - dw) * (1 - suave) : (w - dw) / 2 + (suave - 0.5) * (w * 0.04);
+          dy = (h - dh) / 2;
+        } else if (cena.movimento === "panorama-esquerda") {
+          zoom = enqPreencher ? 1.04 : 1.0;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = dw > w ? (w - dw) * suave : (w - dw) / 2 + (0.5 - suave) * (w * 0.04);
+          dy = (h - dh) / 2;
+        } else if (cena.movimento === "subir") {
+          zoom = enqPreencher ? 1.04 : 1.0;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = (w - dw) / 2;
+          dy = dh > h ? (h - dh) * (1 - suave) : (h - dh) / 2 + (0.5 - suave) * (h * 0.05);
+        } else if (cena.movimento === "descer") {
+          zoom = enqPreencher ? 1.04 : 1.0;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = (w - dw) / 2;
+          dy = dh > h ? (h - dh) * suave : (h - dh) / 2 + (suave - 0.5) * (h * 0.05);
+        } else if (cena.movimento === "paralaxe") {
+          zoom = 1 + suave * 0.065;
+          const dw = iw * escala * zoom;
+          const dh = ih * escala * zoom;
+          dx = (w - dw) / 2 + Math.sin(suave * Math.PI) * (w * 0.022);
+          dy = (h - dh) / 2 + Math.cos(suave * Math.PI) * (h * 0.018);
+        } else {
+          zoom = 1;
+          const dw = iw * escala;
+          const dh = ih * escala;
+          dx = (w - dw) / 2;
+          dy = (h - dh) / 2;
+        }
+
+        const dw = iw * escala * zoom;
+        const dh = ih * escala * zoom;
+
+        // Fundo ambiente desfocado (Glassmorphic Ambient Background) quando não cobre 100%
+        if (!enqPreencher || dw < w - 2 || dh < h - 2) {
+          const escFundo = Math.max(w / iw, h / ih) * 1.15;
+          const dwFundo = iw * escFundo;
+          const dhFundo = ih * escFundo;
+          c.save();
+          c.filter = "blur(26px) brightness(0.62) saturate(1.25)";
+          c.drawImage(fonte, (w - dwFundo) / 2, (h - dhFundo) / 2, dwFundo, dhFundo);
+          c.restore();
+
+          const vinhetaFundo = c.createRadialGradient(
+            w / 2,
+            h / 2,
+            Math.min(w, h) * 0.35,
+            w / 2,
+            h / 2,
+            Math.max(w, h) * 0.85,
+          );
+          vinhetaFundo.addColorStop(0, "rgba(0, 0, 0, 0.12)");
+          vinhetaFundo.addColorStop(1, "rgba(0, 0, 0, 0.65)");
+          c.fillStyle = vinhetaFundo;
+          c.fillRect(0, 0, w, h);
+
+          c.save();
+          c.shadowColor = "rgba(0, 0, 0, 0.65)";
+          c.shadowBlur = Math.round(w * 0.035);
+          c.shadowOffsetY = Math.round(w * 0.015);
+          c.drawImage(fonte, dx, dy, dw, dh);
+          c.restore();
+        } else {
+          c.drawImage(fonte, dx, dy, dw, dh);
+        }
         const inicioCena = t - tempos[indice]!.inicio;
         if (transicaoAnterior && inicioCena < parametrosEntrega().transicao) {
           c.globalAlpha = 1 - inicioCena / parametrosEntrega().transicao;
@@ -496,49 +630,56 @@ export async function comporFilme(
           }
         }
         if (p.edicao?.selosInfo !== false && !final) {
-          const badgesPorCena = [
-            "• TANGARÁ DA SERRA - MT",
-            "PROJETO ARQUITETÔNICO 3D",
-            "LIVING INTEGRADO & PÉ-DIREITO DUPLO",
-            "ESPAÇO GOURMET & PISCINA PRIVATIVA",
-            "ILUMINAÇÃO CÊNICA AO ENTARDECER",
-          ];
-          const textoBadge = badgesPorCena[indice % badgesPorCena.length]!;
-          const bw = w * 0.52;
-          const bh = w * 0.055;
+          const textoBadge = extrairBadgeFidedigna(cena, indice, p, site);
+          const corPrimaria = site.marca.cores.primaria || "#E0531A";
+          const corDestaque = site.marca.cores.destaque || "#C5A059";
+
+          const bw = Math.min(w * 0.84, Math.max(w * 0.44, c.measureText(textoBadge).width + w * 0.08));
+          const bh = w * 0.056;
           const bx = w * 0.05;
           const by = h * 0.06;
-          c.fillStyle = "rgba(15, 23, 42, 0.82)";
+
+          c.fillStyle = "rgba(11, 25, 44, 0.88)";
           c.beginPath();
           c.roundRect(bx, by, bw, bh, bh * 0.35);
           c.fill();
-          c.strokeStyle = "rgba(0, 240, 255, 0.75)";
-          c.lineWidth = 1.5;
+          c.strokeStyle = corDestaque;
+          c.lineWidth = 1.8;
           c.stroke();
+
+          c.fillStyle = corPrimaria;
+          c.beginPath();
+          c.arc(bx + bh * 0.45, by + bh * 0.5, bh * 0.18, 0, Math.PI * 2);
+          c.fill();
+
           c.fillStyle = "#ffffff";
-          c.font = `700 ${w * 0.024}px "Public Sans Variable", sans-serif`;
+          c.font = `700 ${w * 0.023}px "Public Sans Variable", sans-serif`;
           c.textAlign = "left";
-          c.fillText(textoBadge, bx + bw * 0.06, by + bh * 0.68, bw * 0.88);
-          const statusTexto = "Do canteiro de obras à realização do seu sonho";
-          const sw = w * 0.76;
-          const sh = w * 0.05;
+          c.fillText(textoBadge, bx + bh * 0.8, by + bh * 0.68, bw - bh);
+
+          const statusTexto = site.marca.slogan || "Solidez que constrói. Confiança que realiza.";
+          const sw = Math.min(w * 0.9, Math.max(w * 0.65, c.measureText(statusTexto).width + w * 0.12));
+          const sh = w * 0.052;
           const sx = (w - sw) / 2;
           const sy = h * 0.885;
-          c.fillStyle = "rgba(10, 18, 32, 0.86)";
+
+          c.fillStyle = "rgba(11, 25, 44, 0.90)";
           c.beginPath();
           c.roundRect(sx, sy, sw, sh, sh * 0.5);
           c.fill();
-          c.strokeStyle = "rgba(56, 189, 248, 0.45)";
-          c.lineWidth = 1.5;
+          c.strokeStyle = corPrimaria;
+          c.lineWidth = 1.6;
           c.stroke();
+
           c.fillStyle = "#22c55e";
           c.beginPath();
-          c.arc(sx + sw * 0.055, sy + sh * 0.5, sh * 0.16, 0, Math.PI * 2);
+          c.arc(sx + sh * 0.55, sy + sh * 0.5, sh * 0.16, 0, Math.PI * 2);
           c.fill();
+
           c.fillStyle = "#f8fafc";
-          c.font = `700 ${w * 0.024}px "Public Sans Variable", sans-serif`;
+          c.font = `700 ${w * 0.023}px "Public Sans Variable", sans-serif`;
           c.textAlign = "center";
-          c.fillText(statusTexto, w / 2 + sw * 0.02, sy + sh * 0.67, sw * 0.86);
+          c.fillText(statusTexto, w / 2 + sh * 0.25, sy + sh * 0.68, sw - sh * 1.5);
         }
         if (p.edicao?.acabamento === "cinema") {
           const vinheta = c.createRadialGradient(w / 2, h / 2, w * 0.35, w / 2, h / 2, w * 0.75);
@@ -589,7 +730,13 @@ export async function comporFilme(
         c.font = `${w * 0.021}px "Public Sans Variable", sans-serif`;
         c.fillStyle = "#ffffff";
         c.textAlign = "center";
-        c.fillText(new URL(site.urlPublica).hostname, w / 2, h * 0.85);
+        let hostSite = "guimaraes.kytto.com.br";
+        try {
+          hostSite = new URL(site.urlPublica).hostname;
+        } catch {
+          hostSite = site.urlPublica || "guimaraes.kytto.com.br";
+        }
+        c.fillText(hostSite, w / 2, h * 0.85);
         c.fillText(site.marca.creci, w / 2, h * 0.89);
         const q = Math.min(1, (t - p.duracao + 4) / parametrosEntrega().transicao);
         if (transicaoAnterior && q < 1) {

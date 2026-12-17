@@ -217,7 +217,7 @@ export class PipelineVideosEngenharia {
     const demo1: ProjetoVideoEngenharia = {
       id: "pvid-taruma-c12",
       tenantId,
-      empresaId: "empresa-casanova-01",
+      empresaId: "empresa-guimaraes-01",
       obraId: "obra-taruma",
       obraNome: "Residencial Tarumã - Casa 12",
       tituloVideo: "Evolução da Obra - Laje do 2º Pavimento & Concretagem",

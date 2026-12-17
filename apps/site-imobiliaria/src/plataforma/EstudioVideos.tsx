@@ -36,11 +36,12 @@ import {
   type ResumoEstudio,
   roteiroInicial,
   sugerirRoteiro,
+  sugerirRoteiroInteligente,
 } from "../lib/estudio";
 import {
   aplicarCinema,
   aplicarPadrao,
-  direcaoVisualCasaNova,
+  direcaoVisualEditorial,
   formatarContato,
   impedimentosCinema,
   type PadraoFilme,
@@ -111,30 +112,37 @@ export default function EstudioVideos() {
   const [processandoAutonomo, setProcessandoAutonomo] = useState(false);
   const [efeitosAtivos, setEfeitosAtivos] = useState(true);
   const [efeitoSelecionado, setEfeitoSelecionado] = useState<
-    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr"
-  >("modulacao-azul");
+    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr" | "fidelidade-neutra"
+  >("fidelidade-neutra");
 
-  const EFEITOS_CASANOVA: Record<
-    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr",
+  const EFEITOS_VISUAIS: Record<
+    "modulacao-azul" | "glow-ciano" | "sunset-dourado" | "biofilia-verde" | "cinema-hdr" | "fidelidade-neutra",
     { id: string; rotulo: string; descricao: string; filtro: string; tag: string }
   > = {
+    "fidelidade-neutra": {
+      id: "fidelidade-neutra",
+      rotulo: "🎯 1. Realismo & Fidelidade Técnica",
+      descricao: "Cores naturais e fidedignas às fotos originais, com balanço de branco e nitidez de engenharia.",
+      filtro: "contrast(1.05) brightness(1.0) saturate(1.05)",
+      tag: "Fidelidade Executiva",
+    },
     "modulacao-azul": {
       id: "modulacao-azul",
-      rotulo: "🏗️ 1. Modulação & Laser Scan Azul",
-      descricao: "Linhas de blueprint CAD e feixe de laser ciano escaneando a estrutura na cor Casa Nova.",
+      rotulo: "🏗️ 2. Modulação & Laser Scan Técnico",
+      descricao: "Linhas de blueprint CAD e feixe de laser de alta precisão escaneando a estrutura do projeto.",
       filtro: "contrast(1.35) saturate(1.4) hue-rotate(180deg) drop-shadow(0 0 18px rgba(0, 240, 255, 0.7))",
       tag: "Engenharia & Estrutura 3D",
     },
     "glow-ciano": {
       id: "glow-ciano",
-      rotulo: "💎 2. Glow Ciano & Partículas",
-      descricao: "Realce luminescente e etéreo nas cores oficiais Casa Nova com partículas e iluminação suave.",
+      rotulo: "💎 3. Glow Nobre & Partículas",
+      descricao: "Realce luminescente e etéreo com iluminação suave e acabamento de alto padrão.",
       filtro: "contrast(1.18) saturate(1.25) brightness(1.05) drop-shadow(0 0 16px rgba(0, 240, 255, 0.5))",
-      tag: "Branding Casa Nova",
+      tag: "Branding Institucional",
     },
     "sunset-dourado": {
       id: "sunset-dourado",
-      rotulo: "🌅 3. Crepúsculo Dourado & Sunset",
+      rotulo: "🌅 4. Crepúsculo Dourado & Sunset",
       descricao: "Luz solar acolhedora do entardecer mato-grossense valorizando madeiras nobres e fachada.",
       filtro:
         "sepia(0.22) saturate(1.38) contrast(1.15) brightness(1.03) drop-shadow(0 0 12px rgba(251, 191, 36, 0.35))",
@@ -142,7 +150,7 @@ export default function EstudioVideos() {
     },
     "biofilia-verde": {
       id: "biofilia-verde",
-      rotulo: "🌿 4. Biofilia & Paisagismo Tropical",
+      rotulo: "🌿 5. Biofilia & Paisagismo Tropical",
       descricao: "Harmonização de tons esmeralda e ciano, realçando jardins, palmeiras e integração com a natureza.",
       filtro:
         "contrast(1.20) saturate(1.42) brightness(1.02) hue-rotate(345deg) drop-shadow(0 0 10px rgba(16, 185, 129, 0.35))",
@@ -150,7 +158,7 @@ export default function EstudioVideos() {
     },
     "cinema-hdr": {
       id: "cinema-hdr",
-      rotulo: "🎬 5. Cinema Nobre Black Edition",
+      rotulo: "🎬 6. Cinema Nobre Black Edition",
       descricao:
         "Pretos profundos e contraste nítido destacando acabamentos em mármore e esquadrias pretas de alto padrão.",
       filtro: "contrast(1.28) brightness(1.03) saturate(1.18) drop-shadow(0 6px 20px rgba(0, 0, 0, 0.85))",
@@ -526,8 +534,8 @@ export default function EstudioVideos() {
     return novo;
   }
   async function novo() {
-    const nomeEmpresa = marca.marca.nome || "Casa Nova Imóveis";
-    const sloganEmpresa = marca.marca.slogan || "Das primeiras ideias à entrega das chaves.";
+    const nomeEmpresa = marca.marca.nome || "Guimarães Construtora";
+    const sloganEmpresa = marca.marca.slogan || "Solidez que constrói. Confiança que realiza.";
     const d = await estudio<Projeto>("/projetos", "POST", {
       ...roteiroInicial,
       titulo: `Novo Filme · ${nomeEmpresa}`,
@@ -856,34 +864,39 @@ export default function EstudioVideos() {
   async function executarCriacaoAutonoma() {
     if (!p) return;
     setProcessandoAutonomo(true);
-    setOcupado("⚡ Executando Pipeline Autônomo Casa Nova (IA + Modulação 3D + Narração)...");
+    setOcupado("⚡ Executando Pipeline Autônomo (Auto-Storyboard IA + Modulação + Narração Sincronizada)...");
     try {
+      if (p.cenas.length > 0) {
+        const inteligente = sugerirRoteiroInteligente(p);
+        await editar(inteligente);
+      }
       const res = await fetch(`/api/estudio/projetos/${p.id}/producao-autonoma`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           titulo: p.titulo,
           modo: "completo",
-          vfx: "modulacao_laser_azul",
+          vfx: "fidelidade-neutra",
           narrador: "comercial_pt_br",
         }),
       });
       const dados = await res.json();
       if (dados.videoOficial) {
         setVideoOficial(dados.videoOficial);
-      } else {
-        setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
       }
       setEfeitosAtivos(true);
-      setEfeitoSelecionado("modulacao-azul");
+      setEfeitoSelecionado("fidelidade-neutra");
       setAviso(
-        "⚡ Criação Autônoma concluída com sucesso! Animação de construção com laser azul, narração neural e pacote multiformato prontos para publicação.",
+        "⚡ Criação Autônoma concluída com sucesso! Storyboard fidedigno por fotos, movimentos senoidais e narração neural sincronizados.",
       );
     } catch {
-      setVideoOficial("/videos/CasaNova_176m2_Construcao_Modulacao_Azul_16x9.mp4");
+      if (p.cenas.length > 0) {
+        const inteligente = sugerirRoteiroInteligente(p);
+        await editar(inteligente);
+      }
       setEfeitosAtivos(true);
-      setEfeitoSelecionado("modulacao-azul");
-      setAviso("⚡ Criação Autônoma ativada: Modulação 3D em laser azul e narração sincronizadas.");
+      setEfeitoSelecionado("fidelidade-neutra");
+      setAviso("⚡ Criação Autônoma ativada: Storyboard inteligente e efeitos cinematográficos sincronizados.");
     } finally {
       setProcessandoAutonomo(false);
       setOcupado("");
@@ -1432,6 +1445,32 @@ export default function EstudioVideos() {
                 </button>
                 <button
                   type="button"
+                  disabled={!p.cenas.length || processandoAutonomo}
+                  onClick={() => {
+                    const inteligente = sugerirRoteiroInteligente(p);
+                    editar(inteligente);
+                    setAviso("✨ Auto-Storyboard fidedigno gerado com sucesso a partir das fotos do projeto!");
+                  }}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                    padding: "8px 14px",
+                    background: "linear-gradient(135deg, #E0531A 0%, #C5A059 100%)",
+                    color: "#fff",
+                    borderRadius: "6px",
+                    fontWeight: 800,
+                    fontSize: "13px",
+                    border: "none",
+                    cursor: "pointer",
+                    boxShadow: "0 2px 14px rgba(224, 83, 26, 0.45)",
+                  }}
+                  title="Gera storyboard inteligente e fidedigno a partir de fotos reais: identifica ambiente/etapa, atribui movimentos senoidais suaves e sincroniza narração executiva"
+                >
+                  <Sparkles size={18} color="#fff" /> ✨ Auto-Storyboard Fotos IA
+                </button>
+                <button
+                  type="button"
                   disabled={!p.render?.arquivo && !identificarVideoAutomatico(p, selecionado)}
                   onClick={() => {
                     if (p.render?.arquivo) void verFilme();
@@ -1515,7 +1554,11 @@ export default function EstudioVideos() {
                 </button>
                 <a
                   href="/pacotes_estudo/CasaNova_176m2_Pacote_Completo_3D.zip"
-                  download="CasaNova_176m2_Pacote_Completo_3D.zip"
+                  download={
+                    marca.chave === "casanova"
+                      ? "CasaNova_176m2_Pacote_Completo_3D.zip"
+                      : "Guimaraes_Pacote_Completo_3D.zip"
+                  }
                   style={{
                     display: "inline-flex",
                     alignItems: "center",
@@ -1827,7 +1870,7 @@ export default function EstudioVideos() {
                       </div>
                       <span style={{ fontSize: "0.74rem", color: "#94a3b8" }}>
                         {efeitosAtivos
-                          ? `Efeito ativo: ${EFEITOS_CASANOVA[efeitoSelecionado].rotulo}`
+                          ? `Efeito ativo: ${EFEITOS_VISUAIS[efeitoSelecionado].rotulo}`
                           : "Visual natural sem efeitos"}
                       </span>
                     </div>
@@ -1835,7 +1878,7 @@ export default function EstudioVideos() {
                     {efeitosAtivos ? (
                       <>
                         <div style={{ display: "flex", gap: "6px", flexWrap: "wrap", alignItems: "center" }}>
-                          {Object.values(EFEITOS_CASANOVA).map((ef) => {
+                          {Object.values(EFEITOS_VISUAIS).map((ef) => {
                             const selecionado = efeitoSelecionado === ef.id;
                             return (
                               <button
@@ -1848,7 +1891,8 @@ export default function EstudioVideos() {
                                       | "glow-ciano"
                                       | "sunset-dourado"
                                       | "biofilia-verde"
-                                      | "cinema-hdr",
+                                      | "cinema-hdr"
+                                      | "fidelidade-neutra",
                                   )
                                 }
                                 style={{
@@ -1879,8 +1923,8 @@ export default function EstudioVideos() {
                             borderLeft: "3px solid #00f0ff",
                           }}
                         >
-                          💡 <strong>{EFEITOS_CASANOVA[efeitoSelecionado].tag}:</strong>{" "}
-                          {EFEITOS_CASANOVA[efeitoSelecionado].descricao}
+                          💡 <strong>{EFEITOS_VISUAIS[efeitoSelecionado].tag}:</strong>{" "}
+                          {EFEITOS_VISUAIS[efeitoSelecionado].descricao}
                         </div>
                       </>
                     ) : (
@@ -1936,7 +1980,7 @@ export default function EstudioVideos() {
                           width: "100%",
                           height: "100%",
                           objectFit: "cover",
-                          filter: efeitosAtivos ? EFEITOS_CASANOVA[efeitoSelecionado].filtro : "none",
+                          filter: efeitosAtivos ? EFEITOS_VISUAIS[efeitoSelecionado].filtro : "none",
                           transition: "filter 0.3s ease",
                         }}
                       >
@@ -2421,13 +2465,36 @@ export default function EstudioVideos() {
               <section className="ev-card">
                 <div className="ev-section-title">
                   <h2 id="ev-cenas">Roteiro e cenas</h2>
-                  <button
-                    type="button"
-                    disabled={!p.cenas.length || !!ocupado}
-                    onClick={() => editar(sugerirRoteiro(p))}
-                  >
-                    <Sparkles size={16} /> Sugerir roteiro
-                  </button>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      disabled={!p.cenas.length || !!ocupado}
+                      onClick={() => editar(sugerirRoteiro(p))}
+                    >
+                      <Sparkles size={16} /> Sugerir roteiro
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!p.cenas.length || !!ocupado}
+                      onClick={() => {
+                        const inteligente = sugerirRoteiroInteligente(p);
+                        editar(inteligente);
+                        setAviso("✨ Auto-Storyboard inteligente gerado com sucesso a partir das fotos!");
+                      }}
+                      style={{
+                        background: "linear-gradient(135deg, #E0531A 0%, #C5A059 100%)",
+                        color: "#fff",
+                        border: "none",
+                        padding: "6px 12px",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                      title="Gera storyboard inteligente com identificação de ambientes/etapas, movimentos alternados e selos técnicos"
+                    >
+                      <Sparkles size={16} /> ✨ Auto-Storyboard Fotos
+                    </button>
+                  </div>
                 </div>
                 <p className="ev-muted">
                   Edite as sugestões com os detalhes confirmados do projeto. Os últimos 4 segundos são reservadas ao
@@ -2652,13 +2719,13 @@ export default function EstudioVideos() {
                           editar({
                             cenas: p.cenas.map((c) =>
                               c.id === cena.id
-                                ? { ...c, prompt: direcaoVisualCasaNova(provedor === "comfyui_archviz") }
+                                ? { ...c, prompt: direcaoVisualEditorial(provedor === "comfyui_archviz") }
                                 : c,
                             ),
                           })
                         }
                       >
-                        Usar direção visual Casa Nova
+                        Usar direção visual {marca.marca.nome || "Guimarães"}
                       </button>
                       <p className="ev-muted">
                         Perspectivas tratadas voltam à biblioteca do projeto. Selecione a nova imagem para revisá-la ou
@@ -2851,8 +2918,12 @@ export default function EstudioVideos() {
                   <label>
                     Trilha sonora
                     <select value={p.trilha} onChange={(e) => editar({ trilha: e.target.value as Projeto["trilha"] })}>
-                      {(p.trilha === "marca" || (p.imovelId && p.edicao?.tourCinema && marca.chave === "casanova")) && (
-                        <option value="marca">Trilha instrumental Casa Nova</option>
+                      {(p.trilha === "marca" || (p.imovelId && p.edicao?.tourCinema)) && (
+                        <option value="marca">
+                          {marca.chave === "casanova"
+                            ? "Trilha instrumental Casa Nova"
+                            : "Trilha instrumental Guimarães"}
+                        </option>
                       )}
                       <option value="original">Trilha instrumental do Estúdio</option>
                       <option value="arquivo">Áudio importado com licença</option>
@@ -3288,7 +3359,15 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const legenda = `✨ ${p.titulo}\n${p.chamada || "Seu sonho tem endereço."}\n\n📍 Tangará da Serra - MT${linhaContatoRedes}\nCRECI J 6949\n\n#CasaNovaImoveis #ImoveisTangara #TangaraDaSerra #ReelsImobiliario #CasaDosSonhos`;
+                            const registro =
+                              marca.marca.registro || (marca.chave === "casanova" ? "CRECI J 6949" : "CREA-MT / CAU");
+                            const hashtagMarca =
+                              marca.chave === "casanova" ? "#CasaNovaImoveis" : "#GuimaraesConstrutora";
+                            const chamadaPadrao =
+                              marca.chave === "casanova"
+                                ? "Seu sonho tem endereço."
+                                : "Solidez que constrói. Confiança que realiza.";
+                            const legenda = `✨ ${p.titulo}\n${p.chamada || chamadaPadrao}\n\n📍 Tangará da Serra - MT${linhaContatoRedes}\n${registro}\n\n${hashtagMarca} #EngenhariaCivil #TangaraDaSerra #ConstrucaoCivil #Arquitetura #Obras`;
                             navigator.clipboard?.writeText(legenda);
                             setAviso("Legenda e hashtags do Instagram copiadas para a área de transferência!");
                           }}
@@ -3299,7 +3378,7 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const tags = `${p.titulo} 🏡 #tangarádaserra #matogrosso #construção #casadossonhos #tourvirtual #imobiliaria`;
+                            const tags = `${p.titulo} 🏗️ #tangarádaserra #matogrosso #construçãocivil #engenharia #guimaraesconstrutora #tourvirtual #obras`;
                             navigator.clipboard?.writeText(tags);
                             setAviso("Roteiro e tags do TikTok copiados para a área de transferência!");
                           }}

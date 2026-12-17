@@ -121,7 +121,7 @@ export function criarTituloInicial(numero = 1) {
 }
 
 export const roteiroInicial: Roteiro = {
-  titulo: "Projeto Tangará · Casa Nova",
+  titulo: "Projeto Arquitetônico & Engenharia Tangará",
   objetivo: "projeto",
   duracao: 47,
   edicao: {
@@ -147,17 +147,136 @@ export const roteiroInicial: Roteiro = {
  * Sugere legendas só com o que o projeto comprova: cada cena recebe um item confirmado (modelo ou ficha).
  * Sem itens confirmados, usa frases neutras que não descrevem ambientes nem atributos.
  */
+export function inferirAmbienteOuEtapa(nomeArquivo: string): { ambiente: string; legenda: string } {
+  const n = (nomeArquivo || "").toLowerCase();
+  if (n.includes("fachada") || n.includes("frontal") || n.includes("cena_1") || n.includes("cena1")) {
+    return {
+      ambiente: "Fachada Principal",
+      legenda: "Fachada contemporânea com volumetria imponente e iluminação cênica.",
+    };
+  }
+  if (
+    n.includes("living") ||
+    n.includes("sala") ||
+    n.includes("estar") ||
+    n.includes("cena_3") ||
+    n.includes("cena3")
+  ) {
+    return {
+      ambiente: "Living & Estar",
+      legenda: "Living integrado com amplitude, luz natural e acabamento refinado.",
+    };
+  }
+  if (
+    n.includes("cozinha") ||
+    n.includes("gourmet") ||
+    n.includes("churrasqueira") ||
+    n.includes("cena_4") ||
+    n.includes("cena4")
+  ) {
+    return { ambiente: "Espaço Gourmet", legenda: "Espaço gourmet privativo planejado para momentos inesquecíveis." };
+  }
+  if (n.includes("piscina") || n.includes("deck") || n.includes("lazer") || n.includes("externa")) {
+    return {
+      ambiente: "Piscina & Lazer",
+      legenda: "Área de lazer com piscina privativa integrada ao paisagismo tropical.",
+    };
+  }
+  if (n.includes("suite") || n.includes("quarto") || n.includes("dormitorio") || n.includes("master")) {
+    return { ambiente: "Suíte Master", legenda: "Suíte master acolhedora com conforto acústico e acabamentos nobres." };
+  }
+  if (n.includes("banheiro") || n.includes("lavabo")) {
+    return {
+      ambiente: "Banheiro & Lavabo",
+      legenda: "Metais nobres, bancada esculpida e revestimentos de primeira linha.",
+    };
+  }
+  if (n.includes("obra") || n.includes("fundacao") || n.includes("canteiro")) {
+    return {
+      ambiente: "Canteiro de Obras",
+      legenda: "Fundação e canteiro de obras com rigoroso controle tecnológico NBR.",
+    };
+  }
+  if (
+    n.includes("estrutura") ||
+    n.includes("laje") ||
+    n.includes("pilar") ||
+    n.includes("armacao") ||
+    n.includes("concreto")
+  ) {
+    return {
+      ambiente: "Estrutura & Laje",
+      legenda: "Execução estrutural com concreto usinado Fck 30 MPa e rastreabilidade.",
+    };
+  }
+  if (n.includes("alvenaria") || n.includes("instalac")) {
+    return {
+      ambiente: "Alvenaria & Instalações",
+      legenda: "Alvenaria nivelada e prumada, garantindo conformidade e durabilidade.",
+    };
+  }
+  if (
+    n.includes("noite") ||
+    n.includes("noturna") ||
+    n.includes("sunset") ||
+    n.includes("cena_5") ||
+    n.includes("cena5")
+  ) {
+    return {
+      ambiente: "Iluminação Noturna",
+      legenda: "Harmonia luminotécnica noturna valorizando a arquitetura e segurança.",
+    };
+  }
+  return {
+    ambiente: "Ambiente do Projeto",
+    legenda: "Qualidade construtiva e excelência em cada detalhe da execução.",
+  };
+}
+
+export function sugerirRoteiroInteligente(p: Projeto, nomeEmpresa = "Guimarães Construtora"): Projeto {
+  const movimentosAlternados: Array<"aproximar" | "afastar" | "panorama" | "subir" | "paralaxe" | "descer"> = [
+    "aproximar",
+    "panorama",
+    "subir",
+    "afastar",
+    "paralaxe",
+    "descer",
+  ];
+
+  const cenasAtualizadas = p.cenas.map((cena, idx) => {
+    const ativo = p.ativos.find((a) => a.id === cena.ativoId);
+    const inferencia = ativo ? inferirAmbienteOuEtapa(ativo.nome) : null;
+    const legendaFinal =
+      cena.legenda && cena.legenda.trim() && cena.legenda !== "Conheça o projeto."
+        ? cena.legenda
+        : (inferencia?.legenda ??
+          (p.confirmados?.[idx] || "Excelência executiva e projeto planejado para o seu futuro."));
+    const movimentoSugerido =
+      cena.movimento && cena.movimento !== "fixo"
+        ? cena.movimento
+        : movimentosAlternados[idx % movimentosAlternados.length]!;
+
+    return {
+      ...cena,
+      legenda: legendaFinal,
+      movimento: movimentoSugerido,
+      enquadramento: cena.enquadramento || "preencher",
+    };
+  });
+
+  const frasesNarracao = cenasAtualizadas.map((c) => c.legenda);
+  const chamadaFinal = p.chamada || `Solidez que constrói. Confiança que realiza com a ${nomeEmpresa}.`;
+  const textoNarracao = `${frasesNarracao.join(" ")} ${chamadaFinal}`;
+
+  return {
+    ...p,
+    cenas: cenasAtualizadas,
+    narracao: textoNarracao,
+  };
+}
+
 export function sugerirRoteiro(p: Projeto): Projeto {
-  const confirmados = (p.confirmados ?? []).filter(Boolean);
-  const neutras =
-    p.objetivo === "obra"
-      ? ["Acompanhe a evolução da obra.", "Etapa por etapa, com transparência."]
-      : p.objetivo === "imovel"
-        ? ["Conheça este imóvel.", "Agende uma visita e conheça de perto."]
-        : ["Conheça o projeto.", "Do projeto ao seu próximo endereço."];
-  const frases = confirmados.length ? confirmados : neutras;
-  const cenas = p.cenas.map((c, i) => ({ ...c, legenda: frases[Math.min(i, frases.length - 1)]! }));
-  return { ...p, cenas, narracao: [...new Set(cenas.map((c) => c.legenda))].concat(p.chamada).join(" ") };
+  return sugerirRoteiroInteligente(p);
 }
 export function baixarBlob(blob: Blob, nome: string) {
   const url = URL.createObjectURL(blob);

@@ -192,7 +192,7 @@ const PROJETOS_SKETCHUP_PADRAO: ProjetoSketchup[] = [
     posterUrl: "/videos/fachada_patricia.jpg",
     duracaoSegundos: 21,
     narracaoIa:
-      "Etapa final de acabamentos no Residencial Patrícia: qualidade Casa Nova com laudo e garantia assegurada.",
+      "Etapa final de acabamentos no Residencial Patrícia: qualidade Guimarães Construtora com laudo e garantia assegurada.",
     especificacoes: {
       areaConstruida: "172 m²",
       terreno: "330 m²",
@@ -251,11 +251,13 @@ export function SketchupVideoConstrutora() {
   // Vídeo SketchUp State
   const [projetos, setProjetos] = useState<ProjetoSketchup[]>(PROJETOS_SKETCHUP_PADRAO);
   const [projetoSelecionado, setProjetoSelecionado] = useState<string>("skp-01");
-  const [estiloVisual, setEstiloVisual] = useState<"azul_casanova" | "cinematico" | "minimalista">("azul_casanova");
+  const [estiloVisual, setEstiloVisual] = useState<
+    "terracota_guimaraes" | "azul_guimaraes" | "cinematico" | "minimalista"
+  >("terracota_guimaraes");
   const [formatoVideo, setFormatoVideo] = useState<"16x9" | "9x16" | "1x1" | "teaser_15s">("16x9");
   const [vozNarrador, setVozNarrador] = useState<"rodrigo_ia" | "ana_paula_ia" | "carlos_eng">("rodrigo_ia");
   const [tomNarracao, setTomNarracao] = useState<"emocionante" | "corporativo" | "dinamico">("emocionante");
-  const [trilhaSonora, setTrilhaSonora] = useState<"trilha_cinematografica" | "trilha_casanova" | "trilha_lofi">(
+  const [trilhaSonora, setTrilhaSonora] = useState<"trilha_cinematografica" | "trilha_guimaraes" | "trilha_lofi">(
     "trilha_cinematografica",
   );
   const [incluirCotas3d, setIncluirCotas3d] = useState<boolean>(true);
@@ -337,7 +339,7 @@ export function SketchupVideoConstrutora() {
     const timer2 = setTimeout(() => {
       setProgressoGeracao(68);
       setEtapaGeracaoTexto(
-        `3/5: Aplicando shaders de canteiro na paleta ${estiloVisual === "azul_casanova" ? "Azul Casa Nova" : estiloVisual}...`,
+        `3/5: Aplicando shaders de canteiro na paleta ${estiloVisual === "terracota_guimaraes" ? "Terracota Guimarães" : estiloVisual === "azul_guimaraes" ? "Azul Guimarães" : estiloVisual}...`,
       );
     }, 1200);
 
@@ -436,14 +438,7 @@ export function SketchupVideoConstrutora() {
 
   const handleSelecionarProjeto = (proj: ProjetoSketchup) => {
     setProjetoSelecionado(proj.id);
-    let url = proj.videoUrl;
-    if (formatoVideo === "9x16") {
-      url = "/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4";
-    } else if (formatoVideo === "1x1") {
-      url = "/videos/CasaNova_Instagram_Post_Feed_1x1.mp4";
-    } else if (formatoVideo === "teaser_15s") {
-      url = "/videos/CasaNova_WhatsApp_Curto_23s.mp4";
-    }
+    const url = proj.videoUrl || "/videos/video_obra_sketchup_final.mp4";
     setVideoAtivoUrl(url);
     if (proj.posterUrl) setVideoPoster(proj.posterUrl);
     setVideoFinal(null);
@@ -451,16 +446,8 @@ export function SketchupVideoConstrutora() {
 
   const handleMudarFormato = (fmt: "16x9" | "9x16" | "1x1" | "teaser_15s") => {
     setFormatoVideo(fmt);
-    if (fmt === "9x16") {
-      setVideoAtivoUrl("/videos/CasaNova_v2_WhatsApp_23s_Oficial.mp4");
-    } else if (fmt === "1x1") {
-      setVideoAtivoUrl("/videos/CasaNova_Instagram_Post_Feed_1x1.mp4");
-    } else if (fmt === "teaser_15s") {
-      setVideoAtivoUrl("/videos/CasaNova_WhatsApp_Curto_23s.mp4");
-    } else {
-      const proj = projetoAtual;
-      setVideoAtivoUrl(proj?.videoUrl || "/videos/video_obra_sketchup_final.mp4");
-    }
+    const proj = projetoAtual;
+    setVideoAtivoUrl(proj?.videoUrl || "/videos/video_obra_sketchup_final.mp4");
   };
 
   const pularParaCena = (segundo: number) => {
@@ -484,8 +471,8 @@ export function SketchupVideoConstrutora() {
       setAudioTocando(false);
     } else {
       const trilhaPath =
-        trilhaSonora === "trilha_casanova"
-          ? "/videos/acervo/trilha_casanova.mp3"
+        trilhaSonora === "trilha_guimaraes"
+          ? "/videos/acervo/trilha_tour_longo_80s.mp3"
           : "/videos/acervo/trilha_cinematografica.mp3";
       audioPreviewRef.current.src = trilhaPath;
       audioPreviewRef.current
@@ -1220,7 +1207,9 @@ export function SketchupVideoConstrutora() {
                     <select
                       value={estiloVisual}
                       onChange={(e) =>
-                        setEstiloVisual(e.target.value as "azul_casanova" | "cinematico" | "minimalista")
+                        setEstiloVisual(
+                          e.target.value as "terracota_guimaraes" | "azul_guimaraes" | "cinematico" | "minimalista",
+                        )
                       }
                       style={{
                         width: "100%",
@@ -1231,7 +1220,8 @@ export function SketchupVideoConstrutora() {
                         background: "#fff",
                       }}
                     >
-                      <option value="azul_casanova">Azul Casa Nova (Institucional)</option>
+                      <option value="terracota_guimaraes">Terracota & Ouro Guimarães (Institucional)</option>
+                      <option value="azul_guimaraes">Azul Noturno Guimarães</option>
                       <option value="cinematico">Cinemático Sunset & Noturno</option>
                       <option value="minimalista">Minimalista Solar Diurno</option>
                     </select>
@@ -1391,7 +1381,7 @@ export function SketchupVideoConstrutora() {
                   <select
                     value={trilhaSonora}
                     onChange={(e) =>
-                      setTrilhaSonora(e.target.value as "trilha_cinematografica" | "trilha_casanova" | "trilha_lofi")
+                      setTrilhaSonora(e.target.value as "trilha_cinematografica" | "trilha_guimaraes" | "trilha_lofi")
                     }
                     style={{
                       width: "100%",
@@ -1403,7 +1393,7 @@ export function SketchupVideoConstrutora() {
                     }}
                   >
                     <option value="trilha_cinematografica">Trilha Cinematográfica Orquestral (Cordas & Piano)</option>
-                    <option value="trilha_casanova">Tema Institucional Casa Nova Tangará</option>
+                    <option value="trilha_guimaraes">Tema Institucional Guimarães Construtora</option>
                     <option value="trilha_lofi">Lo-Fi Acústico Moderno</option>
                   </select>
                 </div>
