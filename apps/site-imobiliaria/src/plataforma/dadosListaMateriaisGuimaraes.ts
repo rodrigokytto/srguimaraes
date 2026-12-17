@@ -1,4 +1,4 @@
-import type { ItemListaMateriais, ListaMateriaisObra } from "./ListaMateriaisObraPainel";
+import type { ItemListaMateriais, ListaMateriaisObra } from "./tiposListaMateriaisGuimaraes";
 
 export interface EmpreendimentoObraGuimaraes {
   id: string;

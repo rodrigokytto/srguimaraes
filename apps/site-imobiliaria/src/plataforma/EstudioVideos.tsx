@@ -3196,7 +3196,10 @@ export default function EstudioVideos() {
                   <button
                     type="button"
                     onClick={() => {
-                      editar({ formato: "vertical", edicao: { ...p.edicao, padrao: "livre" } });
+                      editar({
+                        formato: "vertical",
+                        edicao: { ...p.edicao, legendas: p.edicao?.legendas ?? false, padrao: "livre" },
+                      });
                       setAviso(
                         "📱 Proporção 9:16 Vertical ativada (1080×1920) · Reels, Stories, TikTok e WhatsApp Status.",
                       );
@@ -3225,7 +3228,10 @@ export default function EstudioVideos() {
                   <button
                     type="button"
                     onClick={() => {
-                      editar({ formato: "quadrado", edicao: { ...p.edicao, padrao: "post" } });
+                      editar({
+                        formato: "quadrado",
+                        edicao: { ...p.edicao, legendas: p.edicao?.legendas ?? false, padrao: "post" },
+                      });
                       setAviso("🖼️ Proporção 1:1 Quadrado ativada (1080×1080) · Feed Instagram, LinkedIn e Posts.");
                     }}
                     style={{
@@ -3252,7 +3258,10 @@ export default function EstudioVideos() {
                   <button
                     type="button"
                     onClick={() => {
-                      editar({ formato: "horizontal", edicao: { ...p.edicao, padrao: "horizontal" } });
+                      editar({
+                        formato: "horizontal",
+                        edicao: { ...p.edicao, legendas: p.edicao?.legendas ?? false, padrao: "horizontal" },
+                      });
                       setAviso("🖥️ Proporção 16:9 Horizontal ativada (1920×1080) · YouTube, TV Corporativa e Site.");
                     }}
                     style={{

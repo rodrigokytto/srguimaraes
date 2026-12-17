@@ -1,7 +1,7 @@
 import { Check, Download, FileSpreadsheet, Upload, X } from "lucide-react";
 import type React from "react";
 import { useState } from "react";
-import type { ItemCatalogoMt } from "./CatalogoMateriaisMt";
+import type { ItemCatalogoMt } from "./tiposCatalogoMateriaisMt";
 
 export interface ModalImportacaoLoteMateriaisProps {
   aberto: boolean;

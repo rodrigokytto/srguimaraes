@@ -343,7 +343,7 @@ export default function PainelCotacaoMultiLocais() {
   const adicionarItemCatalogo = (mat: any) => {
     const novo: ItemCotacaoBase = {
       itemId: `item-${Date.now()}`,
-      codigo: mat.codigo || `SINAPI-${Math.floor(1000 + Math.random() * 9000)}`,
+      codigo: mat.codigo || "",
       descricao: mat.descricao,
       categoria: mat.categoria || "Geral",
       unidade: mat.unidade || "UN",
@@ -536,7 +536,7 @@ export default function PainelCotacaoMultiLocais() {
       // Fallback local se a API estiver indisponível
       const pedidoLocal: PedidoCompraCotacaoFront = {
         id: `ped-${Date.now()}`,
-        numeroOc: `OC-2026-${Math.floor(1000 + Math.random() * 9000)}`,
+        numeroOc: `OC-${new Date().getFullYear()}-${Date.now()}`,
         dataEmissao: new Date().toISOString(),
         dataPrevisaoEntrega: new Date(Date.now() + fornecedorAlvo.slaDiasEntrega * 86400000).toISOString().slice(0, 10),
         status: "emitido",

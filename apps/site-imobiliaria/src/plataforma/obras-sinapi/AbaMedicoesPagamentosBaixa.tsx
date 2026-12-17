@@ -118,7 +118,7 @@ export default function AbaMedicoesPagamentosBaixa({
         servicoId: "srv-01",
         servicoDescricao: "Demolições Controladas & Reforço Metálico Estrutural",
         dataMedicao: "15/09/2026",
-        engenheiroFiscal: obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
+        engenheiroFiscal: obra.engenheiroResponsavel || "",
         creaFiscal: obra.creaRt || "CREA-MT 098432/D",
         quantidadeMedidaPeriodo: 1,
         quantidadeAcumulada: 1,
@@ -163,7 +163,7 @@ export default function AbaMedicoesPagamentosBaixa({
         servicoId: "srv-02",
         servicoDescricao: "Adequação de Cozinha Industrial & Exaustão Mecânica",
         dataMedicao: "30/09/2026",
-        engenheiroFiscal: obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
+        engenheiroFiscal: obra.engenheiroResponsavel || "",
         creaFiscal: obra.creaRt || "CREA-MT 098432/D",
         quantidadeMedidaPeriodo: 1,
         quantidadeAcumulada: 1,
@@ -208,7 +208,7 @@ export default function AbaMedicoesPagamentosBaixa({
         servicoId: "srv-03",
         servicoDescricao: "Instalações de Gás GLP, Sensores & Válvulas Solenóides",
         dataMedicao: "15/10/2026",
-        engenheiroFiscal: obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
+        engenheiroFiscal: obra.engenheiroResponsavel || "",
         creaFiscal: obra.creaRt || "CREA-MT 098432/D",
         quantidadeMedidaPeriodo: 1,
         quantidadeAcumulada: 1,
@@ -245,7 +245,7 @@ export default function AbaMedicoesPagamentosBaixa({
         servicoId: "srv-04",
         servicoDescricao: "Revestimento Epóxi Autonivelante & Fachada ACM",
         dataMedicao: "10/11/2026",
-        engenheiroFiscal: obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
+        engenheiroFiscal: obra.engenheiroResponsavel || "",
         creaFiscal: obra.creaRt || "CREA-MT 098432/D",
         quantidadeMedidaPeriodo: 1,
         quantidadeAcumulada: 1,
@@ -2254,7 +2254,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 type="button"
                 onClick={() => {
                   const fotos = (obra.anexos || []).filter(
-                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.categoriaEvidencia === "foto_canteiro",
                   );
                   const totalFotos = fotos.length || 5;
                   onExibirToast(
@@ -2286,7 +2286,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 type="button"
                 onClick={() => {
                   const fotos = (obra.anexos || []).filter(
-                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.categoriaEvidencia === "foto_canteiro",
                   );
                   const totalFotos = fotos.length || 5;
                   onExibirToast(
@@ -2370,7 +2370,7 @@ export default function AbaMedicoesPagamentosBaixa({
                 if (filtroCategoriaEvidencia === "laudo") {
                   return (
                     anx.categoriaEvidencia === "laudo_fck" ||
-                    anx.categoriaEvidencia === "laudo_tecnico" ||
+                    anx.categoriaEvidencia === "laudo_pericial" ||
                     anx.categoriaEvidencia === "ensaio_tecnologico" ||
                     anx.nome.toLowerCase().includes("laudo")
                   );
@@ -2391,7 +2391,7 @@ export default function AbaMedicoesPagamentosBaixa({
                   anx.previewUrl;
                 const isLaudoItem =
                   anx.categoriaEvidencia === "laudo_fck" ||
-                  anx.categoriaEvidencia === "laudo_tecnico" ||
+                  anx.categoriaEvidencia === "laudo_pericial" ||
                   anx.categoriaEvidencia === "ensaio_tecnologico" ||
                   anx.nome.toLowerCase().includes("laudo");
 
