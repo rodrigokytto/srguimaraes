@@ -25,7 +25,7 @@ export interface PacoteEngenhariaIa {
   codigo: string;
   nome: string;
   subTitulo: string;
-  padrao: "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "exclusiva_top_luxo";
+  padrao: "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "top_luxo";
   padraoRotulo: string;
   areaConstruidaM2: number;
   areaTerrenoM2: number;

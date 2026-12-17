@@ -9,7 +9,6 @@ import {
   Layers,
   MapPin,
   Percent,
-  Plus,
   ShieldCheck,
   Trash2,
   Upload,
@@ -70,71 +69,48 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
   // ETAPAS DA OBRA
   const etapasObra = obra.etapas || [];
   const [faseMacroNome, setFaseMacroNome] = useState<string>(() => {
-    if (etapaPreSelecionada) return etapaPreSelecionada;
-    if (etapasObra.length > 0) return etapasObra[0].nome;
-    return "Demolições Controladas & Reforço Metálico";
+    return etapasObra.find((etapa) => etapa.nome === etapaPreSelecionada)?.nome ?? etapasObra[0]?.nome ?? "";
   });
 
   // TAREFAS TÉCNICAS EAP
   const tarefasEap = obra.servicosTecnicos || [];
   const [tarefaNome, setTarefaNome] = useState<string>(() => {
-    if (servicoPreSelecionado) return servicoPreSelecionado;
-    if (tarefasEap.length > 0) return tarefasEap[0].descricao;
-    return "Alvenaria e Vedações Técnicas (SINAPI 87520)";
+    return (
+      tarefasEap.find((servico) => servico.descricao === servicoPreSelecionado)?.descricao ??
+      tarefasEap[0]?.descricao ??
+      ""
+    );
   });
 
   // CENTRO DE CUSTO GERAL
-  const [centroCustoGeral, setCentroCustoGeral] = useState<string>("Canteiro de Obras & Instalações Provisórias");
+  const [centroCustoGeral, setCentroCustoGeral] = useState<string>("");
 
   // DADOS DA FISCALIZAÇÃO E MEDIÇÃO
   const numeroProximoBoletim = `BM-0${(obra.medicoesCanteiro?.length || 0) + 1}/2026`;
   const [numeroBoletim] = useState<string>(numeroProximoBoletim);
-  const [dataMedicao, setDataMedicao] = useState<string>(() => new Date().toISOString().split("T")[0]);
-  const [engenheiroFiscal, setEngenheiroFiscal] = useState<string>(
-    obra.engenheiroResponsavel || "Engª Juliana Mendes Prado",
-  );
-  const [creaFiscal, setCreaFiscal] = useState<string>(obra.creaRt || "CREA-MT 098432/D");
-  const [parecerTecnico, setParecerTecnico] = useState<string>(
-    "Vistoria realizada no canteiro. Execução atende às especificações do projeto, ensaios de campo e normas NBR aplicáveis.",
-  );
+  const [dataMedicao, setDataMedicao] = useState<string>(() => new Date().toISOString().slice(0, 10));
+  const [engenheiroFiscal, setEngenheiroFiscal] = useState<string>(obra.engenheiroResponsavel);
+  const [creaFiscal, setCreaFiscal] = useState<string>(obra.creaRt);
+  const [parecerTecnico, setParecerTecnico] = useState<string>("");
 
   // FAVORECIDO (EMPREITEIRO / FORNECEDOR)
-  const [favorecidoNome, setFavorecidoNome] = useState<string>("Alumínios Tangará & Comunicação Visual");
-  const [favorecidoCnpj, setFavorecidoCnpj] = useState<string>("19.821.440/0001-92");
-  const [chavePix, setChavePix] = useState<string>("financeiro@aluminiostangara.com.br");
+  const [favorecidoNome, setFavorecidoNome] = useState<string>("");
+  const [favorecidoCnpj, setFavorecidoCnpj] = useState<string>("");
+  const [chavePix, setChavePix] = useState<string>("");
 
   // % DE AVANÇO DESTA MEDIÇÃO
-  const [avancoPeriodoPct, setAvancoPeriodoPct] = useState<number>(10);
+  const [avancoPeriodoPct, setAvancoPeriodoPct] = useState<number>(0);
 
   // VALOR BRUTO MEDIDO
-  const [valorBruto, setValorBruto] = useState<number>(9974.5);
+  const [valorBruto, setValorBruto] = useState<number>(0);
 
   // ALÍQUOTAS DE RETENÇÃO (%)
-  const [aliquotaInss, setAliquotaInss] = useState<number>(3.5);
-  const [aliquotaIss, setAliquotaIss] = useState<number>(3.0);
-  const [aliquotaCaucao, setAliquotaCaucao] = useState<number>(5.0);
+  const [aliquotaInss, setAliquotaInss] = useState<number>(0);
+  const [aliquotaIss, setAliquotaIss] = useState<number>(0);
+  const [aliquotaCaucao, setAliquotaCaucao] = useState<number>(0);
 
   // EVIDÊNCIAS ANEXADAS DENTRO DA MEDIÇÃO
-  const [evidencias, setEvidencias] = useState<ItemEvidenciaMedicao[]>([
-    {
-      id: "ev-init-1",
-      nome: "Vistoria_Final_Fachada_Letreiro.jpg",
-      categoria: "foto_canteiro",
-      tamanhoKb: 1420,
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      geolocalizacao: "Tangará da Serra - MT · Canteiro Central",
-      descricao: "Vistoria e acabamento final da fachada com perfis em ACM e iluminação LED integrada.",
-    },
-    {
-      id: "ev-init-2",
-      nome: "Laudo_Tecnico_AVCB_Bombeiros.pdf",
-      categoria: "laudo_pericial",
-      tamanhoKb: 2150,
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      geolocalizacao: "19º GBM Tangará da Serra",
-      descricao: "Parecer de conformidade com exigências do Corpo de Bombeiros Militar para liberação do Habite-se.",
-    },
-  ]);
+  const [evidencias, setEvidencias] = useState<ItemEvidenciaMedicao[]>([]);
 
   if (!aberto) return null;
 
@@ -159,7 +135,8 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
     const novosItens: ItemEvidenciaMedicao[] = [];
 
     for (let i = 0; i < e.target.files.length; i++) {
-      const arq = e.target.files[i];
+      const arq = e.target.files.item(i);
+      if (!arq) continue;
       const isFoto = arq.type.startsWith("image/");
       const isPdf = arq.type === "application/pdf" || arq.name.toLowerCase().endsWith(".pdf");
 
@@ -170,7 +147,6 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
         tamanhoKb: Math.round(arq.size / 1024),
         dataUpload: new Date().toLocaleDateString("pt-BR"),
         previewUrl: isFoto ? URL.createObjectURL(arq) : undefined,
-        geolocalizacao: "Tangará da Serra - MT · Canteiro Central",
         descricao: `Evidência de campo anexada para a medição ${numeroBoletim}.`,
         arquivo: arq,
       });
@@ -181,44 +157,6 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
   };
 
   // ADICIONAR EVIDÊNCIA SIMULADA RÁPIDA (PARA TESTES EM CAMPO)
-  const handleAdicionarEvidenciaRapida = () => {
-    const tiposExemplo: Array<{ nome: string; cat: ItemEvidenciaMedicao["categoria"]; desc: string }> = [
-      {
-        nome: `Registro_Fotografico_Armacao_Viga_${Date.now().toString().slice(-4)}.jpg`,
-        cat: "foto_canteiro",
-        desc: "Conferência do cobrimento de armaduras e espaçadores plásticos antes da concretagem.",
-      },
-      {
-        nome: `Ensaio_Rompimento_Corpos_Prova_fck25_${Date.now().toString().slice(-4)}.pdf`,
-        cat: "ensaio_tecnologico",
-        desc: "Ensaio de compressão axial de corpos de prova aos 28 dias - fck atingiu 32.4 MPa.",
-      },
-      {
-        nome: `Diario_Obra_RDO_Assinado_${Date.now().toString().slice(-4)}.pdf`,
-        cat: "rdo_diario",
-        desc: "RDO do canteiro com apontamento de 14 colaboradores e condições meteorológicas favoráveis.",
-      },
-      {
-        nome: `NF_Medicao_Subempreiteiro_${Date.now().toString().slice(-4)}.pdf`,
-        cat: "nota_fiscal",
-        desc: "Nota fiscal de serviços eletrônica com retenções tributárias discriminadas.",
-      },
-    ];
-
-    const escolhido = tiposExemplo[evidencias.length % tiposExemplo.length];
-    const novaEv: ItemEvidenciaMedicao = {
-      id: `ev-rap-${Date.now()}`,
-      nome: escolhido.nome,
-      categoria: escolhido.cat,
-      tamanhoKb: Math.floor(Math.random() * 1500) + 450,
-      dataUpload: new Date().toLocaleDateString("pt-BR"),
-      geolocalizacao: "Tangará da Serra - MT · Canteiro de Obras",
-      descricao: escolhido.desc,
-    };
-
-    setEvidencias((prev) => [...prev, novaEv]);
-    onExibirToast(`✓ Evidência técnica "${novaEv.nome}" adicionada!`);
-  };
 
   // REMOVER EVIDÊNCIA
   const handleRemoverEvidencia = (id: string) => {
@@ -231,6 +169,25 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
 
     if (!valorBruto || valorBruto <= 0) {
       alert("Por favor, informe um valor bruto válido para a medição.");
+      return;
+    }
+
+    const vinculoValido =
+      tipoVinculo === "fase"
+        ? etapasObra.some((etapa) => etapa.nome === faseMacroNome)
+        : tipoVinculo === "tarefa"
+          ? tarefasEap.some((tarefa) => tarefa.descricao === tarefaNome)
+          : Boolean(centroCustoGeral.trim());
+    if (!vinculoValido || !favorecidoNome.trim() || !dataMedicao || !Number.isFinite(valorLiquido)) {
+      onExibirToast("Confira o vínculo da obra, o favorecido, a data e o valor da medição.");
+      return;
+    }
+    const valorConfirmacao = valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    if (
+      !window.confirm(
+        `Registrar a medição de ${obra.nome} e gerar um título de ${valorConfirmacao} para ${favorecidoNome}?`,
+      )
+    ) {
       return;
     }
 
@@ -313,7 +270,7 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
       vencimento: new Date(Date.now() + 10 * 86400000).toLocaleDateString("pt-BR"),
       status: "pendente",
       baixadoEmContasAPagar: false,
-      tipoVinculo,
+      tipoVinculo: tipoVinculo === "centro_custo" ? "outro" : tipoVinculo,
       faseMacroNome: tipoVinculo === "fase" ? faseMacroNome : undefined,
       tarefaNome: tipoVinculo === "tarefa" ? tarefaNome : undefined,
       centroCustoGeral: tipoVinculo === "centro_custo" ? centroCustoGeral : undefined,
@@ -1046,26 +1003,6 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
                 >
                   <Upload size={14} /> Carregar Arquivos Reais
                 </label>
-
-                <button
-                  type="button"
-                  onClick={handleAdicionarEvidenciaRapida}
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: 6,
-                    padding: "7px 12px",
-                    background: "#f1f5f9",
-                    color: "#334155",
-                    border: "1px solid #cbd5e1",
-                    borderRadius: 6,
-                    fontSize: 12,
-                    fontWeight: 700,
-                    cursor: "pointer",
-                  }}
-                >
-                  <Plus size={14} /> + Adicionar Laudo/Foto
-                </button>
               </div>
             </div>
 

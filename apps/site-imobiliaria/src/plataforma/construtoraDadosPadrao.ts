@@ -221,7 +221,19 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
   const t6Id = `tar-6-${obra.id}`;
   const t7Id = `tar-7-${obra.id}`;
 
-  const defs = [
+  const defs: {
+    id: string;
+    nome: string;
+    etapaId: string;
+    duracaoDias: number;
+    predecessoras: string[];
+    offsetInicio: number;
+    critica: boolean;
+    folgaTotal: number;
+    folgaLivre: number;
+    percentual: number;
+    situacao: Cronograma["tarefas"][number]["situacao"];
+  }[] = [
     {
       id: t1Id,
       nome: "1. Canteiro, Sondagem e Locação de Obra",
@@ -233,7 +245,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 0 ? 100 : 0,
-      situacao: (pctObra > 0 ? "concluida" : "a_iniciar") as const,
+      situacao: pctObra > 0 ? "concluida" : "a_iniciar",
     },
     {
       id: t2Id,
@@ -246,7 +258,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 20 ? 100 : pctObra > 0 ? 60 : 0,
-      situacao: (pctObra > 20 ? "concluida" : pctObra > 0 ? "em_andamento" : "a_iniciar") as const,
+      situacao: pctObra > 20 ? "concluida" : pctObra > 0 ? "em_andamento" : "a_iniciar",
     },
     {
       id: t3Id,
@@ -259,7 +271,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: pctObra > 40 ? 55 : 0,
-      situacao: (pctObra > 40 ? "em_andamento" : "a_iniciar") as const,
+      situacao: pctObra > 40 ? "em_andamento" : "a_iniciar",
     },
     {
       id: t4Id,
@@ -272,7 +284,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: 0,
-      situacao: "a_iniciar" as const,
+      situacao: "a_iniciar",
     },
     {
       id: t5Id,
@@ -285,7 +297,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 20,
       folgaLivre: 20,
       percentual: 0,
-      situacao: "a_iniciar" as const,
+      situacao: "a_iniciar",
     },
     {
       id: t6Id,
@@ -298,7 +310,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: 0,
-      situacao: "a_iniciar" as const,
+      situacao: "a_iniciar",
     },
     {
       id: t7Id,
@@ -311,7 +323,7 @@ export function gerarCronogramaPadrao(obra: Obra): Cronograma {
       folgaTotal: 0,
       folgaLivre: 0,
       percentual: 0,
-      situacao: "a_iniciar" as const,
+      situacao: "a_iniciar",
     },
   ];
 
@@ -444,7 +456,6 @@ export function gerarDiariosPadrao(obra: Obra): Diario[] {
       fotos: [],
       status: "assinado",
       autor: "Eng. Rodrigo Ribeiro Gonçalves",
-      criadoEm: `${hoje}T18:00:00.000Z`,
       atualizadoEm: `${hoje}T18:00:00.000Z`,
       assinatura: {
         usuario: "rodrigo.goncalves",
@@ -467,7 +478,7 @@ export function gerarComprasPadrao(obra: Obra): Compra[] {
       obraId: obra.id,
       etapaId: `et-2-${obra.id}`,
       itemId: `it-201-${obra.id}`,
-      fornecedor: { nome: "Votorantim Cimentos (Fábrica Nobres-MT)" },
+      fornecedor: { nome: "Votorantim Cimentos (Fábrica Nobres-MT)", pessoaId: null },
       descricao: "Cimento Portland CP II-Z-32 saco 50kg (150 sacos) - Lote Especial Obra",
       valorCentavos: 515850,
       data: hoje,
@@ -481,7 +492,7 @@ export function gerarComprasPadrao(obra: Obra): Compra[] {
       obraId: obra.id,
       etapaId: `et-3-${obra.id}`,
       itemId: `it-301-${obra.id}`,
-      fornecedor: { nome: "Aço Tangará / Distribuidora de Ferro & Aço MT" },
+      fornecedor: { nome: "Aço Tangará / Distribuidora de Ferro & Aço MT", pessoaId: null },
       descricao: "Aço CA-50 nervurado 10.0mm (3/8 pol) barra 12m (120 barras Gerdau)",
       valorCentavos: 565920,
       data: hoje,

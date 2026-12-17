@@ -194,7 +194,7 @@ const nomeDeArquivo = (nome: string) =>
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
 type ProjetoPredefinido = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.predefinidos.query>>[number];
 
-export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "exclusiva_top_luxo";
+export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "top_luxo";
 
 interface ArquivoAnexoUI {
   id: string;
@@ -257,7 +257,7 @@ const PADROES_CONFIG: InfoPadrao[] = [
     acabamentoDestaque: "Lastras 160x320, mármore Calacatta/Nero, Hansgrohe Axor / Kohler, esquadria acústica.",
   },
   {
-    id: "exclusiva_top_luxo",
+    id: "top_luxo",
     rotulo: "Exclusiva Top Luxo",
     subtitulo: "Monumental · Alta Engenharia",
     cubM2: "R$ 19.500 / m²",

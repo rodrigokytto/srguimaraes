@@ -3503,7 +3503,8 @@ export default function EstudioVideos() {
                         <button
                           type="button"
                           onClick={() => {
-                            const registro = "CREA-MT / CAU";
+                            const registro =
+                              marca.marca.creci || (marca.chave === "casanova" ? "CRECI J 6949" : "CREA-MT / CAU");
                             const hashtagMarca =
                               marca.chave === "guimaraes" ? "#GuimaraesImoveis" : "#GuimaraesConstrutora";
                             const chamadaPadrao =

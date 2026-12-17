@@ -45,28 +45,26 @@ export default function AbaGanttCaminhoCritico({
 
   // Função para converter ServicoTecnicoObra em ItemEapNivel10 para o modal de WhatsApp
   const mapearServicoParaItemEap = (s: ServicoTecnicoObra): ItemEapNivel10 => {
-    const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+    const pct = avancosLocais[s.id] ?? s.realizadoPct;
     return {
       id: s.id,
       codigo: s.itemEap,
       nivel: 3,
+      titulo: s.descricao,
+      categoriaTipo: "sinapi",
       descricao: s.descricao,
       unidade: s.unidade,
       quantidade: s.quantidade,
       precoUnitario: s.custoUnitario,
-      valorTotal: s.custoTotal,
-      avancoFisicoPct: pct,
+      precoTotal: s.custoTotal,
+      avancoPct: pct,
       caminhoCritico: s.caminhoCritico,
-      curvaAbc: s.curvaAbc || "B",
-      normaReferencia: "ABNT NBR 12721 / SINAPI-MT",
-      equipeSugerida: s.equipePadrao,
-      produtividadeDiaria: s.produtividadeDiaria,
-      duracaoDias: s.duracaoDias,
-      dataInicio: s.dataInicio,
-      dataFim: s.dataFim,
-      valorMedido: (s.custoTotal * pct) / 100,
-      valorPago: s.custoRealizado || 0,
-      statusExecucao: s.status,
+      status: s.status,
+      detalhesExtras: {
+        curvaAbc: s.curvaAbc,
+        normaAbnt: "ABNT NBR 12721 / SINAPI-MT",
+        equipePadrao: s.equipePadrao,
+      },
     };
   };
 
@@ -94,7 +92,7 @@ export default function AbaGanttCaminhoCritico({
   // Filtra serviços
   const servicosFiltrados = useMemo(() => {
     return servicos.filter((s) => {
-      const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+      const pct = avancosLocais[s.id] ?? s.realizadoPct;
       if (filtroTipo === "criticos" && !s.caminhoCritico) return false;
       if (filtroTipo === "concluidos" && pct < 100) return false;
       if (filtroTipo === "andamento" && (pct === 0 || pct >= 100)) return false;
@@ -186,7 +184,7 @@ export default function AbaGanttCaminhoCritico({
     const cabecalho =
       "Item EAP;Código SINAPI;Descrição;Início;Término;Duração (dias);Avanço (%);Caminho Crítico;Custo Total (R$)";
     const linhas = servicos.map((s) => {
-      const pct = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+      const pct = avancosLocais[s.id] ?? s.realizadoPct;
       return [
         s.itemEap,
         s.codigoSinapi,
@@ -629,7 +627,7 @@ export default function AbaGanttCaminhoCritico({
             {/* BARRAS DE CADA SERVIÇO */}
             <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
               {servicosFiltrados.map((s) => {
-                const pctReal = avancosLocais[s.id] !== undefined ? avancosLocais[s.id] : s.realizadoPct;
+                const pctReal = avancosLocais[s.id] ?? s.realizadoPct;
                 const pos = calcularPosicaoBarra(s);
                 const corBarra = pctReal >= 100 ? "#16a34a" : s.caminhoCritico ? "#dc2626" : "#0284c7";
 
