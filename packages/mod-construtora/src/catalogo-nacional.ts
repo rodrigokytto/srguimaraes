@@ -74,8 +74,7 @@ export function carregarCatalogoBrasil(): ItemCatalogoBrasil[] {
       join(process.cwd(), "dados/catalogo-materiais-brasil.json"),
       join(process.cwd(), "apps/site-imobiliaria/public/dados/catalogo-materiais-brasil.json"),
       join(process.cwd(), "packages/mod-construtora/dados/catalogo-materiais-mt.json"),
-      "/home/ubuntu/srguimaraes/packages/mod-construtora/dados/catalogo-materiais-brasil.json",
-      "/home/ubuntu/srguimaraes/apps/site-imobiliaria/public/dados/catalogo-materiais-brasil.json",
+      new URL("../dados/catalogo-materiais-brasil.json", import.meta.url),
     ].filter(Boolean);
 
     for (const p of caminhos) {
