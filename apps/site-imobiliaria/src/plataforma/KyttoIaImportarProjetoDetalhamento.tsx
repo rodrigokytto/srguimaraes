@@ -4344,9 +4344,12 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                       <div className="kytto-prancha-meta">
                         <span>
-                          Dimensões: {prancha.width && prancha.height ? `${prancha.width} × ${prancha.height} px` : "não informadas"}
+                          Dimensões:{" "}
+                          {prancha.width && prancha.height ? `${prancha.width} × ${prancha.height} px` : "não informadas"}
                         </span>
-                        {prancha.sizeBytes !== undefined && <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>}
+                        {prancha.sizeBytes !== undefined && (
+                          <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        )}
                       </div>
 
                       <div className="kytto-prancha-acoes">
