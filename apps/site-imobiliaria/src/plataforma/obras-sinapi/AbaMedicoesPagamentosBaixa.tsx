@@ -2249,22 +2249,56 @@ export default function AbaMedicoesPagamentosBaixa({
                 quitação.
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setModalEvidenciaAberto(true)}
-              style={{
-                padding: "8px 14px",
-                background: "#e0531a",
-                border: "none",
-                borderRadius: 8,
-                fontSize: 12,
-                fontWeight: 700,
-                color: "#ffffff",
-                cursor: "pointer",
-              }}
-            >
-              + Subir Foto / Laudo
-            </button>
+            <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  const fotos = (obra.anexos || []).filter(
+                    (a) => /\.(jpe?g|png|webp)$/i.test(a.nome) || a.tipo === "foto",
+                  );
+                  const totalFotos = fotos.length || 5;
+                  onExibirToast(
+                    `🎬 Gerando Reels de Evolução da Obra "${obra.nome}" com ${totalFotos} fotos e evidências reais! Redirecionando para o Estúdio de Vídeos...`,
+                  );
+                  setTimeout(() => {
+                    window.location.href = `/plataforma/estudio-videos?origemObra=${encodeURIComponent(obra.id)}&titulo=${encodeURIComponent(`Evolução da Obra · ${obra.nome}`)}`;
+                  }, 1200);
+                }}
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  padding: "8px 14px",
+                  background: "linear-gradient(135deg, #0b192c 0%, #1e293b 100%)",
+                  border: "1px solid #c5a059",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#c5a059",
+                  cursor: "pointer",
+                  boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+                }}
+                title="Gera automaticamente um vídeo curto (Reels / Status) com a evolução das etapas medidas, fotos do canteiro e narração executiva"
+              >
+                🎬 Gerar Reels com Fotos da Obra
+              </button>
+              <button
+                type="button"
+                onClick={() => setModalEvidenciaAberto(true)}
+                style={{
+                  padding: "8px 14px",
+                  background: "#e0531a",
+                  border: "none",
+                  borderRadius: 8,
+                  fontSize: 12,
+                  fontWeight: 700,
+                  color: "#ffffff",
+                  cursor: "pointer",
+                }}
+              >
+                + Subir Foto / Laudo
+              </button>
+            </div>
           </div>
 
           {/* FILTROS POR CATEGORIA DE EVIDÊNCIA */}

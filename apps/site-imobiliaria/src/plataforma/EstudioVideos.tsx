@@ -32,6 +32,7 @@ import {
   enviarOriginalEstudio,
   estudio,
   guardarFilme,
+  ordenarCenasPorAmbiente,
   type Projeto,
   type ResumoEstudio,
   roteiroInicial,
@@ -2493,6 +2494,29 @@ export default function EstudioVideos() {
                       title="Gera storyboard inteligente com identificação de ambientes/etapas, movimentos alternados e selos técnicos"
                     >
                       <Sparkles size={16} /> ✨ Auto-Storyboard Fotos
+                    </button>
+                    <button
+                      type="button"
+                      disabled={p.cenas.length < 2 || !!ocupado}
+                      onClick={() => {
+                        const ordenado = ordenarCenasPorAmbiente(p);
+                        editar(ordenado);
+                        setAviso(
+                          "📐 Cenas organizadas na sequência lógica do tour arquitetônico (Fachada → Social → Gourmet → Íntimo → Lazer)!",
+                        );
+                      }}
+                      style={{
+                        background: "#0b192c",
+                        color: "#c5a059",
+                        border: "1px solid #c5a059",
+                        padding: "6px 12px",
+                        borderRadius: "6px",
+                        fontWeight: 700,
+                        cursor: "pointer",
+                      }}
+                      title="Organiza as fotos automaticamente na sequência arquitetônica do imóvel"
+                    >
+                      <Film size={16} /> 📐 Organizar Tour Arquitetônico
                     </button>
                   </div>
                 </div>

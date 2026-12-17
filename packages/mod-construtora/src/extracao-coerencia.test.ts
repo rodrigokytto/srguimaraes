@@ -52,9 +52,14 @@ describe("revisão de coerência pela IA", () => {
     const chamada = vi.fn(async (_u: string, init: RequestInit) => {
       const corpo = String(init.body);
       corpos.push(corpo);
+      const extra = Array.from({ length: 59 }, (_, k) => ({
+        descricao: `Material extra ${k}`,
+        unidade: "un",
+        quantidade: 10,
+      }));
       const itens =
         corpos.length === 1
-          ? [{ descricao: "Concreto usinado fck 25 MPa", unidade: "m³", quantidade: 5 }]
+          ? [{ descricao: "Concreto usinado fck 25 MPa", unidade: "m³", quantidade: 5 }, ...extra]
           : [
               {
                 descricao: "Concreto usinado fck 25 MPa",
@@ -76,7 +81,7 @@ describe("revisão de coerência pela IA", () => {
     });
     expect(chamada).toHaveBeenCalledTimes(2);
     expect(corpos[1]).toContain("REVISÃO DE COERÊNCIA");
-    expect(r.itens[0]?.quantidade).toBe(48);
+    expect(r.itens.find((i) => i.descricao.startsWith("Concreto"))?.quantidade).toBe(48);
     expect(r.itensCorrigidosCoerencia).toBe(1);
   });
 });
@@ -107,5 +112,41 @@ describe("padrão coerente com a área", () => {
       arquivos: [{ nome: "p.pdf", tipoMime: "application/pdf", base64: Buffer.from("%PDF-1.4 x").toString("base64") }],
     });
     expect(r.padrao).toBe("alto_padrao");
+  });
+});
+
+describe("lista curta é completada", () => {
+  it("faz segunda passagem e soma insumos das etapas faltantes", async () => {
+    const base = {
+      tipoImovel: "Casa",
+      areaConstruidaM2: 200,
+      numeroPavimentos: 2,
+      padrao: "alto_padrao",
+      resumoProjeto: "Casa 200 m²",
+      observacoes: [],
+    };
+    const curta = [{ descricao: "Concreto usinado fck 30 MPa", unidade: "m³", quantidade: 100, etapa: "Estrutura" }];
+    const completa = Array.from({ length: 90 }, (_, k) => ({
+      descricao: `Insumo distinto numero ${k} tipo ${k % 7}`,
+      unidade: "un",
+      quantidade: 10,
+      etapa: "Elétrica",
+    }));
+    const chamada = vi.fn(async (_u: string, init: RequestInit) => {
+      const corpo = String(init.body);
+      const itens = corpo.includes("COMPLEMENTO DA LISTA") ? completa : curta;
+      return new Response(
+        JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify({ ...base, itens }) }] } }] }),
+        { status: 200 },
+      );
+    });
+    vi.stubGlobal("fetch", chamada);
+    const r = await extrairProjetoComIa({
+      apiKey: "k",
+      nomeProjeto: "Casa",
+      arquivos: [{ nome: "p.pdf", tipoMime: "application/pdf", base64: Buffer.from("%PDF-1.4 x").toString("base64") }],
+    });
+    expect(chamada).toHaveBeenCalledTimes(2);
+    expect(r.itens.length).toBeGreaterThanOrEqual(90);
   });
 });
