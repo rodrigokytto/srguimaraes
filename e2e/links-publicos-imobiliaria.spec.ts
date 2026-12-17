@@ -44,7 +44,7 @@ test("Guimarães: checklist do link, marcar item e lembretes", async ({ page }) 
     await route.fulfill(json(visao()));
   });
 
-  await page.goto(`/casa-nova/${TOKEN}?site=guimaraes`);
+  await page.goto(`/guimaraes/${TOKEN}?site=guimaraes`);
   await expect(page.getByRole("heading", { name: "Guimarães, vida nova" })).toBeVisible();
   await expect(page.getByText("0 de 1 itens feitos")).toBeVisible();
   const item = page.getByRole("checkbox", { name: /Transferir a conta de luz/ });
@@ -60,7 +60,7 @@ test("Guimarães: link inválido mostra a mensagem do servidor", async ({ page }
   await page.route("**/api/publico/pos-chave/**", (route) =>
     route.fulfill(json({ ok: false, erro: "Link inválido ou expirado." }, 404)),
   );
-  await page.goto(`/casa-nova/${TOKEN}?site=guimaraes`);
+  await page.goto(`/guimaraes/${TOKEN}?site=guimaraes`);
   await expect(page.getByText("Link inválido ou expirado.")).toBeVisible();
 });
 

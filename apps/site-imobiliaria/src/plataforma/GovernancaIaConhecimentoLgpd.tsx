@@ -210,7 +210,7 @@ const PROPOSTAS_HOMOLOGADAS_FALLBACK: PropostaAprendizadoDpo[] = [
     gatilhosPrincipais: ["evolução da obra", "fotos da obra", "andamento da construção", "concreto nbr"],
     gatilhosContexto: ["construtora", "obra", "construção", "crea-mt", "portal do cliente", "cronograma"],
     citacaoNormativa: {
-      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
+      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-GUIMARAES-2026",
       titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Guimarães Construtora",
       versao: "v1.8-DPO",
       pagina: 7,

@@ -465,7 +465,7 @@ export function App() {
         }
       />
       <Route
-        path="/casa-nova/:token"
+        path="/guimaraes/:token"
         element={
           <Suspense fallback={null}>
             <GuimaraesPublica />

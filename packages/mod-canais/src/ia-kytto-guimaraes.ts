@@ -597,7 +597,7 @@ const REGRAS_APRENDIZADO_HOMOLOGADAS_PADRAO: Array<Omit<RegraAprendizadoHomologa
     aprovadoPor: "Rodrigo Gonçalves (DPO e Administrador)",
     aprovadoEm: "2026-11-19T12:35:00.000Z",
     citacaoNormativa: {
-      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
+      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-GUIMARAES-2026",
       titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Guimarães",
       versao: "v1.8-DPO",
       pagina: 7,

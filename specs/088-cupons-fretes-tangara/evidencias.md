@@ -88,7 +88,7 @@ CI remoto e revisão/aprovação humana ainda são necessários. Não houve self
 
 ## PRD e anexos solicitados — coleta de 19/11/2026 UTC
 
-O [PRD consolidado](../../docs/PRD-ERP-CASA-NOVA-PR252.md) reúne requisitos, critérios de aceite, jornadas, contratos, rastreabilidade e pendências do catálogo/cupons/fretes. O [índice de evidências visuais e logs](anexos/README.md) inclui **20 capturas reais** de desktop/Pixel 7, sem geração ou edição de pixels, extratos da verificação e logs integrais das jornadas de interface. As capturas são de fixtures e API local em memória, não de produção.
+O [PRD consolidado](../../docs/PRD-ERP-GUIMARAES-PR252.md) reúne requisitos, critérios de aceite, jornadas, contratos, rastreabilidade e pendências do catálogo/cupons/fretes. O [índice de evidências visuais e logs](anexos/README.md) inclui **20 capturas reais** de desktop/Pixel 7, sem geração ou edição de pixels, extratos da verificação e logs integrais das jornadas de interface. As capturas são de fixtures e API local em memória, não de produção.
 
 A coleta executou os 18 casos: **16 aprovados em 1,9 minuto**, dois erros no seletor do passo novo de captura do relatório (dois botões Fechar), depois da importação já verificada. A seleção do botão do rodapé corrigiu a instrumentação: **2 aprovados em 23,0 segundos**. Para mostrar a tarifa e as linhas da tabela, o enquadramento foi ajustado por scroll e os quatro casos afetados foram repetidos: **4 aprovados em 38,0 segundos**. Os 18 casos ficam comprovados por execução/retestes, não por uma execução única de 18/18. Nenhuma assertion foi retirada ou afrouxada e o código de produção não foi modificado nesta coleta.
 

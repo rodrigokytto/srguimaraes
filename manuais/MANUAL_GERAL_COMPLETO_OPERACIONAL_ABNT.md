@@ -92,7 +92,7 @@ Para acesso imediato às ferramentas operacionais mencionadas ao longo deste man
 * [LISTA DE TABELAS](#lista-de-tabelas)
 * [LISTA DE ABREVIATURAS E SIGLAS](#lista-de-abreviaturas-e-siglas)
 * [1. INTRODUÇÃO E DIRETRIZES ESTRATÉGICAS](#1-introdução-e-diretrizes-estratégicas)
-  * [1.1. Contexto e Transformação Digital da Guimarães Imóveis](#11-contexto-e-transformação-digital-da-casa-nova-imóveis)
+  * [1.1. Contexto e Transformação Digital da Guimarães Imóveis](#11-contexto-e-transformação-digital-da-guimarães-imóveis)
   * [1.2. Papel da Plataforma Tecnológica Kytto](#12-papel-da-plataforma-tecnológica-kytto)
   * [1.3. Marco Legal e Segurança Jurídica da Operação Digital](#13-marco-legal-e-segurança-jurídica-da-operação-digital)
 * [2. ARQUITETURA GERAL E ACESSO À PLATAFORMA](#2-arquitetura-geral-e-acesso-à-plataforma)

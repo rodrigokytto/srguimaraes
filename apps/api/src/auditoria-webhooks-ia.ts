@@ -356,7 +356,7 @@ const propostasAprendizadoArmazenadas: PropostaAprendizadoIa[] = [
       "planta",
     ],
     citacaoNormativa: {
-      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-CASA-NOVA-2026",
+      documentoId: "DIRETRIZ-ENGENHARIA-OBRAS-GUIMARAES-2026",
       titulo: "Diretriz Técnica de Engenharia e Transparência de Obras Residenciais Guimarães",
       versao: "v1.8-DPO",
       pagina: 7,
