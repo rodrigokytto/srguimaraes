@@ -9,6 +9,11 @@ export interface PranchaVisualKyttoIa {
   descricao?: string;
   url: string;
   pdfUrl?: string;
+  width?: number;
+  height?: number;
+  sizeBytes?: number;
+  fileName?: string;
+  pdfFileName?: string;
 }
 
 export interface ArquivoPdfExecutivoKyttoIa {
@@ -189,7 +194,7 @@ const nomeDeArquivo = (nome: string) =>
 type DetalhesProjeto = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.importarEDetalhar.mutate>>;
 type ProjetoPredefinido = Awaited<ReturnType<typeof api.construtora.kyttoIaProjetos.predefinidos.query>>[number];
 
-export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "top_luxo";
+export type PadraoImovel = "mcmv" | "medio_padrao" | "alto_padrao" | "luxo" | "super_luxo" | "exclusiva_top_luxo";
 
 interface ArquivoAnexoUI {
   id: string;
@@ -252,7 +257,7 @@ const PADROES_CONFIG: InfoPadrao[] = [
     acabamentoDestaque: "Lastras 160x320, mármore Calacatta/Nero, Hansgrohe Axor / Kohler, esquadria acústica.",
   },
   {
-    id: "top_luxo",
+    id: "exclusiva_top_luxo",
     rotulo: "Exclusiva Top Luxo",
     subtitulo: "Monumental · Alta Engenharia",
     cubM2: "R$ 19.500 / m²",
@@ -1097,6 +1102,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Executar processamento completo com KyttoIA aplicando marcas e parâmetros do cliente
   async function processarProjetoIa(e?: FormEvent) {
     if (e) e.preventDefault();
+    obraLidaRef.current = null;
     if (lendoArquivos) {
       setErro("Aguarde a leitura dos arquivos terminar (alguns segundos) e clique em Processar novamente.");
       return;
@@ -1238,38 +1244,58 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           };
         }
       ).diagnosticoQuantitativos;
-      const fontes = diagRes?.arquivosLidos?.join(", ") || (planilha?.linhas.length ? planilha.nome : "Sem leitura confirmada de prancha");
+      const fontes =
+        diagRes?.arquivosLidos?.join(", ") ||
+        (planilha?.linhas.length ? planilha.nome : "Sem leitura confirmada de prancha");
       const revisao = new Date().toISOString();
       const cabecalho = [
         "# Estudo preliminar — revisão técnica pendente",
-        "Obra: " + resultado.nomeProjeto,
-        "Área de referência: " + resultado.areaConstruidaM2 + " m²",
-        "Fonte: " + fontes,
-        "Execução: " + resultado.id,
+        `Obra: ${resultado.nomeProjeto}`,
+        `Área de referência: ${resultado.areaConstruidaM2} m²`,
+        `Fonte: ${fontes}`,
+        `Execução: ${resultado.id}`,
       ].join("\n\n");
-      const itens = resultado.itens.map((item) => "- " + item.descricao + ": " + item.quantidadeFinal + " " + item.unidade);
+      const itens = resultado.itens.map((item) => `- ${item.descricao}: ${item.quantidadeFinal} ${item.unidade}`);
       const documentos = [
-        ["ARQ", "ARQUITETURA", "Memorial da leitura da planta", [diagRes?.resumoIa, ...(diagRes?.observacoesIa ?? [])].filter(Boolean).join("\n\n") || "Quadro de áreas e vãos a conferir na prancha."],
-        ["BOM", "PLANEJAMENTO", "Quantitativos e orçamento preliminar", ["Itens sujeitos à conferência de fonte, unidade e quantidade.", ...itens].join("\n")],
-        ["REV", "CONFORMIDADE", "Pendências por disciplina", "- Arquitetura: validar escala, cotas, áreas, vãos, cortes e implantação.\n- Estrutura e fundações: anexar sondagem, cargas e dimensionamento.\n- Hidrossanitário: definir pontos, traçados, cotas e diâmetros.\n- Elétrica: definir cargas, circuitos, proteções e aterramento.\n- Aprovação: revisar quantitativos e complementares com o responsável técnico."],
+        [
+          "ARQ",
+          "ARQUITETURA",
+          "Memorial da leitura da planta",
+          [diagRes?.resumoIa, ...(diagRes?.observacoesIa ?? [])].filter(Boolean).join("\n\n") ||
+            "Quadro de áreas e vãos a conferir na prancha.",
+        ],
+        [
+          "BOM",
+          "PLANEJAMENTO",
+          "Quantitativos e orçamento preliminar",
+          ["Itens sujeitos à conferência de fonte, unidade e quantidade.", ...itens].join("\n"),
+        ],
+        [
+          "REV",
+          "CONFORMIDADE",
+          "Pendências por disciplina",
+          "- Arquitetura: validar escala, cotas, áreas, vãos, cortes e implantação.\n- Estrutura e fundações: anexar sondagem, cargas e dimensionamento.\n- Hidrossanitário: definir pontos, traçados, cotas e diâmetros.\n- Elétrica: definir cargas, circuitos, proteções e aterramento.\n- Aprovação: revisar quantitativos e complementares com o responsável técnico.",
+        ],
       ] as const;
-      setDocumentosCadernos(documentos.map(([codigo, disciplina, titulo, texto]) => ({
-        id: resultado.id + "-" + codigo,
-        codigo,
-        titulo,
-        disciplina,
-        subtitulo: "Estudo preliminar",
-        normaRef: "Referências a validar em revisão técnica",
-        versao: "R00",
-        dataCriacao: revisao,
-        dataAtualizacao: revisao,
-        responsavelTecnico: "Pendente de indicação",
-        artRrtNumero: "Pendente",
-        resumoExecutivo: "Documento preliminar rastreado à execução e às fontes listadas.",
-        conteudoMarkdown: cabecalho + "\n\n" + texto,
-        paginasEstimadas: 1,
-        historicoAjustesIa: [],
-      })));
+      setDocumentosCadernos(
+        documentos.map(([codigo, disciplina, titulo, texto]) => ({
+          id: `${resultado.id}-${codigo}`,
+          codigo,
+          titulo,
+          disciplina,
+          subtitulo: "Estudo preliminar",
+          normaRef: "Referências a validar em revisão técnica",
+          versao: "R00",
+          dataCriacao: revisao,
+          dataAtualizacao: revisao,
+          responsavelTecnico: "Pendente de indicação",
+          artRrtNumero: "Pendente",
+          resumoExecutivo: "Documento preliminar rastreado à execução e às fontes listadas.",
+          conteudoMarkdown: `${cabecalho}\n\n${texto}`,
+          paginasEstimadas: 1,
+          historicoAjustesIa: [],
+        })),
+      );
       setSucesso(
         planilha && planilha.linhas.length > 0
           ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
@@ -1329,7 +1355,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setProgressoOrquestracao(25);
 
     // Dispara a mutação real do backend
-    obraLidaRef.current = null;
     const promessaMutacao = processarProjetoIa();
 
     await new Promise((r) => setTimeout(r, 700));
@@ -2228,7 +2253,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
     const celulaCsv = (valor: string | number | null | undefined) => {
       const texto = String(valor ?? "");
-      const seguro = typeof valor === "string" && /^[=+@-]/.test(texto.trimStart()) ? "'" + texto : texto;
+      const seguro = typeof valor === "string" && /^[=+@-]/.test(texto.trimStart()) ? `'${texto}` : texto;
       return '"' + seguro.replaceAll('"', '""') + '"';
     };
 
@@ -4319,9 +4344,9 @@ export default function KyttoIaImportarProjetoDetalhamento() {
 
                       <div className="kytto-prancha-meta">
                         <span>
-                          Dimensões: {prancha.width || 3509} × {prancha.height || 2482} px
+                          Dimensões: {prancha.width && prancha.height ? `${prancha.width} × ${prancha.height} px` : "não informadas"}
                         </span>
-                        <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>
+                        {prancha.sizeBytes !== undefined && <span>Tamanho: {(prancha.sizeBytes / (1024 * 1024)).toFixed(2)} MB</span>}
                       </div>
 
                       <div className="kytto-prancha-acoes">
@@ -4420,15 +4445,15 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       <FileText size={24} />
                     </div>
                     <div className="kytto-pdf-conteudo">
-                      <div className="kytto-pdf-nome" title={pdf.originalName}>
-                        {pdf.originalName}
+                      <div className="kytto-pdf-nome" title={pdf.nomeArquivo}>
+                        {pdf.nomeArquivo}
                       </div>
                       <div className="kytto-pdf-desc">
                         Arquivo de projeto executivo original da disciplina de engenharia.
                       </div>
                       <div className="kytto-pdf-acoes">
-                        <span className="kytto-pdf-tamanho">{(pdf.sizeBytes / (1024 * 1024)).toFixed(2)} MB · PDF</span>
-                        <a href={pdf.url} download={pdf.fileName} className="kytto-btn-pdf-download">
+                        <span className="kytto-pdf-tamanho">{(pdf.tamanhoBytes / (1024 * 1024)).toFixed(2)} MB · PDF</span>
+                        <a href={pdf.url} download={pdf.nomeArquivo} className="kytto-btn-pdf-download">
                           <Download size={13} /> Baixar PDF
                         </a>
                       </div>
@@ -4944,8 +4969,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <div className="kytto-lightbox-titulo-box">
               <span className="kytto-lightbox-titulo">{pranchaLightbox.title}</span>
               <span className="kytto-lightbox-subtitulo">
-                {pranchaLightbox.disciplina} · {pranchaLightbox.autor} · {pranchaLightbox.width || 3509} ×{" "}
-                {pranchaLightbox.height || 2482} px ({(pranchaLightbox.sizeBytes / (1024 * 1024)).toFixed(2)} MB)
+                {pranchaLightbox.disciplina} · {pranchaLightbox.autor}
+                {pranchaLightbox.width && pranchaLightbox.height
+                  ? ` · ${pranchaLightbox.width} × ${pranchaLightbox.height} px`
+                  : ""}
               </span>
             </div>
 
