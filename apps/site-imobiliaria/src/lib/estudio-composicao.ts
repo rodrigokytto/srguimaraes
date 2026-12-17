@@ -713,21 +713,22 @@ export async function comporFilme(
         }
       } else {
         // Encerramento segue as referências: marca, frase, chamada, botão e rodapé.
-        texto(p.chamada, w * 0.061, h * 0.47, "#ffffff", w * 0.78);
-        const contato = formatarContato(site.contatos.whatsappVendas ?? site.contatos.telefoneFixo ?? "");
+        texto(p.chamada || "Solidez que constrói. Confiança que realiza.", w * 0.052, h * 0.45, "#ffffff", w * 0.82);
+        const telOficial = site.contatos.whatsappVendas || site.contatos.telefoneFixo || "(65) 99902-5800";
+        const contato = formatarContato(telOficial);
         if (contato) {
           texto(
             `Fale com a ${site.marca.nomeCurto}${site.contatos.whatsappVendas ? " no WhatsApp" : ""}`,
             w * 0.027,
-            h * 0.63,
+            h * 0.59,
           );
-          c.fillStyle = site.marca.cores.destaque;
+          c.fillStyle = site.marca.cores.destaque || "#C5A059";
           c.beginPath();
-          c.roundRect(w * 0.17, h * 0.66, w * 0.66, h * 0.055, h * 0.0275);
+          c.roundRect(w * 0.16, h * 0.62, w * 0.68, h * 0.062, h * 0.031);
           c.fill();
-          texto(contato, w * 0.047, h * 0.696, site.marca.cores.primaria, w * 0.56);
+          texto(contato, w * 0.046, h * 0.665, site.marca.cores.primaria || "#E0531A", w * 0.6);
         }
-        c.font = `${w * 0.021}px "Public Sans Variable", sans-serif`;
+        c.font = `600 ${w * 0.022}px "Public Sans Variable", sans-serif`;
         c.fillStyle = "#ffffff";
         c.textAlign = "center";
         let hostSite = "guimaraes.kytto.com.br";
@@ -736,8 +737,9 @@ export async function comporFilme(
         } catch {
           hostSite = site.urlPublica || "guimaraes.kytto.com.br";
         }
-        c.fillText(hostSite, w / 2, h * 0.85);
-        c.fillText(site.marca.creci, w / 2, h * 0.89);
+        c.fillText(hostSite, w / 2, h * 0.81);
+        c.fillText("Tangará da Serra - MT", w / 2, h * 0.85);
+        c.fillText(site.marca.creci || "CREA-MT / CAU", w / 2, h * 0.89);
         const q = Math.min(1, (t - p.duracao + 4) / parametrosEntrega().transicao);
         if (transicaoAnterior && q < 1) {
           c.globalAlpha = 1 - q;
@@ -756,7 +758,39 @@ export async function comporFilme(
         const lw = w * (final ? 0.65 : 0.26),
           lh = (logo.height / logo.width) * lw;
         c.drawImage(logo, final ? (w - lw) / 2 : w * 0.935 - lw, final ? h * 0.26 : h * 0.055, lw, lh);
-      } else texto(site.marca.nomeCurto, w * 0.04, h * (final ? 0.3 : 0.08));
+      } else if (!final) {
+        const badgeLogoW = Math.max(w * 0.38, c.measureText(site.marca.nomeCurto).width + w * 0.08);
+        const badgeLogoH = w * 0.054;
+        const badgeLogoX = w * 0.95 - badgeLogoW;
+        const badgeLogoY = h * 0.058;
+        c.fillStyle = "rgba(11, 25, 44, 0.86)";
+        c.beginPath();
+        c.roundRect(badgeLogoX, badgeLogoY, badgeLogoW, badgeLogoH, 6);
+        c.fill();
+        c.strokeStyle = site.marca.cores.destaque || "rgba(197, 160, 89, 0.85)";
+        c.lineWidth = 1.4;
+        c.stroke();
+        c.fillStyle = site.marca.cores.primaria || "#E0531A";
+        c.beginPath();
+        c.arc(badgeLogoX + badgeLogoH * 0.45, badgeLogoY + badgeLogoH * 0.5, badgeLogoH * 0.18, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = "#ffffff";
+        c.font = `800 ${Math.round(w * 0.021)}px "Public Sans Variable", sans-serif`;
+        c.textAlign = "left";
+        c.fillText(site.marca.nomeCurto.toUpperCase(), badgeLogoX + badgeLogoH * 0.8, badgeLogoY + badgeLogoH * 0.68);
+      } else {
+        texto(site.marca.nomeCurto, w * 0.04, h * 0.3);
+      }
+
+      // Barra de progresso contínua (estilo Reels / Stories / TikTok)
+      const progressoTotal = Math.min(1, Math.max(0, t / p.duracao));
+      const barHeight = Math.max(3, Math.round(h * 0.005));
+      c.fillStyle = "rgba(255, 255, 255, 0.22)";
+      c.fillRect(0, h - barHeight, w, barHeight);
+      const corBarra = site.marca.cores.destaque || "#C5A059";
+      c.fillStyle = corBarra;
+      c.fillRect(0, h - barHeight, w * progressoTotal, barHeight);
+
       if (t > p.duracao - 0.5) {
         c.fillStyle = `rgba(0,0,0,${(t - p.duracao + 0.5) * 2})`;
         c.fillRect(0, 0, w, h);

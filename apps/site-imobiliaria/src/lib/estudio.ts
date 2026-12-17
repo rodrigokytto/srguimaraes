@@ -275,6 +275,102 @@ export function sugerirRoteiroInteligente(p: Projeto, nomeEmpresa = "Guimarães 
   };
 }
 
+/**
+ * Ordena as cenas de acordo com a sequência lógica e arquitetônica de uma visita guiada / tour:
+ * 1. Fachada / Vista Frontal
+ * 2. Estar / Living / Hall
+ * 3. Cozinha / Gourmet
+ * 4. Área Íntima / Suítes
+ * 5. Banheiros / Lavabos
+ * 6. Lazer / Piscina / Quintal
+ * 7. Obra / Canteiro / Estrutura
+ * 8. Noturna / Iluminação cênica
+ */
+export function ordenarCenasPorAmbiente(p: Projeto): Projeto {
+  const pesosCategorias: Record<string, number> = {
+    fachada: 1,
+    social: 2,
+    servico: 3,
+    intimo: 4,
+    banheiro: 5,
+    lazer: 6,
+    obra: 7,
+    noturna: 8,
+    outros: 9,
+  };
+
+  function extrairCategoria(nomeArquivo: string): string {
+    const n = (nomeArquivo || "").toLowerCase();
+    if (
+      n.includes("noite") ||
+      n.includes("noturn") ||
+      n.includes("sunset") ||
+      n.includes("crepusculo") ||
+      n.includes("cena_5") ||
+      n.includes("cena5")
+    )
+      return "noturna";
+    if (
+      n.includes("fachada") ||
+      n.includes("frontal") ||
+      n.includes("externa") ||
+      n.includes("entrada") ||
+      n.includes("cena_1") ||
+      n.includes("cena1")
+    )
+      return "fachada";
+    if (
+      n.includes("living") ||
+      n.includes("sala") ||
+      n.includes("estar") ||
+      n.includes("hall") ||
+      n.includes("jantar") ||
+      n.includes("cena_3") ||
+      n.includes("cena3")
+    )
+      return "social";
+    if (n.includes("cozinha") || n.includes("bancada") || n.includes("servico") || n.includes("lavanderia"))
+      return "servico";
+    if (n.includes("suite") || n.includes("quarto") || n.includes("dormitorio") || n.includes("closet"))
+      return "intimo";
+    if (n.includes("banheiro") || n.includes("lavabo") || n.includes("bwc")) return "banheiro";
+    if (
+      n.includes("gourmet") ||
+      n.includes("churrasqueira") ||
+      n.includes("piscina") ||
+      n.includes("deck") ||
+      n.includes("lazer") ||
+      n.includes("cena_4") ||
+      n.includes("cena4")
+    )
+      return "lazer";
+    if (
+      n.includes("obra") ||
+      n.includes("fundacao") ||
+      n.includes("canteiro") ||
+      n.includes("laje") ||
+      n.includes("estrutura") ||
+      n.includes("alvenaria") ||
+      n.includes("concreto")
+    )
+      return "obra";
+    return "outros";
+  }
+
+  const cenasOrdenadas = [...p.cenas].sort((cA, cB) => {
+    const ativoA = p.ativos.find((a) => a.id === cA.ativoId);
+    const ativoB = p.ativos.find((a) => a.id === cB.ativoId);
+    const catA = extrairCategoria(ativoA?.nome || "");
+    const catB = extrairCategoria(ativoB?.nome || "");
+    return (pesosCategorias[catA] ?? 9) - (pesosCategorias[catB] ?? 9);
+  });
+
+  return {
+    ...p,
+    cenas: cenasOrdenadas,
+  };
+}
+
 export function sugerirRoteiro(p: Projeto): Projeto {
   return sugerirRoteiroInteligente(p);
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { inferirAmbienteOuEtapa, type Projeto, sugerirRoteiroInteligente } from "./estudio";
+import { inferirAmbienteOuEtapa, ordenarCenasPorAmbiente, type Projeto, sugerirRoteiroInteligente } from "./estudio";
 import { extrairBadgeFidedigna } from "./estudio-composicao";
 
 describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () => {
@@ -91,5 +91,35 @@ describe("Geração Inteligente e Fidedigna de Vídeos a partir de Fotos", () =>
 
     const badgeGourmet = extrairBadgeFidedigna(projetoFake.cenas[1]!, 1, projetoFake, siteObjFake);
     expect(badgeGourmet).toBe("ESPAÇO GOURMET");
+  });
+
+  it("ordenarCenasPorAmbiente deve reordenar fotos na sequência lógica do tour arquitetônico", () => {
+    const projetoDesordenado: Projeto = {
+      id: "proj-desordenado",
+      titulo: "Tour Residencial",
+      chamada: "Solidez que constrói",
+      duracao: 25,
+      formato: "vertical",
+      trilha: "sem",
+      revisao: 1,
+      cenas: [
+        { id: "c-noturna", ativoId: "a-noturna", duracao: 4, enquadramento: "inteiro", movimento: "fixo" },
+        { id: "c-suite", ativoId: "a-suite", duracao: 4, enquadramento: "inteiro", movimento: "fixo" },
+        { id: "c-fachada", ativoId: "a-fachada", duracao: 4, enquadramento: "inteiro", movimento: "fixo" },
+        { id: "c-living", ativoId: "a-living", duracao: 4, enquadramento: "inteiro", movimento: "fixo" },
+      ],
+      ativos: [
+        { id: "a-noturna", nome: "foto_fachada_noite_iluminacao.jpg", tipo: "imagem" },
+        { id: "a-suite", nome: "suite_master_com_closet.jpg", tipo: "imagem" },
+        { id: "a-fachada", nome: "fachada_frontal_diurna.jpg", tipo: "imagem" },
+        { id: "a-living", nome: "living_estar_integrado.jpg", tipo: "imagem" },
+      ],
+    };
+
+    const ordenado = ordenarCenasPorAmbiente(projetoDesordenado);
+    const ordemAtivos = ordenado.cenas.map((c) => c.ativoId);
+
+    // Sequência esperada: Fachada (1) -> Living (2) -> Suíte (4) -> Noturna (8)
+    expect(ordemAtivos).toEqual(["a-fachada", "a-living", "a-suite", "a-noturna"]);
   });
 });
