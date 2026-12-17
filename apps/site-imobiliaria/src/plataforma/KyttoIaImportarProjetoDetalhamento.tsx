@@ -1307,7 +1307,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
-
       setProjetoAtual(null);
       setDocumentosCadernos([]);
       setErro(mensagemErro(err));
@@ -3287,12 +3286,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             <Sparkles size={16} color="#e0531a" />
             <span>A KyttoIA calculará automaticamente quantitativos, marcas do cliente e Curva ABC</span>
           </div>
-          <button
-            type="button"
-            className="kytto-btn-processar"
-            onClick={processarProjetoIa}
-            disabled={carregando}
-          >
+          <button type="button" className="kytto-btn-processar" onClick={processarProjetoIa} disabled={carregando}>
             {carregando ? (
               <>
                 <RefreshCw size={18} className="animate-spin" />
