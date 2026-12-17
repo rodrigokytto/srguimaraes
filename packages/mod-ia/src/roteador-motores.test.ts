@@ -25,16 +25,21 @@ function criar(env: Record<string, string | undefined>, resposta: (c: Chamada) =
 }
 
 describe("roteador de motores", () => {
-  it("mantém a ordem Gemini, Claude, GPT, Groq, Together, OpenRouter, Hugging Face, Cloudflare, próprio", () => {
+  it("mantém a ordem com os 14 motores (gratuitos e abertos antes do servidor próprio)", () => {
     expect(ORDEM_MOTORES.map((m) => m.id)).toEqual([
       "gemini",
       "claude",
       "gpt",
       "groq",
+      "cerebras",
       "together",
+      "sambanova",
       "openrouter",
+      "nvidia",
+      "mistral",
       "huggingface",
       "cloudflare",
+      "github",
       "proprio",
     ]);
   });
@@ -107,9 +112,9 @@ describe("roteador de motores", () => {
   it("validação real informa aprovados, reprovados e sem credencial, sem 100% fixo", async () => {
     const { roteador } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({ text: "OK" }));
     const v = await roteador.validarTodos(TENANT);
-    expect(v.total).toBe(9);
+    expect(v.total).toBe(14);
     expect(v.aprovados).toBe(1);
-    expect(v.semCredencial).toBe(8);
+    expect(v.semCredencial).toBe(13);
   });
 
   it("recusa endereço de rede interna no servidor próprio", () => {

@@ -1,5 +1,5 @@
 /**
- * Roteador real de motores de IA (KyttoIA): Gemini → Claude → GPT → Groq → Together → servidor próprio.
+ * Roteador real de motores de IA (KyttoIA): Gemini → Claude → GPT → Groq → Cerebras → Together → SambaNova → OpenRouter → NVIDIA → Mistral → Hugging Face → Cloudflare → GitHub Models → servidor próprio.
  *
  * Regras:
  * - Todo motor é chamado de verdade, pela API pública do fornecedor (AI SDK) ou pelo servidor próprio
@@ -20,10 +20,15 @@ export type IdMotor =
   | "claude"
   | "gpt"
   | "groq"
+  | "cerebras"
   | "together"
+  | "sambanova"
   | "openrouter"
+  | "nvidia"
+  | "mistral"
   | "huggingface"
   | "cloudflare"
+  | "github"
   | "proprio";
 
 export interface DefinicaoMotor {
@@ -86,6 +91,17 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     ondeObter: "https://console.groq.com/keys",
   },
   {
+    id: "cerebras",
+    nome: "Cerebras (modelos abertos, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://api.cerebras.ai/v1",
+    envChave: "CEREBRAS_API_KEY",
+    envModelo: "IA_MODELO_CEREBRAS",
+    modeloPadrao: "gpt-oss-120b",
+    politica: "externo",
+    ondeObter: "https://cloud.cerebras.ai (API Keys)",
+  },
+  {
     id: "together",
     nome: "Together AI",
     tipo: "compativel",
@@ -97,6 +113,17 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     ondeObter: "https://api.together.ai/settings/api-keys",
   },
   {
+    id: "sambanova",
+    nome: "SambaNova Cloud (modelos abertos, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://api.sambanova.ai/v1",
+    envChave: "SAMBANOVA_API_KEY",
+    envModelo: "IA_MODELO_SAMBANOVA",
+    modeloPadrao: "Meta-Llama-3.3-70B-Instruct",
+    politica: "externo",
+    ondeObter: "https://cloud.sambanova.ai/apis",
+  },
+  {
     id: "openrouter",
     nome: "OpenRouter (modelos abertos, plano gratuito)",
     tipo: "compativel",
@@ -106,6 +133,28 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     modeloPadrao: "nvidia/nemotron-3-ultra-550b-a55b:free",
     politica: "externo",
     ondeObter: "https://openrouter.ai/keys",
+  },
+  {
+    id: "nvidia",
+    nome: "NVIDIA NIM (build.nvidia.com, créditos gratuitos)",
+    tipo: "compativel",
+    baseURL: "https://integrate.api.nvidia.com/v1",
+    envChave: "NVIDIA_API_KEY",
+    envModelo: "IA_MODELO_NVIDIA",
+    modeloPadrao: "meta/llama-3.3-70b-instruct",
+    politica: "externo",
+    ondeObter: "https://build.nvidia.com (Generate API Key)",
+  },
+  {
+    id: "mistral",
+    nome: "Mistral (La Plateforme, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://api.mistral.ai/v1",
+    envChave: "MISTRAL_API_KEY",
+    envModelo: "IA_MODELO_MISTRAL",
+    modeloPadrao: "mistral-small-latest",
+    politica: "externo",
+    ondeObter: "https://console.mistral.ai/api-keys",
   },
   {
     id: "huggingface",
@@ -130,6 +179,17 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     politica: "externo",
     ondeObter:
       "https://dash.cloudflare.com/profile/api-tokens (token com a permissão Workers AI: Read). O endereço leva o ID da conta.",
+  },
+  {
+    id: "github",
+    nome: "GitHub Models (modelos abertos, plano gratuito)",
+    tipo: "compativel",
+    baseURL: "https://models.github.ai/inference",
+    envChave: "GITHUB_MODELS_TOKEN",
+    envModelo: "IA_MODELO_GITHUB",
+    modeloPadrao: "meta/Llama-3.3-70B-Instruct",
+    politica: "externo",
+    ondeObter: "https://github.com/settings/tokens (PAT com permissão models:read)",
   },
   {
     id: "proprio",
