@@ -43,9 +43,9 @@ export function gerarObraCompletaComIa(requisicao: RequisicaoGeracaoIa): ObraCon
   const fatorPadrao = padraoAcabamento === "Luxo" ? 1.3 : padraoAcabamento === "Alto Padrão" ? 1.15 : 1.0;
 
   // Seleciona responsável técnico e localização
-  const rt = ENGENHEIROS_RESPONSAVEIS[Math.floor(Math.random() * ENGENHEIROS_RESPONSAVEIS.length)]!;
-  const bairro = BAIRROS_TANGARA[Math.floor(Math.random() * BAIRROS_TANGARA.length)]!;
-  const artNumero = `ART-MT-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+  const rt = ENGENHEIROS_RESPONSAVEIS[promptDescricao.length % ENGENHEIROS_RESPONSAVEIS.length]!;
+  const bairro = BAIRROS_TANGARA[promptDescricao.length % BAIRROS_TANGARA.length]!;
+  const artNumero = "";
 
   // Título inteligente
   let titulo = promptDescricao.trim();
@@ -63,7 +63,7 @@ export function gerarObraCompletaComIa(requisicao: RequisicaoGeracaoIa): ObraCon
   const obraBase: ObraConstrucao = {
     id: obraId,
     nome: titulo,
-    localizacao: `Rua das Camélias, nº ${Math.floor(100 + Math.random() * 900)}`,
+    localizacao: "",
     bairro,
     tipo: tipoObra,
     areaM2: area,

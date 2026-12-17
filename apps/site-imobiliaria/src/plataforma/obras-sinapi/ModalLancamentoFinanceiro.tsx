@@ -67,9 +67,7 @@ export default function ModalLancamentoFinanceiro({
   >("material");
 
   // DADOS DO TÍTULO
-  const [numeroDocumento, setNumeroDocumento] = useState<string>(
-    `${tipo === "pagar" ? "NF-OBRA" : "FAT-REC"}-${Math.floor(1000 + Math.random() * 9000)}/2026`,
-  );
+  const [numeroDocumento, setNumeroDocumento] = useState<string>("");
   const [nomePessoa, setNomePessoa] = useState<string>(
     tipo === "pagar" ? "Comércio de Materiais Parecis Ltda" : "Cliente Contratante Obra",
   );
@@ -167,9 +165,7 @@ export default function ModalLancamentoFinanceiro({
 
   const handleTipoChange = (novoTipo: "pagar" | "receber") => {
     setTipo(novoTipo);
-    setNumeroDocumento(
-      `${novoTipo === "pagar" ? "NF-OBRA" : "FAT-REC"}-${Math.floor(1000 + Math.random() * 9000)}/2026`,
-    );
+    setNumeroDocumento("");
     if (novoTipo === "pagar") {
       setNomePessoa("Comércio de Materiais Parecis Ltda");
       setDocumentoPessoa("14.281.902/0001-44");
@@ -188,9 +184,8 @@ export default function ModalLancamentoFinanceiro({
       return;
     }
 
-    const autenticacao = darBaixaImediata
-      ? `FEBRABAN-${tipo === "pagar" ? "PAG" : "REC"}-${formaLiquidacao.toUpperCase()}-${Math.floor(100000 + Math.random() * 900000)}-${Date.now().toString().slice(-4)}`
-      : undefined;
+    // A autenticação bancária só é registrada quando vier do comprovante/banco; nunca é gerada aqui.
+    const autenticacao = undefined;
 
     let comprovanteObj: ComprovanteAnexo | undefined;
     if (nomeComprovante.trim() || arquivoComprovante) {
@@ -239,7 +234,7 @@ export default function ModalLancamentoFinanceiro({
       onSalvarTituloPagar(novoTituloPagar, comprovanteObj);
       onExibirToast(
         darBaixaImediata
-          ? `✓ Título ${numeroDocumento} de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado e BAIXADO no Contas a Pagar! Protocolo: ${autenticacao}`
+          ? `✓ Título ${numeroDocumento} de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado e BAIXADO no Contas a Pagar! ${autenticacao ? `Protocolo: ${autenticacao}` : ""}`
           : `✓ Título a pagar ${numeroDocumento} lançado com sucesso (${tipoVinculo.toUpperCase()}: ${
               tipoVinculo === "fase"
                 ? faseSelecionadaNome
@@ -280,7 +275,7 @@ export default function ModalLancamentoFinanceiro({
       onSalvarTituloReceber(novoTituloReceber, comprovanteObj);
       onExibirToast(
         darBaixaImediata
-          ? `✓ Título a receber ${numeroDocumento} de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado e BAIXADO com liquidação em conta! Protocolo: ${autenticacao}`
+          ? `✓ Título a receber ${numeroDocumento} de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} lançado e BAIXADO com liquidação em conta! ${autenticacao ? `Protocolo: ${autenticacao}` : ""}`
           : `✓ Título a receber ${numeroDocumento} cadastrado com sucesso no valor de ${valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}!`,
       );
     }

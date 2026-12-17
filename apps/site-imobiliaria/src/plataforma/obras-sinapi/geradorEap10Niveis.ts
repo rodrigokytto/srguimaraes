@@ -959,7 +959,7 @@ export function obterItensEap10Niveis(obra: ObraConstrucao): ItemEapNivel10[] {
               fornecedorHomologadoMt: ins.forn,
               statusFinanceiro: "pago_baixado",
               chaveLancamentoContasPagar: `CP-${ins.oc}`,
-              autenticacaoBancaria: `AUT-FEBRABAN-${Math.floor(100000 + Math.random() * 900000)}`,
+              autenticacaoBancaria: "",
               dataBaixaContasPagar: ins.dataBx,
             },
           });

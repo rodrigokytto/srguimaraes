@@ -745,7 +745,7 @@ export function registrarRotasMateriaisEReforma(app: FastifyInstance) {
     });
 
     const serie = "1";
-    const numeroNfse = Math.floor(100000 + Math.random() * 900000);
+    const numeroNfse = (Date.now() % 900000) + 100000;
     const dataIso = new Date().toISOString();
     const chaveBase = `5107958${Date.now().toString()}${numeroNfse.toString().padStart(9, "0")}000100000001`;
     const chaveSemDv = chaveBase.padEnd(49, "0").slice(0, 49);
@@ -871,7 +871,7 @@ export function registrarRotasMateriaisEReforma(app: FastifyInstance) {
         return reply.code(400).send({ erro: "Fornecedor e itens são obrigatórios para emitir a Ordem de Compra." });
       }
 
-      const seq = Math.floor(1000 + Math.random() * 9000);
+      const seq = (Date.now() % 9000) + 1000;
       const numeroOc = dados.numeroOc || `OC-2026-${seq}`;
       const id = dados.id || `ped-${Date.now()}`;
 

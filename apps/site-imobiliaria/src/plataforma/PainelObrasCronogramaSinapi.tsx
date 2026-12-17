@@ -853,7 +853,7 @@ export default function PainelObrasCronogramaSinapi() {
       id: `anx-${Date.now()}`,
       nome: novoAnexoNome.endsWith(".pdf") || novoAnexoNome.endsWith(".jpg") ? novoAnexoNome : `${novoAnexoNome}.pdf`,
       tipo: novoAnexoTipo,
-      tamanhoKb: Math.floor(Math.random() * 1500) + 200,
+      tamanhoKb: 0,
       dataUpload: new Date().toLocaleDateString("pt-BR"),
     };
 
@@ -2009,7 +2009,7 @@ export default function PainelObrasCronogramaSinapi() {
               obraId: obraAtiva.id,
               etapaNome: obraAtiva.etapas[0]?.nome || "Serviços Gerais",
               itemEap: `${(obraAtiva.servicosTecnicos?.length || 0) + 1}`,
-              codigoSinapi: `SINAPI-${93000 + Math.floor(Math.random() * 5000)}`,
+              codigoSinapi: "",
               descricao: "Novo Serviço de Engenharia Especializado",
               unidade: "m²",
               quantidade: 50,

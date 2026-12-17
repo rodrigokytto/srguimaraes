@@ -42,6 +42,7 @@ export default function ModalVisualizadorEvidencia({
     evidencia.previewUrl;
 
   const isLaudo =
+    evidencia.categoriaEvidencia === "laudo_fck" ||
     evidencia.categoriaEvidencia === "ensaio_tecnologico" ||
     evidencia.categoriaEvidencia === "laudo_pericial" ||
     evidencia.nome.toLowerCase().includes("laudo") ||

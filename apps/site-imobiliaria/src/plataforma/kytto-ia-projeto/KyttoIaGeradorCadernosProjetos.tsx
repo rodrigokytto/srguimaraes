@@ -236,7 +236,7 @@ export default function KyttoIaGeradorCadernosProjetos({
       dataCriacao: dataHoje,
       dataAtualizacao: dataHoje,
       responsavelTecnico: "Eng. Responsável · Guimarães Construtora",
-      artRrtNumero: `ART-MT-2026-${Math.floor(100000 + Math.random() * 900000)}`,
+      artRrtNumero: "",
       resumoExecutivo:
         novoSubtitulo || "Projeto complementar elaborado para atendimento aos requisitos específicos da obra.",
       paginasEstimadas: 8,

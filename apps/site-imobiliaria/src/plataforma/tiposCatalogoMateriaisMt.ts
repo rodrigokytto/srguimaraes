@@ -1,0 +1,54 @@
+// Tipo compartilhado do catálogo de materiais (sem dependências: evita ciclo entre catálogo e modais).
+export interface ItemCatalogoMt {
+  id: string;
+  codigo: string;
+  tipo: "material" | "servico";
+  descricao: string;
+  categoria: string;
+  unidade: string;
+  precoReferenciaCentavos: number;
+  politicaMarca: "sem_marca" | "marcas_homologadas" | "marca_obrigatoria";
+  marcasHomologadas: string[];
+  marcaSugerida: string;
+  especificacaoTecnica: string;
+  ncm: string;
+  cest: string;
+  cfopPadrao: string;
+  origem: number;
+  tipoSped: string;
+  aliquotaIcmsMt: number;
+  sujeitoIcmsSt: boolean;
+  fethabAplicavel: boolean;
+  cstPis: string;
+  aliquotaPis: number;
+  cstCofins: string;
+  aliquotaCofins: number;
+  ufReferencia: string;
+  codigoServicoLc116?: string;
+  aliquotaIssqnTangara?: number;
+  retencaoIssqnTomador?: boolean;
+  cnaeFiscal?: string;
+  retencaoInss?: number;
+  codigoCaixa?: string;
+  perdaTecnicaPadrao?: number;
+  precoNaoDesoneradoCentavos?: number;
+  estoqueMinimo?: number;
+  pontoPedido?: number;
+  origemRegistro?: string;
+  mesReferencia?: string;
+  // Reforma Tributária RTC (EC 132/2023, LC 214/2025, Portaria Cotec nº 342/2026)
+  cstRtc?: string;
+  cClassTrib?: string;
+  aliquotaCbsTeste2026?: number;
+  aliquotaIbsEstadualTeste2026?: number;
+  aliquotaIbsMunicipalTeste2026?: number;
+  aliquotaTotalIbsTeste2026?: number;
+  aliquotaCbsPlena2033?: number;
+  aliquotaIbsEstadualPlena2033?: number;
+  aliquotaIbsMunicipalPlena2033?: number;
+  aliquotaTotalIbsPlena2033?: number;
+  creditoIbsCbsApropriavel?: boolean;
+  percentualCreditoApropriavel?: number;
+  reformaTributariaRegime?: string;
+  repositorioOficialRfb?: string;
+}
