@@ -1173,8 +1173,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                   arquivosAnexos: arquivos,
                   conteudoArquivoTexto: especificacoesTexto,
                   tamanhoBytes: totalBytes,
-                  responsavelTecnico: "Eng. Civil Guimarães Construtora · CREA-MT 039841",
-                  artRrtNumero: `ART-MT-2026/${Math.floor(100000 + Math.random() * 900000)}`,
                 });
 
       // Aplica as marcas escolhidas aos itens do projeto se houver opção disponível compatível
@@ -1230,23 +1228,48 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       obraLidaRef.current = resultado
         ? { nome: resultado.nomeProjeto || nomeObra, areaM2: resultado.areaConstruidaM2 }
         : null;
-      setDocumentosCadernos(
-        gerarCadernosProjetosPadrao({
-          nomeObra: resultado?.nomeProjeto || nomeObra || "Projeto enviado",
-          areaConstruidaM2: resultado?.areaConstruidaM2 || areaM2 || 180,
-          cidade: cidadeDestino,
-          marcaAco,
-          marcaCimento,
-          marcaTubos,
-          marcaLoucas,
-          marcaPisos,
-          marcaTintas,
-          marcaEletrica,
-        }),
-      );
       const diagRes = (
-        resultado as { diagnosticoQuantitativos?: { modeloIa?: string; arquivosLidos?: string[] } } | null
-      )?.diagnosticoQuantitativos;
+        resultado as DetalhesProjeto & {
+          diagnosticoQuantitativos?: {
+            modeloIa?: string;
+            arquivosLidos?: string[];
+            resumoIa?: string;
+            observacoesIa?: string[];
+          };
+        }
+      ).diagnosticoQuantitativos;
+      const fontes = diagRes?.arquivosLidos?.join(", ") || (planilha?.linhas.length ? planilha.nome : "Sem leitura confirmada de prancha");
+      const revisao = new Date().toISOString();
+      const cabecalho = [
+        "# Estudo preliminar — revisão técnica pendente",
+        "Obra: " + resultado.nomeProjeto,
+        "Área de referência: " + resultado.areaConstruidaM2 + " m²",
+        "Fonte: " + fontes,
+        "Execução: " + resultado.id,
+      ].join("\n\n");
+      const itens = resultado.itens.map((item) => "- " + item.descricao + ": " + item.quantidadeFinal + " " + item.unidade);
+      const documentos = [
+        ["ARQ", "ARQUITETURA", "Memorial da leitura da planta", [diagRes?.resumoIa, ...(diagRes?.observacoesIa ?? [])].filter(Boolean).join("\n\n") || "Quadro de áreas e vãos a conferir na prancha."],
+        ["BOM", "PLANEJAMENTO", "Quantitativos e orçamento preliminar", ["Itens sujeitos à conferência de fonte, unidade e quantidade.", ...itens].join("\n")],
+        ["REV", "CONFORMIDADE", "Pendências por disciplina", "- Arquitetura: validar escala, cotas, áreas, vãos, cortes e implantação.\n- Estrutura e fundações: anexar sondagem, cargas e dimensionamento.\n- Hidrossanitário: definir pontos, traçados, cotas e diâmetros.\n- Elétrica: definir cargas, circuitos, proteções e aterramento.\n- Aprovação: revisar quantitativos e complementares com o responsável técnico."],
+      ] as const;
+      setDocumentosCadernos(documentos.map(([codigo, disciplina, titulo, texto]) => ({
+        id: resultado.id + "-" + codigo,
+        codigo,
+        titulo,
+        disciplina,
+        subtitulo: "Estudo preliminar",
+        normaRef: "Referências a validar em revisão técnica",
+        versao: "R00",
+        dataCriacao: revisao,
+        dataAtualizacao: revisao,
+        responsavelTecnico: "Pendente de indicação",
+        artRrtNumero: "Pendente",
+        resumoExecutivo: "Documento preliminar rastreado à execução e às fontes listadas.",
+        conteudoMarkdown: cabecalho + "\n\n" + texto,
+        paginasEstimadas: 1,
+        historicoAjustesIa: [],
+      })));
       setSucesso(
         planilha && planilha.linhas.length > 0
           ? `Lista de materiais de "${nomeObra}" gerada a partir da planilha ${planilha.nome} (${planilha.linhas.length} itens).`
@@ -1347,6 +1370,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     setProgressoOrquestracao(25);
 
     // Dispara a mutação real do backend
+    obraLidaRef.current = null;
     const promessaMutacao = processarProjetoIa();
 
     await new Promise((r) => setTimeout(r, 700));
@@ -1399,7 +1423,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       // Erro gerenciado em processarProjetoIa
     }
 
-    // Etapa 4: KyttoIA Síntese consolidando os 22 cadernos e dossiê
+    if (!obraLidaRef.current) {
+      setExecutandoMultiModelos(false);
+      setConsoleIaAberto(false);
+      return;
+    }
+
+    // Etapa 4: síntese dos documentos preliminares
     modelosAtuais[5]!.status = "CONCLUIDO";
     modelosAtuais[5]!.progressoPct = 100;
     modelosAtuais[2]!.status = "CONCLUIDO";
@@ -1420,7 +1450,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     modelosAtuais[6]!.progressoPct = 100;
     setModelosIa([...modelosAtuais]);
     setProgressoOrquestracao(100);
-    addLog("[Cluster KyttoIA] ✅ Sucesso! 22 Cadernos Técnicos Oficiais e Lista Técnica BOM gerados com sucesso!");
+    addLog("[Cluster KyttoIA] Cadernos preliminares gerados a partir do resultado desta execução.");
     addLog("[Cluster KyttoIA] 🏆 Dossiê Completo pronto para download em Word (.doc) e impressão/salvar em PDF A4.");
     setExecutandoMultiModelos(false);
     setOrquestracaoConcluida(true);
