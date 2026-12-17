@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { armazemMemoria, enderecoInvalido, ORDEM_MOTORES, RoteadorMotores, resumirErro } from "./roteador-motores.ts";
+import {
+  armazemMemoria,
+  enderecoInvalido,
+  ORDEM_MOTORES,
+  ordenarPorVelocidade,
+  RoteadorMotores,
+  resumirErro,
+} from "./roteador-motores.ts";
 
 const TENANT = "11111111-1111-1111-1111-111111111111";
 const SEGREDO = "segredo-de-teste-com-32-caracteres-ok";
@@ -23,6 +30,50 @@ function criar(env: Record<string, string | undefined>, resposta: (c: Chamada) =
   });
   return { roteador, chamadas };
 }
+
+describe("ordem dinâmica por velocidade", () => {
+  const mk = (id: string, ativo: boolean, configurado: boolean, ms?: number, ok?: boolean) =>
+    ({
+      id,
+      nome: id,
+      tipo: "compativel",
+      modelo: "m",
+      ativo,
+      configurado,
+      politica: "externo",
+      ondeObter: "x",
+      ...(ms !== undefined
+        ? { ultimoTeste: { motorId: id, em: "2026-01-01T00:00:00Z", ok: ok ?? true, ms, modelo: "m" } }
+        : {}),
+    }) as unknown as Parameters<typeof ordenarPorVelocidade>[0][number];
+
+  it("coloca os motores que responderam mais rápido primeiro e o servidor próprio por último", () => {
+    const lista = [
+      mk("gemini", true, true, 600),
+      mk("groq", true, true, 200),
+      mk("claude", true, false),
+      mk("openrouter", true, true, 900),
+      mk("together", true, false),
+      mk("proprio", true, true, 100),
+    ];
+    const o = ordenarPorVelocidade(lista).map((m) => m.id);
+    expect(o[0]).toBe("groq");
+    expect(o.indexOf("gemini")).toBeLessThan(o.indexOf("openrouter"));
+    expect(o.indexOf("openrouter")).toBeLessThan(o.indexOf("claude"));
+    expect(o[o.length - 1]).toBe("proprio");
+  });
+
+  it("motor que falhou no último teste vai depois dos que não foram testados; ordem original preservada em empate", () => {
+    const lista = [
+      mk("gemini", true, true, 0, false),
+      mk("groq", true, true),
+      mk("cerebras", true, true),
+      mk("claude", true, false),
+    ];
+    const o = ordenarPorVelocidade(lista).map((m) => m.id);
+    expect(o).toEqual(["groq", "cerebras", "gemini", "claude"]);
+  });
+});
 
 describe("roteador de motores", () => {
   it("mantém a ordem com os 14 motores (gratuitos e abertos antes do servidor próprio)", () => {

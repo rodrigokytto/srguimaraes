@@ -372,6 +372,39 @@ export function enderecoInvalido(url: string): string | null {
   }
 }
 
+/**
+ * Ordem de tentativa dinâmica (velocidade + confiabilidade):
+ * 1) motores ativos e com credencial cujo último teste respondeu, do mais rápido ao mais lento;
+ * 2) motores ativos e com credencial ainda não testados, na ordem padrão;
+ * 2.5) motores cujo último teste falhou;
+ * 3) motores desligados ou sem credencial (seriam pulados de qualquer jeito);
+ * 4) o servidor próprio fica sempre por último (é o último recurso).
+ * A ordenação é estável: empates e motores sem histórico preservam a ordem original.
+ */
+export function ordenarPorVelocidade(lista: MotorPublico[]): MotorPublico[] {
+  const grupo = (m: MotorPublico): number => {
+    if (m.id === "proprio") return 4;
+    if (!m.ativo || !m.configurado) return 3;
+    const t = m.ultimoTeste;
+    if (t && t.ok && t.ms > 0) return 0;
+    if (t && !t.ok) return 2; // falhou no último teste: tenta depois dos ainda não testados
+    return 1;
+  };
+  return lista
+    .map((m, i) => ({ m, i }))
+    .sort((a, b) => {
+      const ga = grupo(a.m);
+      const gb = grupo(b.m);
+      if (ga !== gb) return ga - gb;
+      if (ga === 0) {
+        const d = (a.m.ultimoTeste?.ms ?? 0) - (b.m.ultimoTeste?.ms ?? 0);
+        if (d !== 0) return d;
+      }
+      return a.i - b.i;
+    })
+    .map((x) => x.m);
+}
+
 export interface DecisaoGuardaTexto {
   acao: "seguir" | "revisar" | "bloquear";
   motivo?: string;
@@ -648,7 +681,8 @@ export class RoteadorMotores {
 
     const tentativas: TentativaMotor[] = [];
     let resultado: RespostaRoteador | null = null;
-    for (const m of lista) {
+    const ordem = this.env.IA_ORDEM_DINAMICA === "0" ? lista : ordenarPorVelocidade(lista);
+    for (const m of ordem) {
       if (!m.ativo) {
         tentativas.push({ motorId: m.id, motor: m.nome, modelo: m.modelo, ok: false, ms: 0, pulado: "desligado" });
         continue;
