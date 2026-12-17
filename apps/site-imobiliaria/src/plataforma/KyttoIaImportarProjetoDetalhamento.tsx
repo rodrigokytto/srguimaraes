@@ -499,6 +499,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [padraoSelecionado, setPadraoSelecionado] = useState<PadraoImovel>(() => pacoteAtivoDef.padrao);
   // Parâmetros herdados do pacote homologado; são descartados quando o utilizador envia um projeto próprio.
   const [metaDoPacote, setMetaDoPacote] = useState(true);
+  const [lendoArquivos, setLendoArquivos] = useState(false);
   const [nomeObra, setNomeObra] = useState(() => pacoteAtivoDef.nome);
   const [areaM2, setAreaM2] = useState<number | undefined>(() => pacoteAtivoDef.areaConstruidaM2);
   const [pavimentos, setPavimentos] = useState<number | undefined>(() => pacoteAtivoDef.pavimentos);
@@ -954,112 +955,120 @@ export default function KyttoIaImportarProjetoDetalhamento() {
     // Copia a FileList: o input é limpo logo após o onChange e o FileList vivo fica vazio durante os awaits.
     const lista = Array.from(files);
     setAvisoPlanilha(null);
-    const novos: ArquivoAnexoUI[] = [];
-    const avisosLeitura: string[] = [];
-    let bytesIa = Object.values(conteudosIa.current).reduce(
-      (a, c) => a + (c.base64 ? Math.floor((c.base64.length * 3) / 4) : (c.texto?.length ?? 0)),
-      0,
-    );
-    for (let i = 0; i < lista.length; i++) {
-      const f = lista[i]!;
-      const ext = f.name.split(".").pop()?.toUpperCase() || "PDF";
-      let disc: ArquivoAnexoUI["tipoDisciplina"] = "ARQUITETONICO";
-      const n = f.name.toLowerCase();
-      if (n.includes("estrut") || n.includes("calc") || n.includes("fund")) disc = "ESTRUTURAL";
-      else if (n.includes("hidr") || n.includes("sanit") || n.includes("esgoto")) disc = "HIDRAULICO";
-      else if (n.includes("elet") || n.includes("telec") || n.includes("solar")) disc = "ELETRICO";
-      else if (n.includes("memo") || n.includes("descrit") || n.includes("espec")) disc = "MEMORIAL_DESCRITIVO";
+    setLendoArquivos(true);
+    try {
+      const novos: ArquivoAnexoUI[] = [];
+      const avisosLeitura: string[] = [];
+      let bytesIa = Object.values(conteudosIa.current).reduce(
+        (a, c) => a + (c.base64 ? Math.floor((c.base64.length * 3) / 4) : (c.texto?.length ?? 0)),
+        0,
+      );
+      for (let i = 0; i < lista.length; i++) {
+        const f = lista[i]!;
+        const ext = f.name.split(".").pop()?.toUpperCase() || "PDF";
+        let disc: ArquivoAnexoUI["tipoDisciplina"] = "ARQUITETONICO";
+        const n = f.name.toLowerCase();
+        if (n.includes("estrut") || n.includes("calc") || n.includes("fund")) disc = "ESTRUTURAL";
+        else if (n.includes("hidr") || n.includes("sanit") || n.includes("esgoto")) disc = "HIDRAULICO";
+        else if (n.includes("elet") || n.includes("telec") || n.includes("solar")) disc = "ELETRICO";
+        else if (n.includes("memo") || n.includes("descrit") || n.includes("espec")) disc = "MEMORIAL_DESCRITIVO";
 
-      const id = `arq-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
-      let resumo = "";
-      if (ehPlanilha(f.name)) {
-        resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";
-      } else if (f.size > LIMITE_ARQUIVO_IA_BYTES || bytesIa + f.size > LIMITE_TOTAL_IA_BYTES) {
-        resumo = "Não enviado à IA: excede 14 MB por arquivo / 18 MB no total. Exporte uma versão menor.";
-        avisosLeitura.push(`${f.name} excede o limite de tamanho da leitura por IA.`);
-      } else {
-        const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
-        if (conteudo) {
-          conteudosIa.current[id] = conteudo;
-          bytesIa += f.size;
-          resumo = "Projeto enviado — a IA lê e compõe a lista de materiais automaticamente.";
+        const id = `arq-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`;
+        let resumo = "";
+        if (ehPlanilha(f.name)) {
+          resumo = "Planilha de quantitativos — lida para gerar a lista de materiais real.";
+        } else if (f.size > LIMITE_ARQUIVO_IA_BYTES || bytesIa + f.size > LIMITE_TOTAL_IA_BYTES) {
+          resumo = "Não enviado à IA: excede 14 MB por arquivo / 18 MB no total. Exporte uma versão menor.";
+          avisosLeitura.push(`${f.name} excede o limite de tamanho da leitura por IA.`);
         } else {
-          resumo = `Formato ${ext} fechado: a IA não lê. Exporte em PDF, IFC ou DXF.`;
-          avisosLeitura.push(`${f.name}: formato ${ext} fechado — exporte em PDF, IFC ou DXF para a IA ler.`);
-        }
-      }
-      novos.push({
-        id,
-        nomeArquivo: f.name,
-        tipoDisciplina: disc,
-        tamanhoBytes: f.size,
-        formato: ext,
-        dataUpload: new Date().toLocaleDateString("pt-BR"),
-        resumoExtracao: resumo,
-      });
-      if (ehPlanilha(f.name)) {
-        try {
-          const leitura = await lerArquivoQuantitativos(f);
-          if (leitura.aviso) {
-            setAvisoPlanilha(`${f.name}: ${leitura.aviso}`);
+          const conteudo = await lerConteudoProjetoIa(f).catch(() => null);
+          if (conteudo) {
+            conteudosIa.current[id] = conteudo;
+            bytesIa += f.size;
+            resumo = "Projeto enviado — a IA lê e compõe a lista de materiais automaticamente.";
           } else {
-            setPlanilha({
-              nome: leitura.aba ? `${f.name} · aba ${leitura.aba}` : f.name,
-              linhas: leitura.linhas,
-              ignoradas: leitura.ignoradas,
-            });
-            setSucesso(
-              `${leitura.linhas.length} itens lidos da planilha ${f.name}. Confira o resumo abaixo e clique em Processar.`,
-            );
+            resumo = `Formato ${ext} fechado: a IA não lê. Exporte em PDF, IFC ou DXF.`;
+            avisosLeitura.push(`${f.name}: formato ${ext} fechado — exporte em PDF, IFC ou DXF para a IA ler.`);
           }
-        } catch {
-          setAvisoPlanilha(`Não consegui ler ${f.name}. Salve a planilha como .xlsx ou .csv e envie novamente.`);
+        }
+        novos.push({
+          id,
+          nomeArquivo: f.name,
+          tipoDisciplina: disc,
+          tamanhoBytes: f.size,
+          formato: ext,
+          dataUpload: new Date().toLocaleDateString("pt-BR"),
+          resumoExtracao: resumo,
+        });
+        if (ehPlanilha(f.name)) {
+          try {
+            const leitura = await lerArquivoQuantitativos(f);
+            if (leitura.aviso) {
+              setAvisoPlanilha(`${f.name}: ${leitura.aviso}`);
+            } else {
+              setPlanilha({
+                nome: leitura.aba ? `${f.name} · aba ${leitura.aba}` : f.name,
+                linhas: leitura.linhas,
+                ignoradas: leitura.ignoradas,
+              });
+              setSucesso(
+                `${leitura.linhas.length} itens lidos da planilha ${f.name}. Confira o resumo abaixo e clique em Processar.`,
+              );
+            }
+          } catch {
+            setAvisoPlanilha(`Não consegui ler ${f.name}. Salve a planilha como .xlsx ou .csv e envie novamente.`);
+          }
         }
       }
-    }
-    // Projeto enviado pelo utilizador substitui o anexo de demonstração do pacote ativo.
-    const temProjeto = novos.some((a) => !ehPlanilha(a.nomeArquivo) && Boolean(conteudosIa.current[a.id]));
-    if (temProjeto) {
-      const idsNovos = new Set(novos.map((a) => a.id));
-      for (const k of Object.keys(conteudosIa.current)) if (!idsNovos.has(k)) delete conteudosIa.current[k];
-      if (metaDoPacote) {
-        setNomeObra("");
-        setAreaM2(undefined);
-        setPavimentos(undefined);
-        setMetaDoPacote(false);
+      // Projeto enviado pelo utilizador substitui o anexo de demonstração do pacote ativo.
+      const temProjeto = novos.some((a) => !ehPlanilha(a.nomeArquivo) && Boolean(conteudosIa.current[a.id]));
+      if (temProjeto) {
+        const idsNovos = new Set(novos.map((a) => a.id));
+        for (const k of Object.keys(conteudosIa.current)) if (!idsNovos.has(k)) delete conteudosIa.current[k];
+        if (metaDoPacote) {
+          setNomeObra("");
+          setAreaM2(undefined);
+          setPavimentos(undefined);
+          setMetaDoPacote(false);
+        }
       }
-    }
-    setArquivos((prev) =>
-      temProjeto ? [...prev.filter((a) => ehPlanilha(a.nomeArquivo)), ...novos] : [...prev, ...novos],
-    );
-    if (files?.[0]) {
-      const primeiro = files[0];
-      const nomeSugerido = nomeObra || primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
-      if (!nomeObra) setNomeObra(nomeSugerido);
-      if (!areaM2) setAreaM2(1840.0);
-      setDocumentosCadernos(
-        gerarCadernosProjetosPadrao({
-          nomeObra: nomeSugerido,
-          areaConstruidaM2: areaM2 || 1840.0,
-          cidade: cidadeDestino,
-          marcaAco,
-          marcaCimento,
-          marcaTubos,
-          marcaLoucas,
-          marcaPisos,
-          marcaTintas,
-          marcaEletrica,
-        }),
+      setArquivos((prev) =>
+        temProjeto ? [...prev.filter((a) => ehPlanilha(a.nomeArquivo)), ...novos] : [...prev, ...novos],
       );
-    }
-    if (avisosLeitura.length > 0) setAvisoPlanilha(avisosLeitura.join(" "));
-    if (novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
-      const lidos = novos.filter((n) => conteudosIa.current[n.id]).length;
-      setSucesso(
-        lidos > 0
-          ? `${lidos} projeto(s) pronto(s) para a leitura pela IA. Informe o nome da obra (opcional) e clique em Processar.`
-          : null,
-      );
+      if (files?.[0]) {
+        const primeiro = files[0];
+        const nomeSugerido = nomeObra || primeiro.name.replace(/\.[^/.]+$/, "").replace(/[_-]/g, " ");
+        if (!nomeObra) setNomeObra(nomeSugerido);
+        // Com projeto lido pela IA a área vem do próprio projeto; 1840 m² só para envios sem projeto legível.
+        const areaBase = areaM2 || (temProjeto ? 0 : 1840.0);
+        if (!areaM2 && !temProjeto) setAreaM2(1840.0);
+        if (areaBase > 0)
+          setDocumentosCadernos(
+            gerarCadernosProjetosPadrao({
+              nomeObra: nomeSugerido,
+              areaConstruidaM2: areaBase,
+              cidade: cidadeDestino,
+              marcaAco,
+              marcaCimento,
+              marcaTubos,
+              marcaLoucas,
+              marcaPisos,
+              marcaTintas,
+              marcaEletrica,
+            }),
+          );
+      }
+      if (avisosLeitura.length > 0) setAvisoPlanilha(avisosLeitura.join(" "));
+      if (novos.every((n) => !ehPlanilha(n.nomeArquivo))) {
+        const lidos = novos.filter((n) => conteudosIa.current[n.id]).length;
+        setSucesso(
+          lidos > 0
+            ? `${lidos} projeto(s) pronto(s) para a leitura pela IA. Informe o nome da obra (opcional) e clique em Processar.`
+            : null,
+        );
+      }
+    } finally {
+      setLendoArquivos(false);
     }
   }
 
@@ -1084,6 +1093,10 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Executar processamento completo com KyttoIA aplicando marcas e parâmetros do cliente
   async function processarProjetoIa(e?: FormEvent) {
     if (e) e.preventDefault();
+    if (lendoArquivos) {
+      setErro("Aguarde a leitura dos arquivos terminar (alguns segundos) e clique em Processar novamente.");
+      return;
+    }
     try {
       setCarregando(true);
       setErro(null);
@@ -2926,7 +2939,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               type="button"
               className="kytto-btn-executar-supremo"
               onClick={(e) => executarOrquestracaoMultiModelos(e)}
-              disabled={carregando || executandoMultiModelos}
+              disabled={carregando || executandoMultiModelos || lendoArquivos}
             >
               {executandoMultiModelos ? (
                 <>
