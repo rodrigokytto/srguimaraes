@@ -59,7 +59,7 @@ export default function ModalLancamentoFinanceiro({
     obra.etapas?.[0]?.nome || "Estrutura e Alvenaria",
   );
   const [servicoId, setServicoId] = useState<string>(servicoPreSelecionadoId || obra.servicosTecnicos?.[0]?.id || "");
-  const [centroCustoGeral, setCentroCustoGeral] = useState<string>(CENTROS_CUSTO_GERAL[0]);
+  const [centroCustoGeral, setCentroCustoGeral] = useState<string>(CENTROS_CUSTO_GERAL[0] ?? "");
 
   // NATUREZA DO INSUMO / DESPESA
   const [naturezaInsumo, setNaturezaInsumo] = useState<
