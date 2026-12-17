@@ -52,7 +52,21 @@ jobs:
       - name: Verificar proteção de dados pessoais (LGPD) e isolamento
         run: pnpm verificar:dados-pessoais
 
+  integridade-sheetjs:
+    name: Integridade da distribuição SheetJS
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Confere a única distribuição autorizada no lockfile
+        run: |
+          url='https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz'
+          integridade='sha512-oLDq3jw7AcLqKWH2AhCpVTZl8mf6X2YReP+Neh0SJUzV/BdZYjth94tG5toiMB1PPrYtxOCfaoUCkvtuH+3AJA=='
+          test "$(sed -n '/^packages:$/,/^snapshots:$/s/^  xlsx@\(.*\):$/\1/p' pnpm-lock.yaml)" = "$url"
+          rg --fixed-strings --after-context 1 "  xlsx@${url}:" pnpm-lock.yaml |
+            rg --fixed-strings "resolution: {integrity: $integridade, tarball: $url}"
+
   vulnerabilidades:
+    needs: integridade-sheetjs
     name: Vulnerabilidades (OSV-Scanner)
     permissions:
       actions: read

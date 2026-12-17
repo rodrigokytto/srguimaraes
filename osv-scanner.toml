@@ -12,3 +12,16 @@
 # id = "GHSA-xxxx-xxxx-xxxx"
 # ignoreUntil = 2027-01-29T00:00:00Z
 # reason = "pacote x.y (gravidade). Sem versão corrigida publicada; transitiva de <ferramenta>; acompanhar em <link>."
+
+# A distribuição oficial 0.20.3 já contém as duas correções. As versões
+# corrigidas não foram publicadas no registro npm. O CI verifica o tarball
+# e a integridade no lockfile antes de aplicar estas exceções.
+[[IgnoredVulns]]
+id = "GHSA-4r6h-8v6p-xvw6"
+ignoreUntil = 2027-01-29T00:00:00Z
+reason = "SheetJS 0.20.3 do CDN oficial contém a correção de prototype pollution da versão 0.19.3."
+
+[[IgnoredVulns]]
+id = "GHSA-5pgg-2g8v-p4x9"
+ignoreUntil = 2027-01-29T00:00:00Z
+reason = "SheetJS 0.20.3 do CDN oficial contém a correção de ReDoS da versão 0.20.2."
