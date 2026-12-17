@@ -2523,8 +2523,8 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     >
                       <AlertCircle size={14} style={{ flexShrink: 0, marginTop: "2px" }} />
                       <span>
-                        <strong>Pendência de Medição:</strong> 1,65 m² a verificar (46,35 m² somados na prancha vs 48,00 m² do
-                        memorial).
+                        <strong>Pendência de Medição:</strong> 1,65 m² a verificar (46,35 m² somados na prancha vs 48,00
+                        m² do memorial).
                       </span>
                     </div>
                   )}
