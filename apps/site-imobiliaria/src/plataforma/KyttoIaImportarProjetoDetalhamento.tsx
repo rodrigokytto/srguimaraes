@@ -1277,52 +1277,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             ? `Projeto lido pela IA (${diagRes.modeloIa}): ${resultado?.itens?.length ?? 0} itens de materiais e serviços compõem a lista de "${nomeObra.trim() || nomeDeArquivo(arquivosProjetoIa[0]!.nome)}".`
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
-    } catch (_err) {
-      const obraRef = predefinidos.find((p) => p.nome.toLowerCase() === nomeObra.toLowerCase()) || {
-        id: "OBRA-HOMOLOGADA-TANGARA",
-        nome: nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-        areaConstruidaM2: Number(areaM2) || 1840.0,
-        areaTerrenoM2: (Number(areaM2) || 1840.0) * 2.2,
-        padrao: padraoSelecionado,
-        cidade: cidadeDestino || "Tangará da Serra",
-        uf: "MT",
-        formato: "IFC",
-        arquivo: `${(nomeObra || "Edificio_Tangara_Prime").replace(/\s+/g, "_")}.ifc`,
-        responsavel: "Eng. Thiago Guimarães · CREA-MT 120489/D",
-        art: "ART-MT-2026/089412",
-        descricao: `Edificação real calibrada em ${cidadeDestino}/MT`,
-        pavimentos: Number(pavimentos) || 8,
-      };
-      const proj = gerarProjetoDetalhamentoReal(obraRef as any, {
-        marcaAco,
-        marcaCimento,
-        marcaTubos,
-        marcaLoucas,
-        marcaPisos,
-        marcaTintas,
-        marcaEsquadrias,
-        marcaEletrica,
-      }) as any;
-      setProjetoAtual(proj);
-      setDocumentosCadernos(
-        gerarCadernosProjetosPadrao({
-          nomeObra: proj.nomeProjeto,
-          areaConstruidaM2: proj.areaConstruidaM2,
-          cidade: cidadeDestino,
-          marcaAco,
-          marcaCimento,
-          marcaTubos,
-          marcaLoucas,
-          marcaPisos,
-          marcaTintas,
-          marcaEletrica,
-        }),
-      );
-      setSucesso(
-        planilha && planilha.linhas.length > 0
-          ? `Lista de materiais de "${nomeObra}" processada com sucesso via KyttoIA.`
-          : `Engenharia oficial e quantitativos SINAPI-MT de "${proj.nomeProjeto}" carregados com sucesso.`,
-      );
+    } catch (err) {
+      obraLidaRef.current = null;
+      setProjetoAtual(null);
+      setDocumentosCadernos([]);
+      setErro(mensagemErro(err));
     } finally {
       setCarregando(false);
     }
