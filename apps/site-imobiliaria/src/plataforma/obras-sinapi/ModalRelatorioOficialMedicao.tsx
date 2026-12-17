@@ -69,26 +69,34 @@ export default function ModalRelatorioOficialMedicao({ obra, medicaoSelecionada,
           </tr>
         </thead>
         <tbody>
-          {itens.filter((item) => item.nivel <= nivelVisao).map((item) => {
-            const total = item.subtotal ?? item.precoTotal;
-            return (
-              <tr key={item.id}>
-                <td>{item.codigo}</td>
-                <td>{item.titulo}</td>
-                <td>{item.quantidade?.toLocaleString("pt-BR") ?? "—"}</td>
-                <td>{item.precoUnitario == null ? "—" : moeda.format(item.precoUnitario)}</td>
-                <td>{total == null ? "—" : moeda.format(total)}</td>
-                <td>{item.avancoPct}%</td>
-              </tr>
-            );
-          })}
+          {itens
+            .filter((item) => item.nivel <= nivelVisao)
+            .map((item) => {
+              const total = item.subtotal ?? item.precoTotal;
+              return (
+                <tr key={item.id}>
+                  <td>{item.codigo}</td>
+                  <td>{item.titulo}</td>
+                  <td>{item.quantidade?.toLocaleString("pt-BR") ?? "—"}</td>
+                  <td>{item.precoUnitario == null ? "—" : moeda.format(item.precoUnitario)}</td>
+                  <td>{total == null ? "—" : moeda.format(total)}</td>
+                  <td>{item.avancoPct}%</td>
+                </tr>
+              );
+            })}
         </tbody>
       </table>
       <footer className="no-print">
-        <button type="button" onClick={onFechar}>Fechar</button>
-        <button type="button" onClick={() => window.print()}>Imprimir ou salvar PDF</button>
+        <button type="button" onClick={onFechar}>
+          Fechar
+        </button>
+        <button type="button" onClick={() => window.print()}>
+          Imprimir ou salvar PDF
+        </button>
         {onAbrirWhatsapp && (
-          <button type="button" onClick={onAbrirWhatsapp}>Preparar mensagem no WhatsApp</button>
+          <button type="button" onClick={onAbrirWhatsapp}>
+            Preparar mensagem no WhatsApp
+          </button>
         )}
       </footer>
     </dialog>
