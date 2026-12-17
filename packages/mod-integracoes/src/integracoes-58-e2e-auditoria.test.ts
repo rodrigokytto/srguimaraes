@@ -54,7 +54,7 @@ describe("Auditoria e Validação E2E das 58 Integrações (analise_evolucao_com
       agora: () => new Date("2026-11-23T15:00:00Z"),
     });
     const lista = await m.router.createCaller(contexto()).listar({ site: "casanova" });
-    expect(lista).toHaveLength(58);
+    expect(lista).toHaveLength(74); // 58 originais + 16 consultas de dados públicos
     const semVerificacao = lista.filter((i) => i.id !== "vrsync" && i.id !== "persistencia");
     for (const item of semVerificacao) {
       expect(item.estado, item.id).not.toBe("validada");

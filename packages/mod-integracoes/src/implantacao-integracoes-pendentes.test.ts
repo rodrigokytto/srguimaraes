@@ -69,9 +69,10 @@ describe("Implantação de Todas as Integrações Pendentes e Sincronização po
     );
     expect(checks.length).toBeGreaterThan(2);
     for (const c of checks) expect(c.verificadaEm).toBe("2026-10-21T14:00:00.000Z");
+    // 401/403 = endpoint ativo que exige credencial: fica "configurada" (não é falha de conexão).
     const meta = checks.filter((c) => c.ack === "HTTP 401");
     expect(meta.length).toBeGreaterThan(0);
-    expect(meta.every((c) => c.estado === "falha")).toBe(true);
+    expect(meta.every((c) => c.estado === "configurada")).toBe(true);
     expect(lista.find((i) => i.id === "ibge")?.estado).toBe("validada");
     // Nenhum dado de pessoa é semeado pela ativação.
     expect(JSON.stringify(await repo.transacao(T, (tx) => tx.listar("sinc_copia", E)))).not.toMatch(

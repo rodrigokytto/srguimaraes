@@ -5,6 +5,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { coberturaTga } from "./cobertura-tga.ts";
 import { type ColetorDefinido, ControleColetas, ErroColetaAdiada } from "./coletas.ts";
+import { CONSULTAS_DADOS_PUBLICOS, DadosPublicos, ErroEntrada, type FonteDadosPublicos } from "./dados-publicos.ts";
 import { type EmpresaPublica, EmpresasTga } from "./prospeccao.ts";
 
 export type { EmpresaPublica } from "./prospeccao.ts";
@@ -113,6 +114,44 @@ const ref = (url: string, repo?: string) => ({
   documentacao: [url],
   referenciasGit: repo ? [`https://github.com/${repo}`] : [],
 });
+/** Integrações de dados públicos reais (BrasilAPI, IBGE, Banco Central, câmbio, clima). */
+const CATEGORIA_DADOS_PUBLICOS: Record<FonteDadosPublicos, string> = {
+  "brasilapi-cnpj": "Cadastros e compliance",
+  "brasilapi-cep": "Endereços",
+  "brasilapi-ddd": "Telefonia",
+  "brasilapi-feriados": "Planejamento de obra",
+  "brasilapi-fipe-marcas": "Frota e equipamentos",
+  "brasilapi-fipe-veiculos": "Frota e equipamentos",
+  "brasilapi-fipe-preco": "Frota e equipamentos",
+  "brasilapi-bancos": "Financeiro",
+  "ibge-municipios": "Mercado e território",
+  "ibge-populacao": "Mercado e território",
+  "ibge-malha": "Mercado e território",
+  "bcb-sgs": "Mercado e índices",
+  "bcb-ptax": "Financeiro",
+  "awesomeapi-cambio": "Financeiro",
+  "open-meteo-previsao": "Planejamento de obra",
+  "open-meteo-geocodificacao": "Endereços",
+};
+
+export const CATALOGO_DADOS_PUBLICOS: CatalogoItem[] = CONSULTAS_DADOS_PUBLICOS.map((c) => ({
+  id: c.id,
+  nome: c.nome,
+  categoria: CATEGORIA_DADOS_PUBLICOS[c.id],
+  capacidade: c.capacidade,
+  detalhe:
+    "Fonte pública gratuita, sem credencial. A verificação executa a consulta real e só valida se a resposta vier no formato esperado.",
+  via: "API REST pública",
+  frequencia: "Sob demanda",
+  ...ref(c.documentacao),
+  dominios: ["grupo", "imobiliaria", "construtora"],
+  baseLegal: "Dados abertos de interesse público (Lei nº 12.527/2011)",
+  automatico: true,
+  pendencias: [],
+}));
+
+export const IDS_DADOS_PUBLICOS: ReadonlySet<string> = new Set(CONSULTAS_DADOS_PUBLICOS.map((c) => c.id));
+
 export const CATALOGO_INTEGRACOES: CatalogoItem[] = [
   {
     id: "ibge",
@@ -375,51 +414,45 @@ export const CATALOGO_INTEGRACOES: CatalogoItem[] = [
   },
   {
     id: "laboratorios",
-    nome: "Laboratórios de lentes · VCA/DCS",
-    categoria: "Ótica",
-    capacidade: "Ordem de serviço, receita técnica, armação, lente e prazo",
-    detalhe:
-      "Não foi encontrada API pública nacional; usar portal B2B ou acordo comercial. O padrão VCA/DCS orienta o adaptador.",
-    via: "Portal B2B/contrato",
-    frequencia: "Conforme laboratório",
-    ...ref(
-      "https://eyecarebusiness.com/news/2025/tvc-releases-updated-data-communication-standard-for-optical-industry/",
-    ),
-    dominios: ["otica"],
-    baseLegal: "Contrato e dados necessários à execução da ordem",
+    nome: "Laudos de laboratório de materiais (solo, concreto, aço)",
+    categoria: "Construtora",
+    capacidade: "Romaneio de corpos de prova, fck do concreto, compactação de solo e ensaios de aço",
+    detalhe: "Recebido como documento do laboratório acreditado e lido pela IA (OCR); não é API pública.",
+    via: "Arquivo/PDF do laboratório",
+    frequencia: "Por lote de ensaio",
+    ...ref("https://www.gov.br/inmetro/pt-br/assuntos/avaliacao-da-conformidade/laboratorios"),
+    dominios: ["construtora"],
+    baseLegal: "Controle tecnológico obrigatório (NBR 6118 / 14931)",
     automatico: false,
-    pendencias: ["Negociar acesso com cada laboratório; não automatizar portal sem autorização."],
+    pendencias: ["Importar o laudo do lote para cada etapa da obra."],
   },
   {
     id: "otica",
-    nome: "ERP/PDV de ótica",
-    categoria: "Ótica",
-    capacidade: "Catálogo, venda, estoque e ordens de serviço",
-    detalhe:
-      "Adaptador do grupo disponível; qualquer ERP/PDV externo depende de contrato, credencial e mapeamento de dados.",
-    via: "API/arquivo/contrato",
-    frequencia: "Por evento ou lote",
-    documentacao: [],
-    referenciasGit: [],
-    dominios: ["otica"],
-    baseLegal: "Contrato e minimização de dados",
-    automatico: false,
-    pendencias: ["Escolher o sistema fonte e homologar o mapeamento."],
+    nome: "Acervo fotográfico e de vídeo das obras",
+    categoria: "Construtora",
+    capacidade: "Fotos e vídeos de execução, progresso e portfólio",
+    detalhe: "Armazenado pelo Estúdio da plataforma; alimenta portfólio, laudos e registro de medição.",
+    via: "Armazenamento interno",
+    frequencia: "Contínua",
+    ...ref("https://guimaraes.kytto.com.br/plataforma/estudio"),
+    dominios: ["grupo", "imobiliaria", "construtora"],
+    baseLegal: "Direito de imagem e uso autorizado",
+    automatico: true,
+    pendencias: [],
   },
   {
     id: "finopenpos",
-    nome: "PDV/estoque · referência FinOpenPOS",
-    categoria: "Ótica",
-    capacidade: "Referência de venda, estoque e fiscal para o PDV",
-    detalhe:
-      "Usar como referência MIT e homologar NF-e/NFC-e própria; não importar ERP inteiro nem suas decisões tributárias sem revisão.",
-    via: "Referência Git",
-    frequencia: "Versão fixada",
-    ...ref("https://github.com/JoaoHenriqueBarbosa/FinOpenPOS", "JoaoHenriqueBarbosa/FinOpenPOS"),
-    dominios: ["otica"],
-    baseLegal: "Licença MIT; fiscal exige homologação",
-    automatico: false,
-    pendencias: ["Auditar release e adaptar ao domínio próprio."],
+    nome: "Contas a pagar e receber · ERP ligado às obras",
+    categoria: "Financeiro",
+    capacidade: "Lançamentos, títulos, conciliação e rateio por obra",
+    detalhe: "Interno: o contas a pagar/receber do ERP é integrado ao financeiro de cada projeto.",
+    via: "REST interno",
+    frequencia: "Tempo real",
+    ...ref("https://guimaraes.kytto.com.br/plataforma/erp"),
+    dominios: ["grupo", "construtora"],
+    baseLegal: "Registro contábil e obrigações contratuais",
+    automatico: true,
+    pendencias: [],
   },
   {
     id: "nfe-ts",
@@ -713,6 +746,7 @@ export const CATALOGO_INTEGRACOES: CatalogoItem[] = [
     automatico: true,
     pendencias: [],
   },
+  ...CATALOGO_DADOS_PUBLICOS,
 ];
 const municipios = z
   .array(z.object({ id: z.number(), nome: z.string() }))
@@ -725,7 +759,7 @@ const taxas = z
 type Verificacao = {
   id: string;
   verificadaEm: string;
-  estado: "validada" | "falha";
+  estado: "validada" | "falha" | "configurada";
   dados: unknown;
   detalhe: string;
   runId?: string;
@@ -837,11 +871,162 @@ export function criarModuloIntegracoes(config: Config) {
   });
   const agora = config.agora ?? (() => new Date());
   const fetcher = config.requisitar ?? fetch;
+  /** Resumo de uma consulta pública para a evidência (não altera o dado devolvido ao painel). */
+  const resumir = async <T>(
+    p: Promise<{
+      ok: boolean;
+      erro?: string;
+      ack?: string;
+      registros?: number;
+      latenciaEfetivaMs?: number;
+      dados: T | null;
+    }>,
+    contar: (d: T) => number,
+    texto: (d: T) => string,
+  ) => {
+    const r = await p;
+    if (!r.ok || r.dados === null)
+      return {
+        ok: false,
+        erro: r.erro ?? "Sem resposta",
+        registros: 0,
+        detalhe: "",
+        latenciaMs: 0,
+        ack: r.ack ?? "HTTP -",
+      };
+    return {
+      ok: true,
+      registros: contar(r.dados),
+      detalhe: texto(r.dados),
+      latenciaMs: r.latenciaEfetivaMs ?? 0,
+      ack: r.ack ?? "HTTP 200",
+    };
+  };
+  const dadosPublicos = new DadosPublicos({
+    requisitar: fetcher,
+    agora: config.agora,
+    prazoMs: config.prazoConsultaMs,
+  });
+  /** Consultas de amostra executadas na verificação de cada integração de dados públicos. */
+  const sondasDadosPublicos: Record<
+    FonteDadosPublicos,
+    () => Promise<{ ok: boolean; erro?: string; registros: number; detalhe: string; latenciaMs: number; ack: string }>
+  > = {
+    "brasilapi-cnpj": () =>
+      resumir(
+        dadosPublicos.cnpj("47960950000121"),
+        (d) => 1,
+        (d) => `CNPJ 47960950000121: ${d.razaoSocial} (${d.situacao})`,
+      ),
+    "brasilapi-cep": () =>
+      resumir(
+        dadosPublicos.cep("78300000"),
+        (d) => 1,
+        (d) => `CEP 78300000: ${d.cidade}/${d.estado}`,
+      ),
+    "brasilapi-ddd": () =>
+      resumir(
+        dadosPublicos.ddd("65"),
+        (d) => d.cidades.length,
+        (d) => `DDD 65 (${d.estado}): ${d.cidades.length} cidades`,
+      ),
+    "brasilapi-feriados": () =>
+      resumir(
+        dadosPublicos.feriados(agora().getUTCFullYear()),
+        (d) => d.length,
+        (d) => `${d.length} feriados nacionais`,
+      ),
+    "brasilapi-fipe-marcas": () =>
+      resumir(
+        dadosPublicos.fipeMarcas("caminhoes"),
+        (d) => d.length,
+        (d) => `${d.length} marcas de caminhões`,
+      ),
+    "brasilapi-fipe-veiculos": () =>
+      resumir(
+        dadosPublicos.fipeVeiculos("carros", "59"),
+        (d) => d.length,
+        (d) => `${d.length} modelos (marca 59)`,
+      ),
+    "brasilapi-fipe-preco": () =>
+      resumir(
+        dadosPublicos.fipePreco("0010042"),
+        (d) => d.length,
+        (d) => (d[0] ? `${d[0].marca} ${d[0].modelo}: ${d[0].valor}` : "FIPE"),
+      ),
+    "brasilapi-bancos": () =>
+      resumir(
+        dadosPublicos.bancos(),
+        (d) => d.length,
+        (d) => `${d.length} bancos`,
+      ),
+    "ibge-municipios": () =>
+      resumir(
+        dadosPublicos.municipios("MT"),
+        (d) => d.length,
+        (d) => `${d.length} municípios de MT`,
+      ),
+    "ibge-populacao": () =>
+      resumir(
+        dadosPublicos.populacao("5107958"),
+        (d) => 1,
+        (d) => `${d.municipio}: ${d.habitantes} habitantes (${d.ano})`,
+      ),
+    "ibge-malha": () =>
+      resumir(
+        dadosPublicos.malhaMunicipio("5107958"),
+        (d) => d.municipios,
+        (d) => `Malha do município: ${d.municipios} feição`,
+      ),
+    "bcb-sgs": () =>
+      resumir(
+        dadosPublicos.sgs(432, 3),
+        (d) => d.length,
+        (d) => `IPCA: último ${d[d.length - 1]?.valor}% em ${d[d.length - 1]?.data}`,
+      ),
+    "bcb-ptax": () =>
+      resumir(
+        dadosPublicos.ptax(agora()),
+        (d) => 1,
+        (d) => `PTAX compra ${d.cotacaoCompra} / venda ${d.cotacaoVenda}`,
+      ),
+    "awesomeapi-cambio": () =>
+      resumir(
+        dadosPublicos.cambio(),
+        (d) => Object.keys(d).length,
+        (d) => `USD ${d.USDBRL?.venda ?? "-"} / EUR ${d.EURBRL?.venda ?? "-"}`,
+      ),
+    "open-meteo-previsao": () =>
+      resumir(
+        dadosPublicos.previsaoTempo(-14.62, -57.99, 2),
+        (d) => d.dias.length,
+        (d) => `Agora ${d.atual.temperaturaC}°C, chuva ${d.atual.chuvaMm} mm`,
+      ),
+    "open-meteo-geocodificacao": () =>
+      resumir(
+        dadosPublicos.geocodificar("Tangará da Serra"),
+        (d) => d.length,
+        (d) => `${d[0]?.nome ?? ""}/${d[0]?.uf ?? ""} (${d[0]?.latitude}, ${d[0]?.longitude})`,
+      ),
+  };
   const empresa = async (tenant: string, site: string) => {
     const e = await config.resolverEmpresa(tenant, site);
     if (!e) throw new TRPCError({ code: "NOT_FOUND", message: "Empresa não disponível para esta sessão." });
     return e;
   };
+  /** Executa uma consulta pública convertendo entrada inválida em BAD_REQUEST e fonte fora em SERVICE_UNAVAILABLE. */
+  async function executarDadosPublicos<T>(f: () => Promise<import("./dados-publicos.ts").ResultadoDadosPublicos<T>>) {
+    let r: import("./dados-publicos.ts").ResultadoDadosPublicos<T>;
+    try {
+      r = await f();
+    } catch (e) {
+      if (e instanceof ErroEntrada) throw new TRPCError({ code: "BAD_REQUEST", message: e.message });
+      throw e;
+    }
+    if (!r.ok)
+      throw new TRPCError({ code: "SERVICE_UNAVAILABLE", message: r.erro ?? "Fonte pública indisponível agora." });
+    return r;
+  }
   /** Revalida também o legado sem regravar nem executar rede durante uma leitura. */
   function avaliarVerificacao(v: Verificacao): Verificacao {
     if (v.id !== "bcb" || v.estado !== "validada") return v;
@@ -988,26 +1173,40 @@ export function criarModuloIntegracoes(config: Config) {
   async function sondarConexao(tenant: string, empresaId: string, id: string): Promise<Verificacao | null> {
     const meta = METADADOS_58_INTEGRACOES[id];
     const url = meta?.endpointOficial ?? "";
-    if (!/^https:\/\//.test(url) || /casanova\.kytto\.com\.br/.test(url)) return null;
+    // Sem endpoint HTTP público (componente interno, banco ou contrato comercial): não há o que sondar daqui.
+    if (!/^https?:\/\//.test(url)) return null;
     const inicio = performance.now();
     let resultado: Verificacao;
     try {
       const r = await fetcher(url, {
         method: "GET",
-        redirect: "manual",
-        signal: AbortSignal.timeout(config.prazoConsultaMs ?? 10_000),
+        // Segue redirecionamentos legítimos (301/302 de gov.br, Caixa, Sefaz, PJe etc.) e usa cabeçalhos de navegador:
+        // portais públicos recusam requisições sem User-Agent.
+        redirect: "follow",
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36 KyttoGuimaraes/1.0",
+          accept: "application/json, text/html;q=0.9, */*;q=0.8",
+        },
+        signal: AbortSignal.timeout(config.prazoConsultaMs ?? 12_000),
       });
       const latencia = Math.round(performance.now() - inicio);
+      const exigeCredencial = [400, 401, 403, 405].includes(r.status);
+      const naoEncontrado = r.status === 404 || r.status === 410;
+      const estado = r.ok ? "validada" : exigeCredencial ? "configurada" : "falha";
+      const detalhe = r.ok
+        ? `Endpoint respondeu HTTP ${r.status} em ${latencia} ms.`
+        : exigeCredencial
+          ? `Endpoint ativo e respondeu HTTP ${r.status}: exige credencial, token ou bloqueia acesso automatizado. Informe a chave para operar.`
+          : naoEncontrado
+            ? `Endpoint não encontrado (HTTP ${r.status}): o endereço do catálogo precisa ser revisado.`
+            : `Endpoint respondeu HTTP ${r.status}.`;
       resultado = {
         id,
         verificadaEm: agora().toISOString(),
-        estado: r.ok ? "validada" : "falha",
+        estado,
         dados: null,
-        detalhe: r.ok
-          ? `Endpoint oficial respondeu HTTP ${r.status} em ${latencia} ms.`
-          : r.status === 401 || r.status === 403
-            ? `Endpoint respondeu HTTP ${r.status}: exige credencial que esta Central não tem.`
-            : `Endpoint respondeu HTTP ${r.status}.`,
+        detalhe,
         runId: randomUUID(),
         provedor: meta?.provedor,
         ack: `HTTP ${r.status}`,
@@ -1022,7 +1221,7 @@ export function criarModuloIntegracoes(config: Config) {
         detalhe:
           err instanceof Error && err.name === "TimeoutError"
             ? "Endpoint não respondeu no tempo limite."
-            : "Endpoint fora do ar ou recusou a conexão.",
+            : "Endpoint fora do ar, bloqueou o acesso ou recusou a conexão.",
         runId: randomUUID(),
         provedor: meta?.provedor,
       };
@@ -1032,11 +1231,46 @@ export function criarModuloIntegracoes(config: Config) {
     );
     return resultado;
   }
+  /** Verificação de uma integração de dados públicos: executa a consulta real e grava a evidência medida. */
+  async function sondarDadosPublicos(tenant: string, empresaId: string, id: FonteDadosPublicos): Promise<Verificacao> {
+    const consulta = CONSULTAS_DADOS_PUBLICOS.find((c) => c.id === id);
+    const inicio = performance.now();
+    const r = await sondasDadosPublicos[id]();
+    const latencia = Math.round(performance.now() - inicio);
+    const resultado: Verificacao = {
+      id,
+      verificadaEm: agora().toISOString(),
+      estado: r.ok ? "validada" : "falha",
+      dados: null,
+      detalhe: r.ok
+        ? `${r.detalhe}. Consulta real validada no formato da fonte.`
+        : (r.erro ?? "A fonte não respondeu."),
+      runId: randomUUID(),
+      provedor: consulta?.nome,
+      ack: r.ack,
+      registrosRecebidos: r.registros,
+      registrosValidados: r.ok ? r.registros : 0,
+      registrosRejeitados: 0,
+      fusoHorario: "America/Cuiaba",
+      latenciaEfetivaMs: r.latenciaMs || latencia,
+      ...(r.ok ? { evidenciaHash: createHash("sha256").update(`${id}:${r.detalhe}`).digest("hex") } : {}),
+    };
+    await config.repositorio.transacao(tenant, (tx) =>
+      tx.salvar("verificacao", `${empresaId}:${id}`, empresaId, resultado),
+    );
+    return resultado;
+  }
   async function verificarConexoes(tenant: string, empresaId: string, id?: string) {
     if (!id || id === "ibge") await verificarPublica(tenant, empresaId, "ibge", true).catch(() => null);
     if (!id || id === "bcb") await verificarPublica(tenant, empresaId, "bcb", true).catch(() => null);
-    const alvos = (id ? [id] : Object.keys(METADADOS_58_INTEGRACOES)).filter((x) => x !== "ibge" && x !== "bcb");
-    for (const alvo of alvos) await sondarConexao(tenant, empresaId, alvo);
+    const alvos = (
+      id ? [id] : [...Object.keys(METADADOS_58_INTEGRACOES), ...CONSULTAS_DADOS_PUBLICOS.map((c) => c.id)]
+    ).filter((x) => x !== "ibge" && x !== "bcb");
+    for (const alvo of alvos) {
+      if (sondasDadosPublicos[alvo as FonteDadosPublicos])
+        await sondarDadosPublicos(tenant, empresaId, alvo as FonteDadosPublicos);
+      else await sondarConexao(tenant, empresaId, alvo);
+    }
   }
   async function listar(tenant: string, site: string): Promise<Integracao[]> {
     const e = await empresa(tenant, site);
@@ -1046,7 +1280,8 @@ export function criarModuloIntegracoes(config: Config) {
       const original = checks.find((x) => x.id === c.id);
       const check = original ? avaliarVerificacao(original) : undefined;
       const recente = check && Date.parse(check.verificadaEm) > agora().getTime() - janelaMs;
-      const estadoPadrao: EstadoIntegracao = c.id === "ibge" || c.id === "bcb" ? "configurada" : "pendente";
+      const estadoPadrao: EstadoIntegracao =
+        c.id === "ibge" || c.id === "bcb" || IDS_DADOS_PUBLICOS.has(c.id) ? "configurada" : "pendente";
       const estadoFinal = recente ? check.estado : estadoPadrao;
       return {
         ...c,
@@ -1872,6 +2107,90 @@ export function criarModuloIntegracoes(config: Config) {
         );
         return { ok: true };
       }),
+    /** Consultas reais a fontes públicas (sem credencial): CNPJ, CEP, DDD, feriados, FIPE, bancos, IBGE, BCB, câmbio e clima. */
+    dadosPublicos: router({
+      catalogo: procedimentoComPermissao("integracoes.ler").query(() => CONSULTAS_DADOS_PUBLICOS),
+      cnpj: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ cnpj: z.string().min(11).max(20) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.cnpj(input.cnpj))),
+      cep: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ cep: z.string().min(5).max(10) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.cep(input.cep))),
+      ddd: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ ddd: z.string().min(1).max(4) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.ddd(input.ddd))),
+      feriados: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ ano: z.number().int().min(1900).max(2100) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.feriados(input.ano))),
+      fipeMarcas: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ tipo: z.enum(["carros", "motos", "caminhoes", "trator de rodas"]).default("carros") }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.fipeMarcas(input.tipo))),
+      fipeVeiculos: procedimentoComPermissao("integracoes.ler")
+        .input(
+          entrada.extend({
+            tipo: z.enum(["carros", "motos", "caminhoes", "trator de rodas"]),
+            marca: z.string().min(1).max(8),
+          }),
+        )
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.fipeVeiculos(input.tipo, input.marca))),
+      fipePreco: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ codigoFipe: z.string().min(7).max(8) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.fipePreco(input.codigoFipe))),
+      bancos: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(() => executarDadosPublicos(() => dadosPublicos.bancos())),
+      municipios: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ uf: z.string().length(2) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.municipios(input.uf))),
+      populacao: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ codigoMunicipio: z.string().min(7).max(7) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.populacao(input.codigoMunicipio))),
+      malha: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ codigoMunicipio: z.string().min(7).max(7) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.malhaMunicipio(input.codigoMunicipio))),
+      sgs: procedimentoComPermissao("integracoes.ler")
+        .input(
+          entrada.extend({
+            serie: z.number().int().min(1).max(20000),
+            ultimos: z.number().int().min(1).max(500).default(12),
+          }),
+        )
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.sgs(input.serie, input.ultimos))),
+      ptax: procedimentoComPermissao("integracoes.ler")
+        .input(entrada)
+        .query(() => executarDadosPublicos(() => dadosPublicos.ptax(agora()))),
+      cambio: procedimentoComPermissao("integracoes.ler")
+        .input(
+          entrada.extend({ moedas: z.array(z.string().min(7).max(7)).min(1).max(20).default(["USD-BRL", "EUR-BRL"]) }),
+        )
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.cambio(input.moedas))),
+      tempo: procedimentoComPermissao("integracoes.ler")
+        .input(
+          entrada.extend({
+            latitude: z.number().min(-90).max(90),
+            longitude: z.number().min(-180).max(180),
+            dias: z.number().int().min(1).max(16).default(3),
+          }),
+        )
+        .query(({ input }) =>
+          executarDadosPublicos(() => dadosPublicos.previsaoTempo(input.latitude, input.longitude, input.dias)),
+        ),
+      geocodificar: procedimentoComPermissao("integracoes.ler")
+        .input(entrada.extend({ nome: z.string().min(2).max(80) }))
+        .query(({ input }) => executarDadosPublicos(() => dadosPublicos.geocodificar(input.nome))),
+      /** Verifica de verdade todas as integrações de dados públicos (ou uma só) e devolve a lista atualizada. */
+      verificar: procedimentoComPermissao("integracoes.verificar")
+        .input(entrada.extend({ id: z.string().max(80).optional() }))
+        .mutation(async ({ ctx, input }) => {
+          const e = await empresa(ctx.tenantId, input.site);
+          const alvos = input.id
+            ? [input.id].filter((x): x is FonteDadosPublicos => Boolean(sondasDadosPublicos[x as FonteDadosPublicos]))
+            : CONSULTAS_DADOS_PUBLICOS.map((c) => c.id);
+          const resultados = [];
+          for (const alvo of alvos) resultados.push(await sondarDadosPublicos(ctx.tenantId, e.id, alvo));
+          return { resultados, lista: await listar(ctx.tenantId, input.site) };
+        }),
+    }),
     sincronizacaoSistemas: router({
       status: procedimentoComPermissao("integracoes.ler")
         .input(entrada)
