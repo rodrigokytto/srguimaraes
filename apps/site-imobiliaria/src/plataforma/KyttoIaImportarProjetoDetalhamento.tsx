@@ -2264,21 +2264,24 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       "Prazo (Dias)",
     ].join(";");
 
+    const campoCsv = (valor: string | number | null | undefined) =>
+      `"${String(valor ?? "").replace(/"/g, '""')}"`;
+
     const linhas = projetoAtual.itens.map((i) =>
       [
-        `"${i.codigoSinapi}"`,
-        `"${i.etapaNome}"`,
-        `"${i.classeCurvaAbc || "B"}"`,
-        `"${i.descricao.replace(/"/g, '""')}"`,
-        `"${i.unidade}"`,
+        campoCsv(i.codigoSinapi),
+        campoCsv(i.etapaNome),
+        campoCsv(i.classeCurvaAbc || "B"),
+        campoCsv(i.descricao),
+        campoCsv(i.unidade),
         i.quantidadeLiquidaProjeto,
         `${i.perdaTecnicaPercentual}%`,
         i.quantidadeFinal,
-        `"${i.marcaAtual}"`,
-        `"${i.modeloAtual}"`,
+        campoCsv(i.marcaAtual),
+        campoCsv(i.modeloAtual),
         (i.precoUnitarioCentavos / 100).toFixed(2),
         (i.totalGeralItemCentavos / 100).toFixed(2),
-        `"${i.fornecedorCotado}"`,
+        campoCsv(i.fornecedorCotado),
         i.prazoEntregaDias,
       ].join(";"),
     );
