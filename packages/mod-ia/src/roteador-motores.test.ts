@@ -76,7 +76,7 @@ describe("ordem dinâmica por velocidade", () => {
 });
 
 describe("roteador de motores", () => {
-  it("mantém a ordem com os 14 motores (gratuitos e abertos antes do servidor próprio)", () => {
+  it("mantém a ordem com os 15 motores (gratuitos e abertos antes do servidor próprio)", () => {
     expect(ORDEM_MOTORES.map((m) => m.id)).toEqual([
       "gemini",
       "claude",
@@ -91,17 +91,52 @@ describe("roteador de motores", () => {
       "huggingface",
       "cloudflare",
       "github",
+      "pollinations",
       "proprio",
     ]);
   });
 
-  it("sem chave o motor fica sem credencial e não responde", async () => {
-    const { roteador, chamadas } = criar({}, async () => ({ text: "nunca" }));
+  it("sem chave, os motores ficam sem credencial; só o Pollinations (sem chave) responde, por último", async () => {
+    const { roteador, chamadas } = criar({}, async () => ({ text: "resposta sem chave" }));
+    const lista = await roteador.motores(TENANT);
+    const poll = lista.find((m) => m.id === "pollinations")!;
+    expect(poll.configurado).toBe(true);
+    expect(poll.semChave).toBe(true);
+    const o = ordenarPorVelocidade(lista).map((m) => m.id);
+    expect(o[o.length - 1]).toBe("proprio");
+    expect(o[o.length - 2]).toBe("pollinations");
     const r = await roteador.executar(TENANT, { prompt: "Olá", autor: "teste" });
-    expect(r.ok).toBe(false);
-    expect(r.motorRespondido).toBeNull();
-    expect(chamadas).toHaveLength(0);
-    expect(r.tentativas.every((t) => t.pulado === "sem credencial")).toBe(true);
+    expect(r.ok).toBe(true);
+    expect(r.motorRespondido).toBe("pollinations");
+    expect(chamadas).toHaveLength(1);
+    const pulados = r.tentativas.filter((t) => t.pulado === "sem credencial").map((t) => t.motorId);
+    expect(pulados).toContain("gemini");
+    expect(pulados).not.toContain("pollinations");
+  });
+
+  it("quando o modelo principal falha, tenta o modelo de reserva do mesmo motor", async () => {
+    const modelos: string[] = [];
+    const { roteador } = criar({ GROQ_API_KEY: "chave-groq-123" }, async (c) => {
+      const id = String((c.modelo as { modelId?: string }).modelId ?? "");
+      modelos.push(id);
+      if (id === "openai/gpt-oss-120b") throw new Error("model_decommissioned");
+      return { text: "ok pela reserva" };
+    });
+    const r = await roteador.executar(TENANT, { prompt: "p", autor: "teste" });
+    expect(r.motorRespondido).toBe("groq");
+    expect(modelos).toEqual(["openai/gpt-oss-120b", "openai/gpt-oss-20b"]);
+    expect(r.modeloRespondido).toBe("openai/gpt-oss-20b");
+  });
+
+  it("chave recusada (401) não gasta tentativas em modelos de reserva", async () => {
+    let n = 0;
+    const { roteador } = criar({ GROQ_API_KEY: "chave-groq-123" }, async () => {
+      n++;
+      throw new Error("401 invalid api key");
+    });
+    await roteador.executar(TENANT, { prompt: "p", autor: "teste" });
+    // 1 tentativa no Groq (sem reservas após 401) + 1 no Pollinations (reserva única)
+    expect(n).toBe(2);
   });
 
   it("cai para o próximo motor quando o primeiro falha e grava o motor em cada mensagem", async () => {
@@ -163,9 +198,9 @@ describe("roteador de motores", () => {
   it("validação real informa aprovados, reprovados e sem credencial, sem 100% fixo", async () => {
     const { roteador } = criar({ GEMINI_API_KEY: "chave-gemini-123" }, async () => ({ text: "OK" }));
     const v = await roteador.validarTodos(TENANT);
-    expect(v.total).toBe(14);
-    expect(v.aprovados).toBe(1);
-    expect(v.semCredencial).toBe(13);
+    expect(v.total).toBe(15);
+    expect(v.aprovados).toBe(2); // Gemini (chave) + Pollinations (sem chave)
+    expect(v.semCredencial).toBe(13); // 12 sem chave + servidor próprio sem endereço
   });
 
   it("recusa endereço de rede interna no servidor próprio", () => {

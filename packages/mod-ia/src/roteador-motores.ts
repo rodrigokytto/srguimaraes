@@ -1,5 +1,7 @@
 /**
- * Roteador real de motores de IA (KyttoIA): Gemini → Claude → GPT → Groq → Cerebras → Together → SambaNova → OpenRouter → NVIDIA → Mistral → Hugging Face → Cloudflare → GitHub Models → servidor próprio.
+ * Roteador real de motores de IA (KyttoIA): Gemini → Claude → GPT → Groq → Cerebras → Together → SambaNova → OpenRouter → NVIDIA → Mistral → Hugging Face → Cloudflare →
+ *   GitHub Models → Pollinations (sem chave, último recurso externo) → servidor próprio.
+ * Cada motor tem modelos de reserva: se o modelo principal recusar (modelo desativado, cota por modelo), tenta os reservas antes de passar ao próximo motor. GitHub Models → servidor próprio.
  *
  * Regras:
  * - Todo motor é chamado de verdade, pela API pública do fornecedor (AI SDK) ou pelo servidor próprio
@@ -29,6 +31,7 @@ export type IdMotor =
   | "huggingface"
   | "cloudflare"
   | "github"
+  | "pollinations"
   | "proprio";
 
 export interface DefinicaoMotor {
@@ -42,6 +45,10 @@ export interface DefinicaoMotor {
   envChave?: string;
   envModelo?: string;
   modeloPadrao: string;
+  /** Modelos tentados em seguida quando o principal falha (na ordem). */
+  modelosReserva?: string[];
+  /** Motor que funciona sem chave de API (chave opcional eleva a cota). */
+  semChave?: boolean;
   /** "gcp": não sai para terceiros; "externo": dado mascarado antes de enviar. */
   politica: "gcp" | "externo";
   ondeObter: string;
@@ -56,6 +63,7 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "GEMINI_API_KEY",
     envModelo: "IA_MODELO_GEMINI",
     modeloPadrao: "gemini-2.5-flash",
+    modelosReserva: ["gemini-3.1-flash-lite", "gemini-2.5-flash-lite", "gemini-3.8-flash"],
     politica: "externo",
     ondeObter: "https://aistudio.google.com/apikey",
   },
@@ -87,6 +95,7 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "GROQ_API_KEY",
     envModelo: "IA_MODELO_GROQ",
     modeloPadrao: "openai/gpt-oss-120b",
+    modelosReserva: ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"],
     politica: "externo",
     ondeObter: "https://console.groq.com/keys",
   },
@@ -131,6 +140,13 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "OPENROUTER_API_KEY",
     envModelo: "IA_MODELO_OPENROUTER",
     modeloPadrao: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    modelosReserva: [
+      "z-ai/glm-5.3:free",
+      "google/gemma-4-31b-it:free",
+      "nvidia/nemotron-3.5-lightning:free",
+      "nvidia/nemotron-3.5-super-vl:free",
+      "google/gemma-4-26b-a4b-it:free",
+    ],
     politica: "externo",
     ondeObter: "https://openrouter.ai/keys",
   },
@@ -176,6 +192,12 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "CF_AI_TOKEN",
     envModelo: "IA_MODELO_CLOUDFLARE",
     modeloPadrao: "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+    modelosReserva: [
+      "@cf/openai/gpt-oss-120b",
+      "@cf/zai-org/glm-5.3",
+      "@cf/qwen/qwen3.8-27b",
+      "@cf/google/gemma-4-26b-a4b-it",
+    ],
     politica: "externo",
     ondeObter:
       "https://dash.cloudflare.com/profile/api-tokens (token com a permissão Workers AI: Read). O endereço leva o ID da conta.",
@@ -188,8 +210,23 @@ export const ORDEM_MOTORES: DefinicaoMotor[] = [
     envChave: "GITHUB_MODELS_TOKEN",
     envModelo: "IA_MODELO_GITHUB",
     modeloPadrao: "meta/Llama-3.3-70B-Instruct",
+    modelosReserva: ["openai/gpt-4.1-mini", "openai/gpt-4o-mini"],
     politica: "externo",
     ondeObter: "https://github.com/settings/tokens (PAT com permissão models:read)",
+  },
+  {
+    id: "pollinations",
+    nome: "Pollinations (modelos abertos, sem chave)",
+    tipo: "compativel",
+    baseURL: "https://text.pollinations.ai/openai",
+    envChave: "POLLINATIONS_API_KEY",
+    envModelo: "IA_MODELO_POLLINATIONS",
+    modeloPadrao: "openai-fast",
+    modelosReserva: ["openai-fast"],
+    semChave: true,
+    politica: "externo",
+    ondeObter:
+      "Funciona sem chave (limite: 1 resposta a cada 45 s por IP). Chave opcional e sem limite em https://enter.pollinations.ai",
   },
   {
     id: "proprio",
@@ -319,6 +356,8 @@ export interface MotorPublico {
   configurado: boolean;
   origemChave: "ambiente" | "painel" | "nenhuma";
   chaveMascara?: string;
+  /** Funciona sem chave (ex.: Pollinations, com cota por IP). */
+  semChave?: boolean;
   politica: "gcp" | "externo";
   ondeObter: string;
   ultimoTeste?: ResultadoTeste;
@@ -384,6 +423,7 @@ export function enderecoInvalido(url: string): string | null {
 export function ordenarPorVelocidade(lista: MotorPublico[]): MotorPublico[] {
   const grupo = (m: MotorPublico): number => {
     if (m.id === "proprio") return 4;
+    if (m.id === "pollinations" && m.semChave) return 4; // sem chave: só como último recurso externo
     if (!m.ativo || !m.configurado) return 3;
     const t = m.ultimoTeste;
     if (t && t.ok && t.ms > 0) return 0;
@@ -444,6 +484,17 @@ export class RoteadorMotores {
     d: DefinicaoMotor,
     estado?: EstadoMotorGravado,
   ): { chave?: string; origem: MotorPublico["origemChave"] } {
+    if (d.semChave) {
+      const gravada = this.chaveDeSemPadrao(d, estado);
+      return gravada ?? { chave: "sem-chave", origem: "nenhuma" };
+    }
+    return this.chaveDeSemPadrao(d, estado) ?? { origem: "nenhuma" };
+  }
+
+  private chaveDeSemPadrao(
+    d: DefinicaoMotor,
+    estado?: EstadoMotorGravado,
+  ): { chave?: string; origem: MotorPublico["origemChave"] } | undefined {
     if (estado?.chaveCifrada && this.segredo) {
       try {
         return { chave: decifrar(this.segredo, estado.chaveCifrada), origem: "painel" };
@@ -452,7 +503,7 @@ export class RoteadorMotores {
       }
     }
     const doEnv = d.envChave ? this.env[d.envChave]?.trim() : "";
-    return doEnv ? { chave: doEnv, origem: "ambiente" } : { origem: "nenhuma" };
+    return doEnv ? { chave: doEnv, origem: "ambiente" } : undefined;
   }
 
   private modeloDe(d: DefinicaoMotor, estado?: EstadoMotorGravado): string {
@@ -483,7 +534,7 @@ export class RoteadorMotores {
         ativo: est?.ativo ?? true,
         configurado,
         origemChave: origem,
-        ...(chave ? { chaveMascara: mascaraChave(chave) } : {}),
+        ...(chave && d.semChave ? { semChave: true } : chave ? { chaveMascara: mascaraChave(chave) } : {}),
         politica: d.politica,
         ondeObter: d.ondeObter,
         ...(testes[d.id] ? { ultimoTeste: testes[d.id] } : {}),
@@ -539,6 +590,8 @@ export class RoteadorMotores {
   ) {
     const { chave } = this.chaveDe(d, estado);
     const modelo = this.modeloDe(d, estado);
+    const escolhidoNoPainel = Boolean(estado?.modelo?.trim() || (d.envModelo ? this.env[d.envModelo]?.trim() : ""));
+    const candidatos = escolhidoNoPainel ? [modelo] : [modelo, ...(d.modelosReserva ?? []).filter((x) => x !== modelo)];
     const endereco = this.enderecoDe(d, estado);
     const cfg: ConfigProvedor = {
       id: d.id,
@@ -548,6 +601,26 @@ export class RoteadorMotores {
       ativo: true,
       ...(endereco ? { baseURL: endereco } : {}),
     };
+    let ultimoErro: unknown = new Error("Sem modelos para tentar.");
+    for (const modelo of candidatos) {
+      try {
+        return await this.gerarUma(cfg, modelo, chave, sistema, prompt, opcoes);
+      } catch (e) {
+        ultimoErro = e;
+        if (erroPermanente(e)) break; // chave recusada/limite global: não adianta trocar de modelo
+      }
+    }
+    throw ultimoErro;
+  }
+
+  private async gerarUma(
+    cfg: ConfigProvedor,
+    modelo: string,
+    chave: string | undefined,
+    sistema: string,
+    prompt: string,
+    opcoes: { maxTokens: number; temperatura?: number; timeoutMs: number },
+  ) {
     const modeloConcreto = await criarModelo(cfg, modelo, async () => chave ?? "");
     const inicio = this.agora();
     const r = await this.gerar({
@@ -592,7 +665,7 @@ export class RoteadorMotores {
         });
       const problema = enderecoInvalido(endereco);
       if (problema) return this.salvarTeste(tenantId, { motorId: d.id, em, ok: false, ms: 0, modelo, erro: problema });
-    } else if (!chave) {
+    } else if (!chave && !d.semChave) {
       return this.salvarTeste(tenantId, {
         motorId: d.id,
         em,
@@ -835,6 +908,15 @@ export class RoteadorMotores {
     const lista = await this.motores(tenantId);
     return lista.find((m) => m.ativo && m.configurado) ?? null;
   }
+}
+
+/** Erros em que trocar de modelo no mesmo motor não resolve (chave, crédito, cota da conta). */
+export function erroPermanente(e: unknown): boolean {
+  const msg = `${e instanceof Error ? e.message : String(e)} ${(e as { cause?: { message?: string } })?.cause?.message ?? ""}`;
+  if (/FREE_LIMIT/i.test(msg)) return true;
+  return /purchase pre-?paid|insufficient|credits|billing|quota|rate.?limit|429|401|403|invalid.?api.?key|unauthor|authentication/i.test(
+    msg,
+  );
 }
 
 export function resumirErro(e: unknown): string {
