@@ -70,10 +70,6 @@ import { useNavigate } from "react-router-dom";
 import { api, mensagemErro } from "../lib/api";
 import { formatarMoedaCentavos } from "../lib/formatadores";
 import "./kytto-ia-projeto.css";
-import ConsoleOrquestracaoMultiModelos, {
-  criarModelosIaIniciais,
-  type ModeloIaEngenharia,
-} from "./kytto-ia-projeto/ConsoleOrquestracaoMultiModelos";
 import {
   PERGUNTAS_PADRAO_KYTTO_IA,
   SUGESTOES_INOVACAO_LUXO_KYTTO_IA,
@@ -506,7 +502,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   const [metaDoPacote, setMetaDoPacote] = useState(true);
   const [lendoArquivos, setLendoArquivos] = useState(false);
   const [padraoDoPacote, setPadraoDoPacote] = useState(true);
-  const obraLidaRef = useRef<{ nome: string; areaM2?: number } | null>(null);
   const [nomeObra, setNomeObra] = useState(() => pacoteAtivoDef.nome);
   const [areaM2, setAreaM2] = useState<number | undefined>(() => pacoteAtivoDef.areaConstruidaM2);
   const [pavimentos, setPavimentos] = useState<number | undefined>(() => pacoteAtivoDef.pavimentos);
@@ -703,12 +698,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   }
 
   // Estado do Console de Orquestração Multi-Modelos IA
-  const [modelosIa, setModelosIa] = useState<ModeloIaEngenharia[]>(() => criarModelosIaIniciais());
   const [logsOrquestracao, setLogsOrquestracao] = useState<string[]>(() => pacoteAtivoDef.logsIniciais);
-  const [progressoOrquestracao, setProgressoOrquestracao] = useState(0);
-  const [consoleIaAberto, setConsoleIaAberto] = useState(false);
-  const [executandoMultiModelos, setExecutandoMultiModelos] = useState(false);
-  const [orquestracaoConcluida, setOrquestracaoConcluida] = useState(false);
 
   // Carregar predefinidos e restaurar pacote ativo persistido ao montar (recuperação F5)
   // biome-ignore lint/correctness/useExhaustiveDependencies: carregamento apenas no mount inicial
@@ -1118,7 +1108,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
   // Executar processamento completo com KyttoIA aplicando marcas e parâmetros do cliente
   async function processarProjetoIa(e?: FormEvent) {
     if (e) e.preventDefault();
-    obraLidaRef.current = null;
+
     if (lendoArquivos) {
       setErro("Aguarde a leitura dos arquivos terminar (alguns segundos) e clique em Processar novamente.");
       return;
@@ -1247,9 +1237,6 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       if (resultado?.nomeProjeto) setNomeObra(resultado.nomeProjeto);
       if (resultado?.areaConstruidaM2) setAreaM2(resultado.areaConstruidaM2);
       if (resultado?.padraoConstrucao) setPadraoSelecionado(resultado.padraoConstrucao as PadraoImovel);
-      obraLidaRef.current = resultado
-        ? { nome: resultado.nomeProjeto || nomeObra, areaM2: resultado.areaConstruidaM2 }
-        : null;
       const diagRes = (
         resultado as DetalhesProjeto & {
           diagnosticoQuantitativos?: {
@@ -1320,140 +1307,13 @@ export default function KyttoIaImportarProjetoDetalhamento() {
             : `Estimativa de "${nomeObra}" gerada por área e padrão (nenhum projeto enviado).`,
       );
     } catch (err) {
-      obraLidaRef.current = null;
+
       setProjetoAtual(null);
       setDocumentosCadernos([]);
       setErro(mensagemErro(err));
     } finally {
       setCarregando(false);
     }
-  }
-
-  // Pipeline de Execução com Cluster de 7 Agentes KyttoIA Especializados
-  async function executarOrquestracaoMultiModelos(e?: FormEvent) {
-    if (e) e.preventDefault();
-    setConsoleIaAberto(true);
-    setExecutandoMultiModelos(true);
-    setOrquestracaoConcluida(false);
-    setProgressoOrquestracao(10);
-
-    const modelosAtuais = criarModelosIaIniciais();
-    setModelosIa(modelosAtuais);
-
-    const nomeObraReal = nomeObra || "Edifício Tangará Prime Residencial & Comercial";
-    const areaM2Real = areaM2 || 1840.0;
-    const timestamp = () => new Date().toLocaleTimeString("pt-BR", { hour12: false });
-    const logs: string[] = [
-      `[${timestamp()}] [Cluster KyttoIA] 🚀 Disparando cluster com 7 agentes KyttoIA de engenharia em paralelo...`,
-      `[${timestamp()}] [Cluster KyttoIA] 📂 Obra em análise: "${nomeObraReal}" (${areaM2Real.toLocaleString("pt-BR")} m² · ${cidadeDestino}/MT).`,
-      `[${timestamp()}] [Cluster KyttoIA] 👷 Engenheiro Responsável: Eng. Thiago Guimarães · CREA-MT 120489/D / Eng. Rodrigo Ribeiro Gonçalves · CREA-MT 120489/D.`,
-      `[${timestamp()}] [Cluster KyttoIA] 🏷️ Marcas solicitadas: Aço ${marcaAco}, Cimento ${marcaCimento}, Tubos ${marcaTubos}, Louças ${marcaLoucas}, Pisos ${marcaPisos}, Tintas ${marcaTintas}.`,
-    ];
-    setLogsOrquestracao([...logs]);
-
-    const addLog = (msg: string) => {
-      logs.push(`[${timestamp()}] ${msg}`);
-      setLogsOrquestracao([...logs]);
-    };
-
-    // Etapa 1: Visão Computacional e Geometria
-    modelosAtuais[4]!.status = "EXECUTANDO"; // KyttoIA Visão & OCR
-    modelosAtuais[4]!.progressoPct = 40;
-    modelosAtuais[1]!.status = "EXECUTANDO"; // KyttoIA Geometria
-    modelosAtuais[1]!.progressoPct = 35;
-    setModelosIa([...modelosAtuais]);
-    addLog(
-      "[KyttoIA Visão Computacional & Pranchas] 👁️ Analisando pranchas de arquitetura, cotas, eixos e cortes executivos...",
-    );
-    addLog(
-      "[KyttoIA Geometria & Planta Executiva] 📐 Mapeando ambientes, espessura de alvenarias e vãos de esquadrias (NBR 15575)...",
-    );
-    setProgressoOrquestracao(25);
-
-    // Dispara a mutação real do backend
-    const promessaMutacao = processarProjetoIa();
-
-    await new Promise((r) => setTimeout(r, 700));
-
-    // Etapa 2: Raciocínio Estrutural e BIM Long Context
-    modelosAtuais[4]!.status = "CONCLUIDO";
-    modelosAtuais[4]!.progressoPct = 100;
-    modelosAtuais[0]!.status = "EXECUTANDO"; // KyttoIA Estrutural
-    modelosAtuais[0]!.progressoPct = 50;
-    modelosAtuais[5]!.status = "EXECUTANDO"; // KyttoIA BIM
-    modelosAtuais[5]!.progressoPct = 45;
-    setModelosIa([...modelosAtuais]);
-    addLog(
-      "[KyttoIA Estrutural & Fundações] 🧠 Calculando esforços axiais, armaduras CA-50/60 e tensões de fundação (NBR 6118/6122)...",
-    );
-    addLog(
-      "[KyttoIA Compatibilização BIM & MEP] ⚡ Processando contexto espacial BIM e rastreando colisões de tubulação vs vigas...",
-    );
-    setProgressoOrquestracao(55);
-
-    await new Promise((r) => setTimeout(r, 800));
-
-    // Etapa 3: Custos SINAPI e Memoriais
-    modelosAtuais[1]!.status = "CONCLUIDO";
-    modelosAtuais[1]!.progressoPct = 100;
-    modelosAtuais[0]!.status = "CONCLUIDO";
-    modelosAtuais[0]!.progressoPct = 100;
-    modelosAtuais[2]!.status = "EXECUTANDO"; // KyttoIA Custos
-    modelosAtuais[2]!.progressoPct = 70;
-    modelosAtuais[3]!.status = "EXECUTANDO"; // KyttoIA Memoriais
-    modelosAtuais[3]!.progressoPct = 65;
-    setModelosIa([...modelosAtuais]);
-    addLog(
-      "[KyttoIA Custos & SINAPI-MT] 💰 Explodindo composições de insumos e pareando com tabela oficial SINAPI-MT 2026...",
-    );
-    addLog(
-      "[KyttoIA Memoriais & Especificações] 📝 Redigindo especificações dos 22 Cadernos Técnicos, caixilharia e acessibilidade (NBR 9050)...",
-    );
-    setProgressoOrquestracao(78);
-
-    // Aguarda o retorno da mutação do backend
-    try {
-      await promessaMutacao;
-      const lida = obraLidaRef.current as { nome: string; areaM2?: number } | null;
-      if (lida)
-        addLog(
-          `[KyttoIA Visão & Geometria] 📖 Obra lida no projeto: "${lida.nome}"${lida.areaM2 ? ` (${lida.areaM2.toLocaleString("pt-BR")} m² construídos)` : ""}.`,
-        );
-    } catch {
-      // Erro gerenciado em processarProjetoIa
-    }
-
-    if (!obraLidaRef.current) {
-      setExecutandoMultiModelos(false);
-      setConsoleIaAberto(false);
-      return;
-    }
-
-    // Etapa 4: síntese dos documentos preliminares
-    modelosAtuais[5]!.status = "CONCLUIDO";
-    modelosAtuais[5]!.progressoPct = 100;
-    modelosAtuais[2]!.status = "CONCLUIDO";
-    modelosAtuais[2]!.progressoPct = 100;
-    modelosAtuais[3]!.status = "CONCLUIDO";
-    modelosAtuais[3]!.progressoPct = 100;
-    modelosAtuais[6]!.status = "EXECUTANDO"; // KyttoIA Síntese
-    modelosAtuais[6]!.progressoPct = 90;
-    setModelosIa([...modelosAtuais]);
-    addLog(
-      "[KyttoIA Síntese Executiva & 22 Cadernos] 📑 Consolidando 22 Cadernos Técnicos Oficiais com sumário, normas ABNT e formatação executiva Word/PDF...",
-    );
-    setProgressoOrquestracao(92);
-
-    await new Promise((r) => setTimeout(r, 600));
-
-    modelosAtuais[6]!.status = "CONCLUIDO";
-    modelosAtuais[6]!.progressoPct = 100;
-    setModelosIa([...modelosAtuais]);
-    setProgressoOrquestracao(100);
-    addLog("[Cluster KyttoIA] Cadernos preliminares gerados a partir do resultado desta execução.");
-    addLog("[Cluster KyttoIA] 🏆 Dossiê Completo pronto para download em Word (.doc) e impressão/salvar em PDF A4.");
-    setExecutandoMultiModelos(false);
-    setOrquestracaoConcluida(true);
   }
 
   // Trocar padrão global em 1 clique com sincronização dinâmica de área
@@ -2969,7 +2829,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                     flexWrap: "wrap",
                   }}
                 >
-                  Executar Pipeline KyttoIA Completo
+                  Gerar documentação preliminar
                   <span
                     style={{
                       fontSize: "0.72rem",
@@ -2980,92 +2840,56 @@ export default function KyttoIaImportarProjetoDetalhamento() {
                       fontWeight: 700,
                     }}
                   >
-                    7 Agentes KyttoIA em Tempo Real
+                    Análise de arquivos
                   </span>
                 </div>
                 <div style={{ fontSize: "0.82rem", color: "#cbd5e1", marginTop: 2 }}>
-                  Ativar cluster de agentes KyttoIA (Estrutural, Geometria, Custos SINAPI, Memoriais, Visão
-                  Computacional, BIM e Síntese Executiva) para gerar todos os 22 Cadernos Técnicos e Lista Técnica BOM
-                  com Curva ABC.
+                  Gere memorial, quantitativos e pendências a partir dos arquivos desta análise.
                 </div>
               </div>
             </div>
             <button
               type="button"
               className="kytto-btn-executar-supremo"
-              onClick={(e) => executarOrquestracaoMultiModelos(e)}
-              disabled={carregando || executandoMultiModelos || lendoArquivos}
+              onClick={processarProjetoIa}
+              disabled={carregando || lendoArquivos}
             >
-              {executandoMultiModelos ? (
+              {carregando ? (
                 <>
                   <RefreshCw size={18} className="animate-spin" />
-                  KyttoIA Processando Engenharia ({progressoOrquestracao}%)…
+                  Processando arquivos…
                 </>
               ) : (
                 <>
                   <Zap size={18} />
-                  Executar Pipeline KyttoIA Completo
+                  Gerar documentação preliminar
                 </>
               )}
             </button>
           </div>
         )}
 
-        {/* CONSOLE AO VIVO DE ORQUESTRAÇÃO MULTI-MODELOS IA */}
-        <div id="kytto-console-ia-ancora">
-          <ConsoleOrquestracaoMultiModelos
-            visivel={consoleIaAberto || executandoMultiModelos || orquestracaoConcluida}
-            executando={executandoMultiModelos}
-            progressoGlobal={progressoOrquestracao}
-            modelos={modelosIa}
-            logsTecnicos={logsOrquestracao}
-            nomeObra={nomeObra || projetoAtual?.nomeProjeto || pacoteAtivoDef.nome}
-            areaConstruidaM2={areaM2 || projetoAtual?.areaConstruidaM2 || pacoteAtivoDef.areaConstruidaM2}
-            nomeArquivoBase={arquivos[0]?.nomeArquivo || pacoteAtivoDef.arquivoOrigem}
-            marcasAprovadas={marcasAprovadas}
-            pendenciaMedicao={pendenciaMedicao}
-            marcasEspecificadas={{
-              aco: marcaAco,
-              cimento: marcaCimento,
-              tubos: marcaTubos,
-              loucas: marcaLoucas,
-              pisos: marcaPisos,
-              tintas: marcaTintas,
-              esquadrias: marcaEsquadrias,
-              eletrica: marcaEletrica,
-            }}
-            totalCadernosGerados={documentosCadernos.length}
-            concluido={orquestracaoConcluida}
-            onVerCadernos={() => {
-              setAbaResultado("cadernos");
-              setTimeout(() => {
-                const el = document.getElementById("kytto-cadernos-ancora");
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }, 100);
-            }}
-            onVerBom={() => {
-              setAbaResultado("bom");
-              setTimeout(() => {
-                const el = document.getElementById("kytto-bom-ancora");
-                if (el) el.scrollIntoView({ behavior: "smooth" });
-              }, 100);
-            }}
-            onImprimirDossiePdf={() => {
-              abrirDossieCompletoPdf(
-                documentosCadernos,
-                nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-                areaM2 || 1840.0,
-              );
-            }}
-            onBaixarDossieWord={() => {
-              exportarDossieMestreWord(
-                documentosCadernos,
-                nomeObra || "Edifício Tangará Prime Residencial & Comercial",
-              );
-            }}
-            onReexecutar={() => executarOrquestracaoMultiModelos()}
-          />
-        </div>
+        {projetoAtual && documentosCadernos.length > 0 && !carregando && (
+          <div className="kytto-acao-processar-container" id="kytto-documentos-gerados">
+            <span>{documentosCadernos.length} cadernos disponíveis para revisão</span>
+            <button
+              type="button"
+              className="kytto-btn-secundario"
+              onClick={() =>
+                abrirDossieCompletoPdf(documentosCadernos, projetoAtual.nomeProjeto, projetoAtual.areaConstruidaM2)
+              }
+            >
+              Imprimir ou salvar em PDF
+            </button>
+            <button
+              type="button"
+              className="kytto-btn-secundario"
+              onClick={() => exportarDossieMestreWord(documentosCadernos, projetoAtual.nomeProjeto)}
+            >
+              Baixar cadernos em Word
+            </button>
+          </div>
+        )}
 
         {/* ========================================================================= */}
         {/* NOVO CHECKLIST TÉCNICO PÓS-ANEXO: PERGUNTAS CLARAS & MARCAS DO CLIENTE   */}
@@ -3466,18 +3290,18 @@ export default function KyttoIaImportarProjetoDetalhamento() {
           <button
             type="button"
             className="kytto-btn-processar"
-            onClick={(e) => executarOrquestracaoMultiModelos(e)}
-            disabled={carregando || executandoMultiModelos}
+            onClick={processarProjetoIa}
+            disabled={carregando}
           >
-            {carregando || executandoMultiModelos ? (
+            {carregando ? (
               <>
                 <RefreshCw size={18} className="animate-spin" />
-                KyttoIA Processando Engenharia ({progressoOrquestracao}%)…
+                Processando arquivos…
               </>
             ) : (
               <>
                 <Zap size={18} />
-                Executar Pipeline KyttoIA Completo
+                Gerar documentação preliminar
               </>
             )}
           </button>
@@ -4951,7 +4775,7 @@ export default function KyttoIaImportarProjetoDetalhamento() {
       )}
 
       {/* Barra Flutuante de Ação Rápida */}
-      {(arquivos.length > 0 || planilha) && !executandoMultiModelos && (
+      {(arquivos.length > 0 || planilha) && !carregando && (
         <aside className="kytto-barra-flutuante-execucao" aria-label="Ações rápidas de execução do projeto">
           <div className="kytto-barra-flutuante-conteudo">
             <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}>
@@ -4970,15 +4794,11 @@ export default function KyttoIaImportarProjetoDetalhamento() {
               <button
                 type="button"
                 className="kytto-btn-flutuante-executar"
-                onClick={(e) => {
-                  const el = document.getElementById("kytto-console-ia-ancora");
-                  if (el) el.scrollIntoView({ behavior: "smooth" });
-                  executarOrquestracaoMultiModelos(e);
-                }}
-                disabled={carregando}
+                onClick={processarProjetoIa}
+                disabled={carregando || lendoArquivos}
               >
                 <Zap size={15} />
-                Executar Todos os Modelos IA
+                Processar documentos
               </button>
             </div>
           </div>
