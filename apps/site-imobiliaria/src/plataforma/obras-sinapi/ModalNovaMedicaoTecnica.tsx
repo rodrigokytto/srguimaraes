@@ -75,7 +75,11 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
   // TAREFAS TÉCNICAS EAP
   const tarefasEap = obra.servicosTecnicos || [];
   const [tarefaNome, setTarefaNome] = useState<string>(() => {
-    return tarefasEap.find((servico) => servico.descricao === servicoPreSelecionado)?.descricao ?? tarefasEap[0]?.descricao ?? "";
+    return (
+      tarefasEap.find((servico) => servico.descricao === servicoPreSelecionado)?.descricao ??
+      tarefasEap[0]?.descricao ??
+      ""
+    );
   });
 
   // CENTRO DE CUSTO GERAL
@@ -85,9 +89,7 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
   const numeroProximoBoletim = `BM-0${(obra.medicoesCanteiro?.length || 0) + 1}/2026`;
   const [numeroBoletim] = useState<string>(numeroProximoBoletim);
   const [dataMedicao, setDataMedicao] = useState<string>(() => new Date().toISOString().slice(0, 10));
-  const [engenheiroFiscal, setEngenheiroFiscal] = useState<string>(
-    obra.engenheiroResponsavel,
-  );
+  const [engenheiroFiscal, setEngenheiroFiscal] = useState<string>(obra.engenheiroResponsavel);
   const [creaFiscal, setCreaFiscal] = useState<string>(obra.creaRt);
   const [parecerTecnico, setParecerTecnico] = useState<string>("");
 
@@ -181,7 +183,11 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
       return;
     }
     const valorConfirmacao = valorLiquido.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-    if (!window.confirm(`Registrar a medição de ${obra.nome} e gerar um título de ${valorConfirmacao} para ${favorecidoNome}?`)) {
+    if (
+      !window.confirm(
+        `Registrar a medição de ${obra.nome} e gerar um título de ${valorConfirmacao} para ${favorecidoNome}?`,
+      )
+    ) {
       return;
     }
 
@@ -997,7 +1003,6 @@ export const ModalNovaMedicaoTecnica: React.FC<ModalNovaMedicaoTecnicaProps> = (
                 >
                   <Upload size={14} /> Carregar Arquivos Reais
                 </label>
-
               </div>
             </div>
 
